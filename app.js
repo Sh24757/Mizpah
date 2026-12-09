@@ -184,6 +184,21 @@ function route() {
   window.scrollTo(0, 0);
 }
 
+// 游戏区域里：连点不放大、长按不出“复制/粘贴”、双指不缩放
+const inGame = (t) => t && t.closest && t.closest(".fs-game, .stage, .mem");
+let lastTouchEnd = 0;
+document.addEventListener("touchend", (e) => {
+  const now = Date.now();
+  // 菜单按钮和翻牌小游戏要能快速连点，不拦
+  const t = e.target, quick = t && t.closest && t.closest(".overlay, .mem, .pause-btn, .seg");
+  if (inGame(t) && !quick && now - lastTouchEnd < 350) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+document.addEventListener("dblclick", (e) => { if (inGame(e.target)) e.preventDefault(); }, { passive: false });
+for (const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, (e) => { if (inGame(e.target) || document.body.classList.contains("no-scroll")) e.preventDefault(); }, { passive: false });
+document.addEventListener("selectstart", (e) => { if (inGame(e.target)) e.preventDefault(); });
+document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preventDefault(); });
+
 (async function main() {
   document.getElementById("site-name").textContent = SITE_NAME;
   document.title = `${SITE_NAME} · 弥斯迦`;
