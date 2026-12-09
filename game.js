@@ -198,8 +198,9 @@ export function createGame(canvas, char, hooks = {}) {
   function doDodge() {
     const P = p();
     if (S.over || P.st === "hurt" || P.st === "dodge" || P.st === "skill" || P.dodgeCd > 0) return;
-    let dir = input.left ? -1 : input.right ? 1 : P.face;
-    P.face = dir; P.st = "dodge"; P.t = 0; P.inv = 0.34; P.dodgeCd = 0.45; P.perfectWin = 0.16; P.vx = dir * 460;
+    if (!P.ground) { if (P.airDash) return; P.airDash = true; } // 空中只能冲一次
+    let dir = input.left ? -1 : input.right ? 1 : P.face;       // 朝摇杆方向冲，没推就往前
+    P.face = dir; P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16; P.vx = dir * 620; P.vy = 0;
   }
 
   function hurtPlayer(dmg, fromX, hitbox) {
@@ -338,12 +339,13 @@ export function createGame(canvas, char, hooks = {}) {
     // 重力
     P.dropT = (P.dropT || 0) - dt;
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
-    if (!P.ground) { P.vy += 1500 * dt; }
+    if (!P.ground && P.st !== "dodge") { P.vy += 1500 * dt; } // 冲刺时不往下掉
+    if (P.st === "dodge" && Math.random() < 0.8) S.parts.push({ x: P.x - P.face * 10, y: P.y - rand(10, 70), vx: -P.face * 120, vy: 0, g: 0, life: 0.22, col: C.glow, r: 3 });
     P.x = clamp(P.x + P.vx * dt, 24, WORLD - 24);
     const prevY = P.y;
     P.y += P.vy * dt;
-    if (P.vy >= 0 && P.dropT <= 0) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; if (P.st === "jump") P.st = "idle"; } P.ground = true; } }
-    if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0;
+    if (P.vy >= 0 && P.dropT <= 0) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airDash = false; if (P.st === "jump") P.st = "idle"; } P.ground = true; } }
+    if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airDash = false;
       if (P.st === "jump") P.st = "idle"; }
 
     // 技能波
@@ -597,7 +599,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "run") { legA = Math.sin(P.anim * 14) * 0.7; bob = Math.abs(Math.sin(P.anim * 14)) * 3; lean = 0.12; }
     if (P.st === "idle") bob = Math.sin(P.anim * 3) * 1.5;
     if (P.st === "jump") { legA = 0.5; armA = -1.2; }
-    if (P.st === "dodge") { ctx.rotate(P.t / 0.32 * Math.PI * 2 * 0.9); ctx.translate(0, -30); }
+    if (P.st === "dodge") { lean = 0.5; legA = 0.8; armA = 0.9; }
     if (P.st === "hurt") lean = -0.3;
     if (P.st === "attack") {
       const M = MOVES[P.move], k = clamp(P.t / M.a1, 0, 1);

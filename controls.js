@@ -1,4 +1,4 @@
-// 手机触屏操作：左边摇杆（左右移动，往下拉从平台跳下），右边 攻 / 跳 / 闪 / 大招
+// 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
 import { h } from "./util.js";
 
@@ -8,7 +8,7 @@ export function touchControls(press) {
   const base = h("div", { class: "js-base" }, knob);
   const zone = h("div", { class: "js-zone" }, base);
   const R = 46;
-  let id = null, ox = 0, oy = 0, dir = 0, downFired = false;
+  let id = null, ox = 0, oy = 0, dir = 0, downFired = false, upFired = false;
   const setDir = (d) => {
     if (d === dir) return;
     if (dir) press(dir < 0 ? "left" : "right", false);
@@ -21,7 +21,7 @@ export function touchControls(press) {
     e.preventDefault(); if (id !== null) return;
     id = e.pointerId; zone.setPointerCapture(id);
     const r = zone.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top;
-    place(ox, oy); base.classList.add("on"); downFired = false;
+    place(ox, oy); base.classList.add("on"); downFired = false; upFired = false;
   });
   zone.addEventListener("pointermove", (e) => {
     if (e.pointerId !== id) return; e.preventDefault();
@@ -32,6 +32,9 @@ export function touchControls(press) {
     setDir(dx < -R * 0.3 ? -1 : dx > R * 0.3 ? 1 : 0);
     if (dy > R * 0.7 && Math.abs(dx) < R * 0.6 && !downFired) { downFired = true; press("down", true); }
     if (dy < R * 0.4) downFired = false;
+    // 往上推 = 跳；推回来再推一次 = 二段跳
+    if (dy < -R * 0.55 && !upFired) { upFired = true; press("jump", true); }
+    if (dy > -R * 0.25) upFired = false;
   });
   const end = (e) => { if (e.pointerId !== id) return; id = null; setDir(0); home(); };
   zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
@@ -47,8 +50,8 @@ export function touchControls(press) {
   };
   return h("div", { class: "pad4" }, zone,
     h("div", { class: "p4-right" },
-      btn("大招", "skill", "p4-sk"), btn("闪", "dodge", "p4-dg"), btn("跳", "jump", "p4-jp"), btn("攻", "attack", "p4-at big")),
-    h("div", { class: "p4-tip", text: "按住「攻」= 重击" }));
+      btn("大招", "skill", "p4-sk"), btn("闪", "dodge", "p4-dg"), btn("攻", "attack", "p4-at big")),
+    h("div", { class: "p4-tip", text: "摇杆往上推 = 跳 · 按住「攻」= 重击" }));
 }
 
 // 攻击键：点一下普通攻击，按住超过 0.3 秒变重击。返回 (down) => void

@@ -395,3 +395,11 @@ body.no-scroll { overflow: hidden; }
 .p4-right .p4-sk { right: 16px; bottom: 104px; width: 62px; height: 62px; font-size: 14px; border-color: rgba(159,209,255,.6); color: #cfe9ff; }
 .p4-tip { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 186px; font-size: 11px; color: rgba(255,255,255,.4); }
 @media (max-height: 500px) { .p4-tip { display: none; } }
+
+/* 去掉跳键后重新排右边 3 个键 */
+.p4-right { width: 170px; height: 160px; }
+.p4-right .p4-at { right: 0; bottom: 8px; }
+.p4-right .p4-dg { right: 96px; bottom: 6px; width: 62px; height: 62px; }
+.p4-right .p4-sk { right: 92px; bottom: 82px; width: 60px; height: 60px; }
+.js-base { border-top-color: rgba(243,210,122,.45); }
+.js-base .up-hint { display: none; }

@@ -56,8 +56,9 @@ export class Fighter {
   }
   dodge() {
     if (this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.ko || this.dodgeCd > 0) return;
+    if (!this.ground) { if (this.airDash) return; this.airDash = true; } // 空中只能冲一次
     const dir = this.input.left ? -1 : this.input.right ? 1 : this.face;
-    this.face = dir; this.st = "dodge"; this.t = 0; this.inv = 0.34; this.dodgeCd = 0.45; this.perfectWin = 0.16; this.vx = dir * 460; this.perfected = false;
+    this.face = dir; this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.vx = dir * 620; this.vy = 0; this.perfected = false;
   }
   skill() {
     if (this.en < 100 || this.busy()) return;
@@ -155,7 +156,8 @@ export class Fighter {
     this.waves = this.waves.filter((w) => w.dist < W.width * 1.2);
     // 物理 + 平台
     if (this.ground && this.y < W.ground - 1 && (!this.onPlat(this.y) || this.dropT > 0)) this.ground = false;
-    if (!this.ground) this.vy += 1500 * dt;
+    if (!this.ground && this.st !== "dodge") this.vy += 1500 * dt;
+    if (this.st === "dodge" && Math.random() < 0.8) this.fx.parts.push({ x: this.x - this.face * 10, y: this.y - rand(10, 70), vx: -this.face * 120, vy: 0, life: 0.22, col: this.C.glow, r: 3 });
     this.x = clamp(this.x + this.vx * dt, 20, W.width - 20);
     const py = this.y; this.y += this.vy * dt;
     if (this.vy >= 0 && this.dropT <= 0) {
@@ -168,7 +170,7 @@ export class Fighter {
   }
   land(y) {
     this.y = y; this.vy = 0;
-    if (!this.ground) { this.jumps = 0; if (this.st === "jump") this.st = "idle"; }
+    if (!this.ground) { this.jumps = 0; this.airDash = false; if (this.st === "jump") this.st = "idle"; }
     this.ground = true;
   }
   onPlat(y) { return this.world.plats.some((pl) => Math.abs(this.world.ground - pl.h - y) < 2 && this.x > pl.x - 6 && this.x < pl.x + pl.w + 6); }
@@ -208,7 +210,7 @@ export class Fighter {
     if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = 0.12; }
     if (this.st === "idle") bob = Math.sin(this.anim * 3) * 1.5;
     if (this.st === "jump") { legA = 0.5; armA = -1.2; }
-    if (this.st === "dodge") { ctx.rotate(Math.min(1, this.t / 0.32) * Math.PI * 1.8); ctx.translate(0, -30); }
+    if (this.st === "dodge") { lean = 0.5; legA = 0.8; armA = 0.9; }
     if (this.st === "hurt") lean = -0.3;
     if (this.st === "ko") { ctx.rotate(-1.4); ctx.translate(-30, 10); }
     if (this.st === "attack" && MOVES[this.move]) {
