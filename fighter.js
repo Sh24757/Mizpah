@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796858579";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796858579";
-import { spellById } from "./spells.js?v=1796858579";
+import { sfx } from "./sfx.js?v=1796858885";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796858885";
+import { spellById } from "./spells.js?v=1796858885";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -237,8 +237,7 @@ export class Fighter {
     const say = (t) => { if (!this.bot) this.fx.text(this.x, this.y - 120, t, "#d8d2e6"); return false; };
     if (this.spellCd > 0) return say(`${S.name} ${this.spellCd.toFixed(1)}`);
     const cc = this.st === "hurt" || this.st === "stun";
-    if (S.id === "ai") { if (!cc && !(this.sealT > 0)) return say("没有可终止的状态"); }
-    else if (cc) return say("被控制中");
+    if (S.id !== "ai" && cc) return say("被控制中"); // 哀·终被控时也能放，也能提前放
     const tgt = (this._targets || []).find((f) => !f.ko);
     const fx = this.fx, D = this.belt ? this.belt.D : 0;
     if ((S.id === "si" || S.id === "nu") && this.spellVec && Math.abs(this.spellVec[0]) > 0.3) this.face = Math.sign(this.spellVec[0]); // 拖了方向：墙 / 地缝朝那边
@@ -265,7 +264,7 @@ export class Fighter {
       fx.burst(this.x + this.face * 80, this.world.ground - 60, S.col, 16, 180);
     } else if (S.id === "ai") { // 哀·终：终止自己身上的控制和负面状态
       if (cc) { this.st = this.ground ? "idle" : "jump"; this.t = 0; this.vx = 0; this.vy = Math.min(this.vy, 0); }
-      this.sealT = 0; this.stunT = 0; this.ccImm = 0.5; this.inv = Math.max(this.inv, 0.15);
+      this.sealT = 0; this.stunT = 0; this.ccImm = 1.5; this.inv = Math.max(this.inv, 0.15);
       fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.45, col: S.col, R: 90 });
     } else if (S.id === "nu") { // 怒·崩：身前立刻眩晕，残血斩杀
       fx.shake = Math.max(fx.shake, 10); fx.parts.push({ crack: true, x: this.x, y: this.world.ground, face: this.face, life: 0.5, col: S.col });
@@ -350,6 +349,7 @@ export class Fighter {
   hurtbox() { return { x0: this.x - 15, x1: this.x + 15, y0: this.y - 78, y1: this.y }; }
   receive(info) {
     if (this.ko) return "ko";
+    if (info.seal && this.ccImm > 0) { this.fx.text(this.x, this.y - 125, "免疫", "#b7c3ff"); if (info.sealOnly) return "immune"; info = { ...info, seal: 0 }; } // 哀·终期间不被破魔
     if (info.seal) { this.sealT = Math.max(this.sealT || 0, info.seal); this.fx.text(this.x, this.y - 125, "被破魔", "#c9a6ff", true); if (info.sealOnly) return "sealed"; } // 破魔躲不掉
     if (this.inv > 0) {
       if (this.st === "dodge" && this.perfectWin > 0 && !this.perfected) {
@@ -615,6 +615,10 @@ export class Fighter {
       for (let i = 0; i < 3; i++) { const a = this.anim * 6 + i * 2.1; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 16, y - 100 + Math.sin(a) * 5, 3.5, 0, 7); ctx.fill(); }
       ctx.restore();
     }
+    if (this.ccImm > 0 && this.hp > 0) { // 哀·终：免控期间身上一圈淡蓝
+      ctx.save(); ctx.strokeStyle = `rgba(183,195,255,${0.5 + 0.3 * Math.sin(this.anim * 10)})`; ctx.lineWidth = 2.5; ctx.shadowColor = "#b7c3ff"; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.ellipse(x, y - 44, 33, 55, 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
     if (this.shieldT > 0 && this.hp > 0) { // 恐·备的盾
       ctx.save(); ctx.strokeStyle = "rgba(201,166,255,0.9)"; ctx.lineWidth = 4; ctx.shadowColor = "#c9a6ff"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.arc(x, y - 45, 42, -1.2, 1.2); ctx.arc(x, y - 45, 42, Math.PI - 1.2, Math.PI + 1.2); ctx.stroke(); ctx.restore();
@@ -779,7 +783,11 @@ export class Bot {
   trySpell(me, opp, ad, dir) {
     const S = me.spell, low = me.hp / me.max, near = ad < 180 && Math.abs(opp.y - me.y) < 100 && me.zOk(opp, 40);
     const cast = (face, vec) => { if (face && me.st !== "attack") me.face = face; if (vec) me.spellVec = vec; return me.castSpell(); };
-    if (S === "ai") return (me.st === "stun" || (me.st === "hurt" && me.t > 0.08) || me.sealT > 2) && cast();
+    if (S === "ai") { // 被控了就解；对手大招 / 怒·崩快好了、人又在旁边，就提前开
+      if (me.st === "stun" || (me.st === "hurt" && me.t > 0.08) || me.sealT > 2) return cast();
+      const danger = ad < 220 && (opp.en >= 100 || (opp.spell === "nu" && opp.spellCd <= 0) || opp.st === "aim");
+      return danger && Math.random() < 0.35 && cast();
+    }
     if (me.st === "hurt" || me.st === "stun") return false;
     if (S === "xi") {
       if (ad > 330 && me.ground) return cast(dir, [dir, 0]);                                  // 追人
