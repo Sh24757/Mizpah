@@ -1,9 +1,9 @@
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h } from "./util.js?v=1796853720";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796853720";
-import { Fighter } from "./fighter.js?v=1796853720";
+import { h } from "./util.js?v=1796854231";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796854231";
+import { Fighter } from "./fighter.js?v=1796854231";
 
 function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");

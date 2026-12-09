@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796853720";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796853720";
+import { sfx } from "./sfx.js?v=1796854231";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796854231";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -218,6 +218,8 @@ export class Fighter {
       }
       return "dodged";
     }
+    const rs = this.char.resist || 0; // 伤害抗性：受到的伤害按比例减少
+    if (rs && info.dmg) info = { ...info, dmg: Math.max(1, Math.round(info.dmg * (1 - rs))) };
     this.flashT = 0.12; this.jolt = 0.12; this.joltDir = info.dir || 1; sfx.hit(info.heavy);
     this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
     this.fx.parts.push({ x: this.x, y: this.y - 50, vx: 0, vy: 0, life: 0.12, col: "#fff", r: 10, spark: true });
@@ -341,7 +343,7 @@ export class Fighter {
         const b = f.hurtbox();
         if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - w.y) < 80) {
           w.hit.add(f);
-          this.hit(f, w.noCC ? { dmg: Math.round(this.atkV * 4), kb: 0, up: 0, dir: w.dir, heavy: true, cc: false }
+          this.hit(f, w.noCC ? { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 0, up: 0, dir: w.dir, heavy: true, cc: false } // 第三刀的新月斩：倍率看 char.waveMul
                              : { dmg: Math.round(this.atkV * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
         }
       }
@@ -546,7 +548,7 @@ export class Bot {
     const stop = () => { me.press("left", false); me.press("right", false); };
     const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
     if (opp.threatening(140, me) && Math.random() < this.L.dodge) { stop(); me.input[dir > 0 ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; }
-    if (me.en >= 100 && ad < 420 && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
+    if (me.en >= 100 && !(me.sealT > 0) && ad < 420 && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
     if (opp.y < me.y - 60 && ad < 200 && me.ground && Math.random() < 0.6) { go(dir); me.press("jump", true); return; }
     if (me.y < opp.y - 60 && me.ground && Math.random() < 0.5) { me.press("down", true); return; }
     if (ad > 80) { go(dir); return; }
