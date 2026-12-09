@@ -3,7 +3,11 @@
 // 手机：屏幕按钮
 import { REWARDS } from "./characters.js";
 
+// hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
+  const MODE = hooks.mode || "normal";
+  const HARD = MODE === "hard" ? { hp: 1.45, dmg: 1.35, gem: 2 } : { hp: 1, dmg: 1, gem: 1 };
+  const LAST_NIGHT = MODE === "endless" ? Infinity : 10;
   const ctx = canvas.getContext("2d");
   let W = 0, H = 0, dpr = 1, GROUND = 0, WORLD = 1600;
   let raf = 0, last = 0, running = false, paused = false;
@@ -40,7 +44,7 @@ export function createGame(canvas, char, hooks = {}) {
     { id: "gem", name: "源晶嗅觉", desc: "源晶获得 +30%", apply: (m) => (m.gem += 0.3) }
   ];
   const ATK = () => ST.atk * S.mods.atk, SPD = () => ST.speed * S.mods.speed;
-  const GEM = (n) => Math.round(n * S.mods.gem);
+  const GEM = (n) => Math.round(n * S.mods.gem * HARD.gem);
 
   // ---------------- 尺寸 ----------------
   function resize() {
@@ -49,7 +53,8 @@ export function createGame(canvas, char, hooks = {}) {
     W = Math.max(320, r.width); H = Math.max(300, r.height);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    GROUND = H - Math.max(70, H * 0.2, hooks.bottomSpace || 0);
+    const bs = hooks.bottomSpace ? (H < 500 ? 110 : hooks.bottomSpace) : 0; // 横屏时按键区矮一点
+    GROUND = H - Math.max(70, H * 0.2, bs);
     WORLD = Math.max(1400, W * 2);
     if (S) { S.p.x = clamp(S.p.x, 30, WORLD - 30); if (S.p.ground) S.p.y = GROUND; }
   }
@@ -72,6 +77,13 @@ export function createGame(canvas, char, hooks = {}) {
       x += w + (hgt === 170 ? rand(60, 120) : rand(140, 280));
     }
     nextNight();
+  }
+
+  function win() {
+    if (S.over) return;
+    S.over = true; S.crystals += GEM(50); S.slow = 1;
+    text(S.p.x, S.p.y - 140, "长夜已尽", "#ffe08a", true);
+    setTimeout(() => hooks.onGameOver && hooks.onGameOver({ score: S.score + 1000, night: S.night, crystals: S.crystals, best: S.best, won: true }), 1500);
   }
 
   function offerBlessing() {
@@ -112,14 +124,14 @@ export function createGame(canvas, char, hooks = {}) {
     const n = S.night, B = FOES[type];
     const side = Math.random() < 0.5 ? -1 : 1;
     const x = clamp(S.p.x + side * (W * 0.6 + rand(0, 160)), 40, WORLD - 40);
-    const scale = 1 + (n - 1) * 0.08;
+    const scale = (1 + (n - 1) * 0.08) * HARD.hp;
     const f = {
       type, x, y: B.fly ? GROUND - rand(140, 220) : GROUND, vx: 0, vy: 0, face: -side,
       hp: Math.round(B.hp * (type === "boss" ? 1 + (n / 5 - 1) * 0.35 : scale)), st: "walk", t: 0,
       hitT: 0, stun: 0, poise: B.armor, ground: !B.fly, wob: rand(0, 6), phase: 0, plan: null, ...B
     };
     f.maxHp = f.hp;
-    f.dmg = Math.round(B.dmg * (1 + (n - 1) * 0.05));
+    f.dmg = Math.round(B.dmg * (1 + (n - 1) * 0.05) * HARD.dmg);
     if (type === "boss") { f.y = GROUND; text(x, GROUND - 170, "长夜之影 降临", "#c8b4ff"); S.shake = 10; }
     S.foes.push(f);
   }
@@ -351,7 +363,7 @@ export function createGame(canvas, char, hooks = {}) {
       const alive = S.foes.filter((f) => f.st !== "dead").length;
       if (S.spawnT <= 0 && alive < 4 + Math.floor(S.night / 2)) { spawn(pickType()); S.toSpawn--; S.spawnT = Math.max(0.5, 1.6 - S.night * 0.08); }
     } else if (!S.foes.some((f) => f.st !== "dead") && !S.over && S.banner <= 0 && !S.bossPending && !S.choosing) {
-      offerBlessing();
+      if (S.night >= LAST_NIGHT) win(); else offerBlessing();
     }
     if (S.bossPending && S.banner < 1) { S.bossPending = false; spawn("boss"); }
 
@@ -768,7 +780,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (S.banner > 0) {
       ctx.globalAlpha = Math.min(1, S.banner);
       ctx.textAlign = "center"; ctx.fillStyle = "#f3d27a"; ctx.font = "bold 34px 'Songti SC','Noto Serif SC',serif";
-      ctx.fillText(`第 ${S.night} 夜`, W / 2, H * 0.32);
+      ctx.fillText(LAST_NIGHT < Infinity ? `第 ${S.night} / ${LAST_NIGHT} 夜` : `第 ${S.night} 夜`, W / 2, H * 0.32);
       if (S.boss) { ctx.font = "16px 'Songti SC',serif"; ctx.fillStyle = "#c8b4ff"; ctx.fillText("长夜之影将至", W / 2, H * 0.32 + 28); }
       ctx.globalAlpha = 1;
     }
@@ -839,6 +851,7 @@ export function createGame(canvas, char, hooks = {}) {
     },
     press,
     setPaused(v) { paused = v; input.left = input.right = false; },
+    get paused() { return paused; },
     destroy() {
       running = false; cancelAnimationFrame(raf);
       window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
