@@ -1,6 +1,6 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796852212";
+import { h } from "./util.js?v=1796852333";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -65,9 +65,11 @@ export function touchControls(press) {
     if (FIXED) { const b = base.getBoundingClientRect(); ox = b.left + b.width / 2 - r.left; oy = b.top + b.height / 2 - r.top; } // 固定：以摇杆中心为准
     else { ox = e.clientX - r.left; oy = e.clientY - r.top; place(ox, oy); }
     base.classList.add("on"); downFired = false; upFired = false; rearm = false;
+    if (FIXED) onMove(e); // 固定摇杆：一按下就按位置算方向，点一下也会往那边走一小步
   });
-  zone.addEventListener("pointermove", (e) => {
-    if (e.pointerId !== id) return; e.preventDefault();
+  zone.addEventListener("pointermove", (e) => { if (e.pointerId === id) onMove(e); });
+  function onMove(e) {
+    e.preventDefault();
     const r = zone.getBoundingClientRect();
     let dx = e.clientX - r.left - ox, dy = e.clientY - r.top - oy;
     const l = Math.hypot(dx, dy); if (l > R) { dx = dx / l * R; dy = dy / l * R; }
@@ -92,7 +94,7 @@ export function touchControls(press) {
       if (dy < -R * 0.35 && (!rearm || lowY > -R * 0.35 || relUp) || relUp) { upFired = true; peakY = dy; press("jump", true); }
     }
     if (dy > -R * 0.1) rearm = false; // 回到中间附近：恢复成普通的“往上推一次跳一次”
-  });
+  }
   const end = (e) => {
     if (e.pointerId !== id) return; id = null; setDir(0); press("walk", 1); home(); press("aim", [0, 0]);
     if (upFired) { upFired = false; press("jump", false); }
@@ -185,15 +187,17 @@ export function brawlControls(game) {
       if (fixed) { const b = base.getBoundingClientRect(); ox = b.left + b.width / 2 - r.left; oy = b.top + b.height / 2 - r.top; }
       else { ox = e.clientX - r.left; oy = e.clientY - r.top; base.style.left = ox + "px"; base.style.top = oy + "px"; }
       base.classList.add("on"); vec = null; onMove(null, true);
+      if (fixed) mv(e); // 固定摇杆：一按下就按位置算方向
     });
-    zone.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== id) return; e.preventDefault();
+    zone.addEventListener("pointermove", (e) => { if (e.pointerId === id) mv(e); });
+    const mv = (e) => {
+      e.preventDefault();
       const r = zone.getBoundingClientRect();
       let dx = e.clientX - r.left - ox, dy = e.clientY - r.top - oy; const l = Math.hypot(dx, dy);
       if (l > R) { dx = dx / l * R; dy = dy / l * R; }
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
       vec = l < 12 ? null : [dx / R, dy / R]; onMove(vec, false);
-    });
+    };
     const end = (e) => { if (e.pointerId !== id) return; id = null; base.style.left = ""; base.style.top = ""; knob.style.transform = ""; base.classList.remove("on"); onEnd(vec); };
     zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
     return zone;
