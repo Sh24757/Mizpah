@@ -1,9 +1,9 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796831534";
-import { holdAttack } from "./controls.js?v=1796831534";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831534";
+import { REWARDS } from "./characters.js?v=1796831718";
+import { holdAttack } from "./controls.js?v=1796831718";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831718";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -201,8 +201,8 @@ export function createGame(canvas, char, hooks = {}) {
   function doSkill() {
     const P = p();
     if (S.over || P.en < 100 || P.st === "hurt" || P.st === "skill" || P.st === "aim") return;
-    if (!SWIFT) { // 塞连斯的大招：4 秒霸体
-      P.en = 0; P.armorT = 4; S.flash = 0.2; S.shake = 6;
+    if (!SWIFT) { // 塞连斯的大招：2.5 秒霸体
+      P.en = 0; P.armorT = 2.5; S.flash = 0.2; S.shake = 6;
       text(P.x, P.y - 130, char.skill.name, C.glow, true); burst(P.x, P.y - 40, C.glow, 24, 260, 0);
       return;
     }

@@ -1,4 +1,4 @@
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831534";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831718";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -114,8 +114,8 @@ export class Fighter {
   // 大招：按下停住瞄准（最多 1.5 秒），松手放出。人机直接放（auto = true）
   skill(auto) {
     if (this.en < 100 || this.busy() || this.st === "aim") return;
-    if (!this.swift) { // 塞连斯：4 秒霸体
-      this.en = 0; this.armorT = 4; this.fx.flash = 0.15; this.fx.shake = 6;
+    if (!this.swift) { // 塞连斯：2.5 秒霸体
+      this.en = 0; this.armorT = 2.5; this.fx.flash = 0.15; this.fx.shake = 6;
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); return;
     }
     this.st = "aim"; this.t = 0; this.vx = 0; this.vy = 0; this.aimVec = null; this.inv = Math.max(this.inv, 0.2);
