@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796837372";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837372";
+import { sfx } from "./sfx.js?v=1796837576";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837576";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -77,9 +77,9 @@ export class Fighter {
   }
   start(name) {
     // 乐尼：出两下普攻（空挥也算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
-    const auto = this.swift && /^l[1-3]$/.test(name) && this.hReady > 0;
+    const auto = this.swift && /^(l[1-3]|air)$/.test(name) && this.hReady > 0; // 地上空中都能放
     if (auto) { name = "heavy"; this.hReady = 0; this.lc = 0; }
-    else if (this.swift && /^l[1-3]$/.test(name)) { this.lc = (this.lc || 0) + 1; if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "重击就绪", "#ffe08a"); } }
+    else if (this.swift && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ this.lc = (this.lc || 0) + 1; if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "重击就绪", "#ffe08a"); } }
     let M = this.mv(name); if (auto) M = { ...M, cc: false };
     this.M = M;
     this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false;

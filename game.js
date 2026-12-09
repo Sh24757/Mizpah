@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796837372";
-import { sfx } from "./sfx.js?v=1796837372";
-import { holdAttack } from "./controls.js?v=1796837372";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837372";
+import { REWARDS } from "./characters.js?v=1796837576";
+import { sfx } from "./sfx.js?v=1796837576";
+import { holdAttack } from "./controls.js?v=1796837576";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837576";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -182,9 +182,9 @@ export function createGame(canvas, char, hooks = {}) {
   function startMove(name) {
     const P = p();
     // 乐尼：出两下普攻（打没打中都算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
-    const auto = SWIFT && /^l[1-3]$/.test(name) && P.hReady > 0;
+    const auto = SWIFT && /^(l[1-3]|air)$/.test(name) && P.hReady > 0; // 地上空中都能放
     if (auto) { name = "heavy"; P.hReady = 0; P.lc = 0; }
-    else if (SWIFT && /^l[1-3]$/.test(name)) { P.lc = (P.lc || 0) + 1; if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "重击就绪", "#ffe08a"); } }
+    else if (SWIFT && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ P.lc = (P.lc || 0) + 1; if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "重击就绪", "#ffe08a"); } }
     let M = mv(name); if (auto) M = { ...M, cc: false };
     P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false;
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
