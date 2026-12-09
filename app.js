@@ -1,10 +1,10 @@
-import { createBackend, ROOMS } from "./backend.js?v=1796856278";
-import { SITE_NAME } from "./firebase-config.js?v=1796856278";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796856278";
-import { viewLore, viewEra } from "./view-lore.js?v=1796856278";
-import { viewGame } from "./view-game.js?v=1796856278";
-import { viewArena } from "./view-arena.js?v=1796856278";
-import { viewMinis } from "./view-minis.js?v=1796856278";
+import { createBackend, ROOMS } from "./backend.js?v=1796856981";
+import { SITE_NAME } from "./firebase-config.js?v=1796856981";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796856981";
+import { viewLore, viewEra } from "./view-lore.js?v=1796856981";
+import { viewGame } from "./view-game.js?v=1796856981";
+import { viewArena } from "./view-arena.js?v=1796856981";
+import { viewMinis } from "./view-minis.js?v=1796856981";
 
 const $view = document.getElementById("view");
 let api;
@@ -250,6 +250,11 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
     const uid = u ? u.uid : null;
     if (uid !== lastUid) { lastUid = uid; const r = location.hash.replace(/^#\/?/, ""); if (r.startsWith("chat") || r === "lore" || r.startsWith("era-")) route(); }
   });
+  // 游戏里长按不要选中文字、不要弹出系统菜单（iOS 有时不认 CSS，这里再拦一次）
+  const inGameEl = (t) => t && t.closest && t.closest(".fs-game, .stage");
+  document.addEventListener("selectstart", (e) => { if (inGameEl(e.target)) e.preventDefault(); });
+  document.addEventListener("contextmenu", (e) => { if (inGameEl(e.target)) e.preventDefault(); });
+  document.addEventListener("pointerdown", (e) => { if (inGameEl(e.target)) { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } }, true);
   window.addEventListener("hashchange", route);
   route();
 })();

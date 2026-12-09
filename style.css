@@ -394,7 +394,7 @@ body.no-scroll { overflow: hidden; }
 .p4-right .p4-jp { right: 96px; bottom: 0; }
 .p4-right .p4-dg { right: 92px; bottom: 74px; width: 54px; height: 54px; }
 .p4-right .p4-sk { right: 16px; bottom: 104px; width: 62px; height: 62px; font-size: 14px; border-color: rgba(159,209,255,.6); color: #cfe9ff; }
-.p4-tip { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 186px; font-size: 11px; color: rgba(255,255,255,.4); }
+.p4-tip { pointer-events: none; position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 186px; font-size: 11px; color: rgba(255,255,255,.4); }
 @media (max-height: 500px) { .p4-tip { display: none; } }
 
 /* 去掉跳键后重新排右边 3 个键 */
@@ -463,6 +463,7 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
 .fs-game .overlay, .fs-game .overlay * { touch-action: manipulation; }
+.fs-top, .fs-top *, .p4-tip { -webkit-user-select: none !important; user-select: none !important; } /* 长按不要弹出“拷贝 / 查询”菜单 */
 
 .style-desc { color: var(--gold) !important; font-size: 14px; }
 .char-art { position: relative; }
