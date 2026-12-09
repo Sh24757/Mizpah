@@ -5,6 +5,7 @@ import { CHARACTERS, CURRENCY } from "./characters.js";
 import { h, toast } from "./util.js";
 import { touchControls, brawlControls, schemeToggle } from "./controls.js";
 import { createBrawl, BRAWL_LEVELS } from "./brawl.js";
+import { charButton } from "./charselect.js";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -13,11 +14,8 @@ const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招"),
   h("div", { class: "muted", text: "三局两胜。对手出招的瞬间闪避会触发完美闪避。" }));
 
-// 选角色的小按钮组：label 前缀（“我”/“对手”），cur 当前角色 id，onPick(角色)
-function charSeg(label, cur, onPick) {
-  return h("div", { class: "char-pick" }, h("span", { class: "muted", text: label }),
-    h("div", { class: "seg" }, CHARACTERS.map((c) => h("button", { class: c.id === cur ? "on" : "", onclick: () => onPick(c) }, c.name))));
-}
+// 选角色：按钮显示当前角色，点了跳进选择角色界面
+const charSeg = (label, cur, onPick) => charButton(label, CHARACTERS.find((c) => c.id === cur) || CHARACTERS[0], onPick);
 const saveMyChar = (id) => { try { localStorage.setItem("msj_char", id); } catch (_) {} };
 
 async function myChar(api) {

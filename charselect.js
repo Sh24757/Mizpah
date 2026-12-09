@@ -1,0 +1,98 @@
+// 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
+// openCharSelect({ title, current, owned, onPick, onCancel })
+// charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
+import { h } from "./util.js";
+import { CHARACTERS, CURRENCY } from "./characters.js";
+import { Fighter } from "./fighter.js";
+
+function makePreview(canvas, size) {
+  const ctx = canvas.getContext("2d");
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const W = size.w, H = size.h;
+  canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const world = { ground: H - 24, width: W, plats: [] };
+  const fx = { parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0, burst() {}, text() {}, slash(x, y, face, col) { this.parts.push({ x, y, face, col, life: 0.16 }); } };
+  let f = null, raf = 0, last = 0, t = 0, step = 0;
+  const set = (c) => { f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx }); f.name = ""; f.inv = 0; step = 0; t = 0; };
+  const scale = Math.min(1.8, H / 120);
+  function loop(ts) {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; t += dt;
+    if (!f) return;
+    // 示范：站一会 → 三连斩 → 冲刺 → 站
+    if (t > 1.2 && step === 0) { f.press("attack", true); step = 1; }
+    if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; }
+    if (t > 2.6 && step >= 3 && step < 9) { f.face = -f.face; step = 9; }
+    if (t > 3.6) { t = 0; step = 0; f.x = W / 2; }
+    f.update(dt, []);
+    f.x = Math.max(W * 0.3, Math.min(W * 0.7, f.x));
+    for (const q of fx.parts) q.life -= dt; fx.parts = fx.parts.filter((q) => q.life > 0);
+    ctx.clearRect(0, 0, W, H);
+    const g = ctx.createRadialGradient(W / 2, H * 0.55, 10, W / 2, H * 0.55, W * 0.6);
+    g.addColorStop(0, "rgba(255,255,255,0.08)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(0, world.ground, W, 2);
+    ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale, scale); ctx.translate(-W / 2, -world.ground);
+    f.draw(ctx);
+    for (const q of fx.parts) { ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 5; const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.restore();
+  }
+  raf = requestAnimationFrame(loop);
+  return { set, stop: () => cancelAnimationFrame(raf) };
+}
+
+// 小头像：画一个静止的角色
+function portrait(c) {
+  const cv = h("canvas", { class: "cs-face" });
+  const ctx = cv.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2), W = 64, H = 64;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const world = { ground: H + 30, width: W, plats: [] };
+  const f = new Fighter({ char: c, name: " ", x: W / 2 - 2, face: 1, world, fx: { parts: [], burst() {}, text() {}, slash() {} } });
+  f.name = ""; f.inv = 0; ctx.save(); ctx.translate(W / 2, H); ctx.scale(0.95, 0.95); ctx.translate(-W / 2, -H); f.draw(ctx); ctx.restore();
+  return cv;
+}
+
+export function openCharSelect({ title = "选择角色", current, owned, onPick, onCancel }) {
+  let sel = CHARACTERS.find((c) => c.id === current) || CHARACTERS[0];
+  const has = (c) => c.price === 0 || !owned || owned.includes(c.id);
+  const previewCv = h("canvas", { class: "cs-preview" });
+  const info = h("div", { class: "cs-info" });
+  const list = h("div", { class: "cs-list" });
+  const okBtn = h("button", { class: "btn solid big" }, "选这个");
+  const root = h("div", { class: "cs-root" },
+    h("div", { class: "cs-head" }, h("button", { class: "linkish", onclick: () => close(true) }, "← 返回"), h("h2", { text: title }), h("span")),
+    h("div", { class: "cs-body" },
+      h("div", { class: "cs-stage" }, previewCv, info),
+      h("div", { class: "cs-side" }, list, okBtn)));
+  document.body.append(root);
+  const small = innerWidth < 640, short = innerHeight < 520;
+  const pv = makePreview(previewCv, short ? { w: 200, h: 150 } : { w: small ? Math.min(innerWidth - 40, 340) : 360, h: small ? 170 : 240 });
+
+  const bar = (n, v, max) => h("div", { class: "stat" }, h("span", { text: n }), h("div", { class: "bar" }, h("i", { style: `width:${Math.min(100, v / max * 100)}%` })), h("b", { text: String(v) }));
+  function draw() {
+    pv.set(sel);
+    const dmg = Math.round(sel.stats.atk * ((sel.moveMul && sel.moveMul.dmg) || 1) * (sel.style === "heavy" ? 1 : 0.9));
+    info.replaceChildren(
+      h("div", { class: "char-title", text: sel.title }),
+      h("h3", { text: sel.name }),
+      sel.styleDesc ? h("p", { class: "style-desc", text: sel.styleDesc }) : null,
+      h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200), bar("攻击", dmg, 20), bar("速度", sel.stats.speed, 300)),
+      h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
+      h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })),
+      h("p", { class: "muted cs-desc", text: sel.desc }));
+    list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (has(c) ? "" : " locked"), onclick: () => { sel = c; draw(); } },
+      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: has(c) ? (c.style === "heavy" ? "重剑" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
+      h("div", { class: "cs-tile soon" }, h("span", { class: "cs-q", text: "?" }), h("span", { class: "cs-name", text: "敬请期待" })));
+    okBtn.disabled = !has(sel); okBtn.textContent = has(sel) ? `选 ${sel.name}` : "还没解锁";
+  }
+  okBtn.addEventListener("click", () => { if (!has(sel)) return; close(false); onPick && onPick(sel); });
+  function close(cancel) { pv.stop(); root.remove(); if (cancel && onCancel) onCancel(); }
+  draw();
+  return { close: () => close(true) };
+}
+
+export function charButton(label, char, onPick, opts = {}) {
+  return h("button", { class: "char-btn", onclick: () => openCharSelect({ title: opts.title || `选择${label}的角色`, current: char.id, owned: opts.owned, onPick }) },
+    h("span", { class: "muted", text: label }), portrait(char), h("b", { text: char.name }), h("span", { class: "cs-arrow", text: "›" }));
+}

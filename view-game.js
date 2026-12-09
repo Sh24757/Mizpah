@@ -3,6 +3,7 @@ import { createGame } from "./game.js";
 import { CHARACTERS, CURRENCY } from "./characters.js";
 import { h, toast } from "./util.js";
 import { touchControls, schemeToggle } from "./controls.js";
+import { charButton } from "./charselect.js";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -74,7 +75,11 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         h("button", { class: "mode-card", onclick: () => play(m) },
           h("span", { class: "mode-top" }, h("b", { text: m.name }), m.tag ? h("span", { class: "badge", text: m.tag }) : null),
           h("span", { class: "muted", text: m.desc })))),
-      h("p", { class: "muted", style: "margin-top:14px" }, `出战角色：${c.title}${c.name}　`, h("button", { class: "linkish", onclick: () => go("roster") }, "换角色")));
+      h("div", { style: "margin-top:14px" }, charButton("出战角色", c, async (nc) => {
+        state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
+        if (player) { player = { ...player, selected: nc.id }; try { await api.savePlayer(player); } catch (_) {} }
+        draw();
+      }, { owned: player && player.owned, title: "选择出战角色" })));
   }
 
   // ---------- 里层：全屏战斗 ----------
