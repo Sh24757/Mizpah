@@ -465,3 +465,9 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 
 .style-desc { color: var(--gold) !important; font-size: 14px; }
 .char-art { position: relative; }
+
+.char-pick { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.char-pick .seg button { padding: 5px 12px; font-size: 13px; min-height: 32px; }
+.overlay .char-pick { flex-basis: 100%; }
+.page-head + .card .char-pick { justify-content: flex-start; }
+@media (max-height: 500px) { .fs-top { top: 48px; } }

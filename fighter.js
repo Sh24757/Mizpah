@@ -23,6 +23,12 @@ export class Fighter {
     this.remote = false; // 联机对手：位置来自网络
     this.reset(x, face);
   }
+  // 换角色（联机时对手用的角色由对方决定）
+  setChar(char, colors) {
+    this.char = char; this.C = colors || char.colors; this.ST = char.stats;
+    this.swift = char.style !== "heavy"; this.MM = char.moveMul || {};
+    this.max = Math.round(this.ST.hp * this.hpMul); this.hp = Math.min(this.hp, this.max);
+  }
   reset(x, face) {
     Object.assign(this, { x, y: this.world.ground, vx: 0, vy: 0, face, ground: true, hp: Math.round(this.ST.hp * this.hpMul), max: Math.round(this.ST.hp * this.hpMul), en: 0,
       st: "idle", t: 0, move: null, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
@@ -268,7 +274,7 @@ export class Fighter {
 
   // ---------- 联机 ----------
   snap() {
-    return { x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
+    return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
       hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
   }
   load(s) {

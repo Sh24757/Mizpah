@@ -1,6 +1,7 @@
 // 竞技场：训练场 / 人机 / 好友对战
 import { Fighter, Dummy, Bot } from "./fighter.js";
 import { drawGhost } from "./moves.js";
+import { CHARACTERS } from "./characters.js";
 import { holdAttack } from "./controls.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -9,7 +10,8 @@ const ARENA_HP = 2.5; // 竞技场里血量是普通的 2.5 倍，打得久一�
 const RIVAL = { cloak: "#8c2f3c", cloakDark: "#5e1f29", skin: "#f1d9b8", hair: "#2a2030", blade: "#ffe2e2", glow: "#ff9aa8" };
 
 export function createArena(canvas, o) {
-  // o: { mode: "train"|"bot"|"pvp", char, myName, oppName, level, conn, host, bottomSpace, trainOpp, onRound, onMatchEnd, onStats }
+  // o.oppChar：对手 / 陪练用的角色（不给就和自己一样）
+  // o: { mode: "train"|"bot"|"pvp", char, oppChar, myName, oppName, level, conn, host, bottomSpace, trainOpp, onRound, onMatchEnd, onStats }
   const ctx = canvas.getContext("2d");
   let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0, paused = false;
   const world = { ground: 0, width: 0, plats: [] };
@@ -37,11 +39,11 @@ export function createArena(canvas, o) {
   const me = new Fighter({ hpMul: ARENA_HP, char: o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
   let opp, bot = null;
   if (o.mode === "train") {
-    if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy"); }
+    if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.oppChar || o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy"); }
     else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: W * 0.62, face: -1, world, fx }); }
     me.infinite = true;
   } else if (o.mode === "bot") {
-    opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
+    opp = new Fighter({ hpMul: ARENA_HP, char: o.oppChar || o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
   } else {
     opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
   }
@@ -82,7 +84,10 @@ export function createArena(canvas, o) {
 
   // ---------- 联机 ----------
   if (o.mode === "pvp") {
-    o.conn.onState((s) => opp.load(s));
+    o.conn.onState((s) => {
+      if (s.c && s.c !== opp.char.id) { const c = CHARACTERS.find((x) => x.id === s.c); if (c) opp.setChar(c, { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark }); }
+      opp.load(s);
+    });
     o.conn.onEvent((e) => {
       if (e.k === "hit") { if (R.phase === "fight") me.receive(e.info); }
       else if (e.k === "ko") { if (e.r === R.round) endRound(true); }
