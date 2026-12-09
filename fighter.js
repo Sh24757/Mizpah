@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796832532";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832532";
+import { sfx } from "./sfx.js?v=1796832706";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832706";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -72,6 +72,7 @@ export class Fighter {
     else if (a === "down") {
       if (this.ground && this.y < this.world.ground - 1) { this.dropT = 0.25; this.ground = false; }
       else if (!this.ground && !this.busy() && this.canPlunge()) { this.st = "plunge"; this.t = 0; this.vx = 0; this.vy = 1500; } // 空中下砸
+      else if (!this.ground && !this.busy() && this.st !== "attack") this.vy = Math.max(this.vy, 1300); // 不够格：只快速落下，没伤害
     }
   }
   start(name) {

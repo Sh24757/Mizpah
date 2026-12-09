@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796832532";
-import { sfx } from "./sfx.js?v=1796832532";
-import { holdAttack } from "./controls.js?v=1796832532";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832532";
+import { REWARDS } from "./characters.js?v=1796832706";
+import { sfx } from "./sfx.js?v=1796832706";
+import { holdAttack } from "./controls.js?v=1796832706";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832706";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -244,7 +244,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (S.over || P.ground || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "plunge" || P.st === "land") return;
     // 门槛：二段跳之后，或者离脚下的地面 / 平台够高（约 130）才能下砸
     const floor = S.plats.filter((pl) => P.x > pl.x - 6 && P.x < pl.x + pl.w + 6 && GROUND - pl.h > P.y).reduce((m, pl) => Math.min(m, GROUND - pl.h), GROUND);
-    if (P.jumps < 2 && floor - P.y < 130) return;
+    if (P.jumps < 2 && floor - P.y < 130) { if (P.st !== "dodge" && P.st !== "attack") P.vy = Math.max(P.vy, 1300); return; } // 不够格下砸：只快速落下，没有伤害
     P.st = "plunge"; P.t = 0; P.vx = 0; P.vy = 1500; P.inv = Math.max(P.inv, 0.15);
   }
   function plungeLand() {
