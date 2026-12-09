@@ -3,7 +3,8 @@ import { createArena } from "./arena.js";
 import { BOT_LEVELS } from "./fighter.js";
 import { CHARACTERS, CURRENCY } from "./characters.js";
 import { h, toast } from "./util.js";
-import { touchControls } from "./controls.js";
+import { touchControls, brawlControls } from "./controls.js";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -21,7 +22,8 @@ async function myChar(api) {
 export async function viewArena({ api, $view, setCleanup }, sub) {
   const [mode, arg] = (sub || "").split("-");
   let arena = null, conn = null;
-  setCleanup(() => { arena && arena.destroy(); conn && conn.close(); });
+  let fs = null;
+  setCleanup(() => { arena && arena.destroy(); conn && conn.close(); if (fs) { fs.remove(); document.body.classList.remove("no-scroll"); } });
   const head = (title, desc) => [h("a", { class: "back", href: "#arena" }, "← 竞技场"),
     h("div", { class: "page-head" }, h("h2", { text: title }), desc ? h("span", { class: "muted", text: desc }) : null)];
   const myName = (api.user && api.user.name) || "旅人";
@@ -32,6 +34,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     $view.append(
       h("div", { class: "page-head" }, h("h2", { text: "竞技场" })),
       h("div", { class: "mini-list" },
+        card("#arena-brawl", "长夜乱斗（俯视）", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
         card("#arena-train", "训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
         card("#arena-bot", "人机对战", "和电脑操控的对手三局两胜。分简单、普通、困难，赢了有源晶。"),
         card("#arena-pvp", "好友对战", "开一个房间，把房间号或链接发给朋友，一起进来实时对打。")));
@@ -40,12 +43,54 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
 
   const char = await myChar(api);
   const canvas = h("canvas"), overlay = h("div", { class: "overlay" });
-  const stage = h("div", { class: "stage arena-stage" + (touch() ? " touch" : "") }, canvas, controls(() => arena), overlay);
+  // 全屏：左上角暂停 / 退出
+  const topbar = h("div", { class: "fs-top" });
+  const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pauseMenu() }, "❚❚");
+  const pad = mode === "brawl" ? brawlControls(() => arena) : controls(() => arena);
+  fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, overlay);
+  document.body.append(fs); document.body.classList.add("no-scroll");
+  const stage = fs;
+  function pauseMenu() {
+    if (overlay.hidden === false) return;
+    const canPause = mode !== "pvp" && mode !== "join";
+    if (canPause && arena && arena.setPaused) arena.setPaused(true);
+    show(canPause ? "暂停" : "菜单", canPause ? [] : ["好友对战不能暂停，对手还在动。"], [
+      h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; if (canPause && arena && arena.setPaused) arena.setPaused(false); } }, "继续"),
+      h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
+  }
   const show = (title, lines, buttons) => {
-    overlay.replaceChildren(h("h2", { text: title }), ...lines.map((t) => h("p", { text: t })), h("div", { class: "row", style: "justify-content:center" }, buttons));
+    overlay.replaceChildren(h("h2", { text: title }), ...lines.map((t) => h("p", { text: t })), h("div", { class: "ov-btns" }, buttons));
     overlay.hidden = false;
   };
-  const base = { char, myName, bottomSpace: touch() ? 150 : 0 };
+  const base = { char, myName, bottomSpace: touch() ? 170 : 0 };
+
+  // ---------- 长夜乱斗（俯视） ----------
+  if (mode === "brawl") {
+    let bots = 5;
+    const pick = () => show("长夜乱斗", [
+      "从上往下看的大乱斗。左摇杆走路；“攻”“大招”点一下自动瞄准最近的敌人，拖动可以自己瞄，松手出手；“冲”是冲刺。",
+      "电脑：WASD 走，鼠标点哪打哪，右键大招，空格冲刺。草丛里别人看不见你。"], [
+      h("div", { class: "seg" }, [3, 5].map((n) => h("button", { class: bots === n ? "on" : "", onclick: () => { bots = n; pick(); } }, `${n + 1} 人`))),
+      ...Object.entries(BRAWL_LEVELS).map(([id, L]) => h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, `${L.name}（第一名 ${CURRENCY.icon}${L.reward[0]}）`)),
+      h("a", { class: "btn ghost", href: "#arena" }, "返回")]);
+    const go = (level) => {
+      arena && arena.destroy(); overlay.hidden = true;
+      arena = createBrawl(canvas, { myName, bots, level, hooks: { onEnd: async ({ rank, total, kills, reward }) => {
+        const lines = [rank === 1 ? `你是最后站着的人！击倒 ${kills} 个` : `第 ${rank} 名（共 ${total} 人），击倒 ${kills} 个`];
+        if (reward) {
+          if (api.user) {
+            try { const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }; await api.savePlayer({ ...p, crystals: (p.crystals || 0) + reward }); lines.push(`获得 ${CURRENCY.icon} ${reward} ${CURRENCY.name}`); }
+            catch (e) { lines.push("源晶没存上：" + api.errText(e)); }
+          } else lines.push(`登录后能拿 ${CURRENCY.icon} ${reward}`);
+        }
+        show(rank === 1 ? "胜利" : "被淘汰", lines, [h("button", { class: "btn solid", onclick: () => go(level) }, "再来一局"), h("button", { class: "btn", onclick: pick }, "换设置"), h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
+      } } });
+      arena.start();
+    };
+    $view.append(...head("长夜乱斗"));
+    requestAnimationFrame(pick);
+    return;
+  }
 
   // ---------- 训练场 ----------
   if (mode === "train") {
@@ -65,7 +110,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         h("button", { class: opp === "dummy" ? "on" : "", onclick: () => { opp = "dummy"; start(); } }, "木桩"),
         h("button", { class: opp === "shadow" ? "on" : "", onclick: () => { opp = "shadow"; start(); } }, "影子陪练（会还手）"));
     };
-    $view.append(...head("训练场", "在这里不会死，随便练。"), h("div", { class: "row", style: "margin:0 0 12px" }, seg), stage, statBox, keysHelp());
+    topbar.append(seg, statBox);
+    $view.append(...head("训练场", "在这里不会死，随便练。"), keysHelp());
     requestAnimationFrame(start);
     return;
   }
@@ -89,14 +135,14 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
           show(win ? "胜利" : "落败", lines, [h("button", { class: "btn solid", onclick: () => go(level) }, "再来一局"), h("button", { class: "btn", onclick: pick }, "换难度")]);
         } });
     };
-    $view.append(...head("人机对战"), stage, keysHelp());
+    $view.append(...head("人机对战"), keysHelp());
     requestAnimationFrame(pick);
     return;
   }
 
   // ---------- 好友对战 ----------
   if (mode === "pvp" || mode === "join") {
-    $view.append(...head("好友对战", api.mode === "demo" ? "演示模式：在同一台电脑再开一个标签页加入，就能自己和自己打。" : ""), stage, keysHelp());
+    $view.append(...head("好友对战", api.mode === "demo" ? "演示模式：在同一台电脑再开一个标签页加入，就能自己和自己打。" : ""), keysHelp());
     const startMatch = (peer) => {
       arena && arena.destroy(); overlay.hidden = true;
       arena = createArena(canvas, { ...base, myName: conn.me.name, mode: "pvp", conn, host: conn.host, oppName: peer.name,

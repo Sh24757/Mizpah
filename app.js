@@ -48,7 +48,7 @@ function viewHome() {
     h("div", { class: "cards" },
       h("a", { class: "card", href: "#lore" }, h("h3", { text: "百科" }), h("p", { text: "从宇宙之前到第二纪元，按时代一个个点进去，记事按年份排好。" })),
       h("a", { class: "card", href: "#game" }, h("h3", { text: "不死长夜" }), h("p", { text: "横版动作肉鸽：连斩、闪避、破魔斩，每夜三选一赐福，死了从头再来。打怪攒源晶。" })),
-      h("a", { class: "card", href: "#arena" }, h("h3", { text: "竞技场" }), h("p", { text: "训练场练连招，和人机三局两胜，或者开房间邀请朋友实时对打。" })),
+      h("a", { class: "card", href: "#arena" }, h("h3", { text: "竞技场" }), h("p", { text: "俯视的长夜乱斗、横版的训练场和人机，还能开房间邀请朋友实时对打。" })),
       h("a", { class: "card", href: "#mini" }, h("h3", { text: "小游戏" }), h("p", { text: "月下残影、源质蛇、星之书……随手玩一局。" })),
       h("a", { class: "card", href: "#chat" }, h("h3", { text: "聊天" }), h("p", { text: "酒馆闲聊、世界观讨论、游戏讨论，登录后就能说话。" }))
     ),

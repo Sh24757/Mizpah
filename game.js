@@ -180,12 +180,43 @@ export function createGame(canvas, char, hooks = {}) {
     if (!canAct() || P.st === "attack" || !P.ground) return;
     startMove("heavy");
   }
+  // 大招：按下 → 角色停住（空中也停），世界几乎静止，拖动瞄准；松手放出。最多瞄 3 秒
   function doSkill() {
     const P = p();
-    if (S.over || P.en < 100 || P.st === "hurt" || P.st === "skill") return;
-    P.en = 0; P.st = "skill"; P.t = 0; P.inv = Math.max(P.inv, 0.5); P.vx = 0;
-    S.slow = 0.25; S.flash = 0.25;
+    if (S.over || P.en < 100 || P.st === "hurt" || P.st === "skill" || P.st === "aim") return;
+    P.st = "aim"; P.t = 0; P.vx = 0; P.vy = 0; P.inv = Math.max(P.inv, 0.3);
+    S.aiming = performance.now(); S.aimVec = null;
+  }
+  function aimVec() {
+    const P = p();
+    let v = S.aimVec;
+    if (!v || Math.hypot(v[0], v[1]) < 0.3) v = Math.hypot(input.ax, input.ay) >= 0.3 ? [input.ax, input.ay] : null;
+    if (!v) { const kx = (input.right ? 1 : 0) - (input.left ? 1 : 0), ky = (input.down ? 1 : 0) - (input.up ? 1 : 0); if (kx || ky) v = [kx, ky]; }
+    if (!v) v = [P.face, 0];
+    const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l];
+  }
+  function releaseSkill() {
+    const P = p();
+    if (P.st !== "aim") return;
+    const [dx, dy] = aimVec();
+    if (dx) P.face = Math.sign(dx);
+    S.aiming = 0; P.en = 0; P.st = "skill"; P.t = 0; P.inv = Math.max(P.inv, 0.4); P.aimDir = [dx, dy];
+    S.flash = 0.25; S.slow = 0.15;
     text(P.x, P.y - 130, char.skill.name, C.glow, true);
+  }
+  // 空中往下拉：快速下砸，落地造成重击伤害
+  function doPlunge() {
+    const P = p();
+    if (S.over || P.ground || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "plunge") return;
+    P.st = "plunge"; P.t = 0; P.vx = 0; P.vy = 1500; P.inv = Math.max(P.inv, 0.15);
+  }
+  function plungeLand() {
+    const P = p();
+    P.st = "idle"; S.shake = 10; S.stop = 0.06;
+    burst(P.x, P.y, "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
+    S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ffe08a" });
+    for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < 120 && Math.abs(f.y - P.y) < 90)
+      hitFoe(f, ATK() * MOVES.heavy.dmg * 2, 320, 300, Math.sign(f.x - P.x) || 1, true);
   }
   function doJump() {
     const P = p();
@@ -201,6 +232,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (!P.ground) { if (P.airDash) return; P.airDash = true; } // 空中只能冲一次
     // 朝摇杆（或方向键）指的方向冲：上、下、斜都行；没推就往面朝的方向冲
     let dx = input.ax, dy = input.ay;
+    if (input.dodgeDir && performance.now() - input.dodgeT < 150) { dx = input.dodgeDir[0]; dy = input.dodgeDir[1]; input.dodgeDir = null; }
     // 摇杆刚好回到中间（比如二段跳时手指松开）：用 0.4 秒内推过的方向
     if (Math.hypot(dx, dy) < 0.3 && input.lt && performance.now() - input.lt < 400) { dx = input.lx; dy = input.ly; }
     if (Math.hypot(dx, dy) < 0.3) { dx = (input.right ? 1 : 0) - (input.left ? 1 : 0); dy = (input.down ? 1 : 0) - (input.up ? 1 : 0); }
@@ -340,38 +372,46 @@ export function createGame(canvas, char, hooks = {}) {
     } else if (P.st === "skill") {
       if (P.t > 0.18 && !P.skillFired) {
         P.skillFired = true;
-        S.waves.push({ x: P.x + P.face * 30, y: P.y - 60, dir: P.face, dist: 0, hit: new Set() });
+        const [dx, dy] = P.aimDir || [P.face, 0];
+        S.waves.push({ x: P.x + dx * 30, y: P.y - 50 + dy * 30, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set() });
         S.shake = 10;
       }
       if (P.t > MOVES.skill.t) { P.st = "idle"; P.skillFired = false; }
     } else if (P.st === "hurt") {
       if (P.t > 0.35 && P.ground) P.st = "idle";
+    } else if (P.st === "aim") {
+      P.vx = 0; P.vy = 0;
+      const [dx] = aimVec(); if (dx) P.face = Math.sign(dx);
+      if (performance.now() - S.aiming > 3000) releaseSkill();
+    } else if (P.st === "plunge") {
+      P.vy = Math.max(P.vy, 1500);
+      if (Math.random() < 0.9) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(20, 80), vx: 0, vy: -200, g: 0, life: 0.2, col: "#ffe08a", r: 3 });
     }
 
     // 重力
     P.dropT = (P.dropT || 0) - dt;
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
-    if (!P.ground && P.st !== "dodge") { P.vy += 1500 * dt; } // 冲刺时不往下掉
+    if (!P.ground && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge") { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge" && Math.random() < 0.8) S.parts.push({ x: P.x - P.face * 10, y: P.y - rand(10, 70), vx: -P.face * 120, vy: 0, g: 0, life: 0.22, col: C.glow, r: 3 });
     P.x = clamp(P.x + P.vx * dt, 24, WORLD - 24);
     const prevY = P.y;
     P.y += P.vy * dt;
     if (P.y < 96) { P.y = 96; if (P.vy < 0) P.vy = 0; } // 天花板：不让人飞出画面
-    if (P.vy >= 0 && P.dropT <= 0) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airDash = false; if (P.st === "jump") P.st = "idle"; } P.ground = true; } }
-    if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airDash = false;
-      if (P.st === "jump") P.st = "idle"; }
+    if (P.vy >= 0 && P.dropT <= 0) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airDash = false; if (P.st === "jump") P.st = "idle"; if (P.st === "plunge") plungeLand(); } P.ground = true; } }
+    if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); const wasAir = !P.ground; P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airDash = false;
+      if (P.st === "jump") P.st = "idle"; if (P.st === "plunge" && wasAir) plungeLand(); }
 
     // 技能波
     for (const w of S.waves) {
-      w.x += w.dir * 900 * dt; w.dist += 900 * dt;
+      w.x += w.dx * 900 * dt; w.y += w.dy * 900 * dt; w.dist += 900 * dt;
       for (const f of S.foes) {
         if (f.st === "dead" || w.hit.has(f)) continue;
-        if (Math.abs(f.x - w.x) < 40 + f.w / 2 && f.y > w.y - 80 && f.y - f.h < w.y + 80) { w.hit.add(f); hitFoe(f, ATK() * 5, 360, 260, w.dir, true); }
+        if (Math.hypot(f.x - w.x, f.y - f.h / 2 - w.y) < 75 + f.w / 2) { w.hit.add(f); hitFoe(f, ATK() * 5, 360, 260, w.dir, true); }
       }
-      S.shots = S.shots.filter((s) => Math.abs(s.x - w.x) > 50 || Math.abs(s.y - w.y) > 90);
-      if (Math.random() < 0.6) S.parts.push({ x: w.x, y: w.y + rand(-60, 60), vx: -w.dir * 60, vy: 0, g: 0, life: 0.3, col: C.glow, r: 3 });
+      S.shots = S.shots.filter((s) => Math.hypot(s.x - w.x, s.y - w.y) > 90);
+      if (Math.random() < 0.6) S.parts.push({ x: w.x - w.dy * rand(-60, 60), y: w.y + w.dx * rand(-60, 60), vx: -w.dx * 60, vy: -w.dy * 60, g: 0, life: 0.3, col: C.glow, r: 3 });
     }
-    S.waves = S.waves.filter((w) => w.dist < W * 1.1);
+    S.waves = S.waves.filter((w) => w.dist < W * 1.1 && w.y > -200 && w.y < H + 200);
 
     // 出怪
     if (S.toSpawn > 0) {
@@ -620,6 +660,8 @@ export function createGame(canvas, char, hooks = {}) {
       lean = 0.15;
     }
     if (P.st === "skill") { armA = -2.4 + clamp(P.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
+    if (P.st === "aim") { armA = -2.6; lean = -0.1; }
+    if (P.st === "plunge") { armA = 3.0; legA = 0.3; }
     ctx.rotate(lean);
     // 腿
     ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
@@ -719,7 +761,10 @@ export function createGame(canvas, char, hooks = {}) {
   function drawFX() {
     for (const q of S.parts) {
       const x = q.x - S.cam;
-      if (q.slash) {
+      if (q.ring) {
+        ctx.globalAlpha = q.life / 0.35; ctx.strokeStyle = q.col; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(x, q.y, 130 * (1 - q.life / 0.35) + 20, 26 * (1 - q.life / 0.35) + 6, 0, 0, 7); ctx.stroke();
+      } else if (q.slash) {
         ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 6; ctx.lineCap = "round";
         ctx.beginPath(); ctx.arc(x, q.y, 58, q.face > 0 ? -1.2 : Math.PI - 1.2 + 0.0, q.face > 0 ? 1.2 : Math.PI + 1.2); ctx.stroke();
         ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(x, q.y, 50, q.face > 0 ? -0.9 : Math.PI - 0.9, q.face > 0 ? 0.9 : Math.PI + 0.9); ctx.stroke();
@@ -735,7 +780,7 @@ export function createGame(canvas, char, hooks = {}) {
     // 技能波
     for (const w of S.waves) {
       const x = w.x - S.cam;
-      ctx.save(); ctx.translate(x, w.y); ctx.scale(w.dir, 1);
+      ctx.save(); ctx.translate(x, w.y); ctx.rotate(Math.atan2(w.dy, w.dx));
       ctx.shadowColor = C.glow; ctx.shadowBlur = 24;
       ctx.fillStyle = "rgba(220,240,255,0.9)";
       ctx.beginPath(); ctx.arc(-20, 0, 80, -1.1, 1.1); ctx.arc(-50, 0, 72, 1.0, -1.0, true); ctx.fill();
@@ -758,6 +803,22 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.strokeText(t.t, t.x - S.cam, t.y); ctx.fillText(t.t, t.x - S.cam, t.y);
     }
     ctx.globalAlpha = 1;
+  }
+
+  // 瞄大招：画面变暗，从角色身上拉出一道方向线
+  function drawAim() {
+    const P = p(); if (P.st !== "aim") return;
+    const [dx, dy] = aimVec(), x = P.x - S.cam, y = P.y - 50;
+    ctx.fillStyle = "rgba(8,6,20,0.45)"; ctx.fillRect(-20, -20, W + 40, H + 40);
+    ctx.save(); ctx.strokeStyle = C.glow; ctx.lineWidth = 4; ctx.setLineDash([12, 10]); ctx.shadowColor = C.glow; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx * 220, y + dy * 220); ctx.stroke(); ctx.setLineDash([]);
+    const a = Math.atan2(dy, dx), ex = x + dx * 230, ey = y + dy * 230;
+    ctx.fillStyle = C.glow; ctx.beginPath(); ctx.moveTo(ex + Math.cos(a) * 16, ey + Math.sin(a) * 16);
+    ctx.lineTo(ex + Math.cos(a + 2.4) * 16, ey + Math.sin(a + 2.4) * 16); ctx.lineTo(ex + Math.cos(a - 2.4) * 16, ey + Math.sin(a - 2.4) * 16); ctx.fill();
+    ctx.restore();
+    const left = Math.max(0, 3 - (performance.now() - S.aiming) / 1000);
+    ctx.textAlign = "center"; ctx.font = "bold 16px system-ui"; ctx.fillStyle = "#e6f3ff";
+    ctx.fillText(`瞄准${char.skill.name} · 松手放出 ${left.toFixed(1)}`, W / 2, H * 0.2);
   }
 
   function drawHUD() {
@@ -809,6 +870,7 @@ export function createGame(canvas, char, hooks = {}) {
     for (const f of S.foes) drawFoe(f);
     drawPlayer();
     drawFX();
+    drawAim();
     ctx.restore();
     if (S.flash > 0) { ctx.fillStyle = `rgba(220,240,255,${S.flash})`; ctx.fillRect(0, 0, W, H); }
     if (S.slow > 0) { ctx.fillStyle = "rgba(120,200,255,0.06)"; ctx.fillRect(0, 0, W, H); }
@@ -822,6 +884,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (!paused) {
       if (S.stop > 0) { S.stop -= dt; dt = 0; }
       if (S.slow > 0) { S.slow -= dt; dt *= 0.3; }
+      if (S.aiming) dt *= 0.08; // 瞄大招时世界几乎静止
       S.flash = Math.max(0, S.flash - dt * 2);
       S.shake = Math.max(0, S.shake - (dt || 0.016) * 30);
       if (dt > 0 && !S.choosing) { update(dt); spikeCheck(dt); }
@@ -846,6 +909,9 @@ export function createGame(canvas, char, hooks = {}) {
       return;
     }
     if (action === "attack") { atkHold(down); return; } // 点一下普攻，按住重击
+    if (action === "skillaim") { S.aimVec = down; return; }  // 拖动大招键瞄准
+    if (action === "dodgedir") { input.dodgeDir = down; input.dodgeT = performance.now(); return; } // 拖动闪避键选方向
+    if (action === "skill" && !down) { releaseSkill(); return; }
     if (action === "jump") {
       input.up = down;
       // 键盘：刚按过跳，也记成“往上”，这样跳完马上闪会往上冲
@@ -853,7 +919,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
     if (action === "down") input.down = down;
     if (!down) return;
-    if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { P.dropT = 0.25; P.ground = false; } return; }
+    if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { P.dropT = 0.25; P.ground = false; } else if (!P.ground) doPlunge(); return; }
     ({ attack: doAttack, heavy: doHeavy, skill: doSkill, jump: doJump, dodge: doDodge })[action]?.();
   }
   const onKey = (down) => (e) => {

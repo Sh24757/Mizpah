@@ -4,12 +4,13 @@ import { holdAttack } from "./controls.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
+const ARENA_HP = 2.5; // 竞技场里血量是普通的 2.5 倍，打得久一点
 const RIVAL = { cloak: "#8c2f3c", cloakDark: "#5e1f29", skin: "#f1d9b8", hair: "#2a2030", blade: "#ffe2e2", glow: "#ff9aa8" };
 
 export function createArena(canvas, o) {
   // o: { mode: "train"|"bot"|"pvp", char, myName, oppName, level, conn, host, bottomSpace, trainOpp, onRound, onMatchEnd, onStats }
   const ctx = canvas.getContext("2d");
-  let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0;
+  let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0, paused = false;
   const world = { ground: 0, width: 0, plats: [] };
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
@@ -32,16 +33,16 @@ export function createArena(canvas, o) {
   // ---------- 角色 ----------
   const leftX = () => W * 0.25, rightX = () => W * 0.75;
   const meLeft = o.mode !== "pvp" || o.host;
-  const me = new Fighter({ char: o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
+  const me = new Fighter({ hpMul: ARENA_HP, char: o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
   let opp, bot = null;
   if (o.mode === "train") {
     if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy"); }
     else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: W * 0.62, face: -1, world, fx }); }
     me.infinite = true;
   } else if (o.mode === "bot") {
-    opp = new Fighter({ char: o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
+    opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
   } else {
-    opp = new Fighter({ char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
+    opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
   }
 
   // ---------- 回合 ----------
@@ -194,7 +195,7 @@ export function createArena(canvas, o) {
     if (fx.stop > 0) { fx.stop -= dt; dt = 0; }
     if (fx.slow > 0) { fx.slow -= dt; dt *= 0.35; }
     fx.flash = Math.max(0, fx.flash - 0.03); fx.shake = Math.max(0, fx.shake - 0.6);
-    if (dt > 0) update(dt);
+    if (dt > 0 && !paused) update(dt);
     draw();
   }
 
@@ -221,6 +222,7 @@ export function createArena(canvas, o) {
 
   return {
     press,
+    setPaused(v) { paused = v; me.input.left = me.input.right = false; },
     rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; resetRound(); },
     setTrainOpp() {},
     destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); ro.disconnect(); }

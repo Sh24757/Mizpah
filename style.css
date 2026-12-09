@@ -403,3 +403,32 @@ body.no-scroll { overflow: hidden; }
 .p4-right .p4-sk { right: 92px; bottom: 82px; width: 60px; height: 60px; }
 .js-base { border-top-color: rgba(243,210,122,.45); }
 .js-base .up-hint { display: none; }
+
+.pb.aimable { overflow: visible; }
+.aim-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: rgba(255,255,255,.0); pointer-events: none; }
+.pb.aimable.on .aim-dot { background: rgba(255,255,255,.85); box-shadow: 0 0 10px rgba(159,209,255,.9); }
+.pb.aimable.on { box-shadow: 0 0 0 26px rgba(159,209,255,.08); }
+
+/* ===== 乱斗按键 ===== */
+.brawl-pad { height: 200px; }
+.bz-right { position: absolute; right: 0; bottom: 0; width: 52%; height: 100%; pointer-events: none; }
+.aim-zone { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; }
+.aim-zone .js-base { left: 50%; top: 50%; }
+.aim-zone .js-base::before, .aim-zone .js-base::after { content: none; }
+.stick-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: rgba(255,255,255,.8); font-size: 16px; pointer-events: none; }
+.az-atk { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 130px; height: 130px; }
+.az-atk .js-base { width: 96px; height: 96px; margin: -48px 0 0 -48px; border-color: rgba(255,179,71,.6); }
+.az-sup { right: 150px; bottom: 96px; width: 100px; height: 100px; }
+.az-sup .js-base { width: 74px; height: 74px; margin: -37px 0 0 -37px; border-color: rgba(159,209,255,.6); }
+.az-sup .stick-label { font-size: 13px; color: #cfe9ff; }
+.bz-dash { position: absolute; right: 160px; bottom: 18px; width: 58px; height: 58px; pointer-events: auto; }
+.aim-zone .js-base.on { opacity: 1; }
+.fs-top { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 2; pointer-events: none; }
+.fs-top > * { pointer-events: auto; }
+.fs-top .seg button { padding: 4px 10px; font-size: 13px; min-height: 30px; }
+.fs-top .train-stats { display: flex; gap: 6px; margin: 0; }
+.fs-top .train-stats div { padding: 3px 8px; background: rgba(10,8,22,.6); border-radius: 8px; display: flex; gap: 4px; align-items: baseline; }
+.fs-top .train-stats span { font-size: 11px; }
+.fs-top .train-stats b { font-size: 14px; }
+.fs-game .overlay .seg { margin-bottom: 4px; }
+@media (max-height: 500px) { .fs-top { top: 8px; left: auto; right: 12px; transform: none; align-items: flex-end; } .fs-top .train-stats div:nth-child(n+3) { display: none; } }

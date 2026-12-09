@@ -12,7 +12,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export class Fighter {
-  constructor({ char, colors, name, x, face, world, fx }) {
+  constructor({ char, colors, name, x, face, world, fx, hpMul }) {
+    this.hpMul = hpMul || 1; // 竞技场血量倍数
     this.char = char; this.C = colors || char.colors; this.ST = char.stats;
     this.name = name || char.name; this.world = world; this.fx = fx;
     this.input = { left: false, right: false, ax: 0, ay: 0, up: false, down: false };
@@ -21,13 +22,13 @@ export class Fighter {
     this.reset(x, face);
   }
   reset(x, face) {
-    Object.assign(this, { x, y: this.world.ground, vx: 0, vy: 0, face, ground: true, hp: this.ST.hp, max: this.ST.hp, en: 0,
+    Object.assign(this, { x, y: this.world.ground, vx: 0, vy: 0, face, ground: true, hp: Math.round(this.ST.hp * this.hpMul), max: Math.round(this.ST.hp * this.hpMul), en: 0,
       st: "idle", t: 0, move: null, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, tx: x, ty: this.world.ground });
     this.input.left = this.input.right = false;
   }
   get ko() { return this.st === "ko"; }
-  busy() { return this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.st === "ko"; }
+  busy() { return this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.st === "ko" || this.st === "aim" || this.st === "plunge"; }
 
   // ---------- 操作 ----------
   press(a, down) {
@@ -43,13 +44,19 @@ export class Fighter {
       if (down && Math.hypot(I.ax, I.ay) < 0.3) { I.lx = (I.right ? 1 : 0) - (I.left ? 1 : 0); I.ly = -1; I.lt = performance.now(); }
     }
     if (a === "down") this.input.down = down;
+    if (a === "skillaim") { this.aimVec = down; return; }
+    if (a === "dodgedir") { this.input.dodgeDir = down; this.input.dodgeT = performance.now(); return; }
+    if (a === "skill" && !down) { this.releaseSkill(); return; }
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
     else if (a === "heavy") { if (!this.busy() && this.st !== "attack" && this.ground) this.start("heavy"); }
     else if (a === "jump") this.jump();
     else if (a === "dodge") this.dodge();
     else if (a === "skill") this.skill();
-    else if (a === "down") { if (this.ground && this.y < this.world.ground - 1) { this.dropT = 0.25; this.ground = false; } }
+    else if (a === "down") {
+      if (this.ground && this.y < this.world.ground - 1) { this.dropT = 0.25; this.ground = false; }
+      else if (!this.ground && !this.busy() && this.st !== "plunge") { this.st = "plunge"; this.t = 0; this.vx = 0; this.vy = 1500; } // 空中下砸
+    }
   }
   start(name) {
     const M = MOVES[name];
@@ -70,6 +77,7 @@ export class Fighter {
     if (!this.ground) { if (this.airDash) return; this.airDash = true; } // 空中只能冲一次
     const I = this.input;
     let dx = I.ax, dy = I.ay;
+    if (I.dodgeDir && performance.now() - I.dodgeT < 150) { dx = I.dodgeDir[0]; dy = I.dodgeDir[1]; I.dodgeDir = null; }
     if (Math.hypot(dx, dy) < 0.3 && I.lt && performance.now() - I.lt < 400) { dx = I.lx; dy = I.ly; }
     if (Math.hypot(dx, dy) < 0.3) { dx = (I.right ? 1 : 0) - (I.left ? 1 : 0); dy = (I.down ? 1 : 0) - (I.up ? 1 : 0); }
     if (this.ground && dy > 0) dy = 0;
@@ -79,9 +87,24 @@ export class Fighter {
     this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false;
     this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false;
   }
-  skill() {
-    if (this.en < 100 || this.busy()) return;
-    this.en = 0; this.st = "skill"; this.t = 0; this.inv = Math.max(this.inv, 0.4); this.vx = 0; this.fired = false;
+  // 大招：按下停住瞄准（最多 1.5 秒），松手放出。人机直接放（auto = true）
+  skill(auto) {
+    if (this.en < 100 || this.busy() || this.st === "aim") return;
+    this.st = "aim"; this.t = 0; this.vx = 0; this.vy = 0; this.aimVec = null; this.inv = Math.max(this.inv, 0.2);
+    if (auto) this.releaseSkill();
+  }
+  aimDir() {
+    let v = this.aimVec;
+    const I = this.input;
+    if (!v || Math.hypot(v[0], v[1]) < 0.3) v = Math.hypot(I.ax, I.ay) >= 0.3 ? [I.ax, I.ay] : null;
+    if (!v) { const kx = (I.right ? 1 : 0) - (I.left ? 1 : 0), ky = (I.down ? 1 : 0) - (I.up ? 1 : 0); if (kx || ky) v = [kx, ky]; }
+    if (!v) v = [this.face, 0];
+    const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l];
+  }
+  releaseSkill() {
+    if (this.st !== "aim") return;
+    const d = this.aimDir(); if (d[0]) this.face = Math.sign(d[0]);
+    this.en = 0; this.st = "skill"; this.t = 0; this.inv = Math.max(this.inv, 0.4); this.fired = false; this.skillDir = d;
     this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.flash = 0.2;
   }
 
@@ -116,7 +139,7 @@ export class Fighter {
     if (this.remote) { // 联机对手：平滑移到网络给的位置
       const k = Math.min(1, dt * 14);
       this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
-      for (const w of this.waves) w.x += w.dir * 900 * dt;
+      for (const w of this.waves) { w.x += (w.dx ?? w.dir) * 900 * dt; w.y += (w.dy || 0) * 900 * dt; }
       return;
     }
     this.inv -= dt; this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt;
@@ -152,8 +175,16 @@ export class Fighter {
       this.vx *= Math.pow(0.02, dt); this.vy *= Math.pow(0.02, dt);
       if (this.t > 0.32) { this.vy *= 0.35; this.st = this.ground ? "idle" : "jump"; }
     } else if (this.st === "skill") {
-      if (this.t > 0.18 && !this.fired) { this.fired = true; this.waves.push({ x: this.x + this.face * 30, y: this.y - 60, dir: this.face, dist: 0, hit: new Set() }); this.fx.shake = 8; }
+      if (this.t > 0.18 && !this.fired) {
+        this.fired = true; const [dx, dy] = this.skillDir || [this.face, 0];
+        this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + dy * 30, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set() }); this.fx.shake = 8;
+      }
       if (this.t > 0.5) this.st = "idle";
+    } else if (this.st === "aim") {
+      this.vx = 0; this.vy = 0; const [dx] = this.aimDir(); if (dx) this.face = Math.sign(dx);
+      if (this.t > 1.5) this.releaseSkill();
+    } else if (this.st === "plunge") {
+      this.vy = Math.max(this.vy, 1500);
     } else if (this.st === "hurt") {
       this.vx *= Math.pow(0.1, dt);
       if (this.t > 0.38 && this.ground) this.st = "idle";
@@ -162,11 +193,11 @@ export class Fighter {
     }
     // 技能波
     for (const w of this.waves) {
-      w.x += w.dir * 900 * dt; w.dist += 900 * dt;
+      w.x += w.dx * 900 * dt; w.y += w.dy * 900 * dt; w.dist += 900 * dt;
       for (const f of targets) {
         if (f.ko || w.hit.has(f)) continue;
         const b = f.hurtbox();
-        if (Math.abs((b.x0 + b.x1) / 2 - w.x) < 45 && b.y1 > w.y - 80 && b.y0 < w.y + 80) {
+        if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - w.y) < 80) {
           w.hit.add(f);
           (this.onHit || ((t, i) => t.receive(i)))(f, { dmg: Math.round(this.ST.atk * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
         }
@@ -175,7 +206,8 @@ export class Fighter {
     this.waves = this.waves.filter((w) => w.dist < W.width * 1.2);
     // 物理 + 平台
     if (this.ground && this.y < W.ground - 1 && (!this.onPlat(this.y) || this.dropT > 0)) this.ground = false;
-    if (!this.ground && this.st !== "dodge") this.vy += 1500 * dt;
+    if (!this.ground && this.st !== "dodge" && this.st !== "aim" && this.st !== "plunge") this.vy += 1500 * dt;
+    this._targets = targets;
     if (this.st === "dodge" && Math.random() < 0.8) this.fx.parts.push({ x: this.x - this.face * 10, y: this.y - rand(10, 70), vx: -this.face * 120, vy: 0, life: 0.22, col: this.C.glow, r: 3 });
     this.x = clamp(this.x + this.vx * dt, 20, W.width - 20);
     const py = this.y; this.y += this.vy * dt;
@@ -190,7 +222,17 @@ export class Fighter {
   }
   land(y) {
     this.y = y; this.vy = 0;
-    if (!this.ground) { this.jumps = 0; this.airDash = false; if (this.st === "jump") this.st = "idle"; }
+    if (!this.ground) {
+      this.jumps = 0; this.airDash = false; if (this.st === "jump") this.st = "idle";
+      if (this.st === "plunge") { // 下砸落地：和重击一样的伤害
+        this.st = "idle"; this.fx.shake = 9; this.fx.burst(this.x, y, "#ffe08a", 22, 300);
+        for (const f of this._targets || []) {
+          if (f.ko) continue; const b = f.hurtbox();
+          if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 120 && Math.abs(b.y1 - y) < 90)
+            (this.onHit || ((t, i) => t.receive(i)))(f, { dmg: Math.round(this.ST.atk * MOVES.heavy.dmg * 2), kb: 320, up: 300, dir: Math.sign((b.x0 + b.x1) / 2 - this.x) || 1, heavy: true });
+        }
+      }
+    }
     this.ground = true;
   }
   onPlat(y) { return this.world.plats.some((pl) => Math.abs(this.world.ground - pl.h - y) < 2 && this.x > pl.x - 6 && this.x < pl.x + pl.w + 6); }
@@ -206,20 +248,20 @@ export class Fighter {
   // ---------- 联机 ----------
   snap() {
     return { x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
-      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), w.dir]) };
+      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
     this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0;
-    this.waves = (s.w || []).map(([x, y, dir]) => ({ x, y, dir }));
+    this.waves = (s.w || []).map(([x, y, dx, dy]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1 }));
   }
 
   // ---------- 绘制 ----------
   draw(ctx) {
     const C = this.C, x = this.x, y = this.y, f = this.face, G = this.world.ground;
     for (const w of this.waves) {
-      ctx.save(); ctx.translate(w.x, w.y); ctx.scale(w.dir, 1);
+      ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(w.dy || 0, w.dx || w.dir));
       ctx.shadowColor = C.glow; ctx.shadowBlur = 24; ctx.fillStyle = "rgba(230,240,255,0.9)";
       ctx.beginPath(); ctx.arc(-20, 0, 80, -1.1, 1.1); ctx.arc(-50, 0, 72, 1.0, -1.0, true); ctx.fill(); ctx.restore();
     }
@@ -239,6 +281,8 @@ export class Fighter {
       lean = 0.15;
     }
     if (this.st === "skill") { armA = -2.4 + clamp(this.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
+    if (this.st === "aim") { armA = -2.6; lean = -0.1; }
+    if (this.st === "plunge") { armA = 3.0; legA = 0.3; }
     ctx.rotate(lean);
     ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-4, -24 - bob); ctx.lineTo(-4 + Math.sin(legA) * 14, -2); ctx.moveTo(5, -24 - bob); ctx.lineTo(5 - Math.sin(legA) * 14, -2); ctx.stroke();
@@ -256,6 +300,11 @@ export class Fighter {
     ctx.strokeStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 ? 14 : 4;
     ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, 58); ctx.stroke(); ctx.shadowBlur = 0;
     ctx.restore(); ctx.restore(); ctx.globalAlpha = 1;
+    // 瞄大招的方向线
+    if (this.st === "aim" && !this.remote) {
+      const [dx, dy] = this.aimDir(); ctx.save(); ctx.strokeStyle = C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 180, y - 50 + dy * 180); ctx.stroke(); ctx.restore();
+    }
     // 名字
     ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(230,225,245,0.85)";
     ctx.fillText(this.name, x, y - 96);
@@ -299,7 +348,7 @@ export class Bot {
     const stop = () => { me.press("left", false); me.press("right", false); };
     const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
     if (opp.threatening(140, me) && Math.random() < this.L.dodge) { stop(); me.input[dir > 0 ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; }
-    if (me.en >= 100 && ad < 420 && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.press("skill", true); return; }
+    if (me.en >= 100 && ad < 420 && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
     if (opp.y < me.y - 60 && ad < 200 && me.ground && Math.random() < 0.6) { go(dir); me.press("jump", true); return; }
     if (me.y < opp.y - 60 && me.ground && Math.random() < 0.5) { me.press("down", true); return; }
     if (ad > 80) { go(dir); return; }
