@@ -1,10 +1,10 @@
-import { createBackend, ROOMS } from "./backend.js?v=1796833169";
-import { SITE_NAME } from "./firebase-config.js?v=1796833169";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796833169";
-import { viewLore, viewEra } from "./view-lore.js?v=1796833169";
-import { viewGame } from "./view-game.js?v=1796833169";
-import { viewArena } from "./view-arena.js?v=1796833169";
-import { viewMinis } from "./view-minis.js?v=1796833169";
+import { createBackend, ROOMS } from "./backend.js?v=1796836854";
+import { SITE_NAME } from "./firebase-config.js?v=1796836854";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796836854";
+import { viewLore, viewEra } from "./view-lore.js?v=1796836854";
+import { viewGame } from "./view-game.js?v=1796836854";
+import { viewArena } from "./view-arena.js?v=1796836854";
+import { viewMinis } from "./view-minis.js?v=1796836854";
 
 const $view = document.getElementById("view");
 let api;
@@ -38,22 +38,45 @@ function showAccount() {
 }
 
 // ---------- 首页 ----------
+const ICONS = {
+  game: '<svg viewBox="0 0 48 48"><path d="M10 38 34 14l4 4-24 24z" fill="currentColor" opacity=".9"/><path d="M33 9l6 6-3 3-6-6z" fill="currentColor"/><path d="M8 40l4-1-3-3z" fill="currentColor"/><circle cx="36" cy="36" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
+  arena: '<svg viewBox="0 0 48 48"><path d="M8 8l18 18M40 8 22 26" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M14 30l-6 6 4 4 6-6M34 30l6 6-4 4-6-6" fill="currentColor"/></svg>',
+  lore: '<svg viewBox="0 0 48 48"><path d="M6 10c7-2 13-1 18 3 5-4 11-5 18-3v28c-7-2-13-1-18 3-5-4-11-5-18-3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 13v28" stroke="currentColor" stroke-width="2.5"/></svg>',
+  mini: '<svg viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="22" rx="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 21v8M11 25h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="23" r="2.5" fill="currentColor"/><circle cx="36" cy="28" r="2.5" fill="currentColor"/></svg>',
+  chat: '<svg viewBox="0 0 48 48"><path d="M8 10h32v22H20l-9 7v-7H8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="21" r="2.4" fill="currentColor"/><circle cx="24" cy="21" r="2.4" fill="currentColor"/><circle cx="31" cy="21" r="2.4" fill="currentColor"/></svg>'
+};
+function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = ICONS[k]; return s; }
+function tile(key, href, title, desc, chips) {
+  return h("div", { class: "tile tile-" + key, role: "link", tabindex: "0", onclick: () => (location.hash = href) },
+    h("div", { class: "tile-head" }, svgIcon(key), h("div", {}, h("h3", { text: title }), h("p", { text: desc }))),
+    chips && chips.length ? h("div", { class: "tile-chips" }, chips.map(([t, href2]) =>
+      h("a", { class: "chip", href: href2, onclick: (e) => e.stopPropagation() }, t))) : null,
+    h("span", { class: "tile-go", text: "进入 ›" }));
+}
 function viewHome() {
-  $view.append(
-    h("section", { class: "hero" },
-      h("div", { class: "hero-cn", text: "弥斯迦" }),
-      h("h1", { text: SITE_NAME }),
-      h("p", { text: "造物主在孤独中起舞，时间与空间随之诞生。这里记录着古精灵的两个纪元、七位情灵、诸神与凡人交织的历史。" })
-    ),
-    h("div", { class: "cards" },
-      h("a", { class: "card", href: "#lore" }, h("h3", { text: "百科" }), h("p", { text: "从宇宙之前到第二纪元，按时代一个个点进去，记事按年份排好。" })),
-      h("a", { class: "card", href: "#game" }, h("h3", { text: "不死长夜" }), h("p", { text: "横版动作肉鸽：连斩、闪避、破魔斩，每夜三选一赐福，死了从头再来。打怪攒源晶。" })),
-      h("a", { class: "card", href: "#arena" }, h("h3", { text: "竞技场" }), h("p", { text: "俯视的长夜乱斗、横版的训练场和人机，还能开房间邀请朋友实时对打。" })),
-      h("a", { class: "card", href: "#mini" }, h("h3", { text: "小游戏" }), h("p", { text: "月下残影、源质蛇、星之书……随手玩一局。" })),
-      h("a", { class: "card", href: "#chat" }, h("h3", { text: "聊天" }), h("p", { text: "酒馆闲聊、世界观讨论、游戏讨论，登录后就能说话。" }))
-    ),
-    h("footer", { class: "foot", text: `${SITE_NAME} · 弥斯迦世界观 · 原创设定，转载请注明` })
-  );
+  const strip = h("div", { class: "home-me" });
+  if (api.user) {
+    strip.append(h("button", { class: "me-btn", onclick: showAccount }, h("b", { text: api.user.name }), api.user.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
+    const cr = h("span", { class: "me-cr", text: "◆ …" }); strip.append(cr);
+    api.getPlayer().then((p) => { cr.textContent = `◆ ${(p && p.crystals) || 0} 源晶`; }).catch(() => cr.remove());
+  } else {
+    strip.append(h("span", { class: "muted", text: "还没登录" }), h("a", { class: "btn small solid", href: "#login" }, "登录 / 注册"));
+  }
+  $view.append(h("div", { class: "home" },
+    h("section", { class: "home-hero" },
+      h("span", { class: "home-moon" }),
+      h("div", { class: "home-titles" },
+        h("div", { class: "hero-cn", text: "弥斯迦" }),
+        h("h1", { text: SITE_NAME }),
+        h("p", { text: "古精灵的两个纪元、七位情灵、诸神与凡人交织的历史。" })),
+      strip),
+    h("div", { class: "home-grid" },
+      tile("game", "#game", "不死长夜", "横版动作肉鸽。连斩、闪避、大招，打怪攒源晶。", [["开始冒险", "#game"]]),
+      tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["训练场", "#arena-train"], ["人机", "#arena-bot"], ["好友对战", "#arena-pvp"], ["长夜乱斗", "#arena-brawl"]]),
+      tile("lore", "#lore", "百科", "按时代排好的世界观设定。", [["全部时代", "#lore"], ["原初生命", "#era-primal"], ["不死长夜", "#era-night"], ["第二纪元", "#era-era2"]]),
+      tile("mini", "#mini", "小游戏", "随手玩一局。", [["全部", "#mini"]]),
+      tile("chat", "#chat", "聊天", "酒馆闲聊、设定讨论。", [["进入聊天", "#chat"]])),
+    h("footer", { class: "foot", text: `${SITE_NAME} · 弥斯迦世界观 · 原创设定，转载请注明` })));
 }
 
 // ---------- 登录 ----------

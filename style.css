@@ -517,3 +517,64 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .cs-desc { display: none; } .cs-head { margin-bottom: 6px; } .cs-head h2 { font-size: 18px; }
   .cs-list { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 }
+
+/* ---------- 主界面 ---------- */
+.home { display: grid; gap: 16px; }
+.home-hero { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 16px; padding: 10px 4px 4px; }
+.home-moon { width: 64px; height: 64px; border-radius: 50%; box-shadow: inset -16px 6px 0 0 var(--gold), 0 0 40px rgba(243,210,122,.25); transform: rotate(-20deg); }
+.home-titles h1 { font-family: var(--serif); font-size: clamp(30px, 7vw, 52px); margin: 0; letter-spacing: 8px; color: var(--gold); line-height: 1.1; }
+.home-titles .hero-cn { margin: 0; font-size: 14px; letter-spacing: 10px; }
+.home-titles p { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.home-me { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+.home-me .btn { margin-left: auto; }
+.me-btn { background: none; border: 0; color: var(--text); font: inherit; display: flex; gap: 6px; align-items: center; padding: 0; cursor: pointer; }
+.me-cr { margin-left: auto; color: var(--gold); font-weight: 600; }
+.home-grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr;
+  grid-template-areas: "game game" "arena arena" "lore lore" "mini chat"; }
+.tile { position: relative; display: flex; flex-direction: column; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; cursor: pointer; overflow: hidden; transition: border-color .2s, transform .15s; min-width: 0; }
+.tile:hover, .tile:active { border-color: var(--gold2); }
+.tile:active { transform: scale(.985); }
+.tile-head { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.tile-ico { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: rgba(155,134,255,.14); color: var(--violet); }
+.tile-ico svg { width: 30px; height: 30px; }
+.tile h3 { margin: 0; font-family: var(--serif); font-size: 19px; color: var(--gold); }
+.tile p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.tile-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; padding: 6px 11px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line); color: var(--text); white-space: nowrap; }
+.chip:hover { border-color: var(--gold2); color: var(--gold); }
+.tile-go { position: absolute; top: 12px; right: 14px; font-size: 12px; color: var(--muted); }
+.tile-game { grid-area: game; background: linear-gradient(135deg, #2a1f4d, #1b1933 60%); border-color: #4a3f86; }
+.tile-game .tile-ico { background: rgba(243,210,122,.16); color: var(--gold); width: 56px; height: 56px; }
+.tile-game .tile-ico svg { width: 36px; height: 36px; }
+.tile-game h3 { font-size: 23px; }
+.tile-game .chip { background: var(--gold); color: #1a1530; border-color: var(--gold); font-weight: 700; padding: 8px 18px; font-size: 15px; }
+.tile-arena { grid-area: arena; } .tile-arena .tile-ico { color: #ff9f8a; background: rgba(255,122,122,.13); }
+.tile-lore { grid-area: lore; } .tile-lore .tile-ico { color: #8fd6ff; background: rgba(143,214,255,.12); }
+.tile-mini { grid-area: mini; } .tile-mini .tile-ico { color: #9ff0b0; background: rgba(159,240,176,.12); }
+.tile-chat { grid-area: chat; }
+.tile-mini .tile-go, .tile-chat .tile-go { display: none; }
+.tile-mini .tile-head, .tile-chat .tile-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+@media (max-width: 360px) { .tile-mini .tile-ico, .tile-chat .tile-ico { width: 40px; height: 40px; } }
+/* 宽屏 / 横过来：三列，标题栏在上 */
+@media (min-width: 760px) {
+  .home-grid { grid-template-columns: 1.3fr 1fr 1fr; grid-template-areas: "game arena lore" "game mini chat"; }
+  .tile-game { justify-content: center; }
+}
+/* 手机横屏（矮）：左边标题，右边格子，一屏放下 */
+@media (orientation: landscape) and (max-height: 520px) {
+  main:has(.home) { padding-top: 10px; padding-bottom: 16px; }
+  .home { grid-template-columns: 210px 1fr; align-items: start; gap: 12px; }
+  .home-hero { grid-template-columns: 1fr; justify-items: start; padding: 4px 0; gap: 8px; }
+  .home-moon { width: 42px; height: 42px; box-shadow: inset -10px 4px 0 0 var(--gold), 0 0 30px rgba(243,210,122,.25); }
+  .home-titles h1 { font-size: 30px; letter-spacing: 5px; }
+  .home-titles p { font-size: 12px; }
+  .home-me { width: 100%; padding: 6px 10px; }
+  .home-grid { grid-template-columns: 1.2fr 1fr 1fr; grid-template-areas: "game arena lore" "game mini chat"; gap: 10px; }
+  .tile { padding: 10px 12px; gap: 8px; }
+  .tile p { display: none; }
+  .tile-game p { display: block; }
+  .tile-ico { width: 38px; height: 38px; } .tile-ico svg { width: 24px; height: 24px; }
+  .tile-mini .tile-head, .tile-chat .tile-head { flex-direction: row; align-items: center; }
+  .chip { padding: 5px 9px; font-size: 12px; }
+  .home .foot { grid-column: 1 / -1; margin: 0; }
+}
