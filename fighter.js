@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796860364";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796860364";
-import { spellById } from "./spells.js?v=1796860364";
+import { sfx } from "./sfx.js?v=1796860752";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796860752";
+import { spellById } from "./spells.js?v=1796860752";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -613,9 +613,9 @@ export class Fighter {
       ctx.beginPath(); ctx.arc(-20, 0, 80, -1.1, 1.1); ctx.arc(-50, 0, 72, 1.0, -1.0, true); ctx.fill(); ctx.restore();
     }
     if (this.sealT > 0 && this.hp > 0) { // 被破魔：头顶一道紫色封印
-      const sy = y - (this.belt ? 136 : 108); // 忍斗头顶有血条，封印往上挪
-      ctx.save(); ctx.strokeStyle = "rgba(201,166,255,0.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - (this.belt ? 40 : 0), sy, 9, 0, 7); ctx.moveTo(x - (this.belt ? 40 : 0) - 6, sy - 6); ctx.lineTo(x - (this.belt ? 40 : 0) + 6, sy + 6); ctx.stroke();
-      ctx.fillStyle = "#c9a6ff"; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center"; ctx.fillText(this.sealT.toFixed(1), x - (this.belt ? 40 : 0), sy - 14); ctx.restore();
+      const sy = y - (this.overhead ? 129 : 108); // 头顶有血条：封印挪到血条左边
+      ctx.save(); ctx.strokeStyle = "rgba(201,166,255,0.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - (this.overhead ? 46 : 0), sy, 9, 0, 7); ctx.moveTo(x - (this.overhead ? 46 : 0) - 6, sy - 6); ctx.lineTo(x - (this.overhead ? 46 : 0) + 6, sy + 6); ctx.stroke();
+      ctx.fillStyle = "#c9a6ff"; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center"; ctx.fillText(this.sealT.toFixed(1), x - (this.overhead ? 46 : 0), sy - 14); ctx.restore();
     }
     if (this.st === "stun") { // 眩晕：头顶转圈的星星
       ctx.save(); ctx.fillStyle = "#ffd27a";
@@ -719,31 +719,24 @@ export class Fighter {
       ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 180, y - 50 + dy * 180); ctx.stroke(); ctx.restore();
     }
     if (this.spellHold && !this.remote && !this.bot && this.spell) this.drawSpellPreview(ctx);
-    if (this.belt && !this.ko) { // 忍斗：头顶血条 + 大招进度（百分比）
-      const bw = 64, bx = x - bw / 2, hy = y - 115, k = Math.max(0, Math.min(1, this.hp / this.max));
+    if (this.overhead && !this.ko) { // 竞技场：头顶最上面是血条，下面一行是大招百分比（能存两个就两个百分比）
+      const bw = 64, bx = x - bw / 2, hy = y - 132, k = Math.max(0, Math.min(1, this.hp / this.max));
       ctx.save();
-      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy - 1, bw + 2, 9);
-      ctx.fillStyle = this.isMe ? (k < 0.3 ? "#ff6b6b" : "#7ee08a") : (k < 0.3 ? "#ff4f5e" : "#ff8a9a"); ctx.fillRect(bx, hy, bw * k, 5);
-      const full = this.en >= 100 && !(this.sealT > 0), n = Math.max(1, Math.round(this.enMax / 100)); // 能存几个大招就分几段（塞连斯两段）
-      const segW = (bw - (n - 1) * 3) / n, parts = [];
-      for (let i = 0; i < n; i++) {
-        const v = Math.max(0, Math.min(100, this.en - i * 100)), on = v >= 100 && !(this.sealT > 0); parts.push([v, on]);
-        ctx.fillStyle = on ? "#c8ecff" : "#6fa8d8"; ctx.fillRect(bx + i * (segW + 3), hy + 6, segW * v / 100, 2);
-      }
-      ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 3;
-      let tx = bx + bw + 4;
-      for (const [v, on] of parts) { // 每个大招一个百分比
-        const pct = `${Math.floor(v + 0.001)}%`; ctx.fillStyle = on ? "#c8ecff" : "rgba(200,225,245,0.8)";
-        ctx.strokeText(pct, tx, hy + 7); ctx.fillText(pct, tx, hy + 7); tx += ctx.measureText(pct).width + 5;
-      }
-      void full;
+      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy - 1, bw + 2, 8);
+      ctx.fillStyle = this.isMe ? (k < 0.3 ? "#ff6b6b" : "#7ee08a") : (k < 0.3 ? "#ff4f5e" : "#ff8a9a"); ctx.fillRect(bx, hy, bw * k, 6);
+      const n = Math.max(1, Math.round(this.enMax / 100)), parts = [];
+      for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(100, this.en - i * 100)); parts.push(`${Math.floor(v + 0.001)}%`); }
+      const ready = this.en >= 100 && !(this.sealT > 0);
+      const txt = "大招 " + parts.join("  ");
+      ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 3;
+      ctx.fillStyle = ready ? "#c8ecff" : "rgba(190,215,240,0.85)"; ctx.strokeText(txt, x, hy + 19); ctx.fillText(txt, x, hy + 19);
       ctx.restore();
     }
     // 名字（自己：金色 + 头顶一个往下的箭头，好认）
     ctx.font = this.isMe ? "bold 12px system-ui,sans-serif" : "12px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = this.isMe ? "#f3d27a" : "rgba(230,225,245,0.85)";
     ctx.fillText(this.name, x, y - 96);
     if (this.isMe && !this.ko) {
-      const by = y - (this.belt ? 128 : 116) + Math.sin(this.anim * 5) * 3;
+      const by = y - (this.overhead ? 137 : 116) + Math.sin(this.anim * 5) * 3;
       ctx.save(); ctx.fillStyle = "#f3d27a"; ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x - 8, by - 10); ctx.lineTo(x + 8, by - 10); ctx.lineTo(x, by); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
     }

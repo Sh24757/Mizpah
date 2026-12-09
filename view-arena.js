@@ -1,13 +1,13 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796860364";
-import { BOT_LEVELS } from "./fighter.js?v=1796860364";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796860364";
-import { h, toast } from "./util.js?v=1796860364";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796860364";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796860364";
-import { sfxToggle } from "./sfx.js?v=1796860364";
-import { charButton } from "./charselect.js?v=1796860364";
-import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796860364";
+import { createArena } from "./arena.js?v=1796860752";
+import { BOT_LEVELS } from "./fighter.js?v=1796860752";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796860752";
+import { h, toast } from "./util.js?v=1796860752";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796860752";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796860752";
+import { sfxToggle } from "./sfx.js?v=1796860752";
+import { charButton } from "./charselect.js?v=1796860752";
+import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796860752";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 

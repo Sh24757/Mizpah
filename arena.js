@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796860364";
-import { drawGhost } from "./moves.js?v=1796860364";
-import { CHARACTERS } from "./characters.js?v=1796860364";
-import { spellById, randomSpell } from "./spells.js?v=1796860364";
-import { holdAttack } from "./controls.js?v=1796860364";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796860752";
+import { drawGhost } from "./moves.js?v=1796860752";
+import { CHARACTERS } from "./characters.js?v=1796860752";
+import { spellById, randomSpell } from "./spells.js?v=1796860752";
+import { holdAttack } from "./controls.js?v=1796860752";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -87,6 +87,7 @@ export function createArena(canvas, o) {
     opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
   }
 
+  me.overhead = true; opp.overhead = true; // 头顶血条 + 大招百分比（所有竞技场模式）
   me.isMe = true; if (!(o.mode === "train" && o.trainOpp !== "shadow")) opp.isFoe = true; // 自己脚下金圈 + 头顶箭头，对手红圈
   me.spell = o.spell || null; // 六生相：一局带一个
   if (!opp.remote && !(o.mode === "train" && o.trainOpp !== "shadow")) opp.spell = o.oppSpell || randomSpell();
