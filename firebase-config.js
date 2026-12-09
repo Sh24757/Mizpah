@@ -12,10 +12,10 @@ export const firebaseConfig = {
   appId: ""
 };
 
-// ===== 第二步：填你自己的邮箱（站长） =====
-// 用这个邮箱注册的账号可以编辑世界观、隐藏条目、删除聊天消息。
-// 这里要和 firestore.rules 里写的邮箱一模一样。
-export const ADMIN_EMAIL = "yanchenglong247@gmail.com";
+// ===== 站长的数字账号 =====
+// 注册后系统会给你一个 8 位数字账号，把它填在这里，那个账号就是站长：
+// 可以编辑百科、隐藏条目、删除聊天消息。firestore.rules 里也要填同一个数字。
+export const ADMIN_ID = "";
 
 // 网站名字，可以随便改
 export const SITE_NAME = "Mizpah";

@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_EMAIL } from "./firebase-config.js";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js";
 
 const FB_VER = "10.12.2";
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
@@ -11,8 +11,24 @@ export const ROOMS = [
 ];
 
 const isConfigured = () => !!(firebaseConfig.apiKey && firebaseConfig.projectId);
-const isAdminEmail = (email) =>
-  !!email && !!ADMIN_EMAIL && email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+// 账号：注册时随机发一个 8 位数字。登录时可以填数字、名字或邮箱，再加密码。
+// Firebase 只认邮箱格式，所以内部用 “数字@mizpah.app” 当登录标识，用户看不到。
+export const numLogin = (num) => num + "@mizpah.app";
+const randNum = () => String(Math.floor(10000000 + Math.random() * 90000000));
+const isAdminNum = (num) => !!num && !!ADMIN_ID && String(num) === String(ADMIN_ID);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function checkReg(name, email, pw) {
+  if (!name || name.length < 2) throw new Error("名字至少 2 个字");
+  if (name.length > 12) throw new Error("名字最多 12 个字");
+  if (/\s|@/.test(name)) throw new Error("名字里不能有空格或 @");
+  if (/^\d+$/.test(name)) throw new Error("名字不能全是数字（会和数字账号搞混）");
+  if (email && !EMAIL_RE.test(email)) throw new Error("邮箱格式不对");
+  if (!pw || pw.length < 6) throw new Error("密码至少 6 位");
+}
+async function sha(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
 
 // ---------------- Firebase 版 ----------------
 async function makeFirebase() {
@@ -27,14 +43,13 @@ async function makeFirebase() {
 
   const toUser = async (u) => {
     if (!u) return null;
-    let name = u.displayName;
-    if (!name) {
-      try {
-        const s = await F.getDoc(F.doc(db, "users", u.uid));
-        name = s.exists() ? s.data().name : null;
-      } catch (_) {}
-    }
-    return { uid: u.uid, email: u.email, name: name || "旅人", isAdmin: isAdminEmail(u.email) };
+    const num = (u.email || "").split("@")[0];
+    let name = u.displayName, email = "";
+    try {
+      const s = await F.getDoc(F.doc(db, "users", u.uid)); if (s.exists()) name = name || s.data().name;
+      const p = await F.getDoc(F.doc(db, "private", u.uid)); if (p.exists()) email = p.data().email || "";
+    } catch (_) {}
+    return { uid: u.uid, num, name: name || "旅人", email, isAdmin: isAdminNum(num) };
   };
 
   A.onAuthStateChanged(auth, async (u) => {
@@ -45,12 +60,10 @@ async function makeFirebase() {
   const errText = (e) => {
     const c = (e && e.code) || "";
     const map = {
-      "auth/email-already-in-use": "这个邮箱已经注册过了，直接登录吧",
-      "auth/invalid-email": "邮箱格式不对",
+      "auth/invalid-email": "名字里有不支持的字符",
       "auth/weak-password": "密码太短，至少 6 位",
-      "auth/invalid-credential": "邮箱或密码不对",
-      "auth/wrong-password": "邮箱或密码不对",
-      "auth/user-not-found": "没有这个账号，先注册",
+      "auth/invalid-credential": "账号或密码不对",
+      "auth/wrong-password": "密码不对",
       "auth/too-many-requests": "试太多次了，等一会儿再来",
       "auth/unauthorized-domain": "这个网址还没加进 Firebase 的“已授权网域”",
       "permission-denied": "没有权限（检查 Firestore 规则）"
@@ -63,16 +76,42 @@ async function makeFirebase() {
     errText,
     get user() { return user; },
     onAuth(cb) { listeners.add(cb); cb(user); return () => listeners.delete(cb); },
-    async signUp(email, pw, name) {
-      const cred = await A.createUserWithEmailAndPassword(auth, email, pw);
+    // 注册：名字 + 密码（邮箱选填），返回发给他的 8 位数字账号
+    async register(name, email, pw) {
+      checkReg(name, email, pw);
+      const nameKey = "name_" + encodeURIComponent(name.toLowerCase());
+      if ((await F.getDoc(F.doc(db, "lookup", nameKey))).exists()) throw new Error("这个名字已经有人用了");
+      const mailKey = email ? "mail_" + (await sha(email.toLowerCase())) : null;
+      if (mailKey && (await F.getDoc(F.doc(db, "lookup", mailKey))).exists()) throw new Error("这个邮箱已经注册过了");
+      let cred = null, num = "";
+      for (let k = 0; k < 6 && !cred; k++) {
+        num = randNum();
+        try { cred = await A.createUserWithEmailAndPassword(auth, numLogin(num), pw); }
+        catch (e) { if (!(e && e.code === "auth/email-already-in-use")) throw e; }
+      }
+      if (!cred) throw new Error("没分到数字账号，再试一次");
       await A.updateProfile(cred.user, { displayName: name });
-      await F.setDoc(F.doc(db, "users", cred.user.uid), { name, createdAt: F.serverTimestamp() });
-      user = await toUser(cred.user);
-      user.name = name;
+      await F.setDoc(F.doc(db, "users", cred.user.uid), { name, num, createdAt: F.serverTimestamp() });
+      await F.setDoc(F.doc(db, "lookup", nameKey), { num });
+      if (mailKey) { await F.setDoc(F.doc(db, "lookup", mailKey), { num }); await F.setDoc(F.doc(db, "private", cred.user.uid), { email }); }
+      user = { uid: cred.user.uid, num, name, email: email || "", isAdmin: isAdminNum(num) };
       listeners.forEach((cb) => cb(user));
+      return num;
     },
-    async signIn(email, pw) { await A.signInWithEmailAndPassword(auth, email, pw); },
-    async resetPassword(email) { await A.sendPasswordResetEmail(auth, email); },
+    // 登录：账号可以是 8 位数字、名字或邮箱
+    async login(account, pw) {
+      account = (account || "").trim();
+      if (!account) throw new Error("填数字账号、名字或邮箱");
+      if (!pw) throw new Error("要填密码");
+      let num = /^\d{8}$/.test(account) ? account : null;
+      if (!num) {
+        const key = account.includes("@") ? "mail_" + (await sha(account.toLowerCase())) : "name_" + encodeURIComponent(account.toLowerCase());
+        const s = await F.getDoc(F.doc(db, "lookup", key));
+        if (!s.exists()) throw new Error("没有这个账号");
+        num = s.data().num;
+      }
+      await A.signInWithEmailAndPassword(auth, numLogin(num), pw);
+    },
     async signOut() { await A.signOut(auth); },
 
     subscribeRoom(room, cb, onErr) {
@@ -187,35 +226,44 @@ function makeDemo() {
     set(k, v) { try { localStorage.setItem("msj_" + k, JSON.stringify(v)); } catch (_) {} }
   };
   let user = store.get("session", null);
+  if (user && !user.num) user = null; // 旧版本留下的登录状态
   const listeners = new Set();
   const roomSubs = {};
   const emit = () => listeners.forEach((cb) => cb(user));
   const fire = (room) => (roomSubs[room] || []).forEach((cb) => cb(store.get("room_" + room, [])));
   const uid = () => Math.random().toString(36).slice(2, 10);
 
-  // 演示模式里第一个注册的账号当站长，方便你试编辑功能
   return {
     mode: "demo",
     errText: (e) => (e && e.message) || "出错了",
     get user() { return user; },
     onAuth(cb) { listeners.add(cb); cb(user); return () => listeners.delete(cb); },
-    async signUp(email, pw, name) {
-      const users = store.get("users", {});
-      if (users[email]) throw new Error("这个邮箱已经注册过了，直接登录吧");
-      if (pw.length < 6) throw new Error("密码太短，至少 6 位");
-      const first = Object.keys(users).length === 0;
-      users[email] = { uid: uid(), name, pw, isAdmin: first || isAdminEmail(email) };
-      store.set("users", users);
-      user = { uid: users[email].uid, email, name, isAdmin: users[email].isAdmin };
+    async register(name, email, pw) {
+      checkReg(name, email, pw);
+      const users = store.get("users3", {});
+      const all = Object.entries(users);
+      if (all.some(([, u]) => u.name.toLowerCase() === name.toLowerCase())) throw new Error("这个名字已经有人用了");
+      if (email && all.some(([, u]) => (u.email || "").toLowerCase() === email.toLowerCase())) throw new Error("这个邮箱已经注册过了");
+      let num; do { num = randNum(); } while (users[num]);
+      users[num] = { uid: uid(), name, email: email || "", pw };
+      store.set("users3", users);
+      user = { uid: users[num].uid, num, name, email: email || "", isAdmin: isAdminNum(num) };
+      store.set("session", user); emit();
+      return num;
+    },
+    async login(account, pw) {
+      account = (account || "").trim();
+      if (!account) throw new Error("填数字账号、名字或邮箱");
+      if (!pw) throw new Error("要填密码");
+      const users = store.get("users3", {});
+      const a = account.toLowerCase();
+      const hit = Object.entries(users).find(([num, u]) => num === account || u.name.toLowerCase() === a || (u.email && u.email.toLowerCase() === a));
+      if (!hit) throw new Error("没有这个账号");
+      const [num, u] = hit;
+      if (u.pw !== pw) throw new Error("账号或密码不对");
+      user = { uid: u.uid, num, name: u.name, email: u.email || "", isAdmin: isAdminNum(num) };
       store.set("session", user); emit();
     },
-    async signIn(email, pw) {
-      const u = store.get("users", {})[email];
-      if (!u || u.pw !== pw) throw new Error("邮箱或密码不对");
-      user = { uid: u.uid, email, name: u.name, isAdmin: u.isAdmin };
-      store.set("session", user); emit();
-    },
-    async resetPassword() { throw new Error("演示模式不能发重置邮件"); },
     async signOut() { user = null; store.set("session", null); emit(); },
 
     subscribeRoom(room, cb) {

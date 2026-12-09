@@ -1,6 +1,6 @@
 import { createBackend, ROOMS } from "./backend.js";
 import { SITE_NAME } from "./firebase-config.js";
-import { h, toast, fmtTime } from "./util.js";
+import { h, toast, fmtTime, modal } from "./util.js";
 import { viewLore, viewEra } from "./view-lore.js";
 import { viewGame } from "./view-game.js";
 import { viewArena } from "./view-arena.js";
@@ -17,13 +17,24 @@ function renderWho() {
   box.replaceChildren();
   const u = api.user;
   if (u) {
-    box.append(
-      h("span", { class: "name", text: u.name + (u.isAdmin ? " · 站长" : "") }),
-      h("button", { class: "btn small ghost", onclick: async () => { await api.signOut(); toast("已退出"); } }, "退出")
-    );
+    box.append(h("button", { class: "name-btn", onclick: showAccount }, h("span", { class: "name", text: u.name }), u.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
   } else {
     box.append(h("a", { class: "btn small", href: "#login" }, "登录 / 注册"));
   }
+}
+function showAccount() {
+  const u = api.user; if (!u) return;
+  const close = modal(
+    h("h3", { text: "我的账号" }),
+    h("div", { class: "acct" },
+      h("div", {}, h("span", { text: "名字" }), h("b", { text: u.name })),
+      h("div", {}, h("span", { text: "数字账号" }), h("b", { class: "num", text: u.num || "—" })),
+      h("div", {}, h("span", { text: "邮箱" }), h("b", { text: u.email || "没填" })),
+      u.isAdmin ? h("div", {}, h("span", { text: "身份" }), h("b", { text: "站长" })) : null),
+    h("p", { class: "auth-hint", text: "数字账号、名字、邮箱都能用来登录，密码每次都要填。" }),
+    h("div", { class: "row" },
+      h("button", { class: "btn ghost", onclick: async () => { await api.signOut(); close(); toast("已退出"); } }, "退出登录"),
+      h("button", { class: "btn", onclick: () => close() }, "关闭")));
 }
 
 // ---------- 首页 ----------
@@ -46,51 +57,53 @@ function viewHome() {
 }
 
 // ---------- 登录 ----------
+let loginTab = "in";
 function viewLogin() {
+  loginTab = "in";
   if (api.user) { location.hash = "#home"; return; }
-  let mode = "in";
   const box = h("div", { class: "auth" });
   $view.append(box);
+  const after = () => { location.hash = sessionStorage.getItem("afterLogin") || "#home"; sessionStorage.removeItem("afterLogin"); };
   function draw() {
-    const email = h("input", { type: "email", autocomplete: "email", placeholder: "you@example.com" });
-    const pw = h("input", { type: "password", autocomplete: mode === "in" ? "current-password" : "new-password", placeholder: "至少 6 位" });
-    const name = h("input", { maxlength: "20", placeholder: "别人看到的名字" });
     const err = h("div", { class: "err" });
-    const go = h("button", { class: "btn solid", type: "submit" }, mode === "in" ? "登录" : "注册");
-    const form = h("form", { onsubmit: async (ev) => {
-      ev.preventDefault(); err.textContent = ""; go.disabled = true;
-      try {
-        if (mode === "up") {
-          if (!name.value.trim()) throw new Error("起个名字吧");
-          await api.signUp(email.value.trim(), pw.value, name.value.trim());
-          toast("注册成功，欢迎来到弥斯迦");
-        } else {
-          await api.signIn(email.value.trim(), pw.value);
-          toast("欢迎回来");
-        }
-        location.hash = sessionStorage.getItem("afterLogin") || "#home";
-        sessionStorage.removeItem("afterLogin");
-      } catch (e) { err.textContent = api.errText(e); }
-      go.disabled = false;
-    } },
-      mode === "up" ? h("label", { class: "field" }, "名字", name) : null,
-      h("label", { class: "field" }, "邮箱", email),
-      h("label", { class: "field" }, "密码", pw),
-      err, go,
-      mode === "in" ? h("button", { class: "link", type: "button", onclick: async () => {
-        if (!email.value.trim()) { err.textContent = "先在上面填邮箱"; return; }
-        try { await api.resetPassword(email.value.trim()); toast("重置密码的邮件已发出"); }
+    const tabs = h("div", { class: "tabs" },
+      h("button", { class: loginTab === "in" ? "on" : "", onclick: () => { loginTab = "in"; draw(); } }, "登录"),
+      h("button", { class: loginTab === "up" ? "on" : "", onclick: () => { loginTab = "up"; draw(); } }, "注册"));
+    let form;
+    if (loginTab === "in") {
+      const acc = h("input", { autocomplete: "username", placeholder: "数字账号 / 名字 / 邮箱", autocapitalize: "off" });
+      const pw = h("input", { type: "password", autocomplete: "current-password", placeholder: "密码" });
+      const go = h("button", { class: "btn solid", type: "submit" }, "登录");
+      form = h("form", { onsubmit: async (ev) => {
+        ev.preventDefault(); err.textContent = ""; go.disabled = true;
+        try { await api.login(acc.value, pw.value); toast("欢迎回来"); after(); }
         catch (e) { err.textContent = api.errText(e); }
-      } }, "忘记密码？") : null
-    );
-    box.replaceChildren(
-      h("h2", { text: "进入弥斯迦" }),
-      h("div", { class: "tabs" },
-        h("button", { class: mode === "in" ? "on" : "", onclick: () => { mode = "in"; draw(); } }, "登录"),
-        h("button", { class: mode === "up" ? "on" : "", onclick: () => { mode = "up"; draw(); } }, "注册")
-      ),
-      form
-    );
+        go.disabled = false;
+      } }, h("label", { class: "field" }, "账号", acc), h("label", { class: "field" }, "密码", pw), err, go,
+        h("p", { class: "auth-hint", text: "账号填 8 位数字账号、名字或注册时的邮箱都可以。忘了密码找站长。" }));
+    } else {
+      const name = h("input", { maxlength: "12", autocomplete: "nickname", placeholder: "2 到 12 个字，别人看到的就是它", autocapitalize: "off" });
+      const email = h("input", { type: "email", autocomplete: "email", placeholder: "选填" });
+      const pw = h("input", { type: "password", autocomplete: "new-password", placeholder: "至少 6 位" });
+      const go = h("button", { class: "btn solid", type: "submit" }, "注册");
+      form = h("form", { onsubmit: async (ev) => {
+        ev.preventDefault(); err.textContent = ""; go.disabled = true;
+        try {
+          const num = await api.register(name.value.trim(), email.value.trim(), pw.value);
+          box.replaceChildren(
+            h("h2", { text: "注册好了" }),
+            h("p", { class: "auth-hint", text: "这是你的数字账号，记下来：" }),
+            h("div", { class: "big-num", text: num }),
+            h("p", { class: "auth-hint", text: `以后用 ${num}、「${name.value.trim()}」${email.value.trim() ? "或邮箱" : ""}加上密码都能登录。点右上角你的名字随时能再看到它。` }),
+            h("button", { class: "btn solid", onclick: after }, "进入 Mizpah"));
+          return;
+        } catch (e) { err.textContent = api.errText(e); }
+        go.disabled = false;
+      } }, h("label", { class: "field" }, "名字", name), h("label", { class: "field" }, "邮箱", email), h("label", { class: "field" }, "密码", pw), err, go,
+        h("p", { class: "auth-hint", text: "注册后会随机分给你一个 8 位数字账号。名字注册后不能改。" }));
+    }
+    box.replaceChildren(h("h2", { text: "进入 Mizpah" }), tabs, form,
+      api.mode === "demo" ? h("p", { class: "auth-hint", text: "现在账号只保存在这台设备上，换手机或电脑要重新注册。" }) : null);
   }
   draw();
 }
@@ -180,7 +193,7 @@ function route() {
   api.onAuth((u) => {
     renderWho();
     const uid = u ? u.uid : null;
-    if (uid !== lastUid) { lastUid = uid; const r = location.hash.replace(/^#\/?/, ""); if (r.startsWith("chat") || r.startsWith("login")) route(); }
+    if (uid !== lastUid) { lastUid = uid; const r = location.hash.replace(/^#\/?/, ""); if (r.startsWith("chat")) route(); }
   });
   window.addEventListener("hashchange", route);
   route();

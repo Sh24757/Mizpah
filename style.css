@@ -301,3 +301,13 @@ footer.foot { text-align: center; color: var(--muted); font-size: 13px; margin-t
 .code-input { width: 160px; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 18px; letter-spacing: 4px; text-align: center; }
 .overlay .row { justify-content: center; }
 @media (max-width: 560px) { .nav a { padding: 6px 4px; font-size: 14px; } }
+
+.auth-hint { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 12px 0 0; }
+
+.name-btn { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; display: flex; gap: 6px; align-items: center; color: var(--text); }
+.badge { font-size: 11px; color: #1b1600; background: var(--gold); border-radius: 6px; padding: 0 5px; }
+.acct { display: grid; gap: 8px; margin: 4px 0 6px; }
+.acct div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding: 6px 0; }
+.acct span { color: var(--muted); }
+.acct .num, .big-num { font-variant-numeric: tabular-nums; letter-spacing: 3px; }
+.big-num { font-size: 36px; font-weight: 700; color: var(--gold); text-align: center; margin: 10px 0; letter-spacing: 6px; }

@@ -1,18 +1,29 @@
 rules_version = '2';
-// 站长邮箱已经填好：yanchenglong247@gmail.com（要换的话，这里和 firebase-config.js 里的 ADMIN_EMAIL 一起改）
+// 站长：把下面的 ADMIN_ID 换成站长的 8 位数字账号（和 firebase-config.js 里的一样）
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isAdmin() {
-      return signedIn() && request.auth.token.email == 'yanchenglong247@gmail.com';
+      return signedIn() && request.auth.token.email == 'ADMIN_ID@mizpah.app';
     }
 
-    // 用户资料：谁都能看名字，只能改自己的
+    // 用户资料（名字、数字账号）：谁都能看，只能自己建一次，不能改
     match /users/{uid} {
       allow read: if true;
-      allow write: if signedIn() && request.auth.uid == uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 20;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 12
+        && request.auth.token.email == request.resource.data.num + '@mizpah.app';
+    }
+
+    // 名字 / 邮箱 → 数字账号 的对照表：只能按名字查一条，不能整张列出来；建了就不能改
+    match /lookup/{key} {
+      allow get: if true;
+      allow create: if signedIn() && request.auth.token.email == request.resource.data.num + '@mizpah.app';
+    }
+
+    // 只有自己能看的资料（邮箱）
+    match /private/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
     // 聊天：登录才能看、才能发；只能用自己的身份发；站长可以删
