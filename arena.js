@@ -1,8 +1,8 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796855355";
-import { drawGhost } from "./moves.js?v=1796855355";
-import { CHARACTERS } from "./characters.js?v=1796855355";
-import { holdAttack } from "./controls.js?v=1796855355";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796855514";
+import { drawGhost } from "./moves.js?v=1796855514";
+import { CHARACTERS } from "./characters.js?v=1796855514";
+import { holdAttack } from "./controls.js?v=1796855514";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -17,6 +17,9 @@ export function createArena(canvas, o) {
   const world = { ground: 0, width: 0, plats: [], solids: [] };
   const TRAIN = o.mode === "train";
   let cam = 0; // 训练场比屏幕宽，镜头跟着自己走
+  // 忍斗：像火影手游的镜头——场地比屏幕宽，镜头盯着两人中间，离得近就拉近，放大招时给特写
+  const CINE = !!o.cine;
+  let cineX = 0, cineZ = 1, cineT = 0, cineF = null;
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
     burst(x, y, col, n = 10, sp = 200) { for (let i = 0; i < n; i++) { const a = rand(0, 7), v = rand(sp * 0.3, sp); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: rand(0.3, 0.7), col, r: rand(2, 4) }); } },
@@ -30,6 +33,13 @@ export function createArena(canvas, o) {
     canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     world.ground = H - Math.max(60, H * 0.16, o.bottomSpace || 0); world.width = W;
     if (TRAIN) { trainLayout(); return; }
+    if (CINE) {
+      const L = Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180;
+      world.width = L; world.home = C;
+      world.plats = [{ x: C - 520, w: pw, h: 95 }, { x: C + 520 - pw, w: pw, h: 95 }, { x: C - 120, w: 240, h: 175 }, { x: C - 900, w: pw, h: 130 }, { x: C + 900 - pw, w: pw, h: 130 }];
+      if (!cineX) cineX = C;
+      return;
+    }
     const pw = Math.max(110, W * 0.18);
     world.plats = [{ x: W * 0.12, w: pw, h: 95 }, { x: W * 0.88 - pw, w: pw, h: 95 }];
     if (W > 560) world.plats.push({ x: W / 2 - pw * 0.6, w: pw * 1.2, h: 175 });
@@ -60,7 +70,7 @@ export function createArena(canvas, o) {
   layout();
 
   // ---------- 角色 ----------
-  const leftX = () => TRAIN ? world.home - 160 : W * 0.25, rightX = () => TRAIN ? world.home + 160 : W * 0.75;
+  const leftX = () => TRAIN || CINE ? world.home - (CINE ? 200 : 160) : W * 0.25, rightX = () => TRAIN || CINE ? world.home + (CINE ? 200 : 160) : W * 0.75;
   const meLeft = o.mode !== "pvp" || o.host;
   const me = new Fighter({ hpMul: ARENA_HP, char: o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
   let opp, bot = null;
@@ -146,6 +156,22 @@ export function createArena(canvas, o) {
       }
     }
     if (TRAIN) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }
+    if (CINE) {
+      for (const f of [me, opp]) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写
+      cineT -= dt;
+      let tx, tz;
+      if (cineT > 0 && cineF) { tx = cineF.x; tz = 1.75; }
+      else {
+        const dist = Math.abs(me.x - opp.x), up = world.ground - Math.min(me.y, opp.y);
+        tx = (me.x + opp.x) / 2;
+        tz = Math.max(0.8, Math.min(1.45, W * 0.72 / (dist + 260), (world.ground - 20) / (up + 150)));
+      }
+      cineZ += (tz - cineZ) * Math.min(1, dt * (cineT > 0 ? 9 : 4));
+      const half = W / (2 * cineZ);
+      tx = Math.max(half, Math.min(world.width - half, tx));
+      cineX += (tx - cineX) * Math.min(1, dt * 6);
+      cineX = Math.max(half, Math.min(world.width - half, cineX));
+    }
     if (o.mode === "train") { stats.comboT -= dt; if (stats.comboT <= 0 && stats.combo) { stats.combo = 0; o.onStats && o.onStats(statView()); } }
     else if (R.phase === "fight") {
       if (me.ko) { if (o.mode === "pvp") o.conn.sendEvent({ k: "ko", r: R.round }); endRound(false); }
@@ -165,7 +191,16 @@ export function createArena(canvas, o) {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#160f22"); g.addColorStop(0.6, "#2a1c3a"); g.addColorStop(1, "#3a2442");
     ctx.fillStyle = g; ctx.fillRect(-60, -60, W + 120, H + 120);
-    ctx.save(); ctx.translate(-cam, 0); // 以下按场地坐标画
+    if (CINE) { // 远景：慢慢移动的山影，造出纵深
+      ctx.fillStyle = "#1b1229";
+      for (let i = -1; i < 9; i++) {
+        const x = i * W * 0.22 - ((cineX * 0.25) % (W * 0.22)), hgt = 70 + ((i * 53) % 5) * 22;
+        ctx.beginPath(); ctx.moveTo(x - W * 0.16, world.ground - 30); ctx.lineTo(x, world.ground - 30 - hgt * 1.6); ctx.lineTo(x + W * 0.16, world.ground - 30); ctx.fill();
+      }
+    }
+    ctx.save();
+    if (CINE) { ctx.translate(W / 2, world.ground); ctx.scale(cineZ, cineZ); ctx.translate(-cineX, -world.ground); } // 以下按场地坐标画
+    else ctx.translate(-cam, 0);
     const WW = world.width;
     // 远处的观众席拱门
     ctx.fillStyle = "#1e1530";
@@ -184,9 +219,14 @@ export function createArena(canvas, o) {
       ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, world.ground - 70 - fl, 40, 0, 7); ctx.fill();
     }
     // 地面
-    ctx.fillStyle = "#3b2b3e"; ctx.fillRect(0, world.ground, WW, H - world.ground);
+    ctx.fillStyle = "#3b2b3e"; ctx.fillRect(-W, world.ground, WW + 2 * W, H * 2);
     ctx.fillStyle = "#6a4f63"; ctx.fillRect(0, world.ground, WW, 3);
-    ctx.fillStyle = "#2f2232"; for (let x = 0; x < WW; x += 48) ctx.fillRect(x, world.ground + 3, 2, H);
+    if (CINE) { // 地面透视线：往镜头方向张开，像 2.5D 的地板
+      ctx.strokeStyle = "#2f2232"; ctx.lineWidth = 2; ctx.beginPath();
+      for (let x = 0; x <= WW; x += 64) { ctx.moveTo(x, world.ground + 3); ctx.lineTo(x + (x - cineX) * 0.7, world.ground + 300); }
+      for (const k of [0.12, 0.3, 0.55]) { ctx.moveTo(-W, world.ground + 300 * k); ctx.lineTo(WW + W, world.ground + 300 * k); }
+      ctx.stroke();
+    } else { ctx.fillStyle = "#2f2232"; for (let x = 0; x < WW; x += 48) ctx.fillRect(x, world.ground + 3, 2, H); }
     if (TRAIN) { ctx.fillStyle = "rgba(243,210,122,0.35)"; ctx.fillRect(world.home - 1, world.ground + 3, 2, 14); } // 中线记号
     // 实心障碍物
     for (const s of world.solids) {
