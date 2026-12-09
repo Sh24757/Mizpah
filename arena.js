@@ -1,8 +1,8 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796855514";
-import { drawGhost } from "./moves.js?v=1796855514";
-import { CHARACTERS } from "./characters.js?v=1796855514";
-import { holdAttack } from "./controls.js?v=1796855514";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796855924";
+import { drawGhost } from "./moves.js?v=1796855924";
+import { CHARACTERS } from "./characters.js?v=1796855924";
+import { holdAttack } from "./controls.js?v=1796855924";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -19,6 +19,7 @@ export function createArena(canvas, o) {
   let cam = 0; // 训练场比屏幕宽，镜头跟着自己走
   // 忍斗：像火影手游的镜头——场地比屏幕宽，镜头盯着两人中间，离得近就拉近，放大招时给特写
   const CINE = !!o.cine;
+  const BELT = !!o.belt, BD = 130; // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
   let cineX = 0, cineZ = 1, cineT = 0, cineF = null;
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
@@ -36,7 +37,8 @@ export function createArena(canvas, o) {
     if (CINE) {
       const L = Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180;
       world.width = L; world.home = C;
-      world.plats = [{ x: C - 520, w: pw, h: 95 }, { x: C + 520 - pw, w: pw, h: 95 }, { x: C - 120, w: 240, h: 175 }, { x: C - 900, w: pw, h: 130 }, { x: C + 900 - pw, w: pw, h: 130 }];
+      world.plats = BELT ? [] : [{ x: C - 520, w: pw, h: 95 }, { x: C + 520 - pw, w: pw, h: 95 }, { x: C - 120, w: 240, h: 175 }, { x: C - 900, w: pw, h: 130 }, { x: C + 900 - pw, w: pw, h: 130 }];
+      if (BELT) world.ground -= BD / 2 - 6; // 往上挪一点，给前后深度留出地方
       if (!cineX) cineX = C;
       return;
     }
@@ -85,6 +87,10 @@ export function createArena(canvas, o) {
   }
 
   if (o.subst) { me.subst = true; opp.subst = true; } // 忍斗模式：双方都有替身术
+  if (BELT) for (const f of [me, opp]) { // 每个人有自己的“地面”，跟着前后位置变
+    f.belt = { base: world, D: BD }; f.z = BD / 2; f.vz = 0;
+    f.world = { ground: world.ground, width: world.width, plats: [], solids: [] }; f.y = world.ground;
+  }
 
   // ---------- 回合 ----------
   const R = { round: 1, mine: 0, theirs: 0, phase: "intro", timer: 1.6, msg: "第 1 回合", over: false };
@@ -111,6 +117,7 @@ export function createArena(canvas, o) {
     me.reset(meLeft ? leftX() : rightX(), meLeft ? 1 : -1);
     if (!opp.remote) opp.reset(meLeft ? rightX() : leftX(), meLeft ? -1 : 1);
     else { opp.hp = opp.max; opp.st = "idle"; }
+    if (BELT) for (const f of [me, opp]) { f.z = BD / 2; f.vz = 0; f.world.ground = world.ground; f.y = world.ground; }
     R.phase = "intro"; R.timer = 1.4; R.msg = `第 ${R.round} 回合`;
   }
   function endRound(iWon) {
@@ -221,7 +228,15 @@ export function createArena(canvas, o) {
     // 地面
     ctx.fillStyle = "#3b2b3e"; ctx.fillRect(-W, world.ground, WW + 2 * W, H * 2);
     ctx.fillStyle = "#6a4f63"; ctx.fillRect(0, world.ground, WW, 3);
-    if (CINE) { // 地面透视线：往镜头方向张开，像 2.5D 的地板
+    if (BELT) { // 能走的那条地带：从 ground - BD/2 到 ground + BD/2
+      const top = world.ground - BD / 2 - 4, bot = world.ground + BD / 2 + 4;
+      ctx.fillStyle = "#3b2b3e"; ctx.fillRect(-W, top - 40, WW + 2 * W, 40);
+      ctx.fillStyle = "#4a3650"; ctx.fillRect(-W, top, WW + 2 * W, bot - top);
+      ctx.fillStyle = "#6a4f63"; ctx.fillRect(-W, top, WW + 2 * W, 3); ctx.fillRect(-W, bot, WW + 2 * W, 3);
+      ctx.strokeStyle = "#3a2a40"; ctx.lineWidth = 2; ctx.beginPath();
+      for (let x = 0; x <= WW; x += 72) { ctx.moveTo(x, top); ctx.lineTo(x + (x - cineX) * 0.25, bot); }
+      ctx.stroke();
+    } else     if (CINE) { // 地面透视线：往镜头方向张开，像 2.5D 的地板
       ctx.strokeStyle = "#2f2232"; ctx.lineWidth = 2; ctx.beginPath();
       for (let x = 0; x <= WW; x += 64) { ctx.moveTo(x, world.ground + 3); ctx.lineTo(x + (x - cineX) * 0.7, world.ground + 300); }
       for (const k of [0.12, 0.3, 0.55]) { ctx.moveTo(-W, world.ground + 300 * k); ctx.lineTo(WW + W, world.ground + 300 * k); }
@@ -274,7 +289,8 @@ export function createArena(canvas, o) {
     ctx.save();
     if (fx.shake > 0) ctx.translate(rand(-fx.shake, fx.shake), rand(-fx.shake, fx.shake));
     drawBG(); // 里面已经 translate(-cam)，下面的角色、特效都按场地坐标画
-    opp.draw(ctx); me.draw(ctx);
+    if (BELT && opp.z < me.z) { opp.draw(ctx); me.draw(ctx); } else if (BELT) { me.draw(ctx); opp.draw(ctx); } // 靠后的先画
+    else { opp.draw(ctx); me.draw(ctx); }
     for (const q of fx.parts) {
       if (q.ghost) { drawGhost(ctx, q.x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
       else if (q.spark) { // 命中火花

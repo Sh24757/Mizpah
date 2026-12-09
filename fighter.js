@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796855514";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796855514";
+import { sfx } from "./sfx.js?v=1796855924";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796855924";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -38,6 +38,7 @@ export class Fighter {
     this.input.left = this.input.right = false;
   }
   get ko() { return this.st === "ko"; }
+  zOk(f, tol = 26) { return !this.belt || !f.belt || Math.abs(f.z - this.z) <= tol; } // 平面模式：前后差太多就打不到
   // 大招能量：每个角色攒法不同（char.energy：hit = 普攻打中一次给多少，heavy = 重击打中一次给多少，max = 上限，200 就是能存两个）
   get enMax() { return (this.char.energy && this.char.energy.max) || 100; }
   gainEn(v) { let e = Math.min(this.enMax, this.en + v); if (Math.abs(e - Math.round(e)) < 0.01) e = Math.round(e); this.en = e; } // 100/9 加 9 次要正好是 100，不能差一点点
@@ -70,6 +71,7 @@ export class Fighter {
       if (Math.hypot(down[0], down[1]) >= 0.3) { this.input.lx = down[0]; this.input.ly = down[1]; this.input.lt = performance.now(); }
       return;
     }
+    if (this.belt && (a === "jump" || a === "down")) { this.input[a === "jump" ? "up" : "down"] = down; return; } // 平面模式：上下 = 往里 / 往外走，不跳
     if (a === "jump") {
       this.input.up = down;
       const I = this.input;
@@ -145,14 +147,29 @@ export class Fighter {
     if (I.dodgeDir && performance.now() - I.dodgeT < 150) { dx = I.dodgeDir[0]; dy = I.dodgeDir[1]; I.dodgeDir = null; }
     if (Math.hypot(dx, dy) < 0.3 && I.lt && performance.now() - I.lt < 400) { dx = I.lx; dy = I.ly; }
     if (Math.hypot(dx, dy) < 0.3) { dx = (I.right ? 1 : 0) - (I.left ? 1 : 0); dy = (I.down ? 1 : 0) - (I.up ? 1 : 0); }
-    if (this.ground && dy > 0) dy = 0;
+    if (this.ground && dy > 0 && !this.belt) dy = 0; // 平面模式可以往外冲
     if (!dx && !dy) dx = this.face;
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
     if (dx) this.face = Math.sign(dx);
     this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
-    this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false;
+    if (this.belt) { this.vx = dx * 620; this.vz = dy * 520; this.vy = 0; }
+    else { this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false; }
     this.dashPose = dashPose(dx, dy, this.face); this.ghostT = 0;
+  }
+  // 平面模式（像 DNF / 火影那种 2.5D）：z 是前后深度，脚下的地面跟着 z 走
+  beltMove(dt) {
+    const B = this.belt, I = this.input, g0 = this.world.ground;
+    let zd = (I.down ? 1 : 0) - (I.up ? 1 : 0);
+    if (!zd && Math.abs(I.ay || 0) > 0.3) zd = Math.max(-1, Math.min(1, I.ay * 1.3));
+    if (this.st === "dodge") { this.vz *= Math.pow(0.02, dt); }
+    else if (this.st === "idle" || this.st === "run" || (this.st === "attack" && this.swift)) { this.vz = zd * this.spdV * 0.62; if (zd && this.ground && this.st === "idle") this.st = "run"; }
+    else this.vz = 0;
+    this.z = Math.max(0, Math.min(B.D, this.z + (this.vz || 0) * dt));
+    this.world.width = B.base.width;
+    this.world.ground = B.base.ground + this.z - B.D / 2;
+    if (this.ground) this.y += this.world.ground - g0; else this.y += 0;
+    if (this.st === "run" && !zd && !this.input.left && !this.input.right && !(this.input.stepT > 0) && this.ground) this.st = "idle";
   }
   substitute() {
     const t = (this._targets || [])[0];
@@ -174,7 +191,7 @@ export class Fighter {
       this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.45, col: this.C.glow, R: 170 });
       for (const f of this._targets || []) {
         if (f.ko) continue;
-        const near = Math.abs(f.x - this.x) < 170 && Math.abs(f.y - this.y) < 140;
+        const near = Math.abs(f.x - this.x) < 170 && Math.abs(f.y - this.y) < 140 && this.zOk(f, 70);
         this.hit(f, near ? { dmg: Math.round(this.atkV), kb: 160, up: 160, dir: Math.sign(f.x - this.x) || this.face, heavy: false, cc: true, seal: 6 }
                          : { dmg: 0, kb: 0, up: 0, dir: this.face, heavy: false, cc: false, seal: 6, sealOnly: true });
       }
@@ -267,6 +284,7 @@ export class Fighter {
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
+    if (this.belt) this.beltMove(dt);
     const held = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
     this.input.stepT = (this.input.stepT || 0) - dt;
     const moving = held || (this.input.stepT > 0 ? this.input.stepDir : 0);
@@ -293,7 +311,7 @@ export class Fighter {
         for (const f of targets) {
           if (f.ko || this.hitSet.has(f)) continue;
           const b = f.hurtbox();
-          if (b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) {
+          if (b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1 && this.zOk(f)) {
             this.hitSet.add(f);
             const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false, seg: !!M.noLunge }; // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
             if (!this.enDone) { // 一次出招只算一次（多段也是）
@@ -318,7 +336,7 @@ export class Fighter {
         for (const f of targets) {
           if (f.ko || this.dodgeHit.has(f)) continue;
           const b = f.hurtbox();
-          if (b.x1 > this.x - 46 && b.x0 < this.x + 46 && b.y1 > this.y - 110 && b.y0 < this.y + 20) {
+          if (b.x1 > this.x - 46 && b.x0 < this.x + 46 && b.y1 > this.y - 110 && b.y0 < this.y + 20 && this.zOk(f, 34)) {
             this.dodgeHit.add(f); this.gainEn(this.enFor(false));
             this.dashAtk = true; this.hit(f, { dmg: Math.round(this.atkV * MOVES.l1.dmg * 1.5 * 2), kb: 0, up: 0, dir: this.face, heavy: false, cc: false });
             this.fx.slash(this.x, this.y - 50, this.face, this.C.glow);
@@ -331,7 +349,7 @@ export class Fighter {
       const q = this.quickWave; // 普攻第三刀放的新月斩：出得快、收得快
       if (this.t > (q ? 0.06 : 0.18) && !this.fired) {
         this.fired = true; const [dx, dy] = this.skillDir || [this.face, 0];
-        this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + dy * 30, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), noCC: q }); this.fx.shake = q ? 4 : 8;
+        const wdy = this.belt ? 0 : dy; this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + wdy * 30, dx: this.belt ? Math.sign(dx || this.face) : dx, dy: wdy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), noCC: q, z: this.belt ? this.z : null }); this.fx.shake = q ? 4 : 8;
       }
       if (this.t > (q ? 0.24 : 0.5)) { this.st = this.ground ? "idle" : "jump"; this.quickWave = false; }
     } else if (this.st === "aim") {
@@ -355,7 +373,7 @@ export class Fighter {
       for (const f of targets) {
         if (f.ko || w.hit.has(f)) continue;
         const b = f.hurtbox();
-        if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - w.y) < 80) {
+        if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - w.y) < 80 && (w.z == null || !f.belt || Math.abs(f.z - w.z) <= 30)) {
           w.hit.add(f);
           this.hit(f, w.noCC ? { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 0, up: 0, dir: w.dir, heavy: true, cc: false } // 第三刀的新月斩：倍率看 char.waveMul
                              : { dmg: Math.round(this.atkV * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
@@ -567,8 +585,14 @@ export class Bot {
       if (me.hitT <= 0) me._subRolled = false;
     }
     if (me.en >= 100 && !(me.sealT > 0) && ad < 420 && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
+    if (me.belt) { // 平面模式：先对齐前后位置
+      const dz = (opp.z || 0) - (me.z || 0);
+      me.input.up = dz < -12; me.input.down = dz > 12;
+      if (Math.abs(dz) > 22 && ad < 90) { stop(); return; }
+    } else {
     if (opp.y < me.y - 60 && ad < 200 && me.ground && Math.random() < 0.6) { go(dir); me.press("jump", true); return; }
     if (me.y < opp.y - 60 && me.ground && Math.random() < 0.5) { me.press("down", true); return; }
+    }
     if (ad > 80) { go(dir); return; }
     stop();
     if (!me.busy() && me.st !== "attack") me.face = dir;

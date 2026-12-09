@@ -1,12 +1,12 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796855514";
-import { BOT_LEVELS } from "./fighter.js?v=1796855514";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796855514";
-import { h, toast } from "./util.js?v=1796855514";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796855514";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796855514";
-import { sfxToggle } from "./sfx.js?v=1796855514";
-import { charButton } from "./charselect.js?v=1796855514";
+import { createArena } from "./arena.js?v=1796855924";
+import { BOT_LEVELS } from "./fighter.js?v=1796855924";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796855924";
+import { h, toast } from "./util.js?v=1796855924";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796855924";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796855924";
+import { sfxToggle } from "./sfx.js?v=1796855924";
+import { charButton } from "./charselect.js?v=1796855924";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -47,7 +47,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         card("#arena-brawl", "长夜乱斗（俯视）", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
         card("#arena-train", "训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
         card("#arena-bot", "人机对战", "和电脑操控的对手三局两胜。分简单、普通、困难，赢了有源晶。"),
-        card("#arena-ninja", "忍斗（测试）", "像火影忍者手游的视角：场地更大，镜头跟着两个人拉近拉远，放大招时给特写。招式和人机对战一样，三局两胜。"),
+        card("#arena-ninja", "忍斗（测试）", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。招式和人机对战一样，三局两胜。"),
         card("#arena-pvp", "好友对战", "开一个房间，把房间号或链接发给朋友，一起进来实时对打。")));
     return;
   }
@@ -146,7 +146,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   if (mode === "bot" || mode === "ninja") {
     const NJ = mode === "ninja";
     let inf = false;
-    const pick = () => show(NJ ? "忍斗" : "人机对战", [NJ ? "镜头跟着两人拉近拉远，放大招有特写。三局两胜。" : "选角色和难度。三局两胜。", inf ? "无限大招是练习模式，赢了不给源晶。" : ""], [
+    const pick = () => show(NJ ? "忍斗" : "人机对战", [NJ ? "没有跳跃：上下是往里、往外走，要和对手前后对齐才打得到。闪避能往八个方向冲。三局两胜。" : "选角色和难度。三局两胜。", inf ? "无限大招是练习模式，赢了不给源晶。" : ""], [
       charSeg("我", char.id, (c) => { char = c; saveMyChar(c.id); pick(); }),
       charSeg("电脑", oppChar.id, (c) => { oppChar = c; pick(); }),
       h("div", { class: "seg" },
@@ -156,7 +156,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, inf ? L.name : `${L.name}（赢了 ${CURRENCY.icon}${L.reward}）`))]);
     const go = (level) => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", cine: NJ, level, infSkill: inf, oppName: `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
+      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", cine: NJ, belt: NJ, level, infSkill: inf, oppName: `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
         onMatchEnd: async ({ win, mine, theirs }) => {
           const lines = [`${mine} : ${theirs}`];
           if (win && !inf) {
@@ -169,7 +169,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
           show(win ? "胜利" : "落败", lines, [h("button", { class: "btn solid", onclick: () => go(level) }, "再来一局"), h("button", { class: "btn", onclick: pick }, "换难度")]);
         } });
     };
-    $view.append(...head(NJ ? "忍斗" : "人机对战", NJ ? "火影手游那样的镜头：跟着两人拉近拉远。" : ""), keysHelp());
+    $view.append(...head(NJ ? "忍斗" : "人机对战", NJ ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。" : ""), keysHelp());
     requestAnimationFrame(pick);
     return;
   }
