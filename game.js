@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796839134";
-import { sfx } from "./sfx.js?v=1796839134";
-import { holdAttack } from "./controls.js?v=1796839134";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796839134";
+import { REWARDS } from "./characters.js?v=1796843151";
+import { sfx } from "./sfx.js?v=1796843151";
+import { holdAttack } from "./controls.js?v=1796843151";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796843151";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -58,11 +58,12 @@ export function createGame(canvas, char, hooks = {}) {
       return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (MM.rx || 1), ry: L.ry * (MM.ry || 1),
         dmg: d, kb: 160, up: 0, step: 70, energy: 8, multi: true };
     }
-    return { ...B, t: B.t * k + (SWIFT ? 0 : 0.24), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
+    const R = { ...B, t: B.t * k + (SWIFT ? 0 : 0.24), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
       dmg: B.dmg * (MM.dmg || 1) * (SWIFT ? 0.9 : 1), kb: B.kb * (MM.kb || 1), step: SWIFT ? 0 : B.step,
-      cc: !(SWIFT && name !== "heavy") }; // 乐尼的普攻没有控制（不打僵、不击退）
+      cc: !(SWIFT && name !== "heavy") }; // 灵动型普攻没有控制（不打僵、不击退）
+    return multiSplit(R, name, char.multiHit);
   }
-  const ATK = () => ST.atk * S.mods.atk, SPD = () => ST.speed * S.mods.speed;
+  const ATK = () => ST.atk * S.mods.atk * (S.p.buffT > 0 ? 1.5 : 1), SPD = () => ST.speed * S.mods.speed * (S.p.buffT > 0 ? 1.25 : 1); // 未结强化：伤害 ×1.5、移速 ×1.25
   const GEM = (n) => Math.round(n * S.mods.gem * HARD.gem);
 
   // ---------------- 尺寸 ----------------
@@ -186,7 +187,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (auto) { name = "heavy"; P.hReady = 0; P.lc = 0; }
     else if (SWIFT && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ P.lc = (P.lc || 0) + 1; if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "重击就绪", "#ffe08a"); } }
     let M = mv(name); if (auto) M = { ...M, cc: false };
-    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false;
+    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false; P.lsDone = false;
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
   }
 
@@ -205,6 +206,7 @@ export function createGame(canvas, char, hooks = {}) {
   function healOnHit() {
     const P = p();
     if (!LIFESTEAL || P.dashAtk || P.hp >= P.max || S.over) return;
+    if (P.st === "attack") { if (P.lsDone) return; P.lsDone = true; } // 一刀只回一次（多段也是）
     P.hp = Math.min(P.max, P.hp + LIFESTEAL); sfx.heal();
     if (Math.random() < 0.5) text(P.x + rand(-10, 10), P.y - 100, "+" + LIFESTEAL, "#9ff0b0");
   }
@@ -218,6 +220,12 @@ export function createGame(canvas, char, hooks = {}) {
   function doSkill() {
     const P = p();
     if (S.over || P.en < 100 || P.st === "hurt" || P.st === "skill" || P.st === "aim") return;
+    if (char.lifeSkill) { // 未结：第一次存第二条命，之后强化 3 秒
+      P.en = 0; S.flash = 0.2; S.shake = 6; sfx.skill();
+      if (!P.lifeUsed) { P.lifeUsed = true; P.spareLife = true; text(P.x, P.y - 130, "第二条命", C.glow, true); }
+      else { P.buffT = 3; text(P.x, P.y - 130, "强化", "#ffe08a", true); }
+      burst(P.x, P.y - 40, C.glow, 24, 260, 0); return;
+    }
     if (!SWIFT) { // 塞连斯的大招：2.5 秒霸体
       P.en = 0; P.armorT = 2.5; S.flash = 0.2; S.shake = 6;
       text(P.x, P.y - 130, char.skill.name, C.glow, true); burst(P.x, P.y - 40, C.glow, 24, 260, 0);
@@ -305,7 +313,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.armorT > 0 || (!SWIFT && P.st === "attack" && P.move !== "heavy")) { // 霸体：挨打照样掉血，但不会被打断
       P.hp -= dmg; P.inv = 0.3; P.regen = 0; S.shake = 5;
       burst(P.x, P.y - 40, "#ff6b7a", 8, 200); text(P.x, P.y - 90, "-" + dmg, "#ff7a8a");
-      if (P.hp <= 0) { P.hp = 0; P.st = "dead"; S.over = true; S.slow = 0.8;
+      if (P.hp <= 0 && P.spareLife) revive(); else if (P.hp <= 0) { P.hp = 0; P.st = "dead"; S.over = true; S.slow = 0.8;
         setTimeout(() => hooks.onGameOver && hooks.onGameOver({ score: S.score, night: S.night, crystals: S.crystals, best: S.best }), 1200); }
       return;
     }
@@ -316,10 +324,17 @@ export function createGame(canvas, char, hooks = {}) {
     S.shake = 9; S.stop = 0.06;
     burst(P.x, P.y - 40, "#ff6b7a", 14, 240);
     text(P.x, P.y - 90, "-" + dmg, "#ff7a8a");
-    if (P.hp <= 0) { P.hp = 0; P.st = "dead"; S.over = true; S.slow = 0.8;
+    if (P.hp <= 0 && P.spareLife) revive(); else if (P.hp <= 0) { P.hp = 0; P.st = "dead"; S.over = true; S.slow = 0.8;
       setTimeout(() => hooks.onGameOver && hooks.onGameOver({ score: S.score, night: S.night, crystals: S.crystals, best: S.best }), 1200); }
   }
 
+  // 未结的第二条命：血归零时原地满血站起来
+  function revive() {
+    const P = p();
+    P.spareLife = false; P.hp = P.max; P.inv = 1.5; P.regen = 0;
+    S.flash = 0.3; S.slow = 0.4; sfx.heal();
+    text(P.x, P.y - 130, "未结", C.glow, true); burst(P.x, P.y - 40, C.glow, 28, 280, 0);
+  }
   function hitFoe(f, dmg, kb, up, dir, heavy, noCC) {
     if (f.st === "dead") return;
     const crit = Math.random() < 0.12 + S.mods.crit;
@@ -373,7 +388,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.time += dt;
     const P = p();
     // 计时器
-    P.inv -= dt; P.hReady = (P.hReady || 0) - dt; if (P.hReady <= 0) P.hReady = 0; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt; P.armorT = (P.armorT || 0) - dt;
+    P.inv -= dt; P.hReady = (P.hReady || 0) - dt; if (P.hReady <= 0) P.hReady = 0; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt; P.armorT = (P.armorT || 0) - dt; P.buffT = (P.buffT || 0) - dt;
     P.t += dt; P.anim += dt;
     // 被动：不死先生的赐福
     P.regen += dt;
@@ -398,7 +413,7 @@ export function createGame(canvas, char, hooks = {}) {
       if (M.multi) {
         const i = M.hits.findIndex((h0) => P.t >= h0 && P.t <= h0 + M.win);
         active = i >= 0;
-        if (i >= 0 && i !== P.hitIdx) { P.hitIdx = i; P.hitSet = new Set(); P.slashed = false; if (P.ground) P.vx = P.face * 120; }
+        if (i >= 0 && i !== P.hitIdx) { P.hitIdx = i; P.hitSet = new Set(); P.slashed = false; if (P.ground && !M.noLunge) P.vx = P.face * 120; }
       }
       if (active) {
         const x0 = P.face > 0 ? P.x - 10 : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + 10;
@@ -724,6 +739,14 @@ export function createGame(canvas, char, hooks = {}) {
 
   function drawPlayer() {
     const P = p(), x = P.x - S.cam, y = P.y, f = P.face;
+    if (P.spareLife && P.hp > 0) { // 未结存着的第二条命：头顶一圈淡光
+      ctx.save(); ctx.strokeStyle = `rgba(159,209,255,${0.45 + 0.25 * Math.sin(S.time * 4)})`; ctx.lineWidth = 2.5; ctx.shadowColor = "#9fd1ff"; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.ellipse(x, y - 98, 13, 4, 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
+    if (P.buffT > 0 && P.hp > 0) { // 未结强化中
+      ctx.save(); ctx.globalAlpha = 0.18 + 0.1 * Math.sin(S.time * 16); ctx.fillStyle = "#ffe08a"; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 24;
+      ctx.beginPath(); ctx.ellipse(x, y - 42, 32, 54, 0, 0, 7); ctx.fill(); ctx.restore();
+    }
     if (P.hReady > 0) { // 乐尼存着的重击：脚下金圈 + 倒计时
       ctx.save(); ctx.strokeStyle = `rgba(255,224,138,${0.5 + 0.3 * Math.sin(S.time * 12)})`; ctx.lineWidth = 3; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.ellipse(x, y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
@@ -941,6 +964,8 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.fillText(`${char.name} · ${Math.ceil(P.hp)}/${P.max}`, pad, pad + 38);
     if (P.en >= 100) { ctx.fillStyle = C.glow; ctx.fillText(`${char.skill.name} 就绪`, pad, pad + 54); }
     if (P.shield > 0) { ctx.fillStyle = "#f3e9cc"; ctx.fillText("月之盾 ×" + P.shield, pad + 110, pad + 38); }
+    if (P.spareLife) { ctx.fillStyle = "#9fd1ff"; ctx.fillText("第二条命 ✓", pad + 110, pad + 54); }
+    if (P.buffT > 0) { ctx.fillStyle = "#ffe08a"; ctx.fillText("强化 " + P.buffT.toFixed(1) + "s", pad + 190, pad + 54); }
     if (S.picks.length) {
       const cnt = {}; for (const id of S.picks) cnt[id] = (cnt[id] || 0) + 1;
       ctx.fillStyle = "#d9cfa0"; ctx.font = "12px system-ui,sans-serif";
