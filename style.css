@@ -383,6 +383,7 @@ body.no-scroll { overflow: hidden; }
 .js-base { position: absolute; left: max(84px, calc(env(safe-area-inset-left) + 70px)); top: 92px; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%;
   border: 2px solid rgba(255,255,255,.25); background: radial-gradient(circle, rgba(255,255,255,.06), rgba(255,255,255,.02)); transition: opacity .15s; opacity: .75; }
 .js-base.on { opacity: 1; transition: none; }
+.js-zone.fixed .js-base { opacity: .9; } /* 固定摇杆：一直看得清 */
 .js-base::before, .js-base::after { content: "◀"; position: absolute; top: 50%; left: 10px; transform: translateY(-50%); color: rgba(255,255,255,.3); font-size: 12px; }
 .js-base::after { content: "▶"; left: auto; right: 10px; }
 .js-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;

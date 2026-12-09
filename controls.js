@@ -1,14 +1,15 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796852033";
+import { h } from "./util.js?v=1796852212";
 
-// ---------- 方向操作：摇杆 或 十字键（存在这台设备上） ----------
+// ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
+// stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
 export function getScheme() { try { return localStorage.getItem("msj_ctrl") || "stick"; } catch (_) { return "stick"; } }
 export function setScheme(s) { try { localStorage.setItem("msj_ctrl", s); } catch (_) {} }
 // 切换按钮：onChange(新方案) 由页面负责换掉按键
 export function schemeToggle(onChange) {
   const seg = h("div", { class: "seg scheme-seg" });
-  const draw = () => seg.replaceChildren(...[["stick", "摇杆"], ["dpad", "十字键"]].map(([id, name]) =>
+  const draw = () => seg.replaceChildren(...[["stick", "浮动摇杆"], ["fixed", "固定摇杆"], ["dpad", "十字键"]].map(([id, name]) =>
     h("button", { class: getScheme() === id ? "on" : "", onclick: () => { if (getScheme() === id) return; setScheme(id); draw(); onChange && onChange(id); } }, name)));
   draw();
   return h("div", { class: "scheme" }, h("span", { class: "muted", text: "方向操作" }), seg);
@@ -45,7 +46,8 @@ export function touchControls(press) {
   // ---------- 摇杆 ----------
   const knob = h("div", { class: "js-knob" });
   const base = h("div", { class: "js-base" }, knob);
-  const zone = h("div", { class: "js-zone" }, base);
+  const FIXED = getScheme() === "fixed";
+  const zone = h("div", { class: "js-zone" + (FIXED ? " fixed" : "") }, base);
   const R = 50;
   let id = null, ox = 0, oy = 0, dir = 0, downFired = false, upFired = false, rearm = false, peakY = 0, lowY = 0;
   const setDir = (d) => {
@@ -59,8 +61,10 @@ export function touchControls(press) {
   zone.addEventListener("pointerdown", (e) => {
     e.preventDefault(); if (id !== null) return;
     id = e.pointerId; try { zone.setPointerCapture(id); } catch (_) {}
-    const r = zone.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top;
-    place(ox, oy); base.classList.add("on"); downFired = false; upFired = false; rearm = false;
+    const r = zone.getBoundingClientRect();
+    if (FIXED) { const b = base.getBoundingClientRect(); ox = b.left + b.width / 2 - r.left; oy = b.top + b.height / 2 - r.top; } // 固定：以摇杆中心为准
+    else { ox = e.clientX - r.left; oy = e.clientY - r.top; place(ox, oy); }
+    base.classList.add("on"); downFired = false; upFired = false; rearm = false;
   });
   zone.addEventListener("pointermove", (e) => {
     if (e.pointerId !== id) return; e.preventDefault();
@@ -169,7 +173,7 @@ export function holdAttack(light, heavy, ms = 350) {
 // 乱斗（俯视）用：左边 360° 摇杆移动；右边 攻 / 大招 是瞄准摇杆（点一下自动瞄准，拖动自己瞄，松手出手），冲 = 冲刺
 export function brawlControls(game) {
   const R = 50;
-  const stick = (cls, onMove, onEnd, label) => {
+  const stick = (cls, onMove, onEnd, label, fixed) => {
     const knob = h("div", { class: "js-knob" });
     const base = h("div", { class: "js-base" }, knob);
     const zone = h("div", { class: cls }, base, label ? h("span", { class: "stick-label", text: label }) : null);
@@ -177,8 +181,10 @@ export function brawlControls(game) {
     zone.addEventListener("pointerdown", (e) => {
       e.preventDefault(); if (id !== null) return; id = e.pointerId;
       try { zone.setPointerCapture(id); } catch (_) {}
-      const r = zone.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top;
-      base.style.left = ox + "px"; base.style.top = oy + "px"; base.classList.add("on"); vec = null; onMove(null, true);
+      const r = zone.getBoundingClientRect();
+      if (fixed) { const b = base.getBoundingClientRect(); ox = b.left + b.width / 2 - r.left; oy = b.top + b.height / 2 - r.top; }
+      else { ox = e.clientX - r.left; oy = e.clientY - r.top; base.style.left = ox + "px"; base.style.top = oy + "px"; }
+      base.classList.add("on"); vec = null; onMove(null, true);
     });
     zone.addEventListener("pointermove", (e) => {
       if (e.pointerId !== id) return; e.preventDefault();
@@ -194,7 +200,7 @@ export function brawlControls(game) {
   };
   const move = getScheme() === "dpad"
     ? dpad(([x, y]) => { const l = Math.hypot(x, y) || 1; game().move([x / l, y / l]); })
-    : stick("js-zone", (v) => game().move(v || [0, 0]), () => game().move([0, 0]));
+    : stick("js-zone" + (getScheme() === "fixed" ? " fixed" : ""), (v) => game().move(v || [0, 0]), () => game().move([0, 0]), null, getScheme() === "fixed");
   const atk = stick("aim-zone az-atk", (v) => game().preview("atk", v), (v) => game().attack(v), "攻");
   const sup = stick("aim-zone az-sup", (v) => game().preview("sup", v), (v) => game().super(v), "大招");
   const dashBtn = h("button", { class: "pb bz-dash" }, "冲");
