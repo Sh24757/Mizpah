@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796852333";
-import { sfx } from "./sfx.js?v=1796852333";
-import { holdAttack } from "./controls.js?v=1796852333";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796852333";
+import { REWARDS } from "./characters.js?v=1796853720";
+import { sfx } from "./sfx.js?v=1796853720";
+import { holdAttack } from "./controls.js?v=1796853720";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796853720";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -229,7 +229,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
     if (!SWIFT) { // 塞连斯的大招：2.5 秒霸体
       P.en = 0; P.armorT = 2.5; S.flash = 0.2; S.shake = 6;
-      text(P.x, P.y - 130, char.skill.name, C.glow, true); burst(P.x, P.y - 40, C.glow, 24, 260, 0);
+      text(P.x, P.y - 130, (char.pveSkillName || char.skill.name), C.glow, true); burst(P.x, P.y - 40, C.glow, 24, 260, 0);
       return;
     }
     P.st = "aim"; P.t = 0; P.vx = 0; P.vy = 0; P.inv = Math.max(P.inv, 0.3);
@@ -250,7 +250,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (dx) P.face = Math.sign(dx);
     S.aiming = 0; P.en = 0; P.st = "skill"; P.t = 0; P.inv = Math.max(P.inv, 0.4); P.aimDir = [dx, dy];
     S.flash = 0.25; S.slow = 0.15; sfx.skill();
-    text(P.x, P.y - 130, char.skill.name, C.glow, true);
+    text(P.x, P.y - 130, (char.pveSkillName || char.skill.name), C.glow, true);
   }
   // 空中往下拉：快速下砸，落地造成重击伤害
   function doPlunge() {
@@ -958,7 +958,7 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.restore();
     const left = Math.max(0, 3 - (performance.now() - S.aiming) / 1000);
     ctx.textAlign = "center"; ctx.font = "bold 16px system-ui"; ctx.fillStyle = "#e6f3ff";
-    ctx.fillText(`瞄准${char.skill.name} · 松手放出 ${left.toFixed(1)}`, W / 2, H * 0.2);
+    ctx.fillText(`瞄准${(char.pveSkillName || char.skill.name)} · 松手放出 ${left.toFixed(1)}`, W / 2, H * 0.2);
   }
 
   function drawHUD() {
@@ -972,7 +972,7 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.fillStyle = P.en >= 100 ? (Math.sin(S.time * 10) > 0 ? "#dff3ff" : C.glow) : C.glow; ctx.fillRect(pad, pad + 16, bw * P.en / 100, 7);
     ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#cfc9e6";
     ctx.fillText(`${char.name} · ${Math.ceil(P.hp)}/${P.max}`, pad, pad + 38);
-    if (P.en >= 100) { ctx.fillStyle = C.glow; ctx.fillText(`${char.skill.name} 就绪`, pad, pad + 54); }
+    if (P.en >= 100) { ctx.fillStyle = C.glow; ctx.fillText(`${(char.pveSkillName || char.skill.name)} 就绪`, pad, pad + 54); }
     if (P.shield > 0) { ctx.fillStyle = "#f3e9cc"; ctx.fillText("月之盾 ×" + P.shield, pad + 110, pad + 38); }
     if (P.spareLife) { ctx.fillStyle = "#9fd1ff"; ctx.fillText("第二条命 ✓", pad + 110, pad + 54); }
     if (P.buffT > 0) { ctx.fillStyle = "#ffe08a"; ctx.fillText("强化 " + P.buffT.toFixed(1) + "s", pad + 190, pad + 54); }

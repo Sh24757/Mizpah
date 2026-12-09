@@ -1,8 +1,8 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796852333";
-import { drawGhost } from "./moves.js?v=1796852333";
-import { CHARACTERS } from "./characters.js?v=1796852333";
-import { holdAttack } from "./controls.js?v=1796852333";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796853720";
+import { drawGhost } from "./moves.js?v=1796853720";
+import { CHARACTERS } from "./characters.js?v=1796853720";
+import { holdAttack } from "./controls.js?v=1796853720";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -131,7 +131,7 @@ export function createArena(canvas, o) {
     }
     const fighting = R.phase === "fight" || o.mode === "train";
     if (!fighting) { me.input.left = me.input.right = false; }
-    if (o.infSkill && me.st !== "aim" && me.st !== "skill") me.en = 100; // 训练场：无限大招
+    if (o.infSkill && me.st !== "aim" && me.st !== "skill") me.en = me.enMax; // 训练场：无限大招
     if (bot && fighting) bot.think(dt, opp, me);
     me.update(dt, [opp]);
     opp.update(dt, [me]);
@@ -153,7 +153,7 @@ export function createArena(canvas, o) {
       if (R.timer <= 0 && !R.over) { R.round++; resetRound(); }
     }
     if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
-    for (const q of fx.parts) { if (!q.slash && !q.ghost && !q.spark) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
+    for (const q of fx.parts) { if (!q.slash && !q.ghost && !q.spark && !q.ring) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
     fx.parts = fx.parts.filter((q) => q.life > 0);
     for (const t of fx.texts) { t.y -= 40 * dt; t.life -= dt; }
     fx.texts = fx.texts.filter((t) => t.life > 0);
@@ -210,13 +210,15 @@ export function createArena(canvas, o) {
       ctx.strokeStyle = "#2a1e2e"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(pl.x + 12, y + 12); ctx.lineTo(pl.x + 8, world.ground); ctx.moveTo(pl.x + pl.w - 12, y + 12); ctx.lineTo(pl.x + pl.w - 8, world.ground); ctx.stroke();
     }
   }
-  function bar(x, y, w, hp, max, en, name, right, wins) {
+  function bar(x, y, w, hp, max, en, name, right, wins, enMax = 100) {
     ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x, y, w, 12);
     const k = Math.max(0, hp / max);
     ctx.fillStyle = k < 0.3 ? "#ff5c6c" : "#ff8a9a";
     ctx.fillRect(right ? x + w * (1 - k) : x, y, w * k, 12);
     ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x, y + 15, w, 5);
-    ctx.fillStyle = "#9fd1ff"; ctx.fillRect(right ? x + w * (1 - en / 100) : x, y + 15, w * en / 100, 5);
+    const ek = Math.min(1, en / enMax);
+    ctx.fillStyle = en >= 100 ? "#c8ecff" : "#9fd1ff"; ctx.fillRect(right ? x + w * (1 - ek) : x, y + 15, w * ek, 5);
+    if (enMax > 100) { ctx.fillStyle = "rgba(0,0,0,0.8)"; for (let i = 1; i < enMax / 100; i++) ctx.fillRect(x + w * i * 100 / enMax - 1, y + 14, 2, 7); } // 能存两个：中间一道分隔线
     ctx.font = "13px system-ui,sans-serif"; ctx.fillStyle = "#e9e4f6"; ctx.textAlign = right ? "right" : "left";
     ctx.fillText(name, right ? x + w : x, y + 36);
     if (o.mode !== "train") for (let i = 0; i < 2; i++) {
@@ -236,6 +238,10 @@ export function createArena(canvas, o) {
         ctx.globalAlpha = k; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
         ctx.beginPath(); for (let i = 0; i < 4; i++) { const an = i * Math.PI / 4 + 0.3; ctx.moveTo(q.x - Math.cos(an) * r, q.y - Math.sin(an) * r); ctx.lineTo(q.x + Math.cos(an) * r, q.y + Math.sin(an) * r); } ctx.stroke();
       }
+      else if (q.ring) { // 破魔：往外扩的紫圈
+        const k = 1 - q.life / 0.45; ctx.globalAlpha = Math.max(0, q.life / 0.45); ctx.strokeStyle = q.col; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(q.x, q.y, 20 + (q.R - 20) * k, 0, 7); ctx.stroke();
+      }
       else if (q.slash) {
         ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 6; ctx.lineCap = "round";
         const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke();
@@ -251,8 +257,8 @@ export function createArena(canvas, o) {
     if (fx.flash > 0) { ctx.fillStyle = `rgba(220,240,255,${fx.flash})`; ctx.fillRect(0, 0, W, H); }
     const bw = Math.min(260, W * 0.4);
     const L = meLeft ? me : opp, Rt = meLeft ? opp : me;
-    bar(12, 12, bw, L.hp, L.max, L.en, L.name, false, meLeft ? R.mine : R.theirs);
-    if (o.mode !== "train" || o.trainOpp === "shadow") bar(W - 12 - bw, 12, bw, Rt.hp, Rt.max, Rt.en, Rt.name, true, meLeft ? R.theirs : R.mine);
+    bar(12, 12, bw, L.hp, L.max, L.en, L.name, false, meLeft ? R.mine : R.theirs, L.enMax);
+    if (o.mode !== "train" || o.trainOpp === "shadow") bar(W - 12 - bw, 12, bw, Rt.hp, Rt.max, Rt.en, Rt.name, true, meLeft ? R.theirs : R.mine, Rt.enMax);
     if (R.msg && o.mode !== "train") {
       ctx.textAlign = "center"; ctx.font = "bold 40px 'Songti SC','Noto Serif SC',serif";
       ctx.fillStyle = R.msg === "败" ? "#ff8a9a" : "#f3d27a"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 4;
