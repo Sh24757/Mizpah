@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796860286";
-import { drawGhost } from "./moves.js?v=1796860286";
-import { CHARACTERS } from "./characters.js?v=1796860286";
-import { spellById, randomSpell } from "./spells.js?v=1796860286";
-import { holdAttack } from "./controls.js?v=1796860286";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796860364";
+import { drawGhost } from "./moves.js?v=1796860364";
+import { CHARACTERS } from "./characters.js?v=1796860364";
+import { spellById, randomSpell } from "./spells.js?v=1796860364";
+import { holdAttack } from "./controls.js?v=1796860364";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };

@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796860286";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796860286";
-import { spellById } from "./spells.js?v=1796860286";
+import { sfx } from "./sfx.js?v=1796860364";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796860364";
+import { spellById } from "./spells.js?v=1796860364";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -724,11 +724,19 @@ export class Fighter {
       ctx.save();
       ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy - 1, bw + 2, 9);
       ctx.fillStyle = this.isMe ? (k < 0.3 ? "#ff6b6b" : "#7ee08a") : (k < 0.3 ? "#ff4f5e" : "#ff8a9a"); ctx.fillRect(bx, hy, bw * k, 5);
-      const ek = Math.min(1, this.en / 100), full = this.en >= 100 && !(this.sealT > 0);
-      ctx.fillStyle = full ? "#c8ecff" : "#6fa8d8"; ctx.fillRect(bx, hy + 6, bw * ek, 2);
+      const full = this.en >= 100 && !(this.sealT > 0), n = Math.max(1, Math.round(this.enMax / 100)); // 能存几个大招就分几段（塞连斯两段）
+      const segW = (bw - (n - 1) * 3) / n, parts = [];
+      for (let i = 0; i < n; i++) {
+        const v = Math.max(0, Math.min(100, this.en - i * 100)), on = v >= 100 && !(this.sealT > 0); parts.push([v, on]);
+        ctx.fillStyle = on ? "#c8ecff" : "#6fa8d8"; ctx.fillRect(bx + i * (segW + 3), hy + 6, segW * v / 100, 2);
+      }
       ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 3;
-      const pct = `${Math.floor(this.en + 0.001)}%`; ctx.fillStyle = full ? "#c8ecff" : "rgba(200,225,245,0.8)";
-      ctx.strokeText(pct, bx + bw + 4, hy + 7); ctx.fillText(pct, bx + bw + 4, hy + 7);
+      let tx = bx + bw + 4;
+      for (const [v, on] of parts) { // 每个大招一个百分比
+        const pct = `${Math.floor(v + 0.001)}%`; ctx.fillStyle = on ? "#c8ecff" : "rgba(200,225,245,0.8)";
+        ctx.strokeText(pct, tx, hy + 7); ctx.fillText(pct, tx, hy + 7); tx += ctx.measureText(pct).width + 5;
+      }
+      void full;
       ctx.restore();
     }
     // 名字（自己：金色 + 头顶一个往下的箭头，好认）
