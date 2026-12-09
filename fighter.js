@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796859126";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796859126";
-import { spellById } from "./spells.js?v=1796859126";
+import { sfx } from "./sfx.js?v=1796859640";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796859640";
+import { spellById } from "./spells.js?v=1796859640";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -495,6 +495,11 @@ export class Fighter {
     } else if (this.st === "ko") {
       this.vx *= Math.pow(0.05, dt);
     }
+    // 忍斗（平面模式）：永远面朝对手，往后走也是倒退着走，方便边退边打
+    if (this.belt && this.st !== "ko" && this.st !== "aim" && this.st !== "skill") {
+      const T = targets.find((f) => !f.ko);
+      if (T && Math.abs(T.x - this.x) > 4) this.face = Math.sign(T.x - this.x);
+    }
     // 技能波
     for (const w of this.waves) {
       w.x += w.dx * 900 * dt; w.y += w.dy * 900 * dt; w.dist += 900 * dt;
@@ -665,7 +670,7 @@ export class Fighter {
     ctx.save(); ctx.translate(x + jx, y); ctx.scale(f, 1);
     if (this.flashT > 0) ctx.filter = "brightness(2.2)"; // 挨打闪白
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
-    if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = 0.12; }
+    if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = this.vx && Math.sign(this.vx) !== f ? -0.1 : 0.12; } // 倒退走：身子往后仰一点
     if (this.st === "idle") bob = Math.sin(this.anim * 3) * 1.5;
     if (this.st === "jump") { legA = 0.5; armA = -1.2; }
     let sy = 1;
