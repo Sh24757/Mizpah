@@ -1,10 +1,10 @@
-import { createBackend, ROOMS } from "./backend.js?v=1796848261";
-import { SITE_NAME } from "./firebase-config.js?v=1796848261";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796848261";
-import { viewLore, viewEra } from "./view-lore.js?v=1796848261";
-import { viewGame } from "./view-game.js?v=1796848261";
-import { viewArena } from "./view-arena.js?v=1796848261";
-import { viewMinis } from "./view-minis.js?v=1796848261";
+import { createBackend, ROOMS } from "./backend.js?v=1796849864";
+import { SITE_NAME } from "./firebase-config.js?v=1796849864";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796849864";
+import { viewLore, viewEra } from "./view-lore.js?v=1796849864";
+import { viewGame } from "./view-game.js?v=1796849864";
+import { viewArena } from "./view-arena.js?v=1796849864";
+import { viewMinis } from "./view-minis.js?v=1796849864";
 
 const $view = document.getElementById("view");
 let api;
@@ -147,11 +147,11 @@ function viewLogin() {
   draw();
 }
 
-function needLogin(where) {
+function needLogin(where, what = "聊天") {
   sessionStorage.setItem("afterLogin", where);
   return h("div", { class: "auth", style: "text-align:center" },
     h("h2", { text: "要先登录" }),
-    h("p", { style: "color:var(--muted)", text: "登录之后才能聊天。" }),
+    h("p", { style: "color:var(--muted)", text: `登录之后才能${what}。游戏、竞技场和小游戏不用登录也能玩。` }),
     h("a", { class: "btn solid", href: "#login", style: "display:inline-block;margin-top:8px" }, "去登录 / 注册"));
 }
 
@@ -216,7 +216,8 @@ function route() {
   const top = r.startsWith("era-") ? "lore" : r.split("-")[0];
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === top));
   $view.replaceChildren();
-  if (r.startsWith("era-")) viewEra(ctx(), r.slice(4));
+  if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
+  else if (r.startsWith("era-")) viewEra(ctx(), r.slice(4));
   else if (r === "arena" || r.startsWith("arena-")) viewArena(ctx(), r.slice(6));
   else if (r === "mini" || r.startsWith("mini-")) viewMinis(ctx(), r.slice(5));
   else (routes[r] || viewHome)();
@@ -247,7 +248,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   api.onAuth((u) => {
     renderWho();
     const uid = u ? u.uid : null;
-    if (uid !== lastUid) { lastUid = uid; const r = location.hash.replace(/^#\/?/, ""); if (r.startsWith("chat")) route(); }
+    if (uid !== lastUid) { lastUid = uid; const r = location.hash.replace(/^#\/?/, ""); if (r.startsWith("chat") || r === "lore" || r.startsWith("era-")) route(); }
   });
   window.addEventListener("hashchange", route);
   route();

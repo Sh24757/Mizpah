@@ -1,6 +1,6 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796848261";
+import { h } from "./util.js?v=1796849864";
 
 // ---------- 方向操作：摇杆 或 十字键（存在这台设备上） ----------
 export function getScheme() { try { return localStorage.getItem("msj_ctrl") || "stick"; } catch (_) { return "stick"; } }
@@ -47,7 +47,7 @@ export function touchControls(press) {
   const base = h("div", { class: "js-base" }, knob);
   const zone = h("div", { class: "js-zone" }, base);
   const R = 50;
-  let id = null, ox = 0, oy = 0, dir = 0, downFired = false, upFired = false;
+  let id = null, ox = 0, oy = 0, dir = 0, downFired = false, upFired = false, rearm = false, peakY = 0, lowY = 0;
   const setDir = (d) => {
     if (d === dir) return;
     if (dir) press(dir < 0 ? "left" : "right", false);
@@ -60,7 +60,7 @@ export function touchControls(press) {
     e.preventDefault(); if (id !== null) return;
     id = e.pointerId; try { zone.setPointerCapture(id); } catch (_) {}
     const r = zone.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top;
-    place(ox, oy); base.classList.add("on"); downFired = false; upFired = false;
+    place(ox, oy); base.classList.add("on"); downFired = false; upFired = false; rearm = false;
   });
   zone.addEventListener("pointermove", (e) => {
     if (e.pointerId !== id) return; e.preventDefault();
@@ -72,9 +72,18 @@ export function touchControls(press) {
     setDir(dx < -R * 0.3 ? -1 : dx > R * 0.3 ? 1 : 0);
     if (dy > R * 0.6 && Math.abs(dx) < R * 0.75 && !downFired) { downFired = true; press("down", true); }
     if (dy < R * 0.3 && downFired) { downFired = false; press("down", false); }
-    // 往上推 = 跳（判定放宽：斜上方也算）；推回来再推一次 = 二段跳
-    if (dy < -R * 0.35 && !upFired) { upFired = true; press("jump", true); }
-    if (dy > -R * 0.15 && upFired) { upFired = false; press("jump", false); }
+    // 往上推 = 跳（判定放宽：斜上方也算）
+    // 二段跳：手指不用回到中间，在上方稍微往下一点、再往上一点就能再跳（幅度约摇杆半径的 15%）
+    const STEP = R * 0.15;
+    if (upFired) {
+      peakY = Math.min(peakY, dy);
+      if (dy > -R * 0.15 || dy > peakY + STEP) { upFired = false; press("jump", false); rearm = true; lowY = dy; }
+    } else {
+      if (rearm) lowY = Math.max(lowY, dy);
+      const relUp = rearm && dy < -R * 0.1 && lowY - dy > STEP;
+      if (dy < -R * 0.35 && (!rearm || lowY > -R * 0.35 || relUp) || relUp) { upFired = true; peakY = dy; press("jump", true); }
+    }
+    if (dy > -R * 0.1) rearm = false; // 回到中间附近：恢复成普通的“往上推一次跳一次”
   });
   const end = (e) => {
     if (e.pointerId !== id) return; id = null; setDir(0); home(); press("aim", [0, 0]);
