@@ -9,7 +9,8 @@ const MODES = [
   { id: "endless", name: "无尽长夜", tag: "", desc: "没有尽头，一夜比一夜难，看你能撑到第几夜。适合冲排行榜。" },
   { id: "hard", name: "困难", tag: "源晶 ×2", desc: "十夜通关，但敌人更硬、下手更重。拿到的源晶翻倍。" }
 ];
-const state = { screen: "intro", selected: "lenie" };
+const savedChar = () => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } };
+const state = { screen: "intro", selected: savedChar() };
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 export async function viewGame({ api, $view, setCleanup }, sub) {
@@ -154,12 +155,13 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         h("div", { class: "char-art", style: `--c1:${c.colors.cloak};--c2:${c.colors.glow}` }, h("span", { class: "char-initial", text: c.name.slice(0, 1) })),
         h("div", { class: "char-info" },
           h("div", { class: "char-title", text: c.title }), h("h3", { text: c.name }), h("p", { class: "muted", text: c.desc }),
-          h("div", { class: "stats" }, stat("生命", c.stats.hp, 200), stat("攻击", c.stats.atk, 20), stat("速度", c.stats.speed, 350)),
+          c.styleDesc ? h("p", { class: "style-desc", text: c.styleDesc }) : null,
+          h("div", { class: "stats" }, stat("生命", c.stats.hp, 200), stat("攻击", Math.round(c.stats.atk * ((c.moveMul && c.moveMul.dmg) || 1) * (c.style === "heavy" ? 1 : 0.9)), 20), stat("出手", c.style === "heavy" ? "慢" : "快", 0)),
           h("div", { class: "skill" }, h("b", { text: "技能 · " + c.skill.name }), h("span", { text: c.skill.desc })),
           h("div", { class: "skill" }, h("b", { text: "被动 · " + c.passive.name }), h("span", { text: c.passive.desc })),
           h("div", { class: "row" }, has
             ? h("button", { class: "btn " + (sel ? "ghost" : "solid"), disabled: sel, onclick: async () => {
-                state.selected = c.id;
+                state.selected = c.id; try { localStorage.setItem("msj_char", c.id); } catch (_) {}
                 if (player) { player = { ...player, selected: c.id }; try { await api.savePlayer(player); } catch (_) {} }
                 toast(`${c.name} 出战`); draw(); } }, sel ? "出战中" : "设为出战")
             : h("button", { class: "btn", onclick: () => unlock(c) }, `${CURRENCY.icon} ${c.price} 解锁`))));
@@ -168,7 +170,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       h("div", { class: "char-info" }, h("h3", { text: "更多角色" }), h("p", { class: "muted", text: `获取角色的系统还在设计中。攒下的${CURRENCY.name}会一直留在账号里，以后可以用来解锁新角色。` }))));
     return h("div", { class: "roster" }, cards);
   }
-  const stat = (n, v, max) => h("div", { class: "stat" }, h("span", { text: n }), h("div", { class: "bar" }, h("i", { style: `width:${Math.min(100, v / max * 100)}%` })), h("b", { text: String(v) }));
+  const stat = (n, v, max) => h("div", { class: "stat" }, h("span", { text: n }), h("div", { class: "bar" }, h("i", { style: `width:${max ? Math.min(100, v / max * 100) : (v === "快" ? 90 : 45)}%` })), h("b", { text: String(v) }));
   async function unlock(c) {
     if (!api.user || !player) return toast("先登录");
     if (player.crystals < c.price) return toast(`${CURRENCY.name}不够，还差 ${c.price - player.crystals}`);

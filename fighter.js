@@ -1,4 +1,4 @@
-import { snap8, dashPose, drawGhost } from "./moves.js";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -15,6 +15,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Fighter {
   constructor({ char, colors, name, x, face, world, fx, hpMul }) {
     this.hpMul = hpMul || 1; // 竞技场血量倍数
+    this.swift = char.style !== "heavy"; this.MM = char.moveMul || {};
     this.char = char; this.C = colors || char.colors; this.ST = char.stats;
     this.name = name || char.name; this.world = world; this.fx = fx;
     this.input = { left: false, right: false, ax: 0, ay: 0, up: false, down: false };
@@ -50,7 +51,7 @@ export class Fighter {
     if (a === "skill" && !down) { this.releaseSkill(); return; }
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
-    else if (a === "heavy") { if (!this.busy() && this.st !== "attack" && this.ground) this.start("heavy"); }
+    else if (a === "heavy") { if (!this.busy() && this.ground && !(this.st === "attack" && this.move === "heavy")) this.start("heavy"); }
     else if (a === "jump") this.jump();
     else if (a === "dodge") this.dodge();
     else if (a === "skill") this.skill();
@@ -60,9 +61,15 @@ export class Fighter {
     }
   }
   start(name) {
-    const M = MOVES[name];
+    const M = this.mv(name);
+    this.M = M;
     this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.hitSet = new Set(); this.slashed = false;
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
+  }
+  mv(name) {
+    const B = MOVES[name], m = this.MM, k = m.t || 1, sw = this.swift;
+    return { ...B, t: B.t * k + (sw ? 0 : 0.1), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
+      dmg: B.dmg * (m.dmg || 1) * (sw ? 0.9 : 1), kb: B.kb * (m.kb || 1), step: sw ? 0 : B.step };
   }
   attack() {
     if (this.st === "attack") { this.queued = true; return; }
@@ -70,11 +77,13 @@ export class Fighter {
     this.start(this.ground ? "l1" : "air");
   }
   jump() {
-    if (this.busy() || this.st === "attack") return;
+    if (this.busy() || (this.st === "attack" && !this.swift)) return;
+    if (this.st === "attack") this.move = null;
     if (this.ground || this.jumps < 2) { this.vy = -this.ST.jump * (this.ground ? 1 : 0.85); this.ground = false; this.jumps++; this.st = "jump"; }
   }
   dodge() {
     if (this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.ko || this.dodgeCd > 0) return;
+    if (!this.swift && this.st === "attack" && this.M && this.t < this.M.a1) return; // 重剑：出手那一下不能取消
     if (!this.ground) { if (this.airDash) return; this.airDash = true; } // 空中只能冲一次
     const I = this.input;
     let dx = I.ax, dy = I.ay;
@@ -123,6 +132,12 @@ export class Fighter {
       }
       return "dodged";
     }
+    if (!this.swift && this.st === "attack") { // 重剑霸体：掉血但不被打断
+      this.hp = Math.max(0, this.hp - info.dmg); this.inv = 0.12;
+      this.fx.text(this.x, this.y - 92, String(info.dmg), "#ffb3b3"); this.fx.burst(this.x, this.y - 45, "#ff8a9a", 6, 160);
+      if (this.hp <= 0 && this.infinite) this.hp = this.max; else if (this.hp <= 0) { this.st = "ko"; this.fx.slow = 1; }
+      return "hit";
+    }
     this.hp = Math.max(0, this.hp - info.dmg);
     this.en = Math.min(100, this.en + 4);
     this.st = "hurt"; this.t = 0; this.move = null; this.inv = 0.12;
@@ -151,9 +166,9 @@ export class Fighter {
       if (moving) { this.vx = moving * this.ST.speed; this.face = moving; if (this.ground) this.st = "run"; }
       else { this.vx = this.ground ? 0 : this.vx * 0.9; if (this.ground) this.st = "idle"; }
     } else if (this.st === "attack") {
-      const M = MOVES[this.move];
-      this.vx *= Math.pow(0.0005, dt);
-      if (moving && this.t > M.t * 0.6) this.face = moving;
+      const M = this.M || this.mv(this.move);
+      if (this.swift) { if (moving) { this.vx = moving * this.ST.speed * 0.85; this.face = moving; } else this.vx *= Math.pow(0.002, dt); }
+      else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75) this.face = moving; }
       if (this.t >= M.a0 && this.t <= M.a1) {
         const x0 = this.face > 0 ? this.x - 10 : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + 10;
         const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);
@@ -247,7 +262,7 @@ export class Fighter {
   threatening(range = 130, other) {
     if (this.st === "skill") return true;
     if (this.st !== "attack") return false;
-    const M = MOVES[this.move];
+    const M = this.M || this.mv(this.move);
     return this.t < M.a1 && Math.abs(this.x - other.x) < range && Math.sign(other.x - this.x) === this.face;
   }
 
@@ -283,7 +298,7 @@ export class Fighter {
     if (this.st === "hurt") lean = -0.3;
     if (this.st === "ko") { ctx.rotate(-1.4); ctx.translate(-30, 10); }
     if (this.st === "attack" && MOVES[this.move]) {
-      const M = MOVES[this.move], k = clamp(this.t / M.a1, 0, 1);
+      const M = this.M || this.mv(this.move), k = clamp(this.t / M.a1, 0, 1);
       armA = this.move === "heavy" ? -2.6 + k * 3.6 : this.move === "l3" ? 1.2 - k * 3.4 : this.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
       lean = 0.15;
     }
@@ -299,14 +314,16 @@ export class Fighter {
     ctx.fillStyle = C.cloak;
     ctx.beginPath(); ctx.moveTo(-11, -24 - bob); ctx.lineTo(-9, -56 - bob); ctx.lineTo(10, -56 - bob); ctx.lineTo(12, -24 - bob); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#c9a24c"; ctx.fillRect(-11, -32 - bob, 23, 4);
+    if (this.char.look === "knight") drawHelmet(ctx, bob, C); else {
     ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(2, -67 - bob, 11, 0, 7); ctx.fill();
-    ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -71 - bob, 11.5, Math.PI * 0.95, Math.PI * 2.1); ctx.fill();
+    ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -71 - bob, 11.5, Math.PI * 0.95, Math.PI * 2.1); ctx.fill(); }
     ctx.fillStyle = "#1b1830"; ctx.fillRect(7, -69 - bob, 3, 3);
     ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
     ctx.strokeStyle = C.cloak; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
     ctx.strokeStyle = "#8a6a2a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-5, 18); ctx.lineTo(5, 18); ctx.stroke();
     ctx.strokeStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 ? 14 : 4;
-    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, 58); ctx.stroke(); ctx.shadowBlur = 0;
+    if (this.char.look === "knight") ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, this.char.look === "knight" ? 80 : 58); ctx.stroke(); ctx.shadowBlur = 0;
     ctx.restore(); ctx.restore(); ctx.globalAlpha = 1;
     // 瞄大招的方向线
     if (this.st === "aim" && !this.remote) {

@@ -28,3 +28,11 @@ export function drawGhost(ctx, x, y, face, pose, col, alpha) {
   ctx.save(); ctx.translate(2, -50); ctx.rotate(pose.armA + Math.PI / 2); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 58); ctx.stroke(); ctx.restore();
   ctx.restore();
 }
+
+// 沉默骑士的头盔：圆顶、一条黑色视缝、顶上一撮羽饰
+export function drawHelmet(ctx, bob, C) {
+  ctx.fillStyle = C.hair; ctx.beginPath(); ctx.moveTo(-6, -78 - bob); ctx.quadraticCurveTo(-18, -96 - bob, -22, -86 - bob); ctx.lineTo(-8, -80 - bob); ctx.fill();
+  ctx.fillStyle = "#9aa0ab"; ctx.beginPath(); ctx.arc(2, -68 - bob, 13, Math.PI, 0); ctx.lineTo(15, -58 - bob); ctx.lineTo(-11, -58 - bob); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#6c717c"; ctx.fillRect(-11, -62 - bob, 26, 4);
+  ctx.fillStyle = "#14121c"; ctx.fillRect(2, -70 - bob, 13, 3);
+}

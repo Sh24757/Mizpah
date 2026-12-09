@@ -3,7 +3,7 @@
 // 手机：屏幕按钮
 import { REWARDS } from "./characters.js";
 import { holdAttack } from "./controls.js";
-import { snap8, dashPose, drawGhost } from "./moves.js";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -45,6 +45,14 @@ export function createGame(canvas, char, hooks = {}) {
     { id: "shield", name: "月之盾", desc: "每夜开始时获得一层护盾，挡下一次伤害", apply: (m, P) => { m.shield += 1; P.shield = m.shield; } },
     { id: "gem", name: "源晶嗅觉", desc: "源晶获得 +30%", apply: (m) => (m.gem += 0.3) }
   ];
+  // 角色风格：swift 灵动（出招不锁身），heavy 重剑（有后摇、霸体、伤害高）
+  const SWIFT = char.style !== "heavy";
+  const MM = char.moveMul || {};
+  function mv(name) {
+    const B = MOVES[name], k = MM.t || 1;
+    return { ...B, t: B.t * k + (SWIFT ? 0 : 0.1), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
+      dmg: B.dmg * (MM.dmg || 1) * (SWIFT ? 0.9 : 1), kb: B.kb * (MM.kb || 1), step: SWIFT ? 0 : B.step };
+  }
   const ATK = () => ST.atk * S.mods.atk, SPD = () => ST.speed * S.mods.speed;
   const GEM = (n) => Math.round(n * S.mods.gem * HARD.gem);
 
@@ -163,8 +171,8 @@ export function createGame(canvas, char, hooks = {}) {
   function canAct() { const P = p(); return !S.over && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill"; }
 
   function startMove(name) {
-    const P = p(), M = MOVES[name];
-    P.st = "attack"; P.move = name; P.t = 0; P.queued = false; P.hitSet = new Set(); P.slashed = false;
+    const P = p(), M = mv(name);
+    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.hitSet = new Set(); P.slashed = false;
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
   }
 
@@ -178,7 +186,8 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function doHeavy() {
     const P = p();
-    if (!canAct() || P.st === "attack" || !P.ground) return;
+    // 按住攻击会先出一下普攻，再接重击：允许重击打断普攻
+    if (!canAct() || !P.ground || (P.st === "attack" && P.move === "heavy")) return;
     startMove("heavy");
   }
   // 大招：按下 → 角色停住（空中也停），世界几乎静止，拖动瞄准；松手放出。最多瞄 3 秒
@@ -221,7 +230,8 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function doJump() {
     const P = p();
-    if (!canAct() || P.st === "attack") return;
+    if (!canAct() || (P.st === "attack" && !SWIFT)) return; // 灵动型出招时也能跳
+    if (P.st === "attack") { P.move = null; P.M = null; }
     if (P.ground || P.jumps < 2) {
       P.vy = -ST.jump * (P.ground ? 1 : 0.85); P.ground = false; P.jumps++;
       P.st = "jump"; burst(P.x, P.y, "#cfc6e6", 6, 100);
@@ -230,6 +240,7 @@ export function createGame(canvas, char, hooks = {}) {
   function doDodge() {
     const P = p();
     if (S.over || P.st === "hurt" || P.st === "dodge" || P.st === "skill" || P.dodgeCd > 0) return;
+    if (!SWIFT && P.st === "attack" && P.M && P.t < P.M.a1) return; // 重剑：出手那一下不能用闪避取消
     if (!P.ground) { if (P.airDash) return; P.airDash = true; } // 空中只能冲一次
     // 朝摇杆（或方向键）指的方向冲：上、下、斜都行；没推就往面朝的方向冲
     let dx = input.ax, dy = input.ay;
@@ -259,6 +270,13 @@ export function createGame(canvas, char, hooks = {}) {
       return;
     }
     if (P.shield > 0) { P.shield--; P.inv = 0.6; text(P.x, P.y - 100, "月之盾", "#f3e9cc", true); burst(P.x, P.y - 40, "#f3e9cc", 16, 200, 0); return; }
+    if (!SWIFT && P.st === "attack") { // 重剑霸体：挨打照样掉血，但不会被打断
+      P.hp -= dmg; P.inv = 0.3; P.regen = 0; S.shake = 5;
+      burst(P.x, P.y - 40, "#ff6b7a", 8, 200); text(P.x, P.y - 90, "-" + dmg, "#ff7a8a");
+      if (P.hp <= 0) { P.hp = 0; P.st = "dead"; S.over = true; S.slow = 0.8;
+        setTimeout(() => hooks.onGameOver && hooks.onGameOver({ score: S.score, night: S.night, crystals: S.crystals, best: S.best }), 1200); }
+      return;
+    }
     P.hp -= dmg; P.inv = 0.7; P.regen = 0; S.combo = 0;
     P.st = "hurt"; P.t = 0; P.move = null;
     const dir = Math.sign(P.x - fromX) || 1;
@@ -335,9 +353,13 @@ export function createGame(canvas, char, hooks = {}) {
       if (moving) { P.vx = moving * SPD(); P.face = moving; if (P.ground) P.st = "run"; }
       else { P.vx *= P.ground ? 0.0 : 0.9; if (P.ground) P.st = "idle"; }
     } else if (P.st === "attack") {
-      const M = MOVES[P.move];
-      P.vx *= Math.pow(0.0005, dt);
-      if (moving && P.t > M.t * 0.6) P.face = moving; // 后半段可以转身
+      const M = P.M || mv(P.move);
+      if (SWIFT) { // 灵动型：边砍边走、随时转身
+        if (moving) { P.vx = moving * SPD() * 0.85; P.face = moving; } else P.vx *= Math.pow(0.002, dt);
+      } else {
+        P.vx *= Math.pow(0.0005, dt);
+        if (moving && P.t > M.t * 0.75) P.face = moving; // 重剑：后摇快结束才能转身
+      }
       // 判定
       if (P.t >= M.a0 && P.t <= M.a1) {
         const x0 = P.face > 0 ? P.x - 10 : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + 10;
@@ -661,7 +683,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "dodge") { const d = P.dashPose || dashPose(P.face, 0, P.face); lean = d.lean; legA = d.legA; armA = d.armA; sy = d.sy; }
     if (P.st === "hurt") lean = -0.3;
     if (P.st === "attack") {
-      const M = MOVES[P.move], k = clamp(P.t / M.a1, 0, 1);
+      const M = P.M || mv(P.move), k = clamp(P.t / M.a1, 0, 1);
       armA = P.move === "heavy" ? -2.6 + k * 3.6 : P.move === "l3" ? 1.2 - k * 3.4 : P.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
       lean = 0.15;
     }
@@ -681,16 +703,17 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.beginPath(); ctx.moveTo(-11, -24 - bob); ctx.lineTo(-9, -56 - bob); ctx.lineTo(10, -56 - bob); ctx.lineTo(12, -24 - bob); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#c9a24c"; ctx.fillRect(-11, -32 - bob, 23, 4);
     // 头
+    if (char.look === "knight") drawHelmet(ctx, bob, C); else {
     ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(2, -67 - bob, 11, 0, 7); ctx.fill();
-    ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -71 - bob, 11.5, Math.PI * 0.95, Math.PI * 2.1); ctx.fill();
+    ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -71 - bob, 11.5, Math.PI * 0.95, Math.PI * 2.1); ctx.fill(); }
     ctx.fillStyle = "#1b1830"; ctx.fillRect(7, -69 - bob, 3, 3);
     // 手臂 + 剑
     ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
     ctx.strokeStyle = C.cloak; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
     ctx.strokeStyle = "#8a6a2a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-5, 18); ctx.lineTo(5, 18); ctx.stroke();
-    ctx.strokeStyle = C.blade; ctx.lineWidth = 4;
+    ctx.strokeStyle = C.blade; ctx.lineWidth = char.look === "knight" ? 7 : 4;
     ctx.shadowColor = C.glow; ctx.shadowBlur = P.en >= 100 ? 14 : 4;
-    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, 58); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, char.look === "knight" ? 80 : 58); ctx.stroke();
     ctx.shadowBlur = 0; ctx.restore();
     ctx.restore(); ctx.globalAlpha = 1;
   }

@@ -141,19 +141,15 @@ export function touchControls(press) {
     h("div", { class: "p4-tip", text: "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" }));
 }
 
-// 攻击键：点一下普通攻击，按住超过 0.3 秒变重击。返回 (down) => void
-export function holdAttack(light, heavy, ms = 300) {
-  let timer = null, fired = false;
+// 攻击键：按下立刻普通攻击（不用等松手）；一直按住超过 0.35 秒，接一下重击。返回 (down) => void
+export function holdAttack(light, heavy, ms = 350) {
+  let timer = null;
   return (down) => {
     if (down) {
       if (timer) return;
-      fired = false;
-      timer = setTimeout(() => { fired = true; heavy(); }, ms);
-    } else {
-      if (!timer) return;
-      clearTimeout(timer); timer = null;
-      if (!fired) light();
-    }
+      light();
+      timer = setTimeout(() => { timer = null; heavy(); }, ms);
+    } else if (timer) { clearTimeout(timer); timer = null; }
   };
 }
 

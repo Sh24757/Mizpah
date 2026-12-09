@@ -14,10 +14,28 @@ export const CHARACTERS = [
     stats: { hp: 120, atk: 10, speed: 230, jump: 560 },
     colors: { cloak: "#2f5d9c", cloakDark: "#1f3f6e", skin: "#f1d9b8", hair: "#e8e1cf", blade: "#e6eefa", glow: "#9fd1ff" },
     skill: { name: "破魔斩", desc: "破魔值满时放出一道新月斩，贯穿前方所有敌人，并打散敌人的弹。" },
-    passive: { name: "不死先生的赐福", desc: "受伤后几秒内没再挨打，会慢慢回血。" }
+    passive: { name: "不死先生的赐福", desc: "受伤后几秒内没再挨打，会慢慢回血。" },
+    // 灵动型：按下立刻出招，出招时能走、能转身、能跳，随时可以取消
+    style: "swift", look: "kid",
+    styleDesc: "灵动型：出招不锁身，边走边砍，随时跳、随时闪。单下伤害偏低。"
+  },
+  {
+    id: "selians",
+    name: "塞连斯",
+    title: "沉默骑士",
+    price: 0,
+    desc: "在不死长夜里带着乐尼的骑士，从不说话，总戴着头盔。没人知道他头盔底下是谁。",
+    stats: { hp: 165, atk: 10, speed: 195, jump: 520 },
+    colors: { cloak: "#4a4f5c", cloakDark: "#2c3038", skin: "#8c919c", hair: "#5d626e", blade: "#f0f2f6", glow: "#ffd9a0" },
+    skill: { name: "静默斩", desc: "停住瞄准，劈出一道沉重的斩击，贯穿一路上所有敌人。" },
+    passive: { name: "无言的护卫", desc: "挥剑时不会被打断（霸体），挨打照样掉血。" },
+    // 重剑型：出招有后摇、定住身子，但伤害高、范围大、击退远
+    style: "heavy", look: "knight",
+    moveMul: { t: 1.45, dmg: 1.75, rx: 1.3, ry: 1.15, kb: 1.45 },
+    styleDesc: "重剑型：出招慢、有后摇，但一下顶别人两下，范围大、击退远，挥剑时霸体。"
   }
   // 以后的新角色加在这里，例如：
-  // { id: "xxx", name: "…", title: "…", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...} }
+  // { id: "xxx", name: "…", title: "…", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}, style: "swift" 或 "heavy" }
 ];
 
 // 每打一种敌人给多少源晶

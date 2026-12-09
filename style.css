@@ -462,3 +462,6 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
 .fs-game .overlay, .fs-game .overlay * { touch-action: manipulation; }
+
+.style-desc { color: var(--gold) !important; font-size: 14px; }
+.char-art { position: relative; }

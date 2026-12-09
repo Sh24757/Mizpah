@@ -14,7 +14,7 @@ const keysHelp = () => h("div", { class: "keys card" },
   h("div", { class: "muted", text: "三局两胜。对手出招的瞬间闪避会触发完美闪避。" }));
 
 async function myChar(api) {
-  let id = "lenie";
+  let id = (() => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } })();
   try { const p = api.user ? await api.getPlayer() : null; if (p && p.selected) id = p.selected; } catch (_) {}
   return CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
 }
