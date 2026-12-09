@@ -1,5 +1,6 @@
 // 竞技场：训练场 / 人机 / 好友对战
 import { Fighter, Dummy, Bot } from "./fighter.js";
+import { holdAttack } from "./controls.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -199,7 +200,12 @@ export function createArena(canvas, o) {
 
   const KEYMAP = { KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", KeyW: "jump", ArrowUp: "jump", KeyK: "jump", Space: "jump",
     KeyS: "down", ArrowDown: "down", KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge" };
-  const press = (a, down) => { if (R.phase === "fight" || o.mode === "train" || a === "left" || a === "right") me.press(a, down); };
+  const atkHold = holdAttack(() => me.press("attack", true), () => me.press("heavy", true));
+  const press = (a, down) => {
+    if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right")) return;
+    if (a === "attack") return atkHold(down); // 点一下普攻，按住重击
+    me.press(a, down);
+  };
   const onKey = (down) => (e) => {
     if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
     const a = KEYMAP[e.code]; if (!a) return; e.preventDefault();

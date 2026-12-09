@@ -3,24 +3,13 @@ import { createArena } from "./arena.js";
 import { BOT_LEVELS } from "./fighter.js";
 import { CHARACTERS, CURRENCY } from "./characters.js";
 import { h, toast } from "./util.js";
+import { touchControls } from "./controls.js";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
-function controls(getArena) {
-  const btn = (label, action, cls = "") => {
-    const b = h("button", { class: "pb " + cls }, label);
-    const down = (e) => { e.preventDefault(); b.classList.add("on"); getArena() && getArena().press(action, true); };
-    const up = (e) => { e.preventDefault(); b.classList.remove("on"); getArena() && getArena().press(action, false); };
-    b.addEventListener("pointerdown", down); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("pointerleave", up);
-    b.addEventListener("contextmenu", (e) => e.preventDefault());
-    return b;
-  };
-  return h("div", { class: "pad2" },
-    h("div", { class: "dpad" }, btn("◀", "left", "dir"), btn("▼", "down", "dn"), btn("▶", "right", "dir")),
-    h("div", { class: "acts" }, btn("技", "skill", "sk"), btn("重", "heavy"), btn("闪", "dodge"), btn("跳", "jump"), btn("攻", "attack", "big")));
-}
+function controls(getArena) { return touchControls((a, d) => getArena() && getArena().press(a, d)); }
 const keysHelp = () => h("div", { class: "keys card" },
-  h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击　", h("kbd", {}, "L"), " 重击　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 技能"),
+  h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招"),
   h("div", { class: "muted", text: "三局两胜。对手出招的瞬间闪避会触发完美闪避。" }));
 
 async function myChar(api) {

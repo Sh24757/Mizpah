@@ -2,6 +2,7 @@
 import { createGame } from "./game.js";
 import { CHARACTERS, CURRENCY } from "./characters.js";
 import { h, toast } from "./util.js";
+import { touchControls } from "./controls.js";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -57,9 +58,9 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         h("h3", { text: "操作" }),
         h("div", { class: "keys" },
           h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳（可二段跳）　", h("kbd", {}, "S"), " 从平台跳下"),
-          h("div", {}, h("kbd", {}, "J"), " 攻击（连按三连斩）　", h("kbd", {}, "L"), " 重击　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), ` ${c.skill.name}`),
+          h("div", {}, h("kbd", {}, "J"), " 攻击（连按三连斩，按住是重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), ` 大招·${c.skill.name}`),
           h("div", {}, h("kbd", {}, "Esc"), " / ", h("kbd", {}, "P"), " 暂停"),
-          h("div", { class: "muted", text: "手机：左边移动，右边出招，右上角暂停。横过来玩更舒服。" }))));
+          h("div", { class: "muted", text: "手机：左边摇杆移动（往下拉从平台跳下），右边 攻 / 跳 / 闪 / 大招，按住「攻」是重击。上方 ❚❚ 暂停。横过来玩更舒服。" }))));
   }
   const feat = (t, d) => h("div", { class: "feat" }, h("b", { text: t }), h("span", { text: d }));
 
@@ -78,18 +79,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   function play(mode) {
     const c = char();
     const canvas = h("canvas"), overlay = h("div", { class: "overlay" });
-    const btn = (label, action, cls = "") => {
-      const b = h("button", { class: "pb " + cls, "aria-label": label }, label);
-      const down = (e) => { e.preventDefault(); b.classList.add("on"); game && game.press(action, true); };
-      const up = (e) => { e.preventDefault(); b.classList.remove("on"); game && game.press(action, false); };
-      b.addEventListener("pointerdown", down); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("pointerleave", up);
-      b.addEventListener("contextmenu", (e) => e.preventDefault());
-      return b;
-    };
-    const pad = h("div", { class: "pad3" },
-      h("div", { class: "p3-left" }, btn("◀", "left", "dir"), btn("▶", "right", "dir"), btn("▼", "down", "dn")),
-      h("div", { class: "p3-right" },
-        btn("技", "skill", "sk p-sk"), btn("重", "heavy", "p-hv"), btn("跳", "jump", "p-jp"), btn("闪", "dodge", "p-dg"), btn("攻", "attack", "big p-at")));
+    const pad = touchControls((a, d) => game && game.press(a, d));
     const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pause() }, "❚❚");
     fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, pauseBtn, pad, overlay);
     document.body.append(fs); document.body.classList.add("no-scroll");

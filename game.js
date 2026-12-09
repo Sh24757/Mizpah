@@ -2,6 +2,7 @@
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
 import { REWARDS } from "./characters.js";
+import { holdAttack } from "./controls.js";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -820,9 +821,11 @@ export function createGame(canvas, char, hooks = {}) {
     KeyS: "down", ArrowDown: "down",
     KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge"
   };
+  const atkHold = holdAttack(() => doAttack(), () => doHeavy());
   function press(action, down) {
     if (!S || paused) return;
     if (action === "left" || action === "right") { input[action] = down; return; }
+    if (action === "attack") { atkHold(down); return; } // 点一下普攻，按住重击
     if (!down) return;
     if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { P.dropT = 0.25; P.ground = false; } return; }
     ({ attack: doAttack, heavy: doHeavy, skill: doSkill, jump: doJump, dodge: doDodge })[action]?.();
