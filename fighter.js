@@ -1,0 +1,290 @@
+// 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
+// 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
+
+export const MOVES = {
+  l1: { t: 0.26, a0: 0.07, a1: 0.15, rx: 74, ry: 70, dmg: 0.8, kb: 120, up: 0, step: 60 },
+  l2: { t: 0.26, a0: 0.07, a1: 0.15, rx: 74, ry: 70, dmg: 0.8, kb: 120, up: 0, step: 60 },
+  l3: { t: 0.42, a0: 0.12, a1: 0.22, rx: 92, ry: 90, dmg: 1.5, kb: 300, up: 320, step: 120 },
+  air: { t: 0.3, a0: 0.04, a1: 0.2, rx: 70, ry: 90, dmg: 0.9, kb: 140, up: 100, step: 0 },
+  heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 }
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+
+export class Fighter {
+  constructor({ char, colors, name, x, face, world, fx }) {
+    this.char = char; this.C = colors || char.colors; this.ST = char.stats;
+    this.name = name || char.name; this.world = world; this.fx = fx;
+    this.input = { left: false, right: false };
+    this.onHit = null;   // (目标, 伤害信息) => 默认直接打到目标身上
+    this.remote = false; // 联机对手：位置来自网络
+    this.reset(x, face);
+  }
+  reset(x, face) {
+    Object.assign(this, { x, y: this.world.ground, vx: 0, vy: 0, face, ground: true, hp: this.ST.hp, max: this.ST.hp, en: 0,
+      st: "idle", t: 0, move: null, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
+      perfected: false, waves: [], dropT: 0, tx: x, ty: this.world.ground });
+    this.input.left = this.input.right = false;
+  }
+  get ko() { return this.st === "ko"; }
+  busy() { return this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.st === "ko"; }
+
+  // ---------- 操作 ----------
+  press(a, down) {
+    if (a === "left" || a === "right") { this.input[a] = down; return; }
+    if (!down || this.remote || this.ko) return;
+    if (a === "attack") this.attack();
+    else if (a === "heavy") { if (!this.busy() && this.st !== "attack" && this.ground) this.start("heavy"); }
+    else if (a === "jump") this.jump();
+    else if (a === "dodge") this.dodge();
+    else if (a === "skill") this.skill();
+    else if (a === "down") { if (this.ground && this.y < this.world.ground - 1) { this.dropT = 0.25; this.ground = false; } }
+  }
+  start(name) {
+    const M = MOVES[name];
+    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.hitSet = new Set(); this.slashed = false;
+    if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
+  }
+  attack() {
+    if (this.st === "attack") { this.queued = true; return; }
+    if (this.busy()) return;
+    this.start(this.ground ? "l1" : "air");
+  }
+  jump() {
+    if (this.busy() || this.st === "attack") return;
+    if (this.ground || this.jumps < 2) { this.vy = -this.ST.jump * (this.ground ? 1 : 0.85); this.ground = false; this.jumps++; this.st = "jump"; }
+  }
+  dodge() {
+    if (this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.ko || this.dodgeCd > 0) return;
+    const dir = this.input.left ? -1 : this.input.right ? 1 : this.face;
+    this.face = dir; this.st = "dodge"; this.t = 0; this.inv = 0.34; this.dodgeCd = 0.45; this.perfectWin = 0.16; this.vx = dir * 460; this.perfected = false;
+  }
+  skill() {
+    if (this.en < 100 || this.busy()) return;
+    this.en = 0; this.st = "skill"; this.t = 0; this.inv = Math.max(this.inv, 0.4); this.vx = 0; this.fired = false;
+    this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.flash = 0.2;
+  }
+
+  // ---------- 受击 ----------
+  hurtbox() { return { x0: this.x - 15, x1: this.x + 15, y0: this.y - 78, y1: this.y }; }
+  receive(info) {
+    if (this.ko) return "ko";
+    if (this.inv > 0) {
+      if (this.st === "dodge" && this.perfectWin > 0 && !this.perfected) {
+        this.perfected = true; this.en = Math.min(100, this.en + 30); this.fx.slow = 0.5;
+        this.fx.text(this.x, this.y - 110, "完美闪避", "#9fe7ff", true);
+        return "perfect";
+      }
+      return "dodged";
+    }
+    this.hp = Math.max(0, this.hp - info.dmg);
+    this.en = Math.min(100, this.en + 4);
+    this.st = "hurt"; this.t = 0; this.move = null; this.inv = 0.12;
+    this.vx = info.dir * info.kb * 0.8; this.vy = -(info.up ? info.up : 140); this.ground = false;
+    this.fx.burst(this.x, this.y - 45, "#ff8a9a", info.heavy ? 16 : 8, 220);
+    this.fx.text(this.x + rand(-8, 8), this.y - 92, String(info.dmg), info.heavy ? "#ffb347" : "#fff", info.heavy);
+    this.fx.shake = Math.max(this.fx.shake, info.heavy ? 8 : 4); this.fx.stop = Math.max(this.fx.stop, info.heavy ? 0.08 : 0.045);
+    if (this.hp <= 0 && this.infinite) this.hp = this.max;
+    else if (this.hp <= 0) { this.st = "ko"; this.fx.slow = 1; this.fx.shake = 12; }
+    return "hit";
+  }
+
+  // ---------- 更新 ----------
+  update(dt, targets) {
+    const W = this.world;
+    this.anim += dt; this.t += dt;
+    if (this.remote) { // 联机对手：平滑移到网络给的位置
+      const k = Math.min(1, dt * 14);
+      this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
+      for (const w of this.waves) w.x += w.dir * 900 * dt;
+      return;
+    }
+    this.inv -= dt; this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt;
+    const moving = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+    if (this.st === "idle" || this.st === "run" || this.st === "jump") {
+      if (moving) { this.vx = moving * this.ST.speed; this.face = moving; if (this.ground) this.st = "run"; }
+      else { this.vx = this.ground ? 0 : this.vx * 0.9; if (this.ground) this.st = "idle"; }
+    } else if (this.st === "attack") {
+      const M = MOVES[this.move];
+      this.vx *= Math.pow(0.0005, dt);
+      if (moving && this.t > M.t * 0.6) this.face = moving;
+      if (this.t >= M.a0 && this.t <= M.a1) {
+        const x0 = this.face > 0 ? this.x - 10 : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + 10;
+        const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);
+        if (!this.slashed) { this.slashed = true; this.fx.slash(this.x, this.y - M.ry * 0.55, this.face, this.move === "heavy" ? "#ffe08a" : this.C.glow); }
+        for (const f of targets) {
+          if (f.ko || this.hitSet.has(f)) continue;
+          const b = f.hurtbox();
+          if (b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) {
+            this.hitSet.add(f);
+            const info = { dmg: Math.round(this.ST.atk * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3" };
+            this.en = Math.min(100, this.en + (info.heavy ? 12 : 7));
+            (this.onHit || ((t, i) => t.receive(i)))(f, info);
+          }
+        }
+      }
+      if (this.t >= M.t) {
+        const next = { l1: "l2", l2: "l3" }[this.move];
+        if (this.queued && next && this.ground) this.start(next);
+        else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
+      }
+    } else if (this.st === "dodge") {
+      this.vx *= Math.pow(0.02, dt);
+      if (this.t > 0.32) this.st = this.ground ? "idle" : "jump";
+    } else if (this.st === "skill") {
+      if (this.t > 0.18 && !this.fired) { this.fired = true; this.waves.push({ x: this.x + this.face * 30, y: this.y - 60, dir: this.face, dist: 0, hit: new Set() }); this.fx.shake = 8; }
+      if (this.t > 0.5) this.st = "idle";
+    } else if (this.st === "hurt") {
+      this.vx *= Math.pow(0.1, dt);
+      if (this.t > 0.38 && this.ground) this.st = "idle";
+    } else if (this.st === "ko") {
+      this.vx *= Math.pow(0.05, dt);
+    }
+    // 技能波
+    for (const w of this.waves) {
+      w.x += w.dir * 900 * dt; w.dist += 900 * dt;
+      for (const f of targets) {
+        if (f.ko || w.hit.has(f)) continue;
+        const b = f.hurtbox();
+        if (Math.abs((b.x0 + b.x1) / 2 - w.x) < 45 && b.y1 > w.y - 80 && b.y0 < w.y + 80) {
+          w.hit.add(f);
+          (this.onHit || ((t, i) => t.receive(i)))(f, { dmg: Math.round(this.ST.atk * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
+        }
+      }
+    }
+    this.waves = this.waves.filter((w) => w.dist < W.width * 1.2);
+    // 物理 + 平台
+    if (this.ground && this.y < W.ground - 1 && (!this.onPlat(this.y) || this.dropT > 0)) this.ground = false;
+    if (!this.ground) this.vy += 1500 * dt;
+    this.x = clamp(this.x + this.vx * dt, 20, W.width - 20);
+    const py = this.y; this.y += this.vy * dt;
+    if (this.vy >= 0 && this.dropT <= 0) {
+      for (const pl of W.plats) {
+        const top = W.ground - pl.h;
+        if (py <= top + 1 && this.y >= top && this.x > pl.x - 6 && this.x < pl.x + pl.w + 6) { this.land(top); break; }
+      }
+    }
+    if (this.y >= W.ground) this.land(W.ground);
+  }
+  land(y) {
+    this.y = y; this.vy = 0;
+    if (!this.ground) { this.jumps = 0; if (this.st === "jump") this.st = "idle"; }
+    this.ground = true;
+  }
+  onPlat(y) { return this.world.plats.some((pl) => Math.abs(this.world.ground - pl.h - y) < 2 && this.x > pl.x - 6 && this.x < pl.x + pl.w + 6); }
+
+  // 出招前摇：给人机判断要不要闪
+  threatening(range = 130, other) {
+    if (this.st === "skill") return true;
+    if (this.st !== "attack") return false;
+    const M = MOVES[this.move];
+    return this.t < M.a1 && Math.abs(this.x - other.x) < range && Math.sign(other.x - this.x) === this.face;
+  }
+
+  // ---------- 联机 ----------
+  snap() {
+    return { x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
+      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), w.dir]) };
+  }
+  load(s) {
+    this.tx = s.x; this.ty = s.y; this.face = s.f;
+    if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
+    this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0;
+    this.waves = (s.w || []).map(([x, y, dir]) => ({ x, y, dir }));
+  }
+
+  // ---------- 绘制 ----------
+  draw(ctx) {
+    const C = this.C, x = this.x, y = this.y, f = this.face, G = this.world.ground;
+    for (const w of this.waves) {
+      ctx.save(); ctx.translate(w.x, w.y); ctx.scale(w.dir, 1);
+      ctx.shadowColor = C.glow; ctx.shadowBlur = 24; ctx.fillStyle = "rgba(230,240,255,0.9)";
+      ctx.beginPath(); ctx.arc(-20, 0, 80, -1.1, 1.1); ctx.arc(-50, 0, 72, 1.0, -1.0, true); ctx.fill(); ctx.restore();
+    }
+    if (this.inv > 0 && this.st !== "dodge" && this.st !== "skill" && Math.sin(this.anim * 40) > 0.3) ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, G + 2, 20, 5, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(x, y); ctx.scale(f, 1);
+    let lean = 0, bob = 0, legA = 0, armA = -0.4;
+    if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = 0.12; }
+    if (this.st === "idle") bob = Math.sin(this.anim * 3) * 1.5;
+    if (this.st === "jump") { legA = 0.5; armA = -1.2; }
+    if (this.st === "dodge") { ctx.rotate(Math.min(1, this.t / 0.32) * Math.PI * 1.8); ctx.translate(0, -30); }
+    if (this.st === "hurt") lean = -0.3;
+    if (this.st === "ko") { ctx.rotate(-1.4); ctx.translate(-30, 10); }
+    if (this.st === "attack" && MOVES[this.move]) {
+      const M = MOVES[this.move], k = clamp(this.t / M.a1, 0, 1);
+      armA = this.move === "heavy" ? -2.6 + k * 3.6 : this.move === "l3" ? 1.2 - k * 3.4 : this.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
+      lean = 0.15;
+    }
+    if (this.st === "skill") { armA = -2.4 + clamp(this.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
+    ctx.rotate(lean);
+    ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-4, -24 - bob); ctx.lineTo(-4 + Math.sin(legA) * 14, -2); ctx.moveTo(5, -24 - bob); ctx.lineTo(5 - Math.sin(legA) * 14, -2); ctx.stroke();
+    ctx.fillStyle = C.cloakDark;
+    ctx.beginPath(); ctx.moveTo(-6, -56 - bob); ctx.quadraticCurveTo(-26, -30, -20, -18 - bob); ctx.lineTo(4, -26 - bob); ctx.fill();
+    ctx.fillStyle = C.cloak;
+    ctx.beginPath(); ctx.moveTo(-11, -24 - bob); ctx.lineTo(-9, -56 - bob); ctx.lineTo(10, -56 - bob); ctx.lineTo(12, -24 - bob); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#c9a24c"; ctx.fillRect(-11, -32 - bob, 23, 4);
+    ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(2, -67 - bob, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -71 - bob, 11.5, Math.PI * 0.95, Math.PI * 2.1); ctx.fill();
+    ctx.fillStyle = "#1b1830"; ctx.fillRect(7, -69 - bob, 3, 3);
+    ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
+    ctx.strokeStyle = C.cloak; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
+    ctx.strokeStyle = "#8a6a2a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-5, 18); ctx.lineTo(5, 18); ctx.stroke();
+    ctx.strokeStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 ? 14 : 4;
+    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, 58); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.restore(); ctx.restore(); ctx.globalAlpha = 1;
+    // 名字
+    ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(230,225,245,0.85)";
+    ctx.fillText(this.name, x, y - 96);
+  }
+}
+
+// 木桩：只会挨打（可以开反击）
+export class Dummy extends Fighter {
+  constructor(opts) { super(opts); this.infinite = true; }
+  draw(ctx) {
+    const x = this.x, y = this.y;
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, this.world.ground + 2, 22, 5, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(x, y);
+    if (this.st === "hurt") ctx.rotate(Math.sin(this.t * 40) * 0.08 * Math.max(0, 1 - this.t * 2));
+    ctx.fillStyle = "#6b4a2e"; ctx.fillRect(-5, -20, 10, 20);
+    ctx.fillStyle = "#a07a4f"; ctx.beginPath(); ctx.roundRect(-16, -78, 32, 62, 8); ctx.fill();
+    ctx.strokeStyle = "#5a3d22"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-16, -60); ctx.lineTo(16, -60); ctx.moveTo(-16, -36); ctx.lineTo(16, -36); ctx.stroke();
+    ctx.fillStyle = "#c7a27a"; ctx.beginPath(); ctx.arc(0, -88, 12, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#5a3d22"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-26, -58); ctx.lineTo(26, -58); ctx.stroke();
+    ctx.restore();
+    ctx.font = "12px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(230,225,245,0.85)"; ctx.fillText(this.name, x, y - 108);
+  }
+}
+
+// 人机：每隔一小段时间“想一下”要做什么
+export const BOT_LEVELS = {
+  easy: { name: "简单", react: 0.45, dodge: 0.12, combo: 1, heavy: 0.1, skill: 0.3, reward: 10 },
+  normal: { name: "普通", react: 0.26, dodge: 0.4, combo: 2, heavy: 0.2, skill: 0.7, reward: 20 },
+  hard: { name: "困难", react: 0.14, dodge: 0.75, combo: 3, heavy: 0.25, skill: 1, reward: 40 }
+};
+export class Bot {
+  constructor(level) { this.L = BOT_LEVELS[level] || BOT_LEVELS.normal; this.cd = 0; this.left = 0; this.mode = "approach"; }
+  think(dt, me, opp) {
+    if (me.ko || opp.ko) { me.press("left", false); me.press("right", false); return; }
+    this.cd -= dt;
+    // 连段：攻击动作里接着按
+    if (this.left > 0 && me.st === "attack" && me.t > 0.1 && !me.queued) { me.press("attack", true); this.left--; }
+    if (this.cd > 0) return;
+    this.cd = this.L.react * rand(0.7, 1.3);
+    const d = opp.x - me.x, ad = Math.abs(d), dir = Math.sign(d) || 1;
+    const stop = () => { me.press("left", false); me.press("right", false); };
+    const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
+    if (opp.threatening(140, me) && Math.random() < this.L.dodge) { stop(); me.input[dir > 0 ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; }
+    if (me.en >= 100 && ad < 420 && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.press("skill", true); return; }
+    if (opp.y < me.y - 60 && ad < 200 && me.ground && Math.random() < 0.6) { go(dir); me.press("jump", true); return; }
+    if (me.y < opp.y - 60 && me.ground && Math.random() < 0.5) { me.press("down", true); return; }
+    if (ad > 80) { go(dir); return; }
+    stop();
+    if (!me.busy() && me.st !== "attack") me.face = dir;
+    if (Math.random() < this.L.heavy) me.press("heavy", true);
+    else { me.press("attack", true); this.left = this.L.combo - 1; }
+    if (Math.random() < 0.15) { go(-dir); }
+  }
+}

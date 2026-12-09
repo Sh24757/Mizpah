@@ -1,0 +1,57 @@
+rules_version = '2';
+// 站长邮箱已经填好：yanchenglong247@gmail.com（要换的话，这里和 firebase-config.js 里的 ADMIN_EMAIL 一起改）
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'yanchenglong247@gmail.com';
+    }
+
+    // 用户资料：谁都能看名字，只能改自己的
+    match /users/{uid} {
+      allow read: if true;
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 20;
+    }
+
+    // 聊天：登录才能看、才能发；只能用自己的身份发；站长可以删
+    match /rooms/{room}/messages/{msgId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && room in ['tavern', 'lore', 'game']
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 20;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 世界观：谁都能看，只有站长能改
+    match /lore/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 玩家存档（源晶、拥有的角色）：每人只能读写自己的
+    // 注意：网页端存档理论上能被懂技术的人改；以后要做抽卡/商城，建议改用 Cloud Functions 发货
+    match /players/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.crystals is int
+        && request.resource.data.crystals >= 0;
+    }
+
+    // 排行榜：谁都能看，每人只能写自己那一条
+    match /scores/{uid} {
+      allow read: if true;
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.score < 10000000;
+    }
+  }
+}

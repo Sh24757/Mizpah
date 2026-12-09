@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mizpah · 弥斯迦</title>
+  <meta name="claude:search" content="弥斯迦原创西幻世界观网站。可以浏览创世、七情灵、纪元年表、人物与诸神的设定，玩一个夜色主题的动作小游戏《不死长夜》，并在登录后进入聊天频道。深色星夜配金色点缀的风格。">
+  <meta name="description" content="弥斯迦——一个以历史演化为核心的西幻世界。看设定、玩小游戏、和大家聊天。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#home"><span class="moon"></span><span id="site-name">Mizpah</span></a>
+    <nav class="nav">
+      <a href="#lore" data-r="lore">百科</a>
+      <a href="#game" data-r="game">游戏</a>
+      <a href="#arena" data-r="arena">竞技场</a>
+      <a href="#mini" data-r="mini">小游戏</a>
+      <a href="#chat" data-r="chat">聊天</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </header>
+  <div id="demo-bar" class="demo-bar" hidden>演示模式：账号和聊天只存在这台设备的浏览器里。填好 Firebase 配置后才能和别人一起用。</div>
+  <main id="view"></main>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

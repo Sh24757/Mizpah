@@ -1,0 +1,222 @@
+// 竞技场：训练场 / 人机 / 好友对战
+import { Fighter, Dummy, Bot } from "./fighter.js";
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
+const RIVAL = { cloak: "#8c2f3c", cloakDark: "#5e1f29", skin: "#f1d9b8", hair: "#2a2030", blade: "#ffe2e2", glow: "#ff9aa8" };
+
+export function createArena(canvas, o) {
+  // o: { mode: "train"|"bot"|"pvp", char, myName, oppName, level, conn, host, bottomSpace, trainOpp, onRound, onMatchEnd, onStats }
+  const ctx = canvas.getContext("2d");
+  let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0;
+  const world = { ground: 0, width: 0, plats: [] };
+  const fx = {
+    parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
+    burst(x, y, col, n = 10, sp = 200) { for (let i = 0; i < n; i++) { const a = rand(0, 7), v = rand(sp * 0.3, sp); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: rand(0.3, 0.7), col, r: rand(2, 4) }); } },
+    text(x, y, t, col = "#fff", big) { this.texts.push({ x, y, t, col, big, life: 1 }); },
+    slash(x, y, face, col) { this.parts.push({ slash: true, x, y, face, col, life: 0.16 }); }
+  };
+
+  function layout() {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    W = Math.max(320, r.width); H = Math.max(280, r.height);
+    canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    world.ground = H - Math.max(60, H * 0.16, o.bottomSpace || 0); world.width = W;
+    const pw = Math.max(110, W * 0.18);
+    world.plats = [{ x: W * 0.12, w: pw, h: 95 }, { x: W * 0.88 - pw, w: pw, h: 95 }];
+    if (W > 560) world.plats.push({ x: W / 2 - pw * 0.6, w: pw * 1.2, h: 175 });
+  }
+  layout();
+
+  // ---------- 角色 ----------
+  const leftX = () => W * 0.25, rightX = () => W * 0.75;
+  const meLeft = o.mode !== "pvp" || o.host;
+  const me = new Fighter({ char: o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
+  let opp, bot = null;
+  if (o.mode === "train") {
+    if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy"); }
+    else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: W * 0.62, face: -1, world, fx }); }
+    me.infinite = true;
+  } else if (o.mode === "bot") {
+    opp = new Fighter({ char: o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
+  } else {
+    opp = new Fighter({ char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
+  }
+
+  // ---------- 回合 ----------
+  const R = { round: 1, mine: 0, theirs: 0, phase: "intro", timer: 1.6, msg: "第 1 回合", over: false };
+  const stats = { total: 0, combo: 0, comboT: 0, best: 0, log: [] };
+
+  // 训练场统计；联机时把打中对手的信息发过去
+  me.onHit = (t, info) => {
+    if (o.mode === "pvp") { o.conn.sendEvent({ k: "hit", info }); fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; return; }
+    const r = t.receive(info);
+    if (r === "hit" && o.mode === "train") {
+      stats.total += info.dmg; stats.combo += info.dmg; stats.comboT = 1.2; stats.best = Math.max(stats.best, stats.combo);
+      stats.log.push([performance.now(), info.dmg]); o.onStats && o.onStats(statView());
+    }
+  };
+  function statView() {
+    const now = performance.now(); stats.log = stats.log.filter(([t]) => now - t < 5000);
+    const dps = Math.round(stats.log.reduce((a, [, d]) => a + d, 0) / 5);
+    return { total: stats.total, combo: stats.combo, best: stats.best, dps };
+  }
+
+  function resetRound() {
+    me.reset(meLeft ? leftX() : rightX(), meLeft ? 1 : -1);
+    if (!opp.remote) opp.reset(meLeft ? rightX() : leftX(), meLeft ? -1 : 1);
+    else { opp.hp = opp.max; opp.st = "idle"; }
+    R.phase = "intro"; R.timer = 1.4; R.msg = `第 ${R.round} 回合`;
+  }
+  function endRound(iWon) {
+    if (R.phase !== "fight") return;
+    R.phase = "ko"; R.timer = 2.2;
+    if (iWon) R.mine++; else R.theirs++;
+    R.msg = iWon ? "胜！" : "败";
+    o.onRound && o.onRound({ ...R });
+    if (R.mine >= 2 || R.theirs >= 2) { R.over = true; setTimeout(() => alive && o.onMatchEnd && o.onMatchEnd({ win: R.mine >= 2, mine: R.mine, theirs: R.theirs }), 1800); }
+  }
+
+  // ---------- 联机 ----------
+  if (o.mode === "pvp") {
+    o.conn.onState((s) => opp.load(s));
+    o.conn.onEvent((e) => {
+      if (e.k === "hit") { if (R.phase === "fight") me.receive(e.info); }
+      else if (e.k === "ko") { if (e.r === R.round) endRound(true); }
+      else if (e.k === "rematch") { o.onRematch && o.onRematch(); }
+    });
+  }
+
+  // ---------- 循环 ----------
+  function update(dt) {
+    if (R.phase === "intro") {
+      R.timer -= dt; if (R.timer <= 0.5 && R.msg !== "开始！") R.msg = "开始！";
+      if (R.timer <= 0) { R.phase = "fight"; R.msg = ""; }
+    }
+    const fighting = R.phase === "fight" || o.mode === "train";
+    if (!fighting) { me.input.left = me.input.right = false; }
+    if (bot && fighting) bot.think(dt, opp, me);
+    me.update(dt, [opp]);
+    opp.update(dt, [me]);
+    if (o.mode === "train") { stats.comboT -= dt; if (stats.comboT <= 0 && stats.combo) { stats.combo = 0; o.onStats && o.onStats(statView()); } }
+    else if (R.phase === "fight") {
+      if (me.ko) { if (o.mode === "pvp") o.conn.sendEvent({ k: "ko", r: R.round }); endRound(false); }
+      else if (opp.ko && o.mode === "bot") endRound(true);
+    } else if (R.phase === "ko") {
+      R.timer -= dt;
+      if (R.timer <= 0 && !R.over) { R.round++; resetRound(); }
+    }
+    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
+    for (const q of fx.parts) { if (!q.slash) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
+    fx.parts = fx.parts.filter((q) => q.life > 0);
+    for (const t of fx.texts) { t.y -= 40 * dt; t.life -= dt; }
+    fx.texts = fx.texts.filter((t) => t.life > 0);
+  }
+
+  function drawBG() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#160f22"); g.addColorStop(0.6, "#2a1c3a"); g.addColorStop(1, "#3a2442");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // 远处的观众席拱门
+    ctx.fillStyle = "#1e1530";
+    for (let i = 0; i < 9; i++) {
+      const x = (i / 8) * W, w = W / 10;
+      ctx.beginPath(); ctx.moveTo(x - w / 2, world.ground - 40); ctx.lineTo(x - w / 2, world.ground - 150); ctx.arc(x, world.ground - 150, w / 2, Math.PI, 0); ctx.lineTo(x + w / 2, world.ground - 40); ctx.fill();
+    }
+    ctx.fillStyle = "#130d20"; ctx.fillRect(0, world.ground - 40, W, 40);
+    // 火盆
+    for (const x of [W * 0.04, W * 0.96]) {
+      ctx.fillStyle = "#3a2a1a"; ctx.fillRect(x - 6, world.ground - 60, 12, 60);
+      const fl = 6 + Math.sin(performance.now() / 90 + x) * 3;
+      const fg = ctx.createRadialGradient(x, world.ground - 70, 2, x, world.ground - 70, 40);
+      fg.addColorStop(0, "rgba(255,190,90,0.9)"); fg.addColorStop(1, "rgba(255,120,40,0)");
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, world.ground - 70 - fl, 40, 0, 7); ctx.fill();
+    }
+    // 地面
+    ctx.fillStyle = "#3b2b3e"; ctx.fillRect(0, world.ground, W, H - world.ground);
+    ctx.fillStyle = "#6a4f63"; ctx.fillRect(0, world.ground, W, 3);
+    ctx.fillStyle = "#2f2232"; for (let x = 0; x < W; x += 48) ctx.fillRect(x, world.ground + 3, 2, H);
+    // 平台
+    for (const pl of world.plats) {
+      const y = world.ground - pl.h;
+      ctx.fillStyle = "#4a3650"; ctx.fillRect(pl.x, y, pl.w, 12); ctx.fillStyle = "#7a5f78"; ctx.fillRect(pl.x, y, pl.w, 3);
+      ctx.strokeStyle = "#2a1e2e"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(pl.x + 12, y + 12); ctx.lineTo(pl.x + 8, world.ground); ctx.moveTo(pl.x + pl.w - 12, y + 12); ctx.lineTo(pl.x + pl.w - 8, world.ground); ctx.stroke();
+    }
+  }
+  function bar(x, y, w, hp, max, en, name, right, wins) {
+    ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x, y, w, 12);
+    const k = Math.max(0, hp / max);
+    ctx.fillStyle = k < 0.3 ? "#ff5c6c" : "#ff8a9a";
+    ctx.fillRect(right ? x + w * (1 - k) : x, y, w * k, 12);
+    ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x, y + 15, w, 5);
+    ctx.fillStyle = "#9fd1ff"; ctx.fillRect(right ? x + w * (1 - en / 100) : x, y + 15, w * en / 100, 5);
+    ctx.font = "13px system-ui,sans-serif"; ctx.fillStyle = "#e9e4f6"; ctx.textAlign = right ? "right" : "left";
+    ctx.fillText(name, right ? x + w : x, y + 36);
+    if (o.mode !== "train") for (let i = 0; i < 2; i++) {
+      ctx.fillStyle = i < wins ? "#f3d27a" : "rgba(255,255,255,0.15)";
+      ctx.beginPath(); ctx.arc(right ? x + w - 8 - i * 16 - ctx.measureText(name).width - 10 : x + ctx.measureText(name).width + 14 + i * 16, y + 32, 5, 0, 7); ctx.fill();
+    }
+  }
+  function draw() {
+    ctx.save();
+    if (fx.shake > 0) ctx.translate(rand(-fx.shake, fx.shake), rand(-fx.shake, fx.shake));
+    drawBG();
+    opp.draw(ctx); me.draw(ctx);
+    for (const q of fx.parts) {
+      if (q.slash) {
+        ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 6; ctx.lineCap = "round";
+        const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke();
+      } else { ctx.globalAlpha = Math.max(0, q.life * 1.8); ctx.fillStyle = q.col; ctx.fillRect(q.x, q.y, q.r, q.r); }
+    }
+    ctx.globalAlpha = 1; ctx.textAlign = "center";
+    for (const t of fx.texts) {
+      ctx.globalAlpha = Math.min(1, t.life * 2); ctx.fillStyle = t.col;
+      ctx.font = t.big ? "bold 22px 'Songti SC',serif" : "bold 15px system-ui"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 3;
+      ctx.strokeText(t.t, t.x, t.y); ctx.fillText(t.t, t.x, t.y);
+    }
+    ctx.globalAlpha = 1; ctx.restore();
+    if (fx.flash > 0) { ctx.fillStyle = `rgba(220,240,255,${fx.flash})`; ctx.fillRect(0, 0, W, H); }
+    const bw = Math.min(260, W * 0.4);
+    const L = meLeft ? me : opp, Rt = meLeft ? opp : me;
+    bar(12, 12, bw, L.hp, L.max, L.en, L.name, false, meLeft ? R.mine : R.theirs);
+    if (o.mode !== "train" || o.trainOpp === "shadow") bar(W - 12 - bw, 12, bw, Rt.hp, Rt.max, Rt.en, Rt.name, true, meLeft ? R.theirs : R.mine);
+    if (R.msg && o.mode !== "train") {
+      ctx.textAlign = "center"; ctx.font = "bold 40px 'Songti SC','Noto Serif SC',serif";
+      ctx.fillStyle = R.msg === "败" ? "#ff8a9a" : "#f3d27a"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 4;
+      ctx.strokeText(R.msg, W / 2, H * 0.35); ctx.fillText(R.msg, W / 2, H * 0.35);
+    }
+  }
+  function loop(t) {
+    if (!alive) return;
+    raf = requestAnimationFrame(loop);
+    let dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+    if (fx.stop > 0) { fx.stop -= dt; dt = 0; }
+    if (fx.slow > 0) { fx.slow -= dt; dt *= 0.35; }
+    fx.flash = Math.max(0, fx.flash - 0.03); fx.shake = Math.max(0, fx.shake - 0.6);
+    if (dt > 0) update(dt);
+    draw();
+  }
+
+  const KEYMAP = { KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", KeyW: "jump", ArrowUp: "jump", KeyK: "jump", Space: "jump",
+    KeyS: "down", ArrowDown: "down", KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge" };
+  const press = (a, down) => { if (R.phase === "fight" || o.mode === "train" || a === "left" || a === "right") me.press(a, down); };
+  const onKey = (down) => (e) => {
+    if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    const a = KEYMAP[e.code]; if (!a) return; e.preventDefault();
+    if (down && e.repeat && a !== "left" && a !== "right") return;
+    press(a, down);
+  };
+  const kd = onKey(true), ku = onKey(false);
+  addEventListener("keydown", kd); addEventListener("keyup", ku);
+  const ro = new ResizeObserver(() => { const g0 = world.ground; layout(); const dy = world.ground - g0; for (const f of [me, opp]) { f.y += dy; f.ty += dy; f.x = Math.min(f.x, W - 20); } });
+  ro.observe(canvas);
+  if (o.mode === "train") { R.phase = "fight"; R.msg = ""; }
+  last = performance.now(); raf = requestAnimationFrame(loop);
+
+  return {
+    press,
+    rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; resetRound(); },
+    setTrainOpp() {},
+    destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); ro.disconnect(); }
+  };
+}

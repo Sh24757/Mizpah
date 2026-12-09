@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "arenas": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('meta/host/uid').val() === auth.uid)",
+        "meta": {
+          ".write": "auth != null",
+          "guest": { ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)" }
+        },
+        "state": { "$uid": { ".write": "auth != null && auth.uid === $uid" } },
+        "ev": { "$uid": { ".write": "auth != null" } }
+      }
+    }
+  }
+}
