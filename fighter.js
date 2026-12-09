@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796859640";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796859640";
-import { spellById } from "./spells.js?v=1796859640";
+import { sfx } from "./sfx.js?v=1796859848";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796859848";
+import { spellById } from "./spells.js?v=1796859848";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -681,13 +681,16 @@ export class Fighter {
       const M = this.M || this.mv(this.move), k = clamp(this.t / M.a1, 0, 1);
       const MS = M.multi && !M.noLunge; // 未结的多段普攻：动作还是一刀，只是伤害分三下
       const seg = MS ? (this.t % (M.t / 3)) / (M.t / 3) : 0, odd = MS && Math.floor(this.t / (M.t / 3)) % 2 === 1;
-      armA = MS ? (odd ? 1.0 - seg * 3.2 : -2.2 + seg * 3.2) : this.move === "heavy" ? -2.6 + k * 3.6 : this.move === "l3" ? 1.2 - k * 3.4 : this.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
+      // 挥剑方向 a：0 = 正前方，负 = 往上，正 = 往下（都在身前挥，和刀光同一边）
+      const a = MS ? (odd ? 1.0 - seg * 2.4 : -1.6 + seg * 2.6) : this.move === "heavy" ? -2.6 + k * 3.9 : this.move === "l3" ? -2.2 + k * 3.6 : this.move === "l2" ? 1.0 - k * 2.4 : -1.6 + k * 2.8;
+      armA = a - Math.PI;
       lean = 0.15;
     }
-    if (this.st === "skill") { armA = -2.4 + clamp(this.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
+    if (this.st === "skill") { armA = -1.8 + clamp(this.t / 0.2, 0, 1) * 2.0 - Math.PI; lean = 0.2; }
     if (this.st === "aim") { armA = -2.6; lean = -0.1; }
     if (this.st === "plunge") { armA = 3.0; legA = 0.3; }
     if (this.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; }
+    if (this.belt && (this.st === "idle" || this.st === "run")) armA = -3.3 + Math.sin(this.anim * 3) * 0.05; // 忍斗：剑一直举在身前对着对手
     if (sy !== 1) ctx.scale(1, sy);
     ctx.rotate(lean);
     ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
