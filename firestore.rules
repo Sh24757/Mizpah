@@ -4,7 +4,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isAdmin() {
-      return signedIn() && request.auth.token.email == 'ADMIN_ID@mizpah.app';
+      return signedIn() && request.auth.token.email == '13429347@mizpah.app';
     }
 
     // 用户资料（名字、数字账号）：谁都能看，只能自己建；之后只能改自己的名字

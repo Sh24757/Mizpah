@@ -15,7 +15,7 @@ export const firebaseConfig = {
 // ===== 站长的数字账号 =====
 // 注册后系统会给你一个 8 位数字账号，把它填在这里，那个账号就是站长：
 // 可以编辑百科、隐藏条目、删除聊天消息。firestore.rules 里也要填同一个数字。
-export const ADMIN_ID = "";
+export const ADMIN_ID = "13429347";
 
 // 网站名字，可以随便改
 export const SITE_NAME = "Mizpah";
