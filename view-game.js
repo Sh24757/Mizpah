@@ -1,10 +1,10 @@
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796843738";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796843738";
-import { h, toast } from "./util.js?v=1796843738";
-import { touchControls, schemeToggle } from "./controls.js?v=1796843738";
-import { sfxToggle } from "./sfx.js?v=1796843738";
-import { charButton } from "./charselect.js?v=1796843738";
+import { createGame } from "./game.js?v=1796844181";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796844181";
+import { h, toast } from "./util.js?v=1796844181";
+import { touchControls, schemeToggle } from "./controls.js?v=1796844181";
+import { sfxToggle } from "./sfx.js?v=1796844181";
+import { charButton } from "./charselect.js?v=1796844181";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },

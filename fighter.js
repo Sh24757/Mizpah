@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796843738";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796843738";
+import { sfx } from "./sfx.js?v=1796844181";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796844181";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -194,14 +194,14 @@ export class Fighter {
     this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
     this.fx.parts.push({ x: this.x, y: this.y - 50, vx: 0, vy: 0, life: 0.12, col: "#fff", r: 10, spark: true });
     if (this.armorT > 0 || info.cc === false || (!this.swift && this.st === "attack" && this.move !== "heavy")) { // 霸体或无控制的攻击：掉血但不被打断
-      this.hp = Math.max(0, this.hp - info.dmg); this.inv = 0.12;
+      this.hp = Math.max(0, this.hp - info.dmg); this.inv = info.seg ? 0 : 0.12;
       this.fx.text(this.x + rand(-14, 14), this.y - 92 - rand(0, 22), String(info.dmg), "#ffb3b3"); this.fx.burst(this.x, this.y - 45, "#ff8a9a", 6, 160);
       if (this.hp <= 0 && this.infinite) this.hp = this.max; else if (this.hp <= 0) this.down();
       return "hit";
     }
     this.hp = Math.max(0, this.hp - info.dmg);
     this.en = Math.min(100, this.en + 4);
-    this.st = "hurt"; this.t = 0; this.move = null; this.inv = 0.12;
+    this.st = "hurt"; this.t = 0; this.move = null; this.inv = info.seg ? 0 : 0.12;
     this.vx = info.dir * info.kb * 0.8; this.vy = -(info.up ? info.up : 140); this.ground = false;
     this.fx.burst(this.x, this.y - 45, "#ff8a9a", info.heavy ? 16 : 8, 220);
     this.fx.text(this.x + rand(-8, 8), this.y - 92, String(info.dmg), info.heavy ? "#ffb347" : "#fff", info.heavy);
@@ -247,7 +247,7 @@ export class Fighter {
           const b = f.hurtbox();
           if (b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) {
             this.hitSet.add(f);
-            const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false };
+            const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false, seg: !!M.noLunge }; // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
             this.en = Math.min(100, this.en + (info.heavy ? 12 : 7));
             this.hit(f, info);
           }
@@ -260,7 +260,7 @@ export class Fighter {
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
       }
     } else if (this.st === "dodge") {
-      if (this.swift && this.dodgeHit) { // 乐尼：闪本身就是攻击，穿过的人必定吃 1.5 倍普攻伤害（不回血、不控）
+      if (this.swift && !this.char.noDodgeHit && this.dodgeHit) { // 乐尼：闪本身就是攻击，穿过的人必定吃 1.5 倍普攻伤害（不回血、不控）
         for (const f of targets) {
           if (f.ko || this.dodgeHit.has(f)) continue;
           const b = f.hurtbox();
