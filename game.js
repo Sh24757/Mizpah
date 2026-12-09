@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796850010";
-import { sfx } from "./sfx.js?v=1796850010";
-import { holdAttack } from "./controls.js?v=1796850010";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796850010";
+import { REWARDS } from "./characters.js?v=1796850472";
+import { sfx } from "./sfx.js?v=1796850472";
+import { holdAttack } from "./controls.js?v=1796850472";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796850472";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -178,7 +178,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   // ---------------- 玩家操作 ----------------
   const p = () => S.p;
-  function canAct() { const P = p(); return !S.over && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && P.st !== "land"; }
+  function canAct() { const P = p(); return !S.over && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && (P.st !== "land" || SWIFT); } // 灵动型落地可以直接取消
 
   function startMove(name) {
     const P = p();
@@ -194,6 +194,7 @@ export function createGame(canvas, char, hooks = {}) {
   function doAttack() {
     const P = p();
     if (S.over) return;
+    if (SWIFT && P.st === "plunge") { P.buf = "attack"; return; } // 下砸途中按的键先记着，落地马上出
     if (P.st === "attack") { P.queued = true; return; }
     // 乐尼：冲刺中也能出刀（这一刀不回血）
     if (SWIFT && P.st === "dodge") { const vx = P.vx || P.face * 400, vy = P.vy; startMove("dash"); P.vx = vx; P.vy = vy * 0.5; P.dashAtk = true; if (P.dodgeHit) P.hitSet = P.dodgeHit; sfx.swing(false); return; }
@@ -258,11 +259,11 @@ export function createGame(canvas, char, hooks = {}) {
     // 门槛：二段跳之后，或者离脚下的地面 / 平台够高（约 130）才能下砸
     const floor = S.plats.filter((pl) => P.x > pl.x - 6 && P.x < pl.x + pl.w + 6 && GROUND - pl.h > P.y).reduce((m, pl) => Math.min(m, GROUND - pl.h), GROUND);
     if (P.jumps < 2 && floor - P.y < 130) { if (P.st !== "dodge" && P.st !== "attack") P.vy = Math.max(P.vy, 1300); return; } // 不够格下砸：只快速落下，没有伤害
-    P.st = "plunge"; P.t = 0; P.vx = 0; P.vy = 1500; P.inv = Math.max(P.inv, 0.15);
+    P.st = "plunge"; P.t = 0; P.vx = 0; P.vy = 1500; P.inv = Math.max(P.inv, 0.15); P.buf = null;
   }
   function plungeLand() {
     const P = p();
-    P.st = "land"; P.t = 0; P.vx = 0; S.shake = 10; S.stop = 0.06; // 落地后摇 0.4 秒
+    P.st = "land"; P.t = 0; P.vx = 0; S.shake = 10; S.stop = SWIFT ? 0 : 0.06; // 落地顿帧：灵动型不顿，免得手感发黏
     burst(P.x, P.y, "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
     S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ffe08a" });
     for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < 120 && Math.abs(f.y - P.y) < 90)
@@ -270,6 +271,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function doJump() {
     const P = p();
+    if (SWIFT && P.st === "plunge") { P.buf = "jump"; return; }
     if (!canAct() || (P.st === "attack" && !SWIFT)) return; // 灵动型出招时也能跳
     if (P.st === "attack") { P.move = null; P.M = null; }
     if (P.ground || P.jumps < 2) {
@@ -279,7 +281,8 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function doDodge() {
     const P = p();
-    if (S.over || P.st === "hurt" || P.st === "dodge" || P.st === "skill" || P.st === "land" || P.dodgeCd > 0) return;
+    if (SWIFT && P.st === "plunge") { P.buf = "dodge"; return; } // 下砸途中按的键先记着，落地马上出
+    if (S.over || P.st === "hurt" || P.st === "dodge" || P.st === "skill" || (P.st === "land" && !SWIFT) || P.dodgeCd > 0) return;
     if (!SWIFT && P.st === "attack" && P.M && P.t < P.M.a1) return; // 重剑：出手那一下不能用闪避取消
     if (!P.ground) { if (P.airDash) return; P.airDash = true; } // 空中只能冲一次
     // 朝摇杆（或方向键）指的方向冲：上、下、斜都行；没推就往面朝的方向冲
@@ -474,7 +477,9 @@ export function createGame(canvas, char, hooks = {}) {
       const [dx] = aimVec(); if (dx) P.face = Math.sign(dx);
       if (performance.now() - S.aiming > 3000) releaseSkill();
     } else if (P.st === "land") {
-      P.vx = 0; if (P.t > (SWIFT ? 0.1 : 0.4)) P.st = "idle"; // 落地后摇：灵动型 0.1 秒，重剑 0.4 秒
+      P.vx = 0;
+      if (SWIFT && P.buf) { const b = P.buf; P.buf = null; P.st = "idle"; ({ attack: doAttack, jump: doJump, dodge: doDodge })[b](); } // 执行下砸途中按的键
+      else if (P.t > (SWIFT ? 0.1 : 0.4)) P.st = "idle"; // 落地后摇：灵动型 0.1 秒，重剑 0.4 秒
     } else if (P.st === "plunge") {
       P.vy = Math.max(P.vy, 1500);
       if (Math.random() < 0.9) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(20, 80), vx: 0, vy: -200, g: 0, life: 0.2, col: "#ffe08a", r: 3 });
