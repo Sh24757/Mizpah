@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796837108";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837108";
+import { sfx } from "./sfx.js?v=1796837372";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837372";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -76,9 +76,13 @@ export class Fighter {
     }
   }
   start(name) {
-    const M = this.mv(name);
+    // 乐尼：出两下普攻（空挥也算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
+    const auto = this.swift && /^l[1-3]$/.test(name) && this.hReady > 0;
+    if (auto) { name = "heavy"; this.hReady = 0; this.lc = 0; }
+    else if (this.swift && /^l[1-3]$/.test(name)) { this.lc = (this.lc || 0) + 1; if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "重击就绪", "#ffe08a"); } }
+    let M = this.mv(name); if (auto) M = { ...M, cc: false };
     this.M = M;
-    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = false; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false;
+    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false;
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
   }
   mv(name) {
@@ -199,7 +203,7 @@ export class Fighter {
       return;
     }
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
-    this.inv -= dt; this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt;
+    this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt;
     const moving = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
     if (this.st === "idle" || this.st === "run" || this.st === "jump") {
       if (moving) { this.vx = moving * this.ST.speed; this.face = moving; if (this.ground) this.st = "run"; }
@@ -232,8 +236,8 @@ export class Fighter {
       }
       if (this.t >= M.t) {
         this.hitIdx = -1;
-        const next = this.swift ? { l1: "l2", l2: "heavy" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 乐尼：两下普攻后自动接重击（没有控制）
-        if (this.queued && next && this.ground) { const auto = this.swift && next === "heavy"; this.start(next); if (auto) { this.M = { ...this.M, cc: false }; this.autoH = true; } }
+        const next = this.swift ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 乐尼：第三下会被存着的重击换掉
+        if (this.queued && next && this.ground) this.start(next);
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
       }
     } else if (this.st === "dodge") {
@@ -329,12 +333,12 @@ export class Fighter {
   // ---------- 联机 ----------
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
-      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
+      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
-    this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0;
+    this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1 }));
   }
 
@@ -345,6 +349,11 @@ export class Fighter {
       ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(w.dy || 0, w.dx || w.dir));
       ctx.shadowColor = C.glow; ctx.shadowBlur = 24; ctx.fillStyle = "rgba(230,240,255,0.9)";
       ctx.beginPath(); ctx.arc(-20, 0, 80, -1.1, 1.1); ctx.arc(-50, 0, 72, 1.0, -1.0, true); ctx.fill(); ctx.restore();
+    }
+    if (this.hReady > 0) { // 乐尼存着的重击
+      ctx.save(); ctx.strokeStyle = `rgba(255,224,138,${0.5 + 0.3 * Math.sin(this.anim * 12)})`; ctx.lineWidth = 3; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.ellipse(x, y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = "#ffe08a"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(`重击 ${this.hReady.toFixed(1)}`, x, y + 22);
     }
     if (this.armorT > 0) { // 霸体光环
       const pulse = 0.5 + 0.5 * Math.sin(this.anim * 10);

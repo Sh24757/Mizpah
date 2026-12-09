@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796837108";
-import { sfx } from "./sfx.js?v=1796837108";
-import { holdAttack } from "./controls.js?v=1796837108";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837108";
+import { REWARDS } from "./characters.js?v=1796837372";
+import { sfx } from "./sfx.js?v=1796837372";
+import { holdAttack } from "./controls.js?v=1796837372";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837372";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -180,8 +180,13 @@ export function createGame(canvas, char, hooks = {}) {
   function canAct() { const P = p(); return !S.over && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && P.st !== "land"; }
 
   function startMove(name) {
-    const P = p(), M = mv(name);
-    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = false; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false;
+    const P = p();
+    // 乐尼：出两下普攻（打没打中都算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
+    const auto = SWIFT && /^l[1-3]$/.test(name) && P.hReady > 0;
+    if (auto) { name = "heavy"; P.hReady = 0; P.lc = 0; }
+    else if (SWIFT && /^l[1-3]$/.test(name)) { P.lc = (P.lc || 0) + 1; if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "重击就绪", "#ffe08a"); } }
+    let M = mv(name); if (auto) M = { ...M, cc: false };
+    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false;
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
   }
 
@@ -368,7 +373,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.time += dt;
     const P = p();
     // 计时器
-    P.inv -= dt; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt; P.armorT = (P.armorT || 0) - dt;
+    P.inv -= dt; P.hReady = (P.hReady || 0) - dt; if (P.hReady <= 0) P.hReady = 0; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt; P.armorT = (P.armorT || 0) - dt;
     P.t += dt; P.anim += dt;
     // 被动：不死先生的赐福
     P.regen += dt;
@@ -416,8 +421,8 @@ export function createGame(canvas, char, hooks = {}) {
       if (P.t >= M.t) {
         P.hitIdx = -1;
         let next = { l1: "l2", l2: "l3", l3: S.mods.fourth ? "l4" : null }[P.move];
-        if (SWIFT) next = { l1: "l2", l2: "heavy", heavy: P.autoH && S.mods.fourth ? "l4" : null }[P.move]; // 乐尼：两下普攻后自动接一记重击（没有控制）
-        if (P.queued && next && P.ground) { const auto = SWIFT && next === "heavy"; startMove(next); if (auto) { P.M = { ...P.M, cc: false }; P.autoH = true; } }
+        if (SWIFT) next = { l1: "l2", l2: "l1", heavy: P.autoH && S.mods.fourth ? "l4" : null }[P.move]; // 乐尼：第三下会被存着的重击换掉
+        if (P.queued && next && P.ground) startMove(next);
         else { P.st = P.ground ? "idle" : "jump"; P.move = null; }
       }
     } else if (P.st === "dodge") {
@@ -719,6 +724,11 @@ export function createGame(canvas, char, hooks = {}) {
 
   function drawPlayer() {
     const P = p(), x = P.x - S.cam, y = P.y, f = P.face;
+    if (P.hReady > 0) { // 乐尼存着的重击：脚下金圈 + 倒计时
+      ctx.save(); ctx.strokeStyle = `rgba(255,224,138,${0.5 + 0.3 * Math.sin(S.time * 12)})`; ctx.lineWidth = 3; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.ellipse(x, y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = "#ffe08a"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(`重击 ${P.hReady.toFixed(1)}`, x, y + 22);
+    }
     if (P.armorT > 0) { // 霸体光环
       const pulse = 0.5 + 0.5 * Math.sin(S.time * 10);
       ctx.save(); ctx.strokeStyle = `rgba(255,217,160,${0.45 + pulse * 0.35})`; ctx.lineWidth = 4; ctx.shadowColor = "#ffd9a0"; ctx.shadowBlur = 18;
