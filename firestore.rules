@@ -7,12 +7,15 @@ service cloud.firestore {
       return signedIn() && request.auth.token.email == 'ADMIN_ID@mizpah.app';
     }
 
-    // 用户资料（名字、数字账号）：谁都能看，只能自己建一次，不能改
+    // 用户资料（名字、数字账号）：谁都能看，只能自己建；之后只能改自己的名字
     match /users/{uid} {
       allow read: if true;
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.name is string && request.resource.data.name.size() <= 12
         && request.auth.token.email == request.resource.data.num + '@mizpah.app';
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 12;
     }
 
     // 名字 / 邮箱 → 数字账号 的对照表：只能按名字查一条，不能整张列出来；建了就不能改

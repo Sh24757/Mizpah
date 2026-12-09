@@ -1,10 +1,10 @@
-import { createBackend, ROOMS } from "./backend.js?v=1796844181";
-import { SITE_NAME } from "./firebase-config.js?v=1796844181";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796844181";
-import { viewLore, viewEra } from "./view-lore.js?v=1796844181";
-import { viewGame } from "./view-game.js?v=1796844181";
-import { viewArena } from "./view-arena.js?v=1796844181";
-import { viewMinis } from "./view-minis.js?v=1796844181";
+import { createBackend, ROOMS } from "./backend.js?v=1796845389";
+import { SITE_NAME } from "./firebase-config.js?v=1796845389";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796845389";
+import { viewLore, viewEra } from "./view-lore.js?v=1796845389";
+import { viewGame } from "./view-game.js?v=1796845389";
+import { viewArena } from "./view-arena.js?v=1796845389";
+import { viewMinis } from "./view-minis.js?v=1796845389";
 
 const $view = document.getElementById("view");
 let api;
@@ -27,7 +27,7 @@ function showAccount() {
   const close = modal(
     h("h3", { text: "我的账号" }),
     h("div", { class: "acct" },
-      h("div", {}, h("span", { text: "名字" }), h("b", { text: u.name })),
+      h("div", {}, h("span", { text: "名字" }), h("b", { text: u.name }), h("button", { class: "linkish", style: "margin-left:8px", onclick: () => { close(); renameDialog(); } }, "改名字")),
       h("div", {}, h("span", { text: "数字账号" }), h("b", { class: "num", text: u.num || "—" })),
       h("div", {}, h("span", { text: "邮箱" }), h("b", { text: u.email || "没填" })),
       u.isAdmin ? h("div", {}, h("span", { text: "身份" }), h("b", { text: "站长" })) : null),
@@ -35,6 +35,22 @@ function showAccount() {
     h("div", { class: "row" },
       h("button", { class: "btn ghost", onclick: async () => { await api.signOut(); close(); toast("已退出"); } }, "退出登录"),
       h("button", { class: "btn", onclick: () => close() }, "关闭")));
+}
+
+function renameDialog() {
+  const u = api.user; if (!u) return;
+  const inp = h("input", { value: u.name, maxlength: 12, placeholder: "2～12 个字" });
+  const err = h("p", { class: "auth-hint", style: "color:#ff8a9a" });
+  const ok = h("button", { class: "btn solid" }, "保存");
+  const close = modal(h("h3", { text: "改名字" }), inp,
+    h("p", { class: "auth-hint", text: "2～12 个字，不能有空格或 @，不能全是数字。改完以后新名字也能用来登录。" }), err,
+    h("div", { class: "row" }, h("button", { class: "btn ghost", onclick: () => close() }, "取消"), ok));
+  ok.addEventListener("click", async () => {
+    ok.disabled = true; err.textContent = "";
+    try { await api.rename(inp.value); close(); toast("名字改好了"); renderWho(); }
+    catch (e) { err.textContent = api.errText(e); ok.disabled = false; }
+  });
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
 }
 
 // ---------- 首页 ----------

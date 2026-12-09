@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796844181";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796845389";
 
 const FB_VER = "10.12.2";
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
@@ -17,6 +17,12 @@ export const numLogin = (num) => num + "@mizpah.app";
 const randNum = () => String(Math.floor(10000000 + Math.random() * 90000000));
 const isAdminNum = (num) => !!num && !!ADMIN_ID && String(num) === String(ADMIN_ID);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function checkName(name) {
+  if (!name || name.length < 2) throw new Error("名字至少 2 个字");
+  if (name.length > 12) throw new Error("名字最多 12 个字");
+  if (/\s|@/.test(name)) throw new Error("名字里不能有空格或 @");
+  if (/^\d+$/.test(name)) throw new Error("名字不能全是数字（会和数字账号搞混）");
+}
 function checkReg(name, email, pw) {
   if (!name || name.length < 2) throw new Error("名字至少 2 个字");
   if (name.length > 12) throw new Error("名字最多 12 个字");
@@ -113,6 +119,18 @@ async function makeFirebase() {
       await A.signInWithEmailAndPassword(auth, numLogin(num), pw);
     },
     async signOut() { await A.signOut(auth); },
+    // 改名字：旧名字仍然能用来登录（对照表不能删），新名字也能登录
+    async rename(name) {
+      if (!user) throw new Error("先登录");
+      name = (name || "").trim(); checkName(name);
+      if (name === user.name) return;
+      const nameKey = "name_" + encodeURIComponent(name.toLowerCase());
+      if ((await F.getDoc(F.doc(db, "lookup", nameKey))).exists()) throw new Error("这个名字已经有人用了");
+      await F.setDoc(F.doc(db, "lookup", nameKey), { num: user.num });
+      await F.updateDoc(F.doc(db, "users", user.uid), { name });
+      await A.updateProfile(auth.currentUser, { displayName: name });
+      user = { ...user, name }; listeners.forEach((cb) => cb(user));
+    },
 
     subscribeRoom(room, cb, onErr) {
       const q = F.query(
@@ -265,6 +283,15 @@ function makeDemo() {
       store.set("session", user); emit();
     },
     async signOut() { user = null; store.set("session", null); emit(); },
+    async rename(name) {
+      if (!user) throw new Error("先登录");
+      name = (name || "").trim(); checkName(name);
+      if (name === user.name) return;
+      const users = store.get("users3", {});
+      if (Object.entries(users).some(([n, u]) => n !== user.num && u.name.toLowerCase() === name.toLowerCase())) throw new Error("这个名字已经有人用了");
+      if (users[user.num]) { users[user.num].name = name; store.set("users3", users); }
+      user = { ...user, name }; store.set("session", user); emit();
+    },
 
     subscribeRoom(room, cb) {
       (roomSubs[room] = roomSubs[room] || []).push(cb);
