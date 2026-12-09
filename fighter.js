@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796850472";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796850472";
+import { sfx } from "./sfx.js?v=1796851413";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796851413";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -242,7 +242,8 @@ export class Fighter {
         if (i >= 0 && i !== this.hitIdx) { this.hitIdx = i; this.hitSet = new Set(); if (!M.noLunge) this.slashed = false; if (this.ground && !M.noLunge) this.vx = this.face * 120; }
       }
       if (active) {
-        const x0 = this.face > 0 ? this.x - 10 : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + 10;
+        const back = this.swift ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
+        const x0 = this.face > 0 ? this.x - back : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + back;
         const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);
         if (!this.slashed) { this.slashed = true; if (!this.remote && !this.bot) sfx.swing(this.move === "heavy"); this.fx.slash(this.x, this.y - M.ry * 0.55, this.face, this.move === "heavy" ? "#ffe08a" : this.C.glow); }
         for (const f of targets) {

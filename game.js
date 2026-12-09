@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796850472";
-import { sfx } from "./sfx.js?v=1796850472";
-import { holdAttack } from "./controls.js?v=1796850472";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796850472";
+import { REWARDS } from "./characters.js?v=1796851413";
+import { sfx } from "./sfx.js?v=1796851413";
+import { holdAttack } from "./controls.js?v=1796851413";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796851413";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -419,7 +419,8 @@ export function createGame(canvas, char, hooks = {}) {
         if (i >= 0 && i !== P.hitIdx) { P.hitIdx = i; P.hitSet = new Set(); if (!M.noLunge) P.slashed = false; if (P.ground && !M.noLunge) P.vx = P.face * 120; }
       }
       if (active) {
-        const x0 = P.face > 0 ? P.x - 10 : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + 10;
+        const back = SWIFT ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
+        const x0 = P.face > 0 ? P.x - back : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + back;
         const y1 = P.y + (P.move === "air" ? 20 : 0), y0 = P.y - M.ry - (P.move === "air" ? 10 : 0);
         for (const f of S.foes) {
           if (f.st === "dead" || P.hitSet.has(f)) continue;
