@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796838244";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796838244";
+import { sfx } from "./sfx.js?v=1796839134";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796839134";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 

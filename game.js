@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796838244";
-import { sfx } from "./sfx.js?v=1796838244";
-import { holdAttack } from "./controls.js?v=1796838244";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796838244";
+import { REWARDS } from "./characters.js?v=1796839134";
+import { sfx } from "./sfx.js?v=1796839134";
+import { holdAttack } from "./controls.js?v=1796839134";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796839134";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -377,7 +377,7 @@ export function createGame(canvas, char, hooks = {}) {
     P.t += dt; P.anim += dt;
     // 被动：不死先生的赐福
     P.regen += dt;
-    if (P.regen > 4 && P.hp < P.max && !S.over) { P.hp = Math.min(P.max, P.hp + dt * 3); }
+    if (!char.noRegen && P.regen > 4 && P.hp < P.max && !S.over) { P.hp = Math.min(P.max, P.hp + dt * 3); }
 
     // 移动
     const moving = (input.right ? 1 : 0) - (input.left ? 1 : 0);

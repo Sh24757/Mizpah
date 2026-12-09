@@ -7,14 +7,31 @@ export const CURRENCY = { name: "源晶", icon: "◆" };
 export const CHARACTERS = [
   {
     id: "lenie",
-    name: "乐尼",
+    name: "最初的乐尼",
+    initial: "乐",
     title: "破魔者",
+    era: "不死长夜",
     price: 0,
-    desc: "在不死长夜中醒来的孩子。身上带着不死先生的赐福，伤好得比别人快。手里那把剑能斩断被强行维持的东西。",
+    desc: "在不死长夜中醒来的孩子。孩子的心智，拿着不属于这个心智的力量。手里那把剑能斩断被强行维持的东西。",
+    stats: { hp: 120, atk: 12, speed: 240, jump: 560 },
+    colors: { cloak: "#3b3545", cloakDark: "#25202d", skin: "#efd6b4", hair: "#c9c2b4", blade: "#ece6d6", glow: "#ffd27a" },
+    skill: { name: "破魔斩", desc: "破魔值满时放出一道新月斩，贯穿前方所有敌人，并打散敌人的弹。" },
+    noRegen: true, // 没有被动、不回血（闯关里几秒不挨打的自动回血也没有）
+    // 快节奏竞技，靠伤害和速度取胜
+    style: "swift", look: "kid",
+    styleDesc: "灵动型：出招不锁身，边走边砍，随时跳、随时闪。普攻只伤害、不打僵不击退；重击和大招能把人打飞。冲刺中按攻击是冲刺斩（普攻 1.5 倍伤害）。不回血，伤害和速度更高。"
+  },
+  {
+    id: "weijie",
+    name: "未结",
+    title: "不死先生",
+    era: "第二纪元",
+    price: 0,
+    desc: "莉鸣收养院里的孩子。莉鸣给他取名未结，希望他永不结束；她不知道，这个孩子本来就死不了。",
     stats: { hp: 120, atk: 10, speed: 230, jump: 560 },
     colors: { cloak: "#2f5d9c", cloakDark: "#1f3f6e", skin: "#f1d9b8", hair: "#e8e1cf", blade: "#e6eefa", glow: "#9fd1ff" },
-    skill: { name: "破魔斩", desc: "破魔值满时放出一道新月斩，贯穿前方所有敌人，并打散敌人的弹。" },
-    passive: { name: "不死先生的赐福", desc: "每打中一次回 15 点血（冲刺中砍出的那一刀不回）；几秒没挨打也会慢慢回血。" },
+    skill: { name: "未竟之斩", desc: "能量满时放出一道新月斩，贯穿前方所有敌人，并打散敌人的弹。" },
+    passive: { name: "永不结束", desc: "每打中一次回 15 点血（冲刺中砍出的那一刀不回）；几秒没挨打也会慢慢回血。" },
     lifesteal: 15,
     // 灵动型：按下立刻出招，出招时能走、能转身、能跳，随时可以取消
     style: "swift", look: "kid",
@@ -24,6 +41,7 @@ export const CHARACTERS = [
     id: "selians",
     name: "塞连斯",
     title: "沉默骑士",
+    era: "不死长夜",
     price: 0,
     desc: "在不死长夜里带着乐尼的骑士，从不说话，总戴着头盔。没人知道他头盔底下是谁。",
     stats: { hp: 165, atk: 10, speed: 195, jump: 520 },
@@ -36,7 +54,7 @@ export const CHARACTERS = [
     styleDesc: "重剑型：普攻慢、后摇大，但一下顶别人两下、挥剑霸体；按住攻击是三连重砍；大招开 2.5 秒霸体。"
   }
   // 以后的新角色加在这里，例如：
-  // { id: "xxx", name: "…", title: "…", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}, style: "swift" 或 "heavy" }
+  // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（可不写）, style: "swift" 或 "heavy" }
 ];
 
 // 每打一种敌人给多少源晶
