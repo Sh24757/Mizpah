@@ -29,7 +29,7 @@ export const CHARACTERS = [
     stats: { hp: 165, atk: 10, speed: 195, jump: 520 },
     colors: { cloak: "#4a4f5c", cloakDark: "#2c3038", skin: "#8c919c", hair: "#5d626e", blade: "#f0f2f6", glow: "#ffd9a0" },
     skill: { name: "静默之誓", desc: "2.5 秒霸体：这段时间里挨打照样掉血，但不会被打断、不会被打飞。" },
-    passive: { name: "无言的护卫", desc: "普攻挥剑时不会被打断（霸体）。重击连砍三下，每下是普攻的 1.5 倍伤害，但重击时没有霸体。" },
+    passive: { name: "无言的护卫", desc: "普攻挥剑时不会被打断（霸体）。重击连砍三下，每下和普攻一样伤害，但重击时没有霸体。" },
     // 重剑型：出招有后摇、定住身子，但伤害高、范围大、击退远
     style: "heavy", look: "knight",
     moveMul: { t: 1.45, dmg: 1.75, rx: 1.3, ry: 1.15, kb: 1.45 },

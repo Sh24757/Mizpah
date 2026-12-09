@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796832444";
-import { sfx } from "./sfx.js?v=1796832444";
-import { holdAttack } from "./controls.js?v=1796832444";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832444";
+import { REWARDS } from "./characters.js?v=1796832532";
+import { sfx } from "./sfx.js?v=1796832532";
+import { holdAttack } from "./controls.js?v=1796832532";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832532";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -52,9 +52,9 @@ export function createGame(canvas, char, hooks = {}) {
   const MM = char.moveMul || {};
   function mv(name) {
     const B = MOVES[name], k = MM.t || 1;
-    // 塞连斯的重击：连砍三下，每下 = 普攻伤害 × 1.5，没有霸体
+    // 塞连斯的重击：连砍三下，每下 = 普攻伤害，没有霸体
     if (!SWIFT && name === "heavy") {
-      const L = MOVES.l1, d = L.dmg * (MM.dmg || 1) * 1.5;
+      const L = MOVES.l1, d = L.dmg * (MM.dmg || 1); // 每下 = 普攻伤害
       return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (MM.rx || 1), ry: L.ry * (MM.ry || 1),
         dmg: d, kb: 160, up: 0, step: 70, energy: 8, multi: true };
     }
