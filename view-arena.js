@@ -1,16 +1,16 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796855924";
-import { BOT_LEVELS } from "./fighter.js?v=1796855924";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796855924";
-import { h, toast } from "./util.js?v=1796855924";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796855924";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796855924";
-import { sfxToggle } from "./sfx.js?v=1796855924";
-import { charButton } from "./charselect.js?v=1796855924";
+import { createArena } from "./arena.js?v=1796856278";
+import { BOT_LEVELS } from "./fighter.js?v=1796856278";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796856278";
+import { h, toast } from "./util.js?v=1796856278";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796856278";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796856278";
+import { sfxToggle } from "./sfx.js?v=1796856278";
+import { charButton } from "./charselect.js?v=1796856278";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
-function controls(getArena) { return touchControls((a, d) => getArena() && getArena().press(a, d)); }
+function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招"),
   h("div", { class: "muted", text: "三局两胜。对手出招的瞬间闪避会触发完美闪避。" }));
@@ -57,7 +57,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   // 全屏：左上角暂停 / 退出
   const topbar = h("div", { class: "fs-top" });
   const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pauseMenu() }, "❚❚");
-  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena);
+  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { belt: mode === "ninja" }); // 忍斗：提示换成平面走位的
   let pad = makePad();
   const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
   fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, overlay);
