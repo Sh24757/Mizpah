@@ -1,6 +1,6 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796857193";
+import { h } from "./util.js?v=1796858204";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -134,6 +134,7 @@ export function touchControls(press, opts = {}) {
     const up = (e) => {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = "";
       if (mode === "skill") press("skill", false);
+      else if (mode === "spell") { press("spellaim", vec); press("spell", true); press("spell", false); } // 六生相：松手放，拖了就朝拖的方向
       else { if (vec) press("dodgedir", vec); press("dodge", true); press("dodge", false); }
     };
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
@@ -154,9 +155,20 @@ export function touchControls(press, opts = {}) {
       prev = d;
     });
   }
+  // 六生相按钮：显示带的那一相，冷却中显示秒数
+  let spellBtn = null;
+  if (opts.spell) {
+    spellBtn = aimBtn(opts.spell.ch, "p4-sp", "spell"); spellBtn.style.color = opts.spell.col;
+    const label = spellBtn.firstChild; let seen = false;
+    const tick = setInterval(() => {
+      if (!spellBtn.isConnected) { if (seen) clearInterval(tick); return; } seen = true;
+      const cd = opts.spellCd ? opts.spellCd() : 0;
+      spellBtn.classList.toggle("cd", cd > 0); label.textContent = cd > 0 ? Math.ceil(cd) : opts.spell.ch;
+    }, 120);
+  }
   return h("div", { class: "pad4" }, left,
     h("div", { class: "p4-right" },
-      aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), btn("攻", "attack", "p4-at big")),
+      aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), btn("攻", "attack", "p4-at big"), spellBtn),
     h("div", { class: "p4-tip", text: opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
       : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" }));
 }

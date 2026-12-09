@@ -1,8 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796857193";
-import { drawGhost } from "./moves.js?v=1796857193";
-import { CHARACTERS } from "./characters.js?v=1796857193";
-import { holdAttack } from "./controls.js?v=1796857193";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796858204";
+import { drawGhost } from "./moves.js?v=1796858204";
+import { CHARACTERS } from "./characters.js?v=1796858204";
+import { spellById, randomSpell } from "./spells.js?v=1796858204";
+import { holdAttack } from "./controls.js?v=1796858204";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -86,6 +87,8 @@ export function createArena(canvas, o) {
     opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
   }
 
+  me.spell = o.spell || null; // 六生相：一局带一个
+  if (!opp.remote && !(o.mode === "train" && o.trainOpp !== "shadow")) opp.spell = o.oppSpell || randomSpell();
   if (o.subst) { me.subst = true; opp.subst = true; } // 忍斗模式：双方都有替身术
   if (BELT) for (const f of [me, opp]) { // 每个人有自己的“地面”，跟着前后位置变
     f.belt = { base: world, D: BD }; f.z = BD / 2; f.vz = 0;
@@ -151,6 +154,7 @@ export function createArena(canvas, o) {
     const fighting = R.phase === "fight" || o.mode === "train";
     if (!fighting) { me.input.left = me.input.right = false; }
     if (o.infSkill && me.st !== "aim" && me.st !== "skill") me.en = me.enMax; // 训练场：无限大招
+    if (o.infSkill) me.spellCd = 0; // 无限大招时六生相也没有冷却
     if (bot && fighting) bot.think(dt, opp, me);
     me.update(dt, [opp]);
     opp.update(dt, [me]);
@@ -188,7 +192,7 @@ export function createArena(canvas, o) {
       if (R.timer <= 0 && !R.over) { R.round++; resetRound(); }
     }
     if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
-    for (const q of fx.parts) { if (!q.slash && !q.ghost && !q.spark && !q.ring && !q.log) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
+    for (const q of fx.parts) { if (!q.slash && !q.ghost && !q.spark && !q.ring && !q.log && !q.crack) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
     fx.parts = fx.parts.filter((q) => q.life > 0);
     for (const t of fx.texts) { t.y -= 40 * dt; t.life -= dt; }
     fx.texts = fx.texts.filter((t) => t.life > 0);
@@ -279,7 +283,9 @@ export function createArena(canvas, o) {
     ctx.font = "13px system-ui,sans-serif"; ctx.fillStyle = "#e9e4f6"; ctx.textAlign = right ? "right" : "left";
     ctx.fillText(name, right ? x + w : x, y + 36);
     const F = right ? (meLeft ? opp : me) : (meLeft ? me : opp);
-    if (F.subst) { ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = F.subCd > 0 ? "rgba(233,228,214,0.5)" : "#f3e9cc"; ctx.fillText(F.subCd > 0 ? `替身 ${F.subCd.toFixed(1)}` : "替身 ✓", right ? x + w : x, y + 52); }
+    let ly = y + 52;
+    if (F.spell) { const S = spellById(F.spell); ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = F.spellCd > 0 ? "rgba(233,228,214,0.5)" : S.col; ctx.fillText(F.spellCd > 0 ? `${S.name} ${F.spellCd.toFixed(1)}` : `${S.name} ✓`, right ? x + w : x, ly); ly += 16; } // 六生相冷却
+    if (F.subst) { ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = F.subCd > 0 ? "rgba(233,228,214,0.5)" : "#f3e9cc"; ctx.fillText(F.subCd > 0 ? `替身 ${F.subCd.toFixed(1)}` : "替身 ✓", right ? x + w : x, ly); }
     if (o.mode !== "train") for (let i = 0; i < 2; i++) {
       ctx.fillStyle = i < wins ? "#f3d27a" : "rgba(255,255,255,0.15)";
       ctx.beginPath(); ctx.arc(right ? x + w - 8 - i * 16 - ctx.measureText(name).width - 10 : x + ctx.measureText(name).width + 14 + i * 16, y + 32, 5, 0, 7); ctx.fill();
@@ -301,6 +307,10 @@ export function createArena(canvas, o) {
       else if (q.log) { // 替身术留下的木头
         ctx.globalAlpha = Math.min(1, q.life * 2); ctx.save(); ctx.translate(q.x, q.y - 22); ctx.rotate(0.25);
         ctx.fillStyle = "#8a6440"; ctx.fillRect(-11, -26, 22, 52); ctx.fillStyle = "#c79b6a"; ctx.beginPath(); ctx.ellipse(0, -26, 11, 4, 0, 0, 7); ctx.fill(); ctx.restore();
+      }
+      else if (q.crack) { // 怒·崩：往前裂开的地缝
+        const k = q.life / 0.5; ctx.globalAlpha = Math.min(1, k * 1.6); ctx.strokeStyle = q.col; ctx.lineWidth = 4; ctx.shadowColor = q.col; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.moveTo(q.x, q.y); for (let i = 1; i <= 7; i++) ctx.lineTo(q.x + q.face * i * 30, q.y - (i % 2 ? 9 : -3) - (i === 7 ? 0 : 2)); ctx.stroke(); ctx.shadowBlur = 0;
       }
       else if (q.ring) { // 破魔：往外扩的紫圈
         const k = 1 - q.life / 0.45; ctx.globalAlpha = Math.max(0, q.life / 0.45); ctx.strokeStyle = q.col; ctx.lineWidth = 4;
@@ -341,7 +351,7 @@ export function createArena(canvas, o) {
   }
 
   const KEYMAP = { KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", KeyW: "jump", ArrowUp: "jump", KeyK: "jump", Space: "jump",
-    KeyS: "down", ArrowDown: "down", KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge" };
+    KeyS: "down", ArrowDown: "down", KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge", KeyO: "spell" };
   const atkHold = holdAttack(() => me.press("attack", true), () => me.press("heavy", true));
   const press = (a, down) => {
     if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right" || a === "aim" || a === "walk")) return;
@@ -366,6 +376,7 @@ export function createArena(canvas, o) {
     setPaused(v) { paused = v; me.input.left = me.input.right = false; },
     rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; resetRound(); },
     setTrainOpp() {},
+    spellCd: () => me.spellCd || 0,
     destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); ro.disconnect(); }
   };
 }

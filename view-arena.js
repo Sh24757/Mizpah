@@ -1,22 +1,34 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796857193";
-import { BOT_LEVELS } from "./fighter.js?v=1796857193";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796857193";
-import { h, toast } from "./util.js?v=1796857193";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796857193";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796857193";
-import { sfxToggle } from "./sfx.js?v=1796857193";
-import { charButton } from "./charselect.js?v=1796857193";
+import { createArena } from "./arena.js?v=1796858204";
+import { BOT_LEVELS } from "./fighter.js?v=1796858204";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796858204";
+import { h, toast } from "./util.js?v=1796858204";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796858204";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796858204";
+import { sfxToggle } from "./sfx.js?v=1796858204";
+import { charButton } from "./charselect.js?v=1796858204";
+import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796858204";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
 const keysHelp = () => h("div", { class: "keys card" },
-  h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招"),
+  h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "三局两胜。对手出招的瞬间闪避会触发完美闪避。" }));
 
 // 选角色：按钮显示当前角色，点了跳进选择角色界面
 const charSeg = (label, cur, onPick) => charButton(label, CHARACTERS.find((c) => c.id === cur) || CHARACTERS[0], onPick);
+// 六生相：选一个带进场（存在这台设备上）。compact = 全屏顶栏里用，不显示说明
+const spellPick = (onPick, compact) => {
+  const box = h("div", { class: "spell-pick" });
+  const draw = () => {
+    const cur = getSpell(), S = spellById(cur);
+    const seg = h("div", { class: "seg" }, SPELLS.map((x) => h("button", { class: x.id === cur ? "on" : "", title: x.name, onclick: () => { if (x.id === getSpell()) return; setSpell(x.id); draw(); onPick && onPick(x.id); } }, x.ch)));
+    if (compact) box.replaceChildren(seg);
+    else box.replaceChildren(h("span", { class: "muted", text: "六生相" }), seg, h("p", { class: "muted spell-desc", text: `${S.name}（冷却 ${S.cd} 秒）：${S.desc}` }));
+  };
+  draw(); return box;
+};
 const saveMyChar = (id) => { try { localStorage.setItem("msj_char", id); } catch (_) {} };
 
 async function myChar(api) {
@@ -41,7 +53,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       h("div", { class: "page-head" }, h("h2", { text: "竞技场" })),
       (() => { const box = h("div", { class: "card", style: "margin-bottom:14px" });
         const draw = (id) => box.replaceChildren(charSeg("我的角色", id, (c) => { saveMyChar(c.id); if (api.user) api.getPlayer().then((p) => p && api.savePlayer({ ...p, selected: c.id })).catch(() => {}); draw(c.id); }),
-          h("p", { class: "muted", style: "margin:8px 0 0;font-size:13px", text: (CHARACTERS.find((c) => c.id === id) || CHARACTERS[0]).styleDesc || "" }));
+          h("p", { class: "muted", style: "margin:8px 0 0;font-size:13px", text: (CHARACTERS.find((c) => c.id === id) || CHARACTERS[0]).styleDesc || "" }),
+          h("div", { style: "margin-top:12px" }, spellPick()));
         myChar(api).then((c) => draw(c.id)); return box; })(),
       h("div", { class: "mini-list" },
         card("#arena-brawl", "长夜乱斗（俯视）", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
@@ -57,7 +70,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   // 全屏：左上角暂停 / 退出
   const topbar = h("div", { class: "fs-top" });
   const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pauseMenu() }, "❚❚");
-  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { belt: mode === "ninja" }); // 忍斗：提示换成平面走位的
+  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { belt: mode === "ninja", spell: spellById(getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0) }); // 忍斗：提示换成平面走位的
   let pad = makePad();
   const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
   fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, overlay);
@@ -120,7 +133,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const seg = h("div", { class: "seg" }), seg2 = h("div", { class: "seg" });
     const start = () => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "train", trainOpp: opp, infSkill: inf, onStats: drawStats });
+      arena = createArena(canvas, { ...base, char, oppChar, mode: "train", trainOpp: opp, infSkill: inf, spell: getSpell(), onStats: drawStats });
       drawStats({ combo: 0, best: 0, dps: 0, total: 0 });
       seg.replaceChildren(
         h("button", { class: opp === "dummy" ? "on" : "", onclick: () => { opp = "dummy"; start(); } }, "木桩"),
@@ -135,7 +148,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       charSeg("我", char.id, (c) => { char = c; saveMyChar(c.id); drawSeg3(); start(); }),
       ...(opp === "shadow" ? [charSeg("陪练", oppChar.id, (c) => { oppChar = c; drawSeg3(); start(); })] : []));
     const start0 = start;
-    topbar.append(h("div", { class: "fs-segs" }, seg, seg2), seg3, statBox);
+    topbar.append(h("div", { class: "fs-segs" }, seg, seg2), seg3, h("div", { class: "fs-segs" }, spellPick(() => { swapPad(); start(); }, true)), statBox);
     drawSeg3(); drawSeg3Ref = drawSeg3; void start0;
     $view.append(...head("训练场", "在这里不会死，随便练。"), keysHelp());
     requestAnimationFrame(start);
@@ -149,6 +162,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const pick = () => show(NJ ? "忍斗" : "人机对战", [NJ ? "没有跳跃：上下是往里、往外走，要和对手前后对齐才打得到。闪避能往八个方向冲。三局两胜。" : "选角色和难度。三局两胜。", inf ? "无限大招是练习模式，赢了不给源晶。" : ""], [
       charSeg("我", char.id, (c) => { char = c; saveMyChar(c.id); pick(); }),
       charSeg("电脑", oppChar.id, (c) => { oppChar = c; pick(); }),
+      spellPick(() => swapPad()),
       h("div", { class: "seg" },
         h("button", { class: !inf ? "on" : "", onclick: () => { inf = false; pick(); } }, "正常攒大招"),
         h("button", { class: inf ? "on" : "", onclick: () => { inf = true; pick(); } }, "无限大招")),
@@ -156,7 +170,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, inf ? L.name : `${L.name}（赢了 ${CURRENCY.icon}${L.reward}）`))]);
     const go = (level) => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", cine: NJ, belt: NJ, level, infSkill: inf, oppName: `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
+      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", cine: NJ, belt: NJ, level, infSkill: inf, spell: getSpell(), oppName: `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
         onMatchEnd: async ({ win, mine, theirs }) => {
           const lines = [`${mine} : ${theirs}`];
           if (win && !inf) {
@@ -179,7 +193,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     $view.append(...head("好友对战", api.mode === "demo" ? "演示模式：在同一台电脑再开一个标签页加入，就能自己和自己打。" : ""), keysHelp());
     const startMatch = (peer) => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, char, myName: conn.me.name, mode: "pvp", conn, host: conn.host, oppName: peer.name,
+      arena = createArena(canvas, { ...base, char, spell: getSpell(), myName: conn.me.name, mode: "pvp", conn, host: conn.host, oppName: peer.name,
         onMatchEnd: ({ win, mine, theirs }) => show(win ? "胜利" : "落败", [`${mine} : ${theirs}`, `对手：${peer.name}`], [
           h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"),
           h("a", { class: "btn", href: "#arena" }, "离开")]),
@@ -206,6 +220,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const input = h("input", { class: "code-input", inputmode: "numeric", maxlength: "6", placeholder: "输入 6 位房间号" });
     const lobby = () => show("好友对战", [`你会以「${myName}」的名字进场。`], [
       charSeg("我的角色", char.id, (c) => { char = c; saveMyChar(c.id); lobby(); }),
+      spellPick(() => swapPad()),
       h("button", { class: "btn solid", onclick: create }, "开一个房间"),
       h("div", { class: "join-row" }, input, h("button", { class: "btn", onclick: () => { const c = input.value.trim(); if (!/^\d{6}$/.test(c)) return toast("房间号是 6 位数字"); join(c); } }, "加入"))]);
     lobby();
