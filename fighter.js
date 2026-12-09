@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796859848";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796859848";
-import { spellById } from "./spells.js?v=1796859848";
+import { sfx } from "./sfx.js?v=1796860050";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796860050";
+import { spellById } from "./spells.js?v=1796860050";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -101,6 +101,7 @@ export class Fighter {
     }
   }
   start(name) {
+    if (this.belt) { const T = (this._targets || []).find((f) => !f.ko); if (T && Math.abs(T.x - this.x) > 4) this.face = Math.sign(T.x - this.x); } // 忍斗：出招那一下朝着对手，这一招打完前不转身
     // 乐尼：出两下普攻（空挥也算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
     if (this.char.autoWave && /^(l[1-3]|air)$/.test(name) && this.hReady > 0) { // 乐尼：前两刀都打中了，第三刀放出新月斩（没有控制）
       this.hReady = 0; this.lc = 0;
@@ -158,7 +159,7 @@ export class Fighter {
     if (!dx && !dy) dx = this.face;
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
-    if (dx) this.face = Math.sign(dx);
+    if (dx && !this.belt) this.face = Math.sign(dx);
     this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
     if (this.belt) { this.vx = dx * 620; this.vz = dy * 520; this.vy = 0; }
     else { this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false; }
@@ -415,12 +416,12 @@ export class Fighter {
     const moving = held || (this.input.stepT > 0 ? this.input.stepDir : 0);
     const spd = this.spdV * (held ? (this.input.walk ?? 1) : 1);
     if (this.st === "idle" || this.st === "run" || this.st === "jump") {
-      if (moving) { this.vx = moving * spd; this.face = moving; if (this.ground) this.st = "run"; }
+      if (moving) { this.vx = moving * spd; if (!this.belt) this.face = moving; if (this.ground) this.st = "run"; }
       else { this.vx = this.ground ? 0 : this.vx * 0.9; if (this.ground) this.st = "idle"; }
     } else if (this.st === "attack") {
       const M = this.M || this.mv(this.move);
       if (this.move === "dash") this.vx *= Math.pow(0.08, dt);
-      else if (this.swift) { if (moving) { this.vx = moving * spd * 0.85; this.face = moving; } else this.vx *= Math.pow(0.002, dt); }
+      else if (this.swift) { if (moving) { this.vx = moving * spd * 0.85; if (!this.belt) this.face = moving; } else this.vx *= Math.pow(0.002, dt); } // 忍斗：边退边打，刀还是往前
       else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75) this.face = moving; }
       let active = this.t >= M.a0 && this.t <= M.a1;
       if (M.multi) {
@@ -496,7 +497,7 @@ export class Fighter {
       this.vx *= Math.pow(0.05, dt);
     }
     // 忍斗（平面模式）：永远面朝对手，往后走也是倒退着走，方便边退边打
-    if (this.belt && this.st !== "ko" && this.st !== "aim" && this.st !== "skill") {
+    if (this.belt && this.st !== "ko" && this.st !== "aim" && this.st !== "skill" && this.st !== "attack") { // 出招中不转身：对手闪到身后就是躲开了
       const T = targets.find((f) => !f.ko);
       if (T && Math.abs(T.x - this.x) > 4) this.face = Math.sign(T.x - this.x);
     }
