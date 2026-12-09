@@ -1,6 +1,7 @@
 // 《长夜乱斗》：俯视视角的大乱斗（类似荒野乱斗的“荒野决斗”）。
 // 你和几名人机在一张有墙和草丛的地图上互打，长夜之雾会慢慢收缩，活到最后的赢。
-// 电脑：WASD 移动，鼠标瞄准，左键/J 攻击，右键/U 大招，空格/Shift 冲刺
+// 电脑：WASD 移动，鼠标瞄准，左键/J 攻击，右键/U 大招，空格/Shift 冲刺，K/E 跳
+// 跳：跳在空中时地面的挥砍和大招都打不到你，还能越过墙；空中按攻击 = 落地重砸
 // 手机：左摇杆移动；右边“攻”“大招”点一下自动瞄准最近的敌人，拖动可以自己瞄，松手出手；“冲”冲刺
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -14,7 +15,9 @@ const KIT = {
   ammo: 3, reload: 1.15,   // 三格弹药，一格 1.15 秒
   atk: { dmg: 780, range: 150, arc: 1.2 },        // 扇形挥砍
   sup: { dmg: 1700, range: 620, speed: 900, charge: 4 }, // 打中 4 次充满大招
-  dash: { cd: 2.2, speed: 820, time: 0.18 }
+  dash: { cd: 2.2, speed: 820, time: 0.18 },
+  jump: { v: 600, cd: 1.1, air: 25 },            // 离地超过 25 就算在空中
+  slam: { dmg: 1100, r: 130 }
 };
 const COLORS = [
   { body: "#2f5d9c", glow: "#9fd1ff", name: null },
@@ -62,7 +65,7 @@ export function createBrawl(canvas, o) {
     const c = COLORS[i % COLORS.length];
     return { id: i, me: isMe, name: isMe ? o.myName : c.name, col: c, x, y, vx: 0, vy: 0, face: 0,
       hp: KIT.hp, max: KIT.hp, ammo: KIT.ammo, reloadT: 0, sup: 0, dashCd: 0, dashT: 0, dashV: [0, 0],
-      hurtT: 0, lastHit: 0, regenT: 0, dead: false, kills: 0, swingT: 0, swingA: 0, inBush: false,
+      hurtT: 0, lastHit: 0, regenT: 0, dead: false, kills: 0, swingT: 0, swingA: 0, inBush: false, z: 0, vz: 0, jumpCd: 0, slam: false,
       ai: isMe ? null : { t: 0, goal: null, strafe: Math.random() < 0.5 ? 1 : -1 } };
   }
 
@@ -82,6 +85,7 @@ export function createBrawl(canvas, o) {
   // ---------- 碰撞 ----------
   function pushOut(u) {
     u.x = clamp(u.x, R, MAP - R); u.y = clamp(u.y, R, MAP - R);
+    if (u.z > 30) return; // 跳得够高就能越过墙
     for (const w of S.walls) {
       const cx = clamp(u.x, w.x, w.x + w.w), cy = clamp(u.y, w.y, w.y + w.h);
       const dx = u.x - cx, dy = u.y - cy, d = Math.hypot(dx, dy);
@@ -104,9 +108,11 @@ export function createBrawl(canvas, o) {
   // ---------- 动作 ----------
   function attack(u, ang) {
     if (u.dead || u.ammo < 1) return false;
+    if (u.z > KIT.jump.air) { if (u.slam) return false; u.ammo -= 1; u.slam = true; u.vz = Math.min(u.vz, -300); return true; } // 空中：往下砸
     u.ammo -= 1; u.swingT = 0.18; u.swingA = ang; u.face = ang; u.revealT = 1;
     for (const v of S.units) {
       if (v === u || v.dead) continue;
+      if (v.z > KIT.jump.air) { if (dist(u, v) < KIT.atk.range + R) S.texts.push({ x: v.x, y: v.y - v.z - 40, t: "跳开了", life: 0.6, col: "#9fe7ff" }); continue; }
       const d = dist(u, v); if (d > KIT.atk.range + R) continue;
       let da = Math.atan2(v.y - u.y, v.x - u.x) - ang; da = Math.atan2(Math.sin(da), Math.cos(da));
       if (Math.abs(da) > KIT.atk.arc / 2 + 0.25 && d > R * 2) continue;
@@ -121,6 +127,21 @@ export function createBrawl(canvas, o) {
     S.shots.push({ x: u.x, y: u.y, dx: Math.cos(ang), dy: Math.sin(ang), owner: u, d: 0, hit: new Set(), col: u.col.glow });
     S.shake = Math.max(S.shake, 5);
     return true;
+  }
+  function jump(u) {
+    if (u.dead || u.z > 0 || u.jumpCd > 0) return;
+    u.vz = KIT.jump.v; u.jumpCd = KIT.jump.cd;
+    burst(u.x, u.y, "#cfc6e6", 6, 90);
+  }
+  function land(u) {
+    if (u.slam) {
+      u.slam = false; S.shake = Math.max(S.shake, u.me ? 9 : 4);
+      burst(u.x, u.y, "#ffe08a", 26, 300);
+      S.parts.push({ ring: true, x: u.x, y: u.y, vx: 0, vy: 0, life: 0.35, col: "#ffe08a", r: 0 });
+      for (const v of S.units) if (v !== u && !v.dead && v.z <= KIT.jump.air && dist(u, v) < KIT.slam.r + R)
+        damage(v, KIT.slam.dmg, u, Math.atan2(v.y - u.y, v.x - u.x), 300);
+    }
+    pushOut(u);
   }
   function dash(u, ang) {
     if (u.dead || u.dashCd > 0) return;
@@ -183,6 +204,14 @@ export function createBrawl(canvas, o) {
       if (low) { mx = -Math.cos(ang); my = -Math.sin(ang); }
       else if (d > KIT.atk.range * 0.8) { mx = Math.cos(ang) + Math.cos(ang + 1.57) * 0.3 * A.strafe; my = Math.sin(ang) + Math.sin(ang + 1.57) * 0.3 * A.strafe; }
       else { mx = Math.cos(ang + 1.57) * A.strafe; my = Math.sin(ang + 1.57) * A.strafe; }
+      // 看到大招飞过来、或者对面正在挥刀，有几率跳开
+      if (u.z === 0 && u.jumpCd <= 0) {
+        const threat = S.shots.some((s) => s.owner !== u && Math.hypot(s.x - u.x, s.y - u.y) < 230 && ((u.x - s.x) * s.dx + (u.y - s.y) * s.dy) > 0)
+          || (target.swingT > 0.1 && d < KIT.atk.range + 30);
+        if (threat && Math.random() < L.dodge * 0.15) jump(u);
+        else if (d < 120 && u.ammo >= 1 && Math.random() < 0.01) { jump(u); A.slamSoon = true; }
+      }
+      if (A.slamSoon && u.z > 60 && u.vz < 0) { A.slamSoon = false; attack(u, Math.atan2(target.y - u.y, target.x - u.x)); }
       if (A.t <= 0) {
         A.t = L.react * rand(0.7, 1.3);
         if (Math.random() < 0.15) A.strafe *= -1;
@@ -238,7 +267,11 @@ export function createBrawl(canvas, o) {
       u.stuck = want > 1 && moved < want * 0.3 ? (u.stuck || 0) + dt : 0;
       // 弹药、计时
       if (u.ammo < KIT.ammo) { u.reloadT += dt; if (u.reloadT >= KIT.reload) { u.reloadT = 0; u.ammo++; } } else u.reloadT = 0;
-      u.dashCd -= dt; u.hurtT -= dt; u.swingT -= dt; u.revealT = (u.revealT || 0) - dt;
+      u.dashCd -= dt; u.hurtT -= dt; u.swingT -= dt; u.revealT = (u.revealT || 0) - dt; u.jumpCd -= dt;
+      if (u.z > 0 || u.vz > 0) {
+        u.vz -= (u.slam ? 3200 : 1600) * dt; u.z += u.vz * dt;
+        if (u.z <= 0) { u.z = 0; u.vz = 0; land(u); }
+      }
       u.inBush = inBush(u.x, u.y);
       // 三秒没挨打也没出手就回血
       if (S.time - u.lastHit > 3 && u.ammo === KIT.ammo && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * 0.13 * dt);
@@ -254,6 +287,7 @@ export function createBrawl(canvas, o) {
       s.x += s.dx * KIT.sup.speed * dt; s.y += s.dy * KIT.sup.speed * dt; s.d += KIT.sup.speed * dt;
       for (const v of S.units) {
         if (v === s.owner || v.dead || s.hit.has(v)) continue;
+        if (v.z > KIT.jump.air) continue; // 跳起来能躲过大招
         if (Math.hypot(v.x - s.x, v.y - s.y) < 46 + R) { s.hit.add(v); damage(v, KIT.sup.dmg, s.owner, Math.atan2(s.dy, s.dx), 360); }
       }
       if (inWall(s.x, s.y)) s.d = 1e9;
@@ -311,7 +345,11 @@ export function createBrawl(canvas, o) {
       } else { ctx.fillStyle = "rgba(159,209,255,0.18)"; ctx.fillRect(0, -40, KIT.sup.range, 80); }
       ctx.restore();
     }
-    for (const q of S.parts) { ctx.globalAlpha = Math.max(0, q.life * 2); ctx.fillStyle = q.col; ctx.fillRect(q.x, q.y, q.r, q.r); }
+    for (const q of S.parts) {
+      ctx.globalAlpha = Math.max(0, q.life * 2);
+      if (q.ring) { ctx.strokeStyle = q.col; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(q.x, q.y, KIT.slam.r * (1 - q.life / 0.35) + 10, 0, 7); ctx.stroke(); }
+      else { ctx.fillStyle = q.col; ctx.fillRect(q.x, q.y, q.r, q.r); }
+    }
     ctx.globalAlpha = 1;
     // 雾
     ctx.save();
@@ -333,7 +371,10 @@ export function createBrawl(canvas, o) {
   function drawUnit(v, ghost) {
     ctx.save(); ctx.translate(v.x, v.y);
     if (ghost || (v.me && v.inBush)) ctx.globalAlpha = 0.55;
-    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(0, R * 0.7, R, R * 0.45, 0, 0, 7); ctx.fill();
+    const sh = 1 - Math.min(0.5, v.z / 300); // 跳得越高影子越小
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(0, R * 0.7, R * sh, R * 0.45 * sh, 0, 0, 7); ctx.fill();
+    ctx.translate(0, -v.z); const sc = 1 + v.z / 500; ctx.scale(sc, sc);
+    if (v.slam) { ctx.strokeStyle = "rgba(255,224,138,.8)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, R + 8, 0, 7); ctx.stroke(); }
     // 挥砍弧
     if (v.swingT > 0) {
       ctx.save(); ctx.rotate(v.swingA); ctx.strokeStyle = `rgba(230,240,255,${v.swingT / 0.18})`; ctx.lineWidth = 8; ctx.lineCap = "round";
@@ -395,6 +436,7 @@ export function createBrawl(canvas, o) {
     if (e.code === "KeyJ") api.attack(null);
     if (e.code === "KeyU") api.super(null);
     if (e.code === "Space" || e.code.startsWith("Shift")) { e.preventDefault(); api.dash(null); }
+    if (e.code === "KeyK" || e.code === "KeyE") api.jump();
   };
   const ku = (e) => { input.keys[e.code] = false; };
   const mouseAng = (e) => {
@@ -415,6 +457,7 @@ export function createBrawl(canvas, o) {
     attack(vec) { if (!paused && S && !S.over) { attack(me(), myAimTo(vec)); S.aimPreview = null; } },
     super(vec) { if (!paused && S && !S.over) { superAttack(me(), myAimTo(vec)); S.aimPreview = null; } },
     dash(vec) { if (!paused && S && !S.over) { const u = me(); const a = vec && Math.hypot(vec[0], vec[1]) > 0.2 ? Math.atan2(vec[1], vec[0]) : (Math.hypot(input.mx, input.my) > 0.2 ? Math.atan2(input.my, input.mx) : u.face); dash(u, a); } },
+    jump() { if (!paused && S && !S.over) jump(me()); },
     preview(kind, vec) { if (!S) return; S.aimPreview = kind ? { kind, ang: myAimTo(vec) } : null; },
     setPaused(v) { paused = v; },
     get supReady() { return S && me().sup >= KIT.sup.charge; },

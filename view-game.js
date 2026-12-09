@@ -2,7 +2,7 @@
 import { createGame } from "./game.js";
 import { CHARACTERS, CURRENCY } from "./characters.js";
 import { h, toast } from "./util.js";
-import { touchControls } from "./controls.js";
+import { touchControls, schemeToggle } from "./controls.js";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -60,6 +60,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
           h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳（可二段跳）　", h("kbd", {}, "S"), " 从平台跳下"),
           h("div", {}, h("kbd", {}, "J"), " 攻击（连按三连斩，按住是重击）　", h("kbd", {}, "I"), " 冲刺闪避（空中也行）　", h("kbd", {}, "U"), ` 大招·${c.skill.name}`),
           h("div", {}, h("kbd", {}, "Esc"), " / ", h("kbd", {}, "P"), " 暂停"),
+          touch() ? schemeToggle() : null,
           h("div", { class: "muted", text: "手机：左边摇杆——左右移动，往上推跳（推两次二段跳），往下拉从平台跳下；右边 攻 / 闪 / 大招，按住「攻」是重击。闪避朝摇杆方向冲刺，空中也能冲一次。上方 ❚❚ 暂停。" }))));
   }
   const feat = (t, d) => h("div", { class: "feat" }, h("b", { text: t }), h("span", { text: d }));
@@ -79,7 +80,9 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   function play(mode) {
     const c = char();
     const canvas = h("canvas"), overlay = h("div", { class: "overlay" });
-    const pad = touchControls((a, d) => game && game.press(a, d));
+    const makePad = () => touchControls((a, d) => game && game.press(a, d));
+    let pad = makePad();
+    const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
     const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pause() }, "❚❚");
     fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, pauseBtn, pad, overlay);
     document.body.append(fs); document.body.classList.add("no-scroll");
@@ -93,6 +96,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       if (!game || overlay.hidden === false) return;
       game.setPaused(true);
       show("暂停", [`${mode.name} · ${c.name}`], [
+        schemeToggle(swapPad),
         h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; game.setPaused(false); } }, "继续"),
         h("button", { class: "btn", onclick: () => { overlay.hidden = true; game.setPaused(false); game.start(); } }, "重新开始"),
         h("button", { class: "btn", onclick: () => exit("modes") }, "换模式"),

@@ -432,3 +432,25 @@ body.no-scroll { overflow: hidden; }
 .fs-top .train-stats b { font-size: 14px; }
 .fs-game .overlay .seg { margin-bottom: 4px; }
 @media (max-height: 500px) { .fs-top { top: 8px; left: auto; right: 12px; transform: none; align-items: flex-end; } .fs-top .train-stats div:nth-child(n+3) { display: none; } }
+
+/* ===== 十字键（小一点，不挡视线） ===== */
+.dp-zone { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); width: 156px; height: 156px; pointer-events: auto; touch-action: none; display: grid; place-items: center; }
+.dp-cross { position: relative; width: 132px; height: 132px; }
+.dp-cross span { position: absolute; width: 44px; height: 44px; display: grid; place-items: center; color: rgba(255,255,255,.75); font-size: 15px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.22); }
+.dp-cross span.on { background: rgba(243,210,122,.35); border-color: rgba(243,210,122,.8); color: #fff; }
+.dp-up { left: 44px; top: 0; border-radius: 10px 10px 0 0; }
+.dp-down { left: 44px; bottom: 0; border-radius: 0 0 10px 10px; }
+.dp-left { left: 0; top: 44px; border-radius: 10px 0 0 10px; }
+.dp-right { right: 0; top: 44px; border-radius: 0 10px 10px 0; }
+.dp-cross .dp-mid { left: 44px; top: 44px; background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.1); }
+@media (max-height: 420px) { .dp-zone { transform: scale(.9); transform-origin: left bottom; } }
+.scheme { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.scheme .seg button { padding: 5px 12px; font-size: 13px; min-height: 32px; }
+
+.ov-btns .scheme { flex-basis: 100%; margin-bottom: 4px; }
+.fs-segs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+@media (max-height: 500px) { .fs-segs { justify-content: flex-end; } }
+
+.bz-jump { position: absolute; right: 30px; bottom: 150px; width: 54px; height: 54px; pointer-events: auto; }
+@media (max-height: 500px) { .bz-jump { right: 34px; bottom: 148px; width: 50px; height: 50px; } }

@@ -1,5 +1,6 @@
 // 竞技场：训练场 / 人机 / 好友对战
 import { Fighter, Dummy, Bot } from "./fighter.js";
+import { drawGhost } from "./moves.js";
 import { holdAttack } from "./controls.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -97,6 +98,7 @@ export function createArena(canvas, o) {
     }
     const fighting = R.phase === "fight" || o.mode === "train";
     if (!fighting) { me.input.left = me.input.right = false; }
+    if (o.infSkill && me.st !== "aim" && me.st !== "skill") me.en = 100; // 训练场：无限大招
     if (bot && fighting) bot.think(dt, opp, me);
     me.update(dt, [opp]);
     opp.update(dt, [me]);
@@ -109,7 +111,7 @@ export function createArena(canvas, o) {
       if (R.timer <= 0 && !R.over) { R.round++; resetRound(); }
     }
     if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
-    for (const q of fx.parts) { if (!q.slash) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
+    for (const q of fx.parts) { if (!q.slash && !q.ghost) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
     fx.parts = fx.parts.filter((q) => q.life > 0);
     for (const t of fx.texts) { t.y -= 40 * dt; t.life -= dt; }
     fx.texts = fx.texts.filter((t) => t.life > 0);
@@ -165,7 +167,8 @@ export function createArena(canvas, o) {
     drawBG();
     opp.draw(ctx); me.draw(ctx);
     for (const q of fx.parts) {
-      if (q.slash) {
+      if (q.ghost) { drawGhost(ctx, q.x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
+      else if (q.slash) {
         ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 6; ctx.lineCap = "round";
         const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke();
       } else { ctx.globalAlpha = Math.max(0, q.life * 1.8); ctx.fillStyle = q.col; ctx.fillRect(q.x, q.y, q.r, q.r); }

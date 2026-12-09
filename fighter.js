@@ -1,3 +1,4 @@
+import { snap8, dashPose, drawGhost } from "./moves.js";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -83,9 +84,11 @@ export class Fighter {
     if (this.ground && dy > 0) dy = 0;
     if (!dx && !dy) dx = this.face;
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+    [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
     if (dx) this.face = Math.sign(dx);
     this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false;
     this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false;
+    this.dashPose = dashPose(dx, dy, this.face); this.ghostT = 0;
   }
   // 大招：按下停住瞄准（最多 1.5 秒），松手放出。人机直接放（auto = true）
   skill(auto) {
@@ -208,7 +211,10 @@ export class Fighter {
     if (this.ground && this.y < W.ground - 1 && (!this.onPlat(this.y) || this.dropT > 0)) this.ground = false;
     if (!this.ground && this.st !== "dodge" && this.st !== "aim" && this.st !== "plunge") this.vy += 1500 * dt;
     this._targets = targets;
-    if (this.st === "dodge" && Math.random() < 0.8) this.fx.parts.push({ x: this.x - this.face * 10, y: this.y - rand(10, 70), vx: -this.face * 120, vy: 0, life: 0.22, col: this.C.glow, r: 3 });
+    if (this.st === "dodge") {
+      this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
+      if (Math.random() < 0.8) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(10, 70), vx: -this.vx * 0.2, vy: -this.vy * 0.2, life: 0.22, col: this.C.glow, r: 3 });
+    }
     this.x = clamp(this.x + this.vx * dt, 20, W.width - 20);
     const py = this.y; this.y += this.vy * dt;
     if (this.y < 104) { this.y = 104; if (this.vy < 0) this.vy = 0; } // 天花板
@@ -272,7 +278,8 @@ export class Fighter {
     if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = 0.12; }
     if (this.st === "idle") bob = Math.sin(this.anim * 3) * 1.5;
     if (this.st === "jump") { legA = 0.5; armA = -1.2; }
-    if (this.st === "dodge") { lean = 0.5; legA = 0.8; armA = 0.9; }
+    let sy = 1;
+    if (this.st === "dodge") { const d = this.dashPose || dashPose(this.face, 0, this.face); lean = d.lean; legA = d.legA; armA = d.armA; sy = d.sy; }
     if (this.st === "hurt") lean = -0.3;
     if (this.st === "ko") { ctx.rotate(-1.4); ctx.translate(-30, 10); }
     if (this.st === "attack" && MOVES[this.move]) {
@@ -283,6 +290,7 @@ export class Fighter {
     if (this.st === "skill") { armA = -2.4 + clamp(this.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
     if (this.st === "aim") { armA = -2.6; lean = -0.1; }
     if (this.st === "plunge") { armA = 3.0; legA = 0.3; }
+    if (sy !== 1) ctx.scale(1, sy);
     ctx.rotate(lean);
     ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-4, -24 - bob); ctx.lineTo(-4 + Math.sin(legA) * 14, -2); ctx.moveTo(5, -24 - bob); ctx.lineTo(5 - Math.sin(legA) * 14, -2); ctx.stroke();

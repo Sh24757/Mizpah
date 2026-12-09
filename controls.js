@@ -2,6 +2,45 @@
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
 import { h } from "./util.js";
 
+// ---------- 方向操作：摇杆 或 十字键（存在这台设备上） ----------
+export function getScheme() { try { return localStorage.getItem("msj_ctrl") || "stick"; } catch (_) { return "stick"; } }
+export function setScheme(s) { try { localStorage.setItem("msj_ctrl", s); } catch (_) {} }
+// 切换按钮：onChange(新方案) 由页面负责换掉按键
+export function schemeToggle(onChange) {
+  const seg = h("div", { class: "seg scheme-seg" });
+  const draw = () => seg.replaceChildren(...[["stick", "摇杆"], ["dpad", "十字键"]].map(([id, name]) =>
+    h("button", { class: getScheme() === id ? "on" : "", onclick: () => { if (getScheme() === id) return; setScheme(id); draw(); onChange && onChange(id); } }, name)));
+  draw();
+  return h("div", { class: "scheme" }, h("span", { class: "muted", text: "方向操作" }), seg);
+}
+
+// 十字键：手指按在哪个方向就是哪个方向，按在两个方向中间就是斜方向（8 个方向）。手指可以滑动换方向。
+function dpad(onDir) {
+  const arrows = { up: "▲", down: "▼", left: "◀", right: "▶" };
+  const cells = {};
+  const cross = h("div", { class: "dp-cross" }, ...Object.entries(arrows).map(([k, t]) => (cells[k] = h("span", { class: "dp-" + k, text: t }))), h("span", { class: "dp-mid" }));
+  const zone = h("div", { class: "dp-zone" }, cross);
+  let id = null, cur = [0, 0];
+  const set = (d) => {
+    if (d[0] === cur[0] && d[1] === cur[1]) return;
+    cur = d; onDir(d);
+    cells.left.classList.toggle("on", d[0] < 0); cells.right.classList.toggle("on", d[0] > 0);
+    cells.up.classList.toggle("on", d[1] < 0); cells.down.classList.toggle("on", d[1] > 0);
+  };
+  const at = (e) => {
+    const r = cross.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < 12) return [0, 0];
+    const k = Math.round(Math.atan2(dy, dx) / (Math.PI / 4));
+    const a = k * Math.PI / 4;
+    return [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
+  };
+  zone.addEventListener("pointerdown", (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { zone.setPointerCapture(id); } catch (_) {} set(at(e)); });
+  zone.addEventListener("pointermove", (e) => { if (e.pointerId !== id) return; e.preventDefault(); set(at(e)); });
+  const end = (e) => { if (e.pointerId !== id) return; id = null; set([0, 0]); };
+  zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
+  return zone;
+}
+
 export function touchControls(press) {
   // ---------- 摇杆 ----------
   const knob = h("div", { class: "js-knob" });
@@ -82,7 +121,21 @@ export function touchControls(press) {
     b.addEventListener("contextmenu", (e) => e.preventDefault());
     return b;
   };
-  return h("div", { class: "pad4" }, zone,
+  let left = zone;
+  if (getScheme() === "dpad") {
+    let prev = [0, 0];
+    left = dpad((d) => {
+      const [x, y] = d;
+      press("left", x < 0); press("right", x > 0);
+      if (y < 0 && prev[1] >= 0) press("jump", true);   // 按上 = 跳（再按一次二段跳）
+      if (y >= 0 && prev[1] < 0) press("jump", false);
+      if (y > 0 && prev[1] <= 0) press("down", true);   // 按下 = 下平台 / 空中下砸
+      if (y <= 0 && prev[1] > 0) press("down", false);
+      const l = Math.hypot(x, y) || 1; press("aim", [x / l, y / l]);
+      prev = d;
+    });
+  }
+  return h("div", { class: "pad4" }, left,
     h("div", { class: "p4-right" },
       aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), btn("攻", "attack", "p4-at big")),
     h("div", { class: "p4-tip", text: "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" }));
@@ -130,10 +183,14 @@ export function brawlControls(game) {
     zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
     return zone;
   };
-  const move = stick("js-zone", (v) => game().move(v || [0, 0]), () => game().move([0, 0]));
+  const move = getScheme() === "dpad"
+    ? dpad(([x, y]) => { const l = Math.hypot(x, y) || 1; game().move([x / l, y / l]); })
+    : stick("js-zone", (v) => game().move(v || [0, 0]), () => game().move([0, 0]));
   const atk = stick("aim-zone az-atk", (v) => game().preview("atk", v), (v) => game().attack(v), "攻");
   const sup = stick("aim-zone az-sup", (v) => game().preview("sup", v), (v) => game().super(v), "大招");
   const dashBtn = h("button", { class: "pb bz-dash" }, "冲");
   dashBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); game().dash(null); });
-  return h("div", { class: "pad4 brawl-pad" }, move, h("div", { class: "bz-right" }, sup, atk, dashBtn));
+  const jumpBtn = h("button", { class: "pb bz-jump" }, "跳");
+  jumpBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); game().jump(); });
+  return h("div", { class: "pad4 brawl-pad" }, move, h("div", { class: "bz-right" }, sup, atk, dashBtn, jumpBtn));
 }

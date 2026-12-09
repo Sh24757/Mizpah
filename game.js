@@ -3,6 +3,7 @@
 // 手机：屏幕按钮
 import { REWARDS } from "./characters.js";
 import { holdAttack } from "./controls.js";
+import { snap8, dashPose, drawGhost } from "./moves.js";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -240,9 +241,10 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground && dy > 0) dy = 0;                 // 站在地上不能往地里冲
     if (!dx && !dy) dx = P.face;
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+    [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
     if (dx) P.face = Math.sign(dx);
     P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16;
-    P.vx = dx * 620; P.vy = dy * 600; P.dashUp = dy < -0.2;
+    P.vx = dx * 620; P.vy = dy * 600; P.dashUp = dy < -0.2; P.dashPose = dashPose(dx, dy, P.face); P.ghostT = 0;
     if (dy < 0) P.ground = false;
   }
 
@@ -392,7 +394,10 @@ export function createGame(canvas, char, hooks = {}) {
     P.dropT = (P.dropT || 0) - dt;
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
     if (!P.ground && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge") { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
-    if (P.st === "dodge" && Math.random() < 0.8) S.parts.push({ x: P.x - P.face * 10, y: P.y - rand(10, 70), vx: -P.face * 120, vy: 0, g: 0, life: 0.22, col: C.glow, r: 3 });
+    if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
+      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
+      if (Math.random() < 0.8) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: C.glow, r: 3 });
+    }
     P.x = clamp(P.x + P.vx * dt, 24, WORLD - 24);
     const prevY = P.y;
     P.y += P.vy * dt;
@@ -652,7 +657,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "run") { legA = Math.sin(P.anim * 14) * 0.7; bob = Math.abs(Math.sin(P.anim * 14)) * 3; lean = 0.12; }
     if (P.st === "idle") bob = Math.sin(P.anim * 3) * 1.5;
     if (P.st === "jump") { legA = 0.5; armA = -1.2; }
-    if (P.st === "dodge") { lean = 0.5; legA = 0.8; armA = 0.9; }
+    let sy = 1;
+    if (P.st === "dodge") { const d = P.dashPose || dashPose(P.face, 0, P.face); lean = d.lean; legA = d.legA; armA = d.armA; sy = d.sy; }
     if (P.st === "hurt") lean = -0.3;
     if (P.st === "attack") {
       const M = MOVES[P.move], k = clamp(P.t / M.a1, 0, 1);
@@ -662,6 +668,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "skill") { armA = -2.4 + clamp(P.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
     if (P.st === "aim") { armA = -2.6; lean = -0.1; }
     if (P.st === "plunge") { armA = 3.0; legA = 0.3; }
+    if (sy !== 1) ctx.scale(1, sy);
     ctx.rotate(lean);
     // 腿
     ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
@@ -761,7 +768,8 @@ export function createGame(canvas, char, hooks = {}) {
   function drawFX() {
     for (const q of S.parts) {
       const x = q.x - S.cam;
-      if (q.ring) {
+      if (q.ghost) { drawGhost(ctx, x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
+      else if (q.ring) {
         ctx.globalAlpha = q.life / 0.35; ctx.strokeStyle = q.col; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.ellipse(x, q.y, 130 * (1 - q.life / 0.35) + 20, 26 * (1 - q.life / 0.35) + 6, 0, 0, 7); ctx.stroke();
       } else if (q.slash) {

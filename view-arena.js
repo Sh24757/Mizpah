@@ -3,7 +3,7 @@ import { createArena } from "./arena.js";
 import { BOT_LEVELS } from "./fighter.js";
 import { CHARACTERS, CURRENCY } from "./characters.js";
 import { h, toast } from "./util.js";
-import { touchControls, brawlControls } from "./controls.js";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js";
 import { createBrawl, BRAWL_LEVELS } from "./brawl.js";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
@@ -46,7 +46,9 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   // 全屏：左上角暂停 / 退出
   const topbar = h("div", { class: "fs-top" });
   const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pauseMenu() }, "❚❚");
-  const pad = mode === "brawl" ? brawlControls(() => arena) : controls(() => arena);
+  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena);
+  let pad = makePad();
+  const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
   fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, overlay);
   document.body.append(fs); document.body.classList.add("no-scroll");
   const stage = fs;
@@ -55,6 +57,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const canPause = mode !== "pvp" && mode !== "join";
     if (canPause && arena && arena.setPaused) arena.setPaused(true);
     show(canPause ? "暂停" : "菜单", canPause ? [] : ["好友对战不能暂停，对手还在动。"], [
+      touch() ? schemeToggle(swapPad) : null,
       h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; if (canPause && arena && arena.setPaused) arena.setPaused(false); } }, "继续"),
       h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
   }
@@ -100,17 +103,20 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       h("div", {}, h("span", { text: "最高一段" }), h("b", { text: String(s.best) })),
       h("div", {}, h("span", { text: "每秒伤害" }), h("b", { text: String(s.dps) })),
       h("div", {}, h("span", { text: "总伤害" }), h("b", { text: String(s.total) })));
-    let opp = "dummy";
-    const seg = h("div", { class: "seg" });
+    let opp = "dummy", inf = false;
+    const seg = h("div", { class: "seg" }), seg2 = h("div", { class: "seg" });
     const start = () => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, mode: "train", trainOpp: opp, onStats: drawStats });
+      arena = createArena(canvas, { ...base, mode: "train", trainOpp: opp, infSkill: inf, onStats: drawStats });
       drawStats({ combo: 0, best: 0, dps: 0, total: 0 });
       seg.replaceChildren(
         h("button", { class: opp === "dummy" ? "on" : "", onclick: () => { opp = "dummy"; start(); } }, "木桩"),
         h("button", { class: opp === "shadow" ? "on" : "", onclick: () => { opp = "shadow"; start(); } }, "影子陪练（会还手）"));
+      seg2.replaceChildren(
+        h("button", { class: !inf ? "on" : "", onclick: () => { inf = false; start(); } }, "正常攒大招"),
+        h("button", { class: inf ? "on" : "", onclick: () => { inf = true; start(); } }, "无限大招"));
     };
-    topbar.append(seg, statBox);
+    topbar.append(h("div", { class: "fs-segs" }, seg, seg2), statBox);
     $view.append(...head("训练场", "在这里不会死，随便练。"), keysHelp());
     requestAnimationFrame(start);
     return;
@@ -118,14 +124,19 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
 
   // ---------- 人机 ----------
   if (mode === "bot") {
-    const pick = () => show("人机对战", ["选一个难度。三局两胜。"], Object.entries(BOT_LEVELS).map(([id, L]) =>
-      h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, `${L.name}（赢了 ${CURRENCY.icon}${L.reward}）`)));
+    let inf = false;
+    const pick = () => show("人机对战", ["选一个难度。三局两胜。", inf ? "无限大招是练习模式，赢了不给源晶。" : ""], [
+      h("div", { class: "seg" },
+        h("button", { class: !inf ? "on" : "", onclick: () => { inf = false; pick(); } }, "正常攒大招"),
+        h("button", { class: inf ? "on" : "", onclick: () => { inf = true; pick(); } }, "无限大招")),
+      ...Object.entries(BOT_LEVELS).map(([id, L]) =>
+        h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, inf ? L.name : `${L.name}（赢了 ${CURRENCY.icon}${L.reward}）`))]);
     const go = (level) => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, mode: "bot", level, oppName: "人机·" + BOT_LEVELS[level].name,
+      arena = createArena(canvas, { ...base, mode: "bot", level, infSkill: inf, oppName: "人机·" + BOT_LEVELS[level].name,
         onMatchEnd: async ({ win, mine, theirs }) => {
           const lines = [`${mine} : ${theirs}`];
-          if (win) {
+          if (win && !inf) {
             const reward = BOT_LEVELS[level].reward;
             if (api.user) {
               try { const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }; await api.savePlayer({ ...p, crystals: (p.crystals || 0) + reward }); lines.push(`获得 ${CURRENCY.icon} ${reward} ${CURRENCY.name}`); }
