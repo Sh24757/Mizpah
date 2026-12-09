@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796837576";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837576";
+import { sfx } from "./sfx.js?v=1796838244";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796838244";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -333,12 +333,12 @@ export class Fighter {
   // ---------- 联机 ----------
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
-      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
+      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, lc: this.lc || 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
-    this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0;
+    this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1 }));
   }
 
@@ -353,7 +353,16 @@ export class Fighter {
     if (this.hReady > 0) { // 乐尼存着的重击
       ctx.save(); ctx.strokeStyle = `rgba(255,224,138,${0.5 + 0.3 * Math.sin(this.anim * 12)})`; ctx.lineWidth = 3; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.ellipse(x, y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = "#ffe08a"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(`重击 ${this.hReady.toFixed(1)}`, x, y + 22);
+    }
+    if (this.swift && this.hp > 0) { // 乐尼的蓄重击计数：两个小点 = 两下攻击，金菱形 = 存好的重击
+      const ready = this.hReady > 0, n = ready ? 2 : (this.lc || 0), yy = y + 16;
+      ctx.save(); ctx.lineWidth = 1.5;
+      for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.arc(x - 18 + i * 12, yy, 4, 0, 7); ctx.fillStyle = i < n ? "#9fe7ff" : "rgba(255,255,255,0.12)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.stroke(); }
+      ctx.translate(x + 14, yy); ctx.rotate(Math.PI / 4);
+      if (ready) { ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 10 + 6 * Math.sin(this.anim * 12); }
+      ctx.fillStyle = ready ? "#ffe08a" : "rgba(255,255,255,0.12)"; ctx.fillRect(-5, -5, 10, 10); ctx.strokeStyle = ready ? "#fff3c4" : "rgba(255,255,255,0.35)"; ctx.strokeRect(-5, -5, 10, 10);
+      ctx.restore();
+      if (ready) { ctx.fillStyle = "#ffe08a"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(`下一刀必定重击 ${this.hReady.toFixed(1)}`, x, y + 34); }
     }
     if (this.armorT > 0) { // 霸体光环
       const pulse = 0.5 + 0.5 * Math.sin(this.anim * 10);

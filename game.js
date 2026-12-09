@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796837576";
-import { sfx } from "./sfx.js?v=1796837576";
-import { holdAttack } from "./controls.js?v=1796837576";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837576";
+import { REWARDS } from "./characters.js?v=1796838244";
+import { sfx } from "./sfx.js?v=1796838244";
+import { holdAttack } from "./controls.js?v=1796838244";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796838244";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -727,7 +727,16 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.hReady > 0) { // 乐尼存着的重击：脚下金圈 + 倒计时
       ctx.save(); ctx.strokeStyle = `rgba(255,224,138,${0.5 + 0.3 * Math.sin(S.time * 12)})`; ctx.lineWidth = 3; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.ellipse(x, y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = "#ffe08a"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(`重击 ${P.hReady.toFixed(1)}`, x, y + 22);
+    }
+    if (SWIFT && P.hp > 0) { // 乐尼的蓄重击计数：两个小点 = 两下攻击，金菱形 = 存好的重击
+      const ready = P.hReady > 0, n = ready ? 2 : (P.lc || 0), yy = y + 16;
+      ctx.save(); ctx.lineWidth = 1.5;
+      for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.arc(x - 18 + i * 12, yy, 4, 0, 7); ctx.fillStyle = i < n ? "#9fe7ff" : "rgba(255,255,255,0.12)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.stroke(); }
+      ctx.translate(x + 14, yy); ctx.rotate(Math.PI / 4);
+      if (ready) { ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 10 + 6 * Math.sin(S.time * 12); }
+      ctx.fillStyle = ready ? "#ffe08a" : "rgba(255,255,255,0.12)"; ctx.fillRect(-5, -5, 10, 10); ctx.strokeStyle = ready ? "#fff3c4" : "rgba(255,255,255,0.35)"; ctx.strokeRect(-5, -5, 10, 10);
+      ctx.restore();
+      if (ready) { ctx.fillStyle = "#ffe08a"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(`下一刀必定重击 ${P.hReady.toFixed(1)}`, x, y + 34); }
     }
     if (P.armorT > 0) { // 霸体光环
       const pulse = 0.5 + 0.5 * Math.sin(S.time * 10);
