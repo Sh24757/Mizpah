@@ -1,4 +1,4 @@
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831718";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831885";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -69,7 +69,7 @@ export class Fighter {
   start(name) {
     const M = this.mv(name);
     this.M = M;
-    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.hitSet = new Set(); this.slashed = false;
+    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false;
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
   }
   mv(name) {
@@ -85,6 +85,8 @@ export class Fighter {
   }
   attack() {
     if (this.st === "attack") { this.queued = true; return; }
+    // 乐尼：冲刺中也能出刀（这一刀不回血）
+    if (this.swift && this.st === "dodge") { const vx = this.vx, vy = this.vy; this.start(this.ground ? "l1" : "air"); this.vx = vx; this.vy = vy * 0.5; this.dashAtk = true; return; }
     if (this.busy()) return;
     this.start(this.ground ? "l1" : "air");
   }
@@ -134,6 +136,13 @@ export class Fighter {
     const d = this.aimDir(); if (d[0]) this.face = Math.sign(d[0]);
     this.en = 0; this.st = "skill"; this.t = 0; this.inv = Math.max(this.inv, 0.4); this.fired = false; this.skillDir = d;
     this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.flash = 0.2;
+  }
+
+  // 打中别人：交给 onHit（联机时发给对面），乐尼顺便回血（冲刺中那一刀不回）
+  hit(t, info) {
+    (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
+    const ls = this.char.lifesteal || 0;
+    if (ls && !this.dashAtk && !this.ko && this.hp < this.max) { this.hp = Math.min(this.max, this.hp + ls); if (Math.random() < 0.5) this.fx.text(this.x, this.y - 100, "+" + ls, "#9ff0b0"); }
   }
 
   // ---------- 受击 ----------
@@ -202,7 +211,7 @@ export class Fighter {
             this.hitSet.add(f);
             const info = { dmg: Math.round(this.ST.atk * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false };
             this.en = Math.min(100, this.en + (info.heavy ? 12 : 7));
-            (this.onHit || ((t, i) => t.receive(i)))(f, info);
+            this.hit(f, info);
           }
         }
       }
@@ -240,7 +249,7 @@ export class Fighter {
         const b = f.hurtbox();
         if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - w.y) < 80) {
           w.hit.add(f);
-          (this.onHit || ((t, i) => t.receive(i)))(f, { dmg: Math.round(this.ST.atk * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
+          this.hit(f, { dmg: Math.round(this.ST.atk * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
         }
       }
     }
@@ -273,7 +282,7 @@ export class Fighter {
         for (const f of this._targets || []) {
           if (f.ko) continue; const b = f.hurtbox();
           if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 120 && Math.abs(b.y1 - y) < 90)
-            (this.onHit || ((t, i) => t.receive(i)))(f, { dmg: Math.round(this.ST.atk * MOVES.heavy.dmg * 2), kb: 320, up: 300, dir: Math.sign((b.x0 + b.x1) / 2 - this.x) || 1, heavy: true });
+            this.hit(f, { dmg: Math.round(this.ST.atk * MOVES.heavy.dmg * 2), kb: 320, up: 300, dir: Math.sign((b.x0 + b.x1) / 2 - this.x) || 1, heavy: true });
         }
       }
     }

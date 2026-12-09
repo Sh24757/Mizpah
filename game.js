@@ -1,9 +1,9 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796831718";
-import { holdAttack } from "./controls.js?v=1796831718";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831718";
+import { REWARDS } from "./characters.js?v=1796831885";
+import { holdAttack } from "./controls.js?v=1796831885";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831885";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -179,7 +179,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   function startMove(name) {
     const P = p(), M = mv(name);
-    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.hitSet = new Set(); P.slashed = false;
+    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false;
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
   }
 
@@ -187,9 +187,19 @@ export function createGame(canvas, char, hooks = {}) {
     const P = p();
     if (S.over) return;
     if (P.st === "attack") { P.queued = true; return; }
+    // 乐尼：冲刺中也能出刀（这一刀不回血）
+    if (SWIFT && P.st === "dodge") { const vx = P.vx, vy = P.vy; startMove(P.ground ? "l1" : "air"); P.vx = vx; P.vy = vy * 0.5; P.dashAtk = true; return; }
     if (!canAct()) return;
     if (!P.ground) return startMove("air");
     startMove("l1");
+  }
+  // 乐尼：打中敌人回 5 点血（冲刺中出的那一刀不回）
+  const LIFESTEAL = char.lifesteal || 0;
+  function healOnHit() {
+    const P = p();
+    if (!LIFESTEAL || P.dashAtk || P.hp >= P.max || S.over) return;
+    P.hp = Math.min(P.max, P.hp + LIFESTEAL);
+    if (Math.random() < 0.5) text(P.x + rand(-10, 10), P.y - 100, "+" + LIFESTEAL, "#9ff0b0");
   }
   function doHeavy() {
     const P = p();
@@ -238,7 +248,7 @@ export function createGame(canvas, char, hooks = {}) {
     burst(P.x, P.y, "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
     S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ffe08a" });
     for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < 120 && Math.abs(f.y - P.y) < 90)
-      hitFoe(f, ATK() * MOVES.heavy.dmg * 2, 320, 300, Math.sign(f.x - P.x) || 1, true);
+      { hitFoe(f, ATK() * MOVES.heavy.dmg * 2, 320, 300, Math.sign(f.x - P.x) || 1, true); healOnHit(); }
   }
   function doJump() {
     const P = p();
@@ -387,6 +397,7 @@ export function createGame(canvas, char, hooks = {}) {
           if (f.x + f.w / 2 > x0 && f.x - f.w / 2 < x1 && f.y > y0 && f.y - f.h < y1) {
             P.hitSet.add(f);
             hitFoe(f, ATK() * M.dmg * 2, M.kb, M.up, P.face, P.move === "heavy" || P.move === "l3" || P.move === "l4", M.cc === false);
+            healOnHit();
           }
         }
         // 刀能砍掉弹
@@ -452,7 +463,7 @@ export function createGame(canvas, char, hooks = {}) {
       w.x += w.dx * 900 * dt; w.y += w.dy * 900 * dt; w.dist += 900 * dt;
       for (const f of S.foes) {
         if (f.st === "dead" || w.hit.has(f)) continue;
-        if (Math.hypot(f.x - w.x, f.y - f.h / 2 - w.y) < 75 + f.w / 2) { w.hit.add(f); hitFoe(f, ATK() * 5, 360, 260, w.dir, true); }
+        if (Math.hypot(f.x - w.x, f.y - f.h / 2 - w.y) < 75 + f.w / 2) { w.hit.add(f); hitFoe(f, ATK() * 5, 360, 260, w.dir, true); healOnHit(); }
       }
       S.shots = S.shots.filter((s) => Math.hypot(s.x - w.x, s.y - w.y) > 90);
       if (Math.random() < 0.6) S.parts.push({ x: w.x - w.dy * rand(-60, 60), y: w.y + w.dx * rand(-60, 60), vx: -w.dx * 60, vy: -w.dy * 60, g: 0, life: 0.3, col: C.glow, r: 3 });
