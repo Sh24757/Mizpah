@@ -201,6 +201,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (!P.ground) { if (P.airDash) return; P.airDash = true; } // 空中只能冲一次
     // 朝摇杆（或方向键）指的方向冲：上、下、斜都行；没推就往面朝的方向冲
     let dx = input.ax, dy = input.ay;
+    // 摇杆刚好回到中间（比如二段跳时手指松开）：用 0.4 秒内推过的方向
+    if (Math.hypot(dx, dy) < 0.3 && input.lt && performance.now() - input.lt < 400) { dx = input.lx; dy = input.ly; }
     if (Math.hypot(dx, dy) < 0.3) { dx = (input.right ? 1 : 0) - (input.left ? 1 : 0); dy = (input.down ? 1 : 0) - (input.up ? 1 : 0); }
     if (!dx && !dy) dx = P.face;
     if (P.ground && dy > 0) dy = 0;                 // 站在地上不能往地里冲
@@ -354,6 +356,7 @@ export function createGame(canvas, char, hooks = {}) {
     P.x = clamp(P.x + P.vx * dt, 24, WORLD - 24);
     const prevY = P.y;
     P.y += P.vy * dt;
+    if (P.y < 96) { P.y = 96; if (P.vy < 0) P.vy = 0; } // 天花板：不让人飞出画面
     if (P.vy >= 0 && P.dropT <= 0) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airDash = false; if (P.st === "jump") P.st = "idle"; } P.ground = true; } }
     if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airDash = false;
       if (P.st === "jump") P.st = "idle"; }
@@ -837,9 +840,17 @@ export function createGame(canvas, char, hooks = {}) {
   function press(action, down) {
     if (!S || paused) return;
     if (action === "left" || action === "right") { input[action] = down; return; }
-    if (action === "aim") { input.ax = down[0]; input.ay = down[1]; return; }
+    if (action === "aim") {
+      input.ax = down[0]; input.ay = down[1];
+      if (Math.hypot(down[0], down[1]) >= 0.3) { input.lx = down[0]; input.ly = down[1]; input.lt = performance.now(); } // 记住最近推过的方向
+      return;
+    }
     if (action === "attack") { atkHold(down); return; } // 点一下普攻，按住重击
-    if (action === "jump") input.up = down;
+    if (action === "jump") {
+      input.up = down;
+      // 键盘：刚按过跳，也记成“往上”，这样跳完马上闪会往上冲
+      if (down && Math.hypot(input.ax, input.ay) < 0.3) { input.lx = (input.right ? 1 : 0) - (input.left ? 1 : 0); input.ly = -1; input.lt = performance.now(); }
+    }
     if (action === "down") input.down = down;
     if (!down) return;
     if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { P.dropT = 0.25; P.ground = false; } return; }

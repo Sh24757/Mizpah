@@ -32,8 +32,16 @@ export class Fighter {
   // ---------- 操作 ----------
   press(a, down) {
     if (a === "left" || a === "right") { this.input[a] = down; return; }
-    if (a === "aim") { this.input.ax = down[0]; this.input.ay = down[1]; return; }
-    if (a === "jump") this.input.up = down;
+    if (a === "aim") {
+      this.input.ax = down[0]; this.input.ay = down[1];
+      if (Math.hypot(down[0], down[1]) >= 0.3) { this.input.lx = down[0]; this.input.ly = down[1]; this.input.lt = performance.now(); }
+      return;
+    }
+    if (a === "jump") {
+      this.input.up = down;
+      const I = this.input;
+      if (down && Math.hypot(I.ax, I.ay) < 0.3) { I.lx = (I.right ? 1 : 0) - (I.left ? 1 : 0); I.ly = -1; I.lt = performance.now(); }
+    }
     if (a === "down") this.input.down = down;
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
@@ -62,6 +70,7 @@ export class Fighter {
     if (!this.ground) { if (this.airDash) return; this.airDash = true; } // 空中只能冲一次
     const I = this.input;
     let dx = I.ax, dy = I.ay;
+    if (Math.hypot(dx, dy) < 0.3 && I.lt && performance.now() - I.lt < 400) { dx = I.lx; dy = I.ly; }
     if (Math.hypot(dx, dy) < 0.3) { dx = (I.right ? 1 : 0) - (I.left ? 1 : 0); dy = (I.down ? 1 : 0) - (I.up ? 1 : 0); }
     if (this.ground && dy > 0) dy = 0;
     if (!dx && !dy) dx = this.face;
@@ -170,6 +179,7 @@ export class Fighter {
     if (this.st === "dodge" && Math.random() < 0.8) this.fx.parts.push({ x: this.x - this.face * 10, y: this.y - rand(10, 70), vx: -this.face * 120, vy: 0, life: 0.22, col: this.C.glow, r: 3 });
     this.x = clamp(this.x + this.vx * dt, 20, W.width - 20);
     const py = this.y; this.y += this.vy * dt;
+    if (this.y < 104) { this.y = 104; if (this.vy < 0) this.vy = 0; } // 天花板
     if (this.vy >= 0 && this.dropT <= 0) {
       for (const pl of W.plats) {
         const top = W.ground - pl.h;
