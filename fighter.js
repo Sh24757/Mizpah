@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796843151";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796843151";
+import { sfx } from "./sfx.js?v=1796843738";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796843738";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -88,9 +88,9 @@ export class Fighter {
   }
   start(name) {
     // 乐尼：出两下普攻（空挥也算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
-    const auto = this.swift && /^(l[1-3]|air)$/.test(name) && this.hReady > 0; // 地上空中都能放
+    const auto = this.swift && !this.char.noAutoHeavy && /^(l[1-3]|air)$/.test(name) && this.hReady > 0; // 地上空中都能放
     if (auto) { name = "heavy"; this.hReady = 0; this.lc = 0; }
-    else if (this.swift && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ this.lc = (this.lc || 0) + 1; if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "重击就绪", "#ffe08a"); } }
+    else if (this.swift && !this.char.noAutoHeavy && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ this.lc = (this.lc || 0) + 1; if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "重击就绪", "#ffe08a"); } }
     let M = this.mv(name); if (auto) M = { ...M, cc: false };
     this.M = M;
     this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false;
@@ -195,7 +195,7 @@ export class Fighter {
     this.fx.parts.push({ x: this.x, y: this.y - 50, vx: 0, vy: 0, life: 0.12, col: "#fff", r: 10, spark: true });
     if (this.armorT > 0 || info.cc === false || (!this.swift && this.st === "attack" && this.move !== "heavy")) { // 霸体或无控制的攻击：掉血但不被打断
       this.hp = Math.max(0, this.hp - info.dmg); this.inv = 0.12;
-      this.fx.text(this.x, this.y - 92, String(info.dmg), "#ffb3b3"); this.fx.burst(this.x, this.y - 45, "#ff8a9a", 6, 160);
+      this.fx.text(this.x + rand(-14, 14), this.y - 92 - rand(0, 22), String(info.dmg), "#ffb3b3"); this.fx.burst(this.x, this.y - 45, "#ff8a9a", 6, 160);
       if (this.hp <= 0 && this.infinite) this.hp = this.max; else if (this.hp <= 0) this.down();
       return "hit";
     }
@@ -236,7 +236,7 @@ export class Fighter {
       if (M.multi) {
         const i = M.hits.findIndex((h0) => this.t >= h0 && this.t <= h0 + M.win);
         active = i >= 0;
-        if (i >= 0 && i !== this.hitIdx) { this.hitIdx = i; this.hitSet = new Set(); this.slashed = false; if (this.ground && !M.noLunge) this.vx = this.face * 120; }
+        if (i >= 0 && i !== this.hitIdx) { this.hitIdx = i; this.hitSet = new Set(); if (!M.noLunge) this.slashed = false; if (this.ground && !M.noLunge) this.vx = this.face * 120; }
       }
       if (active) {
         const x0 = this.face > 0 ? this.x - 10 : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + 10;
@@ -381,7 +381,7 @@ export class Fighter {
       ctx.save(); ctx.strokeStyle = `rgba(255,224,138,${0.5 + 0.3 * Math.sin(this.anim * 12)})`; ctx.lineWidth = 3; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.ellipse(x, y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
-    if (this.swift && this.hp > 0) { // 乐尼的蓄重击计数：两个小点 = 两下攻击，金菱形 = 存好的重击
+    if (this.swift && !this.char.noAutoHeavy && this.hp > 0) { // 乐尼的蓄重击计数：两个小点 = 两下攻击，金菱形 = 存好的重击
       const ready = this.hReady > 0, n = ready ? 2 : (this.lc || 0), yy = y + 16;
       ctx.save(); ctx.lineWidth = 1.5;
       for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.arc(x - 18 + i * 12, yy, 4, 0, 7); ctx.fillStyle = i < n ? "#9fe7ff" : "rgba(255,255,255,0.12)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.stroke(); }
@@ -412,8 +412,9 @@ export class Fighter {
     if (this.st === "ko") { ctx.rotate(-1.4); ctx.translate(-30, 10); }
     if (this.st === "attack" && MOVES[this.move]) {
       const M = this.M || this.mv(this.move), k = clamp(this.t / M.a1, 0, 1);
-      const seg = M.multi ? (this.t % (M.t / 3)) / (M.t / 3) : 0, odd = M.multi && Math.floor(this.t / (M.t / 3)) % 2 === 1;
-      armA = M.multi ? (odd ? 1.0 - seg * 3.2 : -2.2 + seg * 3.2) : this.move === "heavy" ? -2.6 + k * 3.6 : this.move === "l3" ? 1.2 - k * 3.4 : this.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
+      const MS = M.multi && !M.noLunge; // 未结的多段普攻：动作还是一刀，只是伤害分三下
+      const seg = MS ? (this.t % (M.t / 3)) / (M.t / 3) : 0, odd = MS && Math.floor(this.t / (M.t / 3)) % 2 === 1;
+      armA = MS ? (odd ? 1.0 - seg * 3.2 : -2.2 + seg * 3.2) : this.move === "heavy" ? -2.6 + k * 3.6 : this.move === "l3" ? 1.2 - k * 3.4 : this.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
       lean = 0.15;
     }
     if (this.st === "skill") { armA = -2.4 + clamp(this.t / 0.2, 0, 1) * 3.2; lean = 0.2; }

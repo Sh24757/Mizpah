@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796843151";
-import { sfx } from "./sfx.js?v=1796843151";
-import { holdAttack } from "./controls.js?v=1796843151";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796843151";
+import { REWARDS } from "./characters.js?v=1796843738";
+import { sfx } from "./sfx.js?v=1796843738";
+import { holdAttack } from "./controls.js?v=1796843738";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796843738";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -183,9 +183,9 @@ export function createGame(canvas, char, hooks = {}) {
   function startMove(name) {
     const P = p();
     // 乐尼：出两下普攻（打没打中都算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
-    const auto = SWIFT && /^(l[1-3]|air)$/.test(name) && P.hReady > 0; // 地上空中都能放
+    const auto = SWIFT && !char.noAutoHeavy && /^(l[1-3]|air)$/.test(name) && P.hReady > 0; // 地上空中都能放
     if (auto) { name = "heavy"; P.hReady = 0; P.lc = 0; }
-    else if (SWIFT && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ P.lc = (P.lc || 0) + 1; if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "重击就绪", "#ffe08a"); } }
+    else if (SWIFT && !char.noAutoHeavy && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ P.lc = (P.lc || 0) + 1; if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "重击就绪", "#ffe08a"); } }
     let M = mv(name); if (auto) M = { ...M, cc: false };
     P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false; P.lsDone = false;
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
@@ -413,7 +413,7 @@ export function createGame(canvas, char, hooks = {}) {
       if (M.multi) {
         const i = M.hits.findIndex((h0) => P.t >= h0 && P.t <= h0 + M.win);
         active = i >= 0;
-        if (i >= 0 && i !== P.hitIdx) { P.hitIdx = i; P.hitSet = new Set(); P.slashed = false; if (P.ground && !M.noLunge) P.vx = P.face * 120; }
+        if (i >= 0 && i !== P.hitIdx) { P.hitIdx = i; P.hitSet = new Set(); if (!M.noLunge) P.slashed = false; if (P.ground && !M.noLunge) P.vx = P.face * 120; }
       }
       if (active) {
         const x0 = P.face > 0 ? P.x - 10 : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + 10;
@@ -751,7 +751,7 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.save(); ctx.strokeStyle = `rgba(255,224,138,${0.5 + 0.3 * Math.sin(S.time * 12)})`; ctx.lineWidth = 3; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.ellipse(x, y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
-    if (SWIFT && P.hp > 0) { // 乐尼的蓄重击计数：两个小点 = 两下攻击，金菱形 = 存好的重击
+    if (SWIFT && !char.noAutoHeavy && P.hp > 0) { // 乐尼的蓄重击计数：两个小点 = 两下攻击，金菱形 = 存好的重击
       const ready = P.hReady > 0, n = ready ? 2 : (P.lc || 0), yy = y + 16;
       ctx.save(); ctx.lineWidth = 1.5;
       for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.arc(x - 18 + i * 12, yy, 4, 0, 7); ctx.fillStyle = i < n ? "#9fe7ff" : "rgba(255,255,255,0.12)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.stroke(); }
@@ -780,8 +780,9 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "hurt") lean = -0.3;
     if (P.st === "attack") {
       const M = P.M || mv(P.move), k = clamp(P.t / M.a1, 0, 1);
-      const seg = M.multi ? (P.t % (M.t / 3)) / (M.t / 3) : 0, odd = M.multi && Math.floor(P.t / (M.t / 3)) % 2 === 1;
-      armA = M.multi ? (odd ? 1.0 - seg * 3.2 : -2.2 + seg * 3.2) : P.move === "heavy" ? -2.6 + k * 3.6 : P.move === "l3" ? 1.2 - k * 3.4 : P.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
+      const MS = M.multi && !M.noLunge; // 未结的多段普攻：动作还是一刀，只是伤害分三下
+      const seg = MS ? (P.t % (M.t / 3)) / (M.t / 3) : 0, odd = MS && Math.floor(P.t / (M.t / 3)) % 2 === 1;
+      armA = MS ? (odd ? 1.0 - seg * 3.2 : -2.2 + seg * 3.2) : P.move === "heavy" ? -2.6 + k * 3.6 : P.move === "l3" ? 1.2 - k * 3.4 : P.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
       lean = 0.15;
     }
     if (P.st === "skill") { armA = -2.4 + clamp(P.t / 0.2, 0, 1) * 3.2; lean = 0.2; }

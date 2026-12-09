@@ -40,7 +40,7 @@ export function drawHelmet(ctx, bob, C) {
 // 未结：普攻（含空中斩、冲刺斩）一刀分 n 段打出，每段伤害 = 原来的 1/n，总伤害不变
 export function multiSplit(R, name, n) {
   if (!n || !/^(l1|l2|air|dash)$/.test(name)) return R;
-  const span = Math.max(R.a1 - R.a0, 0.15), d = span / n;
+  const span = Math.max(R.a1 - R.a0, 0.18), d = span / n;
   return { ...R, a1: R.a0 + span, t: Math.max(R.t, R.a0 + span + 0.04), hits: Array.from({ length: n }, (_, i) => R.a0 + i * d), win: d * 0.9,
     multi: true, noLunge: true, dmg: R.dmg / n };
 }
