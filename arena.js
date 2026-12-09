@@ -202,7 +202,7 @@ export function createArena(canvas, o) {
     KeyS: "down", ArrowDown: "down", KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge" };
   const atkHold = holdAttack(() => me.press("attack", true), () => me.press("heavy", true));
   const press = (a, down) => {
-    if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right")) return;
+    if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right" || a === "aim")) return;
     if (a === "attack") return atkHold(down); // 点一下普攻，按住重击
     me.press(a, down);
   };

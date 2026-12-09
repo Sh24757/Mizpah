@@ -12,7 +12,7 @@ export function createGame(canvas, char, hooks = {}) {
   const ctx = canvas.getContext("2d");
   let W = 0, H = 0, dpr = 1, GROUND = 0, WORLD = 1600;
   let raf = 0, last = 0, running = false, paused = false;
-  const input = { left: false, right: false };
+  const input = { left: false, right: false, ax: 0, ay: 0, up: false, down: false }; // ax/ay：摇杆方向；up/down：键盘 W/S
   let S = null; // 一局的全部状态
 
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -199,8 +199,17 @@ export function createGame(canvas, char, hooks = {}) {
     const P = p();
     if (S.over || P.st === "hurt" || P.st === "dodge" || P.st === "skill" || P.dodgeCd > 0) return;
     if (!P.ground) { if (P.airDash) return; P.airDash = true; } // 空中只能冲一次
-    let dir = input.left ? -1 : input.right ? 1 : P.face;       // 朝摇杆方向冲，没推就往前
-    P.face = dir; P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16; P.vx = dir * 620; P.vy = 0;
+    // 朝摇杆（或方向键）指的方向冲：上、下、斜都行；没推就往面朝的方向冲
+    let dx = input.ax, dy = input.ay;
+    if (Math.hypot(dx, dy) < 0.3) { dx = (input.right ? 1 : 0) - (input.left ? 1 : 0); dy = (input.down ? 1 : 0) - (input.up ? 1 : 0); }
+    if (!dx && !dy) dx = P.face;
+    if (P.ground && dy > 0) dy = 0;                 // 站在地上不能往地里冲
+    if (!dx && !dy) dx = P.face;
+    const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+    if (dx) P.face = Math.sign(dx);
+    P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16;
+    P.vx = dx * 620; P.vy = dy * 600; P.dashUp = dy < -0.2;
+    if (dy < 0) P.ground = false;
   }
 
   function hurtPlayer(dmg, fromX, hitbox) {
@@ -317,8 +326,9 @@ export function createGame(canvas, char, hooks = {}) {
         else { P.st = P.ground ? "idle" : "jump"; P.move = null; }
       }
     } else if (P.st === "dodge") {
-      P.vx *= Math.pow(0.02, dt);
+      P.vx *= Math.pow(0.02, dt); P.vy *= Math.pow(0.02, dt);
       if (P.t > 0.32) {
+        P.vy *= 0.35;
         P.st = P.ground ? "idle" : "jump"; P.perfected = false;
         if (S.mods.ember) {
           burst(P.x, P.y - 30, "#ff9a4d", 22, 260, 0); S.shake = Math.max(S.shake, 4);
@@ -827,7 +837,10 @@ export function createGame(canvas, char, hooks = {}) {
   function press(action, down) {
     if (!S || paused) return;
     if (action === "left" || action === "right") { input[action] = down; return; }
+    if (action === "aim") { input.ax = down[0]; input.ay = down[1]; return; }
     if (action === "attack") { atkHold(down); return; } // 点一下普攻，按住重击
+    if (action === "jump") input.up = down;
+    if (action === "down") input.down = down;
     if (!down) return;
     if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { P.dropT = 0.25; P.ground = false; } return; }
     ({ attack: doAttack, heavy: doHeavy, skill: doSkill, jump: doJump, dodge: doDodge })[action]?.();

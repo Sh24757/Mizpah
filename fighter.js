@@ -15,7 +15,7 @@ export class Fighter {
   constructor({ char, colors, name, x, face, world, fx }) {
     this.char = char; this.C = colors || char.colors; this.ST = char.stats;
     this.name = name || char.name; this.world = world; this.fx = fx;
-    this.input = { left: false, right: false };
+    this.input = { left: false, right: false, ax: 0, ay: 0, up: false, down: false };
     this.onHit = null;   // (目标, 伤害信息) => 默认直接打到目标身上
     this.remote = false; // 联机对手：位置来自网络
     this.reset(x, face);
@@ -32,6 +32,9 @@ export class Fighter {
   // ---------- 操作 ----------
   press(a, down) {
     if (a === "left" || a === "right") { this.input[a] = down; return; }
+    if (a === "aim") { this.input.ax = down[0]; this.input.ay = down[1]; return; }
+    if (a === "jump") this.input.up = down;
+    if (a === "down") this.input.down = down;
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
     else if (a === "heavy") { if (!this.busy() && this.st !== "attack" && this.ground) this.start("heavy"); }
@@ -57,8 +60,15 @@ export class Fighter {
   dodge() {
     if (this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.ko || this.dodgeCd > 0) return;
     if (!this.ground) { if (this.airDash) return; this.airDash = true; } // 空中只能冲一次
-    const dir = this.input.left ? -1 : this.input.right ? 1 : this.face;
-    this.face = dir; this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.vx = dir * 620; this.vy = 0; this.perfected = false;
+    const I = this.input;
+    let dx = I.ax, dy = I.ay;
+    if (Math.hypot(dx, dy) < 0.3) { dx = (I.right ? 1 : 0) - (I.left ? 1 : 0); dy = (I.down ? 1 : 0) - (I.up ? 1 : 0); }
+    if (this.ground && dy > 0) dy = 0;
+    if (!dx && !dy) dx = this.face;
+    const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+    if (dx) this.face = Math.sign(dx);
+    this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false;
+    this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false;
   }
   skill() {
     if (this.en < 100 || this.busy()) return;
@@ -130,8 +140,8 @@ export class Fighter {
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
       }
     } else if (this.st === "dodge") {
-      this.vx *= Math.pow(0.02, dt);
-      if (this.t > 0.32) this.st = this.ground ? "idle" : "jump";
+      this.vx *= Math.pow(0.02, dt); this.vy *= Math.pow(0.02, dt);
+      if (this.t > 0.32) { this.vy *= 0.35; this.st = this.ground ? "idle" : "jump"; }
     } else if (this.st === "skill") {
       if (this.t > 0.18 && !this.fired) { this.fired = true; this.waves.push({ x: this.x + this.face * 30, y: this.y - 60, dir: this.face, dist: 0, hit: new Set() }); this.fx.shake = 8; }
       if (this.t > 0.5) this.st = "idle";

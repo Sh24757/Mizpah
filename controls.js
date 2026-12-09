@@ -7,7 +7,7 @@ export function touchControls(press) {
   const knob = h("div", { class: "js-knob" });
   const base = h("div", { class: "js-base" }, knob);
   const zone = h("div", { class: "js-zone" }, base);
-  const R = 46;
+  const R = 50;
   let id = null, ox = 0, oy = 0, dir = 0, downFired = false, upFired = false;
   const setDir = (d) => {
     if (d === dir) return;
@@ -29,14 +29,19 @@ export function touchControls(press) {
     let dx = e.clientX - r.left - ox, dy = e.clientY - r.top - oy;
     const l = Math.hypot(dx, dy); if (l > R) { dx = dx / l * R; dy = dy / l * R; }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    press("aim", [dx / R, dy / R]); // 闪避朝这个方向冲
     setDir(dx < -R * 0.3 ? -1 : dx > R * 0.3 ? 1 : 0);
-    if (dy > R * 0.7 && Math.abs(dx) < R * 0.6 && !downFired) { downFired = true; press("down", true); }
-    if (dy < R * 0.4) downFired = false;
-    // 往上推 = 跳；推回来再推一次 = 二段跳
-    if (dy < -R * 0.55 && !upFired) { upFired = true; press("jump", true); }
-    if (dy > -R * 0.25) upFired = false;
+    if (dy > R * 0.6 && Math.abs(dx) < R * 0.75 && !downFired) { downFired = true; press("down", true); }
+    if (dy < R * 0.3 && downFired) { downFired = false; press("down", false); }
+    // 往上推 = 跳（判定放宽：斜上方也算）；推回来再推一次 = 二段跳
+    if (dy < -R * 0.35 && !upFired) { upFired = true; press("jump", true); }
+    if (dy > -R * 0.15 && upFired) { upFired = false; press("jump", false); }
   });
-  const end = (e) => { if (e.pointerId !== id) return; id = null; setDir(0); home(); };
+  const end = (e) => {
+    if (e.pointerId !== id) return; id = null; setDir(0); home(); press("aim", [0, 0]);
+    if (upFired) { upFired = false; press("jump", false); }
+    if (downFired) { downFired = false; press("down", false); }
+  };
   zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
 
   // ---------- 按钮 ----------
