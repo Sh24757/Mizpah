@@ -1,12 +1,12 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796849864";
-import { BOT_LEVELS } from "./fighter.js?v=1796849864";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796849864";
-import { h, toast } from "./util.js?v=1796849864";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796849864";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796849864";
-import { sfxToggle } from "./sfx.js?v=1796849864";
-import { charButton } from "./charselect.js?v=1796849864";
+import { createArena } from "./arena.js?v=1796850010";
+import { BOT_LEVELS } from "./fighter.js?v=1796850010";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796850010";
+import { h, toast } from "./util.js?v=1796850010";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796850010";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796850010";
+import { sfxToggle } from "./sfx.js?v=1796850010";
+import { charButton } from "./charselect.js?v=1796850010";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 

@@ -1,6 +1,6 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796849864";
+import { h } from "./util.js?v=1796850010";
 
 // ---------- 方向操作：摇杆 或 十字键（存在这台设备上） ----------
 export function getScheme() { try { return localStorage.getItem("msj_ctrl") || "stick"; } catch (_) { return "stick"; } }

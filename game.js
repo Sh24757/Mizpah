@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796849864";
-import { sfx } from "./sfx.js?v=1796849864";
-import { holdAttack } from "./controls.js?v=1796849864";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796849864";
+import { REWARDS } from "./characters.js?v=1796850010";
+import { sfx } from "./sfx.js?v=1796850010";
+import { holdAttack } from "./controls.js?v=1796850010";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796850010";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -474,7 +474,7 @@ export function createGame(canvas, char, hooks = {}) {
       const [dx] = aimVec(); if (dx) P.face = Math.sign(dx);
       if (performance.now() - S.aiming > 3000) releaseSkill();
     } else if (P.st === "land") {
-      P.vx = 0; if (P.t > 0.4) P.st = "idle";
+      P.vx = 0; if (P.t > (SWIFT ? 0.1 : 0.4)) P.st = "idle"; // 落地后摇：灵动型 0.1 秒，重剑 0.4 秒
     } else if (P.st === "plunge") {
       P.vy = Math.max(P.vy, 1500);
       if (Math.random() < 0.9) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(20, 80), vx: 0, vy: -200, g: 0, life: 0.2, col: "#ffe08a", r: 3 });
