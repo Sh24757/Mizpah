@@ -1,12 +1,12 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796856981";
-import { BOT_LEVELS } from "./fighter.js?v=1796856981";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796856981";
-import { h, toast } from "./util.js?v=1796856981";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796856981";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796856981";
-import { sfxToggle } from "./sfx.js?v=1796856981";
-import { charButton } from "./charselect.js?v=1796856981";
+import { createArena } from "./arena.js?v=1796857193";
+import { BOT_LEVELS } from "./fighter.js?v=1796857193";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796857193";
+import { h, toast } from "./util.js?v=1796857193";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796857193";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796857193";
+import { sfxToggle } from "./sfx.js?v=1796857193";
+import { charButton } from "./charselect.js?v=1796857193";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -166,7 +166,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
               catch (e) { lines.push("源晶没存上：" + api.errText(e)); }
             } else lines.push("登录后赢了能拿源晶");
           }
-          show(win ? "胜利" : "落败", lines, [h("button", { class: "btn solid", onclick: () => go(level) }, "再来一局"), h("button", { class: "btn", onclick: pick }, "换难度")]);
+          show(win ? "胜利" : "落败", lines, [h("button", { class: "btn solid", onclick: () => go(level) }, "再来一局"), h("button", { class: "btn", onclick: pick }, "换难度"), h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
         } });
     };
     $view.append(...head(NJ ? "忍斗" : "人机对战", NJ ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。" : ""), keysHelp());
