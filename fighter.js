@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796851413";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796851413";
+import { sfx } from "./sfx.js?v=1796851739";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796851739";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -53,7 +53,7 @@ export class Fighter {
   // 下砸门槛：二段跳之后，或者离脚下地面 / 平台够高
   canPlunge() {
     const W = this.world;
-    const floor = W.plats.filter((pl) => this.x > pl.x - 6 && this.x < pl.x + pl.w + 6 && W.ground - pl.h > this.y).reduce((m, pl) => Math.min(m, W.ground - pl.h), W.ground);
+    const floor = (W.solids ? W.plats.concat(W.solids) : W.plats).filter((pl) => this.x > pl.x - 6 && this.x < pl.x + pl.w + 6 && W.ground - pl.h > this.y).reduce((m, pl) => Math.min(m, W.ground - pl.h), W.ground);
     return this.jumps >= 2 || floor - this.y >= 130;
   }
 
@@ -81,7 +81,7 @@ export class Fighter {
     else if (a === "dodge") this.dodge();
     else if (a === "skill") this.skill();
     else if (a === "down") {
-      if (this.ground && this.y < this.world.ground - 1) { this.dropT = 0.25; this.ground = false; }
+      if (this.ground && this.y < this.world.ground - 1 && !this.onSolid(this.y)) { this.dropT = 0.25; this.ground = false; } // 实心障碍物上不能往下穿
       else if (!this.ground && !this.busy() && this.canPlunge()) { this.st = "plunge"; this.t = 0; this.vx = 0; this.vy = 1500; this.buf = null; } // 空中下砸
       else if (!this.ground && !this.busy() && this.st !== "attack") this.vy = Math.max(this.vy, 1300); // 不够格：只快速落下，没伤害
     }
@@ -319,11 +319,20 @@ export class Fighter {
       this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
       if (Math.random() < 0.8) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(10, 70), vx: -this.vx * 0.2, vy: -this.vy * 0.2, life: 0.22, col: this.C.glow, r: 3 });
     }
+    const px = this.x;
     this.x = clamp(this.x + this.vx * dt, 20, W.width - 20);
+    // 实心障碍物（箱子、台阶、矮墙）：脚比它顶面低时，从侧面挡住
+    for (const s of W.solids || []) {
+      const top = W.ground - s.h;
+      if (this.y > top + 2 && this.x > s.x - 14 && this.x < s.x + s.w + 14) {
+        if (this.ground && this.y - top <= 32 && s.kind !== "fence") { this.y = top; continue; } // 台阶：不高于 32 的直接走上去
+        this.x = px <= s.x + s.w / 2 ? s.x - 14 : s.x + s.w + 14; this.vx = 0;
+      }
+    }
     const py = this.y; this.y += this.vy * dt;
     if (this.y < 104) { this.y = 104; if (this.vy < 0) this.vy = 0; } // 天花板
     if (this.vy >= 0 && this.dropT <= 0) {
-      for (const pl of W.plats) {
+      for (const pl of W.solids ? W.plats.concat(W.solids) : W.plats) {
         const top = W.ground - pl.h;
         if (py <= top + 1 && this.y >= top && this.x > pl.x - 6 && this.x < pl.x + pl.w + 6) { this.land(top); break; }
       }
@@ -345,7 +354,8 @@ export class Fighter {
     }
     this.ground = true;
   }
-  onPlat(y) { return this.world.plats.some((pl) => Math.abs(this.world.ground - pl.h - y) < 2 && this.x > pl.x - 6 && this.x < pl.x + pl.w + 6); }
+  onPlat(y) { return this.world.plats.some((pl) => Math.abs(this.world.ground - pl.h - y) < 2 && this.x > pl.x - 6 && this.x < pl.x + pl.w + 6) || this.onSolid(y); }
+  onSolid(y) { return (this.world.solids || []).some((s) => Math.abs(this.world.ground - s.h - y) < 2 && this.x > s.x - 6 && this.x < s.x + s.w + 6); }
 
   // 出招前摇：给人机判断要不要闪
   threatening(range = 130, other) {
@@ -463,7 +473,7 @@ export class Dummy extends Fighter {
   constructor(opts) { super(opts); this.infinite = true; }
   draw(ctx) {
     const x = this.x, y = this.y;
-    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, this.world.ground + 2, 22, 5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, (this.ground ? this.y : this.world.ground) + 2, 22, 5, 0, 0, 7); ctx.fill();
     const jx = this.jolt > 0 ? (this.joltDir || 1) * 7 * (this.jolt / 0.12) : 0;
     ctx.save(); ctx.translate(x + jx, y); if (this.flashT > 0) ctx.filter = "brightness(1.8)";
     if (this.st === "hurt") ctx.rotate(Math.sin(this.t * 40) * 0.08 * Math.max(0, 1 - this.t * 2));

@@ -1,8 +1,8 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796851413";
-import { drawGhost } from "./moves.js?v=1796851413";
-import { CHARACTERS } from "./characters.js?v=1796851413";
-import { holdAttack } from "./controls.js?v=1796851413";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796851739";
+import { drawGhost } from "./moves.js?v=1796851739";
+import { CHARACTERS } from "./characters.js?v=1796851739";
+import { holdAttack } from "./controls.js?v=1796851739";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -14,7 +14,9 @@ export function createArena(canvas, o) {
   // o: { mode: "train"|"bot"|"pvp", char, oppChar, myName, oppName, level, conn, host, bottomSpace, trainOpp, onRound, onMatchEnd, onStats }
   const ctx = canvas.getContext("2d");
   let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0, paused = false;
-  const world = { ground: 0, width: 0, plats: [] };
+  const world = { ground: 0, width: 0, plats: [], solids: [] };
+  const TRAIN = o.mode === "train";
+  let cam = 0; // 训练场比屏幕宽，镜头跟着自己走
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
     burst(x, y, col, n = 10, sp = 200) { for (let i = 0; i < n; i++) { const a = rand(0, 7), v = rand(sp * 0.3, sp); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: rand(0.3, 0.7), col, r: rand(2, 4) }); } },
@@ -27,20 +29,44 @@ export function createArena(canvas, o) {
     W = Math.max(320, r.width); H = Math.max(280, r.height);
     canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     world.ground = H - Math.max(60, H * 0.16, o.bottomSpace || 0); world.width = W;
+    if (TRAIN) { trainLayout(); return; }
     const pw = Math.max(110, W * 0.18);
     world.plats = [{ x: W * 0.12, w: pw, h: 95 }, { x: W * 0.88 - pw, w: pw, h: 95 }];
     if (W > 560) world.plats.push({ x: W / 2 - pw * 0.6, w: pw * 1.2, h: 175 });
   }
+  // 训练场：更长的场地，两头各有台阶通到高台，中间有箱子和矮栅栏
+  function trainLayout() {
+    const L = Math.round(Math.max(W * 2.4, 1800)), C = L / 2;
+    world.width = L;
+    world.solids = [
+      // 左边台阶：一级 30 高，走上去通到左高台
+      { x: C - 820, w: 60, h: 30, kind: "step" }, { x: C - 760, w: 60, h: 60, kind: "step" }, { x: C - 700, w: 60, h: 90, kind: "step" },
+      { x: C - 400, w: 14, h: 60, kind: "fence" },   // 矮栅栏：挡路，要跳过去
+      { x: C + 260, w: 70, h: 64, kind: "box" },     // 木箱：能站上去
+      { x: C + 330, w: 50, h: 34, kind: "box" },
+      { x: C + 520, w: 14, h: 60, kind: "fence" },
+      // 右边台阶
+      { x: C + 760, w: 60, h: 90, kind: "step" }, { x: C + 820, w: 60, h: 60, kind: "step" }, { x: C + 880, w: 60, h: 30, kind: "step" }
+    ];
+    world.plats = [
+      { x: C - 640, w: 200, h: 90 },   // 左高台（接着台阶）
+      { x: C - 560, w: 150, h: 175 },  // 左高台上面再一层
+      { x: C - 130, w: 260, h: 150 },  // 中间的空中平台
+      { x: C + 560, w: 200, h: 90 },   // 右高台（接着台阶）
+      { x: C + 610, w: 150, h: 175 }
+    ];
+    world.home = C; // 木桩的“中间”
+  }
   layout();
 
   // ---------- 角色 ----------
-  const leftX = () => W * 0.25, rightX = () => W * 0.75;
+  const leftX = () => TRAIN ? world.home - 160 : W * 0.25, rightX = () => TRAIN ? world.home + 160 : W * 0.75;
   const meLeft = o.mode !== "pvp" || o.host;
   const me = new Fighter({ hpMul: ARENA_HP, char: o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
   let opp, bot = null;
   if (o.mode === "train") {
     if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.oppChar || o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy"); }
-    else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: W * 0.62, face: -1, world, fx }); }
+    else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: world.home, face: -1, world, fx }); }
     me.infinite = true;
   } else if (o.mode === "bot") {
     opp = new Fighter({ hpMul: ARENA_HP, char: o.oppChar || o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
@@ -51,12 +77,14 @@ export function createArena(canvas, o) {
   // ---------- 回合 ----------
   const R = { round: 1, mine: 0, theirs: 0, phase: "intro", timer: 1.6, msg: "第 1 回合", over: false };
   const stats = { total: 0, combo: 0, comboT: 0, best: 0, log: [] };
+  let dummyIdle = 0;
 
   // 训练场统计；联机时把打中对手的信息发过去
   me.onHit = (t, info) => {
     if (o.mode === "pvp") { o.conn.sendEvent({ k: "hit", info }); fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; return; }
     const r = t.receive(info);
     if (r === "hit" && o.mode === "train") {
+      dummyIdle = 0;
       stats.total += info.dmg; stats.combo += info.dmg; stats.comboT = 1.2; stats.best = Math.max(stats.best, stats.combo);
       stats.log.push([performance.now(), info.dmg]); o.onStats && o.onStats(statView());
     }
@@ -107,6 +135,15 @@ export function createArena(canvas, o) {
     if (bot && fighting) bot.think(dt, opp, me);
     me.update(dt, [opp]);
     opp.update(dt, [me]);
+    if (TRAIN && o.trainOpp !== "shadow") { // 木桩 3 秒没挨打、又不在中间，就传回中间
+      dummyIdle += dt;
+      if (dummyIdle > 3 && (Math.abs(opp.x - world.home) > 30 || !opp.ground)) {
+        fx.burst(opp.x, opp.y - 45, "#c7a27a", 14, 180);
+        Object.assign(opp, { x: world.home, y: world.ground, vx: 0, vy: 0, ground: true, st: "idle", t: 0 });
+        fx.burst(opp.x, opp.y - 45, "#f3d27a", 18, 200); dummyIdle = 0;
+      }
+    }
+    if (TRAIN) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }
     if (o.mode === "train") { stats.comboT -= dt; if (stats.comboT <= 0 && stats.combo) { stats.combo = 0; o.onStats && o.onStats(statView()); } }
     else if (R.phase === "fight") {
       if (me.ko) { if (o.mode === "pvp") o.conn.sendEvent({ k: "ko", r: R.round }); endRound(false); }
@@ -125,16 +162,19 @@ export function createArena(canvas, o) {
   function drawBG() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#160f22"); g.addColorStop(0.6, "#2a1c3a"); g.addColorStop(1, "#3a2442");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = g; ctx.fillRect(-60, -60, W + 120, H + 120);
+    ctx.save(); ctx.translate(-cam, 0); // 以下按场地坐标画
+    const WW = world.width;
     // 远处的观众席拱门
     ctx.fillStyle = "#1e1530";
-    for (let i = 0; i < 9; i++) {
-      const x = (i / 8) * W, w = W / 10;
+    const nA = Math.round(8 * WW / W);
+    for (let i = 0; i <= nA; i++) {
+      const x = (i / nA) * WW, w = W / 10;
       ctx.beginPath(); ctx.moveTo(x - w / 2, world.ground - 40); ctx.lineTo(x - w / 2, world.ground - 150); ctx.arc(x, world.ground - 150, w / 2, Math.PI, 0); ctx.lineTo(x + w / 2, world.ground - 40); ctx.fill();
     }
-    ctx.fillStyle = "#130d20"; ctx.fillRect(0, world.ground - 40, W, 40);
+    ctx.fillStyle = "#130d20"; ctx.fillRect(0, world.ground - 40, WW, 40);
     // 火盆
-    for (const x of [W * 0.04, W * 0.96]) {
+    for (const x of [WW * 0.04 * W / WW, WW - W * 0.04]) {
       ctx.fillStyle = "#3a2a1a"; ctx.fillRect(x - 6, world.ground - 60, 12, 60);
       const fl = 6 + Math.sin(performance.now() / 90 + x) * 3;
       const fg = ctx.createRadialGradient(x, world.ground - 70, 2, x, world.ground - 70, 40);
@@ -142,9 +182,27 @@ export function createArena(canvas, o) {
       ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, world.ground - 70 - fl, 40, 0, 7); ctx.fill();
     }
     // 地面
-    ctx.fillStyle = "#3b2b3e"; ctx.fillRect(0, world.ground, W, H - world.ground);
-    ctx.fillStyle = "#6a4f63"; ctx.fillRect(0, world.ground, W, 3);
-    ctx.fillStyle = "#2f2232"; for (let x = 0; x < W; x += 48) ctx.fillRect(x, world.ground + 3, 2, H);
+    ctx.fillStyle = "#3b2b3e"; ctx.fillRect(0, world.ground, WW, H - world.ground);
+    ctx.fillStyle = "#6a4f63"; ctx.fillRect(0, world.ground, WW, 3);
+    ctx.fillStyle = "#2f2232"; for (let x = 0; x < WW; x += 48) ctx.fillRect(x, world.ground + 3, 2, H);
+    if (TRAIN) { ctx.fillStyle = "rgba(243,210,122,0.35)"; ctx.fillRect(world.home - 1, world.ground + 3, 2, 14); } // 中线记号
+    // 实心障碍物
+    for (const s of world.solids) {
+      const y = world.ground - s.h;
+      if (s.kind === "fence") { // 矮栅栏
+        ctx.fillStyle = "#5a4253"; ctx.fillRect(s.x, y, s.w, s.h);
+        ctx.fillStyle = "#8a6d82"; ctx.fillRect(s.x - 3, y, s.w + 6, 5); ctx.fillRect(s.x - 3, y + s.h * 0.45, s.w + 6, 4);
+      } else if (s.kind === "box") { // 木箱
+        ctx.fillStyle = "#6b4a2e"; ctx.fillRect(s.x, y, s.w, s.h);
+        ctx.strokeStyle = "#4a321f"; ctx.lineWidth = 3; ctx.strokeRect(s.x + 1.5, y + 1.5, s.w - 3, s.h - 3);
+        ctx.beginPath(); ctx.moveTo(s.x + 3, y + 3); ctx.lineTo(s.x + s.w - 3, y + s.h - 3); ctx.stroke();
+        ctx.fillStyle = "#a07a4f"; ctx.fillRect(s.x, y, s.w, 3);
+      } else { // 石台阶
+        ctx.fillStyle = "#4a3650"; ctx.fillRect(s.x, y, s.w, s.h);
+        ctx.fillStyle = "#7a5f78"; ctx.fillRect(s.x, y, s.w, 3);
+        ctx.fillStyle = "#3a2a40"; ctx.fillRect(s.x + s.w - 2, y, 2, s.h);
+      }
+    }
     // 平台
     for (const pl of world.plats) {
       const y = world.ground - pl.h;
@@ -169,7 +227,7 @@ export function createArena(canvas, o) {
   function draw() {
     ctx.save();
     if (fx.shake > 0) ctx.translate(rand(-fx.shake, fx.shake), rand(-fx.shake, fx.shake));
-    drawBG();
+    drawBG(); // 里面已经 translate(-cam)，下面的角色、特效都按场地坐标画
     opp.draw(ctx); me.draw(ctx);
     for (const q of fx.parts) {
       if (q.ghost) { drawGhost(ctx, q.x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
@@ -189,7 +247,7 @@ export function createArena(canvas, o) {
       ctx.font = t.big ? "bold 22px 'Songti SC',serif" : "bold 15px system-ui"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 3;
       ctx.strokeText(t.t, t.x, t.y); ctx.fillText(t.t, t.x, t.y);
     }
-    ctx.globalAlpha = 1; ctx.restore();
+    ctx.globalAlpha = 1; ctx.restore(); ctx.restore();
     if (fx.flash > 0) { ctx.fillStyle = `rgba(220,240,255,${fx.flash})`; ctx.fillRect(0, 0, W, H); }
     const bw = Math.min(260, W * 0.4);
     const L = meLeft ? me : opp, Rt = meLeft ? opp : me;
@@ -228,7 +286,7 @@ export function createArena(canvas, o) {
   };
   const kd = onKey(true), ku = onKey(false);
   addEventListener("keydown", kd); addEventListener("keyup", ku);
-  const ro = new ResizeObserver(() => { const g0 = world.ground; layout(); const dy = world.ground - g0; for (const f of [me, opp]) { f.y += dy; f.ty += dy; f.x = Math.min(f.x, W - 20); } });
+  const ro = new ResizeObserver(() => { const g0 = world.ground; layout(); const dy = world.ground - g0; for (const f of [me, opp]) { f.y += dy; f.ty += dy; f.x = Math.min(f.x, world.width - 20); } });
   ro.observe(canvas);
   if (o.mode === "train") { R.phase = "fight"; R.msg = ""; }
   last = performance.now(); raf = requestAnimationFrame(loop);
