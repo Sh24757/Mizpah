@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796851739";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796851739";
+import { sfx } from "./sfx.js?v=1796852033";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796852033";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -59,7 +59,8 @@ export class Fighter {
 
   // ---------- 操作 ----------
   press(a, down) {
-    if (a === "left" || a === "right") { this.input[a] = down; return; }
+    if (a === "left" || a === "right") { this.input[a] = down; if (down) { this.input.stepDir = a === "left" ? -1 : 1; this.input.stepT = 0.12; } return; } // 点一下方向也会走一小步
+    if (a === "walk") { this.input.walk = down; return; } // 摇杆推的力度：0.35～1
     if (a === "aim") {
       this.input.ax = down[0]; this.input.ay = down[1];
       if (Math.hypot(down[0], down[1]) >= 0.3) { this.input.lx = down[0]; this.input.ly = down[1]; this.input.lt = performance.now(); }
@@ -226,14 +227,17 @@ export class Fighter {
     }
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt;
-    const moving = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+    const held = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
+    this.input.stepT = (this.input.stepT || 0) - dt;
+    const moving = held || (this.input.stepT > 0 ? this.input.stepDir : 0);
+    const spd = this.spdV * (held ? (this.input.walk ?? 1) : 1);
     if (this.st === "idle" || this.st === "run" || this.st === "jump") {
-      if (moving) { this.vx = moving * this.spdV; this.face = moving; if (this.ground) this.st = "run"; }
+      if (moving) { this.vx = moving * spd; this.face = moving; if (this.ground) this.st = "run"; }
       else { this.vx = this.ground ? 0 : this.vx * 0.9; if (this.ground) this.st = "idle"; }
     } else if (this.st === "attack") {
       const M = this.M || this.mv(this.move);
       if (this.move === "dash") this.vx *= Math.pow(0.08, dt);
-      else if (this.swift) { if (moving) { this.vx = moving * this.spdV * 0.85; this.face = moving; } else this.vx *= Math.pow(0.002, dt); }
+      else if (this.swift) { if (moving) { this.vx = moving * spd * 0.85; this.face = moving; } else this.vx *= Math.pow(0.002, dt); }
       else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75) this.face = moving; }
       let active = this.t >= M.a0 && this.t <= M.a1;
       if (M.multi) {

@@ -1,6 +1,6 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796851739";
+import { h } from "./util.js?v=1796852033";
 
 // ---------- 方向操作：摇杆 或 十字键（存在这台设备上） ----------
 export function getScheme() { try { return localStorage.getItem("msj_ctrl") || "stick"; } catch (_) { return "stick"; } }
@@ -69,7 +69,11 @@ export function touchControls(press) {
     const l = Math.hypot(dx, dy); if (l > R) { dx = dx / l * R; dy = dy / l * R; }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
     press("aim", [dx / R, dy / R]); // 闪避朝这个方向冲
-    setDir(dx < -R * 0.3 ? -1 : dx > R * 0.3 ? 1 : 0);
+    // 左右：轻轻一推就走（慢走），推得越远走得越快，推到一半就是全速
+    const ax = Math.abs(dx), DZ = R * 0.12;
+    const still = ax < DZ || (Math.abs(dy) > R * 0.5 && ax < R * 0.25); // 基本是竖着推（跳、下砸）就不走
+    setDir(still ? 0 : Math.sign(dx));
+    press("walk", still || ax >= R * 0.5 ? 1 : 0.35 + 0.65 * (ax - DZ) / (R * 0.5 - DZ));
     if (dy > R * 0.6 && Math.abs(dx) < R * 0.75 && !downFired) { downFired = true; press("down", true); }
     if (dy < R * 0.3 && downFired) { downFired = false; press("down", false); }
     // 往上推 = 跳（判定放宽：斜上方也算）
@@ -86,7 +90,7 @@ export function touchControls(press) {
     if (dy > -R * 0.1) rearm = false; // 回到中间附近：恢复成普通的“往上推一次跳一次”
   });
   const end = (e) => {
-    if (e.pointerId !== id) return; id = null; setDir(0); home(); press("aim", [0, 0]);
+    if (e.pointerId !== id) return; id = null; setDir(0); press("walk", 1); home(); press("aim", [0, 0]);
     if (upFired) { upFired = false; press("jump", false); }
     if (downFired) { downFired = false; press("down", false); }
   };

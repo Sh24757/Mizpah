@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796851739";
-import { sfx } from "./sfx.js?v=1796851739";
-import { holdAttack } from "./controls.js?v=1796851739";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796851739";
+import { REWARDS } from "./characters.js?v=1796852033";
+import { sfx } from "./sfx.js?v=1796852033";
+import { holdAttack } from "./controls.js?v=1796852033";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796852033";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -398,15 +398,18 @@ export function createGame(canvas, char, hooks = {}) {
     if (!char.noRegen && P.regen > 4 && P.hp < P.max && !S.over) { P.hp = Math.min(P.max, P.hp + dt * 3); }
 
     // 移动
-    const moving = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const held = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    input.stepT = (input.stepT || 0) - dt;
+    const moving = held || (input.stepT > 0 ? input.stepDir : 0);
+    const spd = SPD() * (held ? (input.walk ?? 1) : 1);
     if (P.st === "idle" || P.st === "run" || P.st === "jump") {
-      if (moving) { P.vx = moving * SPD(); P.face = moving; if (P.ground) P.st = "run"; }
+      if (moving) { P.vx = moving * spd; P.face = moving; if (P.ground) P.st = "run"; }
       else { P.vx *= P.ground ? 0.0 : 0.9; if (P.ground) P.st = "idle"; }
     } else if (P.st === "attack") {
       const M = P.M || mv(P.move);
       if (P.move === "dash") { P.vx *= Math.pow(0.08, dt); } // 冲刺斩：带着冲刺的速度滑出去
       else if (SWIFT) { // 灵动型：边砍边走、随时转身
-        if (moving) { P.vx = moving * SPD() * 0.85; P.face = moving; } else P.vx *= Math.pow(0.002, dt);
+        if (moving) { P.vx = moving * spd * 0.85; P.face = moving; } else P.vx *= Math.pow(0.002, dt);
       } else {
         P.vx *= Math.pow(0.0005, dt);
         if (moving && P.t > M.t * 0.75) P.face = moving; // 重剑：后摇快结束才能转身
@@ -1041,7 +1044,8 @@ export function createGame(canvas, char, hooks = {}) {
   const atkHold = holdAttack(() => doAttack(), () => doHeavy());
   function press(action, down) {
     if (!S || paused) return;
-    if (action === "left" || action === "right") { input[action] = down; return; }
+    if (action === "left" || action === "right") { input[action] = down; if (down) { input.stepDir = action === "left" ? -1 : 1; input.stepT = 0.12; } return; } // 点一下方向也会走一小步
+    if (action === "walk") { input.walk = down; return; } // 摇杆推的力度：0.35～1
     if (action === "aim") {
       input.ax = down[0]; input.ay = down[1];
       if (Math.hypot(down[0], down[1]) >= 0.3) { input.lx = down[0]; input.ly = down[1]; input.lt = performance.now(); } // 记住最近推过的方向
