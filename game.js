@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796836854";
-import { sfx } from "./sfx.js?v=1796836854";
-import { holdAttack } from "./controls.js?v=1796836854";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796836854";
+import { REWARDS } from "./characters.js?v=1796837108";
+import { sfx } from "./sfx.js?v=1796837108";
+import { holdAttack } from "./controls.js?v=1796837108";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837108";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -181,7 +181,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   function startMove(name) {
     const P = p(), M = mv(name);
-    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false;
+    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = false; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false;
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
   }
 
@@ -415,8 +415,9 @@ export function createGame(canvas, char, hooks = {}) {
       }
       if (P.t >= M.t) {
         P.hitIdx = -1;
-        const next = { l1: "l2", l2: "l3", l3: S.mods.fourth ? "l4" : null }[P.move];
-        if (P.queued && next && P.ground) startMove(next);
+        let next = { l1: "l2", l2: "l3", l3: S.mods.fourth ? "l4" : null }[P.move];
+        if (SWIFT) next = { l1: "l2", l2: "heavy", heavy: P.autoH && S.mods.fourth ? "l4" : null }[P.move]; // 乐尼：两下普攻后自动接一记重击（没有控制）
+        if (P.queued && next && P.ground) { const auto = SWIFT && next === "heavy"; startMove(next); if (auto) { P.M = { ...P.M, cc: false }; P.autoH = true; } }
         else { P.st = P.ground ? "idle" : "jump"; P.move = null; }
       }
     } else if (P.st === "dodge") {

@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796836854";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796836854";
+import { sfx } from "./sfx.js?v=1796837108";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796837108";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -78,7 +78,7 @@ export class Fighter {
   start(name) {
     const M = this.mv(name);
     this.M = M;
-    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false;
+    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = false; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false;
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
   }
   mv(name) {
@@ -232,8 +232,8 @@ export class Fighter {
       }
       if (this.t >= M.t) {
         this.hitIdx = -1;
-        const next = { l1: "l2", l2: "l3" }[this.move];
-        if (this.queued && next && this.ground) this.start(next);
+        const next = this.swift ? { l1: "l2", l2: "heavy" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 乐尼：两下普攻后自动接重击（没有控制）
+        if (this.queued && next && this.ground) { const auto = this.swift && next === "heavy"; this.start(next); if (auto) { this.M = { ...this.M, cc: false }; this.autoH = true; } }
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
       }
     } else if (this.st === "dodge") {
