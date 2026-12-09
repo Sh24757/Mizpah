@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796832706";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832706";
+import { sfx } from "./sfx.js?v=1796833169";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796833169";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -95,7 +95,7 @@ export class Fighter {
   attack() {
     if (this.st === "attack") { this.queued = true; return; }
     // 乐尼：冲刺中也能出刀（这一刀不回血）
-    if (this.swift && this.st === "dodge") { const vx = this.vx || this.face * 400, vy = this.vy; this.start("dash"); this.vx = vx; this.vy = vy * 0.5; this.dashAtk = true; return; }
+    if (this.swift && this.st === "dodge") { const vx = this.vx || this.face * 400, vy = this.vy; this.start("dash"); this.vx = vx; this.vy = vy * 0.5; this.dashAtk = true; if (this.dodgeHit) this.hitSet = this.dodgeHit; return; }
     if (this.busy()) return;
     this.start(this.ground ? "l1" : "air");
   }
@@ -118,7 +118,7 @@ export class Fighter {
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
     if (dx) this.face = Math.sign(dx);
-    this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false;
+    this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
     this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false;
     this.dashPose = dashPose(dx, dy, this.face); this.ghostT = 0;
   }
@@ -237,6 +237,17 @@ export class Fighter {
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
       }
     } else if (this.st === "dodge") {
+      if (this.swift && this.dodgeHit) { // 乐尼：闪本身就是攻击，穿过的人必定吃 1.5 倍普攻伤害（不回血、不控）
+        for (const f of targets) {
+          if (f.ko || this.dodgeHit.has(f)) continue;
+          const b = f.hurtbox();
+          if (b.x1 > this.x - 46 && b.x0 < this.x + 46 && b.y1 > this.y - 110 && b.y0 < this.y + 20) {
+            this.dodgeHit.add(f); this.en = Math.min(100, this.en + 7);
+            this.dashAtk = true; this.hit(f, { dmg: Math.round(this.ST.atk * MOVES.l1.dmg * 1.5 * 2), kb: 0, up: 0, dir: this.face, heavy: false, cc: false });
+            this.fx.slash(this.x, this.y - 50, this.face, this.C.glow);
+          }
+        }
+      }
       this.vx *= Math.pow(0.02, dt); this.vy *= Math.pow(0.02, dt);
       if (this.t > 0.32) { this.vy *= 0.35; this.st = this.ground ? "idle" : "jump"; }
     } else if (this.st === "skill") {

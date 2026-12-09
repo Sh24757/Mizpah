@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796832706";
-import { sfx } from "./sfx.js?v=1796832706";
-import { holdAttack } from "./controls.js?v=1796832706";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832706";
+import { REWARDS } from "./characters.js?v=1796833169";
+import { sfx } from "./sfx.js?v=1796833169";
+import { holdAttack } from "./controls.js?v=1796833169";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796833169";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -190,7 +190,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (S.over) return;
     if (P.st === "attack") { P.queued = true; return; }
     // 乐尼：冲刺中也能出刀（这一刀不回血）
-    if (SWIFT && P.st === "dodge") { const vx = P.vx || P.face * 400, vy = P.vy; startMove("dash"); P.vx = vx; P.vy = vy * 0.5; P.dashAtk = true; sfx.swing(false); return; }
+    if (SWIFT && P.st === "dodge") { const vx = P.vx || P.face * 400, vy = P.vy; startMove("dash"); P.vx = vx; P.vy = vy * 0.5; P.dashAtk = true; if (P.dodgeHit) P.hitSet = P.dodgeHit; sfx.swing(false); return; }
     if (!canAct()) return;
     if (!P.ground) return startMove("air");
     startMove("l1");
@@ -281,7 +281,7 @@ export function createGame(canvas, char, hooks = {}) {
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
     if (dx) P.face = Math.sign(dx);
-    P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16; sfx.dash();
+    P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16; P.dodgeHit = new Set(); sfx.dash();
     P.vx = dx * 620; P.vy = dy * 600; P.dashUp = dy < -0.2; P.dashPose = dashPose(dx, dy, P.face); P.ghostT = 0;
     if (dy < 0) P.ground = false;
   }
@@ -420,6 +420,15 @@ export function createGame(canvas, char, hooks = {}) {
         else { P.st = P.ground ? "idle" : "jump"; P.move = null; }
       }
     } else if (P.st === "dodge") {
+      if (SWIFT && P.dodgeHit) { // 乐尼：闪本身就是攻击，穿过的敌人必定吃 1.5 倍普攻伤害（不回血、不控）
+        for (const f of S.foes) {
+          if (f.st === "dead" || P.dodgeHit.has(f)) continue;
+          if (Math.abs(f.x - P.x) < f.w / 2 + 46 && f.y > P.y - 110 && f.y - f.h < P.y + 20) {
+            P.dodgeHit.add(f); hitFoe(f, ATK() * MOVES.l1.dmg * 1.5 * 2, 0, 0, P.face, false, true);
+            slash(P.x, P.y - 50, P.face, C.glow);
+          }
+        }
+      }
       P.vx *= Math.pow(0.02, dt); P.vy *= Math.pow(0.02, dt);
       if (P.t > 0.32) {
         P.vy *= 0.35;
