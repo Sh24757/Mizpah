@@ -1,11 +1,11 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js";
-import { BOT_LEVELS } from "./fighter.js";
-import { CHARACTERS, CURRENCY } from "./characters.js";
-import { h, toast } from "./util.js";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js";
-import { charButton } from "./charselect.js";
+import { createArena } from "./arena.js?v=1796830969";
+import { BOT_LEVELS } from "./fighter.js?v=1796830969";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796830969";
+import { h, toast } from "./util.js?v=1796830969";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796830969";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796830969";
+import { charButton } from "./charselect.js?v=1796830969";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -39,7 +39,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     $view.append(
       h("div", { class: "page-head" }, h("h2", { text: "竞技场" })),
       (() => { const box = h("div", { class: "card", style: "margin-bottom:14px" });
-        const draw = (id) => box.replaceChildren(charSeg("我的角色（横版模式用）", id, (c) => { saveMyChar(c.id); if (api.user) api.getPlayer().then((p) => p && api.savePlayer({ ...p, selected: c.id })).catch(() => {}); draw(c.id); }),
+        const draw = (id) => box.replaceChildren(charSeg("我的角色", id, (c) => { saveMyChar(c.id); if (api.user) api.getPlayer().then((p) => p && api.savePlayer({ ...p, selected: c.id })).catch(() => {}); draw(c.id); }),
           h("p", { class: "muted", style: "margin:8px 0 0;font-size:13px", text: (CHARACTERS.find((c) => c.id === id) || CHARACTERS[0]).styleDesc || "" }));
         myChar(api).then((c) => draw(c.id)); return box; })(),
       h("div", { class: "mini-list" },
