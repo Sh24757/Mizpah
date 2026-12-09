@@ -1,13 +1,13 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796859052";
-import { BOT_LEVELS } from "./fighter.js?v=1796859052";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796859052";
-import { h, toast } from "./util.js?v=1796859052";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796859052";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796859052";
-import { sfxToggle } from "./sfx.js?v=1796859052";
-import { charButton } from "./charselect.js?v=1796859052";
-import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796859052";
+import { createArena } from "./arena.js?v=1796859126";
+import { BOT_LEVELS } from "./fighter.js?v=1796859126";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796859126";
+import { h, toast } from "./util.js?v=1796859126";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796859126";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796859126";
+import { sfxToggle } from "./sfx.js?v=1796859126";
+import { charButton } from "./charselect.js?v=1796859126";
+import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796859126";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -170,7 +170,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         h("button", { class: inf ? "on" : "", onclick: () => { inf = true; pick(); } }, "无限大招")),
       ...Object.entries(BOT_LEVELS).map(([id, L]) =>
         h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, inf ? L.name : `${L.name}（赢了 ${CURRENCY.icon}${L.reward}）`)),
-      NJ ? h("a", { class: "btn ghost", href: "#arena-ninjatrain" }, "去忍斗训练场") : null]);
+      NJ ? h("a", { class: "btn ghost", href: "#arena-ninjatrain" }, "去忍斗训练场") : null,
+      h("a", { class: "btn ghost", href: "#arena" }, "退出")]); // 点错进来了：直接退回竞技场
     const go = (level) => {
       arena && arena.destroy(); overlay.hidden = true;
       arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", cine: NJ, belt: NJ, level, infSkill: inf, spell: getSpell(), oppName: `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
@@ -225,7 +226,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       charSeg("我的角色", char.id, (c) => { char = c; saveMyChar(c.id); lobby(); }),
       spellPick(() => swapPad()),
       h("button", { class: "btn solid", onclick: create }, "开一个房间"),
-      h("div", { class: "join-row" }, input, h("button", { class: "btn", onclick: () => { const c = input.value.trim(); if (!/^\d{6}$/.test(c)) return toast("房间号是 6 位数字"); join(c); } }, "加入"))]);
+      h("div", { class: "join-row" }, input, h("button", { class: "btn", onclick: () => { const c = input.value.trim(); if (!/^\d{6}$/.test(c)) return toast("房间号是 6 位数字"); join(c); } }, "加入")),
+      h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
     lobby();
   }
 }
