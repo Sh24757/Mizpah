@@ -1,13 +1,13 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796858885";
-import { BOT_LEVELS } from "./fighter.js?v=1796858885";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796858885";
-import { h, toast } from "./util.js?v=1796858885";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796858885";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796858885";
-import { sfxToggle } from "./sfx.js?v=1796858885";
-import { charButton } from "./charselect.js?v=1796858885";
-import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796858885";
+import { createArena } from "./arena.js?v=1796859052";
+import { BOT_LEVELS } from "./fighter.js?v=1796859052";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796859052";
+import { h, toast } from "./util.js?v=1796859052";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796859052";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796859052";
+import { sfxToggle } from "./sfx.js?v=1796859052";
+import { charButton } from "./charselect.js?v=1796859052";
+import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796859052";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -60,6 +60,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         card("#arena-brawl", "长夜乱斗（俯视）", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
         card("#arena-train", "训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
         card("#arena-bot", "人机对战", "和电脑操控的对手三局两胜。分简单、普通、困难，赢了有源晶。"),
+        card("#arena-ninjatrain", "忍斗训练场", "忍斗的平面走位版训练场：木桩、影子陪练、伤害统计都和训练场一样。"),
         card("#arena-ninja", "忍斗（测试）", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。招式和人机对战一样，三局两胜。"),
         card("#arena-pvp", "好友对战", "开一个房间，把房间号或链接发给朋友，一起进来实时对打。")));
     return;
@@ -70,7 +71,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   // 全屏：左上角暂停 / 退出
   const topbar = h("div", { class: "fs-top" });
   const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pauseMenu() }, "❚❚");
-  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { belt: mode === "ninja", spell: spellById(getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0) }); // 忍斗：提示换成平面走位的
+  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { belt: mode === "ninja" || mode === "ninjatrain", spell: spellById(getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0) }); // 忍斗：提示换成平面走位的
   let pad = makePad();
   const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
   fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, overlay);
@@ -122,7 +123,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   }
 
   // ---------- 训练场 ----------
-  if (mode === "train") {
+  if (mode === "train" || mode === "ninjatrain") {
+    const NJT = mode === "ninjatrain"; // 忍斗训练场：同一个训练场，换成平面走位 + 忍斗镜头
     const statBox = h("div", { class: "train-stats" });
     const drawStats = (s) => statBox.replaceChildren(
       h("div", {}, h("span", { text: "这一段连击" }), h("b", { text: String(s.combo) })),
@@ -133,7 +135,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const seg = h("div", { class: "seg" }), seg2 = h("div", { class: "seg" });
     const start = () => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "train", trainOpp: opp, infSkill: inf, spell: getSpell(), onStats: drawStats });
+      arena = createArena(canvas, { ...base, char, oppChar, mode: "train", cine: NJT, belt: NJT, trainOpp: opp, infSkill: inf, spell: getSpell(), onStats: drawStats });
       drawStats({ combo: 0, best: 0, dps: 0, total: 0 });
       seg.replaceChildren(
         h("button", { class: opp === "dummy" ? "on" : "", onclick: () => { opp = "dummy"; start(); } }, "木桩"),
@@ -150,7 +152,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const start0 = start;
     topbar.append(h("div", { class: "fs-segs" }, seg, seg2), seg3, h("div", { class: "fs-segs" }, spellPick(() => { swapPad(); start(); }, true)), statBox);
     drawSeg3(); drawSeg3Ref = drawSeg3; void start0;
-    $view.append(...head("训练场", "在这里不会死，随便练。"), keysHelp());
+    $view.append(...head(NJT ? "忍斗训练场" : "训练场", NJT ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。在这里不会死。" : "在这里不会死，随便练。"), keysHelp());
     requestAnimationFrame(start);
     return;
   }
@@ -167,7 +169,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         h("button", { class: !inf ? "on" : "", onclick: () => { inf = false; pick(); } }, "正常攒大招"),
         h("button", { class: inf ? "on" : "", onclick: () => { inf = true; pick(); } }, "无限大招")),
       ...Object.entries(BOT_LEVELS).map(([id, L]) =>
-        h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, inf ? L.name : `${L.name}（赢了 ${CURRENCY.icon}${L.reward}）`))]);
+        h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, inf ? L.name : `${L.name}（赢了 ${CURRENCY.icon}${L.reward}）`)),
+      NJ ? h("a", { class: "btn ghost", href: "#arena-ninjatrain" }, "去忍斗训练场") : null]);
     const go = (level) => {
       arena && arena.destroy(); overlay.hidden = true;
       arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", cine: NJ, belt: NJ, level, infSkill: inf, spell: getSpell(), oppName: `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,

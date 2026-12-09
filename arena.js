@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796858885";
-import { drawGhost } from "./moves.js?v=1796858885";
-import { CHARACTERS } from "./characters.js?v=1796858885";
-import { spellById, randomSpell } from "./spells.js?v=1796858885";
-import { holdAttack } from "./controls.js?v=1796858885";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796859052";
+import { drawGhost } from "./moves.js?v=1796859052";
+import { CHARACTERS } from "./characters.js?v=1796859052";
+import { spellById, randomSpell } from "./spells.js?v=1796859052";
+import { holdAttack } from "./controls.js?v=1796859052";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -34,7 +34,7 @@ export function createArena(canvas, o) {
     W = Math.max(320, r.width); H = Math.max(280, r.height);
     canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     world.ground = H - Math.max(60, H * 0.16, o.bottomSpace || 0); world.width = W;
-    if (TRAIN) { trainLayout(); return; }
+    if (TRAIN && !CINE) { trainLayout(); return; } // 忍斗的训练场用忍斗的平地
     if (CINE) {
       const L = Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180;
       world.width = L; world.home = C;
@@ -164,10 +164,11 @@ export function createArena(canvas, o) {
       if (dummyIdle > 3 && (Math.abs(opp.x - world.home) > 30 || !opp.ground)) {
         fx.burst(opp.x, opp.y - 45, "#c7a27a", 14, 180);
         Object.assign(opp, { x: world.home, y: world.ground, vx: 0, vy: 0, ground: true, st: "idle", t: 0 });
+        if (BELT) { opp.z = BD / 2; opp.vz = 0; opp.world.ground = world.ground; }
         fx.burst(opp.x, opp.y - 45, "#f3d27a", 18, 200); dummyIdle = 0;
       }
     }
-    if (TRAIN) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }
+    if (TRAIN && !CINE) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }
     if (CINE) {
       for (const f of [me, opp]) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写
       cineT -= dt;
