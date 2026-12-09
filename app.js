@@ -1,10 +1,10 @@
-import { createBackend, ROOMS } from "./backend.js?v=1796847614";
-import { SITE_NAME } from "./firebase-config.js?v=1796847614";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796847614";
-import { viewLore, viewEra } from "./view-lore.js?v=1796847614";
-import { viewGame } from "./view-game.js?v=1796847614";
-import { viewArena } from "./view-arena.js?v=1796847614";
-import { viewMinis } from "./view-minis.js?v=1796847614";
+import { createBackend, ROOMS } from "./backend.js?v=1796848213";
+import { SITE_NAME } from "./firebase-config.js?v=1796848213";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796848213";
+import { viewLore, viewEra } from "./view-lore.js?v=1796848213";
+import { viewGame } from "./view-game.js?v=1796848213";
+import { viewArena } from "./view-arena.js?v=1796848213";
+import { viewMinis } from "./view-minis.js?v=1796848213";
 
 const $view = document.getElementById("view");
 let api;
@@ -139,10 +139,10 @@ function viewLogin() {
         } catch (e) { err.textContent = api.errText(e); }
         go.disabled = false;
       } }, h("label", { class: "field" }, "名字", name), h("label", { class: "field" }, "邮箱", email), h("label", { class: "field" }, "密码", pw), err, go,
-        h("p", { class: "auth-hint", text: "注册后会随机分给你一个 8 位数字账号。名字注册后不能改。" }));
+        h("p", { class: "auth-hint", text: "注册后会随机分给你一个 8 位数字账号。名字以后可以在“我的账号”里改。" }));
     }
-    box.replaceChildren(h("h2", { text: "进入 Mizpah" }), tabs, form,
-      api.mode === "demo" ? h("p", { class: "auth-hint", text: "现在账号只保存在这台设备上，换手机或电脑要重新注册。" }) : null);
+    box.replaceChildren(...[h("h2", { text: "进入 Mizpah" }), tabs, form,
+      api.mode === "demo" ? h("p", { class: "auth-hint", text: "现在账号只保存在这台设备上，换手机或电脑要重新注册。" }) : null].filter(Boolean));
   }
   draw();
 }
