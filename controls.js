@@ -1,6 +1,6 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796858204";
+import { h } from "./util.js?v=1796858579";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -114,25 +114,37 @@ export function touchControls(press, opts = {}) {
   // 可拖动的键：按住后拖动选方向，松手执行。
   // 大招：按下就停住角色开始瞄准（mode "skill"）；闪：松手时朝拖的方向冲（没拖就用摇杆方向）
   const aimBtn = (label, cls, mode) => {
-    const dot = h("i", { class: "aim-dot" });
-    const b = h("button", { class: "pb aimable " + cls, "aria-label": label }, label, dot);
-    let pid = null, cx = 0, cy = 0, vec = null;
+    const dot = h("i", { class: "aim-dot" }), tip = h("i", { class: "cancel-tip", text: "松手取消" });
+    const b = h("button", { class: "pb aimable " + cls, "aria-label": label }, label, dot, tip);
+    let pid = null, cx = 0, cy = 0, vec = null, cancel = false;
+    const CANCEL = 105; // 手指拖离按钮中心超过这么远 = 取消区，松手什么都不放
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault(); if (pid !== null) return;
       pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on");
-      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null;
+      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; cancel = false; b.classList.remove("cancel");
       if (mode === "skill") press("skill", true);
+      if (mode === "spell") press("spellhold", [0, 0]);
     });
     b.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return; e.preventDefault();
       let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy);
-      if (l < 14) { vec = null; dot.style.transform = ""; if (mode === "skill") press("skillaim", null); return; }
+      const c = l > CANCEL;
+      if (c !== cancel) { cancel = c; b.classList.toggle("cancel", c); if (mode === "skill") press("aimhold", c); if (mode === "spell") press("spellhold", c ? false : (vec || [0, 0])); }
+      if (c) return; // 在取消区：方向不再跟着变
+      if (l < 14) { vec = null; dot.style.transform = ""; if (mode === "skill") press("skillaim", null); if (mode === "spell") press("spellhold", [0, 0]); return; }
       vec = [dx / l, dy / l];
       dot.style.transform = `translate(${vec[0] * 26}px, ${vec[1] * 26}px)`;
       if (mode === "skill") press("skillaim", vec);
+      if (mode === "spell") press("spellhold", vec);
     });
     const up = (e) => {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = "";
+      if (mode === "spell") press("spellhold", false);
+      if (cancel || e.type === "pointercancel") { // 拖到取消区松手：不放
+        cancel = false; b.classList.remove("cancel");
+        if (mode === "skill") { press("aimhold", false); press("skillcancel", true); }
+        return;
+      }
       if (mode === "skill") press("skill", false);
       else if (mode === "spell") { press("spellaim", vec); press("spell", true); press("spell", false); } // 六生相：松手放，拖了就朝拖的方向
       else { if (vec) press("dodgedir", vec); press("dodge", true); press("dodge", false); }

@@ -589,3 +589,12 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .spell-pick .spell-desc { margin: 0; font-size: 13px; max-width: 420px; text-align: center; }
 .fs-top .spell-pick { flex-direction: row; }
 .fs-top .spell-pick .seg button { padding: 3px 8px; font-size: 14px; min-height: 28px; }
+
+/* 拖到取消区：按钮变红，上面提示“松手取消” */
+.cancel-tip { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 12px;
+  padding: 3px 8px; border-radius: 8px; background: rgba(200,60,70,.85); color: #fff; pointer-events: none; display: none; }
+.pb.aimable.cancel { border-color: #ff6b7a !important; background: rgba(255,80,90,.25); }
+.pb.aimable.cancel .cancel-tip { display: block; }
+.pb.aimable.cancel .aim-dot { background: transparent; box-shadow: none; }
+.pb.aimable.on:not(.cancel)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px 0 0 -105px; border-radius: 50%;
+  border: 1px dashed rgba(255,255,255,.18); pointer-events: none; } /* 这个圈外面就是取消区 */

@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796858204";
-import { drawGhost } from "./moves.js?v=1796858204";
-import { CHARACTERS } from "./characters.js?v=1796858204";
-import { spellById, randomSpell } from "./spells.js?v=1796858204";
-import { holdAttack } from "./controls.js?v=1796858204";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796858579";
+import { drawGhost } from "./moves.js?v=1796858579";
+import { CHARACTERS } from "./characters.js?v=1796858579";
+import { spellById, randomSpell } from "./spells.js?v=1796858579";
+import { holdAttack } from "./controls.js?v=1796858579";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -87,6 +87,7 @@ export function createArena(canvas, o) {
     opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
   }
 
+  me.isMe = true; if (!(o.mode === "train" && o.trainOpp !== "shadow")) opp.isFoe = true; // 自己脚下金圈 + 头顶箭头，对手红圈
   me.spell = o.spell || null; // 六生相：一局带一个
   if (!opp.remote && !(o.mode === "train" && o.trainOpp !== "shadow")) opp.spell = o.oppSpell || randomSpell();
   if (o.subst) { me.subst = true; opp.subst = true; } // 忍斗模式：双方都有替身术

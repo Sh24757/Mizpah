@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796858204";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796858204";
-import { spellById } from "./spells.js?v=1796858204";
+import { sfx } from "./sfx.js?v=1796858579";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796858579";
+import { spellById } from "./spells.js?v=1796858579";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -82,8 +82,11 @@ export class Fighter {
     if (a === "down") this.input.down = down;
     if (a === "skillaim") { this.aimVec = down; return; }
     if (a === "spellaim") { this.spellVec = down; return; }
+    if (a === "spellhold") { this.spellHold = down; return; }          // 按住六生相键：显示落点 / 范围预览（false = 松手）
+    if (a === "skillcancel") { this.skillPending = false; if (this.st === "aim") { this.st = this.ground ? "idle" : "jump"; this.t = 0; this.aimVec = null; this.aimHold = false; } return; } // 大招拖到取消区松手：不放，能量不扣
+    if (a === "aimhold") { this.aimHold = down; return; }             // 手指停在取消区：先不自动放
     if (a === "dodgedir") { this.input.dodgeDir = down; this.input.dodgeT = performance.now(); return; }
-    if (a === "skill" && !down) { this.releaseSkill(); return; }
+    if (a === "skill" && !down) { if (this.skillPending) { this.skillPending = false; this.skill(true); return; } this.releaseSkill(); return; } // 不用瞄的大招：松手才放（拖到取消区就不放）
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
     else if (a === "heavy") { if (!this.busy() && this.ground && !(this.st === "attack" && this.move === "heavy")) this.start("heavy"); }
@@ -189,6 +192,7 @@ export class Fighter {
   skill(auto) {
     if (this.en < 100 || this.busy() || this.st === "aim") return;
     if (this.sealT > 0) { if (!this.remote) this.fx.text(this.x, this.y - 120, `被破魔 ${this.sealT.toFixed(1)}`, "#c9a6ff"); return; } // 被乐尼破魔：6 秒内不能放大招
+    if (!auto && (this.char.sealSkill || this.char.lifeSkill || !this.swift)) { this.skillPending = true; return; } // 按下先记着，松手再放
     if (this.char.sealSkill) { // 乐尼：破魔——对手 6 秒内不能放大招，离得近的再吃一下小控制
       this.en -= 100; this.fx.flash = 0.2; this.fx.shake = 8;
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true);
@@ -215,8 +219,8 @@ export class Fighter {
     if (auto) this.releaseSkill();
   }
   // ---------- 六生相（召唤师技能） ----------
-  spellDir() {
-    const I = this.input; let v = this.spellVec; this.spellVec = null;
+  spellDir(peek) {
+    const I = this.input; let v = peek ? (Array.isArray(this.spellHold) ? this.spellHold : this.spellVec) : this.spellVec; if (!peek) this.spellVec = null;
     if (!v || Math.hypot(v[0], v[1]) < 0.3) v = Math.hypot(I.ax, I.ay) >= 0.3 ? [I.ax, I.ay] : null;
     if (!v) { const kx = (I.right ? 1 : 0) - (I.left ? 1 : 0), ky = (I.down ? 1 : 0) - (I.up ? 1 : 0); if (kx || ky) v = [kx, ky]; }
     if (!v) v = [this.face, 0];
@@ -237,6 +241,7 @@ export class Fighter {
     else if (cc) return say("被控制中");
     const tgt = (this._targets || []).find((f) => !f.ko);
     const fx = this.fx, D = this.belt ? this.belt.D : 0;
+    if ((S.id === "si" || S.id === "nu") && this.spellVec && Math.abs(this.spellVec[0]) > 0.3) this.face = Math.sign(this.spellVec[0]); // 拖了方向：墙 / 地缝朝那边
     if (S.id === "xi") { // 喜·游：瞬移，不改当前动作（出招、大招照放）
       const [dx, dy] = this.spellDir(), ox = this.x, oy = this.y;
       fx.parts.push({ ghost: true, x: ox, y: oy, vx: 0, vy: 0, face: this.face, pose: dashPose(dx, dy, this.face), life: 0.35, col: S.col });
@@ -286,9 +291,35 @@ export class Fighter {
       this.hp = Math.min(this.max, this.hp + heal); this.drT = 4; fx.flash = Math.max(fx.flash, 0.35);
       fx.text(this.x, this.y - 100, "+" + heal, "#9ff0b0"); fx.burst(this.x, this.y - 45, S.col, 20, 240); sfx.heal();
     }
-    this.spellCd = S.cd;
+    this.spellCd = S.cd; this.spellVec = null;
     fx.text(this.x, this.y - 140, S.name, S.col, true);
     return true;
+  }
+  // 按住六生相键时的预览：喜·游的落点，思·构的墙位置，怒·崩的范围
+  drawSpellPreview(ctx) {
+    const S = spellById(this.spell); if (S.id !== "xi" && S.id !== "si" && S.id !== "nu") return;
+    const x = this.x, y = this.y, G = this.world.ground;
+    let face = this.face; const hv = Array.isArray(this.spellHold) ? this.spellHold : null;
+    if (hv && Math.abs(hv[0]) > 0.3) face = Math.sign(hv[0]);
+    ctx.save(); ctx.strokeStyle = S.col; ctx.fillStyle = S.col; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+    if (S.id === "xi") {
+      const [dx, dy] = this.spellDir(true);
+      const tx = clamp(x + dx * 190, 20, this.world.width - 20);
+      let ty = y;
+      if (this.belt) { const D = this.belt.D, nz = clamp(this.z + dy * 110, 0, D); ty = y + (nz - this.z); }
+      else if (dy) ty = clamp(y + dy * 150, 110, G);
+      ctx.beginPath(); ctx.moveTo(x, y - 45); ctx.lineTo(tx, ty - 45); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.ellipse(tx, ty - 42, 16, 40, 0, 0, 7); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(tx, ty + 2, 24, 7, 0, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx - 6, ty + 2); ctx.lineTo(tx + 6, ty + 2); ctx.moveTo(tx, ty - 4); ctx.lineTo(tx, ty + 8); ctx.stroke();
+    } else if (S.id === "si") {
+      const wx = clamp(x + face * 80, 30, this.world.width - 30);
+      ctx.globalAlpha = 0.8; ctx.strokeRect(wx - 9, G - 120, 18, 120); ctx.globalAlpha = 0.15; ctx.fillRect(wx - 9, G - 120, 18, 120);
+    } else {
+      const x0 = face > 0 ? x - 30 : x - 210;
+      ctx.globalAlpha = 0.8; ctx.strokeRect(x0, y - 110, 240, 110); ctx.globalAlpha = 0.12; ctx.fillRect(x0, y - 110, 240, 110);
+    }
+    ctx.restore();
   }
   aimDir() {
     let v = this.aimVec;
@@ -448,7 +479,7 @@ export class Fighter {
       if (this.t > (q ? 0.24 : 0.5)) { this.st = this.ground ? "idle" : "jump"; this.quickWave = false; }
     } else if (this.st === "aim") {
       this.vx = 0; this.vy = 0; const [dx] = this.aimDir(); if (dx) this.face = Math.sign(dx);
-      if (this.t > 1.5) this.releaseSkill();
+      if (this.t > 1.5 && !this.aimHold) this.releaseSkill();
     } else if (this.st === "land") {
       this.vx = 0;
       if (this.swift && this.buf) { const b = this.buf; this.buf = null; this.st = "idle"; this[b](); } // 执行下砸途中按的键
@@ -622,6 +653,10 @@ export class Fighter {
     }
     if (this.inv > 0 && this.st !== "dodge" && this.st !== "skill" && Math.sin(this.anim * 40) > 0.3) ctx.globalAlpha = 0.5;
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, G + 2, 20, 5, 0, 0, 7); ctx.fill();
+    if (this.isMe || this.isFoe) { // 脚下的圈：自己金色，对手红色
+      ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = this.isMe ? "rgba(243,210,122,0.85)" : "rgba(255,110,120,0.6)"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(x, G + 2, 27, 7, 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
     const jx = this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0; // 挨打往后一抖
     ctx.save(); ctx.translate(x + jx, y); ctx.scale(f, 1);
     if (this.flashT > 0) ctx.filter = "brightness(2.2)"; // 挨打闪白
@@ -666,12 +701,18 @@ export class Fighter {
     ctx.restore(); ctx.restore(); ctx.globalAlpha = 1;
     // 瞄大招的方向线
     if (this.st === "aim" && !this.remote) {
-      const [dx, dy] = this.aimDir(); ctx.save(); ctx.strokeStyle = C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+      const [dx, dy] = this.aimDir(); ctx.save(); ctx.strokeStyle = this.aimHold ? "rgba(255,120,120,0.6)" : C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
       ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 180, y - 50 + dy * 180); ctx.stroke(); ctx.restore();
     }
-    // 名字
-    ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(230,225,245,0.85)";
+    if (this.spellHold && !this.remote && !this.bot && this.spell) this.drawSpellPreview(ctx);
+    // 名字（自己：金色 + 头顶一个往下的箭头，好认）
+    ctx.font = this.isMe ? "bold 12px system-ui,sans-serif" : "12px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = this.isMe ? "#f3d27a" : "rgba(230,225,245,0.85)";
     ctx.fillText(this.name, x, y - 96);
+    if (this.isMe && !this.ko) {
+      const by = y - 116 + Math.sin(this.anim * 5) * 3;
+      ctx.save(); ctx.fillStyle = "#f3d27a"; ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x - 8, by - 10); ctx.lineTo(x + 8, by - 10); ctx.lineTo(x, by); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+    }
   }
 }
 
