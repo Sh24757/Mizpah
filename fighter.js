@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796854967";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796854967";
+import { sfx } from "./sfx.js?v=1796855355";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796855355";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -34,7 +34,7 @@ export class Fighter {
   reset(x, face) {
     Object.assign(this, { x, y: this.world.ground, vx: 0, vy: 0, face, ground: true, hp: Math.round(this.ST.hp * this.hpMul), max: Math.round(this.ST.hp * this.hpMul), en: 0,
       st: "idle", t: 0, move: null, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
-      perfected: false, waves: [], dropT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground });
+      perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground });
     this.input.left = this.input.right = false;
   }
   get ko() { return this.st === "ko"; }
@@ -134,6 +134,8 @@ export class Fighter {
     if (this.ground || this.jumps < 2) { this.vy = -this.ST.jump * (this.ground ? 1 : 0.85); this.ground = false; this.jumps++; this.st = "jump"; }
   }
   dodge() {
+    // 忍斗模式：刚挨打的时候按闪 = 替身术（瞬移到对手身后，8 秒冷却）
+    if (this.subst && this.hitT > 0 && this.subCd <= 0 && !this.ko && this.st !== "skill" && this.st !== "aim") { this.substitute(); return; }
     if (this.swift && this.st === "plunge") { this.buf = "dodge"; return; }
     if (this.st === "hurt" || this.st === "dodge" || this.st === "skill" || (this.st === "land" && !this.swift) || this.ko || this.dodgeCd > 0) return;
     if (!this.swift && this.st === "attack" && this.M && this.t < this.M.a1) return; // 重剑：出手那一下不能取消
@@ -151,6 +153,16 @@ export class Fighter {
     this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
     this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false;
     this.dashPose = dashPose(dx, dy, this.face); this.ghostT = 0;
+  }
+  substitute() {
+    const t = (this._targets || [])[0];
+    const ox = this.x, oy = this.y;
+    this.fx.parts.push({ log: true, x: ox, y: oy, vx: 0, vy: 0, life: 0.8 }); // 原地留下一截木头
+    this.fx.burst(ox, oy - 45, "#e9e4d6", 18, 220);
+    if (t) { this.x = Math.max(20, Math.min(this.world.width - 20, t.x - (t.face || 1) * 55)); this.y = t.y; this.ground = t.ground; this.face = Math.sign(t.x - this.x) || -t.face; }
+    this.vx = 0; this.vy = 0; this.st = this.ground ? "idle" : "jump"; this.t = 0; this.move = null;
+    this.inv = 0.5; this.subCd = 8; this.hitT = 0; this.jumps = Math.min(this.jumps, 1); this.airDash = false;
+    this.fx.burst(this.x, this.y - 45, "#e9e4d6", 18, 220); this.fx.text(this.x, this.y - 125, "替身术", "#f3e9cc", true); sfx.dash();
   }
   // 大招：按下停住瞄准（最多 1.5 秒），松手放出。人机直接放（auto = true）
   skill(auto) {
@@ -218,6 +230,7 @@ export class Fighter {
       }
       return "dodged";
     }
+    this.hitT = 0.6; // 刚挨打：0.6 秒内可以替身
     const rs = this.char.resist || 0; // 伤害抗性：受到的伤害按比例减少
     if (rs && info.dmg) info = { ...info, dmg: Math.max(1, Math.round(info.dmg * (1 - rs))) };
     this.flashT = 0.12; this.jolt = 0.12; this.joltDir = info.dir || 1; sfx.hit(info.heavy);
@@ -253,6 +266,7 @@ export class Fighter {
     }
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
+    this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
     const held = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
     this.input.stepT = (this.input.stepT || 0) - dt;
     const moving = held || (this.input.stepT > 0 ? this.input.stepDir : 0);
@@ -406,12 +420,12 @@ export class Fighter {
   // ---------- 联机 ----------
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
-      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
+      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
-    this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0;
+    this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0; this.subCd = s.sc || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1 }));
   }
 
@@ -531,9 +545,9 @@ export class Dummy extends Fighter {
 
 // 人机：每隔一小段时间“想一下”要做什么
 export const BOT_LEVELS = {
-  easy: { name: "简单", react: 0.45, dodge: 0.12, combo: 1, heavy: 0.1, skill: 0.3, reward: 10 },
-  normal: { name: "普通", react: 0.26, dodge: 0.4, combo: 2, heavy: 0.2, skill: 0.7, reward: 20 },
-  hard: { name: "困难", react: 0.14, dodge: 0.75, combo: 3, heavy: 0.25, skill: 1, reward: 40 }
+  easy: { name: "简单", react: 0.45, dodge: 0.12, combo: 1, heavy: 0.1, skill: 0.3, reward: 10 , sub: 0.25},
+  normal: { name: "普通", react: 0.26, dodge: 0.4, combo: 2, heavy: 0.2, skill: 0.7, reward: 20 , sub: 0.5},
+  hard: { name: "困难", react: 0.14, dodge: 0.75, combo: 3, heavy: 0.25, skill: 1, reward: 40 , sub: 0.8}
 };
 export class Bot {
   constructor(level) { this.L = BOT_LEVELS[level] || BOT_LEVELS.normal; this.cd = 0; this.left = 0; this.mode = "approach"; }
@@ -548,6 +562,10 @@ export class Bot {
     const stop = () => { me.press("left", false); me.press("right", false); };
     const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
     if (opp.threatening(140, me) && Math.random() < this.L.dodge) { stop(); me.input[dir > 0 ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; }
+    if (me.subst) { // 忍斗：挨打后反应一下，按难度决定要不要交替身
+      if (me.hitT > 0 && me.hitT < 0.45 && !me._subRolled) { me._subRolled = true; if (me.subCd <= 0 && Math.random() < (this.L.sub || 0)) { me.dodge(); return; } }
+      if (me.hitT <= 0) me._subRolled = false;
+    }
     if (me.en >= 100 && !(me.sealT > 0) && ad < 420 && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
     if (opp.y < me.y - 60 && ad < 200 && me.ground && Math.random() < 0.6) { go(dir); me.press("jump", true); return; }
     if (me.y < opp.y - 60 && me.ground && Math.random() < 0.5) { me.press("down", true); return; }

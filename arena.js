@@ -1,8 +1,8 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796854967";
-import { drawGhost } from "./moves.js?v=1796854967";
-import { CHARACTERS } from "./characters.js?v=1796854967";
-import { holdAttack } from "./controls.js?v=1796854967";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796855355";
+import { drawGhost } from "./moves.js?v=1796855355";
+import { CHARACTERS } from "./characters.js?v=1796855355";
+import { holdAttack } from "./controls.js?v=1796855355";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -73,6 +73,8 @@ export function createArena(canvas, o) {
   } else {
     opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
   }
+
+  if (o.subst) { me.subst = true; opp.subst = true; } // 忍斗模式：双方都有替身术
 
   // ---------- 回合 ----------
   const R = { round: 1, mine: 0, theirs: 0, phase: "intro", timer: 1.6, msg: "第 1 回合", over: false };
@@ -153,7 +155,7 @@ export function createArena(canvas, o) {
       if (R.timer <= 0 && !R.over) { R.round++; resetRound(); }
     }
     if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
-    for (const q of fx.parts) { if (!q.slash && !q.ghost && !q.spark && !q.ring) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
+    for (const q of fx.parts) { if (!q.slash && !q.ghost && !q.spark && !q.ring && !q.log) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
     fx.parts = fx.parts.filter((q) => q.life > 0);
     for (const t of fx.texts) { t.y -= 40 * dt; t.life -= dt; }
     fx.texts = fx.texts.filter((t) => t.life > 0);
@@ -221,6 +223,8 @@ export function createArena(canvas, o) {
     if (enMax > 100) { ctx.fillStyle = "rgba(0,0,0,0.8)"; for (let i = 1; i < enMax / 100; i++) ctx.fillRect(x + w * i * 100 / enMax - 1, y + 14, 2, 7); } // 能存两个：中间一道分隔线
     ctx.font = "13px system-ui,sans-serif"; ctx.fillStyle = "#e9e4f6"; ctx.textAlign = right ? "right" : "left";
     ctx.fillText(name, right ? x + w : x, y + 36);
+    const F = right ? (meLeft ? opp : me) : (meLeft ? me : opp);
+    if (F.subst) { ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = F.subCd > 0 ? "rgba(233,228,214,0.5)" : "#f3e9cc"; ctx.fillText(F.subCd > 0 ? `替身 ${F.subCd.toFixed(1)}` : "替身 ✓", right ? x + w : x, y + 52); }
     if (o.mode !== "train") for (let i = 0; i < 2; i++) {
       ctx.fillStyle = i < wins ? "#f3d27a" : "rgba(255,255,255,0.15)";
       ctx.beginPath(); ctx.arc(right ? x + w - 8 - i * 16 - ctx.measureText(name).width - 10 : x + ctx.measureText(name).width + 14 + i * 16, y + 32, 5, 0, 7); ctx.fill();
@@ -237,6 +241,10 @@ export function createArena(canvas, o) {
         const k = q.life / 0.12, r = 26 * (1.3 - k);
         ctx.globalAlpha = k; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
         ctx.beginPath(); for (let i = 0; i < 4; i++) { const an = i * Math.PI / 4 + 0.3; ctx.moveTo(q.x - Math.cos(an) * r, q.y - Math.sin(an) * r); ctx.lineTo(q.x + Math.cos(an) * r, q.y + Math.sin(an) * r); } ctx.stroke();
+      }
+      else if (q.log) { // 替身术留下的木头
+        ctx.globalAlpha = Math.min(1, q.life * 2); ctx.save(); ctx.translate(q.x, q.y - 22); ctx.rotate(0.25);
+        ctx.fillStyle = "#8a6440"; ctx.fillRect(-11, -26, 22, 52); ctx.fillStyle = "#c79b6a"; ctx.beginPath(); ctx.ellipse(0, -26, 11, 4, 0, 0, 7); ctx.fill(); ctx.restore();
       }
       else if (q.ring) { // 破魔：往外扩的紫圈
         const k = 1 - q.life / 0.45; ctx.globalAlpha = Math.max(0, q.life / 0.45); ctx.strokeStyle = q.col; ctx.lineWidth = 4;
