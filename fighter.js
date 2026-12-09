@@ -1,4 +1,5 @@
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831885";
+import { sfx } from "./sfx.js?v=1796832238";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832238";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -7,7 +8,8 @@ export const MOVES = {
   l2: { t: 0.26, a0: 0.07, a1: 0.15, rx: 74, ry: 70, dmg: 0.8, kb: 120, up: 0, step: 60 },
   l3: { t: 0.42, a0: 0.12, a1: 0.22, rx: 92, ry: 90, dmg: 1.5, kb: 300, up: 320, step: 120 },
   air: { t: 0.3, a0: 0.04, a1: 0.2, rx: 70, ry: 90, dmg: 0.9, kb: 140, up: 100, step: 0 },
-  heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 }
+  heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
+  dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -86,7 +88,7 @@ export class Fighter {
   attack() {
     if (this.st === "attack") { this.queued = true; return; }
     // 乐尼：冲刺中也能出刀（这一刀不回血）
-    if (this.swift && this.st === "dodge") { const vx = this.vx, vy = this.vy; this.start(this.ground ? "l1" : "air"); this.vx = vx; this.vy = vy * 0.5; this.dashAtk = true; return; }
+    if (this.swift && this.st === "dodge") { const vx = this.vx || this.face * 400, vy = this.vy; this.start("dash"); this.vx = vx; this.vy = vy * 0.5; this.dashAtk = true; return; }
     if (this.busy()) return;
     this.start(this.ground ? "l1" : "air");
   }
@@ -141,8 +143,9 @@ export class Fighter {
   // 打中别人：交给 onHit（联机时发给对面），乐尼顺便回血（冲刺中那一刀不回）
   hit(t, info) {
     (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
+    if (this.remote) return;
     const ls = this.char.lifesteal || 0;
-    if (ls && !this.dashAtk && !this.ko && this.hp < this.max) { this.hp = Math.min(this.max, this.hp + ls); if (Math.random() < 0.5) this.fx.text(this.x, this.y - 100, "+" + ls, "#9ff0b0"); }
+    if (ls && !this.dashAtk && !this.ko && this.hp < this.max) { this.hp = Math.min(this.max, this.hp + ls); if (Math.random() < 0.5) this.fx.text(this.x, this.y - 100, "+" + ls, "#9ff0b0"); sfx.heal(); }
   }
 
   // ---------- 受击 ----------
@@ -157,6 +160,9 @@ export class Fighter {
       }
       return "dodged";
     }
+    this.flashT = 0.12; this.jolt = 0.12; this.joltDir = info.dir || 1; sfx.hit(info.heavy);
+    this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
+    this.fx.parts.push({ x: this.x, y: this.y - 50, vx: 0, vy: 0, life: 0.12, col: "#fff", r: 10, spark: true });
     if (this.armorT > 0 || info.cc === false || (!this.swift && this.st === "attack" && this.move !== "heavy")) { // 霸体或无控制的攻击：掉血但不被打断
       this.hp = Math.max(0, this.hp - info.dmg); this.inv = 0.12;
       this.fx.text(this.x, this.y - 92, String(info.dmg), "#ffb3b3"); this.fx.burst(this.x, this.y - 45, "#ff8a9a", 6, 160);
@@ -185,6 +191,7 @@ export class Fighter {
       for (const w of this.waves) { w.x += (w.dx ?? w.dir) * 900 * dt; w.y += (w.dy || 0) * 900 * dt; }
       return;
     }
+    this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.inv -= dt; this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt;
     const moving = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
     if (this.st === "idle" || this.st === "run" || this.st === "jump") {
@@ -192,7 +199,8 @@ export class Fighter {
       else { this.vx = this.ground ? 0 : this.vx * 0.9; if (this.ground) this.st = "idle"; }
     } else if (this.st === "attack") {
       const M = this.M || this.mv(this.move);
-      if (this.swift) { if (moving) { this.vx = moving * this.ST.speed * 0.85; this.face = moving; } else this.vx *= Math.pow(0.002, dt); }
+      if (this.move === "dash") this.vx *= Math.pow(0.08, dt);
+      else if (this.swift) { if (moving) { this.vx = moving * this.ST.speed * 0.85; this.face = moving; } else this.vx *= Math.pow(0.002, dt); }
       else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75) this.face = moving; }
       let active = this.t >= M.a0 && this.t <= M.a1;
       if (M.multi) {
@@ -203,7 +211,7 @@ export class Fighter {
       if (active) {
         const x0 = this.face > 0 ? this.x - 10 : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + 10;
         const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);
-        if (!this.slashed) { this.slashed = true; this.fx.slash(this.x, this.y - M.ry * 0.55, this.face, this.move === "heavy" ? "#ffe08a" : this.C.glow); }
+        if (!this.slashed) { this.slashed = true; if (!this.remote && !this.bot) sfx.swing(this.move === "heavy"); this.fx.slash(this.x, this.y - M.ry * 0.55, this.face, this.move === "heavy" ? "#ffe08a" : this.C.glow); }
         for (const f of targets) {
           if (f.ko || this.hitSet.has(f)) continue;
           const b = f.hurtbox();
@@ -326,7 +334,9 @@ export class Fighter {
     }
     if (this.inv > 0 && this.st !== "dodge" && this.st !== "skill" && Math.sin(this.anim * 40) > 0.3) ctx.globalAlpha = 0.5;
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, G + 2, 20, 5, 0, 0, 7); ctx.fill();
-    ctx.save(); ctx.translate(x, y); ctx.scale(f, 1);
+    const jx = this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0; // 挨打往后一抖
+    ctx.save(); ctx.translate(x + jx, y); ctx.scale(f, 1);
+    if (this.flashT > 0) ctx.filter = "brightness(2.2)"; // 挨打闪白
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
     if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = 0.12; }
     if (this.st === "idle") bob = Math.sin(this.anim * 3) * 1.5;
@@ -381,7 +391,8 @@ export class Dummy extends Fighter {
   draw(ctx) {
     const x = this.x, y = this.y;
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, this.world.ground + 2, 22, 5, 0, 0, 7); ctx.fill();
-    ctx.save(); ctx.translate(x, y);
+    const jx = this.jolt > 0 ? (this.joltDir || 1) * 7 * (this.jolt / 0.12) : 0;
+    ctx.save(); ctx.translate(x + jx, y); if (this.flashT > 0) ctx.filter = "brightness(1.8)";
     if (this.st === "hurt") ctx.rotate(Math.sin(this.t * 40) * 0.08 * Math.max(0, 1 - this.t * 2));
     ctx.fillStyle = "#6b4a2e"; ctx.fillRect(-5, -20, 10, 20);
     ctx.fillStyle = "#a07a4f"; ctx.beginPath(); ctx.roundRect(-16, -78, 32, 62, 8); ctx.fill();

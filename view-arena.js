@@ -1,11 +1,12 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796831885";
-import { BOT_LEVELS } from "./fighter.js?v=1796831885";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796831885";
-import { h, toast } from "./util.js?v=1796831885";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796831885";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796831885";
-import { charButton } from "./charselect.js?v=1796831885";
+import { createArena } from "./arena.js?v=1796832238";
+import { BOT_LEVELS } from "./fighter.js?v=1796832238";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796832238";
+import { h, toast } from "./util.js?v=1796832238";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796832238";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796832238";
+import { sfxToggle } from "./sfx.js?v=1796832238";
+import { charButton } from "./charselect.js?v=1796832238";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -67,6 +68,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     if (canPause && arena && arena.setPaused) arena.setPaused(true);
     show(canPause ? "暂停" : "菜单", canPause ? [] : ["好友对战不能暂停，对手还在动。"], [
       touch() ? schemeToggle(swapPad) : null,
+        sfxToggle(h),
       h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; if (canPause && arena && arena.setPaused) arena.setPaused(false); } }, "继续"),
       h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
   }

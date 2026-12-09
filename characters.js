@@ -14,11 +14,11 @@ export const CHARACTERS = [
     stats: { hp: 120, atk: 10, speed: 230, jump: 560 },
     colors: { cloak: "#2f5d9c", cloakDark: "#1f3f6e", skin: "#f1d9b8", hair: "#e8e1cf", blade: "#e6eefa", glow: "#9fd1ff" },
     skill: { name: "破魔斩", desc: "破魔值满时放出一道新月斩，贯穿前方所有敌人，并打散敌人的弹。" },
-    passive: { name: "不死先生的赐福", desc: "每打中一次回 5 点血（冲刺中砍出的那一刀不回）；几秒没挨打也会慢慢回血。" },
-    lifesteal: 5,
+    passive: { name: "不死先生的赐福", desc: "每打中一次回 15 点血（冲刺中砍出的那一刀不回）；几秒没挨打也会慢慢回血。" },
+    lifesteal: 15,
     // 灵动型：按下立刻出招，出招时能走、能转身、能跳，随时可以取消
     style: "swift", look: "kid",
-    styleDesc: "灵动型：出招不锁身，边走边砍，随时跳、随时闪。普攻只伤害、不打僵不击退；重击和大招能把人打飞。冲刺中也能出刀；打中回 5 血。"
+    styleDesc: "灵动型：出招不锁身，边走边砍，随时跳、随时闪。普攻只伤害、不打僵不击退；重击和大招能把人打飞。冲刺中按攻击是冲刺斩（普攻 1.5 倍伤害）；打中回 15 血。"
   },
   {
     id: "selians",

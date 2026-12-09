@@ -1,9 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796831885";
-import { holdAttack } from "./controls.js?v=1796831885";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831885";
+import { REWARDS } from "./characters.js?v=1796832238";
+import { sfx } from "./sfx.js?v=1796832238";
+import { holdAttack } from "./controls.js?v=1796832238";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832238";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -28,6 +29,7 @@ export function createGame(canvas, char, hooks = {}) {
     l3: { t: 0.42, a0: 0.12, a1: 0.22, rx: 92, ry: 90, dmg: 1.5, kb: 280, up: 300, step: 120, energy: 10 },
     l4: { t: 0.48, a0: 0.14, a1: 0.26, rx: 120, ry: 100, dmg: 2.2, kb: 380, up: 120, step: 160, energy: 12 },
     air: { t: 0.3, a0: 0.04, a1: 0.2, rx: 70, ry: 90, dmg: 0.9, kb: 120, up: 80, step: 0, energy: 6 },
+    dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0, energy: 8 },   // 乐尼冲刺斩：普攻 1.5 倍，整段冲刺都有判定
     heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.4, kb: 420, up: 220, step: 40, energy: 12 },
     skill: { t: 0.5 }
   };
@@ -188,7 +190,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (S.over) return;
     if (P.st === "attack") { P.queued = true; return; }
     // 乐尼：冲刺中也能出刀（这一刀不回血）
-    if (SWIFT && P.st === "dodge") { const vx = P.vx, vy = P.vy; startMove(P.ground ? "l1" : "air"); P.vx = vx; P.vy = vy * 0.5; P.dashAtk = true; return; }
+    if (SWIFT && P.st === "dodge") { const vx = P.vx || P.face * 400, vy = P.vy; startMove("dash"); P.vx = vx; P.vy = vy * 0.5; P.dashAtk = true; sfx.swing(false); return; }
     if (!canAct()) return;
     if (!P.ground) return startMove("air");
     startMove("l1");
@@ -198,7 +200,7 @@ export function createGame(canvas, char, hooks = {}) {
   function healOnHit() {
     const P = p();
     if (!LIFESTEAL || P.dashAtk || P.hp >= P.max || S.over) return;
-    P.hp = Math.min(P.max, P.hp + LIFESTEAL);
+    P.hp = Math.min(P.max, P.hp + LIFESTEAL); sfx.heal();
     if (Math.random() < 0.5) text(P.x + rand(-10, 10), P.y - 100, "+" + LIFESTEAL, "#9ff0b0");
   }
   function doHeavy() {
@@ -233,7 +235,7 @@ export function createGame(canvas, char, hooks = {}) {
     const [dx, dy] = aimVec();
     if (dx) P.face = Math.sign(dx);
     S.aiming = 0; P.en = 0; P.st = "skill"; P.t = 0; P.inv = Math.max(P.inv, 0.4); P.aimDir = [dx, dy];
-    S.flash = 0.25; S.slow = 0.15;
+    S.flash = 0.25; S.slow = 0.15; sfx.skill();
     text(P.x, P.y - 130, char.skill.name, C.glow, true);
   }
   // 空中往下拉：快速下砸，落地造成重击伤害
@@ -276,7 +278,7 @@ export function createGame(canvas, char, hooks = {}) {
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
     if (dx) P.face = Math.sign(dx);
-    P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16;
+    P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16; sfx.dash();
     P.vx = dx * 620; P.vy = dy * 600; P.dashUp = dy < -0.2; P.dashPose = dashPose(dx, dy, P.face); P.ghostT = 0;
     if (dy < 0) P.ground = false;
   }
@@ -299,7 +301,7 @@ export function createGame(canvas, char, hooks = {}) {
         setTimeout(() => hooks.onGameOver && hooks.onGameOver({ score: S.score, night: S.night, crystals: S.crystals, best: S.best }), 1200); }
       return;
     }
-    P.hp -= dmg; P.inv = 0.7; P.regen = 0; S.combo = 0;
+    P.hp -= dmg; P.inv = 0.7; P.regen = 0; S.combo = 0; sfx.hurt();
     P.st = "hurt"; P.t = 0; P.move = null;
     const dir = Math.sign(P.x - fromX) || 1;
     P.vx = dir * 260; P.vy = -220; P.ground = false;
@@ -314,7 +316,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (f.st === "dead") return;
     const crit = Math.random() < 0.12 + S.mods.crit;
     dmg = Math.round(dmg * (crit ? 1.6 : 1) * rand(0.9, 1.1));
-    f.hp -= dmg; f.hitT = 0.12;
+    f.hp -= dmg; f.hitT = 0.12; f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy);
     S.score += dmg; S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
     p().en = Math.min(100, p().en + (heavy ? 12 : 6) * S.mods.energy);
     if (S.mods.steal) p().hp = Math.min(p().max, p().hp + S.mods.steal);
@@ -376,7 +378,8 @@ export function createGame(canvas, char, hooks = {}) {
       else { P.vx *= P.ground ? 0.0 : 0.9; if (P.ground) P.st = "idle"; }
     } else if (P.st === "attack") {
       const M = P.M || mv(P.move);
-      if (SWIFT) { // 灵动型：边砍边走、随时转身
+      if (P.move === "dash") { P.vx *= Math.pow(0.08, dt); } // 冲刺斩：带着冲刺的速度滑出去
+      else if (SWIFT) { // 灵动型：边砍边走、随时转身
         if (moving) { P.vx = moving * SPD() * 0.85; P.face = moving; } else P.vx *= Math.pow(0.002, dt);
       } else {
         P.vx *= Math.pow(0.0005, dt);
@@ -405,7 +408,7 @@ export function createGame(canvas, char, hooks = {}) {
           if (s.x > x0 - 10 && s.x < x1 + 10 && s.y > y0 && s.y < y1 + 10) { burst(s.x, s.y, "#b59cff", 8, 160, 0); S.score += 5; return false; }
           return true;
         });
-        if (!P.slashed) P.slashed = true, slash(P.x, P.y - M.ry * 0.55, P.face, P.move === "heavy" ? "#ffe08a" : C.glow);
+        if (!P.slashed) P.slashed = true, sfx.swing(P.move === "heavy"), slash(P.x, P.y - M.ry * 0.55, P.face, P.move === "heavy" ? "#ffe08a" : C.glow);
       }
       if (P.t >= M.t) {
         P.hitIdx = -1;
@@ -516,7 +519,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   function updateFoe(f, dt) {
     const P = p();
-    f.t += dt; f.hitT -= dt; f.wob += dt;
+    f.t += dt; f.hitT -= dt; f.wob += dt; f.flinch = (f.flinch || 0) - dt;
     if (f.st === "dead") { f.vy += 1500 * dt; f.y = Math.min(GROUND, f.y + f.vy * dt); return; }
     const dx = P.x - f.x, adx = Math.abs(dx);
 
@@ -763,7 +766,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (!f.fly) { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, f.w * 0.6, 5, 0, 0, 7); ctx.fill(); }
     const warn = f.st === "wind";
     const body = f.hitT > 0 ? "#ffffff" : warn && Math.sin(S.time * 30) > 0 ? "#a35a5a" : f.col;
-    ctx.save(); ctx.translate(x, y); ctx.scale(f.face, 1);
+    const jolt = f.flinch > 0 ? (f.flinchDir || 1) * 6 * (f.flinch / 0.12) : 0; // 挨打往后一抖（只是画面，不影响行动）
+    ctx.save(); ctx.translate(x + jolt, y); ctx.scale(f.face, 1);
     if (dead) ctx.rotate(-Math.min(1.4, f.t * 3));
     const sway = f.st === "walk" ? Math.sin(f.wob * 6) * 0.08 : 0;
     ctx.rotate(sway);

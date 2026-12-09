@@ -1,8 +1,8 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796831885";
-import { drawGhost } from "./moves.js?v=1796831885";
-import { CHARACTERS } from "./characters.js?v=1796831885";
-import { holdAttack } from "./controls.js?v=1796831885";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796832238";
+import { drawGhost } from "./moves.js?v=1796832238";
+import { CHARACTERS } from "./characters.js?v=1796832238";
+import { holdAttack } from "./controls.js?v=1796832238";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -116,7 +116,7 @@ export function createArena(canvas, o) {
       if (R.timer <= 0 && !R.over) { R.round++; resetRound(); }
     }
     if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
-    for (const q of fx.parts) { if (!q.slash && !q.ghost) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
+    for (const q of fx.parts) { if (!q.slash && !q.ghost && !q.spark) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
     fx.parts = fx.parts.filter((q) => q.life > 0);
     for (const t of fx.texts) { t.y -= 40 * dt; t.life -= dt; }
     fx.texts = fx.texts.filter((t) => t.life > 0);
@@ -173,6 +173,11 @@ export function createArena(canvas, o) {
     opp.draw(ctx); me.draw(ctx);
     for (const q of fx.parts) {
       if (q.ghost) { drawGhost(ctx, q.x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
+      else if (q.spark) { // 命中火花
+        const k = q.life / 0.12, r = 26 * (1.3 - k);
+        ctx.globalAlpha = k; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+        ctx.beginPath(); for (let i = 0; i < 4; i++) { const an = i * Math.PI / 4 + 0.3; ctx.moveTo(q.x - Math.cos(an) * r, q.y - Math.sin(an) * r); ctx.lineTo(q.x + Math.cos(an) * r, q.y + Math.sin(an) * r); } ctx.stroke();
+      }
       else if (q.slash) {
         ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 6; ctx.lineCap = "round";
         const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke();
