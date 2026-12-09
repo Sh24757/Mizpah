@@ -17,7 +17,7 @@ export const CHARACTERS = [
     passive: { name: "不死先生的赐福", desc: "受伤后几秒内没再挨打，会慢慢回血。" },
     // 灵动型：按下立刻出招，出招时能走、能转身、能跳，随时可以取消
     style: "swift", look: "kid",
-    styleDesc: "灵动型：出招不锁身，边走边砍，随时跳、随时闪。单下伤害偏低。"
+    styleDesc: "灵动型：出招不锁身，边走边砍，随时跳、随时闪。普攻只伤害、不打僵不击退；重击和大招能把人打飞。"
   },
   {
     id: "selians",
@@ -27,12 +27,12 @@ export const CHARACTERS = [
     desc: "在不死长夜里带着乐尼的骑士，从不说话，总戴着头盔。没人知道他头盔底下是谁。",
     stats: { hp: 165, atk: 10, speed: 195, jump: 520 },
     colors: { cloak: "#4a4f5c", cloakDark: "#2c3038", skin: "#8c919c", hair: "#5d626e", blade: "#f0f2f6", glow: "#ffd9a0" },
-    skill: { name: "静默斩", desc: "停住瞄准，劈出一道沉重的斩击，贯穿一路上所有敌人。" },
-    passive: { name: "无言的护卫", desc: "挥剑时不会被打断（霸体），挨打照样掉血。" },
+    skill: { name: "静默之誓", desc: "4 秒霸体：这段时间里挨打照样掉血，但不会被打断、不会被打飞，够砍两轮重击。" },
+    passive: { name: "无言的护卫", desc: "普攻挥剑时不会被打断（霸体）。重击连砍三下，每下是普攻的 1.5 倍伤害，但重击时没有霸体。" },
     // 重剑型：出招有后摇、定住身子，但伤害高、范围大、击退远
     style: "heavy", look: "knight",
     moveMul: { t: 1.45, dmg: 1.75, rx: 1.3, ry: 1.15, kb: 1.45 },
-    styleDesc: "重剑型：出招慢、有后摇，但一下顶别人两下，范围大、击退远，挥剑时霸体。"
+    styleDesc: "重剑型：普攻慢、后摇大，但一下顶别人两下、挥剑霸体；按住攻击是三连重砍；大招开 4 秒霸体。"
   }
   // 以后的新角色加在这里，例如：
   // { id: "xxx", name: "…", title: "…", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}, style: "swift" 或 "heavy" }

@@ -1,4 +1,4 @@
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796830969";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831534";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -74,8 +74,14 @@ export class Fighter {
   }
   mv(name) {
     const B = MOVES[name], m = this.MM, k = m.t || 1, sw = this.swift;
-    return { ...B, t: B.t * k + (sw ? 0 : 0.1), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
-      dmg: B.dmg * (m.dmg || 1) * (sw ? 0.9 : 1), kb: B.kb * (m.kb || 1), step: sw ? 0 : B.step };
+    if (!sw && name === "heavy") { // 重剑：三连重砍，每下普攻 ×1.5，没有霸体
+      const L = MOVES.l1;
+      return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (m.rx || 1), ry: L.ry * (m.ry || 1),
+        dmg: L.dmg * (m.dmg || 1) * 1.5, kb: 160, up: 0, step: 70, multi: true, cc: true };
+    }
+    return { ...B, t: B.t * k + (sw ? 0 : 0.24), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
+      dmg: B.dmg * (m.dmg || 1) * (sw ? 0.9 : 1), kb: B.kb * (m.kb || 1), step: sw ? 0 : B.step,
+      cc: !(sw && name !== "heavy") }; // 乐尼普攻：只伤害、不控制
   }
   attack() {
     if (this.st === "attack") { this.queued = true; return; }
@@ -108,6 +114,10 @@ export class Fighter {
   // 大招：按下停住瞄准（最多 1.5 秒），松手放出。人机直接放（auto = true）
   skill(auto) {
     if (this.en < 100 || this.busy() || this.st === "aim") return;
+    if (!this.swift) { // 塞连斯：4 秒霸体
+      this.en = 0; this.armorT = 4; this.fx.flash = 0.15; this.fx.shake = 6;
+      this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); return;
+    }
     this.st = "aim"; this.t = 0; this.vx = 0; this.vy = 0; this.aimVec = null; this.inv = Math.max(this.inv, 0.2);
     if (auto) this.releaseSkill();
   }
@@ -138,7 +148,7 @@ export class Fighter {
       }
       return "dodged";
     }
-    if (!this.swift && this.st === "attack") { // 重剑霸体：掉血但不被打断
+    if (this.armorT > 0 || info.cc === false || (!this.swift && this.st === "attack" && this.move !== "heavy")) { // 霸体或无控制的攻击：掉血但不被打断
       this.hp = Math.max(0, this.hp - info.dmg); this.inv = 0.12;
       this.fx.text(this.x, this.y - 92, String(info.dmg), "#ffb3b3"); this.fx.burst(this.x, this.y - 45, "#ff8a9a", 6, 160);
       if (this.hp <= 0 && this.infinite) this.hp = this.max; else if (this.hp <= 0) { this.st = "ko"; this.fx.slow = 1; }
@@ -166,7 +176,7 @@ export class Fighter {
       for (const w of this.waves) { w.x += (w.dx ?? w.dir) * 900 * dt; w.y += (w.dy || 0) * 900 * dt; }
       return;
     }
-    this.inv -= dt; this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt;
+    this.inv -= dt; this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt;
     const moving = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
     if (this.st === "idle" || this.st === "run" || this.st === "jump") {
       if (moving) { this.vx = moving * this.ST.speed; this.face = moving; if (this.ground) this.st = "run"; }
@@ -175,7 +185,13 @@ export class Fighter {
       const M = this.M || this.mv(this.move);
       if (this.swift) { if (moving) { this.vx = moving * this.ST.speed * 0.85; this.face = moving; } else this.vx *= Math.pow(0.002, dt); }
       else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75) this.face = moving; }
-      if (this.t >= M.a0 && this.t <= M.a1) {
+      let active = this.t >= M.a0 && this.t <= M.a1;
+      if (M.multi) {
+        const i = M.hits.findIndex((h0) => this.t >= h0 && this.t <= h0 + M.win);
+        active = i >= 0;
+        if (i >= 0 && i !== this.hitIdx) { this.hitIdx = i; this.hitSet = new Set(); this.slashed = false; if (this.ground) this.vx = this.face * 120; }
+      }
+      if (active) {
         const x0 = this.face > 0 ? this.x - 10 : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + 10;
         const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);
         if (!this.slashed) { this.slashed = true; this.fx.slash(this.x, this.y - M.ry * 0.55, this.face, this.move === "heavy" ? "#ffe08a" : this.C.glow); }
@@ -184,13 +200,14 @@ export class Fighter {
           const b = f.hurtbox();
           if (b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) {
             this.hitSet.add(f);
-            const info = { dmg: Math.round(this.ST.atk * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3" };
+            const info = { dmg: Math.round(this.ST.atk * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false };
             this.en = Math.min(100, this.en + (info.heavy ? 12 : 7));
             (this.onHit || ((t, i) => t.receive(i)))(f, info);
           }
         }
       }
       if (this.t >= M.t) {
+        this.hitIdx = -1;
         const next = { l1: "l2", l2: "l3" }[this.move];
         if (this.queued && next && this.ground) this.start(next);
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
@@ -275,12 +292,12 @@ export class Fighter {
   // ---------- 联机 ----------
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
-      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
+      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
-    this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0;
+    this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1 }));
   }
 
@@ -291,6 +308,12 @@ export class Fighter {
       ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(w.dy || 0, w.dx || w.dir));
       ctx.shadowColor = C.glow; ctx.shadowBlur = 24; ctx.fillStyle = "rgba(230,240,255,0.9)";
       ctx.beginPath(); ctx.arc(-20, 0, 80, -1.1, 1.1); ctx.arc(-50, 0, 72, 1.0, -1.0, true); ctx.fill(); ctx.restore();
+    }
+    if (this.armorT > 0) { // 霸体光环
+      const pulse = 0.5 + 0.5 * Math.sin(this.anim * 10);
+      ctx.save(); ctx.strokeStyle = `rgba(255,217,160,${0.45 + pulse * 0.35})`; ctx.lineWidth = 4; ctx.shadowColor = "#ffd9a0"; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.ellipse(x, y - 44, 34, 56, 0, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = "#ffd9a0"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center"; ctx.fillText(`霸体 ${this.armorT.toFixed(1)}`, x, y - 112);
     }
     if (this.inv > 0 && this.st !== "dodge" && this.st !== "skill" && Math.sin(this.anim * 40) > 0.3) ctx.globalAlpha = 0.5;
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, G + 2, 20, 5, 0, 0, 7); ctx.fill();
@@ -305,7 +328,8 @@ export class Fighter {
     if (this.st === "ko") { ctx.rotate(-1.4); ctx.translate(-30, 10); }
     if (this.st === "attack" && MOVES[this.move]) {
       const M = this.M || this.mv(this.move), k = clamp(this.t / M.a1, 0, 1);
-      armA = this.move === "heavy" ? -2.6 + k * 3.6 : this.move === "l3" ? 1.2 - k * 3.4 : this.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
+      const seg = M.multi ? (this.t % (M.t / 3)) / (M.t / 3) : 0, odd = M.multi && Math.floor(this.t / (M.t / 3)) % 2 === 1;
+      armA = M.multi ? (odd ? 1.0 - seg * 3.2 : -2.2 + seg * 3.2) : this.move === "heavy" ? -2.6 + k * 3.6 : this.move === "l3" ? 1.2 - k * 3.4 : this.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
       lean = 0.15;
     }
     if (this.st === "skill") { armA = -2.4 + clamp(this.t / 0.2, 0, 1) * 3.2; lean = 0.2; }

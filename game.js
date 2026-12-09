@@ -1,9 +1,9 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796830969";
-import { holdAttack } from "./controls.js?v=1796830969";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796830969";
+import { REWARDS } from "./characters.js?v=1796831534";
+import { holdAttack } from "./controls.js?v=1796831534";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796831534";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -50,8 +50,15 @@ export function createGame(canvas, char, hooks = {}) {
   const MM = char.moveMul || {};
   function mv(name) {
     const B = MOVES[name], k = MM.t || 1;
-    return { ...B, t: B.t * k + (SWIFT ? 0 : 0.1), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
-      dmg: B.dmg * (MM.dmg || 1) * (SWIFT ? 0.9 : 1), kb: B.kb * (MM.kb || 1), step: SWIFT ? 0 : B.step };
+    // 塞连斯的重击：连砍三下，每下 = 普攻伤害 × 1.5，没有霸体
+    if (!SWIFT && name === "heavy") {
+      const L = MOVES.l1, d = L.dmg * (MM.dmg || 1) * 1.5;
+      return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (MM.rx || 1), ry: L.ry * (MM.ry || 1),
+        dmg: d, kb: 160, up: 0, step: 70, energy: 8, multi: true };
+    }
+    return { ...B, t: B.t * k + (SWIFT ? 0 : 0.24), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
+      dmg: B.dmg * (MM.dmg || 1) * (SWIFT ? 0.9 : 1), kb: B.kb * (MM.kb || 1), step: SWIFT ? 0 : B.step,
+      cc: !(SWIFT && name !== "heavy") }; // 乐尼的普攻没有控制（不打僵、不击退）
   }
   const ATK = () => ST.atk * S.mods.atk, SPD = () => ST.speed * S.mods.speed;
   const GEM = (n) => Math.round(n * S.mods.gem * HARD.gem);
@@ -194,6 +201,11 @@ export function createGame(canvas, char, hooks = {}) {
   function doSkill() {
     const P = p();
     if (S.over || P.en < 100 || P.st === "hurt" || P.st === "skill" || P.st === "aim") return;
+    if (!SWIFT) { // 塞连斯的大招：4 秒霸体
+      P.en = 0; P.armorT = 4; S.flash = 0.2; S.shake = 6;
+      text(P.x, P.y - 130, char.skill.name, C.glow, true); burst(P.x, P.y - 40, C.glow, 24, 260, 0);
+      return;
+    }
     P.st = "aim"; P.t = 0; P.vx = 0; P.vy = 0; P.inv = Math.max(P.inv, 0.3);
     S.aiming = performance.now(); S.aimVec = null;
   }
@@ -270,7 +282,7 @@ export function createGame(canvas, char, hooks = {}) {
       return;
     }
     if (P.shield > 0) { P.shield--; P.inv = 0.6; text(P.x, P.y - 100, "月之盾", "#f3e9cc", true); burst(P.x, P.y - 40, "#f3e9cc", 16, 200, 0); return; }
-    if (!SWIFT && P.st === "attack") { // 重剑霸体：挨打照样掉血，但不会被打断
+    if (P.armorT > 0 || (!SWIFT && P.st === "attack" && P.move !== "heavy")) { // 霸体：挨打照样掉血，但不会被打断
       P.hp -= dmg; P.inv = 0.3; P.regen = 0; S.shake = 5;
       burst(P.x, P.y - 40, "#ff6b7a", 8, 200); text(P.x, P.y - 90, "-" + dmg, "#ff7a8a");
       if (P.hp <= 0) { P.hp = 0; P.st = "dead"; S.over = true; S.slow = 0.8;
@@ -288,7 +300,7 @@ export function createGame(canvas, char, hooks = {}) {
       setTimeout(() => hooks.onGameOver && hooks.onGameOver({ score: S.score, night: S.night, crystals: S.crystals, best: S.best }), 1200); }
   }
 
-  function hitFoe(f, dmg, kb, up, dir, heavy) {
+  function hitFoe(f, dmg, kb, up, dir, heavy, noCC) {
     if (f.st === "dead") return;
     const crit = Math.random() < 0.12 + S.mods.crit;
     dmg = Math.round(dmg * (crit ? 1.6 : 1) * rand(0.9, 1.1));
@@ -301,8 +313,8 @@ export function createGame(canvas, char, hooks = {}) {
     S.stop = Math.max(S.stop, heavy ? 0.09 : 0.045);
     S.shake = Math.max(S.shake, heavy ? 7 : 3);
     // 霸体：重甲敌人要先打掉韧性
-    f.poise -= heavy ? 40 : 12;
-    if (f.poise <= 0 || f.armor === 0) {
+    f.poise -= noCC ? 0 : heavy ? 40 : 12;
+    if (!noCC && (f.poise <= 0 || f.armor === 0)) {
       if (f.type !== "boss") {
         f.st = "hurt"; f.stun = heavy ? 0.6 : 0.32; f.plan = null;
         f.vx = dir * kb * (f.type === "brute" ? 0.5 : 1);
@@ -341,7 +353,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.time += dt;
     const P = p();
     // 计时器
-    P.inv -= dt; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt;
+    P.inv -= dt; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt; P.armorT = (P.armorT || 0) - dt;
     P.t += dt; P.anim += dt;
     // 被动：不死先生的赐福
     P.regen += dt;
@@ -360,15 +372,21 @@ export function createGame(canvas, char, hooks = {}) {
         P.vx *= Math.pow(0.0005, dt);
         if (moving && P.t > M.t * 0.75) P.face = moving; // 重剑：后摇快结束才能转身
       }
-      // 判定
-      if (P.t >= M.a0 && P.t <= M.a1) {
+      // 判定（三连重击：每一下重新算一次命中）
+      let active = P.t >= M.a0 && P.t <= M.a1;
+      if (M.multi) {
+        const i = M.hits.findIndex((h0) => P.t >= h0 && P.t <= h0 + M.win);
+        active = i >= 0;
+        if (i >= 0 && i !== P.hitIdx) { P.hitIdx = i; P.hitSet = new Set(); P.slashed = false; if (P.ground) P.vx = P.face * 120; }
+      }
+      if (active) {
         const x0 = P.face > 0 ? P.x - 10 : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + 10;
         const y1 = P.y + (P.move === "air" ? 20 : 0), y0 = P.y - M.ry - (P.move === "air" ? 10 : 0);
         for (const f of S.foes) {
           if (f.st === "dead" || P.hitSet.has(f)) continue;
           if (f.x + f.w / 2 > x0 && f.x - f.w / 2 < x1 && f.y > y0 && f.y - f.h < y1) {
             P.hitSet.add(f);
-            hitFoe(f, ATK() * M.dmg * 2, M.kb, M.up, P.face, P.move === "heavy" || P.move === "l3" || P.move === "l4");
+            hitFoe(f, ATK() * M.dmg * 2, M.kb, M.up, P.face, P.move === "heavy" || P.move === "l3" || P.move === "l4", M.cc === false);
           }
         }
         // 刀能砍掉弹
@@ -379,6 +397,7 @@ export function createGame(canvas, char, hooks = {}) {
         if (!P.slashed) P.slashed = true, slash(P.x, P.y - M.ry * 0.55, P.face, P.move === "heavy" ? "#ffe08a" : C.glow);
       }
       if (P.t >= M.t) {
+        P.hitIdx = -1;
         const next = { l1: "l2", l2: "l3", l3: S.mods.fourth ? "l4" : null }[P.move];
         if (P.queued && next && P.ground) startMove(next);
         else { P.st = P.ground ? "idle" : "jump"; P.move = null; }
@@ -671,6 +690,12 @@ export function createGame(canvas, char, hooks = {}) {
 
   function drawPlayer() {
     const P = p(), x = P.x - S.cam, y = P.y, f = P.face;
+    if (P.armorT > 0) { // 霸体光环
+      const pulse = 0.5 + 0.5 * Math.sin(S.time * 10);
+      ctx.save(); ctx.strokeStyle = `rgba(255,217,160,${0.45 + pulse * 0.35})`; ctx.lineWidth = 4; ctx.shadowColor = "#ffd9a0"; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.ellipse(x, y - 44, 34, 56, 0, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = "#ffd9a0"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center"; ctx.fillText(`霸体 ${P.armorT.toFixed(1)}`, x, y - 112);
+    }
     if (P.inv > 0 && P.st !== "dodge" && P.st !== "skill" && Math.sin(S.time * 40) > 0.3) ctx.globalAlpha = 0.5;
     // 影子
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, 20, 5, 0, 0, 7); ctx.fill();
@@ -684,7 +709,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "hurt") lean = -0.3;
     if (P.st === "attack") {
       const M = P.M || mv(P.move), k = clamp(P.t / M.a1, 0, 1);
-      armA = P.move === "heavy" ? -2.6 + k * 3.6 : P.move === "l3" ? 1.2 - k * 3.4 : P.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
+      const seg = M.multi ? (P.t % (M.t / 3)) / (M.t / 3) : 0, odd = M.multi && Math.floor(P.t / (M.t / 3)) % 2 === 1;
+      armA = M.multi ? (odd ? 1.0 - seg * 3.2 : -2.2 + seg * 3.2) : P.move === "heavy" ? -2.6 + k * 3.6 : P.move === "l3" ? 1.2 - k * 3.4 : P.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
       lean = 0.15;
     }
     if (P.st === "skill") { armA = -2.4 + clamp(P.t / 0.2, 0, 1) * 3.2; lean = 0.2; }

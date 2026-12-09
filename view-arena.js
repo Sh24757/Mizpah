@@ -1,11 +1,11 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796830969";
-import { BOT_LEVELS } from "./fighter.js?v=1796830969";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796830969";
-import { h, toast } from "./util.js?v=1796830969";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796830969";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796830969";
-import { charButton } from "./charselect.js?v=1796830969";
+import { createArena } from "./arena.js?v=1796831534";
+import { BOT_LEVELS } from "./fighter.js?v=1796831534";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796831534";
+import { h, toast } from "./util.js?v=1796831534";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796831534";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796831534";
+import { charButton } from "./charselect.js?v=1796831534";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -130,7 +130,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const seg3 = h("div", { class: "fs-segs" });
     const drawSeg3 = () => seg3.replaceChildren(
       charSeg("我", char.id, (c) => { char = c; saveMyChar(c.id); drawSeg3(); start(); }),
-      opp === "shadow" ? charSeg("陪练", oppChar.id, (c) => { oppChar = c; drawSeg3(); start(); }) : null);
+      ...(opp === "shadow" ? [charSeg("陪练", oppChar.id, (c) => { oppChar = c; drawSeg3(); start(); })] : []));
     const start0 = start;
     topbar.append(h("div", { class: "fs-segs" }, seg, seg2), seg3, statBox);
     drawSeg3(); drawSeg3Ref = drawSeg3; void start0;
