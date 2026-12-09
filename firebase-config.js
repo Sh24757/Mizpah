@@ -3,13 +3,13 @@
 // 没填之前，网站会以「演示模式」运行：登录和聊天只存在你自己的浏览器里，别人看不到。
 
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
+  apiKey: "AIzaSyC1NFgzl5U5CyQHJDMn5BYWKJLreDQZcys",
+  authDomain: "mizpah-c5063.firebaseapp.com",
+  projectId: "mizpah-c5063",
   databaseURL: "",   // 开了 Realtime Database 才有，竞技场好友对战要用
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  storageBucket: "mizpah-c5063.firebasestorage.app",
+  messagingSenderId: "16917419118",
+  appId: "1:16917419118:web:58aafa7625154f36e1027f"
 };
 
 // ===== 站长的数字账号 =====
