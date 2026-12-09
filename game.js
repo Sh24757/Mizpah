@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796832238";
-import { sfx } from "./sfx.js?v=1796832238";
-import { holdAttack } from "./controls.js?v=1796832238";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832238";
+import { REWARDS } from "./characters.js?v=1796832444";
+import { sfx } from "./sfx.js?v=1796832444";
+import { holdAttack } from "./controls.js?v=1796832444";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832444";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -177,7 +177,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   // ---------------- 玩家操作 ----------------
   const p = () => S.p;
-  function canAct() { const P = p(); return !S.over && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill"; }
+  function canAct() { const P = p(); return !S.over && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && P.st !== "land"; }
 
   function startMove(name) {
     const P = p(), M = mv(name);
@@ -241,12 +241,15 @@ export function createGame(canvas, char, hooks = {}) {
   // 空中往下拉：快速下砸，落地造成重击伤害
   function doPlunge() {
     const P = p();
-    if (S.over || P.ground || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "plunge") return;
+    if (S.over || P.ground || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "plunge" || P.st === "land") return;
+    // 门槛：二段跳之后，或者离脚下的地面 / 平台够高（约 130）才能下砸
+    const floor = S.plats.filter((pl) => P.x > pl.x - 6 && P.x < pl.x + pl.w + 6 && GROUND - pl.h > P.y).reduce((m, pl) => Math.min(m, GROUND - pl.h), GROUND);
+    if (P.jumps < 2 && floor - P.y < 130) return;
     P.st = "plunge"; P.t = 0; P.vx = 0; P.vy = 1500; P.inv = Math.max(P.inv, 0.15);
   }
   function plungeLand() {
     const P = p();
-    P.st = "idle"; S.shake = 10; S.stop = 0.06;
+    P.st = "land"; P.t = 0; P.vx = 0; S.shake = 10; S.stop = 0.06; // 落地后摇 0.4 秒
     burst(P.x, P.y, "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
     S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ffe08a" });
     for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < 120 && Math.abs(f.y - P.y) < 90)
@@ -263,7 +266,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function doDodge() {
     const P = p();
-    if (S.over || P.st === "hurt" || P.st === "dodge" || P.st === "skill" || P.dodgeCd > 0) return;
+    if (S.over || P.st === "hurt" || P.st === "dodge" || P.st === "skill" || P.st === "land" || P.dodgeCd > 0) return;
     if (!SWIFT && P.st === "attack" && P.M && P.t < P.M.a1) return; // 重剑：出手那一下不能用闪避取消
     if (!P.ground) { if (P.airDash) return; P.airDash = true; } // 空中只能冲一次
     // 朝摇杆（或方向键）指的方向冲：上、下、斜都行；没推就往面朝的方向冲
@@ -440,6 +443,8 @@ export function createGame(canvas, char, hooks = {}) {
       P.vx = 0; P.vy = 0;
       const [dx] = aimVec(); if (dx) P.face = Math.sign(dx);
       if (performance.now() - S.aiming > 3000) releaseSkill();
+    } else if (P.st === "land") {
+      P.vx = 0; if (P.t > 0.4) P.st = "idle";
     } else if (P.st === "plunge") {
       P.vy = Math.max(P.vy, 1500);
       if (Math.random() < 0.9) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(20, 80), vx: 0, vy: -200, g: 0, life: 0.2, col: "#ffe08a", r: 3 });
@@ -730,6 +735,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "skill") { armA = -2.4 + clamp(P.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
     if (P.st === "aim") { armA = -2.6; lean = -0.1; }
     if (P.st === "plunge") { armA = 3.0; legA = 0.3; }
+    if (P.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; } // 落地蹲着收招
     if (sy !== 1) ctx.scale(1, sy);
     ctx.rotate(lean);
     // 腿

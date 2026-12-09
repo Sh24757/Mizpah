@@ -1,5 +1,5 @@
-import { sfx } from "./sfx.js?v=1796832238";
-import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832238";
+import { sfx } from "./sfx.js?v=1796832444";
+import { snap8, dashPose, drawGhost, drawHelmet } from "./moves.js?v=1796832444";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -38,7 +38,13 @@ export class Fighter {
     this.input.left = this.input.right = false;
   }
   get ko() { return this.st === "ko"; }
-  busy() { return this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.st === "ko" || this.st === "aim" || this.st === "plunge"; }
+  busy() { return this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.st === "ko" || this.st === "aim" || this.st === "plunge" || this.st === "land"; }
+  // 下砸门槛：二段跳之后，或者离脚下地面 / 平台够高
+  canPlunge() {
+    const W = this.world;
+    const floor = W.plats.filter((pl) => this.x > pl.x - 6 && this.x < pl.x + pl.w + 6 && W.ground - pl.h > this.y).reduce((m, pl) => Math.min(m, W.ground - pl.h), W.ground);
+    return this.jumps >= 2 || floor - this.y >= 130;
+  }
 
   // ---------- 操作 ----------
   press(a, down) {
@@ -65,7 +71,7 @@ export class Fighter {
     else if (a === "skill") this.skill();
     else if (a === "down") {
       if (this.ground && this.y < this.world.ground - 1) { this.dropT = 0.25; this.ground = false; }
-      else if (!this.ground && !this.busy() && this.st !== "plunge") { this.st = "plunge"; this.t = 0; this.vx = 0; this.vy = 1500; } // 空中下砸
+      else if (!this.ground && !this.busy() && this.canPlunge()) { this.st = "plunge"; this.t = 0; this.vx = 0; this.vy = 1500; } // 空中下砸
     }
   }
   start(name) {
@@ -98,7 +104,7 @@ export class Fighter {
     if (this.ground || this.jumps < 2) { this.vy = -this.ST.jump * (this.ground ? 1 : 0.85); this.ground = false; this.jumps++; this.st = "jump"; }
   }
   dodge() {
-    if (this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.ko || this.dodgeCd > 0) return;
+    if (this.st === "hurt" || this.st === "dodge" || this.st === "skill" || this.st === "land" || this.ko || this.dodgeCd > 0) return;
     if (!this.swift && this.st === "attack" && this.M && this.t < this.M.a1) return; // 重剑：出手那一下不能取消
     if (!this.ground) { if (this.airDash) return; this.airDash = true; } // 空中只能冲一次
     const I = this.input;
@@ -241,6 +247,8 @@ export class Fighter {
     } else if (this.st === "aim") {
       this.vx = 0; this.vy = 0; const [dx] = this.aimDir(); if (dx) this.face = Math.sign(dx);
       if (this.t > 1.5) this.releaseSkill();
+    } else if (this.st === "land") {
+      this.vx = 0; if (this.t > 0.4) this.st = "idle";
     } else if (this.st === "plunge") {
       this.vy = Math.max(this.vy, 1500);
     } else if (this.st === "hurt") {
@@ -286,7 +294,7 @@ export class Fighter {
     if (!this.ground) {
       this.jumps = 0; this.airDash = false; if (this.st === "jump") this.st = "idle";
       if (this.st === "plunge") { // 下砸落地：和重击一样的伤害
-        this.st = "idle"; this.fx.shake = 9; this.fx.burst(this.x, y, "#ffe08a", 22, 300);
+        this.st = "land"; this.t = 0; this.vx = 0; this.fx.shake = 9; this.fx.burst(this.x, y, "#ffe08a", 22, 300); // 落地后摇 0.4 秒
         for (const f of this._targets || []) {
           if (f.ko) continue; const b = f.hurtbox();
           if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 120 && Math.abs(b.y1 - y) < 90)
@@ -354,6 +362,7 @@ export class Fighter {
     if (this.st === "skill") { armA = -2.4 + clamp(this.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
     if (this.st === "aim") { armA = -2.6; lean = -0.1; }
     if (this.st === "plunge") { armA = 3.0; legA = 0.3; }
+    if (this.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; }
     if (sy !== 1) ctx.scale(1, sy);
     ctx.rotate(lean);
     ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
