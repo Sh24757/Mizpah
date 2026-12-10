@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796920368";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796920368";
-import { drawRig } from "./rig.js?v=1796920368";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796920368";
-import { spellById } from "./spells.js?v=1796920368";
+import { sfx } from "./sfx.js?v=1796920606";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796920606";
+import { drawRig } from "./rig.js?v=1796920606";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796920606";
+import { spellById } from "./spells.js?v=1796920606";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796920368";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796920606";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
@@ -580,7 +580,7 @@ export class Fighter {
             this.hitSet.add(f); if (this.segHits) this.segHits.add(M.multi ? this.hitIdx : 0);
             const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false, seg: !!M.noLunge }; // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
             if (!this.enDone) { // 一次出招只算一次（多段也是）
-              this.enDone = true; // 闲材的蜡烛在 hit() 里统一点 this.gainEn(this.enFor(this.move === "heavy"));
+              this.enDone = true; this.gainEn(this.enFor(this.move === "heavy")); /* 闲材的蜡烛在 hit() 里统一点 */
               if (this.char.autoWave && /^(l[1-3]|air|dash)$/.test(this.move)) { // 乐尼：普攻要打中才算数，打中两下存一发新月斩
                 this.lc = (this.lc || 0) + 1;
                 if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "破魔斩就绪", "#ffe08a"); }
