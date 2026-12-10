@@ -2,7 +2,8 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796928597";
+import { drawHelmet } from "./moves.js?v=1796929461";
+import { artOf } from "./art.js?v=1796929461";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -182,6 +183,7 @@ function swing(P, t, a0, a1, T, A0, A1, heavy, mv) {
 // ---------- 画 ----------
 export function drawRig(ctx, s, C, rig) {
   const P = poseOf(s, rig), ch = s.char || {}, knight = ch.look === "knight";
+  const art = artOf(ch.id); if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
   const dagger = !!ch.burrow, bladeLen = knight ? 62 : ch.bladeLen || 40;
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -258,4 +260,52 @@ function drawBow(ctx, hand, B, lean, backHand, C, s) {
   ctx.strokeStyle = "rgba(240,235,220,0.85)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(nock[0], nock[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke();
   if (B.pull > 0) { ctx.strokeStyle = "#d9c9a3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(nock[0], nock[1]); ctx.lineTo(hand[0] + fw[0] * 16, hand[1] + fw[1] * 16); ctx.stroke(); } // 搭着的箭
   void backHand;
+}
+
+// ---------- 立绘纸片人（art.js）：骨架角度和上面一样，只是每一节换成图片 ----------
+function drawArt(ctx, s, C, P, A, knight) {
+  const pt = A.m.parts, k = A.m.height / A.m.px, ch = s.char || {};
+  const plen = (n) => Math.hypot(pt[n].p1[0] - pt[n].p0[0], pt[n].p1[1] - pt[n].p0[1]);
+  const L = { thigh: plen("thigh") * k, shin: plen("shin") * k, upper: plen("upper") * k, fore: plen("fore") * k, torso: plen("torso") * k, head: plen("head") * k, tail: plen("tail") * k };
+  const sole = (pt.shin.h - pt.shin.p1[1]) * k * 0.8;
+  const hip = [0, -(sole + L.shin + L.thigh) + 3];
+  const end = (j, a, l) => [j[0] + Math.cos(a) * l, j[1] + Math.sin(a) * l];
+  const part = (n, j, a, bone) => {
+    const q = pt[n], img = A.img[n]; if (!img) return;
+    const ia = Math.atan2(q.p1[1] - q.p0[1], q.p1[0] - q.p0[0]), sc = bone / Math.hypot(q.p1[0] - q.p0[0], q.p1[1] - q.p0[1]);
+    ctx.save(); ctx.translate(j[0], j[1]); ctx.rotate(a - ia); ctx.scale(sc, sc); ctx.drawImage(img, -q.p0[0], -q.p0[1]); ctx.restore();
+  };
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  if (P.sx !== 1 || P.sy !== 1) ctx.scale(P.sx, P.sy);
+  ctx.translate(0, P.y);
+  if (P.rot) { ctx.translate(0, -40); ctx.rotate(P.rot); ctx.translate(0, 40); }
+  // 身体：图片的胯在 hip，往上指向脖子，跟着前倾转
+  const tq = pt.torso, ta = -D + P.lean, tia = Math.atan2(tq.p1[1] - tq.p0[1], tq.p1[0] - tq.p0[0]), r = ta - tia, cr = Math.cos(r), sr = Math.sin(r);
+  const tpt = (q) => { const dx = (q[0] - tq.p0[0]) * k, dy = (q[1] - tq.p0[1]) * k; return [hip[0] + dx * cr - dy * sr, hip[1] + dx * sr + dy * cr]; };
+  const sho = tpt(tq.sho), neck = tpt(tq.p1), tailAt = tpt(tq.tail), shoB = [sho[0] - 2, sho[1] + 1];
+  // 1 斗篷 / 衣摆（最后面，跟着动作飘）
+  part("tail", tailAt, P.cloak + P.lean * 0.5 - 0.35, L.tail);
+  // 2 后腿、后手（暗一点的图）
+  const bk = end([hip[0] - 2, hip[1]], P.bl1, L.thigh);
+  part("thigh2", [hip[0] - 2, hip[1]], P.bl1, L.thigh); part("shin2", bk, P.bl2, L.shin);
+  const baA = P.ba1 + P.lean, baB = P.ba2 + P.lean, be = end(shoB, baA, L.upper);
+  part("upper2", shoB, baA, L.upper); part("fore2", be, baB, L.fore);
+  // 3 头（乐尼的脖子藏在领子后面，所以先画头再画身体；骑士的头盔盖在领子外面）
+  const ha = -D + P.lean + P.head;
+  if (!knight) part("head", neck, ha, L.head);
+  part("torso", hip, ta, L.torso);
+  // 4 前腿
+  const fk = end([hip[0] + 2, hip[1]], P.fl1, L.thigh);
+  part("thigh", [hip[0] + 2, hip[1]], P.fl1, L.thigh); part("shin", fk, P.fl2, L.shin);
+  if (knight) part("head", neck, ha, L.head);
+  // 5 前手 + 剑（拳头盖住剑柄）
+  const faA = P.fa1 + P.lean, faB = P.fa2 + P.lean, fe = end(sho, faA, L.upper), fh = end(fe, faB, L.fore);
+  const bladeLen = knight ? 62 : ch.bladeLen || 40, swordBone = Math.max(plen("sword") * k, bladeLen * 0.85);
+  if (P.smear) drawSmear(ctx, sho, P.smear, P.lean, L.upper + L.fore * 0.6 + swordBone, C, knight);
+  if (s.glow) { ctx.shadowColor = C.glow; ctx.shadowBlur = 14; }
+  part("sword", fh, P.wpn + P.lean, swordBone);
+  ctx.shadowBlur = 0;
+  part("upper", sho, faA, L.upper); part("fore", fe, faB, L.fore);
+  ctx.restore();
 }

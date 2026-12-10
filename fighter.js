@@ -1,8 +1,9 @@
-import { sfx } from "./sfx.js?v=1796928597";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796928597";
-import { drawRig } from "./rig.js?v=1796928597";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796928597";
-import { spellById } from "./spells.js?v=1796928597";
+import { sfx } from "./sfx.js?v=1796929461";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796929461";
+import { drawRig } from "./rig.js?v=1796929461";
+import { artOf } from "./art.js?v=1796929461";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796929461";
+import { spellById } from "./spells.js?v=1796929461";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +29,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796928597";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796929461";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -943,7 +944,7 @@ export class Fighter {
       ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = this.isMe ? "rgba(243,210,122,0.85)" : "rgba(255,110,120,0.6)"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, G + 2, 27, 7, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
-    const realCtx = ctx, po = pixBegin(this, x, y); if (po) ctx = po.ctx; // 像素风：身体先画到小画布上
+    const realCtx = ctx, po = artOf(this.char.id) && animNew() ? null : pixBegin(this, x, y); if (po) ctx = po.ctx; // 像素风：身体先画到小画布上（有立绘的角色不走像素）
     const jx = this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0; // 挨打往后一抖
     // 闲材遁地：往下沉进地里（地面以下的部分不画），完全下去后只剩一个会走的土包
     const sink = this.st === "burrow" ? clamp(this.t / 0.18, 0, 1) : this.st === "emerge" ? clamp(1 - this.t / 0.14, 0, 1) : 0;
