@@ -106,7 +106,7 @@ export const CHARACTERS = [
     bladeLen: 34,     // 短刀
     noAutoHeavy: true,
     energy: { hit: 10, heavy: 20, max: 100 },
-    moveMul: { t: 0.85, dmg: 0.85 },
+    moveMul: { t: 0.85, dmg: 0.62 }, // 普攻一刀 13
     recover: 0.6,     // 普攻后摇多 0.6 秒：她靠技能打伤害，普攻只是点蜡烛（果断期间也跟着快 30%）
     style: "swift", look: "kid",
     resist: 0,
