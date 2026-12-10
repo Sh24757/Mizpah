@@ -1,13 +1,14 @@
-import { shakeMul } from "./settings.js?v=1796917368";
+import { shakeMul } from "./settings.js?v=1796917833";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796917368";
-import { sfx } from "./sfx.js?v=1796917368";
-import { holdAttack } from "./controls.js?v=1796917368";
-import { drawRig } from "./rig.js?v=1796917368";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796917368";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796917368";
+import { REWARDS } from "./characters.js?v=1796917833";
+import { sfx } from "./sfx.js?v=1796917833";
+import { HEAVY_GAP } from "./fighter.js?v=1796917833";
+import { holdAttack } from "./controls.js?v=1796917833";
+import { drawRig } from "./rig.js?v=1796917833";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796917833";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796917833";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -493,6 +494,11 @@ export function createGame(canvas, char, hooks = {}) {
     input.stepT = (input.stepT || 0) - dt;
     const moving = held || (input.stepT > 0 ? input.stepDir : 0);
     const spd = SPD() * (held ? (input.walk ?? 1) : 1);
+    if (P.heavyGap > 0) { // 塞连斯三连砍之间的空档
+      P.heavyGap -= dt;
+      if (P.heavyGap <= 0) { P.heavyGap = 0; if (input.heavyHeld && P.ground && (P.st === "idle" || P.st === "run")) startMove("heavy"); }
+      else if (!(P.st === "idle" || P.st === "run")) P.heavyGap = 0;
+    }
     if (P.st === "idle" || P.st === "run" || P.st === "jump") {
       if (moving) { P.vx = moving * spd; P.face = moving; if (P.ground) P.st = "run"; }
       else { P.vx *= P.ground ? 0.0 : 0.9; if (P.ground) P.st = "idle"; }
@@ -542,6 +548,7 @@ export function createGame(canvas, char, hooks = {}) {
         if (P.move === "heavy" && M.multi && char.heavyShield && P.segHits && P.segHits.size >= M.hits.length) { // 塞连斯：重击三下全中 → 护盾 5 秒
           P.barrier = Math.max(P.barrier || 0, Math.round(P.max * char.heavyShield)); P.barrierT = 5; text(P.x, P.y - 125, "护盾 +" + Math.round(P.max * char.heavyShield), "#e9f2ff", true);
         }
+        if (P.move === "heavy" && M.multi && input.heavyHeld) P.heavyGap = HEAVY_GAP; // 还按着：停一小下再砍下一轮
         P.hitIdx = -1;
         let next = { l1: "l2", l2: "l3", l3: S.mods.fourth ? "l4" : null }[P.move];
         if (SWIFT && !M.shoot) next = { l1: "l2", l2: "l1", heavy: P.autoH && S.mods.fourth ? "l4" : null }[P.move]; // 乐尼：第三下会被存着的重击换掉
@@ -1259,7 +1266,7 @@ export function createGame(canvas, char, hooks = {}) {
     KeyS: "down", ArrowDown: "down",
     KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge"
   };
-  const atkHold = holdAttack(() => doAttack(), () => doHeavy());
+  const atkHold = holdAttack(() => doAttack(), (d) => { input.heavyHeld = d; if (d) doHeavy(); }); // 塞连斯：按住一直砍
   function press(action, down) {
     if (!S || paused) return;
     if (action === "left" || action === "right") { input[action] = down; if (down) { input.stepDir = action === "left" ? -1 : 1; input.stepT = 0.12; } return; } // 点一下方向也会走一小步
@@ -1281,6 +1288,7 @@ export function createGame(canvas, char, hooks = {}) {
       if (down && Math.hypot(input.ax, input.ay) < 0.3) { input.lx = (input.right ? 1 : 0) - (input.left ? 1 : 0); input.ly = -1; input.lt = performance.now(); }
     }
     if (action === "down") input.down = down;
+    if (action === "heavy") input.heavyHeld = down;
     if (!down) return;
     if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { P.dropT = 0.25; P.ground = false; } else if (!P.ground) doPlunge(); return; }
     ({ attack: doAttack, heavy: doHeavy, skill: doSkill, jump: doJump, dodge: doDodge })[action]?.();

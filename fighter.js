@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796917368";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796917368";
-import { drawRig } from "./rig.js?v=1796917368";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796917368";
-import { spellById } from "./spells.js?v=1796917368";
+import { sfx } from "./sfx.js?v=1796917833";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796917833";
+import { drawRig } from "./rig.js?v=1796917833";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796917833";
+import { spellById } from "./spells.js?v=1796917833";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,6 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
+export const HEAVY_GAP = 0.35; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
 export class Fighter {
   constructor({ char, colors, name, x, face, world, fx, hpMul }) {
@@ -103,6 +104,7 @@ export class Fighter {
     if (a === "aimhold") { this.aimHold = down; return; }             // 手指停在取消区：先不自动放
     if (a === "dodgedir") { this.input.dodgeDir = down; this.input.dodgeT = performance.now(); return; }
     if (a === "skill" && !down) { if (this.skillPending) { this.skillPending = false; this.skill(true); return; } this.releaseSkill(); return; } // 不用瞄的大招：松手才放（拖到取消区就不放）
+    if (a === "heavy") this.heavyHeld = down; // 塞连斯：按住重击 = 一轮接一轮地砍
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
     else if (a === "heavy") {
@@ -540,6 +542,11 @@ export class Fighter {
     this.input.stepT = (this.input.stepT || 0) - dt;
     const moving = held || (this.input.stepT > 0 ? this.input.stepDir : 0);
     const spd = this.spdV * (held ? (this.input.walk ?? 1) : 1);
+    if (this.heavyGap > 0) { // 塞连斯三连砍之间的空档
+      this.heavyGap -= dt;
+      if (this.heavyGap <= 0) { this.heavyGap = 0; if (this.heavyHeld && this.ground && (this.st === "idle" || this.st === "run")) this.start("heavy"); }
+      else if (!(this.st === "idle" || this.st === "run")) this.heavyGap = 0; // 空档里自己跳了 / 闪了 / 挨打了：这一轮就断了
+    }
     if (this.st === "idle" || this.st === "run" || this.st === "jump") {
       if (moving) { this.vx = moving * spd; if (!this.belt) this.face = moving; if (this.ground) this.st = "run"; }
       else { this.vx = this.ground ? 0 : this.vx * 0.9; if (this.ground) this.st = "idle"; }
@@ -580,6 +587,7 @@ export class Fighter {
       }
       if (this.t >= M.t) {
         if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield); // 塞连斯：重击三下全中 → 护盾
+        if (this.move === "heavy" && M.multi && this.heavyHeld) this.heavyGap = HEAVY_GAP; // 还按着：停一小下再砍下一轮（这段空档对手能跳、能闪、能放招）
         this.hitIdx = -1;
         const next = this.swift && !M.shoot ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 西蒙：三连射 // 乐尼：第三下会被存着的重击换掉
         if (this.queued && next && this.ground) this.start(next);
@@ -1029,6 +1037,8 @@ export class Bot {
     { const k = Math.min(1, dt / 0.3); opp._vxS = opp._vxS == null ? (opp.vx || 0) : opp._vxS + ((opp.vx || 0) - opp._vxS) * k; } // 对手最近 0.3 秒的平均速度，给射箭预判用
     if (this.finish && me.st === "attack" && me.move !== "heavy" && this.left <= 0 && me.hitSet && me.hitSet.has(opp) && this.heavyFits(me, opp)) { this.finish = false; me.press("heavy", true); } // 收尾：最后一下普攻打中了、对手还在硬直里，马上接重击（重击出手前他缓不过来）
     if (me.st !== "attack") this.finish = false;
+    if (!me.swift && me.heavyGap > 0) { if (!this.loopRolled) { this.loopRolled = true; me.heavyHeld = Math.abs(opp.x - me.x) < 150 && opp.st !== "dodge" && !opp.ko && Math.random() < 0.3 + 0.6 * (this.L.iq || 0); } }
+    else { this.loopRolled = false; if (me.st !== "attack" && me.bot) me.heavyHeld = false; }
     if (this.punish > 0) { this.punish -= dt; if (this.punish <= 0 && !me.busy() && Math.abs(opp.x - me.x) < 140) { me.face = Math.sign(opp.x - me.x) || me.face; me.press("attack", true); this.left = this.L.combo; } }
     // 连段：攻击动作里接着按
     if (this.left > 0 && me.st === "attack" && me.t > 0.1 && !me.queued) { me.press("attack", true); this.left--; }

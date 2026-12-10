@@ -1,7 +1,7 @@
-import { stickSens, cancelRange } from "./settings.js?v=1796917368";
+import { stickSens, cancelRange } from "./settings.js?v=1796917833";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796917368";
+import { h } from "./util.js?v=1796917833";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -216,13 +216,14 @@ export function touchControls(press, opts = {}) {
 
 // 攻击键：按下立刻普通攻击（不用等松手）；一直按住超过 0.35 秒，接一下重击。返回 (down) => void
 export function holdAttack(light, heavy, ms = 350) {
-  let timer = null;
+  let timer = null, fired = false;
   return (down) => {
     if (down) {
       if (timer) return;
       light();
-      timer = setTimeout(() => { timer = null; heavy(); }, ms);
+      timer = setTimeout(() => { timer = null; fired = true; heavy(true); }, ms);
     } else if (timer) { clearTimeout(timer); timer = null; }
+    else if (fired) { fired = false; heavy(false); } // 按住重击后松手：告诉游戏“不按了”（塞连斯按住会一直砍）
   };
 }
 
