@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796922386";
+import { shakeMul } from "./settings.js?v=1796924840";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796922386";
-import { sfx } from "./sfx.js?v=1796922386";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796922386";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796922386";
-import { holdAttack } from "./controls.js?v=1796922386";
-import { drawRig } from "./rig.js?v=1796922386";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796922386";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796922386";
+import { REWARDS } from "./characters.js?v=1796924840";
+import { sfx } from "./sfx.js?v=1796924840";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796924840";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796924840";
+import { holdAttack } from "./controls.js?v=1796924840";
+import { drawRig } from "./rig.js?v=1796924840";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796924840";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796924840";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -234,7 +234,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
     P.shot = false; P.recDone = false; P.heavyWaved = false;
     if (M.shoot) { const T = nearFoe(); if (T) P.face = Math.sign(T.x - P.x) || P.face; }
-    if (M.backstep) { P.bsCd = 3; P.vx = -P.face * 560; P.vy = -300; P.ground = false; }
+    if (M.backstep) { const hd = (input.right ? 1 : 0) - (input.left ? 1 : 0); P.bsCd = 3; P.vx = (hd || -P.face) * 560; /* 西蒙重击的位移：按着方向就往那边跳，没按就往后跳 */ P.vy = -300; P.ground = false; }
   }
   // 最近的敌人（遁地、死掉的不算）
   function nearFoe(range = 900) { const P = p(); let best = null, bd = range; for (const f of S.foes) { if (f.st === "dead") continue; const d = Math.abs(f.x - P.x); if (d < bd) { bd = d; best = f; } } return best; }
