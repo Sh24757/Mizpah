@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796862579";
-import { drawGhost } from "./moves.js?v=1796862579";
-import { CHARACTERS } from "./characters.js?v=1796862579";
-import { spellById, randomSpell } from "./spells.js?v=1796862579";
-import { holdAttack } from "./controls.js?v=1796862579";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796863441";
+import { drawGhost } from "./moves.js?v=1796863441";
+import { CHARACTERS } from "./characters.js?v=1796863441";
+import { spellById, randomSpell } from "./spells.js?v=1796863441";
+import { holdAttack } from "./controls.js?v=1796863441";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -20,6 +20,8 @@ export function createArena(canvas, o) {
   let cam = 0; // 训练场比屏幕宽，镜头跟着自己走
   // 忍斗：像火影手游的镜头——场地比屏幕宽，镜头盯着两人中间，离得近就拉近，放大招时给特写
   const CINE = !!o.cine;
+  // 大场地（人机 / 好友对战）：场地比屏幕宽，镜头跟着两人中间；离远了拉远看到两个人，站一起就拉回来，但不会比原来放得更大
+  const WIDE = !!o.wide && !CINE, CAM = CINE || WIDE;
   const BELT = !!o.belt, BD = 130; // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
   let cineX = 0, cineZ = 1, cineT = 0, cineF = null;
   const fx = {
@@ -35,8 +37,8 @@ export function createArena(canvas, o) {
     canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     world.ground = H - Math.max(60, H * 0.16, o.bottomSpace || 0); world.width = W;
     if (TRAIN && !CINE) { trainLayout(); return; } // 忍斗的训练场用忍斗的平地
-    if (CINE) {
-      const L = Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180;
+    if (CAM) {
+      const L = WIDE ? 1800 : Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180; // 大场地固定 1800 宽：联机两边手机屏幕不一样大，场地要一样
       world.width = L; world.home = C;
       world.plats = BELT ? [] : [{ x: C - 520, w: pw, h: 95 }, { x: C + 520 - pw, w: pw, h: 95 }, { x: C - 120, w: 240, h: 175 }, { x: C - 900, w: pw, h: 130 }, { x: C + 900 - pw, w: pw, h: 130 }];
       if (BELT) world.ground -= BD / 2 - 6; // 往上挪一点，给前后深度留出地方
@@ -73,7 +75,7 @@ export function createArena(canvas, o) {
   layout();
 
   // ---------- 角色 ----------
-  const leftX = () => TRAIN || CINE ? world.home - (CINE ? 200 : 160) : W * 0.25, rightX = () => TRAIN || CINE ? world.home + (CINE ? 200 : 160) : W * 0.75;
+  const leftX = () => TRAIN || CAM ? world.home - (CAM ? 200 : 160) : W * 0.25, rightX = () => TRAIN || CAM ? world.home + (CAM ? 200 : 160) : W * 0.75;
   const meLeft = o.mode !== "pvp" || o.host;
   const me = new Fighter({ hpMul: ARENA_HP, char: o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
   let opp, bot = null;
@@ -170,15 +172,16 @@ export function createArena(canvas, o) {
       }
     }
     if (TRAIN && !CINE) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }
-    if (CINE) {
-      for (const f of [me, opp]) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写
+    if (CAM) {
+      if (CINE) for (const f of [me, opp]) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写
       cineT -= dt;
       let tx, tz;
       if (cineT > 0 && cineF) { tx = cineF.x; tz = 1.75; }
       else {
         const dist = Math.abs(me.x - opp.x), up = world.ground - Math.min(me.y, opp.y);
         tx = (me.x + opp.x) / 2;
-        tz = Math.max(0.8, Math.min(1.45, W * 0.72 / (dist + 260), (world.ground - 20) / (up + 150)));
+        tz = WIDE ? Math.max(0.42, Math.min(1, W * 0.8 / (dist + 220), (world.ground - 20) / (up + 150))) // 大场地：最多拉回原来的大小（1 倍）
+                  : Math.max(0.8, Math.min(1.45, W * 0.72 / (dist + 260), (world.ground - 20) / (up + 150)));
       }
       cineZ += (tz - cineZ) * Math.min(1, dt * (cineT > 0 ? 9 : 4));
       const half = W / (2 * cineZ);
@@ -213,7 +216,7 @@ export function createArena(canvas, o) {
       }
     }
     ctx.save();
-    if (CINE) { ctx.translate(W / 2, world.ground); ctx.scale(cineZ, cineZ); ctx.translate(-cineX, -world.ground); } // 以下按场地坐标画
+    if (CAM) { ctx.translate(W / 2, world.ground); ctx.scale(cineZ, cineZ); ctx.translate(-cineX, -world.ground); } // 以下按场地坐标画
     else ctx.translate(-cam, 0);
     const WW = world.width;
     // 远处的观众席拱门

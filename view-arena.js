@@ -1,13 +1,13 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796862579";
-import { BOT_LEVELS } from "./fighter.js?v=1796862579";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796862579";
-import { h, toast } from "./util.js?v=1796862579";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796862579";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796862579";
-import { sfxToggle } from "./sfx.js?v=1796862579";
-import { charButton } from "./charselect.js?v=1796862579";
-import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796862579";
+import { createArena } from "./arena.js?v=1796863441";
+import { BOT_LEVELS } from "./fighter.js?v=1796863441";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796863441";
+import { h, toast } from "./util.js?v=1796863441";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796863441";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796863441";
+import { sfxToggle } from "./sfx.js?v=1796863441";
+import { charButton } from "./charselect.js?v=1796863441";
+import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796863441";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -174,7 +174,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       h("a", { class: "btn ghost", href: "#arena" }, "退出")]); // 点错进来了：直接退回竞技场
     const go = (level) => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", cine: NJ, belt: NJ, level, infSkill: inf, spell: getSpell(), oppName: `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
+      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", cine: NJ, belt: NJ, wide: !NJ, level, infSkill: inf, spell: getSpell(), oppName: `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
         onMatchEnd: async ({ win, mine, theirs }) => {
           const lines = [`${mine} : ${theirs}`];
           if (win && !inf) {
@@ -197,7 +197,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     $view.append(...head("好友对战", api.mode === "demo" ? "演示模式：在同一台电脑再开一个标签页加入，就能自己和自己打。" : ""), keysHelp());
     const startMatch = (peer) => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, char, spell: getSpell(), myName: conn.me.name, mode: "pvp", conn, host: conn.host, oppName: peer.name,
+      arena = createArena(canvas, { ...base, char, spell: getSpell(), myName: conn.me.name, mode: "pvp", wide: true, conn, host: conn.host, oppName: peer.name,
         onMatchEnd: ({ win, mine, theirs }) => show(win ? "胜利" : "落败", [`${mine} : ${theirs}`, `对手：${peer.name}`], [
           h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"),
           h("a", { class: "btn", href: "#arena" }, "离开")]),
