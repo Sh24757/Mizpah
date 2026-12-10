@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796870426";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796870426";
-import { spellById } from "./spells.js?v=1796870426";
+import { sfx } from "./sfx.js?v=1796870602";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796870602";
+import { spellById } from "./spells.js?v=1796870602";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -755,7 +755,7 @@ export class Fighter {
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
       hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
-      sp: this.spell || null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
+      sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
@@ -763,6 +763,8 @@ export class Fighter {
     this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0; this.subCd = s.sc || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy, b]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: b === 1, arrow: b === 2 || b === 3, big: b === 3 }));
     this.barrier = s.bar || 0; this.barrierT = this.barrier ? 1 : 0;
+    if (this.belt && s.z != null) { this.z = s.z; this.world.ground = this.belt.base.ground + this.z - this.belt.D / 2; } // 忍斗联机：对手的前后位置
+    this.teamIds = s.tm || null; this.teamIdx = s.ti ?? null; this.records = s.rc || 0;
     this.spell = s.sp || null; this.spellCd = s.scd || 0; this.shieldT = s.sh ? 1 : 0; this.drT = s.dr || 0;
     this.walls = (s.wl || []).map(([x, y, t, z]) => ({ x, y, t, z, h: 120, w: 18 }));
   }

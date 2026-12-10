@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796870426";
-import { drawGhost } from "./moves.js?v=1796870426";
-import { CHARACTERS } from "./characters.js?v=1796870426";
-import { spellById, randomSpell } from "./spells.js?v=1796870426";
-import { holdAttack } from "./controls.js?v=1796870426";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796870602";
+import { drawGhost } from "./moves.js?v=1796870602";
+import { CHARACTERS } from "./characters.js?v=1796870602";
+import { spellById, randomSpell } from "./spells.js?v=1796870602";
+import { holdAttack } from "./controls.js?v=1796870602";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -93,6 +93,7 @@ export function createArena(canvas, o) {
     opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
   }
 
+  if (TEAM) { me.teamIds = TEAM.mine.map((m) => m.char.id + ":" + (m.spell || "")); me.teamIdx = 0; } // 联机时告诉对面我的阵容
   me.overhead = true; opp.overhead = true; // 头顶血条 + 大招百分比（所有竞技场模式）
   me.isMe = true; if (!(o.mode === "train" && o.trainOpp !== "shadow")) opp.isFoe = true; // 自己脚下金圈 + 头顶箭头，对手红圈
   me.spell = TEAM ? TEAM.mine[0].spell : o.spell || null; // 六生相：一局带一个（三人组：每个角色带自己的）
@@ -145,7 +146,7 @@ export function createArena(canvas, o) {
       else if (opp.remote) { opp.st = "idle"; }
       if (me.char.id !== prevMe) o.onSwap && o.onSwap(me.char, me.spell);
     } else if (TEAM && fresh) {
-      ti = 0; oi = 0; lastWin = null;
+      ti = 0; oi = 0; lastWin = null; me.teamIdx = 0;
       if (me.char.id !== TEAM.mine[0].char.id) me.setChar(TEAM.mine[0].char); me.spell = TEAM.mine[0].spell;
       if (!opp.remote && TEAM.theirs) { if (opp.char.id !== TEAM.theirs[0].char.id) opp.setChar(TEAM.theirs[0].char, { ...RIVAL }); opp.spell = TEAM.theirs[0].spell; nameOpp(); }
       me.reset(meLeft ? leftX() : rightX(), meLeft ? 1 : -1);
@@ -165,7 +166,7 @@ export function createArena(canvas, o) {
     R.phase = "ko"; R.timer = 2.2;
     if (iWon) R.mine++; else R.theirs++;
     lastWin = iWon ? "me" : "opp";
-    if (TEAM) { if (iWon) oi++; else ti++; } // 输的一方换下一位（三局两胜里最后一位就一直打）
+    if (TEAM) { if (iWon) oi++; else ti++; me.teamIdx = ti; } // 输的一方换下一位（三局两胜里最后一位就一直打）
     let over;
     if (KOF) over = iWon ? (opp.remote ? !!oppOut : oi >= (TEAM.theirs ? TEAM.theirs.length : 3)) : ti >= TEAM.mine.length;
     else over = R.mine >= 2 || R.theirs >= 2;
@@ -333,9 +334,9 @@ export function createArena(canvas, o) {
     let ly = y + 52;
     if (F.spell) { const S = spellById(F.spell); ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = F.spellCd > 0 ? "rgba(233,228,214,0.5)" : S.col; ctx.fillText(F.spellCd > 0 ? `${S.name} ${F.spellCd.toFixed(1)}` : `${S.name} ✓`, right ? x + w : x, ly); ly += 16; } // 六生相冷却
     if (F.subst) { ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = F.subCd > 0 ? "rgba(233,228,214,0.5)" : "#f3e9cc"; ctx.fillText(F.subCd > 0 ? `替身 ${F.subCd.toFixed(1)}` : "替身 ✓", right ? x + w : x, ly); }
-    const T = TEAM && (F === me ? TEAM.mine : TEAM.theirs);
+    const T = TEAM && (F === me ? TEAM.mine : TEAM.theirs || (opp.teamIds ? opp.teamIds.map((s) => ({ char: CHARACTERS.find((c) => c.id === s.split(":")[0]) || CHARACTERS[0] })) : null));
     if (T) { // 三人组：下面一排三个角色名，打倒的变暗，现在上场的高亮
-      const idx = F === me ? ti : oi; let tx = right ? x + w : x; ctx.font = "11px system-ui,sans-serif";
+      const idx = F === me ? ti : (opp.remote && opp.teamIdx != null ? opp.teamIdx : oi); let tx = right ? x + w : x; ctx.font = "11px system-ui,sans-serif";
       const parts = T.map((m, i) => ({ t: m.char.name, c: (KOF ? i < idx : i < Math.min(idx, T.length - 1)) ? "rgba(233,228,214,0.3)" : i === Math.min(idx, T.length - 1) ? "#f3d27a" : "rgba(233,228,214,0.75)" }));
       if (right) parts.reverse();
       for (const pt of parts) { const tw = ctx.measureText(pt.t).width; ctx.fillStyle = pt.c; ctx.fillText(pt.t, tx, ly); tx += right ? -(tw + 8) : tw + 8; }

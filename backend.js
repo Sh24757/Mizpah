@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796870426";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796870602";
 
 const FB_VER = "10.12.2";
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
@@ -174,12 +174,12 @@ async function makeFirebase() {
     },
     // ---------- 竞技场联机（Realtime Database） ----------
     // 匹配：排队找一个也在匹配的人。等的人当房主，后来的人加入。返回 { promise（匹配到了给出连接）, cancel }
-    arenaMatch() {
+    arenaMatch(key = "pt_single", cfg = null) { // key：同一种设置（场地 + 模式）的人才会配到一起
       const api = this; let cancelled = false, conn = null, D, rdb, qRef, beat = null;
       const promise = (async () => {
         if (!user) throw new Error("先登录才能匹配");
         if (!firebaseConfig.databaseURL) throw new Error("联机服务器还没开（要在 Firebase 打开 Realtime Database，见部署说明第四步）");
-        D = await import(FB("database")); rdb = D.getDatabase(app); qRef = D.ref(rdb, "match/waiting");
+        D = await import(FB("database")); rdb = D.getDatabase(app); qRef = D.ref(rdb, "match/waiting/" + key);
         const mine = String(Math.floor(100000 + Math.random() * 900000));
         let joinCode = null;
         await D.runTransaction(qRef, (cur) => {
@@ -189,14 +189,14 @@ async function makeFirebase() {
         if (cancelled) throw new Error("已取消");
         if (joinCode) { conn = await api.arenaOpen(joinCode); return conn; }
         D.onDisconnect(qRef).remove();
-        conn = await api.arenaOpen(null, mine);
+        conn = await api.arenaOpen(null, mine, cfg);
         // 还在等：每 20 秒刷新一下排队时间，别被后来的人当成过期的排队
         beat = setInterval(() => { if (cancelled) return clearInterval(beat); D.runTransaction(qRef, (cur) => (cur && cur.uid === user.uid ? { ...cur, t: Date.now() } : cur)).then((r) => { if (!r.snapshot.exists() || (r.snapshot.val() || {}).uid !== user.uid) clearInterval(beat); }).catch(() => {}); }, 20000);
         return conn;
       })();
       return { promise, cancel() { cancelled = true; clearInterval(beat); if (qRef) D.runTransaction(qRef, (cur) => (cur && cur.uid === user.uid ? null : cur)); if (conn) conn.close(); } };
     },
-    async arenaOpen(code, preset) {
+    async arenaOpen(code, preset, cfg) { // cfg：房主定的对战设置（场地、模式），加入的人照着用
       if (!user) throw new Error("先登录才能和好友对战");
       if (!firebaseConfig.databaseURL) throw new Error("还没开启 Realtime Database（见部署说明第四步）");
       const D = await import(FB("database"));
@@ -206,7 +206,7 @@ async function makeFirebase() {
       const base = `arenas/${code}`;
       const me = { uid: user.uid, name: user.name };
       if (host) {
-        await D.set(D.ref(rdb, base + "/meta"), { host: me, guest: null, t: D.serverTimestamp() });
+        await D.set(D.ref(rdb, base + "/meta"), { host: me, guest: null, t: D.serverTimestamp(), cfg: cfg || null });
         D.onDisconnect(D.ref(rdb, base)).remove();
       } else {
         const snap = await D.get(D.ref(rdb, base + "/meta"));
@@ -214,6 +214,7 @@ async function makeFirebase() {
         const m = snap.val();
         if (m.host.uid === me.uid) throw new Error("不能加入自己开的房间");
         if (m.guest && m.guest.uid !== me.uid) throw new Error("房间已经满了");
+        cfg = m.cfg || null;
         await D.set(D.ref(rdb, base + "/meta/guest"), me);
         D.onDisconnect(D.ref(rdb, base + "/meta/guest")).remove();
         D.onDisconnect(D.ref(rdb, base + "/state/" + me.uid)).remove();
@@ -232,7 +233,7 @@ async function makeFirebase() {
       const evRef = D.ref(rdb, base + "/ev/" + me.uid);
       const offEv = D.onChildAdded(evRef, (s) => { evCb(s.val()); D.remove(s.ref); });
       return {
-        code, host, me,
+        code, host, me, cfg,
         onPeer(cb) { peerCb = cb; if (peer) cb(peer); },
         onState(cb) { stCb = cb; }, onEvent(cb) { evCb = cb; },
         sendState(st) { D.set(D.ref(rdb, base + "/state/" + me.uid), st); },
@@ -342,17 +343,17 @@ function makeDemo() {
     async savePlayer(data) { if (user) store.set("player_" + user.uid, data); },
     // 演示模式：同一台电脑开两个浏览器标签页就能互打（BroadcastChannel）
     // 演示模式的匹配：同一台电脑的两个标签页都点“匹配”，就会配到一起
-    arenaMatch() {
+    arenaMatch(key = "pt_single", cfg = null) {
       const api = this; let ch = null, done = false, conn = null;
       const myId = uid();
       const promise = new Promise((res, rej) => {
         if (typeof BroadcastChannel === "undefined") return rej(new Error("这个浏览器不支持演示联机"));
-        ch = new BroadcastChannel("mizpah-match");
+        ch = new BroadcastChannel("mizpah-match-" + key);
         const seek = () => !done && ch.postMessage({ t: "seek", id: myId });
         ch.onmessage = async ({ data: m }) => {
           if (done || m.id === myId) return;
           if (m.t === "seek" && myId < m.id) { // id 小的当房主
-            done = true; try { conn = await api.arenaOpen(null); ch.postMessage({ t: "room", id: myId, to: m.id, code: conn.code }); res(conn); } catch (e) { rej(e); }
+            done = true; try { conn = await api.arenaOpen(null, null, cfg); ch.postMessage({ t: "room", id: myId, to: m.id, code: conn.code }); res(conn); } catch (e) { rej(e); }
           } else if (m.t === "room" && m.to === myId) {
             done = true; try { conn = await api.arenaOpen(m.code); res(conn); } catch (e) { rej(e); }
           }
@@ -361,7 +362,7 @@ function makeDemo() {
       });
       return { promise, cancel() { done = true; ch && ch.close(); conn && conn.close(); } };
     },
-    async arenaOpen(code) {
+    async arenaOpen(code, preset, cfg) {
       if (typeof BroadcastChannel === "undefined") throw new Error("这个浏览器不支持演示联机");
       const host = !code;
       code = code || String(Math.floor(100000 + Math.random() * 900000));
@@ -372,8 +373,8 @@ function makeDemo() {
       const post = (m) => ch.postMessage({ ...m, from: me.uid });
       ch.onmessage = ({ data: m }) => {
         if (m.from === me.uid) return;
-        if (m.t === "join" && host && !peer) { peer = { uid: m.from, name: m.name }; post({ t: "ack", name: me.name }); peerCb(peer); }
-        else if (m.t === "ack" && !host && !peer) { peer = { uid: m.from, name: m.name }; peerCb(peer); }
+        if (m.t === "join" && host && !peer) { peer = { uid: m.from, name: m.name }; post({ t: "ack", name: me.name, cfg: cfg || null }); peerCb(peer); }
+        else if (m.t === "ack" && !host && !peer) { peer = { uid: m.from, name: m.name }; cfg = m.cfg || null; peerCb(peer); }
         else if (m.t === "state" && peer && m.from === peer.uid) stCb(m.s);
         else if (m.t === "ev" && peer && m.from === peer.uid) evCb(m.e);
         else if (m.t === "leave" && peer && m.from === peer.uid) { peer = null; peerCb(null, true); }
@@ -383,7 +384,7 @@ function makeDemo() {
         await new Promise((res, rej) => { const t0 = Date.now(); (function wait() { if (peer) return res(); if (Date.now() - t0 > 2500) return rej(new Error("没找到这个房间（演示模式只能在同一台电脑的另一个标签页里开房）")); setTimeout(wait, 100); })(); });
       }
       return {
-        code, host, me,
+        code, host, me, get cfg() { return cfg; },
         onPeer(cb) { peerCb = cb; if (peer) cb(peer); },
         onState(cb) { stCb = cb; }, onEvent(cb) { evCb = cb; },
         sendState(st) { post({ t: "state", s: st }); },
