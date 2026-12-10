@@ -2,9 +2,9 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796935868";
-import { artOf } from "./art.js?v=1796935868";
-import { skinOf } from "./skins.js?v=1796935868";
+import { drawHelmet } from "./moves.js?v=1796936180";
+import { artOf } from "./art.js?v=1796936180";
+import { skinOf } from "./skins.js?v=1796936180";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -294,12 +294,22 @@ function drawArt(ctx, s, C, P, A, knight) {
   const bk = end([hip[0] - 2, hip[1]], P.bl1, L.thigh);
   part("thigh2", [hip[0] - 2, hip[1]], P.bl1, L.thigh); part("shin2", bk, P.bl2, L.shin);
   let baA = P.ba1 + P.lean, baB = P.ba2 + P.lean, be = end(shoB, baA, L.upper);
-  if (knight) { // 塞连斯双手握剑：后手抓在前手后面一点的剑柄上，手臂用两节反解出来
+  // 双手握剑（照站长给的图：两只拳头一上一下握在加长的剑柄上）。乐尼跑、闪、跳、冲刺斩时单手，其余双手；塞连斯一直双手
+  const sq = pt.sword, twoH = sq.g2 && (knight || !(["run", "dodge", "jump", "plunge"].includes(s.st) || (s.st === "attack" && s.move === "dash")));
+  let tfA = null, tfB = null; // 双手时前手的角度（反解出来的）
+  if (twoH) {
+    // 两只手收近一点、手肘弯着，小臂差不多横着垂直于剑，这样拳头是“握着”剑柄，而不是顺着手臂接出去
     const faA0 = P.fa1 + P.lean, faB0 = P.fa2 + P.lean, fh0 = end(end(sho, faA0, L.upper), faB0, L.fore), w = P.wpn + P.lean;
-    const T = [fh0[0] - Math.cos(w) * 12, fh0[1] - Math.sin(w) * 12];
-    const ik = ik2(shoB, T, L.upper, L.fore); if (ik) { baA = ik[0]; baB = ik[1]; be = end(shoB, baA, L.upper); }
+    const hA = Math.atan2(fh0[1] - sho[1], fh0[0] - sho[0]), hd = Math.min(Math.hypot(fh0[0] - sho[0], fh0[1] - sho[1]), (L.upper + L.fore) * 0.72);
+    const H = [sho[0] + Math.cos(hA) * hd, sho[1] + Math.sin(hA) * hd];
+    const bladeLen0 = knight ? 62 : ch.bladeLen || 40, sb = Math.max(plen("sword") * k, bladeLen0 * 0.85), gd = Math.hypot(sq.p0[0] - sq.g2[0], sq.p0[1] - sq.g2[1]) * sb / plen("sword");
+    const T = [H[0] - Math.cos(w) * gd, H[1] - Math.sin(w) * gd];
+    const perp = (sol) => sol ? Math.abs(Math.sin(sol[1] - w)) : -1;
+    const best = (S, X) => { const two = ik2all(S, X, L.upper, L.fore); if (!two) return null; return perp(two[0]) >= perp(two[1]) ? two[0] : two[1]; };
+    const fr = best(sho, H), bk = best(shoB, T);
+    if (fr && bk) { tfA = fr[0]; tfB = fr[1]; baA = bk[0]; baB = bk[1]; be = end(shoB, baA, L.upper); }
   }
-  part("upper2", shoB, baA, L.upper); if (!knight) part("fore2", be, baB, L.fore); // 骑士的后小臂在身体前面（握着剑柄），后面再画
+  part("upper2", shoB, baA, L.upper); if (!(twoH && tfA != null)) part("fore2", be, baB, L.fore); // 双手握剑时后小臂画在剑上面
   // 3 头（乐尼的脖子藏在领子后面，所以先画头再画身体；骑士的头盔盖在领子外面）
   const ha = -D + P.lean + P.head;
   if (!knight) part("head", neck, ha, L.head);
@@ -309,14 +319,14 @@ function drawArt(ctx, s, C, P, A, knight) {
   part("thigh", [hip[0] + 2, hip[1]], P.fl1, L.thigh); part("shin", fk, P.fl2, L.shin);
   if (knight) part("head", neck, ha, L.head);
   // 5 前手 + 剑（拳头盖住剑柄）
-  const faA = P.fa1 + P.lean, faB = P.fa2 + P.lean, fe = end(sho, faA, L.upper), fh = end(fe, faB, L.fore);
+  const faA = tfA ?? P.fa1 + P.lean, faB = tfB ?? P.fa2 + P.lean, fe = end(sho, faA, L.upper), fh = end(fe, faB, L.fore);
   const bladeLen = knight ? 62 : ch.bladeLen || 40, swordBone = Math.max(plen("sword") * k, bladeLen * 0.85);
   if (P.smear) drawSmear(ctx, sho, P.smear, P.lean, L.upper + L.fore * 0.6 + swordBone, C, knight);
   if (s.glow) { ctx.shadowColor = C.glow; ctx.shadowBlur = 14; }
   part("sword", fh, P.wpn + P.lean, swordBone);
   ctx.shadowBlur = 0;
+  if (twoH && tfA != null) { const im = A.img.fore; A.img.fore = A.img.foreDk || im; part("fore", be, baB, L.fore); A.img.fore = im; } // 后面那只手：拳头握在剑柄下段
   part("upper", sho, faA, L.upper); part("fore", fe, faB, L.fore);
-  if (knight) part("fore2", be, baB, L.fore); // 塞连斯：另一只手握在剑柄后段，画在最上面看得出是双手握剑
   ctx.restore();
 }
 
@@ -430,12 +440,20 @@ function flair(P, s, rig, knight) {
 }
 
 // 两节手臂反解：从肩膀 S 伸到目标 T，返回 [大臂角, 小臂角]；手肘朝下弯
-function ik2(S, T, l1, l2) {
+function ik2(S, T, l1, l2, strict) {
   let dx = T[0] - S[0], dy = T[1] - S[1], d = Math.hypot(dx, dy);
-  if (d < 1e-3) return null;
+  if (d < 1e-3 || (strict && d > (l1 + l2) * 1.08)) return null;
   const dd = Math.min(d, l1 + l2 - 0.01), a = Math.atan2(dy, dx);
   const c = clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1), al = Math.acos(c);
   const pick = (sg) => { const u = a + sg * al, e = [S[0] + Math.cos(u) * l1, S[1] + Math.sin(u) * l1]; return [u, Math.atan2(T[1] - e[1], T[0] - e[0]), e[1]]; };
   const A = pick(1), B = pick(-1);
   const r = A[2] >= B[2] ? A : B; return [r[0], r[1]];
+}
+
+// 两节手臂反解，两个解都给（手肘在两边）；够不着返回 null
+function ik2all(S, T, l1, l2) {
+  const dx = T[0] - S[0], dy = T[1] - S[1], d = Math.hypot(dx, dy);
+  if (d < 1e-3 || d > (l1 + l2) * 1.02) return null;
+  const dd = Math.min(d, l1 + l2 - 0.01), a = Math.atan2(dy, dx), al = Math.acos(clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1));
+  return [1, -1].map((sg) => { const u = a + sg * al, e = [S[0] + Math.cos(u) * l1, S[1] + Math.sin(u) * l1]; return [u, Math.atan2(T[1] - e[1], T[0] - e[0])]; });
 }
