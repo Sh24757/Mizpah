@@ -1,6 +1,7 @@
-import { sfx } from "./sfx.js?v=1796875744";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796875744";
-import { spellById } from "./spells.js?v=1796875744";
+import { sfx } from "./sfx.js?v=1796914245";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796914245";
+import { pixBegin, pixEnd } from "./pixel.js?v=1796914245";
+import { spellById } from "./spells.js?v=1796914245";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -862,6 +863,7 @@ export class Fighter {
       ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = this.isMe ? "rgba(243,210,122,0.85)" : "rgba(255,110,120,0.6)"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, G + 2, 27, 7, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
+    const realCtx = ctx, po = pixBegin(this, x, y); if (po) ctx = po.ctx; // 像素风：身体先画到小画布上
     const jx = this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0; // 挨打往后一抖
     // 闲材遁地：往下沉进地里（地面以下的部分不画），完全下去后只剩一个会走的土包
     const sink = this.st === "burrow" ? clamp(this.t / 0.18, 0, 1) : this.st === "emerge" ? clamp(1 - this.t / 0.14, 0, 1) : 0;
@@ -937,6 +939,7 @@ export class Fighter {
     }
     ctx.restore(); ctx.restore(); ctx.globalAlpha = 1;
     if (sinkClip) ctx.restore();
+    if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
     // 瞄大招的方向线
     if (this.st === "aim" && !this.remote) {
       const [dx, dy] = this.aimDir(); ctx.save(); ctx.strokeStyle = this.aimHold ? "rgba(255,120,120,0.6)" : C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
@@ -985,6 +988,7 @@ export class Dummy extends Fighter {
     const x = this.x, y = this.y;
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, (this.ground ? this.y : this.world.ground) + 2, 22, 5, 0, 0, 7); ctx.fill();
     const jx = this.jolt > 0 ? (this.joltDir || 1) * 7 * (this.jolt / 0.12) : 0;
+    const realCtx = ctx, po = pixBegin(this, x, y); if (po) ctx = po.ctx;
     ctx.save(); ctx.translate(x + jx, y); if (this.flashT > 0) ctx.filter = "brightness(1.8)";
     if (this.st === "hurt") ctx.rotate(Math.sin(this.t * 40) * 0.08 * Math.max(0, 1 - this.t * 2));
     ctx.fillStyle = "#6b4a2e"; ctx.fillRect(-5, -20, 10, 20);
@@ -993,6 +997,7 @@ export class Dummy extends Fighter {
     ctx.fillStyle = "#c7a27a"; ctx.beginPath(); ctx.arc(0, -88, 12, 0, 7); ctx.fill();
     ctx.strokeStyle = "#5a3d22"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-26, -58); ctx.lineTo(26, -58); ctx.stroke();
     ctx.restore();
+    if (po) { ctx = realCtx; pixEnd(ctx, po); }
     ctx.font = "12px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(230,225,245,0.85)"; ctx.fillText(this.name, x, y - 108);
     if (this.records > 0) drawCandles(ctx, this.records, x + 22, y - 118, this.anim); // 木桩也会显示被记下的蜡烛
   }

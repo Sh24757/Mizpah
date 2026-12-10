@@ -1,17 +1,18 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796875744";
-import { sfx } from "./sfx.js?v=1796875744";
-import { holdAttack } from "./controls.js?v=1796875744";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796875744";
+import { REWARDS } from "./characters.js?v=1796914245";
+import { sfx } from "./sfx.js?v=1796914245";
+import { holdAttack } from "./controls.js?v=1796914245";
+import { pixBegin, pixEnd } from "./pixel.js?v=1796914245";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796914245";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
   const MODE = hooks.mode || "normal";
   const HARD = MODE === "hard" ? { hp: 1.45, dmg: 1.35, gem: 2 } : { hp: 1, dmg: 1, gem: 1 };
   const LAST_NIGHT = MODE === "endless" ? Infinity : 10;
-  const ctx = canvas.getContext("2d");
+  let ctx = canvas.getContext("2d"); // let：像素风时会临时换成小画布
   let W = 0, H = 0, dpr = 1, GROUND = 0, WORLD = 1600;
   let raf = 0, last = 0, running = false, paused = false;
   const input = { left: false, right: false, ax: 0, ay: 0, up: false, down: false }; // ax/ay：摇杆方向；up/down：键盘 W/S
@@ -937,6 +938,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.inv > 0 && P.st !== "dodge" && P.st !== "skill" && P.st !== "burrow" && Math.sin(S.time * 40) > 0.3) ctx.globalAlpha = 0.5;
     // 影子
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, 20, 5, 0, 0, 7); ctx.fill();
+    const realCtx = ctx, po = pixBegin(P, x, y); if (po) ctx = po.ctx; // 像素风
     // 闲材遁地：往下沉进地里，完全下去后只剩一个会走的土包
     const sink = P.st === "burrow" ? clamp(P.t / 0.18, 0, 1) : P.st === "emerge" ? clamp(1 - P.t / 0.14, 0, 1) : 0;
     if (P.st === "burrow" && sink >= 1) {
@@ -1010,6 +1012,7 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.shadowBlur = 0; ctx.restore();
     ctx.restore(); ctx.globalAlpha = 1;
     if (sinkClip) ctx.restore();
+    if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
     // 西蒙的箭
     for (const a of S.arrows) {
       const L = a.big ? 64 : 34; ctx.save(); ctx.translate(a.x - S.cam, a.y); ctx.rotate(Math.atan2(a.dy, a.dx)); ctx.lineCap = "round";
@@ -1028,8 +1031,9 @@ export function createGame(canvas, char, hooks = {}) {
         ctx.fillStyle = "#ffb15c"; ctx.shadowColor = "#ff9a5c"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.ellipse(cx + 2.5, cy - 3, 2, 3.5 * (1 + Math.sin(S.time * 12 + i) * 0.25), 0, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
       ctx.restore();
     }
+    const realCtx = ctx, big = f.type === "boss" ? 420 : 300, po = pixBegin(f, x, y, big, big, f.fly ? big / 2 : 70); if (po) ctx = po.ctx; // 像素风
     const dead = f.st === "dead";
-    if (dead) ctx.globalAlpha = Math.max(0, 1 - f.t / 0.8);
+    if (dead) realCtx.globalAlpha = Math.max(0, 1 - f.t / 0.8);
     if (!f.fly) { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, f.w * 0.6, 5, 0, 0, 7); ctx.fill(); }
     const warn = f.st === "wind";
     const body = f.hitT > 0 ? "#ffffff" : warn && Math.sin(S.time * 30) > 0 ? "#a35a5a" : f.col;
@@ -1086,6 +1090,7 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.restore();
     }
     ctx.restore();
+    if (po) { ctx = realCtx; pixEnd(ctx, po); }
     // 预警
     if (warn && !dead) { ctx.fillStyle = "#ff6b6b"; ctx.font = "bold 22px system-ui"; ctx.textAlign = "center"; ctx.fillText("!", x, y - f.h - 22); }
     // 血条

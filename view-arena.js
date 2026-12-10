@@ -1,13 +1,14 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796875744";
-import { BOT_LEVELS } from "./fighter.js?v=1796875744";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796875744";
-import { h, toast } from "./util.js?v=1796875744";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796875744";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796875744";
-import { sfxToggle } from "./sfx.js?v=1796875744";
-import { charButton } from "./charselect.js?v=1796875744";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796875744";
+import { createArena } from "./arena.js?v=1796914245";
+import { BOT_LEVELS } from "./fighter.js?v=1796914245";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796914245";
+import { h, toast } from "./util.js?v=1796914245";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796914245";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796914245";
+import { pixelToggle } from "./pixel.js?v=1796914245";
+import { sfxToggle } from "./sfx.js?v=1796914245";
+import { charButton } from "./charselect.js?v=1796914245";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796914245";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -89,6 +90,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     show(canPause ? "暂停" : "菜单", canPause ? [] : ["好友对战不能暂停，对手还在动。"], [
       touch() ? schemeToggle(swapPad) : null,
         sfxToggle(h),
+        pixelToggle(h),
       h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; if (canPause && arena && arena.setPaused) arena.setPaused(false); } }, "继续"),
       h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
   }
