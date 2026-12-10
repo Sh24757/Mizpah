@@ -1,9 +1,9 @@
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h } from "./util.js?v=1796873240";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796873240";
-import { Fighter } from "./fighter.js?v=1796873240";
+import { h } from "./util.js?v=1796875409";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796875409";
+import { Fighter } from "./fighter.js?v=1796875409";
 
 function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
@@ -53,9 +53,10 @@ function portrait(c) {
   return cv;
 }
 
-export function openCharSelect({ title = "选择角色", current, owned, onPick, onCancel }) {
+// blocked(c)：返回一句话就表示这个模式里不能选（比如闯关还没做好的角色），按钮上显示这句话
+export function openCharSelect({ title = "选择角色", current, owned, onPick, onCancel, blocked, note }) {
   let sel = CHARACTERS.find((c) => c.id === current) || CHARACTERS[0];
-  const has = (c) => c.price === 0 || !owned || owned.includes(c.id);
+  const has = (c) => (c.price === 0 || !owned || owned.includes(c.id)) && !(blocked && blocked(c));
   const previewCv = h("canvas", { class: "cs-preview" });
   const info = h("div", { class: "cs-info" });
   const list = h("div", { class: "cs-list" });
@@ -81,11 +82,13 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       h("p", { class: "muted", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${sel.stats.hp} → ${Math.round(sel.stats.hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
       h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
       sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : null,
-      sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : null);
+      sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : null,
+      note ? h("p", { class: "muted", style: "margin:6px 0 0;font-size:12px", text: note }) : null);
     list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (has(c) ? "" : " locked"), onclick: () => { sel = c; draw(); } },
-      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: has(c) ? (c.style === "heavy" ? "重剑" : c.style === "ranged" ? "远程" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
+      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: blocked && blocked(c) ? "未开放" : has(c) ? (c.style === "heavy" ? "重剑" : c.style === "ranged" ? "远程" : c.burrow ? "刺客" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
       h("div", { class: "cs-tile soon" }, h("span", { class: "cs-q", text: "?" }), h("span", { class: "cs-name", text: "敬请期待" })));
-    okBtn.disabled = !has(sel); okBtn.textContent = has(sel) ? `选 ${sel.name}` : "还没解锁";
+    const why = blocked && blocked(sel);
+    okBtn.disabled = !has(sel); okBtn.textContent = why || (has(sel) ? `选 ${sel.name}` : "还没解锁");
   }
   okBtn.addEventListener("click", () => { if (!has(sel)) return; close(false); onPick && onPick(sel); });
   function close(cancel) { pv.stop(); root.remove(); if (cancel && onCancel) onCancel(); }
@@ -94,6 +97,6 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
 }
 
 export function charButton(label, char, onPick, opts = {}) {
-  return h("button", { class: "char-btn", onclick: () => openCharSelect({ title: opts.title || (label.endsWith("角色") ? `选择${label}` : `选择${label}的角色`), current: char.id, owned: opts.owned, onPick }) },
+  return h("button", { class: "char-btn", onclick: () => openCharSelect({ title: opts.title || (label.endsWith("角色") ? `选择${label}` : `选择${label}的角色`), current: char.id, owned: opts.owned, blocked: opts.blocked, note: opts.note, onPick }) },
     h("span", { class: "muted", text: label }), portrait(char), h("b", { text: char.name }), h("span", { class: "cs-arrow", text: "›" }));
 }

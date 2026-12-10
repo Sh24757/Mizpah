@@ -1,10 +1,10 @@
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796873240";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796873240";
-import { h, toast } from "./util.js?v=1796873240";
-import { touchControls, schemeToggle } from "./controls.js?v=1796873240";
-import { sfxToggle } from "./sfx.js?v=1796873240";
-import { charButton } from "./charselect.js?v=1796873240";
+import { createGame } from "./game.js?v=1796875409";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796875409";
+import { h, toast } from "./util.js?v=1796875409";
+import { touchControls, schemeToggle } from "./controls.js?v=1796875409";
+import { sfxToggle } from "./sfx.js?v=1796875409";
+import { charButton, openCharSelect } from "./charselect.js?v=1796875409";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -18,7 +18,8 @@ const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 export async function viewGame({ api, $view, setCleanup }, sub) {
   let player = null, game = null, fs = null;
   const wrap = h("div"); $view.append(wrap);
-  if (sub === "modes" || sub === "roster" || sub === "board") state.screen = sub; else state.screen = "intro";
+  if (sub === "modes" || sub === "board") state.screen = sub; else state.screen = "intro";
+  const openRoster = sub === "roster"; // 旧的“角色”页改成直接打开选角色界面
 
   const wallet = h("div", { class: "wallet" });
   async function loadPlayer() {
@@ -33,7 +34,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   function draw() {
     if (state.screen === "intro") wrap.replaceChildren(intro());
     else if (state.screen === "modes") wrap.replaceChildren(back("intro", "← 返回介绍"), h("h2", { class: "sec-title", text: "选择模式" }), modes());
-    else if (state.screen === "roster") wrap.replaceChildren(back("intro", "← 返回介绍"), h("div", { class: "page-head" }, h("h2", { text: "角色" }), wallet), roster());
+
     else if (state.screen === "board") wrap.replaceChildren(back("intro", "← 返回介绍"), h("h2", { class: "sec-title", text: "排行榜" }), board());
   }
   const back = (to, label) => h("button", { class: "back linkish", onclick: () => go(to) }, label);
@@ -50,7 +51,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
           h("p", { text: "399 年，吃过宴肉的人一夜之间变成了不死者，长夜笼罩大陆。破魔者乐尼在长夜中醒来——手里的剑能斩断被强行维持的东西。" }),
           h("div", { class: "gi-btns" },
             h("button", { class: "btn solid big", onclick: () => go("modes") }, "开始"),
-            h("button", { class: "btn", onclick: () => go("roster") }, "角色"),
+            h("button", { class: "btn", onclick: () => pickChar() }, "角色"),
             h("button", { class: "btn", onclick: () => go("board") }, "排行榜")),
           h("div", { class: "gi-wallet" }, wallet, !api.user ? h("a", { href: "#login", class: "muted" }, "登录后源晶和成绩才会保存") : null))),
       h("section", { class: "gi-feats" },
@@ -62,7 +63,8 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         h("h3", { text: "操作" }),
         h("div", { class: "keys" },
           h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳（可二段跳）　", h("kbd", {}, "S"), " 从平台跳下"),
-          h("div", {}, h("kbd", {}, "J"), " 攻击（连按三连斩，按住是重击）　", h("kbd", {}, "I"), " 冲刺闪避（空中也行）　", h("kbd", {}, "U"), ` 大招·${c.skill.name}`),
+          h("div", {}, h("kbd", {}, "J"), " 攻击（连按出连招，按住是重击）　", h("kbd", {}, "I"), " 冲刺闪避（空中也行）　", h("kbd", {}, "U"), ` 大招·${c.skill.name}`),
+          h("div", { class: "muted", text: `现在出战：${c.name}（${c.title}）。每个角色的连招、重击、被动都不一样，点「角色」看详细介绍。` }),
           h("div", {}, h("kbd", {}, "Esc"), " / ", h("kbd", {}, "P"), " 暂停"),
           touch() ? schemeToggle() : null,
           h("div", { class: "muted", text: "手机：左边摇杆——左右移动，往上推跳（推两次二段跳），往下拉从平台跳下；右边 攻 / 闪 / 大招，按住「攻」是重击。闪避朝摇杆方向冲刺，空中也能冲一次。上方 ❚❚ 暂停。" }))));
@@ -81,7 +83,17 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
         if (player) { player = { ...player, selected: nc.id }; try { await api.savePlayer(player); } catch (_) {} }
         draw();
-      }, { owned: player && player.owned, title: "选择出战角色" })));
+      }, { owned: player && player.owned, title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE })));
+  }
+  // 闯关还没做好的角色（西蒙的弓箭、闲材的遁地）：能看介绍，但不能选
+  const storyBlocked = (c) => (c.arenaOnly ? "闯关还没开放" : null);
+  const STORY_NOTE = "西蒙、闲材的弓箭和遁地还没做进闯关，现在只能在竞技场用。";
+  function pickChar() {
+    openCharSelect({ title: "选择出战角色", current: char().id, owned: player && player.owned, blocked: storyBlocked, note: STORY_NOTE, onPick: async (nc) => {
+      state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
+      if (player) { player = { ...player, selected: nc.id }; try { await api.savePlayer(player); } catch (_) {} }
+      toast(`${nc.name} 出战`); draw();
+    } });
   }
 
   // ---------- 里层：全屏战斗 ----------
@@ -154,31 +166,6 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   const onKey = (e) => { if ((e.code === "Escape" || e.code === "KeyP") && fs && fs._pause) { e.preventDefault(); fs._pause(); } };
   document.addEventListener("visibilitychange", onVis); addEventListener("keydown", onKey);
 
-  // ---------- 角色 ----------
-  function roster() {
-    const owned = new Set((player && player.owned) || ["lenie"]);
-    const cards = STORY.map((c) => {
-      const has = owned.has(c.id) || c.price === 0, sel = state.selected === c.id;
-      return h("article", { class: "char" + (sel ? " sel" : "") },
-        h("div", { class: "char-art", style: `--c1:${c.colors.cloak};--c2:${c.colors.glow}` }, h("span", { class: "char-initial", text: c.initial || c.name.slice(0, 1) })),
-        h("div", { class: "char-info" },
-          h("div", { class: "char-title", text: (c.era ? c.era + " · " : "") + c.title }), h("h3", { text: c.name }), h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: c.desc })),
-          h("div", { class: "stats" }, stat("生命", c.stats.hp, 200), stat("攻击", Math.round(c.stats.atk * ((c.moveMul && c.moveMul.dmg) || 1) * (c.style === "heavy" ? 1 : 0.9)), 20), stat("出手", c.style === "heavy" ? "慢" : "快", 0)),
-          h("div", { class: "skill" }, h("b", { text: "大招 · " + c.skill.name }), h("span", { text: c.skill.desc })),
-          c.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + c.passive.name }), h("span", { text: c.passive.desc })) : null,
-          c.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: c.styleDesc })) : null,
-          h("div", { class: "row" }, has
-            ? h("button", { class: "btn " + (sel ? "ghost" : "solid"), disabled: sel, onclick: async () => {
-                state.selected = c.id; try { localStorage.setItem("msj_char", c.id); } catch (_) {}
-                if (player) { player = { ...player, selected: c.id }; try { await api.savePlayer(player); } catch (_) {} }
-                toast(`${c.name} 出战`); draw(); } }, sel ? "出战中" : "设为出战")
-            : h("button", { class: "btn", onclick: () => unlock(c) }, `${CURRENCY.icon} ${c.price} 解锁`))));
-    });
-    cards.push(h("article", { class: "char locked" }, h("div", { class: "char-art" }, h("span", { class: "char-initial", text: "?" })),
-      h("div", { class: "char-info" }, h("h3", { text: "更多角色" }), h("p", { class: "muted", text: `获取角色的系统还在设计中。攒下的${CURRENCY.name}会一直留在账号里，以后可以用来解锁新角色。` }))));
-    return h("div", { class: "roster" }, cards);
-  }
-  const stat = (n, v, max) => h("div", { class: "stat" }, h("span", { text: n }), h("div", { class: "bar" }, h("i", { style: `width:${max ? Math.min(100, v / max * 100) : (v === "快" ? 90 : 45)}%` })), h("b", { text: String(v) }));
   async function unlock(c) {
     if (!api.user || !player) return toast("先登录");
     if (player.crystals < c.price) return toast(`${CURRENCY.name}不够，还差 ${c.price - player.crystals}`);
@@ -198,6 +185,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
 
   await loadPlayer();
   draw();
+  if (openRoster) pickChar();
   const off = api.onAuth(async () => { await loadPlayer(); if (!fs) draw(); });
   setCleanup(() => { off(); closeFs(); document.removeEventListener("visibilitychange", onVis); removeEventListener("keydown", onKey); });
 }

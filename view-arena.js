@@ -1,20 +1,20 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796873240";
-import { BOT_LEVELS } from "./fighter.js?v=1796873240";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796873240";
-import { h, toast } from "./util.js?v=1796873240";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796873240";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796873240";
-import { sfxToggle } from "./sfx.js?v=1796873240";
-import { charButton } from "./charselect.js?v=1796873240";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796873240";
+import { createArena } from "./arena.js?v=1796875409";
+import { BOT_LEVELS } from "./fighter.js?v=1796875409";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796875409";
+import { h, toast } from "./util.js?v=1796875409";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796875409";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796875409";
+import { sfxToggle } from "./sfx.js?v=1796875409";
+import { charButton } from "./charselect.js?v=1796875409";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796875409";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
-  h("div", { class: "muted", text: "三局两胜。对手出招的瞬间闪避会触发完美闪避。" }));
+  h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。人机、忍斗、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
 
 // 选角色：按钮显示当前角色，点了跳进选择角色界面
 const charSeg = (label, cur, onPick) => charButton(label, CHARACTERS.find((c) => c.id === cur) || CHARACTERS[0], onPick);
@@ -63,9 +63,9 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       h("div", { class: "mini-list" },
         card("#arena-brawl", "长夜乱斗（俯视）", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
         card("#arena-train", "训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
-        card("#arena-bot", "人机对战", "和电脑操控的对手三局两胜。分简单、普通、困难，赢了有源晶。"),
+        card("#arena-bot", "人机对战", "和电脑打：单人三局两胜，或者三人组（一决死战 / 三局两胜）。分简单、普通、困难、归弃，赢了有源晶。"),
         card("#arena-ninjatrain", "忍斗训练场", "忍斗的平面走位版训练场：木桩、影子陪练、伤害统计都和训练场一样。"),
-        card("#arena-ninja", "忍斗（测试）", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。招式和人机对战一样，三局两胜。"),
+        card("#arena-ninja", "忍斗（测试）", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。永远面朝对手。招式和人机对战一样，也能选三人组。"),
         card("#arena-pvp", "匹配 / 好友对战", "点匹配随机找一个正在匹配的玩家；或者开一个房间，把房间号发给朋友一起打。")));
     return;
   }
