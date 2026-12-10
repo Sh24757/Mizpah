@@ -1,6 +1,6 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796862288";
+import { h } from "./util.js?v=1796862579";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -140,7 +140,7 @@ export function touchControls(press, opts = {}) {
     const up = (e) => {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = "";
       if (mode === "spell") press("spellhold", false);
-      if (cancel || e.type === "pointercancel") { // 拖到取消区松手：不放
+      if (cancel) { // 拖到取消区松手：不放（iPhone 长按松手有时只发 pointercancel，那种照常放）
         cancel = false; b.classList.remove("cancel");
         if (mode === "skill") { press("aimhold", false); press("skillcancel", true); }
         return;

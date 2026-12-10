@@ -599,3 +599,6 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .pb.aimable.on:not(.cancel)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px 0 0 -105px; border-radius: 50%;
   border: 1px dashed rgba(255,255,255,.18); pointer-events: none; } /* 这个圈外面就是取消区 */
 .fs-game:has(.overlay:not([hidden])) .p4-tip { display: none; } /* 弹出选择界面时，底下的操作提示别透上来 */
+/* 竖屏训练场：统计格子别挤成竖排字 */
+.fs-top .train-stats { flex-wrap: wrap; justify-content: center; }
+.fs-top .train-stats div, .fs-top .train-stats span { white-space: nowrap; }
