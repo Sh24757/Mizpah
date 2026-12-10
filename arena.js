@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796873102";
-import { drawGhost } from "./moves.js?v=1796873102";
-import { CHARACTERS } from "./characters.js?v=1796873102";
-import { spellById, randomSpell } from "./spells.js?v=1796873102";
-import { holdAttack } from "./controls.js?v=1796873102";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796873240";
+import { drawGhost } from "./moves.js?v=1796873240";
+import { CHARACTERS } from "./characters.js?v=1796873240";
+import { spellById, randomSpell } from "./spells.js?v=1796873240";
+import { holdAttack } from "./controls.js?v=1796873240";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -23,7 +23,7 @@ export function createArena(canvas, o) {
   // 大场地（人机 / 好友对战）：场地比屏幕宽，镜头跟着两人中间；离远了拉远看到两个人，站一起就拉回来，但不会比原来放得更大
   const WIDE = (!!o.wide || TRAIN) && !CINE, CAM = CINE || WIDE; // 训练场也一样：离木桩远了镜头拉远，两个都看得到
   const BELT = !!o.belt, BD = 250; // 前后深度加大，走位空间更多 // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
-  let cineX = 0, cineZ = 1, cineT = 0, cineF = null, camReady = false;
+  let cineX = 0, cineZ = 1, cineT = 0, cineF = null, camReady = false, shiftY = 0;
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
     burst(x, y, col, n = 10, sp = 200) { for (let i = 0; i < n; i++) { const a = rand(0, 7), v = rand(sp * 0.3, sp); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: rand(0.3, 0.7), col, r: rand(2, 4) }); } },
@@ -352,6 +352,7 @@ export function createArena(canvas, o) {
   function draw() {
     ctx.save();
     if (fx.shake > 0) ctx.translate(rand(-fx.shake, fx.shake), rand(-fx.shake, fx.shake));
+    if (Math.abs(shiftY) > 0.5) ctx.translate(0, shiftY); else shiftY = 0;
     drawBG(); // 里面已经 translate(-cam)，下面的角色、特效都按场地坐标画
     if (BELT && opp.z < me.z) { opp.draw(ctx); me.draw(ctx); } else if (BELT) { me.draw(ctx); opp.draw(ctx); } // 靠后的先画
     else { opp.draw(ctx); me.draw(ctx); }
@@ -403,7 +404,7 @@ export function createArena(canvas, o) {
     let dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
     if (fx.stop > 0) { fx.stop -= dt; dt = 0; }
     if (fx.slow > 0) { fx.slow -= dt; dt *= 0.35; }
-    fx.flash = Math.max(0, fx.flash - 0.03); fx.shake = Math.max(0, fx.shake - 0.6);
+    fx.flash = Math.max(0, fx.flash - 0.03); fx.shake = Math.max(0, fx.shake - 0.6); shiftY *= 0.85;
     if (dt > 0 && !paused) update(dt);
     // 画面出错也不能卡死：每帧先把画布状态复位，出错就跳过这一帧
     const dpr = canvas.width / W || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none"; ctx.setLineDash([]); ctx.shadowBlur = 0;
@@ -429,7 +430,7 @@ export function createArena(canvas, o) {
   // 尺寸真的变了才重新排版（重设画布会清空一帧，变黑闪一下）；排完马上画一帧
   const ro = new ResizeObserver(() => {
     const r = canvas.getBoundingClientRect(); if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1 && canvas.width) return;
-    const g0 = world.ground; layout(); const dy = world.ground - g0;
+    const g0 = world.ground; layout(); const dy = world.ground - g0; shiftY -= dy; // 屏幕高度变了（比如手机地址栏收起）：画面慢慢滑过去，不要一下跳
     for (const f of [me, opp]) {
       f.y += dy; f.ty += dy; f.x = Math.min(f.x, world.width - 20);
       if (f.belt) { f.world.ground = world.ground + f.z - BD / 2; f.world.width = world.width; }

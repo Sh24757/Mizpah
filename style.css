@@ -611,3 +611,5 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .fs-game .overlay * { touch-action: pan-y; }
 .ov-btns > .seg { align-self: center; }
 .match-clock { color: var(--gold) !important; font-variant-numeric: tabular-nums; }
+/* 手机地址栏收起 / 展开时，游戏画面高度不要跟着变（用“小视口”高度，固定不变） */
+@supports (height: 100svh) { .fs-game { bottom: auto; height: 100svh; } }
