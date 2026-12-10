@@ -1,7 +1,7 @@
-import { stickSens, cancelRange } from "./settings.js?v=1796927467";
+import { stickSens, cancelRange } from "./settings.js?v=1796927901";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796927467";
+import { h } from "./util.js?v=1796927901";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -43,6 +43,51 @@ function dpad(onDir) {
   return zone;
 }
 
+// 电脑上（没有触屏按钮时）右下角的按键说明：每个键干什么，按下时那一行会亮；大招 / 六生相显示好没好
+function heavyName(c) {
+  if (!c) return "重击";
+  if (c.burrow) return "遁地（再按钻出来）";
+  if (c.style === "ranged") return "跳步射击（按住连射）";
+  if (c.style === "heavy") return "三连砍（按住一直砍）";
+  if (c.autoWave) return "重击 + 新月斩（空中按住 = 悬停瞄准）";
+  return "重击";
+}
+export function keyLegend(opts = {}) {
+  const rows = opts.belt ? [
+    [["A", "D"], "左右走"], [["W", "S"], "往里 / 往外走"],
+  ] : [
+    [["A", "D"], "左右走"], [["W", "K", "空格"], "跳（空中再按 = 二段跳）"], [["S"], "下平台 / 空中下砸"],
+  ];
+  rows.push(
+    [["J"], opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
+    [["L"], heavyName(opts.char) + "（或按住 J）"],
+    [["I", "Shift"], "闪避（按着方向就往那边冲）"],
+    [["U"], "大招", "skill"],
+  );
+  if (opts.spell) rows.push([["O"], "六生相 · " + opts.spell.name, "spell"]);
+  rows.push([["Esc"], "暂停"]);
+  const KEYS = { A: ["KeyA", "ArrowLeft"], D: ["KeyD", "ArrowRight"], W: ["KeyW", "ArrowUp"], S: ["KeyS", "ArrowDown"], K: ["KeyK"], "空格": ["Space"], J: ["KeyJ"], L: ["KeyL"], I: ["KeyI"], Shift: ["ShiftLeft", "ShiftRight"], U: ["KeyU"], O: ["KeyO"], Esc: ["Escape", "KeyP"] };
+  const kbds = [], stat = {};
+  const box = h("div", { class: "key-legend" }, ...rows.map(([keys, label, id]) => {
+    const kk = keys.map((k) => { const el = h("kbd", { text: k }); kbds.push([el, KEYS[k] || []]); return el; });
+    const lab = h("span", { text: label }); if (id) stat[id] = h("b", { class: "kl-stat" });
+    return h("div", { class: "kl-row" }, h("span", { class: "kl-keys" }, ...kk), lab, id ? stat[id] : null);
+  }), h("div", { class: "kl-hide", text: "H 隐藏 / 显示说明" }));
+  try { if (localStorage.getItem("msj_legend") === "0") box.classList.add("off"); } catch (_) {}
+  const on = (down) => (e) => {
+    if (!box.isConnected) return;
+    if (down && e.code === "KeyH" && !/INPUT|TEXTAREA/.test(e.target.tagName)) { box.classList.toggle("off"); try { localStorage.setItem("msj_legend", box.classList.contains("off") ? "0" : "1"); } catch (_) {} return; }
+    for (const [el, codes] of kbds) if (codes.includes(e.code)) el.classList.toggle("down", down);
+  };
+  const kd = on(true), ku = on(false); addEventListener("keydown", kd); addEventListener("keyup", ku);
+  let seen = false;
+  const tick = setInterval(() => {
+    if (!box.isConnected) { if (seen) { clearInterval(tick); removeEventListener("keydown", kd); removeEventListener("keyup", ku); } return; } seen = true;
+    if (stat.skill && opts.skillPct) { const p = Math.floor(opts.skillPct()); stat.skill.textContent = p >= 100 ? "好了" : p + "%"; stat.skill.classList.toggle("ready", p >= 100); }
+    if (stat.spell && opts.spellCd) { const cd = opts.spellCd(); stat.spell.textContent = cd > 0 ? Math.ceil(cd) + " 秒" : "好了"; stat.spell.classList.toggle("ready", !(cd > 0)); }
+  }, 150);
+  return box;
+}
 // 攻击键拖动的死区：手指在按钮上挪动不到这么远（像素）都当没拖 = 自动瞄准；按住时手抖一下不会变成手动方向
 const ATK_DZ = 30;
 export function touchControls(press, opts = {}) {
@@ -244,11 +289,11 @@ export function touchControls(press, opts = {}) {
       spellBtn.classList.toggle("cd", cd > 0); label.textContent = cd > 0 ? Math.ceil(cd) : opts.spell.ch;
     }, 120);
   }
-  return h("div", { class: "pad4" }, left,
+  return h("div", { class: "ctrl-wrap" }, keyLegend(opts), h("div", { class: "pad4" }, left,
     h("div", { class: "p4-right" },
       aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), opts.ranged ? rangedAtk() : meleeAtk(), spellBtn),
     h("div", { class: "p4-tip", text: opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
-      : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" }));
+      : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" })));
 }
 
 // 攻击键：按下立刻普通攻击（不用等松手）；一直按住超过 0.35 秒，接一下重击。返回 (down) => void

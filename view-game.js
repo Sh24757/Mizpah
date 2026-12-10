@@ -1,11 +1,11 @@
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796927467";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796927467";
-import { h, toast } from "./util.js?v=1796927467";
-import { touchControls, schemeToggle } from "./controls.js?v=1796927467";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796927467";
-import { sfxToggle } from "./sfx.js?v=1796927467";
-import { charButton, openCharSelect } from "./charselect.js?v=1796927467";
+import { createGame } from "./game.js?v=1796927901";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796927901";
+import { h, toast } from "./util.js?v=1796927901";
+import { touchControls, schemeToggle } from "./controls.js?v=1796927901";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796927901";
+import { sfxToggle } from "./sfx.js?v=1796927901";
+import { charButton, openCharSelect } from "./charselect.js?v=1796927901";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -101,7 +101,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   function play(mode) {
     const c = char();
     const canvas = h("canvas"), overlay = h("div", { class: "overlay" });
-    const makePad = () => touchControls((a, d) => game && game.press(a, d), { ranged: c.style === "ranged" }); // 西蒙：攻击键能拖动瞄准
+    const makePad = () => touchControls((a, d) => game && game.press(a, d), { ranged: c.style === "ranged", char: c, skillPct: () => (game && game.skillPct ? game.skillPct() : 0) }); // 西蒙：攻击键能拖动瞄准
     let pad = makePad();
     const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
     const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pause() }, "❚❚");

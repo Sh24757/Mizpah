@@ -1,10 +1,10 @@
-import { shakeMul } from "./settings.js?v=1796927467";
+import { shakeMul } from "./settings.js?v=1796927901";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796927467";
-import { drawGhost } from "./moves.js?v=1796927467";
-import { CHARACTERS } from "./characters.js?v=1796927467";
-import { spellById, randomSpell } from "./spells.js?v=1796927467";
-import { holdAttack } from "./controls.js?v=1796927467";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796927901";
+import { drawGhost } from "./moves.js?v=1796927901";
+import { CHARACTERS } from "./characters.js?v=1796927901";
+import { spellById, randomSpell } from "./spells.js?v=1796927901";
+import { holdAttack } from "./controls.js?v=1796927901";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -457,6 +457,7 @@ export function createArena(canvas, o) {
     rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; resetRound(true); },
     setTrainOpp() {},
     spellCd: () => me.spellCd || 0,
+    skillPct: () => (me ? (me.en / (me.enMax || 100)) * 100 : 0), // 电脑按键说明里显示大招好没好
     destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); ro.disconnect(); }
   };
 }

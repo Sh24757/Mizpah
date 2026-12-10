@@ -1,15 +1,15 @@
-import { settingsCard } from "./settings.js?v=1796927467";
+import { settingsCard } from "./settings.js?v=1796927901";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796927467";
-import { BOT_LEVELS } from "./fighter.js?v=1796927467";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796927467";
-import { h, toast } from "./util.js?v=1796927467";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796927467";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796927467";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796927467";
-import { sfxToggle } from "./sfx.js?v=1796927467";
-import { charButton } from "./charselect.js?v=1796927467";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796927467";
+import { createArena } from "./arena.js?v=1796927901";
+import { BOT_LEVELS } from "./fighter.js?v=1796927901";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796927901";
+import { h, toast } from "./util.js?v=1796927901";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796927901";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796927901";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796927901";
+import { sfxToggle } from "./sfx.js?v=1796927901";
+import { charButton } from "./charselect.js?v=1796927901";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796927901";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -79,12 +79,14 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   const topbar = h("div", { class: "fs-top" });
   const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pauseMenu() }, "❚❚");
   let padChar = char, padSpell = null, padBelt = false; // 手机按键跟着“现在上场的角色”走（三人组换人时会变）
-  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { ranged: padChar.style === "ranged", belt: mode === "ninja" || mode === "ninjatrain" || padBelt, spell: spellById(padSpell || getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0) }); // 忍斗：提示换成平面走位的
+  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { ranged: padChar.style === "ranged", belt: mode === "ninja" || mode === "ninjatrain" || padBelt, spell: spellById(padSpell || getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0), char: padChar, skillPct: () => (arena && arena.skillPct ? arena.skillPct() : 0) }); // 忍斗：提示换成平面走位的
   let pad = makePad();
   const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
   fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, overlay);
   document.body.append(fs); document.body.classList.add("no-scroll");
   const stage = fs;
+  const onEsc = (e) => { if (!fs.isConnected) { removeEventListener("keydown", onEsc); return; } if ((e.code === "Escape" || e.code === "KeyP") && arena) { e.preventDefault(); pauseMenu(); } }; // 电脑：Esc / P 暂停
+  addEventListener("keydown", onEsc);
   function pauseMenu() {
     if (overlay.hidden === false) return;
     const canPause = mode !== "pvp" && mode !== "join";
