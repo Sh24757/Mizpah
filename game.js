@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796925308";
+import { shakeMul } from "./settings.js?v=1796925463";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796925308";
-import { sfx } from "./sfx.js?v=1796925308";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796925308";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796925308";
-import { holdAttack } from "./controls.js?v=1796925308";
-import { drawRig } from "./rig.js?v=1796925308";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796925308";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796925308";
+import { REWARDS } from "./characters.js?v=1796925463";
+import { sfx } from "./sfx.js?v=1796925463";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796925463";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796925463";
+import { holdAttack } from "./controls.js?v=1796925463";
+import { drawRig } from "./rig.js?v=1796925463";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796925463";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796925463";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -234,7 +234,13 @@ export function createGame(canvas, char, hooks = {}) {
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
     P.shot = false; P.recDone = false; P.heavyWaved = false;
     if (M.shoot) { const T = nearFoe(); if (T) P.face = Math.sign(T.x - P.x) || P.face; }
-    if (M.backstep) { const hd = (input.right ? 1 : 0) - (input.left ? 1 : 0); P.bsCd = 3; P.vx = (hd || -P.face) * 560; /* 西蒙重击的位移：按着方向就往那边跳，没按就往后跳 */ if (!P.ground) P.jumps = Math.min(P.jumps, 1); /* 空中跳步还回一次空中跳 = 四连跳 */ if (!P.ground && !hd) { P.vx = 0; P.vy = -ST.jump * 0.85; } /* 空中没按方向：直接往上跳 */ else P.vy = -300; P.ground = false; }
+    if (M.backstep) { // 西蒙跳步射击：按着方向往那边跳，没按地上往后、空中往上；没有冷却，按住会一直射
+      const hd = (input.right ? 1 : 0) - (input.left ? 1 : 0); P.bsCd = 0; P.vx = (hd || (P.ground ? -P.face : 0)) * 560;
+      if (P.ground) P.vy = -300;
+      else if (!P.airLeap) { P.airLeap = true; P.jumps = Math.min(P.jumps, 1); P.vy = hd ? -300 : -ST.jump * 0.85; } // 空中第一次跳步：往上弹、还回一次空中跳
+      else P.vy = Math.max(P.vy, 0); // 同一次空中再跳步：不往上弹，不会无限飞天
+      P.ground = false;
+    }
   }
   // 最近的敌人（遁地、死掉的不算）
   function nearFoe(range = 900) { const P = p(); let best = null, bd = range; for (const f of S.foes) { if (f.st === "dead") continue; const d = Math.abs(f.x - P.x); if (d < bd) { bd = d; best = f; } } return best; }
@@ -581,8 +587,10 @@ export function createGame(canvas, char, hooks = {}) {
         P.hitIdx = -1;
         let next = { l1: "l2", l2: "l3", l3: S.mods.fourth ? "l4" : null }[P.move];
         if (SWIFT && !M.shoot) next = { l1: "l2", l2: "l1", heavy: P.autoH && S.mods.fourth ? "l4" : null }[P.move]; // 乐尼：第三下会被存着的重击换掉
+        const shootAgain = P.move === "heavy" && M.backstep && input.heavyHeld; // 西蒙按住重击：一直跳步射击
         if (P.queued && next && P.ground) startMove(next);
         else { P.st = P.ground ? "idle" : "jump"; P.move = null; }
+        if (shootAgain) startMove("heavy");
       }
     } else if (P.st === "dodge") {
       if (SWIFT && !char.noDodgeHit && P.dodgeHit) { // 乐尼：闪本身就是攻击，穿过的敌人必定吃 1.5 倍普攻伤害（不回血、不控）
@@ -674,8 +682,8 @@ export function createGame(canvas, char, hooks = {}) {
     const prevY = P.y;
     P.y += P.vy * dt;
     if (P.y < 96) { P.y = 96; if (P.vy < 0) P.vy = 0; } // 天花板：不让人飞出画面
-    if (P.vy >= 0 && P.dropT <= 0) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airDash = false; if (P.st === "jump") P.st = "idle"; if (P.st === "plunge") plungeLand(); } P.ground = true; } }
-    if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); const wasAir = !P.ground; P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airDash = false;
+    if (P.vy >= 0 && P.dropT <= 0) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airLeap = false; P.airDash = false; if (P.st === "jump") P.st = "idle"; if (P.st === "plunge") plungeLand(); } P.ground = true; } }
+    if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); const wasAir = !P.ground; P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airLeap = false; P.airDash = false;
       if (P.st === "jump") P.st = "idle"; if (P.st === "plunge" && wasAir) plungeLand(); }
 
     // 技能波

@@ -1,7 +1,7 @@
-import { stickSens, cancelRange } from "./settings.js?v=1796925308";
+import { stickSens, cancelRange } from "./settings.js?v=1796925463";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796925308";
+import { h } from "./util.js?v=1796925463";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -207,7 +207,8 @@ export function touchControls(press, opts = {}) {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = "";
       if (timer) { clearTimeout(timer); timer = null; }
       press("atkhold", false);
-      if (heavyDone || e.type === "stale") return;
+      if (heavyDone) { press("heavy", false); return; } // 按住的跳步射击松手：停止连射
+      if (e.type === "stale") return;
       if (vec) press("atkaim", vec);
       if (vec && performance.now() - downT >= 350) { press("heavy", true); press("heavy", false); return; } // 拖着瞄、按住超过 0.35 秒：松手 = 跳步射击，箭朝拖的方向（射空了也照样跳）
       press("attack", true); press("attack", false);
