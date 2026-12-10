@@ -1,10 +1,10 @@
-import { shakeMul } from "./settings.js?v=1796919480";
+import { shakeMul } from "./settings.js?v=1796919625";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796919480";
-import { drawGhost } from "./moves.js?v=1796919480";
-import { CHARACTERS } from "./characters.js?v=1796919480";
-import { spellById, randomSpell } from "./spells.js?v=1796919480";
-import { holdAttack } from "./controls.js?v=1796919480";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796919625";
+import { drawGhost } from "./moves.js?v=1796919625";
+import { CHARACTERS } from "./characters.js?v=1796919625";
+import { spellById, randomSpell } from "./spells.js?v=1796919625";
+import { holdAttack } from "./controls.js?v=1796919625";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -197,8 +197,8 @@ export function createArena(canvas, o) {
     }
     const fighting = R.phase === "fight" || o.mode === "train";
     if (!fighting) { me.input.left = me.input.right = false; }
-    if (o.infSkill && me.st !== "aim" && me.st !== "skill") me.en = me.enMax; // 训练场：无限大招
-    if (o.infSkill) me.spellCd = 0; // 无限大招时六生相也没有冷却
+    if (o.infSkill && me.st !== "aim" && me.st !== "skill") me.en = me.enMax; // 训练场：无限技能
+    if (o.infSkill) { me.spellCd = 0; me.burrowCd = 0; me.bsCd = 0; } // 无限大招：六生相、闲材遁地、西蒙后跳射击也都没有冷却
     if (bot && fighting) bot.think(dt, opp, me);
     me.update(dt, [opp]);
     opp.update(dt, [me]);

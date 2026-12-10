@@ -1,15 +1,15 @@
-import { settingsCard } from "./settings.js?v=1796919480";
+import { settingsCard } from "./settings.js?v=1796919625";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796919480";
-import { BOT_LEVELS } from "./fighter.js?v=1796919480";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796919480";
-import { h, toast } from "./util.js?v=1796919480";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796919480";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796919480";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796919480";
-import { sfxToggle } from "./sfx.js?v=1796919480";
-import { charButton } from "./charselect.js?v=1796919480";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796919480";
+import { createArena } from "./arena.js?v=1796919625";
+import { BOT_LEVELS } from "./fighter.js?v=1796919625";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796919625";
+import { h, toast } from "./util.js?v=1796919625";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796919625";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796919625";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796919625";
+import { sfxToggle } from "./sfx.js?v=1796919625";
+import { charButton } from "./charselect.js?v=1796919625";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796919625";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -153,7 +153,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       if (typeof drawSeg3Ref === "function") drawSeg3Ref();
       seg2.replaceChildren(
         h("button", { class: !inf ? "on" : "", onclick: () => { inf = false; start(); } }, "正常攒大招"),
-        h("button", { class: inf ? "on" : "", onclick: () => { inf = true; start(); } }, "无限大招"));
+        h("button", { class: inf ? "on" : "", onclick: () => { inf = true; start(); } }, "无限技能"));
     };
     const seg3 = h("div", { class: "fs-segs" });
     const drawSeg3 = () => seg3.replaceChildren(
@@ -188,7 +188,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         h("p", { class: "muted", style: "margin:0;font-size:13px", text: "电脑会随机选三个角色和六生相。" })]),
       h("div", { class: "seg" },
         h("button", { class: !inf ? "on" : "", onclick: () => { inf = false; pick(); } }, "正常攒大招"),
-        h("button", { class: inf ? "on" : "", onclick: () => { inf = true; pick(); } }, "无限大招")),
+        h("button", { class: inf ? "on" : "", onclick: () => { inf = true; pick(); } }, "无限技能")),
       ...Object.entries(BOT_LEVELS).map(([id, L]) =>
         h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, inf ? L.name : `${L.name}（赢了 ${CURRENCY.icon}${L.reward}）`)),
       NJ ? h("a", { class: "btn ghost", href: "#arena-ninjatrain" }, "去忍斗训练场") : null,
