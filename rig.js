@@ -2,10 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796945931";
-import { artOf, animOf } from "./art.js?v=1796945931";
-import { skinOf } from "./skins.js?v=1796945931";
-import { drawSlash } from "./fx.js?v=1796945931";
+import { drawHelmet } from "./moves.js?v=1796946256";
+import { artOf, animOf } from "./art.js?v=1796946256";
+import { skinOf } from "./skins.js?v=1796946256";
+import { drawSlash } from "./fx.js?v=1796946256";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -516,7 +516,7 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   }
   if (!A) return false;
   const m = A.m, u = m.u;
-  if (P.smear && !BAKED.has(act)) drawSlash(ctx, s, P, [6, -58], 46, C); // 图里没画特效的动作，刀光特效照用
+  /* 逐帧皮肤不再叠代码刀光：代码刀光按骨架角度画，对不上手绘帧里的剑（空中攻击借的是空翻帧，刀光会飘在旁边）。等 GPT 画好带特效的 #14 空中攻击再换上 */
   ctx.save(); ctx.imageSmoothingEnabled = true;
   if (s.st === "ko" || s.st === "dead") { ctx.translate(0, -20); ctx.rotate(P.rot || -1.45); ctx.translate(0, 20); } // 倒地：整张帧放倒
   else if (s.st === "aim") ctx.translate(0, Math.sin(an * 8) * 1.5); // 悬停时轻轻上下浮
