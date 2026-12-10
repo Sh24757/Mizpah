@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796868313";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796868313";
-import { spellById } from "./spells.js?v=1796868313";
+import { sfx } from "./sfx.js?v=1796868687";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796868687";
+import { spellById } from "./spells.js?v=1796868687";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -151,7 +151,8 @@ export class Fighter {
     const tvx = T.remote ? 0 : (T.vx || 0), tvy = T.remote || T.ground ? 0 : (T.vy || 0);
     let t = Math.abs(T.x - sx) / s, d = [Math.sign(T.x - sx) || this.face, 0];
     for (let i = 0; i < 4; i++) {
-      const px = clamp(T.x + tvx * t, 20, this.world.width - 20), py = Math.min(T.y + tvy * t, (T.world || this.world).ground) - 42;
+      const zOff = this.belt ? (T.z || 0) - (this.z || 0) : 0; // 忍斗：对手站得靠里 / 靠外，只是前后位置不同，不是更高更低
+      const px = clamp(T.x + tvx * t, 20, this.world.width - 20), py = Math.min(T.y + tvy * t, (T.world || this.world).ground) - 42 - zOff;
       const X = px - sx, ax = Math.max(1, Math.abs(X)), Y = sy - py; // Y：目标比箭高多少（往上为正）
       const disc = s2 * s2 - g * (g * ax * ax + 2 * Y * s2);
       const th = disc < 0 ? Math.PI / 4 : Math.atan((s2 - Math.sqrt(disc)) / (g * ax)); // 射程不够就 45 度
@@ -646,6 +647,7 @@ export class Fighter {
       if (w.home && !w.home.ko) { // 追踪箭：一直转向目标，必定命中（还在射程内的话）
         const b = w.home.hurtbox(), tx = (b.x0 + b.x1) / 2 - w.x, ty = this.belt ? 0 : (b.y0 + b.y1) / 2 - w.y, l = Math.hypot(tx, ty) || 1, k = Math.min(1, dt * 14);
         w.dx += (tx / l - w.dx) * k; w.dy += (ty / l - w.dy) * k; const m = Math.hypot(w.dx, w.dy) || 1; w.dx /= m; w.dy /= m; w.dir = w.dx >= 0 ? 1 : -1;
+        if (this.belt && w.z != null && w.home.z != null) { const dz = clamp(w.home.z - w.z, -520 * dt, 520 * dt); w.z += dz; w.y += dz; } // 忍斗：箭也会往里 / 往外追过去
       } else if (w.g) w.dy += (w.g / sp) * dt; // 自己瞄的箭往下掉
       if (w.g && !w.home && w.y >= (w.gy ?? W.ground) - 2) { w.dist = 1e9; this.fx.burst(w.x, w.y, "#d9c9a3", 4, 80); continue; } // 掉到地上就没了
       w.x += w.dx * sp * dt; w.y += w.dy * sp * dt; w.dist += sp * dt;
