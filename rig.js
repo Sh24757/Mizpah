@@ -2,10 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796943200";
-import { artOf, animOf } from "./art.js?v=1796943200";
-import { skinOf } from "./skins.js?v=1796943200";
-import { drawSlash } from "./fx.js?v=1796943200";
+import { drawHelmet } from "./moves.js?v=1796944410";
+import { artOf, animOf } from "./art.js?v=1796944410";
+import { skinOf } from "./skins.js?v=1796944410";
+import { drawSlash } from "./fx.js?v=1796944410";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -480,7 +480,8 @@ function ik2all(S, T, l1, l2) {
 // ---------- 逐帧动画 ----------
 // 站姿 / 跑 / 跳 / 二段跳空翻 / 闪避 / 普攻一二三 / 重击 / 冲刺斩 / 空中攻击 / 受伤 / 大招 有手绘帧；其余状态返回 false，退回立绘
 // 出招按原来的时间换帧：起手 0→i0，出手 i0→i1，收招 i1→最后一帧，所以判定时间不变
-const KEY = { l1: [2, 3], l2: [2, 4], l3: [1, 6], l4: [1, 6], heavy: [3, 5], dash: [1, 3], skill: [2, 6] };
+const KEY = { l1: [2, 3], l2: [2, 4], l3: [1, 6], l4: [1, 6], heavy: [4, 5], dash: [1, 3], skill: [2, 6] };
+const BAKED = new Set(["l1", "l2", "l3", "dash", "heavy", "skill", "wave", "hurt", "charge"]); // 这些图里已经画了特效，不再叠代码特效
 function phaseFrame(t, a0, a1, T, n, i0, i1) {
   let f;
   if (t < a0) f = (t / Math.max(0.01, a0)) * i0;
@@ -493,17 +494,21 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   let act = null, i = 0, n = 0;
   const pick = (a) => { const A = animOf(ch.id, a); if (A) { act = a; n = A.m.n; } return A; };
   let A = null;
-  if (s.st === "idle" && (A = pick("idle"))) i = Math.floor(an * 6) % n;
+  if (rig) { if ((rig.landT || 0) > 0.12 && !rig.dustOn) { rig.dustT = 0.36; rig.dustOn = true; } if (!(rig.landT > 0)) rig.dustOn = false; rig.dustT = Math.max(0, (rig.dustT || 0) - (s.dt || 1 / 60)); }
+  if (s.st === "idle" && rig && rig.dustT > 0 && (A = pick("land"))) i = Math.min(n - 1, 1 + Math.floor((0.36 - rig.dustT) / 0.36 * (n - 1))); // 落地：脚下喷尘土
+  else if (s.st === "idle" && (A = pick("idle"))) i = Math.floor(an * 6) % n;
   else if (s.st === "run" && (A = pick("run"))) { i = Math.floor(an * 12) % n; if ((s.vx || 0) < -20) i = n - 1 - i; }
   else if (s.st === "dodge" && (A = pick("dodge"))) i = Math.min(n - 1, Math.floor(t / 0.3 * n));
   else if (s.st === "jump" && rig && rig.flipT > 0 && (A = pick("flip"))) i = Math.min(n - 1, Math.floor(rig.flipT / 0.42 * n));
   else if (s.st === "jump" && (A = pick("jump"))) { const vy = s.vy || 0; i = vy < -350 ? 1 : vy < -90 ? 2 : vy < 90 ? 3 : 4; }
   else if (s.st === "plunge" && (A = pick("heavy"))) i = 4; // 往下砸：跳劈里剑朝下那一帧
   else if (s.st === "land" && (A = pick("heavy"))) i = Math.min(7, 5 + Math.floor(t / 0.12)); // 下砸落地：跳劈落地那几帧
-  else if (s.st === "aim" && (A = pick("heavy"))) i = 3; // 蓄力 / 空中悬停：剑举过头
-  else if (s.st === "stun" && (A = pick("hurt"))) i = 1 + (Math.floor(an * 3) % 2);
+  else if (s.st === "aim" && s.ground && (A = pick("charge"))) i = Math.floor(an * 10) % n; // 地上按住大招：蹲下蓄力，光圈循环
+  else if (s.st === "aim" && (A = pick("heavy"))) i = 3; // 空中悬停：剑举过头
+  else if (s.st === "stun" && (A = pick("hurt"))) i = 3 + (Math.floor(an * 3) % 2);
   else if ((s.st === "ko" || s.st === "dead") && (A = pick("hurt"))) i = 1;
-  else if (s.st === "hurt" && (A = pick("hurt"))) i = Math.min(n - 1, Math.floor(t / 0.32 * n));
+  else if (s.st === "hurt" && (A = pick("hurt"))) i = Math.min(n - 1, Math.floor(t / 0.36 * n));
+  else if (s.st === "skill" && s.quick && (A = pick("wave"))) i = Math.min(n - 1, Math.floor(t / 0.4 * n)); // 破魔斩：往前刺出新月剑气
   else if (s.st === "skill" && (A = pick("skill"))) i = phaseFrame(t, 0.08, 0.22, 0.5, n, ...KEY.skill);
   else if (s.st === "attack" && M) {
     const mv = s.move, name = mv === "air" ? "flip2" : mv === "l4" ? "l3" : mv === "heavy" && M.multi ? null : mv;
@@ -511,7 +516,7 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   }
   if (!A) return false;
   const m = A.m, u = m.u;
-  if (P.smear) drawSlash(ctx, s, P, [6, -58], 46, C); // 刀光特效照用
+  if (P.smear && !BAKED.has(act)) drawSlash(ctx, s, P, [6, -58], 46, C); // 图里没画特效的动作，刀光特效照用
   ctx.save(); ctx.imageSmoothingEnabled = true;
   if (s.st === "ko" || s.st === "dead") { ctx.translate(0, -20); ctx.rotate(P.rot || -1.45); ctx.translate(0, 20); } // 倒地：整张帧放倒
   else if (s.st === "aim") ctx.translate(0, Math.sin(an * 8) * 1.5); // 悬停时轻轻上下浮
