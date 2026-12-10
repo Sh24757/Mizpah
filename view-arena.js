@@ -1,17 +1,17 @@
-import { keyAction } from "./keybinds.js?v=1796939204";
-import { settingsCard } from "./settings.js?v=1796939204";
+import { keyAction } from "./keybinds.js?v=1796940522";
+import { settingsCard } from "./settings.js?v=1796940522";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796939204";
-import { BOT_LEVELS } from "./fighter.js?v=1796939204";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796939204";
-import { h, toast } from "./util.js?v=1796939204";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796939204";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796939204";
-import { skinToggle } from "./skins.js?v=1796939204";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796939204";
-import { sfxToggle } from "./sfx.js?v=1796939204";
-import { charButton } from "./charselect.js?v=1796939204";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796939204";
+import { createArena } from "./arena.js?v=1796940522";
+import { BOT_LEVELS } from "./fighter.js?v=1796940522";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796940522";
+import { h, toast } from "./util.js?v=1796940522";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796940522";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796940522";
+import { skinToggle } from "./skins.js?v=1796940522";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796940522";
+import { sfxToggle } from "./sfx.js?v=1796940522";
+import { charButton } from "./charselect.js?v=1796940522";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796940522";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -89,6 +89,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   const stage = fs;
   const onEsc = (e) => { if (!fs.isConnected) { removeEventListener("keydown", onEsc); return; } if (keyAction(e.code) === "pause" && !/INPUT|TEXTAREA/.test(e.target.tagName) && arena) { e.preventDefault(); pauseMenu(); } }; // 电脑：Esc / P 暂停
   addEventListener("keydown", onEsc);
+  const onHide = () => { if (!fs.isConnected) { document.removeEventListener("visibilitychange", onHide); return; } if (document.hidden && arena) pauseMenu(); }; // 手机切到别的应用 / 电脑切走标签页：自动暂停（好友对战只打开菜单，不暂停）
+  document.addEventListener("visibilitychange", onHide);
   function pauseMenu() {
     if (overlay.hidden === false) return;
     const canPause = mode !== "pvp" && mode !== "join";

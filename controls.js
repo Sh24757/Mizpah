@@ -1,8 +1,8 @@
-import { keysFor, keyName } from "./keybinds.js?v=1796939204";
-import { stickSens, cancelRange } from "./settings.js?v=1796939204";
+import { keysFor, keyName } from "./keybinds.js?v=1796940522";
+import { stickSens, cancelRange } from "./settings.js?v=1796940522";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796939204";
+import { h } from "./util.js?v=1796940522";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -37,10 +37,10 @@ function dpad(onDir) {
     const a = k * Math.PI / 4;
     return [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
   };
-  zone.addEventListener("pointerdown", (e) => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { zone.setPointerCapture(id); } catch (_) {} set(at(e)); });
+  zone.addEventListener("pointerdown", (e) => { e.preventDefault(); if (id !== null && id !== e.pointerId) end({ pointerId: id }); /* 上一次松手没收到（iPhone 偶尔会丢）：先当它松手了，不然十字键会卡住 */ id = e.pointerId; try { zone.setPointerCapture(id); } catch (_) {} set(at(e)); });
   zone.addEventListener("pointermove", (e) => { if (e.pointerId !== id) return; e.preventDefault(); set(at(e)); });
   const end = (e) => { if (e.pointerId !== id) return; id = null; set([0, 0]); };
-  zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
+  zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end); zone.addEventListener("lostpointercapture", end);
   return zone;
 }
 
@@ -320,7 +320,7 @@ export function brawlControls(game) {
     const zone = h("div", { class: cls }, base, label ? h("span", { class: "stick-label", text: label }) : null);
     let id = null, ox = 0, oy = 0, vec = null;
     zone.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); if (id !== null) return; id = e.pointerId;
+      e.preventDefault(); if (id !== null && id !== e.pointerId) end({ pointerId: id }, true); /* 上一次松手没收到（iPhone 偶尔会丢）：先收尾（不出招），不然这个摇杆就卡死了 */ id = e.pointerId;
       try { zone.setPointerCapture(id); } catch (_) {}
       const r = zone.getBoundingClientRect();
       if (fixed) { const b = base.getBoundingClientRect(); ox = b.left + b.width / 2 - r.left; oy = b.top + b.height / 2 - r.top; }
@@ -337,8 +337,8 @@ export function brawlControls(game) {
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
       vec = l < 12 ? null : [dx / R, dy / R]; onMove(vec, false);
     };
-    const end = (e) => { if (e.pointerId !== id) return; id = null; base.style.left = ""; base.style.top = ""; knob.style.transform = ""; base.classList.remove("on"); onEnd(vec); };
-    zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
+    const end = (e, stale) => { if (e.pointerId !== id) return; id = null; base.style.left = ""; base.style.top = ""; knob.style.transform = ""; base.classList.remove("on"); if (stale) onMove(null, false); else onEnd(vec); };
+    zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end); zone.addEventListener("lostpointercapture", end);
     return zone;
   };
   const move = getScheme() === "dpad"

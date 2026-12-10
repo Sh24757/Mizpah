@@ -448,6 +448,9 @@ export function createBrawl(canvas, o) {
   const md = (e) => { if (e.pointerType !== "mouse" || paused || S.over) return; const v = mouseAng(e); if (e.button === 2) api.super(v); else api.attack(v); };
   const cm = (e) => e.preventDefault();
   addEventListener("keydown", kd); addEventListener("keyup", ku);
+  const releaseAll = () => { for (const k in input.keys) input.keys[k] = false; }; // 切到别的窗口 / 应用：按着的键全部当松开
+  const onVis = () => { if (document.hidden) releaseAll(); };
+  addEventListener("blur", releaseAll); document.addEventListener("visibilitychange", onVis);
   canvas.addEventListener("pointerdown", md); canvas.addEventListener("contextmenu", cm);
   const ro = new ResizeObserver(resize); ro.observe(canvas);
 
@@ -461,7 +464,7 @@ export function createBrawl(canvas, o) {
     preview(kind, vec) { if (!S) return; S.aimPreview = kind ? { kind, ang: myAimTo(vec) } : null; },
     setPaused(v) { paused = v; },
     get supReady() { return S && me().sup >= KIT.sup.charge; },
-    destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); ro.disconnect(); }
+    destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", releaseAll); document.removeEventListener("visibilitychange", onVis); ro.disconnect(); }
   };
   resize(); reset();
   last = performance.now(); raf = requestAnimationFrame(loop);

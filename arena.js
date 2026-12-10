@@ -1,11 +1,11 @@
-import { keyAction } from "./keybinds.js?v=1796939204";
-import { shakeMul } from "./settings.js?v=1796939204";
+import { keyAction } from "./keybinds.js?v=1796940522";
+import { shakeMul } from "./settings.js?v=1796940522";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796939204";
-import { drawGhost } from "./moves.js?v=1796939204";
-import { CHARACTERS } from "./characters.js?v=1796939204";
-import { spellById, randomSpell } from "./spells.js?v=1796939204";
-import { holdAttack } from "./controls.js?v=1796939204";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796940522";
+import { drawGhost } from "./moves.js?v=1796940522";
+import { CHARACTERS } from "./characters.js?v=1796940522";
+import { spellById, randomSpell } from "./spells.js?v=1796940522";
+import { holdAttack } from "./controls.js?v=1796940522";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -412,9 +412,10 @@ export function createArena(canvas, o) {
     if (!alive) return;
     raf = requestAnimationFrame(loop);
     let dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+    const rdt = dt; // 真实过去的时间（顿帧、慢动作之前）
     if (fx.stop > 0) { fx.stop -= dt; dt = 0; }
     if (fx.slow > 0) { fx.slow -= dt; dt *= 0.35; }
-    fx.flash = Math.max(0, fx.flash - 0.03); fx.shake = Math.max(0, fx.shake - 0.6); shiftY *= 0.85;
+    fx.flash = Math.max(0, fx.flash - 1.8 * rdt); fx.shake = Math.max(0, fx.shake - 36 * rdt); shiftY *= Math.pow(0.85, rdt * 60); /* 按时间减，不按帧减：120Hz 的手机上震屏、闪白不会短一半（60 帧时和原来一样） */
     if (dt > 0 && !paused) update(dt);
     // 画面出错也不能卡死：每帧先把画布状态复位，出错就跳过这一帧
     const dpr = canvas.width / W || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none"; ctx.setLineDash([]); ctx.shadowBlur = 0;
@@ -424,7 +425,7 @@ export function createArena(canvas, o) {
   // 键位：玩家可以在设置里改（keybinds.js）
   const atkHold = holdAttack(() => me.press("attack", true), (d) => me.press("heavy", d));
   const press = (a, down) => {
-    if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right" || a === "aim" || a === "walk")) return;
+    if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right" || a === "aim" || a === "walk") && (down !== false || a === "skill")) return; // 不在打的时候只收“松手”（大招除外，免得回合之间放出去）：不然回合之间松开的键会被吞掉，下一回合就像一直按着（西蒙自己连射、塞连斯自己连砍）
     if (a === "attack") return atkHold(down); // 点一下普攻，按住重击
     me.press(a, down);
   };
@@ -436,6 +437,13 @@ export function createArena(canvas, o) {
   };
   const kd = onKey(true), ku = onKey(false);
   addEventListener("keydown", kd); addEventListener("keyup", ku);
+  // 切到别的窗口 / 应用：按着的键收不到“松开”，全部当松开（不然回来人还在一直走）
+  const releaseAll = () => {
+    for (const a of ["left", "right", "jump", "down", "heavy"]) me.press(a, false);
+    atkHold(false); me.press("walk", 1); me.press("aim", [0, 0]); me.press("atkhold", false); me.press("spellhold", false); me.press("aimhold", false); me.press("skillcancel", true);
+  };
+  const onVis = () => { if (document.hidden) releaseAll(); };
+  addEventListener("blur", releaseAll); document.addEventListener("visibilitychange", onVis);
   // 尺寸真的变了才重新排版（重设画布会清空一帧，变黑闪一下）；排完马上画一帧
   const ro = new ResizeObserver(() => {
     const r = canvas.getBoundingClientRect(); if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1 && canvas.width) return;
@@ -458,6 +466,6 @@ export function createArena(canvas, o) {
     setTrainOpp() {},
     spellCd: () => me.spellCd || 0,
     skillPct: () => (me ? (me.en / (me.enMax || 100)) * 100 : 0), // 电脑按键说明里显示大招好没好
-    destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); ro.disconnect(); }
+    destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", releaseAll); document.removeEventListener("visibilitychange", onVis); ro.disconnect(); }
   };
 }
