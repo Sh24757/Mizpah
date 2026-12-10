@@ -1,23 +1,24 @@
-import { keyAction } from "./keybinds.js?v=1796936833";
-import { shakeMul } from "./settings.js?v=1796936833";
+import { keyAction } from "./keybinds.js?v=1796939204";
+import { shakeMul } from "./settings.js?v=1796939204";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796936833";
-import { sfx } from "./sfx.js?v=1796936833";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796936833";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796936833";
-import { holdAttack } from "./controls.js?v=1796936833";
-import { drawRig } from "./rig.js?v=1796936833";
-import { skinOf } from "./skins.js?v=1796936833";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796936833";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796936833";
+import { REWARDS } from "./characters.js?v=1796939204";
+import { sfx } from "./sfx.js?v=1796939204";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796939204";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796939204";
+import { holdAttack } from "./controls.js?v=1796939204";
+import { drawRig } from "./rig.js?v=1796939204";
+import { skinOf } from "./skins.js?v=1796939204";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796939204";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1796939204";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796939204";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
   const MODE = hooks.mode || "normal";
   const HARD = MODE === "hard" ? { hp: 1.45, dmg: 1.35, gem: 2 } : { hp: 1, dmg: 1, gem: 1 };
-  const LAST_NIGHT = MODE === "endless" ? Infinity : 10;
+  const LAST_NIGHT = MODE === "endless" ? Infinity : 10; // "weiyuan"：直接打伪源（算第 10 夜）
   let ctx = canvas.getContext("2d"); // let：像素风时会临时换成小画布
   let W = 0, H = 0, dpr = 1, GROUND = 0, WORLD = 1600;
   let raf = 0, last = 0, running = false, paused = false;
@@ -141,9 +142,11 @@ export function createGame(canvas, char, hooks = {}) {
     if (S.night > 0) { const g = GEM(REWARDS.perNight * S.night); S.crystals += g; text(S.p.x, S.p.y - 120, `第 ${S.night} 夜 清除 +${g}◆`, "#9fe7ff"); }
     S.p.shield = S.mods.shield;
     S.night++;
+    if (MODE === "weiyuan") S.night = 10; // Boss 战：直接是第 10 夜的伪源
     const n = S.night;
     S.boss = n % 5 === 0;
-    S.toSpawn = S.boss ? 2 + Math.floor(n / 2) : 3 + n * 2;
+    S.bossKind = S.boss && (MODE === "weiyuan" || n % 10 === 0) ? "weiyuan" : "shadow"; // 第 5 夜长夜之影，第 10 夜伪源
+    S.toSpawn = S.bossKind === "weiyuan" ? 0 : S.boss ? 2 + Math.floor(n / 2) : 3 + n * 2; // 伪源自己会叫宴客
     S.spawnT = 1.4; S.banner = 2.2;
     S.bossPending = S.boss;
   }
@@ -154,13 +157,14 @@ export function createGame(canvas, char, hooks = {}) {
     runner: { w: 28, h: 60, hp: 20, sp: 130, dmg: 7, range: 160, wind: 0.45, atk: 0.35, rec: 0.7, col: "#8aa08d", armor: 0 },
     brute:  { w: 54, h: 96, hp: 110, sp: 38, dmg: 18, range: 130, wind: 0.95, atk: 0.2, rec: 1.0, col: "#3f574b", armor: 30 },
     crow:   { w: 30, h: 22, hp: 14, sp: 120, dmg: 6, range: 220, wind: 0.5, atk: 0.6, rec: 0.8, col: "#2a2638", armor: 0, fly: true },
-    boss:   { w: 70, h: 130, hp: 520, sp: 70, dmg: 16, range: 0, wind: 0.8, atk: 0.3, rec: 1.0, col: "#241d38", armor: 999 }
+    boss:   { w: 70, h: 130, hp: 520, sp: 70, dmg: 16, range: 0, wind: 0.8, atk: 0.3, rec: 1.0, col: "#241d38", armor: 999 },
+    feast:  { w: 46, h: 50, hp: 70, sp: 0, dmg: 0, range: 0, wind: 9, atk: 0, rec: 0, col: "#e9dcb8", armor: 0 } // 伪源的宴肉：不动，连着伪源给它回血
   };
 
-  function spawn(type) {
+  function spawn(type, at) {
     const n = S.night, B = FOES[type];
     const side = Math.random() < 0.5 ? -1 : 1;
-    const x = clamp(S.p.x + side * (W * 0.6 + rand(0, 160)), 40, WORLD - 40);
+    const x = at != null ? at : clamp(S.p.x + side * (W * 0.6 + rand(0, 160)), 40, WORLD - 40);
     const scale = (1 + (n - 1) * 0.08) * HARD.hp;
     const f = {
       type, x, y: B.fly ? GROUND - rand(140, 220) : GROUND, vx: 0, vy: 0, face: -side,
@@ -171,6 +175,18 @@ export function createGame(canvas, char, hooks = {}) {
     f.dmg = Math.round(B.dmg * (1 + (n - 1) * 0.05) * HARD.dmg);
     if (type === "boss") { f.y = GROUND; text(x, GROUND - 170, "长夜之影 降临", "#c8b4ff"); S.shake = 10; }
     S.foes.push(f);
+    return f;
+  }
+  // 伪源（boss-weiyuan.js）：要用的东西从这里递过去
+  const WY = weiyuanBoss({
+    S: () => S, p: () => S.p, text, burst, hurtPlayer: (d, x) => hurtPlayer(d, x), rand, clamp, kill: (f) => killFoe(f),
+    spawnFoe: (type, x) => spawn(type, x), ground: () => GROUND, world: () => WORLD, width: () => W,
+    hpScale: () => HARD.hp, dmgScale: () => HARD.dmg
+  });
+  function spawnBoss() {
+    if (S.bossKind !== "weiyuan") return spawn("boss");
+    const side = S.p.x < WORLD / 2 ? 1 : -1;
+    WY.spawn(clamp(S.p.x + side * Math.min(560, W * 0.55), 120, WORLD - 120));
   }
 
   function pickType() {
@@ -473,6 +489,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function hitFoe(f, dmg, kb, up, dir, heavy, noCC, noRec) {
     if (f.st === "dead") return;
+    if (f.kind === "weiyuan" && WY.blockHit(f)) return; // 伪源不朽的时候砍不动（拿着分裂花的那一刀除外）
     { const P = p(); if (char.recorder && dmg > 0 && !noRec && f._recAct !== P.act) { f._recAct = P.act; f.records = Math.min(char.recorder, (f.records || 0) + 1); } } // 闲材：打出伤害就点蜡烛（大招不算），同一个动作对同一个敌人只点一根
     const crit = Math.random() < 0.12 + S.mods.crit;
     dmg = Math.round(dmg * (crit ? 1.6 : 1) * rand(0.9, 1.1));
@@ -500,7 +517,10 @@ export function createGame(canvas, char, hooks = {}) {
   }
 
   function killFoe(f) {
+    if (f.st === "dead") return;
     f.st = "dead"; f.t = 0;
+    if (f.kind === "weiyuan") WY.onDeath(f);
+    if (f.type === "feast") text(f.x, f.y - 70, "连接断了", "#f6e6ff");
     const gem = GEM(REWARDS[f.type] || 1);
     S.crystals += gem; S.score += f.type === "boss" ? 500 : 30;
     text(f.x, f.y - f.h - 34, "+" + gem + "◆", "#9fe7ff");
@@ -731,7 +751,7 @@ export function createGame(canvas, char, hooks = {}) {
     } else if (!S.foes.some((f) => f.st !== "dead") && !S.over && S.banner <= 0 && !S.bossPending && !S.choosing) {
       if (S.night >= LAST_NIGHT) win(); else offerBlessing();
     }
-    if (S.bossPending && S.banner < 1) { S.bossPending = false; spawn("boss"); }
+    if (S.bossPending && S.banner < 1) { S.bossPending = false; spawnBoss(); }
 
     // 敌人 AI
     for (const f of S.foes) updateFoe(f, dt);
@@ -741,7 +761,8 @@ export function createGame(canvas, char, hooks = {}) {
     for (const s of S.shots) {
       s.x += s.vx * dt; s.y += s.vy * dt; s.vy += (s.g || 0) * dt; s.life -= dt;
       if (Math.abs(s.x - P.x) < 18 && s.y > P.y - 75 && s.y < P.y + 5) { s.life = 0; hurtPlayer(s.dmg, s.x); }
-      if (s.y > GROUND) { s.life = 0; burst(s.x, GROUND, "#8a6cff", 5, 100); }
+      if (s.y > GROUND) { s.life = 0; burst(s.x, GROUND, s.flesh ? "#d6c194" : "#8a6cff", 5, 100); }
+      if (s.flesh && s.vy > 0) for (const pl of S.plats) if (s.x > pl.x && s.x < pl.x + pl.w && Math.abs(s.y - (GROUND - pl.h)) < 10) { s.life = 0; burst(s.x, s.y, "#d6c194", 6, 100); } // 肉块砸在平台上
     }
     S.shots = S.shots.filter((s) => s.life > 0);
 
@@ -772,13 +793,16 @@ export function createGame(canvas, char, hooks = {}) {
     if (f.burnT > 0 && f.st !== "dead") { // 灼烧：每 0.5 秒烧一次
       f.burnT -= dt; f.burnTick -= dt;
       if (Math.random() < 0.35) burst(f.x + rand(-10, 10), f.y - f.h * rand(0.3, 0.9), Math.random() < 0.5 ? "#ff9a5c" : "#ffd27a", 1, 80);
-      if (f.burnTick <= 0) { f.burnTick += 0.5; const d = Math.max(1, Math.round(f.burnDps * 0.5)); f.hp -= d; S.score += d; text(f.x + rand(-10, 10), f.y - f.h - 6, String(d), "#ff9a5c"); if (f.hp <= 0) { killFoe(f); } }
+      if (f.burnTick <= 0 && !(f.immortal && !(f.mortalT > 0))) { f.burnTick += 0.5; const d = Math.max(1, Math.round(f.burnDps * 0.5)); f.hp -= d; S.score += d; text(f.x + rand(-10, 10), f.y - f.h - 6, String(d), "#ff9a5c"); if (f.hp <= 0) { killFoe(f); } }
     }
     f.t += dt; f.hitT -= dt; f.wob += dt; f.flinch = (f.flinch || 0) - dt; f.sealT = Math.max(0, (f.sealT || 0) - dt);
     if (f.st === "dead") { f.vy += 1500 * dt; f.y = Math.min(GROUND, f.y + f.vy * dt); return; }
     const dx = P.x - f.x, adx = Math.abs(dx);
 
-    if (f.st === "hurt") {
+    if (f.type === "feast") { f.vx = 0; f.y = GROUND; if (f.st === "hurt") { f.stun -= dt; if (f.stun <= 0) f.st = "walk"; } return; } // 宴肉不动
+    if (f.kind === "weiyuan") {
+      WY.ai(f, dt, dx, adx);
+    } else if (f.st === "hurt") {
       f.stun -= dt; f.vx *= Math.pow(0.05, dt);
       if (f.stun <= 0 && (f.ground || f.fly)) { f.st = "walk"; f.t = 0; }
     } else if (f.type === "boss") {
@@ -1112,7 +1136,7 @@ export function createGame(canvas, char, hooks = {}) {
         ctx.fillStyle = "#ffb15c"; ctx.shadowColor = "#ff9a5c"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.ellipse(cx + 2.5, cy - 3, 2, 3.5 * (1 + Math.sin(S.time * 12 + i) * 0.25), 0, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
       ctx.restore();
     }
-    const realCtx = ctx, big = f.type === "boss" ? 420 : 300, po = pixBegin(f, x, y, big, big, f.fly ? big / 2 : 70); if (po) ctx = po.ctx; // 像素风
+    const realCtx = ctx, big = f.kind === "weiyuan" ? 560 : f.type === "boss" ? 420 : 300, po = pixBegin(f, x, y, big, big, f.fly ? big / 2 : 70); if (po) ctx = po.ctx; // 像素风
     const dead = f.st === "dead";
     if (dead) realCtx.globalAlpha = Math.max(0, 1 - f.t / 0.8);
     if (!f.fly) { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, f.w * 0.6, 5, 0, 0, 7); ctx.fill(); }
@@ -1121,9 +1145,11 @@ export function createGame(canvas, char, hooks = {}) {
     const jolt = f.flinch > 0 ? (f.flinchDir || 1) * 6 * (f.flinch / 0.12) : 0; // 挨打往后一抖（只是画面，不影响行动）
     ctx.save(); ctx.translate(x + jolt, y); ctx.scale(f.face, 1);
     if (dead) ctx.rotate(-Math.min(1.4, f.t * 3));
-    const sway = f.st === "walk" ? Math.sin(f.wob * 6) * 0.08 : 0;
+    const sway = f.st === "walk" && !f.kind ? Math.sin(f.wob * 6) * 0.08 : 0;
     ctx.rotate(sway);
-    if (f.type === "crow") {
+    if (f.kind === "weiyuan") WY.drawBody(ctx, f, S.time);
+    else if (f.type === "feast") WY.drawFeast(ctx, f, S.time);
+    else if (f.type === "crow") {
       const flap = Math.sin(S.time * 18) * 12;
       ctx.fillStyle = body;
       ctx.beginPath(); ctx.ellipse(0, 0, 16, 9, 0, 0, 7); ctx.fill();
@@ -1213,8 +1239,13 @@ export function createGame(canvas, char, hooks = {}) {
     }
     // 弹
     ctx.fillStyle = "#b59cff"; ctx.shadowColor = "#8a6cff"; ctx.shadowBlur = 12;
-    for (const s of S.shots) { ctx.beginPath(); ctx.arc(s.x - S.cam, s.y, 7, 0, 7); ctx.fill(); }
+    for (const s of S.shots) if (!s.flesh) { ctx.beginPath(); ctx.arc(s.x - S.cam, s.y, 7, 0, 7); ctx.fill(); }
     ctx.shadowBlur = 0;
+    for (const s of S.shots) if (s.flesh) { // 伪源吐的肉块
+      ctx.fillStyle = "#9c8358"; ctx.beginPath(); ctx.arc(s.x - S.cam + 2, s.y + 2, 11, 0, 7); ctx.fill();
+      ctx.fillStyle = "#d6c194"; ctx.beginPath(); ctx.arc(s.x - S.cam, s.y, 11, 0, 7); ctx.fill();
+      ctx.fillStyle = "#7a6442"; ctx.beginPath(); ctx.arc(s.x - S.cam - 3, s.y - 2, 2, 0, 7); ctx.arc(s.x - S.cam + 3, s.y - 2, 2, 0, 7); ctx.fill();
+    }
     // 回复球
     for (const o of (S.orbs || [])) {
       ctx.fillStyle = "#9ff0b0"; ctx.shadowColor = "#9ff0b0"; ctx.shadowBlur = 14;
@@ -1279,15 +1310,17 @@ export function createGame(canvas, char, hooks = {}) {
     if (boss) {
       const bw2 = Math.min(420, W * 0.7), bx = (W - bw2) / 2, by = H - 26;
       ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx, by, bw2, 10);
-      ctx.fillStyle = "#9b7dff"; ctx.fillRect(bx, by, bw2 * boss.hp / boss.maxHp, 10);
-      ctx.textAlign = "center"; ctx.fillStyle = "#d7caff"; ctx.font = "13px 'Songti SC',serif"; ctx.fillText("长夜之影", W / 2, by - 6);
+      const bh = boss.kind === "weiyuan" ? WY.hud(boss) : { name: "长夜之影", sub: "", col: "#9b7dff" };
+      ctx.fillStyle = bh.col; ctx.fillRect(bx, by, bw2 * Math.max(0, boss.hp) / boss.maxHp, 10);
+      if (boss.kind === "weiyuan") { ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(bx + bw2 * 0.5 - 1, by - 2, 2, 14); } // 一半血：不朽
+      ctx.textAlign = "center"; ctx.fillStyle = "#d7caff"; ctx.font = "13px 'Songti SC',serif"; ctx.fillText(bh.name + (bh.sub ? "　" + bh.sub : ""), W / 2, by - 6);
     }
     // 波次横幅
     if (S.banner > 0) {
       ctx.globalAlpha = Math.min(1, S.banner);
       ctx.textAlign = "center"; ctx.fillStyle = "#f3d27a"; ctx.font = "bold 34px 'Songti SC','Noto Serif SC',serif";
-      ctx.fillText(LAST_NIGHT < Infinity ? `第 ${S.night} / ${LAST_NIGHT} 夜` : `第 ${S.night} 夜`, W / 2, H * 0.32);
-      if (S.boss) { ctx.font = "16px 'Songti SC',serif"; ctx.fillStyle = "#c8b4ff"; ctx.fillText("长夜之影将至", W / 2, H * 0.32 + 28); }
+      ctx.fillText(MODE === "weiyuan" ? "伪源" : LAST_NIGHT < Infinity ? `第 ${S.night} / ${LAST_NIGHT} 夜` : `第 ${S.night} 夜`, W / 2, H * 0.32);
+      if (S.boss) { ctx.font = "16px 'Songti SC',serif"; ctx.fillStyle = S.bossKind === "weiyuan" ? "#f3e2a8" : "#c8b4ff"; ctx.fillText(S.bossKind === "weiyuan" ? (MODE === "weiyuan" ? "有存在、无灵的假源" : "伪源将至") : "长夜之影将至", W / 2, H * 0.32 + 28); }
       ctx.globalAlpha = 1;
     }
   }
@@ -1296,11 +1329,13 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.save();
     if (S.shake > 0) { const sk = S.shake * shakeMul(); ctx.translate(rand(-sk, sk), rand(-sk, sk)); }
     drawBG();
+    WY.drawUnder(ctx, S.cam, S.time); // 伪源：连接花的丝、肉浪、分裂花
     for (const f of S.foes) drawFoe(f);
     drawPlayer();
     drawFX();
     drawAim();
     ctx.restore();
+    WY.drawOver(ctx, S.cam, S.time, W, H); // 伪源的长夜
     if (S.flash > 0) { ctx.fillStyle = `rgba(220,240,255,${S.flash})`; ctx.fillRect(0, 0, W, H); }
     if (S.slow > 0) { ctx.fillStyle = "rgba(120,200,255,0.06)"; ctx.fillRect(0, 0, W, H); }
     drawHUD();
@@ -1364,6 +1399,7 @@ export function createGame(canvas, char, hooks = {}) {
   const kd = onKey(true), ku = onKey(false);
   const ro = new ResizeObserver(() => resize());
 
+  window.__mizpahStory = () => S; // 测试用：看一眼当前状态
   return {
     skillPct: () => (S && S.p ? Math.min(100, S.p.en) : 0), // 电脑按键说明里显示大招好没好
     start() {

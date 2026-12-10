@@ -1,16 +1,17 @@
-import { keyAction } from "./keybinds.js?v=1796936833";
+import { keyAction } from "./keybinds.js?v=1796939204";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796936833";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796936833";
-import { h, toast } from "./util.js?v=1796936833";
-import { touchControls, schemeToggle } from "./controls.js?v=1796936833";
-import { skinToggle } from "./skins.js?v=1796936833";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796936833";
-import { sfxToggle } from "./sfx.js?v=1796936833";
-import { charButton, openCharSelect } from "./charselect.js?v=1796936833";
+import { createGame } from "./game.js?v=1796939204";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796939204";
+import { h, toast } from "./util.js?v=1796939204";
+import { touchControls, schemeToggle } from "./controls.js?v=1796939204";
+import { skinToggle } from "./skins.js?v=1796939204";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796939204";
+import { sfxToggle } from "./sfx.js?v=1796939204";
+import { charButton, openCharSelect } from "./charselect.js?v=1796939204";
 
 const MODES = [
-  { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
+  { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜是长夜之影，第 10 夜是伪源。通关多给 50 源晶。" },
+  { id: "weiyuan", name: "伪源", tag: "Boss", desc: "直接挑战长夜的源头。先砍断连着它的宴肉，它才停止续生；打掉一半血它会变成不朽，去拿分裂花，拿着花砍它，才能把不朽分出去。" },
   { id: "endless", name: "无尽长夜", tag: "", desc: "没有尽头，一夜比一夜难，看你能撑到第几夜。适合冲排行榜。" },
   { id: "hard", name: "困难", tag: "源晶 ×2", desc: "十夜通关，但敌人更硬、下手更重。拿到的源晶翻倍。" }
 ];
@@ -61,7 +62,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         feat("一局一条命", "死了就从第一夜重来，像死亡细胞一样。"),
         feat("每夜三选一", "清完一夜挑一份赐福：吸血、第四斩、月之盾……越叠越强。"),
         feat("看准再闪", "闪避是朝方向冲刺，空中也能冲一次：跳、二段跳、冲刺能连成三段。敌人冒“!”时闪开会触发完美闪避。"),
-        feat("长夜之影", "每五夜出现一次的 Boss，会放弹、瞬移、召地刺。")),
+        feat("长夜之影 · 伪源", "第 5 夜是长夜之影：放弹、瞬移、召地刺。第 10 夜是伪源：有存在、无灵的假源，要砍断宴肉、拿分裂花才打得死。")),
       h("section", { class: "card gi-keys" },
         h("h3", { text: "操作" }),
         h("div", { class: "keys" },
