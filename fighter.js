@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796921940";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921940";
-import { drawRig } from "./rig.js?v=1796921940";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921940";
-import { spellById } from "./spells.js?v=1796921940";
+import { sfx } from "./sfx.js?v=1796922386";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796922386";
+import { drawRig } from "./rig.js?v=1796922386";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796922386";
+import { spellById } from "./spells.js?v=1796922386";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796921940";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796922386";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
@@ -216,11 +216,11 @@ export class Fighter {
   // 出刀方向：拖了攻击键 = 朝拖的方向（手动）；没拖 = 自动朝最近的对手，够不着就往前冲一小步（自动）
   aimMelee(name) {
     if (this.remote || this.belt || this.char.style === "ranged" || !/^(l[1-3]|air|heavy)$/.test(name)) return;
-    const m = this.input.meleeAim; this.input.meleeAim = null;
-    if (m && Math.abs(m[0]) > 0.25) { this.face = Math.sign(m[0]); return; }
+    this.faceLock = false; const m = this.input.meleeAim; this.input.meleeAim = null;
+    if (m && Math.abs(m[0]) > 0.25) { this.face = Math.sign(m[0]); this.faceLock = true; return; } // 手动：这一刀锁定朝拖的方向，边走边砍也不转身
     if (this.bot) return; // 人机自己会转身
     const T = this.nearFoe(320); if (!T) return;
-    const d = T.x - this.x, ad = Math.abs(d); if (ad > 4) this.face = Math.sign(d);
+    const d = T.x - this.x, ad = Math.abs(d); if (ad > 4) { this.face = Math.sign(d); this.faceLock = true; }
     const reach = this.mv(name).rx || 70;
     if (ad > reach * 0.85 && ad < 230 && Math.abs(T.y - this.y) < 120) { this.lungeT = 0.14; this.lungeV = this.face * Math.min(ad - reach * 0.7, 150) / 0.14; } // 往前冲一小步贴上去
   }
@@ -590,8 +590,8 @@ export class Fighter {
       const M = this.M || this.mv(this.move);
       if (this.move === "dash") this.vx *= Math.pow(0.08, dt);
       else if (M.backstep) this.vx *= Math.pow(0.12, dt); // 后跳：顺着惯性往后滑
-      else if (this.swift) { if (moving) { this.vx = moving * spd * (M.shoot ? 0.55 : 0.85); if (!this.belt) this.face = moving; } else this.vx *= Math.pow(0.002, dt); } // 忍斗：边退边打，刀还是往前
-      else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75) this.face = moving; }
+      else if (this.swift) { if (moving) { this.vx = moving * spd * (M.shoot ? 0.55 : 0.85); if (!this.belt && !this.faceLock) this.face = moving; } else this.vx *= Math.pow(0.002, dt); } // 忍斗：边退边打，刀还是往前
+      else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75 && !this.faceLock) this.face = moving; }
       let active = this.t >= M.a0 && this.t <= M.a1;
       if (M.multi) {
         const i = M.hits.findIndex((h0) => this.t >= h0 && this.t <= h0 + M.win);

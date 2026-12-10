@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796921940";
+import { shakeMul } from "./settings.js?v=1796922386";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796921940";
-import { sfx } from "./sfx.js?v=1796921940";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796921940";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796921940";
-import { holdAttack } from "./controls.js?v=1796921940";
-import { drawRig } from "./rig.js?v=1796921940";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921940";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921940";
+import { REWARDS } from "./characters.js?v=1796922386";
+import { sfx } from "./sfx.js?v=1796922386";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796922386";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796922386";
+import { holdAttack } from "./controls.js?v=1796922386";
+import { drawRig } from "./rig.js?v=1796922386";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796922386";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796922386";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -210,10 +210,10 @@ export function createGame(canvas, char, hooks = {}) {
   // 出刀方向：拖了攻击键 = 朝拖的方向（手动）；没拖 = 自动朝最近的敌人，够不着就往前冲一小步（自动）
   function aimMelee(P, name) {
     if (RANGED || !/^(l[1-3]|l4|air|heavy)$/.test(name)) return;
-    const m = input.meleeAim; input.meleeAim = null;
-    if (m && Math.abs(m[0]) > 0.25) { P.face = Math.sign(m[0]); return; }
+    P.faceLock = false; const m = input.meleeAim; input.meleeAim = null;
+    if (m && Math.abs(m[0]) > 0.25) { P.face = Math.sign(m[0]); P.faceLock = true; return; } // 手动：这一刀锁定朝拖的方向
     let T = null, bd = 320; for (const f of S.foes) { if (f.st === "dead") continue; const d = Math.abs(f.x - P.x); if (d < bd) { bd = d; T = f; } }
-    if (!T) return; const d = T.x - P.x; if (Math.abs(d) > 4) P.face = Math.sign(d);
+    if (!T) return; const d = T.x - P.x; if (Math.abs(d) > 4) { P.face = Math.sign(d); P.faceLock = true; }
     const reach = (mv(name).rx || 70) + (T.w || 40) / 2;
     if (bd > reach * 0.85 && bd < 230 && Math.abs(T.y - P.y) < 140) { P.lungeT = 0.14; P.lungeV = P.face * Math.min(bd - reach * 0.7, 150) / 0.14; }
   }
@@ -536,10 +536,10 @@ export function createGame(canvas, char, hooks = {}) {
       if (P.move === "dash") { P.vx *= Math.pow(0.08, dt); } // 冲刺斩：带着冲刺的速度滑出去
       else if (M.backstep) { P.vx *= Math.pow(0.12, dt); } // 后跳：顺着惯性往后滑
       else if (SWIFT) { // 灵动型：边砍边走、随时转身
-        if (moving) { P.vx = moving * spd * (M.shoot ? 0.55 : 0.85); P.face = moving; } else P.vx *= Math.pow(0.002, dt);
+        if (moving) { P.vx = moving * spd * (M.shoot ? 0.55 : 0.85); if (!P.faceLock) P.face = moving; } else P.vx *= Math.pow(0.002, dt);
       } else {
         P.vx *= Math.pow(0.0005, dt);
-        if (moving && P.t > M.t * 0.75) P.face = moving; // 重剑：后摇快结束才能转身
+        if (moving && P.t > M.t * 0.75 && !P.faceLock) P.face = moving; // 重剑：后摇快结束才能转身
       }
       // 判定（三连重击：每一下重新算一次命中）
       let active = P.t >= M.a0 && P.t <= M.a1;
