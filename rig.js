@@ -2,10 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796942930";
-import { artOf, animOf } from "./art.js?v=1796942930";
-import { skinOf } from "./skins.js?v=1796942930";
-import { drawSlash } from "./fx.js?v=1796942930";
+import { drawHelmet } from "./moves.js?v=1796943200";
+import { artOf, animOf } from "./art.js?v=1796943200";
+import { skinOf } from "./skins.js?v=1796943200";
+import { drawSlash } from "./fx.js?v=1796943200";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -498,7 +498,11 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   else if (s.st === "dodge" && (A = pick("dodge"))) i = Math.min(n - 1, Math.floor(t / 0.3 * n));
   else if (s.st === "jump" && rig && rig.flipT > 0 && (A = pick("flip"))) i = Math.min(n - 1, Math.floor(rig.flipT / 0.42 * n));
   else if (s.st === "jump" && (A = pick("jump"))) { const vy = s.vy || 0; i = vy < -350 ? 1 : vy < -90 ? 2 : vy < 90 ? 3 : 4; }
-  else if (s.st === "land" && (A = pick("jump"))) i = 5;
+  else if (s.st === "plunge" && (A = pick("heavy"))) i = 4; // 往下砸：跳劈里剑朝下那一帧
+  else if (s.st === "land" && (A = pick("heavy"))) i = Math.min(7, 5 + Math.floor(t / 0.12)); // 下砸落地：跳劈落地那几帧
+  else if (s.st === "aim" && (A = pick("heavy"))) i = 3; // 蓄力 / 空中悬停：剑举过头
+  else if (s.st === "stun" && (A = pick("hurt"))) i = 1 + (Math.floor(an * 3) % 2);
+  else if ((s.st === "ko" || s.st === "dead") && (A = pick("hurt"))) i = 1;
   else if (s.st === "hurt" && (A = pick("hurt"))) i = Math.min(n - 1, Math.floor(t / 0.32 * n));
   else if (s.st === "skill" && (A = pick("skill"))) i = phaseFrame(t, 0.08, 0.22, 0.5, n, ...KEY.skill);
   else if (s.st === "attack" && M) {
@@ -509,6 +513,8 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   const m = A.m, u = m.u;
   if (P.smear) drawSlash(ctx, s, P, [6, -58], 46, C); // 刀光特效照用
   ctx.save(); ctx.imageSmoothingEnabled = true;
+  if (s.st === "ko" || s.st === "dead") { ctx.translate(0, -20); ctx.rotate(P.rot || -1.45); ctx.translate(0, 20); } // 倒地：整张帧放倒
+  else if (s.st === "aim") ctx.translate(0, Math.sin(an * 8) * 1.5); // 悬停时轻轻上下浮
   ctx.drawImage(A.img, i * m.fw, 0, m.fw, m.fh, -m.ax * u, -m.by * u + 1, m.fw * u, m.fh * u);
   ctx.restore(); void act;
   return true;

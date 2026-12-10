@@ -1,17 +1,17 @@
-import { keyAction } from "./keybinds.js?v=1796942930";
-import { settingsCard } from "./settings.js?v=1796942930";
+import { keyAction } from "./keybinds.js?v=1796943200";
+import { settingsCard } from "./settings.js?v=1796943200";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796942930";
-import { BOT_LEVELS } from "./fighter.js?v=1796942930";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796942930";
-import { h, toast } from "./util.js?v=1796942930";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796942930";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796942930";
-import { skinToggle } from "./skins.js?v=1796942930";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796942930";
-import { sfxToggle } from "./sfx.js?v=1796942930";
-import { charButton } from "./charselect.js?v=1796942930";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796942930";
+import { createArena } from "./arena.js?v=1796943200";
+import { BOT_LEVELS } from "./fighter.js?v=1796943200";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796943200";
+import { h, toast } from "./util.js?v=1796943200";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796943200";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796943200";
+import { skinToggle } from "./skins.js?v=1796943200";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796943200";
+import { sfxToggle } from "./sfx.js?v=1796943200";
+import { charButton } from "./charselect.js?v=1796943200";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796943200";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
