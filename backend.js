@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796864240";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796864701";
 
 const FB_VER = "10.12.2";
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
@@ -173,13 +173,34 @@ async function makeFirebase() {
       await F.setDoc(F.doc(db, "players", user.uid), data);
     },
     // ---------- 竞技场联机（Realtime Database） ----------
-    async arenaOpen(code) {
+    // 匹配：排队找一个也在匹配的人。等的人当房主，后来的人加入。返回 { promise（匹配到了给出连接）, cancel }
+    arenaMatch() {
+      const api = this; let cancelled = false, conn = null, D, rdb, qRef;
+      const promise = (async () => {
+        if (!user) throw new Error("先登录才能匹配");
+        if (!firebaseConfig.databaseURL) throw new Error("联机服务器还没开（要在 Firebase 打开 Realtime Database，见部署说明第四步）");
+        D = await import(FB("database")); rdb = D.getDatabase(app); qRef = D.ref(rdb, "match/waiting");
+        const mine = String(Math.floor(100000 + Math.random() * 900000));
+        let joinCode = null;
+        await D.runTransaction(qRef, (cur) => {
+          if (cur && cur.uid !== user.uid && Date.now() - cur.t < 60000) { joinCode = cur.code; return null; } // 有人在等：把他从队里拿走，我去加入
+          joinCode = null; return { code: mine, uid: user.uid, name: user.name, t: Date.now() };          // 没人等：我来等
+        });
+        if (cancelled) throw new Error("已取消");
+        if (joinCode) { conn = await api.arenaOpen(joinCode); return conn; }
+        D.onDisconnect(qRef).remove();
+        conn = await api.arenaOpen(null, mine);
+        return conn;
+      })();
+      return { promise, cancel() { cancelled = true; if (qRef) D.runTransaction(qRef, (cur) => (cur && cur.uid === user.uid ? null : cur)); if (conn) conn.close(); } };
+    },
+    async arenaOpen(code, preset) {
       if (!user) throw new Error("先登录才能和好友对战");
       if (!firebaseConfig.databaseURL) throw new Error("还没开启 Realtime Database（见部署说明第四步）");
       const D = await import(FB("database"));
       const rdb = D.getDatabase(app);
       const host = !code;
-      code = code || String(Math.floor(100000 + Math.random() * 900000));
+      code = code || preset || String(Math.floor(100000 + Math.random() * 900000));
       const base = `arenas/${code}`;
       const me = { uid: user.uid, name: user.name };
       if (host) {
@@ -318,6 +339,26 @@ function makeDemo() {
     },
     async savePlayer(data) { if (user) store.set("player_" + user.uid, data); },
     // 演示模式：同一台电脑开两个浏览器标签页就能互打（BroadcastChannel）
+    // 演示模式的匹配：同一台电脑的两个标签页都点“匹配”，就会配到一起
+    arenaMatch() {
+      const api = this; let ch = null, done = false, conn = null;
+      const myId = uid();
+      const promise = new Promise((res, rej) => {
+        if (typeof BroadcastChannel === "undefined") return rej(new Error("这个浏览器不支持演示联机"));
+        ch = new BroadcastChannel("mizpah-match");
+        const seek = () => !done && ch.postMessage({ t: "seek", id: myId });
+        ch.onmessage = async ({ data: m }) => {
+          if (done || m.id === myId) return;
+          if (m.t === "seek" && myId < m.id) { // id 小的当房主
+            done = true; try { conn = await api.arenaOpen(null); ch.postMessage({ t: "room", id: myId, to: m.id, code: conn.code }); res(conn); } catch (e) { rej(e); }
+          } else if (m.t === "room" && m.to === myId) {
+            done = true; try { conn = await api.arenaOpen(m.code); res(conn); } catch (e) { rej(e); }
+          }
+        };
+        seek(); const iv = setInterval(() => { if (done) clearInterval(iv); else seek(); }, 800);
+      });
+      return { promise, cancel() { done = true; ch && ch.close(); conn && conn.close(); } };
+    },
     async arenaOpen(code) {
       if (typeof BroadcastChannel === "undefined") throw new Error("这个浏览器不支持演示联机");
       const host = !code;

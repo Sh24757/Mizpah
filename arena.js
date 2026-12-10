@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796864240";
-import { drawGhost } from "./moves.js?v=1796864240";
-import { CHARACTERS } from "./characters.js?v=1796864240";
-import { spellById, randomSpell } from "./spells.js?v=1796864240";
-import { holdAttack } from "./controls.js?v=1796864240";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796864701";
+import { drawGhost } from "./moves.js?v=1796864701";
+import { CHARACTERS } from "./characters.js?v=1796864701";
+import { spellById, randomSpell } from "./spells.js?v=1796864701";
+import { holdAttack } from "./controls.js?v=1796864701";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -21,7 +21,7 @@ export function createArena(canvas, o) {
   // 忍斗：像火影手游的镜头——场地比屏幕宽，镜头盯着两人中间，离得近就拉近，放大招时给特写
   const CINE = !!o.cine;
   // 大场地（人机 / 好友对战）：场地比屏幕宽，镜头跟着两人中间；离远了拉远看到两个人，站一起就拉回来，但不会比原来放得更大
-  const WIDE = !!o.wide && !CINE, CAM = CINE || WIDE;
+  const WIDE = (!!o.wide || TRAIN) && !CINE, CAM = CINE || WIDE; // 训练场也一样：离木桩远了镜头拉远，两个都看得到
   const BELT = !!o.belt, BD = 130; // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
   let cineX = 0, cineZ = 1, cineT = 0, cineF = null;
   const fx = {
@@ -71,6 +71,7 @@ export function createArena(canvas, o) {
       { x: C + 610, w: 150, h: 175 }
     ];
     world.home = C; // 木桩的“中间”
+    if (!cineX) cineX = C;
   }
   layout();
 

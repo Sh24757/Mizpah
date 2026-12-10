@@ -1,13 +1,13 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796864240";
-import { BOT_LEVELS } from "./fighter.js?v=1796864240";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796864240";
-import { h, toast } from "./util.js?v=1796864240";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796864240";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796864240";
-import { sfxToggle } from "./sfx.js?v=1796864240";
-import { charButton } from "./charselect.js?v=1796864240";
-import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796864240";
+import { createArena } from "./arena.js?v=1796864701";
+import { BOT_LEVELS } from "./fighter.js?v=1796864701";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796864701";
+import { h, toast } from "./util.js?v=1796864701";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796864701";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796864701";
+import { sfxToggle } from "./sfx.js?v=1796864701";
+import { charButton } from "./charselect.js?v=1796864701";
+import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796864701";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -62,7 +62,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         card("#arena-bot", "人机对战", "和电脑操控的对手三局两胜。分简单、普通、困难，赢了有源晶。"),
         card("#arena-ninjatrain", "忍斗训练场", "忍斗的平面走位版训练场：木桩、影子陪练、伤害统计都和训练场一样。"),
         card("#arena-ninja", "忍斗（测试）", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。招式和人机对战一样，三局两胜。"),
-        card("#arena-pvp", "好友对战", "开一个房间，把房间号或链接发给朋友，一起进来实时对打。")));
+        card("#arena-pvp", "匹配 / 好友对战", "点匹配随机找一个正在匹配的玩家；或者开一个房间，把房间号发给朋友一起打。")));
     return;
   }
 
@@ -221,11 +221,18 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       catch (e) { show("进不去", [api.errText(e)], [h("a", { class: "btn solid", href: "#arena-pvp" }, "返回")]); }
     };
     if (mode === "join" && arg) { show("正在进入房间…", [`房间号 ${arg}`], []); join(arg); return; }
+    // 匹配：排队等另一个也在匹配的人
+    const match = () => {
+      const m = api.arenaMatch();
+      show("正在匹配…", ["在找同样在匹配的玩家。现在玩的人很少，可能要等很久。"], [h("button", { class: "btn", onclick: () => { m.cancel(); conn = null; lobby(); } }, "取消")]);
+      m.promise.then((c) => { conn = c; listen(); }).catch((e) => { if (e && e.message === "已取消") return; show("匹配不了", [api.errText ? api.errText(e) : String(e.message || e)], [h("button", { class: "btn solid", onclick: lobby }, "返回")]); });
+    };
     const input = h("input", { class: "code-input", inputmode: "numeric", maxlength: "6", placeholder: "输入 6 位房间号" });
     const lobby = () => show("好友对战", [`你会以「${myName}」的名字进场。`], [
       charSeg("我的角色", char.id, (c) => { char = c; saveMyChar(c.id); swapPad(); lobby(); }),
       spellPick(() => swapPad()),
-      h("button", { class: "btn solid", onclick: create }, "开一个房间"),
+      h("button", { class: "btn solid", onclick: match }, "匹配（随机对手）"),
+      h("button", { class: "btn", onclick: create }, "开一个房间"),
       h("div", { class: "join-row" }, input, h("button", { class: "btn", onclick: () => { const c = input.value.trim(); if (!/^\d{6}$/.test(c)) return toast("房间号是 6 位数字"); join(c); } }, "加入")),
       h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
     lobby();
