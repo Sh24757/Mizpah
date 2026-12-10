@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796870602";
-import { drawGhost } from "./moves.js?v=1796870602";
-import { CHARACTERS } from "./characters.js?v=1796870602";
-import { spellById, randomSpell } from "./spells.js?v=1796870602";
-import { holdAttack } from "./controls.js?v=1796870602";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796872688";
+import { drawGhost } from "./moves.js?v=1796872688";
+import { CHARACTERS } from "./characters.js?v=1796872688";
+import { spellById, randomSpell } from "./spells.js?v=1796872688";
+import { holdAttack } from "./controls.js?v=1796872688";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -22,7 +22,7 @@ export function createArena(canvas, o) {
   const CINE = !!o.cine;
   // 大场地（人机 / 好友对战）：场地比屏幕宽，镜头跟着两人中间；离远了拉远看到两个人，站一起就拉回来，但不会比原来放得更大
   const WIDE = (!!o.wide || TRAIN) && !CINE, CAM = CINE || WIDE; // 训练场也一样：离木桩远了镜头拉远，两个都看得到
-  const BELT = !!o.belt, BD = 190; // 前后深度加大，走位空间更多 // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
+  const BELT = !!o.belt, BD = 250; // 前后深度加大，走位空间更多 // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
   let cineX = 0, cineZ = 1, cineT = 0, cineF = null;
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
@@ -38,7 +38,7 @@ export function createArena(canvas, o) {
     world.ground = H - Math.max(60, H * 0.16, o.bottomSpace || 0); world.width = W;
     if (TRAIN && !CINE) { trainLayout(); return; } // 忍斗的训练场用忍斗的平地
     if (CAM) {
-      const L = WIDE ? 1800 : BELT ? Math.round(Math.max(W * 1.4, 1150)) : Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180; // 忍斗：场地只比屏幕长一些 // 大场地固定 1800 宽：联机两边手机屏幕不一样大，场地要一样
+      const L = WIDE ? 1800 : BELT ? Math.round(Math.max(W * 1.15, 950)) : Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180; // 忍斗：场地只比屏幕长一些 // 大场地固定 1800 宽：联机两边手机屏幕不一样大，场地要一样
       world.width = L; world.home = C;
       world.plats = BELT ? [] : [{ x: C - 520, w: pw, h: 95 }, { x: C + 520 - pw, w: pw, h: 95 }, { x: C - 120, w: 240, h: 175 }, { x: C - 900, w: pw, h: 130 }, { x: C + 900 - pw, w: pw, h: 130 }];
       if (BELT) { const bs = Math.max(24, Math.min(o.bottomSpace || 0, H - BD - 200)); world.ground = H - bs - BD / 2; } // 平面场地：横屏放不下就往下铺到按键底下（按键是半透明的），竖屏就放在按键上面
