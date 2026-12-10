@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796875409";
-import { sfx } from "./sfx.js?v=1796875409";
-import { holdAttack } from "./controls.js?v=1796875409";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796875409";
+import { REWARDS } from "./characters.js?v=1796875744";
+import { sfx } from "./sfx.js?v=1796875744";
+import { holdAttack } from "./controls.js?v=1796875744";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796875744";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -50,8 +50,14 @@ export function createGame(canvas, char, hooks = {}) {
   // 角色风格：swift 灵动（出招不锁身），heavy 重剑（有后摇、霸体、伤害高）
   const SWIFT = char.style !== "heavy";
   const MM = char.moveMul || {};
+  const RANGED = char.style === "ranged";
   function mv(name) {
-    const B = MOVES[name], k = MM.t || 1;
+    if (RANGED) { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
+      const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.6, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.6, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 1.2, kb: 160, up: 0 },
+        air: { t: 0.36, a0: 0.08, dmg: 0.6, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.6, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 1.1, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.6, kb: 0, up: 0 };
+      return { cc: false, ...A, a1: A.a0 + 0.05, rx: 0, ry: 0, step: 0, shoot: true };
+    }
+    const B = MOVES[name], k = (MM.t || 1) * (S && S.p.decisiveT > 0 ? 0.7 : 1); // 闲材果断：出刀快 30%
     // 塞连斯的重击：连砍三下，每下 = 普攻伤害，没有霸体
     if (!SWIFT && name === "heavy") {
       const L = MOVES.l1, d = L.dmg * (MM.dmg || 1); // 每下 = 普攻伤害
@@ -88,7 +94,7 @@ export function createGame(canvas, char, hooks = {}) {
     S = {
       p: { x: WORLD / 2, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, hp: ST.hp, max: ST.hp, en: 0,
            st: "idle", t: 0, move: null, queued: false, hitSet: null, inv: 0, hurtCd: 0, regen: 0, anim: 0, jumps: 0 },
-      foes: [], shots: [], waves: [], parts: [], texts: [], orbs: [],
+      foes: [], shots: [], waves: [], arrows: [], parts: [], texts: [], orbs: [],
       night: 0, toSpawn: 0, spawnT: 0, score: 0, crystals: 0, combo: 0, comboT: 0, best: 0,
       shake: 0, stop: 0, slow: 0, banner: 0, time: 0, cam: WORLD / 2 - W / 2, over: false, flash: 0,
       mods: { atk: 1, speed: 1, steal: 0, energy: 1, crit: 0, ember: 0, fourth: false, shield: 0, gem: 1 }, picks: [], plats: []
@@ -182,7 +188,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   // ---------------- 玩家操作 ----------------
   const p = () => S.p;
-  function canAct() { const P = p(); return !S.over && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && (P.st !== "land" || SWIFT); } // 灵动型落地可以直接取消
+  function canAct() { const P = p(); return !S.over && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && P.st !== "burrow" && P.st !== "emerge" && (P.st !== "land" || SWIFT); } // 灵动型落地可以直接取消
 
   function startMove(name) {
     const P = p();
@@ -197,11 +203,35 @@ export function createGame(canvas, char, hooks = {}) {
     let M = mv(name); if (auto) M = { ...M, cc: false };
     P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false; P.lsDone = false; P.enDone = false; P.lcDone = false; P.segHits = new Set();
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
+    P.shot = false; P.recDone = false;
+    if (M.shoot) { const T = nearFoe(); if (T) P.face = Math.sign(T.x - P.x) || P.face; }
+    if (M.backstep) { P.bsCd = 3; P.vx = -P.face * 560; P.vy = -300; P.ground = false; }
+  }
+  // 最近的敌人（遁地、死掉的不算）
+  function nearFoe(range = 900) { const P = p(); let best = null, bd = range; for (const f of S.foes) { if (f.st === "dead") continue; const d = Math.abs(f.x - P.x); if (d < bd) { bd = d; best = f; } } return best; }
+  // 西蒙射箭：拖了攻击键就朝那边（会往下掉），不然自动瞄最近的敌人（追踪）
+  function fireArrow(M) {
+    const P = p(); let v = input.atkAim; input.atkAim = null; let home = null;
+    if (v && Math.hypot(v[0], v[1]) > 0.3) { const l = Math.hypot(v[0], v[1]); v = [v[0] / l, v[1] / l]; }
+    else { home = nearFoe(); if (home) { const vx = home.x - P.x, vy = (home.y - home.h / 2) - (P.y - 52), l = Math.hypot(vx, vy) || 1; v = [vx / l, vy / l]; } else v = [P.face, 0]; }
+    if (v[0]) P.face = Math.sign(v[0]); P.shotA = Math.atan2(v[1], v[0] * P.face);
+    const g = P.grudgeT > 0 ? 1.2 : 1; // 记仇：挨打后 4 秒伤害 +20%
+    S.arrows.push({ x: P.x + v[0] * 24, y: P.y - 52 + v[1] * 24, dx: v[0], dy: v[1], spd: 950, dist: 0, range: 800, r: 16, home,
+      dmg: ATK() * M.dmg * 2 * g, kb: M.kb, up: M.up, cc: M.cc !== false, heavy: P.move === "heavy" || P.move === "l3", hit: new Set() });
+    sfx.swing(false);
+  }
+  // 闲材：从地下钻出来
+  function emerge() {
+    const P = p(); if (P.st !== "burrow") return;
+    P.st = "emerge"; P.t = 0; P.burrowCd = 3; P.emHit = new Set();
+    const sh = Math.round(P.max * 0.1); P.barrier = Math.max(P.barrier || 0, sh); P.barrierT = 5; text(P.x, P.y - 125, "护盾 +" + sh, "#e9f2ff");
+    burst(P.x, P.y, "#8a6a4a", 22, 260); S.shake = Math.max(S.shake, 6); sfx.hit(true);
   }
 
   function doAttack() {
     const P = p();
     if (S.over) return;
+    if (P.st === "burrow") { emerge(); return; }
     if (SWIFT && P.st === "plunge") { P.buf = "attack"; return; } // 下砸途中按的键先记着，落地马上出
     if (P.st === "attack") { P.queued = true; return; }
     // 乐尼：冲刺中也能出刀（这一刀不回血）
@@ -221,6 +251,13 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function doHeavy() {
     const P = p();
+    if (RANGED && P.bsCd > 0) { doAttack(); return; } // 后跳射击 3 秒冷却，冷却中就当普通射箭
+    if (char.burrow) { // 闲材：重击 = 遁地
+      if (P.st === "burrow") { emerge(); return; }
+      if (P.burrowCd > 0) { text(P.x, P.y - 120, `遁地 ${P.burrowCd.toFixed(1)}`, "#d8d2e6"); return; }
+      if ((canAct() || P.st === "attack") && P.ground) { P.st = "burrow"; P.t = 0; P.move = null; P.vx = 0; burst(P.x, P.y, "#8a6a4a", 16, 200); S.shake = Math.max(S.shake, 3); }
+      return;
+    }
     // 按住攻击会先出一下普攻，再接重击：允许重击打断普攻
     if (!canAct() || !P.ground || (P.st === "attack" && P.move === "heavy")) return;
     startMove("heavy");
@@ -228,7 +265,24 @@ export function createGame(canvas, char, hooks = {}) {
   // 大招：按下 → 角色停住（空中也停），世界几乎静止，拖动瞄准；松手放出。最多瞄 3 秒
   function doSkill() {
     const P = p();
-    if (S.over || P.en < 100 || P.st === "hurt" || P.st === "skill" || P.st === "aim") return;
+    if (S.over || P.en < 100 || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "burrow" || P.st === "emerge") return;
+    if (char.burnSkill) { // 闲材：焚卷——烧光敌人身上的蜡烛，蜡烛换护盾，重置遁地，果断 3 秒
+      P.en -= 100; S.flash = 0.3; S.shake = 10; sfx.skill();
+      text(P.x, P.y - 130, char.skill.name, C.glow, true);
+      S.parts.push({ ring: true, x: P.x, y: P.y - 40, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ff9a5c" });
+      for (let i = 0; i < 26; i++) burst(P.x + rand(-170, 170), P.y - rand(0, 40), i % 2 ? "#ff9a5c" : "#ffd27a", 1, 220);
+      let candles = 0;
+      for (const f of S.foes) {
+        if (f.st === "dead" || Math.abs(f.x - P.x) > 210 || Math.abs(f.y - P.y) > 160) continue;
+        const n = f.records || 0; candles = Math.max(candles, Math.min(5, n));
+        const e = P.enDone; P.enDone = true; hitFoe(f, ATK() * (1.2 + 0.9 * n), 220, 220, Math.sign(f.x - P.x) || P.face, true); P.enDone = e;
+        if (n >= 5 && f.type !== "boss" && f.st !== "dead") { f.st = "hurt"; f.stun = 1; f.plan = null; text(f.x, f.y - f.h - 40, "眩晕", "#ffd27a"); }
+        f.records = 0;
+      }
+      if (candles > 0) { const sh = Math.round(P.max * 0.1 * candles), take = Math.min(sh, Math.max(0, Math.floor(P.hp) - 1)); P.hp -= take; P.barrier = (P.barrier || 0) + sh; P.barrierT = 5; text(P.x, P.y - 112, `血转盾 ${sh}`, "#e9f2ff", true); }
+      P.burrowCd = 0; P.decisiveT = 3; P.armorT = Math.max(P.armorT || 0, 3);
+      return;
+    }
     if (char.sealSkill) { // 乐尼：破魔——清掉场上的弹，附近的敌人被震住，长夜之影 6 秒内放不了招
       P.en -= 100; S.flash = 0.3; S.shake = 10; sfx.skill();
       text(P.x, P.y - 130, char.skill.name, C.glow, true); burst(P.x, P.y - 40, C.glow, 30, 300, 0);
@@ -256,11 +310,12 @@ export function createGame(canvas, char, hooks = {}) {
       return;
     }
     P.st = "aim"; P.t = 0; P.vx = 0; P.vy = 0; P.inv = Math.max(P.inv, 0.3);
-    S.aiming = performance.now(); S.aimVec = null;
+    S.aiming = performance.now(); S.aimVec = null; S.aimVecUsed = false;
   }
   function aimVec() {
     const P = p();
     let v = S.aimVec;
+    if ((!v || Math.hypot(v[0], v[1]) < 0.3) && char.bowSkill) { const T = nearFoe(1400); if (T) { const vx = T.x - P.x, vy = (T.y - T.h / 2) - (P.y - 52), l = Math.hypot(vx, vy) || 1; return [vx / l, vy / l]; } } // 西蒙大招：没拖就自动瞄最近的敌人
     if (!v || Math.hypot(v[0], v[1]) < 0.3) v = Math.hypot(input.ax, input.ay) >= 0.3 ? [input.ax, input.ay] : null;
     if (!v) { const kx = (input.right ? 1 : 0) - (input.left ? 1 : 0), ky = (input.down ? 1 : 0) - (input.up ? 1 : 0); if (kx || ky) v = [kx, ky]; }
     if (!v) v = [P.face, 0];
@@ -271,6 +326,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st !== "aim") return;
     const [dx, dy] = aimVec();
     if (dx) P.face = Math.sign(dx);
+    P.bowCharge = clamp((performance.now() - S.aiming) / 1000, 0, 1); // 西蒙：蓄了多久
     S.aiming = 0; P.en -= 100; P.quickWave = false; P.st = "skill"; P.t = 0; P.inv = Math.max(P.inv, 0.4); P.aimDir = [dx, dy];
     S.flash = 0.25; S.slow = 0.15; sfx.skill();
     text(P.x, P.y - 130, (char.pveSkillName || char.skill.name), C.glow, true);
@@ -294,6 +350,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function doJump() {
     const P = p();
+    if (P.st === "burrow") { emerge(); return; }
     if (SWIFT && P.st === "plunge") { P.buf = "jump"; return; }
     if (!canAct() || (P.st === "attack" && !SWIFT)) return; // 灵动型出招时也能跳
     if (P.st === "attack") { P.move = null; P.M = null; }
@@ -305,7 +362,7 @@ export function createGame(canvas, char, hooks = {}) {
   function doDodge() {
     const P = p();
     if (SWIFT && P.st === "plunge") { P.buf = "dodge"; return; } // 下砸途中按的键先记着，落地马上出
-    if (S.over || P.st === "hurt" || P.st === "dodge" || P.st === "skill" || (P.st === "land" && !SWIFT) || P.dodgeCd > 0) return;
+    if (S.over || P.st === "hurt" || P.st === "dodge" || P.st === "skill" || P.st === "burrow" || P.st === "emerge" || (P.st === "land" && !SWIFT) || P.dodgeCd > 0) return;
     if (!SWIFT && P.st === "attack" && P.M && P.t < P.M.a1) return; // 重剑：出手那一下不能用闪避取消
     if (!P.ground) { if (P.airDash) return; P.airDash = true; } // 空中只能冲一次
     // 朝摇杆（或方向键）指的方向冲：上、下、斜都行；没推就往面朝的方向冲
@@ -336,8 +393,10 @@ export function createGame(canvas, char, hooks = {}) {
       }
       return;
     }
-    if (P.barrier > 0 && dmg > 0) { // 护盾（塞连斯重击三下全中）：先扣护盾
-      const a = Math.min(P.barrier, dmg); P.barrier -= a; dmg -= a; text(P.x - 18, P.y - 100, "盾 -" + a, "#e9f2ff");
+    if (char.grudge) P.grudgeT = char.grudge.t; // 西蒙：记仇
+    if (P.barrier > 0 && dmg > 0) { // 护盾：有盾时这一下减 10%，先扣盾，打破了剩下的扣血
+      const want = dmg * 0.9; let a; if (want <= P.barrier) { a = Math.max(1, Math.round(want)); dmg = 0; } else { a = P.barrier; dmg = Math.max(0, Math.round(want - P.barrier)); }
+      P.barrier = Math.max(0, P.barrier - a); text(P.x - 18, P.y - 100, "盾 -" + Math.round(a), "#e9f2ff");
       if (dmg <= 0) { P.inv = 0.3; burst(P.x, P.y - 40, "#e9f2ff", 10, 180, 0); return; }
     }
     if (P.shield > 0) { P.shield--; P.inv = 0.6; text(P.x, P.y - 100, "月之盾", "#f3e9cc", true); burst(P.x, P.y - 40, "#f3e9cc", 16, 200, 0); return; }
@@ -420,6 +479,7 @@ export function createGame(canvas, char, hooks = {}) {
     const P = p();
     // 计时器
     P.inv -= dt; P.hReady = (P.hReady || 0) - dt; if (P.hReady <= 0) P.hReady = 0; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt; P.armorT = (P.armorT || 0) - dt; P.buffT = (P.buffT || 0) - dt;
+    P.bsCd = Math.max(0, (P.bsCd || 0) - dt); P.burrowCd = Math.max(0, (P.burrowCd || 0) - dt); P.decisiveT = Math.max(0, (P.decisiveT || 0) - dt); P.grudgeT = Math.max(0, (P.grudgeT || 0) - dt);
     P.t += dt; P.anim += dt;
     // 被动：不死先生的赐福
     P.regen += dt; if (P.barrierT > 0) { P.barrierT -= dt; if (P.barrierT <= 0) P.barrier = 0; } // 护盾 5 秒后消失
@@ -436,8 +496,9 @@ export function createGame(canvas, char, hooks = {}) {
     } else if (P.st === "attack") {
       const M = P.M || mv(P.move);
       if (P.move === "dash") { P.vx *= Math.pow(0.08, dt); } // 冲刺斩：带着冲刺的速度滑出去
+      else if (M.backstep) { P.vx *= Math.pow(0.12, dt); } // 后跳：顺着惯性往后滑
       else if (SWIFT) { // 灵动型：边砍边走、随时转身
-        if (moving) { P.vx = moving * spd * 0.85; P.face = moving; } else P.vx *= Math.pow(0.002, dt);
+        if (moving) { P.vx = moving * spd * (M.shoot ? 0.55 : 0.85); P.face = moving; } else P.vx *= Math.pow(0.002, dt);
       } else {
         P.vx *= Math.pow(0.0005, dt);
         if (moving && P.t > M.t * 0.75) P.face = moving; // 重剑：后摇快结束才能转身
@@ -449,7 +510,8 @@ export function createGame(canvas, char, hooks = {}) {
         active = i >= 0;
         if (i >= 0 && i !== P.hitIdx) { P.hitIdx = i; P.hitSet = new Set(); if (!M.noLunge) P.slashed = false; if (P.ground && !M.noLunge) P.vx = P.face * 120; }
       }
-      if (active) {
+      if (M.shoot && !P.shot && P.t >= M.a0) { P.shot = true; fireArrow(M); } // 西蒙：到点放箭
+      if (active && !M.shoot) {
         const back = SWIFT ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
         const x0 = P.face > 0 ? P.x - back : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + back;
         const y1 = P.y + (P.move === "air" ? 20 : 0), y0 = P.y - M.ry - (P.move === "air" ? 10 : 0);
@@ -459,6 +521,7 @@ export function createGame(canvas, char, hooks = {}) {
             P.hitSet.add(f); if (P.segHits) P.segHits.add(M.multi ? P.hitIdx : 0);
             hitFoe(f, ATK() * M.dmg * 2, M.kb, M.up, P.face, P.move === "heavy" || P.move === "l3" || P.move === "l4", M.cc === false);
             healOnHit();
+            if (char.recorder && !P.recDone) { P.recDone = true; f.records = Math.min(char.recorder, (f.records || 0) + 1); } // 闲材：点一根蜡烛
             if (char.autoWave && !P.lcDone && /^(l[1-3]|air|dash)$/.test(P.move)) { // 乐尼：普攻打中才算，打中两下存一发新月斩
               P.lcDone = true; P.lc = (P.lc || 0) + 1;
               if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "破魔斩就绪", "#ffe08a"); }
@@ -478,7 +541,7 @@ export function createGame(canvas, char, hooks = {}) {
         }
         P.hitIdx = -1;
         let next = { l1: "l2", l2: "l3", l3: S.mods.fourth ? "l4" : null }[P.move];
-        if (SWIFT) next = { l1: "l2", l2: "l1", heavy: P.autoH && S.mods.fourth ? "l4" : null }[P.move]; // 乐尼：第三下会被存着的重击换掉
+        if (SWIFT && !M.shoot) next = { l1: "l2", l2: "l1", heavy: P.autoH && S.mods.fourth ? "l4" : null }[P.move]; // 乐尼：第三下会被存着的重击换掉
         if (P.queued && next && P.ground) startMove(next);
         else { P.st = P.ground ? "idle" : "jump"; P.move = null; }
       }
@@ -501,6 +564,34 @@ export function createGame(canvas, char, hooks = {}) {
           for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < 90 && Math.abs(f.y - P.y) < 100) hitFoe(f, ATK() * 1.2 * S.mods.ember, 200, 160, Math.sign(f.x - P.x) || 1, false);
         }
       }
+    } else if (P.st === "skill" && char.bowSkill && !P.quickWave) { // 西蒙：放不下的一箭（蓄力重箭 + 震开身边 + 后坐力）
+      if (P.t > 0.1 && !P.skillFired) {
+        P.skillFired = true; const [dx, dy] = P.aimDir || [P.face, 0], c = P.bowCharge || 0, dir = dx >= 0 ? 1 : -1; P.shotA = Math.atan2(dy, dx * P.face);
+        const usedDrag = S.aimVecUsed;
+        S.arrows.push({ big: true, pierce: true, x: P.x + dx * 30, y: P.y - 52 + dy * 30, dx, dy, spd: 1000 + 900 * c, dist: 0, range: W * 1.4, r: 40, home: usedDrag ? null : nearFoe(1400),
+          dmg: ATK() * (2.5 + 2 * c), kb: 680, up: 300, cc: true, heavy: true, hit: new Set(), noEn: true });
+        for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < 140 && Math.abs(f.y - P.y) < 110) { const e = P.enDone; P.enDone = true; hitFoe(f, ATK(), 620, 260, Math.sign(f.x - P.x) || dir, true); P.enDone = e; }
+        S.parts.push({ ring: true, x: P.x, y: P.y - 40, vx: 0, vy: 0, g: 0, life: 0.35, col: C.glow });
+        P.vx = -dir * (620 + 320 * c); if (P.ground) { P.vy = -240; P.ground = false; } S.shake = 6 + 6 * c; sfx.hit(true);
+      }
+      P.vx *= Math.pow(0.15, dt);
+      if (P.t > 0.55) { P.st = P.ground ? "idle" : "jump"; P.skillFired = false; }
+    } else if (P.st === "burrow") { // 闲材遁地：无敌、能走、回血，最多 3 秒
+      P.inv = Math.max(P.inv, 0.1);
+      if (P.t > 0.18) { P.vx = moving * spd * 0.9; if (moving) P.face = moving; P.hp = Math.min(P.max, P.hp + P.max * 0.1 * dt);
+        if (Math.random() < 0.3) S.parts.push({ x: P.x + rand(-16, 16), y: P.y - 2, vx: rand(-40, 40), vy: -rand(40, 120), g: 300, life: 0.35, col: "#8a6a4a", r: 3 }); }
+      else P.vx = 0;
+      if (P.t > 3.2) emerge();
+    } else if (P.st === "emerge") { // 钻出来：顶飞身边的敌人
+      P.vx *= Math.pow(0.05, dt);
+      if (P.t > 0.06 && P.t < 0.2) for (const f of S.foes) {
+        if (f.st === "dead" || P.emHit.has(f)) continue;
+        if (Math.abs(f.x - P.x) < f.w / 2 + 70 && f.y > P.y - 140 && f.y - f.h < P.y + 4) {
+          P.emHit.add(f); P.enDone = false; hitFoe(f, ATK() * 1.6 * 2, 120, 420, Math.sign(f.x - P.x) || P.face, true);
+          if (char.recorder) f.records = Math.min(char.recorder, (f.records || 0) + 1);
+        }
+      }
+      if (P.t > 0.32) P.st = "idle";
     } else if (P.st === "skill") {
       const q = P.quickWave; // 普攻第三刀放的新月斩：出得快、收得快
       if (P.t > (q ? 0.06 : 0.18) && !P.skillFired) {
@@ -515,7 +606,7 @@ export function createGame(canvas, char, hooks = {}) {
     } else if (P.st === "aim") {
       P.vx = 0; P.vy = 0;
       const [dx] = aimVec(); if (dx) P.face = Math.sign(dx);
-      if (performance.now() - S.aiming > 3000) releaseSkill();
+      if (performance.now() - S.aiming > (char.bowSkill ? 1000 : 3000)) releaseSkill(); // 西蒙蓄满 1 秒自动射
     } else if (P.st === "land") {
       P.vx = 0;
       if (SWIFT && P.buf) { const b = P.buf; P.buf = null; P.st = "idle"; ({ attack: doAttack, jump: doJump, dodge: doDodge })[b](); } // 执行下砸途中按的键
@@ -553,6 +644,22 @@ export function createGame(canvas, char, hooks = {}) {
       if (Math.random() < 0.6) S.parts.push({ x: w.x - w.dy * rand(-60, 60), y: w.y + w.dx * rand(-60, 60), vx: -w.dx * 60, vy: -w.dy * 60, g: 0, life: 0.3, col: C.glow, r: 3 });
     }
     S.waves = S.waves.filter((w) => w.dist < W * 1.1 && w.y > -200 && w.y < H + 200);
+    // 西蒙的箭：自动瞄的会追踪，自己拖的会往下掉；普通箭打中一个就没了，大招重箭贯穿
+    for (const a of S.arrows) {
+      if (a.home && a.home.st !== "dead") { const tx = a.home.x - a.x, ty = (a.home.y - a.home.h / 2) - a.y, l = Math.hypot(tx, ty) || 1, k = Math.min(1, dt * 14); a.dx += (tx / l - a.dx) * k; a.dy += (ty / l - a.dy) * k; const m = Math.hypot(a.dx, a.dy) || 1; a.dx /= m; a.dy /= m; }
+      else if (!a.big) a.dy += (620 / a.spd) * dt;
+      a.x += a.dx * a.spd * dt; a.y += a.dy * a.spd * dt; a.dist += a.spd * dt;
+      if (a.y >= GROUND - 2 && !a.big) { a.dist = 1e9; burst(a.x, GROUND, "#d9c9a3", 4, 80); continue; }
+      for (const f of S.foes) {
+        if (f.st === "dead" || a.hit.has(f)) continue;
+        if (Math.abs(f.x - a.x) < f.w / 2 + a.r && a.y > f.y - f.h - a.r && a.y < f.y + a.r) {
+          a.hit.add(f); const e = P.enDone; P.enDone = !!a.noEn; hitFoe(f, a.dmg, a.kb, a.up, a.dx >= 0 ? 1 : -1, a.heavy, !a.cc); P.enDone = e;
+          if (!a.pierce) { a.dist = 1e9; break; }
+        }
+      }
+      if (a.big) S.shots = S.shots.filter((sh) => Math.hypot(sh.x - a.x, sh.y - a.y) > 60); // 重箭能把弹打掉
+    }
+    S.arrows = S.arrows.filter((a) => a.dist < a.range);
 
     // 出怪
     if (S.toSpawn > 0) {
@@ -818,10 +925,29 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.beginPath(); ctx.ellipse(x, y - 44, 34, 56, 0, 0, 7); ctx.stroke(); ctx.restore();
       ctx.fillStyle = "#ffd9a0"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center"; ctx.fillText(`霸体 ${P.armorT.toFixed(1)}`, x, y - 112);
     }
-    if (P.inv > 0 && P.st !== "dodge" && P.st !== "skill" && Math.sin(S.time * 40) > 0.3) ctx.globalAlpha = 0.5;
+    if (P.decisiveT > 0 && P.hp > 0) { // 闲材果断：身上一层火光
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.1 * Math.sin(S.time * 14); ctx.fillStyle = "#ff9a5c"; ctx.shadowColor = "#ff9a5c"; ctx.shadowBlur = 20;
+      ctx.beginPath(); ctx.ellipse(x, y - 44, 30, 52, 0, 0, 7); ctx.fill(); ctx.restore();
+    }
+    if (P.barrier > 0 && P.hp > 0) { // 护盾：身上一层白光
+      ctx.save(); ctx.globalAlpha = 0.2 + 0.08 * Math.sin(S.time * 8); ctx.fillStyle = "#f2f6ff"; ctx.shadowColor = "#fff"; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.ellipse(x, y - 44, 30, 52, 0, 0, 7); ctx.fill(); ctx.restore();
+    }
+    if (P.grudgeT > 0 && P.hp > 0) { ctx.fillStyle = "#ff7a7a"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.fillText("记仇", x, y - 104); }
+    if (P.inv > 0 && P.st !== "dodge" && P.st !== "skill" && P.st !== "burrow" && Math.sin(S.time * 40) > 0.3) ctx.globalAlpha = 0.5;
     // 影子
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, 20, 5, 0, 0, 7); ctx.fill();
-    ctx.save(); ctx.translate(x, y); ctx.scale(f, 1);
+    // 闲材遁地：往下沉进地里，完全下去后只剩一个会走的土包
+    const sink = P.st === "burrow" ? clamp(P.t / 0.18, 0, 1) : P.st === "emerge" ? clamp(1 - P.t / 0.14, 0, 1) : 0;
+    if (P.st === "burrow" && sink >= 1) {
+      ctx.save(); const wob = Math.sin(P.anim * 18) * 2;
+      ctx.fillStyle = "#5a4430"; ctx.beginPath(); ctx.ellipse(x, y + 1, 26 + wob, 9, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#7a5c40"; ctx.beginPath(); ctx.ellipse(x - 6, y - 3, 9, 4, 0, Math.PI, 0); ctx.ellipse(x + 9, y - 2, 7, 3, 0, Math.PI, 0); ctx.fill();
+      ctx.globalAlpha = 0.35; ctx.strokeStyle = "#ff9a5c"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(x, y - 40, 16, 40, 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
+    const sinkClip = sink > 0;
+    if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
+    ctx.save(); ctx.translate(x, y + sink * 96); ctx.scale(f, 1);
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
     if (P.st === "run") { legA = Math.sin(P.anim * 14) * 0.7; bob = Math.abs(Math.sin(P.anim * 14)) * 3; lean = 0.12; }
     if (P.st === "idle") bob = Math.sin(P.anim * 3) * 1.5;
@@ -840,6 +966,13 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "aim") { armA = -2.6; lean = -0.1; }
     if (P.st === "plunge") { armA = 3.0; legA = 0.3; }
     if (P.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; } // 落地蹲着收招
+    const BOW = char.weapon === "bow";
+    if (BOW) { // 西蒙：手臂指着射箭的方向（往身后射就转腰回射）
+      let a = P.st === "run" ? 0.5 : 0.7;
+      if (P.st === "aim") { const [dx, dy] = aimVec(); a = Math.atan2(dy, Math.abs(dx) || 0.001); }
+      else if ((P.st === "attack" || P.st === "skill") && P.shotA != null) { a = P.shotA; if (Math.abs(a) > Math.PI / 2) lean = -0.22; }
+      armA = a - Math.PI;
+    }
     if (sy !== 1) ctx.scale(1, sy);
     ctx.rotate(lean);
     // 腿
@@ -856,21 +989,45 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.look === "knight") drawHelmet(ctx, bob, C); else {
     ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(2, -67 - bob, 11, 0, 7); ctx.fill();
     ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -71 - bob, 11.5, Math.PI * 0.95, Math.PI * 2.1); ctx.fill(); }
-    ctx.fillStyle = "#1b1830"; ctx.fillRect(7, -69 - bob, 3, 3);
-    // 手臂 + 剑
+    const lookBack = BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2;
+    ctx.fillStyle = "#1b1830"; ctx.fillRect(lookBack ? -10 : 7, -69 - bob, 3, 3);
+    // 手臂 + 武器
     ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
     ctx.strokeStyle = C.cloak; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
+    if (BOW) { // 弓：拉弦
+      const pull = P.st === "aim" ? 18 : (P.st === "attack" && P.M && P.t < P.M.a0) ? 12 * P.t / P.M.a0 : 0;
+      ctx.strokeStyle = "#7a5530"; ctx.lineWidth = 4; ctx.shadowColor = C.glow; ctx.shadowBlur = P.en >= 100 ? 12 : 0;
+      ctx.beginPath(); ctx.arc(0, -4, 28, 0.62, Math.PI - 0.62); ctx.stroke(); ctx.shadowBlur = 0;
+      const ex = 28 * Math.cos(0.62), ey = -4 + 28 * Math.sin(0.62);
+      ctx.strokeStyle = "rgba(240,235,220,0.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(0, ey - pull); ctx.lineTo(-ex, ey); ctx.stroke();
+      if (pull > 0) { ctx.strokeStyle = "#d9c9a3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ey - pull); ctx.lineTo(0, 40); ctx.stroke(); }
+    } else {
     ctx.strokeStyle = "#8a6a2a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-5, 18); ctx.lineTo(5, 18); ctx.stroke();
     ctx.strokeStyle = C.blade; ctx.lineWidth = char.look === "knight" ? 7 : 4;
     ctx.shadowColor = C.glow; ctx.shadowBlur = P.en >= 100 ? 14 : 4;
-    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, char.look === "knight" ? 80 : 58); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, char.look === "knight" ? 80 : 18 + (char.bladeLen || 40)); ctx.stroke();
+    }
     ctx.shadowBlur = 0; ctx.restore();
     ctx.restore(); ctx.globalAlpha = 1;
+    if (sinkClip) ctx.restore();
+    // 西蒙的箭
+    for (const a of S.arrows) {
+      const L = a.big ? 64 : 34; ctx.save(); ctx.translate(a.x - S.cam, a.y); ctx.rotate(Math.atan2(a.dy, a.dx)); ctx.lineCap = "round";
+      if (a.big) { ctx.shadowColor = C.glow; ctx.shadowBlur = 22; }
+      ctx.strokeStyle = a.big ? "#f4ffe6" : "#d9c9a3"; ctx.lineWidth = a.big ? 5 : 2.5; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, 0); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -5); ctx.lineTo(-6, 5); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = C.glow; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, -5); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, 5); ctx.stroke(); ctx.restore();
+    }
   }
 
   function drawFoe(f) {
     const x = f.x - S.cam, y = f.y;
     if (x < -150 || x > W + 150) return;
+    if (f.records > 0 && f.st !== "dead") { // 闲材点在敌人身上的蜡烛
+      ctx.save(); for (let i = 0; i < f.records; i++) { const cx = x - f.records * 4 + i * 8, cy = y - f.h - 26; ctx.fillStyle = "#f3e6c8"; ctx.fillRect(cx, cy, 5, 9);
+        ctx.fillStyle = "#ffb15c"; ctx.shadowColor = "#ff9a5c"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.ellipse(cx + 2.5, cy - 3, 2, 3.5 * (1 + Math.sin(S.time * 12 + i) * 0.25), 0, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
+      ctx.restore();
+    }
     const dead = f.st === "dead";
     if (dead) ctx.globalAlpha = Math.max(0, 1 - f.t / 0.8);
     if (!f.fly) { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, f.w * 0.6, 5, 0, 0, 7); ctx.fill(); }
@@ -1096,7 +1253,9 @@ export function createGame(canvas, char, hooks = {}) {
       return;
     }
     if (action === "attack") { atkHold(down); return; } // 点一下普攻，按住重击
-    if (action === "skillaim") { S.aimVec = down; return; }  // 拖动大招键瞄准
+    if (action === "skillaim") { S.aimVec = down; S.aimVecUsed = !!(down && Math.hypot(down[0], down[1]) >= 0.3); return; }  // 拖动大招键瞄准
+    if (action === "atkaim") { input.atkAim = down; return; } // 西蒙：拖攻击键自己瞄
+    if (action === "atkhold") { S.atkHold = down; return; }
     if (action === "dodgedir") { input.dodgeDir = down; input.dodgeT = performance.now(); return; } // 拖动闪避键选方向
     if (action === "skill" && !down) { releaseSkill(); return; }
     if (action === "jump") {

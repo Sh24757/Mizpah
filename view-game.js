@@ -1,10 +1,10 @@
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796875409";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796875409";
-import { h, toast } from "./util.js?v=1796875409";
-import { touchControls, schemeToggle } from "./controls.js?v=1796875409";
-import { sfxToggle } from "./sfx.js?v=1796875409";
-import { charButton, openCharSelect } from "./charselect.js?v=1796875409";
+import { createGame } from "./game.js?v=1796875744";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796875744";
+import { h, toast } from "./util.js?v=1796875744";
+import { touchControls, schemeToggle } from "./controls.js?v=1796875744";
+import { sfxToggle } from "./sfx.js?v=1796875744";
+import { charButton, openCharSelect } from "./charselect.js?v=1796875744";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -27,7 +27,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     if (player && player.selected) state.selected = player.selected;
     wallet.replaceChildren(h("span", { class: "gem", text: CURRENCY.icon }), h("b", { text: player ? String(player.crystals) : "—" }), h("span", { text: " " + CURRENCY.name }));
   }
-  const STORY = CHARACTERS.filter((c) => !c.arenaOnly); // 闯关还没做弓箭：西蒙先只在竞技场
+  const STORY = CHARACTERS.filter((c) => !c.arenaOnly); // arenaOnly：闯关里还没做好的角色（现在全部都能玩）
   const char = () => STORY.find((c) => c.id === state.selected) || STORY[0];
   const go = (screen) => { state.screen = screen; draw(); window.scrollTo(0, 0); };
 
@@ -87,7 +87,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   }
   // 闯关还没做好的角色（西蒙的弓箭、闲材的遁地）：能看介绍，但不能选
   const storyBlocked = (c) => (c.arenaOnly ? "闯关还没开放" : null);
-  const STORY_NOTE = "西蒙、闲材的弓箭和遁地还没做进闯关，现在只能在竞技场用。";
+  const STORY_NOTE = null;
   function pickChar() {
     openCharSelect({ title: "选择出战角色", current: char().id, owned: player && player.owned, blocked: storyBlocked, note: STORY_NOTE, onPick: async (nc) => {
       state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
@@ -100,7 +100,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   function play(mode) {
     const c = char();
     const canvas = h("canvas"), overlay = h("div", { class: "overlay" });
-    const makePad = () => touchControls((a, d) => game && game.press(a, d));
+    const makePad = () => touchControls((a, d) => game && game.press(a, d), { ranged: c.style === "ranged" }); // 西蒙：攻击键能拖动瞄准
     let pad = makePad();
     const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
     const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pause() }, "❚❚");

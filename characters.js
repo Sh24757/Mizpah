@@ -83,7 +83,6 @@ export const CHARACTERS = [
     bowSkill: true,   // 大招：蓄力重箭 + 后坐力
     weapon: "bow",
     noAutoHeavy: true, noDodgeHit: true,
-    arenaOnly: true,  // 闯关模式还没做弓箭，先只在竞技场
     energy: { hit: 100 / 15, heavy: 15, max: 100 }, // 普攻打中 15 下攒满
     style: "ranged", look: "kid",
     resist: 0.05,
@@ -106,7 +105,6 @@ export const CHARACTERS = [
     burrow: true,     // 重击 = 遁地
     bladeLen: 34,     // 短刀
     noAutoHeavy: true,
-    arenaOnly: true,
     energy: { hit: 10, heavy: 20, max: 100 },
     moveMul: { t: 0.85, dmg: 0.85 },
     style: "swift", look: "kid",
