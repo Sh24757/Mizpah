@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796914998";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796914998";
-import { drawRig } from "./rig.js?v=1796914998";
-import { pixBegin, pixEnd } from "./pixel.js?v=1796914998";
-import { spellById } from "./spells.js?v=1796914998";
+import { sfx } from "./sfx.js?v=1796915758";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796915758";
+import { drawRig } from "./rig.js?v=1796915758";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796915758";
+import { spellById } from "./spells.js?v=1796915758";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -879,12 +879,75 @@ export class Fighter {
     if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
     ctx.save(); ctx.translate(x + jx, y + sink * 96); ctx.scale(f, 1);
     if (this.flashT > 0) ctx.filter = "brightness(2.2)"; // 挨打闪白
+    if (!animNew()) { // 旧版动作（玩家可以在暂停菜单里切换）
+    let lean = 0, bob = 0, legA = 0, armA = -0.4;
+    if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = this.vx && Math.sign(this.vx) !== f ? -0.1 : 0.12; } // 倒退走：身子往后仰一点
+    if (this.st === "idle") bob = Math.sin(this.anim * 3) * 1.5;
+    if (this.st === "jump") { legA = 0.5; armA = -1.2; }
+    let sy = 1;
+    if (this.st === "dodge") { const d = this.dashPose || dashPose(this.face, 0, this.face); lean = d.lean; legA = d.legA; armA = d.armA; sy = d.sy; }
+    if (this.st === "hurt") lean = -0.3;
+    if (this.st === "ko") { ctx.rotate(-1.4); ctx.translate(-30, 10); }
+    if (this.st === "attack" && MOVES[this.move]) {
+      const M = this.M || this.mv(this.move), k = clamp(this.t / M.a1, 0, 1);
+      const MS = M.multi && !M.noLunge; // 未结的多段普攻：动作还是一刀，只是伤害分三下
+      const seg = MS ? (this.t % (M.t / 3)) / (M.t / 3) : 0, odd = MS && Math.floor(this.t / (M.t / 3)) % 2 === 1;
+      // 挥剑方向 a：0 = 正前方，负 = 往上，正 = 往下（都在身前挥，和刀光同一边）
+      const a = MS ? (odd ? 1.0 - seg * 2.4 : -1.6 + seg * 2.6) : this.move === "heavy" ? -2.6 + k * 3.9 : this.move === "l3" ? -2.2 + k * 3.6 : this.move === "l2" ? 1.0 - k * 2.4 : -1.6 + k * 2.8;
+      armA = a - Math.PI;
+      lean = 0.15;
+    }
+    if (this.st === "skill") { armA = -1.8 + clamp(this.t / 0.2, 0, 1) * 2.0 - Math.PI; lean = 0.2; }
+    if (this.st === "aim") { armA = -2.6; lean = -0.1; }
+    if (this.st === "plunge") { armA = 3.0; legA = 0.3; }
+    if (this.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; }
+    if (this.belt && (this.st === "idle" || this.st === "run")) armA = -3.3 + Math.sin(this.anim * 3) * 0.05; // 忍斗：剑一直举在身前对着对手
+    const BOW = this.char.weapon === "bow";
+    if (BOW) { // 西蒙：手臂指着射箭的方向
+      let a = this.belt ? 0 : this.st === "run" ? 0.5 : 0.7;
+      if (this.st === "aim") { const [dx, dy] = this.aimDir(); a = Math.atan2(dy, Math.abs(dx) || 0.001); }
+      else if ((this.st === "attack" || this.st === "skill") && this.shotA != null) { a = this.shotA; if (Math.abs(a) > Math.PI / 2) lean = -0.22; } // 往身后射：上身往后拧
+      else if (this.st === "attack" && this.M && this.M.shoot) a = 0;
+      armA = a - Math.PI;
+    }
+    if (sy !== 1) ctx.scale(1, sy);
+    ctx.rotate(lean);
+    ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-4, -24 - bob); ctx.lineTo(-4 + Math.sin(legA) * 14, -2); ctx.moveTo(5, -24 - bob); ctx.lineTo(5 - Math.sin(legA) * 14, -2); ctx.stroke();
+    ctx.fillStyle = C.cloakDark;
+    ctx.beginPath(); ctx.moveTo(-6, -56 - bob); ctx.quadraticCurveTo(-26, -30, -20, -18 - bob); ctx.lineTo(4, -26 - bob); ctx.fill();
+    ctx.fillStyle = C.cloak;
+    ctx.beginPath(); ctx.moveTo(-11, -24 - bob); ctx.lineTo(-9, -56 - bob); ctx.lineTo(10, -56 - bob); ctx.lineTo(12, -24 - bob); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#c9a24c"; ctx.fillRect(-11, -32 - bob, 23, 4);
+    if (this.char.look === "knight") drawHelmet(ctx, bob, C); else {
+    ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(2, -67 - bob, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -71 - bob, 11.5, Math.PI * 0.95, Math.PI * 2.1); ctx.fill(); }
+    const lookBack = BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2; // 回头看着身后的目标
+    ctx.fillStyle = "#1b1830"; ctx.fillRect(lookBack ? -10 : 7, -69 - bob, 3, 3);
+    ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
+    ctx.strokeStyle = C.cloak; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
+    if (BOW) { // 弓：在手上横着，弦往回拉
+      const pull = this.st === "aim" ? 14 * Math.min(1, this.t) + 4 : (this.st === "attack" && this.M && this.t < this.M.a0) ? 12 * this.t / this.M.a0 : 0;
+      ctx.strokeStyle = "#7a5530"; ctx.lineWidth = 4; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 && !(this.sealT > 0) ? 12 : 0;
+      ctx.beginPath(); ctx.arc(0, -4, 28, 0.62, Math.PI - 0.62); ctx.stroke(); ctx.shadowBlur = 0;
+      const ex = 28 * Math.cos(0.62), ey = -4 + 28 * Math.sin(0.62);
+      ctx.strokeStyle = "rgba(240,235,220,0.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(0, ey - pull); ctx.lineTo(-ex, ey); ctx.stroke();
+      if (pull > 0) { ctx.strokeStyle = "#d9c9a3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ey - pull); ctx.lineTo(0, 40); ctx.stroke(); } // 搭在弦上的箭
+    } else {
+    ctx.strokeStyle = "#8a6a2a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-5, 18); ctx.lineTo(5, 18); ctx.stroke();
+    ctx.strokeStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 && !(this.sealT > 0) ? 14 : 4;
+    if (this.char.look === "knight") ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, this.char.look === "knight" ? 80 : 18 + (this.char.bladeLen || 40)); ctx.stroke(); ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+    } else {
     // 骨架动画（rig.js）：起手、出手带刀光、收招；跑步手脚交替；斗篷和头发跟着飘
     const BOW = this.char.weapon === "bow";
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     drawRig(ctx, { st: this.st, t: this.t, anim: this.anim, vx: this.vx * f, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
       char: this.char, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, glow: this.en >= 100 && !(this.sealT > 0),
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
+    }
     ctx.restore(); ctx.globalAlpha = 1;
     if (sinkClip) ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;

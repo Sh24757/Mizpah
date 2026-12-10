@@ -27,3 +27,11 @@ export function pixelToggle(h, onChange) {
   const label = () => `画风：${pixelOn() ? "像素" : "平滑"}`;
   b.textContent = label(); return b;
 }
+
+// 动作：新版（骨架动画）/ 旧版（原来的简单动作），玩家自己选
+export function animNew() { try { return localStorage.getItem("msj_anim") !== "old"; } catch (_) { return true; } }
+export function animToggle(h) {
+  const label = () => `动作：${animNew() ? "新版" : "旧版"}`;
+  const b = h("button", { class: "btn", onclick: () => { try { localStorage.setItem("msj_anim", animNew() ? "old" : "new"); } catch (_) {} b.textContent = label(); } }, label());
+  return b;
+}
