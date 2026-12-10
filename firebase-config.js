@@ -6,7 +6,7 @@ export const firebaseConfig = {
   apiKey: "AIzaSyC1NFgzl5U5CyQHJDMn5BYWKJLreDQZcys",
   authDomain: "mizpah-c5063.firebaseapp.com",
   projectId: "mizpah-c5063",
-  databaseURL: "",   // 开了 Realtime Database 才有，竞技场好友对战要用
+  databaseURL: "https://mizpah-c5063-default-rtdb.firebaseio.com",   // Realtime Database：竞技场匹配 / 好友对战用
   storageBucket: "mizpah-c5063.firebasestorage.app",
   messagingSenderId: "16917419118",
   appId: "1:16917419118:web:58aafa7625154f36e1027f"
