@@ -1,14 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796917833";
+import { shakeMul } from "./settings.js?v=1796918162";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796917833";
-import { sfx } from "./sfx.js?v=1796917833";
-import { HEAVY_GAP } from "./fighter.js?v=1796917833";
-import { holdAttack } from "./controls.js?v=1796917833";
-import { drawRig } from "./rig.js?v=1796917833";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796917833";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796917833";
+import { REWARDS } from "./characters.js?v=1796918162";
+import { sfx } from "./sfx.js?v=1796918162";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796918162";
+import { HEAVY_GAP } from "./fighter.js?v=1796918162";
+import { holdAttack } from "./controls.js?v=1796918162";
+import { drawRig } from "./rig.js?v=1796918162";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796918162";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796918162";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -228,7 +229,7 @@ export function createGame(canvas, char, hooks = {}) {
   function emerge() {
     const P = p(); if (P.st !== "burrow") return;
     P.st = "emerge"; P.t = 0; P.burrowCd = 3; P.emHit = new Set();
-    const sh = Math.round(P.max * 0.1); P.barrier = Math.max(P.barrier || 0, sh); P.barrierT = 5; text(P.x, P.y - 125, "护盾 +" + sh, "#e9f2ff");
+    const sh = Math.round(P.max * 0.1); setBase(P, sh, 5); text(P.x, P.y - 125, "护盾 +" + sh, "#e9f2ff");
     burst(P.x, P.y, "#8a6a4a", 22, 260); S.shake = Math.max(S.shake, 6); sfx.hit(true);
   }
 
@@ -283,7 +284,7 @@ export function createGame(canvas, char, hooks = {}) {
         if (n >= 5 && f.type !== "boss" && f.st !== "dead") { f.st = "hurt"; f.stun = 1; f.plan = null; text(f.x, f.y - f.h - 40, "眩晕", "#ffd27a"); }
         f.records = 0;
       }
-      if (candles > 0) { const sh = Math.round(P.max * 0.1 * candles), take = Math.min(sh, Math.max(0, Math.floor(P.hp) - 1)); P.hp -= take; P.barrier = (P.barrier || 0) + sh; P.barrierT = 5; text(P.x, P.y - 112, `血转盾 ${sh}`, "#e9f2ff", true); }
+      if (candles > 0) { const sh = Math.round(P.max * 0.1 * candles), take = Math.min(sh, Math.max(0, Math.floor(P.hp) - 1)); P.hp -= take; setBase(P, sh, 5, true); text(P.x, P.y - 112, `血转盾 ${sh}`, "#e9f2ff", true); }
       P.burrowCd = 0; P.decisiveT = 3; P.armorT = Math.max(P.armorT || 0, 3);
       return;
     }
@@ -400,7 +401,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.grudge) P.grudgeT = char.grudge.t; // 西蒙：记仇
     if (P.barrier > 0 && dmg > 0) { // 护盾：有盾时这一下减 10%，先扣盾，打破了剩下的扣血
       const want = dmg * 0.9; let a; if (want <= P.barrier) { a = Math.max(1, Math.round(want)); dmg = 0; } else { a = P.barrier; dmg = Math.max(0, Math.round(want - P.barrier)); }
-      P.barrier = Math.max(0, P.barrier - a); text(P.x - 18, P.y - 100, "盾 -" + Math.round(a), "#e9f2ff");
+      absorb(P, a); text(P.x - 18, P.y - 100, "盾 -" + Math.round(a), "#e9f2ff");
       if (dmg <= 0) { P.inv = 0.3; burst(P.x, P.y - 40, "#e9f2ff", 10, 180, 0); return; }
     }
     if (P.shield > 0) { P.shield--; P.inv = 0.6; text(P.x, P.y - 100, "月之盾", "#f3e9cc", true); burst(P.x, P.y - 40, "#f3e9cc", 16, 200, 0); return; }
@@ -486,7 +487,7 @@ export function createGame(canvas, char, hooks = {}) {
     P.bsCd = Math.max(0, (P.bsCd || 0) - dt); P.burrowCd = Math.max(0, (P.burrowCd || 0) - dt); P.decisiveT = Math.max(0, (P.decisiveT || 0) - dt); P.grudgeT = Math.max(0, (P.grudgeT || 0) - dt);
     P.t += dt; P.anim += dt;
     // 被动：不死先生的赐福
-    P.regen += dt; if (P.barrierT > 0) { P.barrierT -= dt; if (P.barrierT <= 0) P.barrier = 0; } // 护盾 5 秒后消失
+    P.regen += dt; tickShield(P, dt); // 护盾：底盾 5 秒整块消失；塞连斯的叠层每层各自 5 秒
     if (!char.noRegen && P.regen > 4 && P.hp < P.max && !S.over) { P.hp = Math.min(P.max, P.hp + dt * 3); }
 
     // 移动
@@ -546,7 +547,7 @@ export function createGame(canvas, char, hooks = {}) {
       }
       if (P.t >= M.t) {
         if (P.move === "heavy" && M.multi && char.heavyShield && P.segHits && P.segHits.size >= M.hits.length) { // 塞连斯：重击三下全中 → 护盾 5 秒
-          P.barrier = Math.max(P.barrier || 0, Math.round(P.max * char.heavyShield)); P.barrierT = 5; text(P.x, P.y - 125, "护盾 +" + Math.round(P.max * char.heavyShield), "#e9f2ff", true);
+          addLayer(P, Math.round(P.max * char.heavyShield), 5); text(P.x, P.y - 125, "护盾 +" + Math.round(P.max * char.heavyShield), "#e9f2ff", true);
         }
         if (P.move === "heavy" && M.multi && input.heavyHeld) P.heavyGap = HEAVY_GAP; // 还按着：停一小下再砍下一轮
         P.hitIdx = -1;
@@ -1190,7 +1191,7 @@ export function createGame(canvas, char, hooks = {}) {
     // 生命
     ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(pad, pad, bw, 12);
     ctx.fillStyle = P.hp / P.max < 0.3 ? "#ff5c6c" : "#ff8a9a"; ctx.fillRect(pad, pad, bw * P.hp / P.max, 12);
-    if (P.barrier > 0) { const k = Math.max(0, P.hp / P.max), sk = Math.max(0.02, Math.min(1 - k, P.barrier / P.max)); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(pad + bw * k, pad, bw * sk, 12); } // 护盾
+    if (P.barrier > 0) { const k = Math.max(0, P.hp / P.max), sk = Math.max(0.02, Math.min(1, P.barrier / P.max)), s0 = Math.min(k, 1 - sk); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(pad + bw * s0, pad, bw * sk, 12); const ln = (P.layers || []).length; ctx.font = "bold 11px system-ui"; ctx.textAlign = "left"; ctx.fillText("盾 " + Math.round(P.barrier) + (ln > 1 ? " ×" + ln : ""), pad + bw + 6, pad + 10); } // 护盾
     // 破魔值
     ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(pad, pad + 16, bw, 7);
     ctx.fillStyle = P.en >= 100 ? (Math.sin(S.time * 10) > 0 ? "#dff3ff" : C.glow) : C.glow; ctx.fillRect(pad, pad + 16, bw * P.en / EN_MAX, 7);

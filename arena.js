@@ -1,10 +1,10 @@
-import { shakeMul } from "./settings.js?v=1796917833";
+import { shakeMul } from "./settings.js?v=1796918162";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796917833";
-import { drawGhost } from "./moves.js?v=1796917833";
-import { CHARACTERS } from "./characters.js?v=1796917833";
-import { spellById, randomSpell } from "./spells.js?v=1796917833";
-import { holdAttack } from "./controls.js?v=1796917833";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796918162";
+import { drawGhost } from "./moves.js?v=1796918162";
+import { CHARACTERS } from "./characters.js?v=1796918162";
+import { spellById, randomSpell } from "./spells.js?v=1796918162";
+import { holdAttack } from "./controls.js?v=1796918162";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -326,7 +326,10 @@ export function createArena(canvas, o) {
     ctx.fillStyle = k < 0.3 ? "#ff5c6c" : "#ff8a9a";
     ctx.fillRect(right ? x + w * (1 - k) : x, y, w * k, 12);
     const Fb = right ? (meLeft ? opp : me) : (meLeft ? me : opp);
-    if (Fb.barrier > 0) { const sk = Math.max(0.02, Math.min(1 - k, Fb.barrier / max)); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(right ? x + w * (1 - k - sk) : x + w * k, y, w * sk, 12); } // 护盾：白色一段
+    if (Fb.barrier > 0) { // 护盾：接在血后面的白色一段；满血时就盖在血条最后面
+      const sk = Math.max(0.02, Math.min(1, Fb.barrier / max)), s0 = Math.min(k, 1 - sk); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(right ? x + w * (1 - s0 - sk) : x + w * s0, y, w * sk, 12);
+      const ln = Fb.remote ? (Fb.lyN || 0) : (Fb.layers || []).length;
+      const tx = right ? x + 4 : x + w - 4, tt = "盾 " + Math.round(Fb.barrier) + (ln > 1 ? " ×" + ln : ""); ctx.font = "bold 10px system-ui"; ctx.textAlign = right ? "left" : "right"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(20,24,40,0.9)"; ctx.strokeText(tt, tx, y + 10); ctx.fillStyle = "#f2f6ff"; ctx.fillText(tt, tx, y + 10); } // 盾的数值和层数写在血条里面
     ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x, y + 15, w, 5);
     const ek = Math.min(1, en / enMax);
     ctx.fillStyle = en >= 100 ? "#c8ecff" : "#9fd1ff"; ctx.fillRect(right ? x + w * (1 - ek) : x, y + 15, w * ek, 5);

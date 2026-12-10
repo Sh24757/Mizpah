@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796917833";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796917833";
-import { drawRig } from "./rig.js?v=1796917833";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796917833";
-import { spellById } from "./spells.js?v=1796917833";
+import { sfx } from "./sfx.js?v=1796918162";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796918162";
+import { drawRig } from "./rig.js?v=1796918162";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796918162";
+import { spellById } from "./spells.js?v=1796918162";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,6 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796918162";
 export const HEAVY_GAP = 0.35; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
 export class Fighter {
@@ -298,7 +299,7 @@ export class Fighter {
       this.decisiveT = 3; this.armorT = Math.max(this.armorT || 0, 3); sfx.skill && sfx.skill();
       if (candles > 0) { // 一根蜡烛 = 把自己 10% 最大生命转成护盾（最多 5 根 = 50%，至少留 1 点血）
         const sh = Math.round(this.max * 0.1 * candles), take = Math.min(sh, Math.max(0, Math.floor(this.hp) - 1)); // 盾照满额给，血最多扣到剩 1 点（残血也能拿满盾）
-        this.hp -= take; this.barrier = (this.barrier || 0) + sh; this.barrierT = 5; this.fx.text(this.x, this.y - 112, `血转盾 ${sh}`, "#e9f2ff", true);
+        this.hp -= take; setBase(this, sh, 5, true); this.fx.text(this.x, this.y - 112, `血转盾 ${sh}`, "#e9f2ff", true);
       }
       this.burrowCd = 0; // 大招瞬间重置遁地，可以连着遁两次
       return;
@@ -485,8 +486,8 @@ export class Fighter {
       // 有盾时这一下整下伤害减 10%：先扣盾，盾被打破的话剩下的扣血（这一下仍然是减过 10% 的），盾消失后就没有减免了
       const want = info.dmg * 0.9; let a, left;
       if (want <= this.barrier) { a = Math.max(1, Math.round(want)); left = 0; } else { a = this.barrier; left = Math.max(0, Math.round(want - this.barrier)); }
-      this.barrier = Math.max(0, this.barrier - a); info = { ...info, dmg: left };
-      this.fx.text(this.x - 18, this.y - 100, "盾 -" + Math.round(a), "#e9f2ff"); if (this.barrier <= 0) { this.barrier = 0; this.barrierT = 0; this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); }
+      absorb(this, a); info = { ...info, dmg: left };
+      this.fx.text(this.x - 18, this.y - 100, "盾 -" + Math.round(a), "#e9f2ff"); if (this.barrier <= 0) { this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); }
     }
     this.flashT = 0.12; this.jolt = 0.12; this.joltDir = info.dir || 1; sfx.hit(info.heavy);
     this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
@@ -510,10 +511,10 @@ export class Fighter {
     else if (this.hp <= 0) this.down();
     return "hit";
   }
-  // 护盾：按最大生命的比例给，持续 5 秒，不叠加（取大的那个）
-  gainBarrier(frac, dur = 5) {
+  // 护盾：按最大生命的比例给，持续 5 秒，不叠加（取大的那个）；stack = true：塞连斯的叠层盾，每层各自 5 秒
+  gainBarrier(frac, dur = 5, stack = false) {
     const v = Math.round(this.max * frac);
-    this.barrier = Math.max(this.barrier, v); this.barrierT = dur;
+    if (stack) addLayer(this, v, dur); else setBase(this, v, dur);
     if (!this.remote) { this.fx.text(this.x, this.y - 125, "护盾 +" + v, "#e9f2ff", true); this.fx.burst(this.x, this.y - 45, "#e9f2ff", 16, 220); }
   }
   // 怒·崩：眩晕（霸体、免控时不晕）+ 残血斩杀
@@ -535,7 +536,7 @@ export class Fighter {
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
-    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); this.barrierT = Math.max(0, this.barrierT - dt); if (this.barrierT <= 0) this.barrier = 0; this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt); this.burrowCd = Math.max(0, (this.burrowCd || 0) - dt); this.decisiveT = Math.max(0, (this.decisiveT || 0) - dt);
+    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); tickShield(this, dt); this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt); this.burrowCd = Math.max(0, (this.burrowCd || 0) - dt); this.decisiveT = Math.max(0, (this.decisiveT || 0) - dt);
     for (const w of this.walls) w.t -= dt; this.walls = this.walls.filter((w) => w.t > 0);
     if (this.belt) this.beltMove(dt);
     const held = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
@@ -586,7 +587,7 @@ export class Fighter {
         }
       }
       if (this.t >= M.t) {
-        if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield); // 塞连斯：重击三下全中 → 护盾
+        if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield, 5, true); // 塞连斯：重击三下全中 → 叠一层护盾（每层各自 5 秒）
         if (this.move === "heavy" && M.multi && this.heavyHeld) this.heavyGap = HEAVY_GAP; // 还按着：停一小下再砍下一轮（这段空档对手能跳、能闪、能放招）
         this.hitIdx = -1;
         const next = this.swift && !M.shoot ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 西蒙：三连射 // 乐尼：第三下会被存着的重击换掉
@@ -765,14 +766,14 @@ export class Fighter {
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
       hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
-      sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
+      sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, ly: layerCount(this), scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
     this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0; this.subCd = s.sc || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy, b]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: b === 1, arrow: b === 2 || b === 3, big: b === 3 }));
-    this.barrier = s.bar || 0; this.barrierT = this.barrier ? 1 : 0;
+    this.barrier = s.bar || 0; this.barrierT = this.barrier ? 1 : 0; this.layers = []; this.lyN = s.ly || 0;
     if (this.belt && s.z != null) { this.z = s.z; this.world.ground = this.belt.base.ground + this.z - this.belt.D / 2; } // 忍斗联机：对手的前后位置
     this.teamIds = s.tm || null; this.teamIdx = s.ti ?? null; this.records = s.rc || 0;
     this.spell = s.sp || null; this.spellCd = s.scd || 0; this.shieldT = s.sh ? 1 : 0; this.drT = s.dr || 0;
@@ -979,7 +980,7 @@ export class Fighter {
       ctx.save();
       ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy - 1, bw + 2, 8);
       ctx.fillStyle = this.isMe ? (k < 0.3 ? "#ff6b6b" : "#7ee08a") : (k < 0.3 ? "#ff4f5e" : "#ff8a9a"); ctx.fillRect(bx, hy, bw * k, 6);
-      if (this.barrier > 0) { const sk = Math.min(1 - k, this.barrier / this.max); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(bx + bw * k, hy, bw * Math.max(sk, 0.04), 6); } // 护盾：接在血条后面的白色一段
+      if (this.barrier > 0) { const sk = Math.max(0.04, Math.min(1, this.barrier / this.max)), s0 = Math.min(k, 1 - sk); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(bx + bw * s0, hy, bw * sk, 6); const ln = this.remote ? (this.lyN || 0) : layerCount(this); if (ln > 1) { ctx.font = "bold 10px system-ui"; ctx.textAlign = "left"; ctx.fillStyle = "#f2f6ff"; ctx.fillText("盾×" + ln, bx + bw + 4, hy + 7); } } // 护盾：接在血条后面的白色一段
       const n = Math.max(1, Math.round(this.enMax / 100)), parts = [];
       for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(100, this.en - i * 100)); parts.push(`${Math.floor(v + 0.001)}%`); }
       const ready = this.en >= 100 && !(this.sealT > 0);
