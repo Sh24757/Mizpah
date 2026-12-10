@@ -1,11 +1,11 @@
-import { initKeybinds } from "./keybinds.js?v=1796944410";
-import { createBackend, ROOMS } from "./backend.js?v=1796944410";
-import { SITE_NAME } from "./firebase-config.js?v=1796944410";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796944410";
-import { viewLore, viewEra } from "./view-lore.js?v=1796944410";
-import { viewGame } from "./view-game.js?v=1796944410";
-import { viewArena } from "./view-arena.js?v=1796944410";
-import { viewMinis } from "./view-minis.js?v=1796944410";
+import { initKeybinds } from "./keybinds.js?v=1796945628";
+import { createBackend, ROOMS } from "./backend.js?v=1796945628";
+import { SITE_NAME } from "./firebase-config.js?v=1796945628";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796945628";
+import { viewLore, viewEra } from "./view-lore.js?v=1796945628";
+import { viewGame } from "./view-game.js?v=1796945628";
+import { viewArena } from "./view-arena.js?v=1796945628";
+import { viewMinis } from "./view-minis.js?v=1796945628";
 
 const $view = document.getElementById("view");
 let api;

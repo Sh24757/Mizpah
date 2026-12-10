@@ -1,17 +1,17 @@
-import { keyAction } from "./keybinds.js?v=1796944410";
-import { settingsCard } from "./settings.js?v=1796944410";
+import { keyAction } from "./keybinds.js?v=1796945628";
+import { settingsCard } from "./settings.js?v=1796945628";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796944410";
-import { BOT_LEVELS } from "./fighter.js?v=1796944410";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796944410";
-import { h, toast } from "./util.js?v=1796944410";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796944410";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796944410";
-import { skinToggle } from "./skins.js?v=1796944410";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796944410";
-import { sfxToggle } from "./sfx.js?v=1796944410";
-import { charButton } from "./charselect.js?v=1796944410";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796944410";
+import { createArena } from "./arena.js?v=1796945628";
+import { BOT_LEVELS } from "./fighter.js?v=1796945628";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796945628";
+import { h, toast } from "./util.js?v=1796945628";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796945628";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796945628";
+import { skinToggle, speedToggle } from "./skins.js?v=1796945628";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796945628";
+import { sfxToggle } from "./sfx.js?v=1796945628";
+import { charButton } from "./charselect.js?v=1796945628";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796945628";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -91,6 +91,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   addEventListener("keydown", onEsc);
   const onHide = () => { if (!fs.isConnected) { document.removeEventListener("visibilitychange", onHide); return; } if (document.hidden && arena) pauseMenu(); }; // 手机切到别的应用 / 电脑切走标签页：自动暂停（好友对战只打开菜单，不暂停）
   document.addEventListener("visibilitychange", onHide);
+  let arenaSpeed = 1; /* 站长慢放 */
   function pauseMenu() {
     if (overlay.hidden === false) return;
     const canPause = mode !== "pvp" && mode !== "join";
@@ -99,6 +100,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       touch() ? schemeToggle(swapPad) : null,
         sfxToggle(h),
         skinToggle(h, () => padChar),
+        canPause && mode !== "train" && mode !== "ninjatrain" && api.user && api.user.isAdmin ? speedToggle(h, () => arenaSpeed, (k) => { arenaSpeed = k; arena && arena.setSpeed && arena.setSpeed(k); }) : null,
       h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; if (canPause && arena && arena.setPaused) arena.setPaused(false); } }, "继续"),
       h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
   }
@@ -169,7 +171,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       charSeg("我", char.id, (c) => { char = c; padChar = c; saveMyChar(c.id); swapPad(); drawSeg3(); start(); }),
       ...(opp === "shadow" ? [charSeg("陪练", oppChar.id, (c) => { oppChar = c; drawSeg3(); start(); })] : []));
     const start0 = start;
-    topbar.append(h("div", { class: "fs-segs" }, seg, seg2), h("div", { class: "fs-segs" }, segSpd), seg3, h("div", { class: "fs-segs" }, spellPick(() => { swapPad(); start(); }, true)), statBox);
+    topbar.append(h("div", { class: "fs-segs" }, seg, seg2), (api.user && api.user.isAdmin) ? h("div", { class: "fs-segs" }, segSpd) : null, seg3, h("div", { class: "fs-segs" }, spellPick(() => { swapPad(); start(); }, true)), statBox);
     drawSeg3(); drawSeg3Ref = drawSeg3; void start0;
     $view.append(...head(NJT ? "忍斗训练场" : "训练场", NJT ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。在这里不会死。" : "在这里不会死，随便练。"), keysHelp());
     requestAnimationFrame(start);
@@ -211,7 +213,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
           theirs: ids.map((id) => ({ char: CHARACTERS.find((c) => c.id === id), spell: randomSpell() })) };
         padChar = teamOpt.mine[0].char; padSpell = teamOpt.mine[0].spell; swapPad();
       } else { padChar = char; padSpell = null; swapPad(); }
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", cine: NJ, belt: NJ, wide: !NJ, level, infSkill: inf, spell: getSpell(), team: teamOpt,
+      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", speed: arenaSpeed, cine: NJ, belt: NJ, wide: !NJ, level, infSkill: inf, spell: getSpell(), team: teamOpt,
         onSwap: (c, sp) => { padChar = c; padSpell = sp; swapPad(); }, oppName: tmode !== "single" ? `人机·${BOT_LEVELS[level].name}` : `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
         onMatchEnd: async ({ win, mine, theirs }) => {
           const lines = [`${mine} : ${theirs}`];

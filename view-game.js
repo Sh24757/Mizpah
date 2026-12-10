@@ -1,13 +1,13 @@
-import { keyAction } from "./keybinds.js?v=1796944410";
+import { keyAction } from "./keybinds.js?v=1796945628";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796944410";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796944410";
-import { h, toast } from "./util.js?v=1796944410";
-import { touchControls, schemeToggle } from "./controls.js?v=1796944410";
-import { skinToggle } from "./skins.js?v=1796944410";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796944410";
-import { sfxToggle } from "./sfx.js?v=1796944410";
-import { charButton, openCharSelect } from "./charselect.js?v=1796944410";
+import { createGame } from "./game.js?v=1796945628";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796945628";
+import { h, toast } from "./util.js?v=1796945628";
+import { touchControls, schemeToggle } from "./controls.js?v=1796945628";
+import { skinToggle, speedToggle } from "./skins.js?v=1796945628";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796945628";
+import { sfxToggle } from "./sfx.js?v=1796945628";
+import { charButton, openCharSelect } from "./charselect.js?v=1796945628";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜是长夜之影，第 10 夜是伪源。通关多给 50 源晶。" },
@@ -31,6 +31,10 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     if (player && player.selected) state.selected = player.selected;
     wallet.replaceChildren(h("span", { class: "gem", text: CURRENCY.icon }), h("b", { text: player ? String(player.crystals) : "—" }), h("span", { text: " " + CURRENCY.name }));
   }
+  const isAdmin = () => !!(api.user && api.user.isAdmin); /* 站长：角色全解锁、Boss 直接打、能慢放 */
+  const ownedList = () => (isAdmin() ? null : (player && player.owned) || ["lenie"]);
+  const cleared = () => isAdmin() || !!(player && player.cleared); /* 玩家要先通关十夜，才看得到伪源 Boss */
+  let gameSpeed = 1;
   const STORY = CHARACTERS.filter((c) => !c.arenaOnly); // arenaOnly：闯关里还没做好的角色（现在全部都能玩）
   const char = () => STORY.find((c) => c.id === state.selected) || STORY[0];
   const go = (screen) => { state.screen = screen; draw(); window.scrollTo(0, 0); };
@@ -79,7 +83,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   function modes() {
     const c = char();
     return h("div", {},
-      h("div", { class: "mode-list" }, MODES.map((m) =>
+      h("div", { class: "mode-list" }, MODES.filter((m) => m.id !== "weiyuan" || cleared()).map((m) =>
         h("button", { class: "mode-card", onclick: () => play(m) },
           h("span", { class: "mode-top" }, h("b", { text: m.name }), m.tag ? h("span", { class: "badge", text: m.tag }) : null),
           h("span", { class: "muted", text: m.desc })))),
@@ -87,13 +91,13 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
         if (player) { player = { ...player, selected: nc.id }; try { await api.savePlayer(player); } catch (_) {} }
         draw();
-      }, { owned: player && player.owned, title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE })));
+      }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE })));
   }
   // 闯关还没做好的角色（西蒙的弓箭、闲材的遁地）：能看介绍，但不能选
   const storyBlocked = (c) => (c.arenaOnly ? "闯关还没开放" : null);
   const STORY_NOTE = null;
   function pickChar() {
-    openCharSelect({ title: "选择出战角色", current: char().id, owned: player && player.owned, blocked: storyBlocked, note: STORY_NOTE, onPick: async (nc) => {
+    openCharSelect({ title: "选择出战角色", current: char().id, owned: ownedList(), blocked: storyBlocked, note: STORY_NOTE, onPick: async (nc) => {
       state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
       if (player) { player = { ...player, selected: nc.id }; try { await api.savePlayer(player); } catch (_) {} }
       toast(`${nc.name} 出战`); draw();
@@ -102,7 +106,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
 
   // ---------- 里层：全屏战斗 ----------
   function play(mode) {
-    const c = char();
+    const c = char(); gameSpeed = 1;
     const canvas = h("canvas"), overlay = h("div", { class: "overlay" });
     const makePad = () => touchControls((a, d) => game && game.press(a, d), { ranged: c.style === "ranged", char: c, skillPct: () => (game && game.skillPct ? game.skillPct() : 0) }); // 西蒙：攻击键能拖动瞄准
     let pad = makePad();
@@ -123,6 +127,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         schemeToggle(swapPad),
         sfxToggle(h),
         skinToggle(h, () => c),
+        isAdmin() ? speedToggle(h, () => gameSpeed, (k) => { gameSpeed = k; game && game.setSpeed && game.setSpeed(k); }) : null,
         h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; game.setPaused(false); } }, "继续"),
         h("button", { class: "btn", onclick: () => { overlay.hidden = true; game.setPaused(false); game.start(); } }, "重新开始"),
         h("button", { class: "btn", onclick: () => exit("modes") }, "换模式"),
@@ -144,7 +149,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         if (api.user) {
           try {
             player = player || { crystals: 0, owned: ["lenie"] };
-            player = { ...player, crystals: (player.crystals || 0) + crystals, selected: state.selected };
+            player = { ...player, crystals: (player.crystals || 0) + crystals, selected: state.selected, ...(won ? { cleared: true } : {}) };
             await api.savePlayer(player); loadPlayer();
             if (score > 0 && await api.submitScore(score, night)) lines.push("新纪录！已记入排行榜");
           } catch (e) { lines.push("存档失败：" + api.errText(e)); }
