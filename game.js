@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796870203";
-import { sfx } from "./sfx.js?v=1796870203";
-import { holdAttack } from "./controls.js?v=1796870203";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796870203";
+import { REWARDS } from "./characters.js?v=1796870426";
+import { sfx } from "./sfx.js?v=1796870426";
+import { holdAttack } from "./controls.js?v=1796870426";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796870426";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {

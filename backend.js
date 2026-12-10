@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796870203";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796870426";
 
 const FB_VER = "10.12.2";
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
@@ -175,7 +175,7 @@ async function makeFirebase() {
     // ---------- 竞技场联机（Realtime Database） ----------
     // 匹配：排队找一个也在匹配的人。等的人当房主，后来的人加入。返回 { promise（匹配到了给出连接）, cancel }
     arenaMatch() {
-      const api = this; let cancelled = false, conn = null, D, rdb, qRef;
+      const api = this; let cancelled = false, conn = null, D, rdb, qRef, beat = null;
       const promise = (async () => {
         if (!user) throw new Error("先登录才能匹配");
         if (!firebaseConfig.databaseURL) throw new Error("联机服务器还没开（要在 Firebase 打开 Realtime Database，见部署说明第四步）");
@@ -190,9 +190,11 @@ async function makeFirebase() {
         if (joinCode) { conn = await api.arenaOpen(joinCode); return conn; }
         D.onDisconnect(qRef).remove();
         conn = await api.arenaOpen(null, mine);
+        // 还在等：每 20 秒刷新一下排队时间，别被后来的人当成过期的排队
+        beat = setInterval(() => { if (cancelled) return clearInterval(beat); D.runTransaction(qRef, (cur) => (cur && cur.uid === user.uid ? { ...cur, t: Date.now() } : cur)).then((r) => { if (!r.snapshot.exists() || (r.snapshot.val() || {}).uid !== user.uid) clearInterval(beat); }).catch(() => {}); }, 20000);
         return conn;
       })();
-      return { promise, cancel() { cancelled = true; if (qRef) D.runTransaction(qRef, (cur) => (cur && cur.uid === user.uid ? null : cur)); if (conn) conn.close(); } };
+      return { promise, cancel() { cancelled = true; clearInterval(beat); if (qRef) D.runTransaction(qRef, (cur) => (cur && cur.uid === user.uid ? null : cur)); if (conn) conn.close(); } };
     },
     async arenaOpen(code, preset) {
       if (!user) throw new Error("先登录才能和好友对战");

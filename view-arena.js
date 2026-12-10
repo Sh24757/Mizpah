@@ -1,13 +1,13 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796870203";
-import { BOT_LEVELS } from "./fighter.js?v=1796870203";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796870203";
-import { h, toast } from "./util.js?v=1796870203";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796870203";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796870203";
-import { sfxToggle } from "./sfx.js?v=1796870203";
-import { charButton } from "./charselect.js?v=1796870203";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796870203";
+import { createArena } from "./arena.js?v=1796870426";
+import { BOT_LEVELS } from "./fighter.js?v=1796870426";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796870426";
+import { h, toast } from "./util.js?v=1796870426";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796870426";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796870426";
+import { sfxToggle } from "./sfx.js?v=1796870426";
+import { charButton } from "./charselect.js?v=1796870426";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796870426";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -246,10 +246,21 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     };
     if (mode === "join" && arg) { show("正在进入房间…", [`房间号 ${arg}`], []); join(arg); return; }
     // 匹配：排队等另一个也在匹配的人
+    let matchTick = null;
+    const stopTick = () => { clearInterval(matchTick); matchTick = null; };
     const match = () => {
-      const m = api.arenaMatch();
-      show("正在匹配…", ["在找同样在匹配的玩家。现在玩的人很少，可能要等很久。"], [h("button", { class: "btn", onclick: () => { m.cancel(); conn = null; lobby(); } }, "取消")]);
-      m.promise.then((c) => { conn = c; listen(); }).catch((e) => { if (e && e.message === "已取消") return; show("匹配不了", [api.errText ? api.errText(e) : String(e.message || e)], [h("button", { class: "btn solid", onclick: lobby }, "返回")]); });
+      const m = api.arenaMatch(), t0 = Date.now(), LIMIT = 180; // 最多等 3 分钟
+      show("正在匹配…", ["在找同样在匹配的玩家。现在玩的人很少，可能要等很久。"], [h("button", { class: "btn", onclick: () => { stopTick(); m.cancel(); conn = null; lobby(); } }, "取消")]);
+      const clock = h("p", { class: "match-clock", text: "已经等了 0:00（最多等 3:00）" }); overlay.insertBefore(clock, overlay.querySelector(".ov-btns"));
+      const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      stopTick();
+      matchTick = setInterval(() => {
+        const s = Math.floor((Date.now() - t0) / 1000);
+        if (arena) return stopTick(); // 已经开打了
+        clock.textContent = `已经等了 ${mmss(s)}（最多等 3:00）`;
+        if (s >= LIMIT) { stopTick(); m.cancel(); conn = null; show("没找到人", ["等了 3 分钟，没有别的玩家在匹配。", "可以再找一次，或者开房间把房间号发给朋友。"], [h("button", { class: "btn solid", onclick: match }, "再找一次"), h("button", { class: "btn", onclick: lobby }, "返回")]); }
+      }, 1000);
+      m.promise.then((c) => { conn = c; listen(); }).catch((e) => { stopTick(); if (e && e.message === "已取消") return; show("匹配不了", [api.errText ? api.errText(e) : String(e.message || e)], [h("button", { class: "btn solid", onclick: lobby }, "返回")]); });
     };
     const input = h("input", { class: "code-input", inputmode: "numeric", maxlength: "6", placeholder: "输入 6 位房间号" });
     const lobby = () => show("好友对战", [`你会以「${myName}」的名字进场。`], [
