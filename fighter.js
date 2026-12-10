@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796869436";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796869436";
-import { spellById } from "./spells.js?v=1796869436";
+import { sfx } from "./sfx.js?v=1796869581";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796869581";
+import { spellById } from "./spells.js?v=1796869581";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -478,9 +478,9 @@ export class Fighter {
     const dr = this.drT > 0 ? 0.8 : 1; // 惊·醒：减伤 20%
     if ((rs || dr < 1) && info.dmg) info = { ...info, dmg: Math.max(1, Math.round(info.dmg * (1 - rs) * dr)) }; // 抗性 / 减伤：真伤也吃
     if (this.barrier > 0 && info.dmg > 0 && !info.trueDmg) { // 护盾：先扣护盾；真伤（trueDmg）无视护盾，直接扣血
-      // 打在盾上的伤害减 10%（只对盾；盾破了剩下的照常扣血）
+      // 有盾时这一下整下伤害减 10%：先扣盾，盾被打破的话剩下的扣血（这一下仍然是减过 10% 的），盾消失后就没有减免了
       const want = info.dmg * 0.9; let a, left;
-      if (want <= this.barrier) { a = Math.max(1, Math.round(want)); left = 0; } else { a = this.barrier; left = Math.max(0, Math.round(info.dmg - this.barrier / 0.9)); }
+      if (want <= this.barrier) { a = Math.max(1, Math.round(want)); left = 0; } else { a = this.barrier; left = Math.max(0, Math.round(want - this.barrier)); }
       this.barrier = Math.max(0, this.barrier - a); info = { ...info, dmg: left };
       this.fx.text(this.x - 18, this.y - 100, "盾 -" + Math.round(a), "#e9f2ff"); if (this.barrier <= 0) { this.barrier = 0; this.barrierT = 0; this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); }
     }
