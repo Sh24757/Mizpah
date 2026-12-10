@@ -1,7 +1,7 @@
-import { stickSens } from "./settings.js?v=1796916539";
+import { stickSens, cancelRange } from "./settings.js?v=1796917368";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796916539";
+import { h } from "./util.js?v=1796917368";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -118,7 +118,7 @@ export function touchControls(press, opts = {}) {
     const dot = h("i", { class: "aim-dot" }), tip = h("i", { class: "cancel-tip", text: "松手取消" });
     const b = h("button", { class: "pb aimable " + cls, "aria-label": label }, label, dot, tip);
     let pid = null, cx = 0, cy = 0, vec = null, cancel = false;
-    const CANCEL = 105; // 手指拖离按钮中心超过这么远 = 取消区，松手什么都不放
+    const CANCEL = cancelRange(); // 手指拖离按钮中心超过这么远 = 取消区，松手什么都不放（设置里能调）
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); // 上一次松手没收到（iPhone 偶尔会丢）：先当它松手了，不然按钮会卡死
       pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on");

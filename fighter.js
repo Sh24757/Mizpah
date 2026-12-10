@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796916539";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796916539";
-import { drawRig } from "./rig.js?v=1796916539";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796916539";
-import { spellById } from "./spells.js?v=1796916539";
+import { sfx } from "./sfx.js?v=1796917368";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796917368";
+import { drawRig } from "./rig.js?v=1796917368";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796917368";
+import { spellById } from "./spells.js?v=1796917368";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -161,7 +161,7 @@ export class Fighter {
   // 自动瞄准：算出箭飞过去要多久，对手那时会在哪，再按重力把弓抬高，让箭正好落在他身上
   leadAim(T) {
     const s = ARROW_SPD, g = ARROW_G, s2 = s * s, sx = this.x, sy = this.y - 52;
-    const tvx = T.remote ? 0 : (T.vx || 0), tvy = T.remote || T.ground ? 0 : (T.vy || 0);
+    const tvx = T.remote ? 0 : (this.bot && T._vxS != null ? T._vxS : (T.vx || 0)), tvy = T.remote || T.ground ? 0 : (T.vy || 0);
     let t = Math.abs(T.x - sx) / s, d = [Math.sign(T.x - sx) || this.face, 0];
     for (let i = 0; i < 4; i++) {
       const zOff = this.belt ? (T.z || 0) - (this.z || 0) : 0; // 忍斗：对手站得靠里 / 靠外，只是前后位置不同，不是更高更低
@@ -1016,16 +1016,19 @@ export class Dummy extends Fighter {
 
 // 人机：每隔一小段时间“想一下”要做什么
 export const BOT_LEVELS = {
-  easy: { name: "简单", react: 0.45, dodge: 0.12, combo: 1, heavy: 0.1, skill: 0.3, reward: 10 , sub: 0.25, spell: 0.25},
-  normal: { name: "普通", react: 0.26, dodge: 0.4, combo: 2, heavy: 0.2, skill: 0.7, reward: 20 , sub: 0.5, spell: 0.55},
-  hard: { name: "困难", react: 0.12, dodge: 0.8, combo: 3, heavy: 0.25, skill: 1, reward: 40 , sub: 0.8, spell: 0.9},
-  abyss: { name: "归弃", react: 0.06, dodge: 0.95, combo: 3, heavy: 0.3, skill: 1, reward: 80, sub: 1, spell: 1, smart: true } // 最难（归弃）：反应极快、几乎必闪，闪完反打
+  easy: { name: "简单", react: 0.45, dodge: 0.12, combo: 1, heavy: 0.1, skill: 0.3, reward: 10 , sub: 0.25, spell: 0.25, iq: 0.15},
+  normal: { name: "普通", react: 0.26, dodge: 0.4, combo: 2, heavy: 0.2, skill: 0.7, reward: 20 , sub: 0.5, spell: 0.55, iq: 0.5},
+  hard: { name: "困难", react: 0.12, dodge: 0.8, combo: 3, heavy: 0.25, skill: 1, reward: 40 , sub: 0.8, spell: 0.9, iq: 0.85},
+  abyss: { name: "归弃", react: 0.06, dodge: 0.95, combo: 3, heavy: 0.3, skill: 1, reward: 80, sub: 1, spell: 1, smart: true, iq: 1 } // 最难（归弃）：反应极快、几乎必闪，闪完反打
 };
 export class Bot {
   constructor(level) { this.L = BOT_LEVELS[level] || BOT_LEVELS.normal; this.cd = 0; this.left = 0; this.mode = "approach"; }
   think(dt, me, opp) {
     if (me.ko || opp.ko) { me.press("left", false); me.press("right", false); return; }
     this.cd -= dt;
+    { const k = Math.min(1, dt / 0.3); opp._vxS = opp._vxS == null ? (opp.vx || 0) : opp._vxS + ((opp.vx || 0) - opp._vxS) * k; } // 对手最近 0.3 秒的平均速度，给射箭预判用
+    if (this.finish && me.st === "attack" && me.move !== "heavy" && this.left <= 0 && me.hitSet && me.hitSet.has(opp) && this.heavyFits(me, opp)) { this.finish = false; me.press("heavy", true); } // 收尾：最后一下普攻打中了、对手还在硬直里，马上接重击（重击出手前他缓不过来）
+    if (me.st !== "attack") this.finish = false;
     if (this.punish > 0) { this.punish -= dt; if (this.punish <= 0 && !me.busy() && Math.abs(opp.x - me.x) < 140) { me.face = Math.sign(opp.x - me.x) || me.face; me.press("attack", true); this.left = this.L.combo; } }
     // 连段：攻击动作里接着按
     if (this.left > 0 && me.st === "attack" && me.t > 0.1 && !me.queued) { me.press("attack", true); this.left--; }
@@ -1035,8 +1038,9 @@ export class Bot {
     const stop = () => { me.press("left", false); me.press("right", false); };
     if (me.spell && me.spellCd <= 0 && Math.random() < (this.L.spell || 0) && this.trySpell(me, opp, ad, dir)) return;
     const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
+    const smart0 = Math.random() < (this.L.iq || 0);
     const arrowIn = opp.waves.some((w) => w.arrow && Math.sign(me.x - w.x) === Math.sign(w.dx) && Math.abs(me.x - w.x) < 230 && Math.abs((me.y - 45) - w.y) < 70);
-    if (arrowIn && me.char.style !== "ranged" && me.dodgeCd <= 0 && Math.random() < this.L.dodge * 0.3) { stop(); me.input[dir > 0 ? "right" : "left"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; } // 箭飞过来：往对手那边闪，顺便拉近
+    if (arrowIn && me.char.style !== "ranged" && me.dodgeCd <= 0 && Math.random() < this.L.dodge * (smart0 ? 0.6 : 0.3)) { stop(); me.input[dir > 0 ? "right" : "left"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; } // 箭飞过来：往对手那边闪，顺便拉近
     if (opp.threatening(140, me) && Math.random() < this.L.dodge) {
       const through = this.L.smart && Math.random() < 0.5; // 归弃：一半闪到对手身后
       stop(); me.input[(dir > 0) !== through ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false;
@@ -1047,7 +1051,9 @@ export class Bot {
       if (me.hitT > 0 && me.hitT < 0.45 && !me._subRolled) { me._subRolled = true; if (me.subCd <= 0 && Math.random() < (this.L.sub || 0)) { me.dodge(); return; } }
       if (me.hitT <= 0) me._subRolled = false;
     }
-    if (me.en >= 100 && !(me.sealT > 0) && ad < (me.char.burnSkill ? 170 : 420) && (!me.char.burnSkill || (opp.records || 0) >= 3) && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
+    const smart = Math.random() < (this.L.iq || 0);
+    if (smart && me.en >= 100 && !(me.sealT > 0) && !me.busy()) { const u = this.wantUlt(me, opp, ad); if (u) { stop(); me.face = dir; me.skill(true); return; } if (u === false) { /* 时机不对：先攒着 */ } }
+    else if (me.en >= 100 && !(me.sealT > 0) && ad < (me.char.burnSkill ? 170 : 420) && (!me.char.burnSkill || (opp.records || 0) >= 3) && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
     if (me.belt) { // 平面模式：先对齐前后位置
       const dz = (opp.z || 0) - (me.z || 0);
       me.input.up = dz < -12; me.input.down = dz > 12;
@@ -1065,15 +1071,65 @@ export class Bot {
       if (ad < 150 && me.ground && !me.busy() && !(me.bsCd > 0) && Math.random() < 0.55) { stop(); me.press("heavy", true); return; }
       if (ad < 250) { go(-dir); return; }
       if (ad > 560) { go(dir); return; }
+      if (smart) { // 聪明的：挑好打的时机放箭
+        // 箭能闪掉：对手闪避无敌的时候射了白射；他刚闪完（冷却中）、正在出招 / 挨打 / 落地 / 瞄大招，就是躲不开的时候
+        const stuck = opp.dodgeCd > 0.12 || opp.st === "attack" || opp.st === "land" || opp.st === "hurt" || opp.st === "stun" || opp.st === "aim" || (!opp.ground && opp.airDash);
+        const jitter = Math.abs((opp.vx || 0) - (opp._vxS || 0)) > 120; // 正在变向，预判不准
+        if (stuck) this.left = this.L.combo;
+      }
       stop(); if (!me.busy() && me.st !== "attack") me.face = dir; me.press("attack", true); this.left = this.L.combo; return;
     }
     if (opp.char.style === "ranged" && ad > 200 && ad < 480 && me.dodgeCd <= 0 && Math.random() < this.L.dodge * 0.5) { go(dir); me.press("dodge", true); return; } // 打远程：冲刺贴上去
     if (ad > 80) { go(dir); return; }
     stop();
     if (!me.busy() && me.st !== "attack") me.face = dir;
-    if (Math.random() < this.L.heavy) me.press("heavy", true);
+    if (smart) {
+      if (this.heavyFits(me, opp)) me.press("heavy", true);          // 破绽够长：重击打满
+      else if (!opp.threatening(150, me) && Math.random() < this.L.heavy) me.press("heavy", true); // 对手没在出招：照常偶尔直接重击
+      else { me.press("attack", true); this.left = this.L.combo - 1; this.finish = !(me.char.autoWave && me.hReady > 0) && !opp.threatening(150, me); } // 普攻起手，打中了再用重击收尾
+    }
+    else if (Math.random() < this.L.heavy) me.press("heavy", true);
     else { me.press("attack", true); this.left = this.L.combo - 1; }
     if (Math.random() < 0.15) { go(-dir); }
+  }
+  // 重击来不来得及：对手的硬直 / 收招剩下的时间 比我重击出手还长，而且够得着
+  heavyFits(me, opp) {
+    if (me.char.burrow || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko) return false;
+    const H = me.mv("heavy"), d = Math.abs(opp.x - me.x);
+    if (d > H.rx + (H.step || 0) * 0.6 + 10 || Math.abs(opp.y - me.y) > 90 || (me.belt && !me.zOk(opp, 30))) return false;
+    if (opp.st === "stun") return true;
+    if (opp.st === "hurt") return opp.t + H.a0 < 0.34;
+    if (opp.st === "aim") return true;
+    if (opp.st === "land" && !opp.swift) return true;
+    if (opp.st === "attack") { const OM = opp.M || opp.mv(opp.move); return opp.t > OM.a1 && OM.t - opp.t > H.a0; }
+    return false;
+  }
+  // 人机放大招的时机：true = 现在放，false = 先攒着
+  wantUlt(me, opp, ad) {
+    if (opp.ko || opp.inv > 0 || opp.st === "burrow") return false;
+    const C = me.char, low = me.hp / me.max, dy = Math.abs(opp.y - me.y);
+    const OM = opp.st === "attack" ? (opp.M || opp.mv(opp.move)) : null;
+    const open = opp.st === "stun" || opp.st === "hurt" || opp.st === "land" || (OM && opp.t > OM.a1) || opp.st === "aim";
+    if (C.sealSkill) { // 乐尼·破魔：对手大招快满了就封掉；贴脸又抓到破绽就顺便震一下
+      if (opp.en >= 75) return true;
+      return ad < 160 && dy < 120 && open && me.zOk(opp, 60);
+    }
+    if (C.lifeSkill) { // 未结：第二条命一满就存；之后的强化等贴脸再开
+      if (!me.lifeUsed) return !opp.threatening(180, me);
+      return ad < 130 && (open || !opp.threatening(150, me));
+    }
+    if (C.burnSkill) { // 闲材·焚卷：蜡烛够多、人在火圈里才烧
+      const n = opp.records || 0; if (ad > 185 || dy > 140 || !me.zOk(opp, 60) || n < 2) return false;
+      return n >= 5 || (n >= 3 && (open || low < 0.45 || opp.hp < opp.max * 0.3)) || (n >= 2 && low < 0.25);
+    }
+    if (!me.swift) { // 塞连斯·霸体：要对砍、对面要出招 / 放大招、或者自己残血时开
+      return ad < 150 && (opp.threatening(170, me) || opp.en >= 100 || low < 0.5 || open);
+    }
+    if (C.style === "ranged") { // 西蒙·放不下的一箭：闪避躲不掉——专打正在闪的人；被贴脸时用来震开逃命；能收人头就收
+      const kill = opp.hp + (opp.barrier || 0) <= me.atkV * 2.8;
+      return opp.st === "dodge" || (ad < 170 && (opp.threatening(190, me) || low < 0.45)) || (kill && ad < 900) || (open && ad < 600);
+    }
+    return ad < 420 && dy < 80 && (open || Math.random() < 0.5);
   }
   // 人机用六生相：看情况放，放出去了返回 true
   trySpell(me, opp, ad, dir) {
