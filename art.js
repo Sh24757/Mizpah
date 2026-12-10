@@ -25,3 +25,14 @@ export function artOf(id) {
   }
   return a.ok && !a.bad ? a : null;
 }
+
+// ---------- 逐帧动画（站长用 GPT 生成的 sprite sheet，一排 n 格）：art/角色id_anim_动作.webp ----------
+// fw × fh 一格，ax = 格子里身体中线（对齐用），脚底 = 格子底边；fps = 每秒几帧
+export const ANIM = { lenie: {"run": {"fw": 138, "fh": 172, "n": 8, "ax": 100, "fps": 13}} };
+const acache = {};
+export function animOf(id, act) {
+  const m = ANIM[id] && ANIM[id][act]; if (!m || typeof Image === "undefined") return null;
+  const key = id + act; let a = acache[key];
+  if (!a) { a = acache[key] = { m, img: new Image(), ok: false }; a.img.onload = () => { a.ok = true; }; a.img.src = `./art/${id}_anim_${act}.webp?v=1`; }
+  return a.ok ? a : null;
+}

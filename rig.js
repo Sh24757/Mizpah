@@ -2,10 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796941512";
-import { artOf } from "./art.js?v=1796941512";
-import { skinOf } from "./skins.js?v=1796941512";
-import { drawSlash } from "./fx.js?v=1796941512";
+import { drawHelmet } from "./moves.js?v=1796941924";
+import { artOf, animOf } from "./art.js?v=1796941924";
+import { skinOf } from "./skins.js?v=1796941924";
+import { drawSlash } from "./fx.js?v=1796941924";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -188,7 +188,9 @@ function swing(P, t, a0, a1, T, A0, A1, heavy, mv) {
 // ---------- 画 ----------
 export function drawRig(ctx, s, C, rig) {
   const P = poseOf(s, rig), ch = s.char || {}, knight = ch.look === "knight";
-  const sk = skinOf(ch), art = sk === "art" ? artOf(ch.id) : sk === "art3d" ? artOf(ch.id + "3d") : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
+  const sk = skinOf(ch);
+  if (sk === "anim" && drawAnim(ctx, s, P, ch)) return; // 逐帧动画：有这个动作的帧就画帧
+  const art = sk === "art" ? artOf(ch.id) : sk === "art3d" || sk === "anim" ? artOf(ch.id + "3d") || artOf(ch.id) : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
   const dagger = !!ch.burrow, bladeLen = knight ? 62 : ch.bladeLen || 40;
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -473,4 +475,20 @@ function ik2all(S, T, l1, l2) {
   if (d < 1e-3 || d > (l1 + l2) * 1.02) return null;
   const dd = Math.min(d, l1 + l2 - 0.01), a = Math.atan2(dy, dx), al = Math.acos(clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1));
   return [1, -1].map((sg) => { const u = a + sg * al, e = [S[0] + Math.cos(u) * l1, S[1] + Math.sin(u) * l1]; return [u, Math.atan2(T[1] - e[1], T[0] - e[0])]; });
+}
+
+// ---------- 逐帧动画 ----------
+// 现在有哪些动作就用哪些：跑步 = run（往后退就倒着播）
+function drawAnim(ctx, s, P, ch) {
+  let act = null;
+  if (s.st === "run") act = "run";
+  if (!act) return false;
+  const a = animOf(ch.id, act); if (!a) return false;
+  const m = a.m, back = (s.vx || 0) < -20, t = s.anim || 0;
+  let i = Math.floor(t * m.fps) % m.n; if (back) i = m.n - 1 - i;
+  const k = 90 / m.fh; // 整格高 = 90 个游戏单位
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(a.img, i * m.fw, 0, m.fw, m.fh, -m.ax * k, -m.fh * k + 2, m.fw * k, m.fh * k);
+  ctx.restore(); void P;
+  return true;
 }
