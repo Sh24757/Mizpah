@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796862204";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796862204";
-import { spellById } from "./spells.js?v=1796862204";
+import { sfx } from "./sfx.js?v=1796862288";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796862288";
+import { spellById } from "./spells.js?v=1796862288";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -367,8 +367,8 @@ export class Fighter {
     this.hitT = 0.6; // 刚挨打：0.6 秒内可以替身
     const rs = this.char.resist || 0; // 伤害抗性：受到的伤害按比例减少
     const dr = this.drT > 0 ? 0.8 : 1; // 惊·醒：减伤 20%
-    if ((rs || dr < 1) && info.dmg && !info.trueDmg) info = { ...info, dmg: Math.max(1, Math.round(info.dmg * (1 - rs) * dr)) }; // 真伤（trueDmg）无视抗性和减伤
-    if (this.barrier > 0 && info.dmg > 0) { // 护盾：先扣护盾，真伤也一样被挡
+    if ((rs || dr < 1) && info.dmg) info = { ...info, dmg: Math.max(1, Math.round(info.dmg * (1 - rs) * dr)) }; // 抗性 / 减伤：真伤也吃
+    if (this.barrier > 0 && info.dmg > 0 && !info.trueDmg) { // 护盾：先扣护盾；真伤（trueDmg）无视护盾，直接扣血
       const a = Math.min(this.barrier, info.dmg); this.barrier -= a; info = { ...info, dmg: info.dmg - a };
       this.fx.text(this.x - 18, this.y - 100, "盾 -" + a, "#e9f2ff"); if (this.barrier <= 0) { this.barrier = 0; this.barrierT = 0; this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); }
     }
