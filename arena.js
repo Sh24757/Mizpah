@@ -1,12 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1796945849";
-import { shakeMul } from "./settings.js?v=1796945849";
+import { keyAction } from "./keybinds.js?v=1796945931";
+import { shakeMul } from "./settings.js?v=1796945931";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796945849";
-import { drawFx } from "./fx.js?v=1796945849";
-import { drawGhost } from "./moves.js?v=1796945849";
-import { CHARACTERS } from "./characters.js?v=1796945849";
-import { spellById, randomSpell } from "./spells.js?v=1796945849";
-import { holdAttack } from "./controls.js?v=1796945849";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796945931";
+import { drawFx } from "./fx.js?v=1796945931";
+import { drawGhost } from "./moves.js?v=1796945931";
+import { CHARACTERS } from "./characters.js?v=1796945931";
+import { spellById, randomSpell } from "./spells.js?v=1796945931";
+import { holdAttack } from "./controls.js?v=1796945931";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
