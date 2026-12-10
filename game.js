@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796921809";
+import { shakeMul } from "./settings.js?v=1796921940";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796921809";
-import { sfx } from "./sfx.js?v=1796921809";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796921809";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796921809";
-import { holdAttack } from "./controls.js?v=1796921809";
-import { drawRig } from "./rig.js?v=1796921809";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921809";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921809";
+import { REWARDS } from "./characters.js?v=1796921940";
+import { sfx } from "./sfx.js?v=1796921940";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796921940";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796921940";
+import { holdAttack } from "./controls.js?v=1796921940";
+import { drawRig } from "./rig.js?v=1796921940";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921940";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921940";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -207,8 +207,19 @@ export function createGame(canvas, char, hooks = {}) {
     S.shake = Math.max(S.shake, 7); burst(P.x + dx * 40, P.y - 50 + dy * 40, C.glow, 14, 260); sfx.swing(true);
     P.st = "jump"; P.t = 0; P.vx = -dx * 120; P.vy = -dy * 120;
   }
+  // 出刀方向：拖了攻击键 = 朝拖的方向（手动）；没拖 = 自动朝最近的敌人，够不着就往前冲一小步（自动）
+  function aimMelee(P, name) {
+    if (RANGED || !/^(l[1-3]|l4|air|heavy)$/.test(name)) return;
+    const m = input.meleeAim; input.meleeAim = null;
+    if (m && Math.abs(m[0]) > 0.25) { P.face = Math.sign(m[0]); return; }
+    let T = null, bd = 320; for (const f of S.foes) { if (f.st === "dead") continue; const d = Math.abs(f.x - P.x); if (d < bd) { bd = d; T = f; } }
+    if (!T) return; const d = T.x - P.x; if (Math.abs(d) > 4) P.face = Math.sign(d);
+    const reach = (mv(name).rx || 70) + (T.w || 40) / 2;
+    if (bd > reach * 0.85 && bd < 230 && Math.abs(T.y - P.y) < 140) { P.lungeT = 0.14; P.lungeV = P.face * Math.min(bd - reach * 0.7, 150) / 0.14; }
+  }
   function startMove(name) {
     const P = p();
+    aimMelee(P, name);
     P.act = (P.act || 0) + 1; // 新动作（闲材每个动作对每个敌人点一根蜡烛）
     // 乐尼：出两下普攻（打没打中都算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
     if (char.autoWave && /^(l[1-3]|air)$/.test(name) && P.hReady > 0) { // 乐尼：前两刀打中，第三刀放出新月斩（没有控制）
@@ -658,6 +669,7 @@ export function createGame(canvas, char, hooks = {}) {
       P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: C.glow, r: 3 });
     }
+    if (P.lungeT > 0) { P.lungeT -= dt; if (P.st === "attack") P.x += P.lungeV * dt; else P.lungeT = 0; } // 自动出刀的小冲步
     P.x = clamp(P.x + P.vx * dt, 24, WORLD - 24);
     const prevY = P.y;
     P.y += P.vy * dt;
@@ -1308,7 +1320,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (action === "attack") { atkHold(down); return; } // 点一下普攻，按住重击
     if (action === "skillaim") { S.aimVec = down; S.aimVecUsed = !!(down && Math.hypot(down[0], down[1]) >= 0.3); return; }  // 拖动大招键瞄准
     if (action === "atkaim") { input.atkAim = down; return; }
-    if (action === "hoveraim") { input.hAim = down; return; } // 乐尼空中蓄力：按住攻击键拖的方向 // 西蒙：拖攻击键自己瞄
+    if (action === "hoveraim") { input.hAim = down; return; }
+    if (action === "atkdir") { input.meleeAim = down; return; } // 乐尼空中蓄力：按住攻击键拖的方向 // 西蒙：拖攻击键自己瞄
     if (action === "atkhold") { S.atkHold = down; return; }
     if (action === "dodgedir") { input.dodgeDir = down; input.dodgeT = performance.now(); return; } // 拖动闪避键选方向
     if (action === "skill" && !down) { releaseSkill(); return; }

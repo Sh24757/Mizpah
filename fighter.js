@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796921809";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921809";
-import { drawRig } from "./rig.js?v=1796921809";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921809";
-import { spellById } from "./spells.js?v=1796921809";
+import { sfx } from "./sfx.js?v=1796921940";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921940";
+import { drawRig } from "./rig.js?v=1796921940";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921940";
+import { spellById } from "./spells.js?v=1796921940";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796921809";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796921940";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
@@ -101,7 +101,8 @@ export class Fighter {
     if (a === "skillaim") { this.aimVec = down; return; }
     if (a === "spellaim") { this.spellVec = down; return; }
     if (a === "atkaim") { this.input.atkAim = down; return; }
-    if (a === "hoveraim") { this.input.hAim = down; return; } // 乐尼空中蓄力：按住攻击键拖的方向
+    if (a === "hoveraim") { this.input.hAim = down; return; }
+    if (a === "atkdir") { this.input.meleeAim = down; return; } // 攻击键拖的方向（下一刀朝这边） // 乐尼空中蓄力：按住攻击键拖的方向
     if (a === "atkhold") { this.atkHold = down; return; }               // 西蒙：按住攻击键时显示辅助线（false = 松手）           // 西蒙：拖攻击键自己瞄
     if (a === "spellhold") { this.spellHold = down; return; }          // 按住六生相键：显示落点 / 范围预览（false = 松手）
     if (a === "skillcancel") { this.skillPending = false; if (this.st === "aim") { this.st = this.ground ? "idle" : "jump"; this.t = 0; this.aimVec = null; this.aimHold = false; } return; } // 大招拖到取消区松手：不放，能量不扣
@@ -136,6 +137,7 @@ export class Fighter {
     }
   }
   start(name) {
+    this.aimMelee(name);
     if (this.belt) { const T = (this._targets || []).find((f) => !f.ko); if (T && Math.abs(T.x - this.x) > 4) this.face = Math.sign(T.x - this.x); } // 忍斗：出招那一下朝着对手，这一招打完前不转身
     // 乐尼：出两下普攻（空挥也算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
     if (this.char.autoWave && /^(l[1-3]|air)$/.test(name) && this.hReady > 0) { // 乐尼：前两刀都打中了，第三刀放出新月斩（没有控制）
@@ -210,6 +212,17 @@ export class Fighter {
       dmg: B.dmg * (m.dmg || 1) * (sw ? 0.9 : 1), kb: B.kb * (m.kb || 1), step: sw ? 0 : B.step,
       cc: !(sw && name !== "heavy") }; // 灵动型普攻：只伤害、不控制
     return multiSplit(R, name, this.char.multiHit);
+  }
+  // 出刀方向：拖了攻击键 = 朝拖的方向（手动）；没拖 = 自动朝最近的对手，够不着就往前冲一小步（自动）
+  aimMelee(name) {
+    if (this.remote || this.belt || this.char.style === "ranged" || !/^(l[1-3]|air|heavy)$/.test(name)) return;
+    const m = this.input.meleeAim; this.input.meleeAim = null;
+    if (m && Math.abs(m[0]) > 0.25) { this.face = Math.sign(m[0]); return; }
+    if (this.bot) return; // 人机自己会转身
+    const T = this.nearFoe(320); if (!T) return;
+    const d = T.x - this.x, ad = Math.abs(d); if (ad > 4) this.face = Math.sign(d);
+    const reach = this.mv(name).rx || 70;
+    if (ad > reach * 0.85 && ad < 230 && Math.abs(T.y - this.y) < 120) { this.lungeT = 0.14; this.lungeV = this.face * Math.min(ad - reach * 0.7, 150) / 0.14; } // 往前冲一小步贴上去
   }
   attack() {
     if (this.st === "burrow") { this.emerge(); return; } // 闲材：在地下按攻击 = 钻出来
@@ -750,6 +763,7 @@ export class Fighter {
       if (Math.random() < 0.8) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(10, 70), vx: -this.vx * 0.2, vy: -this.vy * 0.2, life: 0.22, col: this.C.glow, r: 3 });
     }
     const px = this.x;
+    if (this.lungeT > 0) { this.lungeT -= dt; if (this.st === "attack") this.x += this.lungeV * dt; else this.lungeT = 0; } // 自动出刀的小冲步
     this.x = clamp(this.x + this.vx * dt, 20, W.width - 20);
     // 实心障碍物（箱子、台阶、矮墙）：脚比它顶面低时，从侧面挡住
     for (const s of W.solids || []) {

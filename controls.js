@@ -1,7 +1,7 @@
-import { stickSens, cancelRange } from "./settings.js?v=1796921809";
+import { stickSens, cancelRange } from "./settings.js?v=1796921940";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796921809";
+import { h } from "./util.js?v=1796921940";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -160,24 +160,28 @@ export function touchControls(press, opts = {}) {
     b.addEventListener("contextmenu", (e) => e.preventDefault());
     return b;
   };
-  // 近战的攻击键：点 = 普攻，按住 = 重击；按住时拖动 = 选方向（乐尼空中蓄力时朝拖的方向放新月斩）
+  // 近战的攻击键：点 = 普攻（松手出刀，没拖就自动朝最近的对手，拖了就朝拖的方向）；按住 0.35 秒 = 重击；乐尼空中蓄力时拖动选新月斩方向
   const meleeAtk = () => {
     const dot = h("i", { class: "aim-dot" });
     const b = h("button", { class: "pb p4-at big", "aria-label": "攻" }, "攻", dot);
-    let pid = null, cx = 0, cy = 0;
+    let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false;
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {}
-      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; b.classList.add("on"); press("hoveraim", null); press("attack", true);
+      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; b.classList.add("on"); press("hoveraim", null); vec = null; heavyDone = false;
+      timer = setTimeout(() => { timer = null; heavyDone = true; if (vec) press("atkdir", vec); press("heavy", true); }, 350); // 按住 = 重击（拖了就朝拖的方向）
     });
     b.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return; e.preventDefault();
       const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy);
-      if (l < 14) { dot.style.transform = ""; b.classList.remove("aiming"); press("hoveraim", null); return; }
-      const v = [dx / l, dy / l]; dot.style.transform = `translate(${v[0] * 26}px, ${v[1] * 26}px)`; b.classList.add("aiming"); press("hoveraim", v);
+      if (l < 14) { vec = null; dot.style.transform = ""; b.classList.remove("aiming"); press("hoveraim", null); return; }
+      const v = [dx / l, dy / l]; vec = v; dot.style.transform = `translate(${v[0] * 26}px, ${v[1] * 26}px)`; b.classList.add("aiming"); press("hoveraim", v);
     });
     const up = (e) => {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on", "aiming"); dot.style.transform = "";
-      press("attack", false); press("hoveraim", null);
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (heavyDone) { press("heavy", false); press("hoveraim", null); return; } // 重击松手（塞连斯停止连砍、乐尼空中放新月斩）
+      press("hoveraim", null); if (e.type === "stale") return;
+      press("atkdir", vec); press("attack", true); press("attack", false); // 点一下：松手出刀。拖了 = 朝拖的方向；没拖 = 自动朝最近的对手
     };
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
     b.addEventListener("contextmenu", (e) => e.preventDefault());
