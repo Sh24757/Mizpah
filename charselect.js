@@ -1,10 +1,18 @@
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h } from "./util.js?v=1796934841";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796934841";
-import { Fighter } from "./fighter.js?v=1796934841";
+import { h } from "./util.js?v=1796934920";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796934920";
+import { Fighter } from "./fighter.js?v=1796934920";
 
+// 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
+function realHit(c) {
+  try {
+    const f = new Fighter({ char: c, x: 0, face: 1, world: { width: 1000, ground: 0 }, fx: { text() {}, burst() {}, parts: [], slash() {}, shake: 0 } });
+    const M = f.mv("l1"), per = Math.round(f.atkV * M.dmg * 2), n = M.multi && M.noLunge && M.hits ? M.hits.length : 1;
+    return { total: per * n, label: n > 1 ? `${n}×${per}` : String(per) };
+  } catch (_) { return { total: c.stats.atk, label: String(c.stats.atk) }; }
+}
 function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -73,12 +81,12 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
   const bar = (n, v, max, label) => h("div", { class: "stat" }, h("span", { text: n }), h("div", { class: "bar" }, h("i", { style: `width:${Math.min(100, v / max * 100)}%` })), h("b", { text: label || String(v) }));
   function draw() {
     pv.set(sel);
-    const dmg = Math.round(sel.stats.atk * ((sel.moveMul && sel.moveMul.dmg) || 1) * (sel.style === "heavy" ? 1 : 0.9));
+    const hitInfo = realHit(sel), dmg = hitInfo.total; // 跟实际打出来的一样：竞技场 Fighter.mv 算出来的普攻第一刀
     info.replaceChildren(
       h("div", { class: "char-title", text: (sel.era ? sel.era + " · " : "") + sel.title }),
       h("h3", { text: sel.name }),
       h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: sel.desc })),
-      h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200, `${sel.stats.hp}`), bar("攻击", dmg, 20), bar("速度", sel.stats.speed, 300)),
+      h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200, `${sel.stats.hp}`), bar("普攻", dmg, 40, hitInfo.label), bar("速度", sel.stats.speed, 300)),
       h("p", { class: "muted", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${sel.stats.hp} → ${Math.round(sel.stats.hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
       h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
       sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : null,
