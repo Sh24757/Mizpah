@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796919180";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919180";
-import { drawRig } from "./rig.js?v=1796919180";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919180";
-import { spellById } from "./spells.js?v=1796919180";
+import { sfx } from "./sfx.js?v=1796919480";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919480";
+import { drawRig } from "./rig.js?v=1796919480";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919480";
+import { spellById } from "./spells.js?v=1796919480";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796919180";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796919480";
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
 export class Fighter {
@@ -113,7 +113,7 @@ export class Fighter {
       if (this.char.burrow) { // 闲材：重击 = 遁地
         if (this.st === "burrow") { this.emerge(); return; }
         if (this.burrowCd > 0) { if (!this.bot) this.fx.text(this.x, this.y - 120, `遁地 ${this.burrowCd.toFixed(1)}`, "#d8d2e6"); return; }
-        if ((!this.busy() || this.st === "attack") && this.ground) { this.st = "burrow"; this.t = 0; this.move = null; this.vx = 0; this.fx.burst(this.x, this.y, "#8a6a4a", 16, 200); this.fx.shake = Math.max(this.fx.shake, 3); }
+        if ((!this.busy() || this.st === "attack") && this.ground) { this.act = (this.act || 0) + 1; this.sinkHit = new Set(); this.st = "burrow"; this.t = 0; this.move = null; this.vx = 0; this.fx.burst(this.x, this.y, "#8a6a4a", 16, 200); this.fx.shake = Math.max(this.fx.shake, 3); }
         return;
       }
       if (!this.busy() && this.ground && !(this.st === "attack" && this.move === "heavy")) this.start("heavy");
@@ -647,6 +647,13 @@ export class Fighter {
       this.vy = Math.max(this.vy, 1500);
     } else if (this.st === "burrow") { // 闲材遁地：无敌、能走、慢慢回血，最多 3 秒
       this.inv = Math.max(this.inv, 0.1);
+      if (this.sinkHit && this.t > 0.02 && this.t < 0.18) for (const f of targets) { // 钻下去那一下也刮一刀（点一根蜡烛）
+        if (f.ko || this.sinkHit.has(f)) continue; const b = f.hurtbox();
+        if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 72 && b.y1 > this.y - 110 && b.y0 < this.y + 4 && this.zOk(f, 34)) {
+          this.sinkHit.add(f); this.gainEn(this.enFor(false));
+          this.hit(f, { dmg: Math.round(this.atkV * MOVES.l1.dmg * 2), kb: 60, up: 0, dir: Math.sign(f.x - this.x) || this.face, heavy: false, cc: false });
+        }
+      }
       if (this.t > 0.18) { this.vx = moving * spd * 0.9; if (moving && !this.belt) this.face = moving; this.hp = Math.min(this.max, this.hp + this.max * 0.1 * dt);
         if (Math.random() < 0.3) this.fx.parts.push({ x: this.x + rand(-16, 16), y: this.y - 2, vx: rand(-40, 40), vy: -rand(40, 120), life: 0.35, col: "#8a6a4a", r: 3 }); }
       else this.vx = 0;

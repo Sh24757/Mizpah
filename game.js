@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796919180";
+import { shakeMul } from "./settings.js?v=1796919480";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796919180";
-import { sfx } from "./sfx.js?v=1796919180";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796919180";
-import { HEAVY_GAP } from "./fighter.js?v=1796919180";
-import { holdAttack } from "./controls.js?v=1796919180";
-import { drawRig } from "./rig.js?v=1796919180";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919180";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919180";
+import { REWARDS } from "./characters.js?v=1796919480";
+import { sfx } from "./sfx.js?v=1796919480";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796919480";
+import { HEAVY_GAP } from "./fighter.js?v=1796919480";
+import { holdAttack } from "./controls.js?v=1796919480";
+import { drawRig } from "./rig.js?v=1796919480";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919480";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919480";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -261,7 +261,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.burrow) { // 闲材：重击 = 遁地
       if (P.st === "burrow") { emerge(); return; }
       if (P.burrowCd > 0) { text(P.x, P.y - 120, `遁地 ${P.burrowCd.toFixed(1)}`, "#d8d2e6"); return; }
-      if ((canAct() || P.st === "attack") && P.ground) { P.st = "burrow"; P.t = 0; P.move = null; P.vx = 0; burst(P.x, P.y, "#8a6a4a", 16, 200); S.shake = Math.max(S.shake, 3); }
+      if ((canAct() || P.st === "attack") && P.ground) { P.act = (P.act || 0) + 1; P.sinkHit = new Set(); P.st = "burrow"; P.t = 0; P.move = null; P.vx = 0; burst(P.x, P.y, "#8a6a4a", 16, 200); S.shake = Math.max(S.shake, 3); }
       return;
     }
     // 按住攻击会先出一下普攻，再接重击：允许重击打断普攻
@@ -590,6 +590,10 @@ export function createGame(canvas, char, hooks = {}) {
       if (P.t > 0.55) { P.st = P.ground ? "idle" : "jump"; P.skillFired = false; }
     } else if (P.st === "burrow") { // 闲材遁地：无敌、能走、回血，最多 3 秒
       P.inv = Math.max(P.inv, 0.1);
+      if (P.sinkHit && P.t > 0.02 && P.t < 0.18) for (const f of S.foes) { // 钻下去那一下也刮一刀（点一根蜡烛）
+        if (f.st === "dead" || P.sinkHit.has(f)) continue;
+        if (Math.abs(f.x - P.x) < f.w / 2 + 56 && f.y > P.y - 110 && f.y - f.h < P.y + 4) { P.sinkHit.add(f); P.enDone = false; hitFoe(f, ATK() * MOVES.l1.dmg * 2, 60, 0, Math.sign(f.x - P.x) || P.face, false, true); }
+      }
       if (P.t > 0.18) { P.vx = moving * spd * 0.9; if (moving) P.face = moving; P.hp = Math.min(P.max, P.hp + P.max * 0.1 * dt);
         if (Math.random() < 0.3) S.parts.push({ x: P.x + rand(-16, 16), y: P.y - 2, vx: rand(-40, 40), vy: -rand(40, 120), g: 300, life: 0.35, col: "#8a6a4a", r: 3 }); }
       else P.vx = 0;
