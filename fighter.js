@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796865942";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796865942";
-import { spellById } from "./spells.js?v=1796865942";
+import { sfx } from "./sfx.js?v=1796866317";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796866317";
+import { spellById } from "./spells.js?v=1796866317";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -92,7 +92,10 @@ export class Fighter {
     if (a === "skill" && !down) { if (this.skillPending) { this.skillPending = false; this.skill(true); return; } this.releaseSkill(); return; } // 不用瞄的大招：松手才放（拖到取消区就不放）
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
-    else if (a === "heavy") { if (!this.busy() && this.ground && !(this.st === "attack" && this.move === "heavy")) this.start("heavy"); }
+    else if (a === "heavy") {
+      if (this.char.style === "ranged" && this.bsCd > 0) { this.attack(); return; } // 西蒙：后跳射击 3 秒冷却，冷却中按住就当普通射箭
+      if (!this.busy() && this.ground && !(this.st === "attack" && this.move === "heavy")) this.start("heavy");
+    }
     else if (a === "jump") this.jump();
     else if (a === "dodge") this.dodge();
     else if (a === "skill") this.skill();
@@ -121,14 +124,14 @@ export class Fighter {
     this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set();
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
     this.shot = false;
-    if (M.backstep) { this.vx = -this.face * 560; if (!this.belt) { this.vy = -300; this.ground = false; } } // 后跳射击
+    if (M.backstep) { this.bsCd = 3; this.vx = -this.face * 560; if (!this.belt) { this.vy = -300; this.ground = false; } } // 后跳射击
   }
   nearFoe(range = 820) { let best = null, bd = range; for (const f of this._targets || []) { if (f.ko) continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; best = f; } } return best; }
   // 西蒙的箭：拖了方向就朝那边，不然自动瞄最近的对手
   shootDir(peek) {
-    let v = peek ? (Array.isArray(this.atkHold) ? this.atkHold : null) : this.input.atkAim; if (!peek) this.input.atkAim = null;
+    let v = peek ? (Array.isArray(this.atkHold) ? this.atkHold : null) : this.input.atkAim; if (!peek) { this.input.atkAim = null; this.autoTarget = null; }
     if (v && Math.hypot(v[0], v[1]) > 0.3) { const l = Math.hypot(v[0], v[1]); v = [v[0] / l, v[1] / l]; if (this.belt) v = [Math.sign(v[0]) || this.face, 0]; } // 自己瞄：照手指方向（忍斗只能左右）
-    else { const T = this.nearFoe(); v = T ? this.leadAim(T) : [this.face, 0]; } // 自动：预判对手走位 + 补上下落
+    else { const T = this.nearFoe(); v = T ? this.leadAim(T) : [this.face, 0]; if (!peek) this.autoTarget = T; } // 自动：预判对手走位 + 补上下落
     return v;
   }
   // 自动瞄准：算出箭飞过去要多久，对手那时会在哪，再按重力把弓抬高，让箭正好落在他身上
@@ -153,7 +156,7 @@ export class Fighter {
     if (dx && !backShot && !this.belt) this.face = Math.sign(dx);
     this.shotA = Math.atan2(dy, dx * this.face); // 相对身体的方向：超过 90 度就是往身后射
     this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z : null, spd: ARROW_SPD, range: 760, r: 40,
-      dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: ARROW_G, gy: this.world.ground });
+      dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: ARROW_G, gy: this.world.ground, home: this.autoTarget || null, sure: true }); // 自动瞄准的箭会追踪；箭闪避躲不掉
     if (!this.bot && !this.remote) sfx.swing(false);
   }
   mv(name) {
@@ -164,7 +167,7 @@ export class Fighter {
         dmg: L.dmg * (m.dmg || 1), kb: 160, up: 0, step: 70, multi: true, cc: true };
     }
     if (this.char.style === "ranged") { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
-      const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.5, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.5, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 1.0, kb: 120, up: 0 }, // 普攻每秒伤害约近战的一半（远程不能太超标）
+      const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.45, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.45, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 0.9, kb: 120, up: 0 }, // 普攻每秒伤害约近战的一半（远程不能太超标）
         air: { t: 0.36, a0: 0.08, dmg: 0.5, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.5, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 0.9, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.4, kb: 0, up: 0 };
       return { cc: false, ...A, a1: A.a0 + 0.05, rx: 0, ry: 0, step: 0, shoot: true };
     }
@@ -408,7 +411,7 @@ export class Fighter {
     if (this.ko) return "ko";
     if (info.seal && this.ccImm > 0) { this.fx.text(this.x, this.y - 125, "免疫", "#b7c3ff"); if (info.sealOnly) return "immune"; info = { ...info, seal: 0 }; } // 哀·终期间不被破魔
     if (info.seal) { this.sealT = Math.max(this.sealT || 0, info.seal); this.fx.text(this.x, this.y - 125, "被破魔", "#c9a6ff", true); if (info.sealOnly) return "sealed"; } // 破魔躲不掉
-    if (this.inv > 0) {
+    if (this.inv > 0 && !(info.sure && (this.st === "dodge" || this.inv < 0.5))) { // 西蒙的箭（sure）：闪避躲不掉
       if (this.st === "dodge" && this.perfectWin > 0 && !this.perfected) {
         this.perfected = true; this.gainEn(30); this.fx.slow = 0.5;
         this.fx.text(this.x, this.y - 110, "完美闪避", "#9fe7ff", true);
@@ -475,7 +478,7 @@ export class Fighter {
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
-    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); this.barrierT = Math.max(0, this.barrierT - dt); if (this.barrierT <= 0) this.barrier = 0; this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt);
+    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); this.barrierT = Math.max(0, this.barrierT - dt); if (this.barrierT <= 0) this.barrier = 0; this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt);
     for (const w of this.walls) w.t -= dt; this.walls = this.walls.filter((w) => w.t > 0);
     if (this.belt) this.beltMove(dt);
     const held = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
@@ -489,7 +492,7 @@ export class Fighter {
       const M = this.M || this.mv(this.move);
       if (this.move === "dash") this.vx *= Math.pow(0.08, dt);
       else if (M.backstep) this.vx *= Math.pow(0.12, dt); // 后跳：顺着惯性往后滑
-      else if (this.swift) { if (moving) { this.vx = moving * spd * 0.85; if (!this.belt) this.face = moving; } else this.vx *= Math.pow(0.002, dt); } // 忍斗：边退边打，刀还是往前
+      else if (this.swift) { if (moving) { this.vx = moving * spd * (M.shoot ? 0.55 : 0.85); if (!this.belt) this.face = moving; } else this.vx *= Math.pow(0.002, dt); } // 忍斗：边退边打，刀还是往前
       else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75) this.face = moving; }
       let active = this.t >= M.a0 && this.t <= M.a1;
       if (M.multi) {
@@ -549,7 +552,7 @@ export class Fighter {
           const dx = this.belt ? (Math.sign(dx0) || this.face) : dx0, dy = this.belt ? 0 : dy0, dir = dx >= 0 ? 1 : -1;
           this.shotA = Math.atan2(dy, dx * this.face);
           this.waves.push({ arrow: true, big: true, pierce: true, x: this.x + dx * 30, y: this.y - 52 + dy * 30, dx, dy, dir, dist: 0, hit: new Set(), z: this.belt ? this.z : null,
-            spd: 1000 + 900 * c, range: W.width * 1.2, r: 66, dmg: Math.round(this.atkV * (2 + 1.5 * c)), kb: 680, up: 300, cc: true, heavy: true, noEn: true }); // 伤害不高，主要是把人打飞
+            spd: 1000 + 900 * c, range: W.width * 1.2, r: 66, dmg: Math.round(this.atkV * (2 + 1.5 * c)), kb: 680, up: 300, cc: true, heavy: true, noEn: true, sure: true, home: this.aimVec && Math.hypot(this.aimVec[0], this.aimVec[1]) >= 0.3 ? null : this.nearFoe(1400) }); // 伤害不高，主要是把人打飞
           for (const f of targets) { // 射出那一下的冲击：身边的人被震开（保命）
             if (f.ko) continue; const b = f.hurtbox(), cx = (b.x0 + b.x1) / 2;
             if (Math.abs(cx - this.x) < 140 && Math.abs(b.y1 - this.y) < 110 && this.zOk(f, 50)) this.hit(f, { dmg: Math.round(this.atkV), kb: 620, up: 260, dir: Math.sign(cx - this.x) || dir, heavy: true, cc: true });
@@ -592,7 +595,11 @@ export class Fighter {
     // 技能波
     for (const w of this.waves) {
       const sp = w.spd || 900;
-      if (w.g) { w.dy += (w.g / sp) * dt; if (w.y >= (w.gy ?? W.ground) - 2) { w.dist = 1e9; this.fx.burst(w.x, w.y, "#d9c9a3", 4, 80); continue; } } // 箭往下掉，掉到地上就没了
+      if (w.home && !w.home.ko) { // 追踪箭：一直转向目标，必定命中（还在射程内的话）
+        const b = w.home.hurtbox(), tx = (b.x0 + b.x1) / 2 - w.x, ty = this.belt ? 0 : (b.y0 + b.y1) / 2 - w.y, l = Math.hypot(tx, ty) || 1, k = Math.min(1, dt * 14);
+        w.dx += (tx / l - w.dx) * k; w.dy += (ty / l - w.dy) * k; const m = Math.hypot(w.dx, w.dy) || 1; w.dx /= m; w.dy /= m; w.dir = w.dx >= 0 ? 1 : -1;
+      } else if (w.g) w.dy += (w.g / sp) * dt; // 自己瞄的箭往下掉
+      if (w.g && !w.home && w.y >= (w.gy ?? W.ground) - 2) { w.dist = 1e9; this.fx.burst(w.x, w.y, "#d9c9a3", 4, 80); continue; } // 掉到地上就没了
       w.x += w.dx * sp * dt; w.y += w.dy * sp * dt; w.dist += sp * dt;
       for (const T of targets) for (const wl of T.walls || []) { // 撞上对手的思·构墙就碎掉
         if (Math.abs(w.x - wl.x) < 30 && w.y > wl.y - wl.h - 30 && (w.z == null || wl.z == null || Math.abs(w.z - wl.z) <= 40)) { w.dist = 1e9; this.fx.burst(w.x, w.y, "#9fe7ff", 12, 200); }
@@ -605,7 +612,7 @@ export class Fighter {
           w.hit.add(f);
           if (w.arrow) { // 西蒙的箭：普通箭打中一个就没了，大招的重箭贯穿
             if (!w.noEn) this.gainEn(this.enFor(w.heavyEn));
-            this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, cc: w.cc });
+            this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, cc: w.cc, sure: w.sure });
             if (!w.pierce) w.dist = 1e9; continue;
           }
           if (w.blade) { this.hit(f, { dmg: Math.round(this.atkV * 2.5), kb: 140, up: 120, dir: w.dir, heavy: false, spell: true }); w.dist = 1e9; continue; } // 恐·备的飞刃：打中一个就没了
@@ -922,7 +929,7 @@ export class Bot {
     if (me.spell && me.spellCd <= 0 && Math.random() < (this.L.spell || 0) && this.trySpell(me, opp, ad, dir)) return;
     const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
     const arrowIn = opp.waves.some((w) => w.arrow && Math.sign(me.x - w.x) === Math.sign(w.dx) && Math.abs(me.x - w.x) < 230 && Math.abs((me.y - 45) - w.y) < 70);
-    if (arrowIn && me.char.style !== "ranged" && me.dodgeCd <= 0 && Math.random() < this.L.dodge) { stop(); me.input[dir > 0 ? "right" : "left"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; } // 箭飞过来：往对手那边冲过去，顺便拉近
+    void arrowIn; // 西蒙的箭现在闪不掉，人机不再躲箭
     if (opp.threatening(140, me) && Math.random() < this.L.dodge) {
       const through = this.L.smart && Math.random() < 0.5; // 归弃：一半闪到对手身后
       stop(); me.input[(dir > 0) !== through ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false;
@@ -943,7 +950,7 @@ export class Bot {
     if (me.y < opp.y - 60 && me.ground && Math.random() < 0.5) { me.press("down", true); return; }
     }
     if (me.char.style === "ranged") { // 西蒙：拉开距离射箭，被贴身就后跳
-      if (ad < 150 && me.ground && !me.busy() && Math.random() < 0.55) { stop(); me.press("heavy", true); return; }
+      if (ad < 150 && me.ground && !me.busy() && !(me.bsCd > 0) && Math.random() < 0.55) { stop(); me.press("heavy", true); return; }
       if (ad < 250) { go(-dir); return; }
       if (ad > 560) { go(dir); return; }
       stop(); if (!me.busy() && me.st !== "attack") me.face = dir; me.press("attack", true); this.left = this.L.combo; return;

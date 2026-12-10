@@ -75,7 +75,7 @@ export const CHARACTERS = [
     era: "第二时代",
     price: 0,
     desc: "对朋友几乎什么都能容，对凯里却一点都没忘。话少，心里有数，最后一箭射杀了凯里。",
-    stats: { hp: 85, atk: 11, speed: 225, jump: 540 },
+    stats: { hp: 85, atk: 11, speed: 205, jump: 540 },
     colors: { cloak: "#3d5a3a", cloakDark: "#273b26", skin: "#e9cfa9", hair: "#3a2c22", blade: "#e8dcc0", glow: "#a8e07a" },
     skill: { name: "放不下的一箭", desc: "按住蓄力（最多 1 秒），松手射出一支贯穿的重箭，把人远远打飞（伤害不高）；射出那一下还会把身边的人震开，自己也被后坐力往后推开一大段，用来保命。蓄得越久飞得越快。普攻打中 15 下攒满一次。" },
     passive: { name: "记仇", desc: "挨打之后 4 秒内，射出的箭伤害 +20%。" },
@@ -87,7 +87,7 @@ export const CHARACTERS = [
     energy: { hit: 100 / 15, heavy: 15, max: 100 }, // 普攻打中 15 下攒满
     style: "ranged", look: "kid",
     resist: 0.05,
-    styleDesc: "远程型：点攻击自动朝最近的对手射箭，按住攻击拖动可以自己瞄；三连射，第三箭更重。按住攻击不拖 = 后跳射击：往后跳开，同时射一箭把人打退。箭有飞行时间，对手能闪能躲。血少，怕被贴身。受到伤害 -5%。"
+    styleDesc: "远程型：点攻击自动朝最近的对手射箭，按住攻击拖动可以自己瞄；三连射，第三箭更重。按住攻击不拖 = 后跳射击：往后跳开，同时射一箭把人打退（3 秒冷却）。射箭时走得慢。箭有飞行时间，对手能闪能躲。血少，怕被贴身。受到伤害 -5%。"
   }
   // 以后的新角色加在这里，例如：
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
