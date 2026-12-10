@@ -613,3 +613,17 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .match-clock { color: var(--gold) !important; font-variant-numeric: tabular-nums; }
 /* 手机地址栏收起 / 展开时，游戏画面高度不要跟着变（用“小视口”高度，固定不变） */
 @supports (height: 100svh) { .fs-game { bottom: auto; height: 100svh; } }
+/* 设置卡片 */
+.set-card { margin-bottom: 14px; padding: 0; }
+.set-head { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; padding: 12px 16px; cursor: pointer; text-align: left; font: inherit; }
+.set-head i { margin-left: auto; font-style: normal; color: var(--gold); font-size: 18px; }
+.set-body { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+.set-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.set-name { min-width: 76px; color: var(--muted, #a9a3bd); font-size: 14px; }
+.set-row input[type=range] { flex: 1; min-width: 140px; accent-color: var(--gold, #e9cf86); }
+.set-val { min-width: 64px; text-align: right; color: var(--gold, #e9cf86); font-size: 13px; }
+/* 按键大小 */
+.pad4 .p4-right { transform: scale(var(--btn-scale, 1)); transform-origin: bottom right; }
+.pad4 .dp-zone { transform: scale(var(--btn-scale, 1)); transform-origin: left bottom; } /* 浮动摇杆区域是半个屏幕，不缩放 */
+@media (max-height: 420px) { .pad4 .dp-zone { transform: scale(calc(.9 * var(--btn-scale, 1))); } }
+.set-scheme > * { margin: 0; }

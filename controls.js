@@ -1,6 +1,7 @@
+import { stickSens } from "./settings.js?v=1796916539";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796915758";
+import { h } from "./util.js?v=1796916539";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -48,7 +49,7 @@ export function touchControls(press, opts = {}) {
   const base = h("div", { class: "js-base" }, knob);
   const FIXED = getScheme() === "fixed";
   const zone = h("div", { class: "js-zone" + (FIXED ? " fixed" : "") }, base);
-  const R = 50;
+  const R = 50 / stickSens(); // 灵敏度越高，摇杆推一点点就算推满
   let id = null, ox = 0, oy = 0, dir = 0, downFired = false, upFired = false, rearm = false, peakY = 0, lowY = 0;
   const setDir = (d) => {
     if (d === dir) return;
@@ -227,7 +228,7 @@ export function holdAttack(light, heavy, ms = 350) {
 
 // 乱斗（俯视）用：左边 360° 摇杆移动；右边 攻 / 大招 是瞄准摇杆（点一下自动瞄准，拖动自己瞄，松手出手），冲 = 冲刺
 export function brawlControls(game) {
-  const R = 50;
+  const R = 50 / stickSens(); // 灵敏度越高，摇杆推一点点就算推满
   const stick = (cls, onMove, onEnd, label, fixed) => {
     const knob = h("div", { class: "js-knob" });
     const base = h("div", { class: "js-base" }, knob);

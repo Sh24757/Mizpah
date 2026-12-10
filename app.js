@@ -1,10 +1,10 @@
-import { createBackend, ROOMS } from "./backend.js?v=1796915758";
-import { SITE_NAME } from "./firebase-config.js?v=1796915758";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796915758";
-import { viewLore, viewEra } from "./view-lore.js?v=1796915758";
-import { viewGame } from "./view-game.js?v=1796915758";
-import { viewArena } from "./view-arena.js?v=1796915758";
-import { viewMinis } from "./view-minis.js?v=1796915758";
+import { createBackend, ROOMS } from "./backend.js?v=1796916539";
+import { SITE_NAME } from "./firebase-config.js?v=1796916539";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796916539";
+import { viewLore, viewEra } from "./view-lore.js?v=1796916539";
+import { viewGame } from "./view-game.js?v=1796916539";
+import { viewArena } from "./view-arena.js?v=1796916539";
+import { viewMinis } from "./view-minis.js?v=1796916539";
 
 const $view = document.getElementById("view");
 let api;

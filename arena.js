@@ -1,9 +1,10 @@
+import { shakeMul } from "./settings.js?v=1796916539";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796915758";
-import { drawGhost } from "./moves.js?v=1796915758";
-import { CHARACTERS } from "./characters.js?v=1796915758";
-import { spellById, randomSpell } from "./spells.js?v=1796915758";
-import { holdAttack } from "./controls.js?v=1796915758";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796916539";
+import { drawGhost } from "./moves.js?v=1796916539";
+import { CHARACTERS } from "./characters.js?v=1796916539";
+import { spellById, randomSpell } from "./spells.js?v=1796916539";
+import { holdAttack } from "./controls.js?v=1796916539";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -351,7 +352,7 @@ export function createArena(canvas, o) {
   }
   function draw() {
     ctx.save();
-    if (fx.shake > 0) ctx.translate(rand(-fx.shake, fx.shake), rand(-fx.shake, fx.shake));
+    if (fx.shake > 0) { const sk = fx.shake * shakeMul(); ctx.translate(rand(-sk, sk), rand(-sk, sk)); } // 震屏强度可以在设置里调
     if (Math.abs(shiftY) > 0.5) ctx.translate(0, shiftY); else shiftY = 0;
     drawBG(); // 里面已经 translate(-cam)，下面的角色、特效都按场地坐标画
     if (BELT && opp.z < me.z) { opp.draw(ctx); me.draw(ctx); } else if (BELT) { me.draw(ctx); opp.draw(ctx); } // 靠后的先画

@@ -1,12 +1,13 @@
+import { shakeMul } from "./settings.js?v=1796916539";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796915758";
-import { sfx } from "./sfx.js?v=1796915758";
-import { holdAttack } from "./controls.js?v=1796915758";
-import { drawRig } from "./rig.js?v=1796915758";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796915758";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796915758";
+import { REWARDS } from "./characters.js?v=1796916539";
+import { sfx } from "./sfx.js?v=1796916539";
+import { holdAttack } from "./controls.js?v=1796916539";
+import { drawRig } from "./rig.js?v=1796916539";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796916539";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796916539";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -1224,7 +1225,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   function draw() {
     ctx.save();
-    if (S.shake > 0) ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
+    if (S.shake > 0) { const sk = S.shake * shakeMul(); ctx.translate(rand(-sk, sk), rand(-sk, sk)); }
     drawBG();
     for (const f of S.foes) drawFoe(f);
     drawPlayer();

@@ -1,0 +1,41 @@
+// 玩家设置（存在这台设备上）：手感、画风、动作
+import { h } from "./util.js?v=1796916539";
+import { schemeToggle } from "./controls.js?v=1796916539";
+import { sfx } from "./sfx.js?v=1796916539";
+import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796916539";
+
+const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
+const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
+export const stickSens = () => num("msj_sens", 1);   // 摇杆灵敏度：越大推一点点就走
+export const btnScale = () => num("msj_btn", 1);     // 按键大小
+export const shakeMul = () => num("msj_shake", 1);   // 震屏强度（0 = 不震）
+export function applyBtnScale() { try { document.documentElement.style.setProperty("--btn-scale", String(btnScale())); } catch (_) {} }
+applyBtnScale();
+
+const slider = (label, key, min, max, step, val, fmt, onChange) => {
+  const out = h("b", { class: "set-val", text: fmt(val) });
+  const inp = h("input", { type: "range", min, max, step, value: val });
+  inp.addEventListener("input", () => { const v = parseFloat(inp.value); put(key, v); out.textContent = fmt(v); onChange && onChange(v); });
+  return h("div", { class: "set-row" }, h("span", { class: "set-name", text: label }), inp, out);
+};
+const seg = (label, opts, cur, onPick) => {
+  const box = h("div", { class: "seg" });
+  const draw = (c) => box.replaceChildren(...opts.map(([id, n]) => h("button", { class: c === id ? "on" : "", onclick: () => { onPick(id); draw(id); } }, n)));
+  draw(cur); return h("div", { class: "set-row" }, h("span", { class: "set-name", text: label }), box);
+};
+
+// 竞技场页面上的“设置”卡片
+export function settingsCard() {
+  const body = h("div", { class: "set-body", hidden: true });
+  const fill = () => body.replaceChildren(
+    h("div", { class: "set-row set-scheme" }, schemeToggle()),
+    slider("摇杆灵敏度", "msj_sens", 0.6, 1.6, 0.1, stickSens(), (v) => (v < 0.95 ? "迟钝 " : v > 1.05 ? "灵敏 " : "标准 ") + v.toFixed(1)),
+    slider("按键大小", "msj_btn", 0.8, 1.3, 0.05, btnScale(), (v) => Math.round(v * 100) + "%", () => applyBtnScale()),
+    slider("震屏", "msj_shake", 0, 1.5, 0.1, shakeMul(), (v) => (v === 0 ? "关" : Math.round(v * 100) + "%")),
+    seg("画风", [["px", "像素"], ["smooth", "平滑"]], pixelOn() ? "px" : "smooth", (id) => setPixel(id === "px")),
+    seg("动作", [["new", "新版"], ["old", "旧版"]], animNew() ? "new" : "old", (id) => put("msj_anim", id)),
+    seg("音效", [["on", "开"], ["off", "关"]], sfx.on ? "on" : "off", (id) => sfx.set(id === "on")),
+    h("p", { class: "muted", style: "margin:4px 0 0;font-size:12px", text: "改完直接生效（摇杆和按键在下一局开始时用新的）。打的时候点 ❚❚ 暂停也能改画风和动作。" }));
+  const head = h("button", { class: "set-head", onclick: () => { body.hidden = !body.hidden; if (!body.hidden) fill(); head.querySelector("i").textContent = body.hidden ? "›" : "⌄"; } }, h("b", { text: "设置" }), h("span", { class: "muted", text: "手感、画风、动作、音效" }), h("i", { text: "›" }));
+  return h("div", { class: "card set-card" }, head, body);
+}

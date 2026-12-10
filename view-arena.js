@@ -1,14 +1,15 @@
+import { settingsCard } from "./settings.js?v=1796916539";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796915758";
-import { BOT_LEVELS } from "./fighter.js?v=1796915758";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796915758";
-import { h, toast } from "./util.js?v=1796915758";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796915758";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796915758";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796915758";
-import { sfxToggle } from "./sfx.js?v=1796915758";
-import { charButton } from "./charselect.js?v=1796915758";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796915758";
+import { createArena } from "./arena.js?v=1796916539";
+import { BOT_LEVELS } from "./fighter.js?v=1796916539";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796916539";
+import { h, toast } from "./util.js?v=1796916539";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796916539";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796916539";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796916539";
+import { sfxToggle } from "./sfx.js?v=1796916539";
+import { charButton } from "./charselect.js?v=1796916539";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796916539";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -61,6 +62,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
           h("p", { class: "muted", style: "margin:8px 0 0;font-size:13px", text: (CHARACTERS.find((c) => c.id === id) || CHARACTERS[0]).styleDesc || "" }),
           h("div", { style: "margin-top:12px" }, spellPick()));
         myChar(api).then((c) => draw(c.id)); return box; })(),
+      settingsCard(),
       h("div", { class: "mini-list" },
         card("#arena-brawl", "长夜乱斗（俯视）", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
         card("#arena-train", "训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
