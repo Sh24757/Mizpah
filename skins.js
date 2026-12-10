@@ -1,8 +1,8 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 最早的经典版（旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { ART } from "./art.js?v=1796936180";
-import { pixelOn, animNew } from "./pixel.js?v=1796936180";
+import { ART } from "./art.js?v=1796936366";
+import { pixelOn, animNew } from "./pixel.js?v=1796936366";
 
 export const SKIN_INFO = {
   art: { name: "立绘", tag: "动漫", desc: (c) => `${c.name}的动漫立绘：站长用 GPT 画的分件图拼起来，跟着骨架做动作，大动作最好看。` },
