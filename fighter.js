@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796863774";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796863774";
-import { spellById } from "./spells.js?v=1796863774";
+import { sfx } from "./sfx.js?v=1796863992";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796863992";
+import { spellById } from "./spells.js?v=1796863992";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -520,7 +520,12 @@ export class Fighter {
           const dx = this.belt ? (Math.sign(dx0) || this.face) : dx0, dy = this.belt ? 0 : dy0, dir = dx >= 0 ? 1 : -1;
           this.shotA = Math.atan2(dy, Math.abs(dx));
           this.waves.push({ arrow: true, big: true, pierce: true, x: this.x + dx * 30, y: this.y - 52 + dy * 30, dx, dy, dir, dist: 0, hit: new Set(), z: this.belt ? this.z : null,
-            spd: 1000 + 900 * c, range: W.width * 1.2, r: 66, dmg: Math.round(this.atkV * (3 + 3 * c)), kb: 420, up: 240, cc: true, heavy: true, noEn: true });
+            spd: 1000 + 900 * c, range: W.width * 1.2, r: 66, dmg: Math.round(this.atkV * (2 + 1.5 * c)), kb: 680, up: 300, cc: true, heavy: true, noEn: true }); // 伤害不高，主要是把人打飞
+          for (const f of targets) { // 射出那一下的冲击：身边的人被震开（保命）
+            if (f.ko) continue; const b = f.hurtbox(), cx = (b.x0 + b.x1) / 2;
+            if (Math.abs(cx - this.x) < 140 && Math.abs(b.y1 - this.y) < 110 && this.zOk(f, 50)) this.hit(f, { dmg: Math.round(this.atkV), kb: 620, up: 260, dir: Math.sign(cx - this.x) || dir, heavy: true, cc: true });
+          }
+          this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: this.C.glow, R: 140 });
           this.vx = -dir * (620 + 320 * c); if (!this.belt && this.ground) { this.vy = -240; this.ground = false; }
           this.fx.shake = 6 + 6 * c; this.fx.burst(this.x + dx * 40, this.y - 52, this.C.glow, 12 + Math.round(10 * c), 260); sfx.hit(true);
         }

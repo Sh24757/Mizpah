@@ -1,6 +1,6 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796863774";
+import { h } from "./util.js?v=1796863992";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -59,7 +59,7 @@ export function touchControls(press, opts = {}) {
   const place = (x, y) => { base.style.left = x + "px"; base.style.top = y + "px"; };
   const home = () => { base.style.left = ""; base.style.top = ""; knob.style.transform = ""; base.classList.remove("on"); };
   zone.addEventListener("pointerdown", (e) => {
-    e.preventDefault(); if (id !== null) return;
+    e.preventDefault(); if (id !== null && id !== e.pointerId) end({ pointerId: id }); // 上一次松手丢了：先收尾
     id = e.pointerId; try { zone.setPointerCapture(id); } catch (_) {}
     const r = zone.getBoundingClientRect();
     if (FIXED) { const b = base.getBoundingClientRect(); ox = b.left + b.width / 2 - r.left; oy = b.top + b.height / 2 - r.top; } // 固定：以摇杆中心为准
@@ -100,7 +100,7 @@ export function touchControls(press, opts = {}) {
     if (upFired) { upFired = false; press("jump", false); }
     if (downFired) { downFired = false; press("down", false); }
   };
-  zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
+  zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end); zone.addEventListener("lostpointercapture", end);
 
   // ---------- 按钮 ----------
   const btn = (label, action, cls) => {
@@ -119,7 +119,7 @@ export function touchControls(press, opts = {}) {
     let pid = null, cx = 0, cy = 0, vec = null, cancel = false;
     const CANCEL = 105; // 手指拖离按钮中心超过这么远 = 取消区，松手什么都不放
     b.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); if (pid !== null) return;
+      e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); // 上一次松手没收到（iPhone 偶尔会丢）：先当它松手了，不然按钮会卡死
       pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on");
       const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; cancel = false; b.classList.remove("cancel");
       if (mode === "skill") press("skill", true);
@@ -140,7 +140,7 @@ export function touchControls(press, opts = {}) {
     const up = (e) => {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = "";
       if (mode === "spell") press("spellhold", false);
-      if (cancel) { // 拖到取消区松手：不放（iPhone 长按松手有时只发 pointercancel，那种照常放）
+      if (cancel || e.type === "stale") { // 拖到取消区松手：不放（iPhone 长按松手有时只发 pointercancel，那种照常放）；丢掉的旧按压也不放
         cancel = false; b.classList.remove("cancel");
         if (mode === "skill") { press("aimhold", false); press("skillcancel", true); }
         return;
@@ -149,7 +149,7 @@ export function touchControls(press, opts = {}) {
       else if (mode === "spell") { press("spellaim", vec); press("spell", true); press("spell", false); } // 六生相：松手放，拖了就朝拖的方向
       else { if (vec) press("dodgedir", vec); press("dodge", true); press("dodge", false); }
     };
-    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
     b.addEventListener("contextmenu", (e) => e.preventDefault());
     return b;
   };
@@ -159,7 +159,7 @@ export function touchControls(press, opts = {}) {
     const b = h("button", { class: "pb aimable p4-at big", "aria-label": "攻" }, "攻", dot);
     let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false;
     b.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); if (pid !== null) return; pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on");
+      e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on");
       const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; heavyDone = false;
       timer = setTimeout(() => { timer = null; if (!vec) { heavyDone = true; press("heavy", true); } }, 350);
     });
@@ -172,11 +172,11 @@ export function touchControls(press, opts = {}) {
     const up = (e) => {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = "";
       if (timer) { clearTimeout(timer); timer = null; }
-      if (heavyDone) return;
+      if (heavyDone || e.type === "stale") return;
       if (vec) press("atkaim", vec);
       press("attack", true); press("attack", false);
     };
-    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up);
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
     b.addEventListener("contextmenu", (e) => e.preventDefault());
     return b;
   };

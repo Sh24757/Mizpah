@@ -77,14 +77,14 @@ export const CHARACTERS = [
     desc: "对朋友几乎什么都能容，对凯里却一点都没忘。话少，心里有数，最后一箭射杀了凯里。",
     stats: { hp: 85, atk: 11, speed: 225, jump: 540 },
     colors: { cloak: "#3d5a3a", cloakDark: "#273b26", skin: "#e9cfa9", hair: "#3a2c22", blade: "#e8dcc0", glow: "#a8e07a" },
-    skill: { name: "放不下的一箭", desc: "按住蓄力（最多 1 秒），松手射出一支贯穿的重箭：蓄得越久飞得越快、伤害越高，能把人打飞。射出的同时被后坐力往后推开一大段，防止被近身。普攻打中 10 下攒满一次。" },
+    skill: { name: "放不下的一箭", desc: "按住蓄力（最多 1 秒），松手射出一支贯穿的重箭，把人远远打飞（伤害不高）；射出那一下还会把身边的人震开，自己也被后坐力往后推开一大段，用来保命。蓄得越久飞得越快。普攻打中 15 下攒满一次。" },
     passive: { name: "记仇", desc: "挨打之后 4 秒内，射出的箭伤害 +20%。" },
     grudge: { t: 4, add: 0.2 }, // 被动：挨打后 t 秒内伤害 +add
     bowSkill: true,   // 大招：蓄力重箭 + 后坐力
     weapon: "bow",
     noAutoHeavy: true, noDodgeHit: true,
     arenaOnly: true,  // 闯关模式还没做弓箭，先只在竞技场
-    energy: { hit: 10, heavy: 20, max: 100 },
+    energy: { hit: 100 / 15, heavy: 15, max: 100 }, // 普攻打中 15 下攒满
     style: "ranged", look: "kid",
     resist: 0.05,
     styleDesc: "远程型：点攻击自动朝最近的对手射箭，按住攻击拖动可以自己瞄；三连射，第三箭更重。按住攻击不拖 = 后跳射击：往后跳开，同时射一箭把人打退。箭有飞行时间，对手能闪能躲。血少，怕被贴身。受到伤害 -5%。"
