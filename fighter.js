@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796868801";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796868801";
-import { spellById } from "./spells.js?v=1796868801";
+import { sfx } from "./sfx.js?v=1796869436";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796869436";
+import { spellById } from "./spells.js?v=1796869436";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -15,6 +15,17 @@ export const MOVES = {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
+// 闲材的“记录”：画成一排小蜡烛
+function drawCandles(ctx, n, x0, y0, t) {
+  ctx.save();
+  for (let i = 0; i < n; i++) {
+    const cx = x0 + i * 8;
+    ctx.fillStyle = "#f3e6c8"; ctx.fillRect(cx, y0, 5, 9);
+    const fl = 1 + Math.sin(t * 12 + i) * 0.25; ctx.fillStyle = "#ffb15c"; ctx.shadowColor = "#ff9a5c"; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.ellipse(cx + 2.5, y0 - 3, 2, 3.5 * fl, 0, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+}
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
 export class Fighter {
   constructor({ char, colors, name, x, face, world, fx, hpMul }) {
@@ -135,7 +146,7 @@ export class Fighter {
   // 闲材：从地下钻出来，顺手把身边的人顶飞
   emerge() {
     if (this.st !== "burrow") return;
-    this.st = "emerge"; this.t = 0; this.burrowCd = 3; this.hitSet = new Set(); this.fx.burst(this.x, this.y, "#8a6a4a", 22, 260); this.fx.shake = Math.max(this.fx.shake, 6); sfx.hit(true);
+    this.st = "emerge"; this.t = 0; this.burrowCd = 3; this.gainBarrier(0.1); /* 钻出来：得到 10% 最大生命的护盾 */ this.hitSet = new Set(); this.fx.burst(this.x, this.y, "#8a6a4a", 22, 260); this.fx.shake = Math.max(this.fx.shake, 6); sfx.hit(true);
   }
   nearFoe(range = 820) { let best = null, bd = range; for (const f of this._targets || []) { if (f.ko || f.st === "burrow") continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; best = f; } } return best; }
   // 西蒙的箭：拖了方向就朝那边，不然自动瞄最近的对手
@@ -272,14 +283,20 @@ export class Fighter {
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true);
       this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.5, col: "#ff9a5c", R: 200 }, { ring: true, x: this.x, y: this.y - 45, life: 0.35, col: "#ffd27a", R: 140 });
       for (let i = 0; i < 26; i++) this.fx.burst(this.x + rand(-170, 170), this.y - rand(0, 40), i % 2 ? "#ff9a5c" : "#ffd27a", 1, 220);
+      let candles = 0;
       for (const f of this._targets || []) {
-        if (f.ko) continue; const n = f.records || 0;
+        if (f.ko) continue; const n = f.records || 0; candles = Math.max(candles, Math.min(5, n));
         if (Math.abs(f.x - this.x) < 200 && Math.abs(f.y - this.y) < 150 && this.zOk(f, 60))
           this.hit(f, { dmg: Math.round(this.atkV * (1.2 + 0.9 * n)), kb: 220, up: 220, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true, stun: n >= 5 ? 1 : 0, spell: true });
         if (n) this.fx.text(f.x, f.y - 140, `烧掉 ${n} 笔`, "#ff9a5c", true);
         f.records = 0;
       }
       this.decisiveT = 3; this.armorT = Math.max(this.armorT || 0, 3); sfx.skill && sfx.skill();
+      if (candles > 0) { // 一根蜡烛 = 把自己 10% 最大生命转成护盾（最多 5 根 = 50%，至少留 1 点血）
+        const take = Math.min(Math.round(this.max * 0.1 * candles), Math.max(0, Math.floor(this.hp) - 1));
+        if (take > 0) { this.hp -= take; this.barrier = (this.barrier || 0) + take; this.barrierT = 5; this.fx.text(this.x, this.y - 112, `血转盾 ${take}`, "#e9f2ff", true); }
+      }
+      this.burrowCd = 0; // 大招瞬间重置遁地，可以连着遁两次
       return;
     }
     if (this.char.lifeSkill) { // 未结：第一次存第二条命，之后强化 3 秒
@@ -461,8 +478,11 @@ export class Fighter {
     const dr = this.drT > 0 ? 0.8 : 1; // 惊·醒：减伤 20%
     if ((rs || dr < 1) && info.dmg) info = { ...info, dmg: Math.max(1, Math.round(info.dmg * (1 - rs) * dr)) }; // 抗性 / 减伤：真伤也吃
     if (this.barrier > 0 && info.dmg > 0 && !info.trueDmg) { // 护盾：先扣护盾；真伤（trueDmg）无视护盾，直接扣血
-      const a = Math.min(this.barrier, info.dmg); this.barrier -= a; info = { ...info, dmg: info.dmg - a };
-      this.fx.text(this.x - 18, this.y - 100, "盾 -" + a, "#e9f2ff"); if (this.barrier <= 0) { this.barrier = 0; this.barrierT = 0; this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); }
+      // 打在盾上的伤害减 10%（只对盾；盾破了剩下的照常扣血）
+      const want = info.dmg * 0.9; let a, left;
+      if (want <= this.barrier) { a = Math.max(1, Math.round(want)); left = 0; } else { a = this.barrier; left = Math.max(0, Math.round(info.dmg - this.barrier / 0.9)); }
+      this.barrier = Math.max(0, this.barrier - a); info = { ...info, dmg: left };
+      this.fx.text(this.x - 18, this.y - 100, "盾 -" + Math.round(a), "#e9f2ff"); if (this.barrier <= 0) { this.barrier = 0; this.barrierT = 0; this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); }
     }
     this.flashT = 0.12; this.jolt = 0.12; this.joltDir = info.dir || 1; sfx.hit(info.heavy);
     this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
@@ -792,10 +812,7 @@ export class Fighter {
       ctx.save(); ctx.strokeStyle = "rgba(201,166,255,0.9)"; ctx.lineWidth = 4; ctx.shadowColor = "#c9a6ff"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.arc(x, y - 45, 42, -1.2, 1.2); ctx.arc(x, y - 45, 42, Math.PI - 1.2, Math.PI + 1.2); ctx.stroke(); ctx.restore();
     }
-    if (this.records > 0 && this.hp > 0) { // 被闲材记下的笔数：头顶右边一排小纸条
-      ctx.save(); for (let i = 0; i < this.records; i++) { const rx = x + 38 + i * 7, ry = y - (this.overhead ? 118 : 100); ctx.fillStyle = "#f3e6c8"; ctx.fillRect(rx, ry, 5, 8); ctx.fillStyle = "#ff9a5c"; ctx.fillRect(rx, ry, 5, 2); }
-      ctx.restore();
-    }
+    if (this.records > 0 && this.hp > 0) drawCandles(ctx, this.records, x + 36, y - (this.overhead ? 112 : 96), this.anim); // 被闲材记下的笔数：头顶右边一排蜡烛
     if (this.decisiveT > 0 && this.hp > 0) { // 闲材果断：身上一层火光
       ctx.save(); ctx.globalAlpha = 0.25 + 0.1 * Math.sin(this.anim * 14); ctx.fillStyle = "#ff9a5c"; ctx.shadowColor = "#ff9a5c"; ctx.shadowBlur = 20;
       ctx.beginPath(); ctx.ellipse(x, y - 44, 30, 52, 0, 0, 7); ctx.fill(); ctx.restore();
@@ -974,6 +991,7 @@ export class Dummy extends Fighter {
     ctx.strokeStyle = "#5a3d22"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-26, -58); ctx.lineTo(26, -58); ctx.stroke();
     ctx.restore();
     ctx.font = "12px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(230,225,245,0.85)"; ctx.fillText(this.name, x, y - 108);
+    if (this.records > 0) drawCandles(ctx, this.records, x + 22, y - 118, this.anim); // 木桩也会显示被记下的蜡烛
   }
 }
 
