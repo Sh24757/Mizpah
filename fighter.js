@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796867615";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796867615";
-import { spellById } from "./spells.js?v=1796867615";
+import { sfx } from "./sfx.js?v=1796867792";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796867792";
+import { spellById } from "./spells.js?v=1796867792";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -135,7 +135,7 @@ export class Fighter {
   // 闲材：从地下钻出来，顺手把身边的人顶飞
   emerge() {
     if (this.st !== "burrow") return;
-    this.st = "emerge"; this.t = 0; this.burrowCd = 5; this.hitSet = new Set(); this.fx.burst(this.x, this.y, "#8a6a4a", 22, 260); this.fx.shake = Math.max(this.fx.shake, 6); sfx.hit(true);
+    this.st = "emerge"; this.t = 0; this.burrowCd = 3; this.hitSet = new Set(); this.fx.burst(this.x, this.y, "#8a6a4a", 22, 260); this.fx.shake = Math.max(this.fx.shake, 6); sfx.hit(true);
   }
   nearFoe(range = 820) { let best = null, bd = range; for (const f of this._targets || []) { if (f.ko || f.st === "burrow") continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; best = f; } } return best; }
   // 西蒙的箭：拖了方向就朝那边，不然自动瞄最近的对手
