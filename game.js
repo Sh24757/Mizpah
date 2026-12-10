@@ -1,11 +1,12 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796914245";
-import { sfx } from "./sfx.js?v=1796914245";
-import { holdAttack } from "./controls.js?v=1796914245";
-import { pixBegin, pixEnd } from "./pixel.js?v=1796914245";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796914245";
+import { REWARDS } from "./characters.js?v=1796914998";
+import { sfx } from "./sfx.js?v=1796914998";
+import { holdAttack } from "./controls.js?v=1796914998";
+import { drawRig } from "./rig.js?v=1796914998";
+import { pixBegin, pixEnd } from "./pixel.js?v=1796914998";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796914998";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -354,8 +355,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "burrow") { emerge(); return; }
     if (SWIFT && P.st === "plunge") { P.buf = "jump"; return; }
     if (!canAct() || (P.st === "attack" && !SWIFT)) return; // 灵动型出招时也能跳
-    if (P.st === "attack") { P.move = null; P.M = null; }
     if (P.ground || P.jumps < 2) {
+      if (P.st === "attack") { P.move = null; P.M = null; } // 只有真的跳了才取消出招（不然会卡在“出招但没有招式”的状态）
       P.vy = -ST.jump * (P.ground ? 1 : 0.85); P.ground = false; P.jumps++;
       P.st = "jump"; burst(P.x, P.y, "#cfc6e6", 6, 100);
     }
@@ -950,66 +951,13 @@ export function createGame(canvas, char, hooks = {}) {
     const sinkClip = sink > 0;
     if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
     ctx.save(); ctx.translate(x, y + sink * 96); ctx.scale(f, 1);
-    let lean = 0, bob = 0, legA = 0, armA = -0.4;
-    if (P.st === "run") { legA = Math.sin(P.anim * 14) * 0.7; bob = Math.abs(Math.sin(P.anim * 14)) * 3; lean = 0.12; }
-    if (P.st === "idle") bob = Math.sin(P.anim * 3) * 1.5;
-    if (P.st === "jump") { legA = 0.5; armA = -1.2; }
-    let sy = 1;
-    if (P.st === "dodge") { const d = P.dashPose || dashPose(P.face, 0, P.face); lean = d.lean; legA = d.legA; armA = d.armA; sy = d.sy; }
-    if (P.st === "hurt") lean = -0.3;
-    if (P.st === "attack") {
-      const M = P.M || mv(P.move), k = clamp(P.t / M.a1, 0, 1);
-      const MS = M.multi && !M.noLunge; // 未结的多段普攻：动作还是一刀，只是伤害分三下
-      const seg = MS ? (P.t % (M.t / 3)) / (M.t / 3) : 0, odd = MS && Math.floor(P.t / (M.t / 3)) % 2 === 1;
-      armA = MS ? (odd ? 1.0 - seg * 3.2 : -2.2 + seg * 3.2) : P.move === "heavy" ? -2.6 + k * 3.6 : P.move === "l3" ? 1.2 - k * 3.4 : P.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
-      lean = 0.15;
-    }
-    if (P.st === "skill") { armA = -2.4 + clamp(P.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
-    if (P.st === "aim") { armA = -2.6; lean = -0.1; }
-    if (P.st === "plunge") { armA = 3.0; legA = 0.3; }
-    if (P.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; } // 落地蹲着收招
+    if (P.hitFlash > 0) ctx.filter = "brightness(2.2)";
+    // 骨架动画（rig.js，和竞技场共用）
     const BOW = char.weapon === "bow";
-    if (BOW) { // 西蒙：手臂指着射箭的方向（往身后射就转腰回射）
-      let a = P.st === "run" ? 0.5 : 0.7;
-      if (P.st === "aim") { const [dx, dy] = aimVec(); a = Math.atan2(dy, Math.abs(dx) || 0.001); }
-      else if ((P.st === "attack" || P.st === "skill") && P.shotA != null) { a = P.shotA; if (Math.abs(a) > Math.PI / 2) lean = -0.22; }
-      armA = a - Math.PI;
-    }
-    if (sy !== 1) ctx.scale(1, sy);
-    ctx.rotate(lean);
-    // 腿
-    ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-4, -24 - bob); ctx.lineTo(-4 + Math.sin(legA) * 14, -2); ctx.moveTo(5, -24 - bob); ctx.lineTo(5 - Math.sin(legA) * 14, -2); ctx.stroke();
-    // 斗篷
-    ctx.fillStyle = C.cloakDark;
-    ctx.beginPath(); ctx.moveTo(-6, -56 - bob); ctx.quadraticCurveTo(-26 - Math.abs(P.vx) * 0.03, -30, -20 - Math.abs(P.vx) * 0.05, -18 - bob); ctx.lineTo(4, -26 - bob); ctx.fill();
-    // 身体
-    ctx.fillStyle = C.cloak;
-    ctx.beginPath(); ctx.moveTo(-11, -24 - bob); ctx.lineTo(-9, -56 - bob); ctx.lineTo(10, -56 - bob); ctx.lineTo(12, -24 - bob); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#c9a24c"; ctx.fillRect(-11, -32 - bob, 23, 4);
-    // 头
-    if (char.look === "knight") drawHelmet(ctx, bob, C); else {
-    ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(2, -67 - bob, 11, 0, 7); ctx.fill();
-    ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -71 - bob, 11.5, Math.PI * 0.95, Math.PI * 2.1); ctx.fill(); }
-    const lookBack = BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2;
-    ctx.fillStyle = "#1b1830"; ctx.fillRect(lookBack ? -10 : 7, -69 - bob, 3, 3);
-    // 手臂 + 武器
-    ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
-    ctx.strokeStyle = C.cloak; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
-    if (BOW) { // 弓：拉弦
-      const pull = P.st === "aim" ? 18 : (P.st === "attack" && P.M && P.t < P.M.a0) ? 12 * P.t / P.M.a0 : 0;
-      ctx.strokeStyle = "#7a5530"; ctx.lineWidth = 4; ctx.shadowColor = C.glow; ctx.shadowBlur = P.en >= 100 ? 12 : 0;
-      ctx.beginPath(); ctx.arc(0, -4, 28, 0.62, Math.PI - 0.62); ctx.stroke(); ctx.shadowBlur = 0;
-      const ex = 28 * Math.cos(0.62), ey = -4 + 28 * Math.sin(0.62);
-      ctx.strokeStyle = "rgba(240,235,220,0.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(0, ey - pull); ctx.lineTo(-ex, ey); ctx.stroke();
-      if (pull > 0) { ctx.strokeStyle = "#d9c9a3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ey - pull); ctx.lineTo(0, 40); ctx.stroke(); }
-    } else {
-    ctx.strokeStyle = "#8a6a2a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-5, 18); ctx.lineTo(5, 18); ctx.stroke();
-    ctx.strokeStyle = C.blade; ctx.lineWidth = char.look === "knight" ? 7 : 4;
-    ctx.shadowColor = C.glow; ctx.shadowBlur = P.en >= 100 ? 14 : 4;
-    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, char.look === "knight" ? 80 : 18 + (char.bladeLen || 40)); ctx.stroke();
-    }
-    ctx.shadowBlur = 0; ctx.restore();
+    let aimA = null; if (P.st === "aim" && BOW) { const [dx, dy] = aimVec(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
+    drawRig(ctx, { st: P.st, t: P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
+      char, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, glow: P.en >= 100,
+      lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2 }, C, P.rig || (P.rig = {}));
     ctx.restore(); ctx.globalAlpha = 1;
     if (sinkClip) ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
