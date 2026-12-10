@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796866746";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796866746";
-import { spellById } from "./spells.js?v=1796866746";
+import { sfx } from "./sfx.js?v=1796866759";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796866759";
+import { spellById } from "./spells.js?v=1796866759";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -931,7 +931,7 @@ export class Bot {
     if (me.spell && me.spellCd <= 0 && Math.random() < (this.L.spell || 0) && this.trySpell(me, opp, ad, dir)) return;
     const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
     const arrowIn = opp.waves.some((w) => w.arrow && Math.sign(me.x - w.x) === Math.sign(w.dx) && Math.abs(me.x - w.x) < 230 && Math.abs((me.y - 45) - w.y) < 70);
-    if (arrowIn && me.char.style !== "ranged" && me.dodgeCd <= 0 && Math.random() < this.L.dodge * 0.7) { stop(); me.input[dir > 0 ? "right" : "left"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; } // 箭飞过来：往对手那边闪，顺便拉近
+    if (arrowIn && me.char.style !== "ranged" && me.dodgeCd <= 0 && Math.random() < this.L.dodge * 0.3) { stop(); me.input[dir > 0 ? "right" : "left"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; } // 箭飞过来：往对手那边闪，顺便拉近
     if (opp.threatening(140, me) && Math.random() < this.L.dodge) {
       const through = this.L.smart && Math.random() < 0.5; // 归弃：一半闪到对手身后
       stop(); me.input[(dir > 0) !== through ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false;
