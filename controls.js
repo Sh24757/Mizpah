@@ -1,7 +1,7 @@
-import { stickSens, cancelRange } from "./settings.js?v=1796926721";
+import { stickSens, cancelRange } from "./settings.js?v=1796927061";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796926721";
+import { h } from "./util.js?v=1796927061";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -43,6 +43,8 @@ function dpad(onDir) {
   return zone;
 }
 
+// 攻击键拖动的死区：手指在按钮上挪动不到这么远（像素）都当没拖 = 自动瞄准；按住时手抖一下不会变成手动方向
+const ATK_DZ = 30;
 export function touchControls(press, opts = {}) {
   // ---------- 摇杆 ----------
   const knob = h("div", { class: "js-knob" });
@@ -173,7 +175,7 @@ export function touchControls(press, opts = {}) {
     b.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return; e.preventDefault();
       const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy);
-      if (l < 14) { vec = null; dot.style.transform = ""; b.classList.remove("aiming"); press("hoveraim", null); return; }
+      if (l < ATK_DZ) { vec = null; dot.style.transform = ""; b.classList.remove("aiming"); press("hoveraim", null); return; }
       const v = [dx / l, dy / l]; vec = v; dot.style.transform = `translate(${v[0] * 26}px, ${v[1] * 26}px)`; b.classList.add("aiming"); press("hoveraim", v);
     });
     const up = (e) => {
@@ -200,7 +202,7 @@ export function touchControls(press, opts = {}) {
     b.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return; e.preventDefault();
       const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy);
-      if (l < 14) { vec = null; dot.style.transform = ""; press("atkhold", [0, 0]); return; }
+      if (l < ATK_DZ) { vec = null; dot.style.transform = ""; press("atkhold", [0, 0]); return; }
       vec = [dx / l, dy / l]; dot.style.transform = `translate(${vec[0] * 30}px, ${vec[1] * 30}px)`; press("atkhold", vec);
     });
     const up = (e) => {
