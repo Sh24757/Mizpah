@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796926138";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926138";
-import { drawRig } from "./rig.js?v=1796926138";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926138";
-import { spellById } from "./spells.js?v=1796926138";
+import { sfx } from "./sfx.js?v=1796926421";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926421";
+import { drawRig } from "./rig.js?v=1796926421";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926421";
+import { spellById } from "./spells.js?v=1796926421";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796926138";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796926421";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
@@ -157,8 +157,10 @@ export class Fighter {
     this.shot = false;
     if (M.backstep) { // 西蒙跳步射击：没有冷却，按住会一直射
       // 位移方向：按着左右 → 往那边；拖着手动瞄 → 往瞄的反方向（往下射就往上跳）；都没有 → 地上往后、空中往上
-      const hd = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0), m = this.manualAim(), up = m && !hd ? Math.max(0, m[1]) : (hd ? 0 : (this.ground ? 0 : 1));
-      this.bsCd = 0; this.vx = hd ? hd * 560 : m ? -m[0] * 560 : (this.ground ? -this.face * 560 : 0);
+      const I = this.input, D = Math.hypot(I.ax || 0, I.ay || 0) >= 0.4 ? [I.ax, I.ay] : [(I.right ? 1 : 0) - (I.left ? 1 : 0), (I.down ? 1 : 0) - (I.up ? 1 : 0)];
+      const hd = Math.abs(D[0]) >= 0.4 ? Math.sign(D[0]) : 0, vu = D[1] <= -0.4 ? Math.min(1, -D[1]) : 0, has = hd || vu, m = this.manualAim();
+      const up = has ? vu : m ? Math.max(0, m[1]) : (this.ground ? 0 : 1); // 摇杆 / 方向键往上推 = 往上跳；拖着瞄 = 往瞄的反方向；都没有：地上往后、空中往上
+      this.bsCd = 0; this.vx = has ? hd * 560 : m ? -m[0] * 560 : (this.ground ? -this.face * 560 : 0);
       if (!this.belt) {
         const J = this.ST.jump;
         if (this.ground) this.vy = -(300 + up * (J - 300));
@@ -591,6 +593,7 @@ export class Fighter {
     this.input.stepT = (this.input.stepT || 0) - dt;
     const moving = held || (this.input.stepT > 0 ? this.input.stepDir : 0);
     const spd = this.spdV * (held ? (this.input.walk ?? 1) : 1);
+    if (this.char.style === "ranged" && this.heavyHeld && !this.bot && !this.remote && (this.st === "idle" || this.st === "run" || this.st === "jump")) this.start("heavy"); // 西蒙按住重击：一直跳步射击（中途跳了也接着射）
     if (this.heavyGap > 0) { // 塞连斯三连砍之间的空档
       this.heavyGap -= dt;
       if (this.heavyGap <= 0) { this.heavyGap = 0; if (this.heavyHeld && this.ground && (this.st === "idle" || this.st === "run")) this.start("heavy"); }
@@ -641,12 +644,10 @@ export class Fighter {
       if (this.t >= M.t) {
         if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield, 5, true); // 塞连斯：重击三下全中 → 叠一层护盾（每层各自 5 秒）
         if (this.move === "heavy" && M.multi && this.heavyHeld) this.heavyGap = HEAVY_GAP;
-        const shootAgain = this.move === "heavy" && M.backstep && this.heavyHeld && !this.bot && !this.remote; // 西蒙按住重击：一直跳步射击 // 还按着：停一小下再砍下一轮（这段空档对手能跳、能闪、能放招）
         this.hitIdx = -1;
         const next = this.swift && !M.shoot ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 西蒙：三连射 // 乐尼：第三下会被存着的重击换掉
         if (this.queued && next && this.ground) this.start(next);
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
-        if (shootAgain) this.start("heavy");
       }
     } else if (this.st === "dodge") {
       if (this.swift && !this.char.noDodgeHit && this.dodgeHit) { // 乐尼：闪本身就是攻击，穿过的人必定吃 1.5 倍普攻伤害（不回血、不控）

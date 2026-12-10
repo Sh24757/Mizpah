@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796926138";
+import { shakeMul } from "./settings.js?v=1796926421";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796926138";
-import { sfx } from "./sfx.js?v=1796926138";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796926138";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796926138";
-import { holdAttack } from "./controls.js?v=1796926138";
-import { drawRig } from "./rig.js?v=1796926138";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926138";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926138";
+import { REWARDS } from "./characters.js?v=1796926421";
+import { sfx } from "./sfx.js?v=1796926421";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796926421";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796926421";
+import { holdAttack } from "./controls.js?v=1796926421";
+import { drawRig } from "./rig.js?v=1796926421";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926421";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926421";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -235,8 +235,10 @@ export function createGame(canvas, char, hooks = {}) {
     P.shot = false; P.recDone = false; P.heavyWaved = false;
     if (M.shoot) { const T = nearFoe(); if (T) P.face = Math.sign(T.x - P.x) || P.face; }
     if (M.backstep) { // 西蒙跳步射击：没有冷却，按住会一直射；位移 = 按的方向 / 手动瞄的反方向 / 地上往后、空中往上
-      const hd = (input.right ? 1 : 0) - (input.left ? 1 : 0), m = manualAim(), up = m && !hd ? Math.max(0, m[1]) : (hd ? 0 : (P.ground ? 0 : 1)), J = ST.jump;
-      P.bsCd = 0; P.vx = hd ? hd * 560 : m ? -m[0] * 560 : (P.ground ? -P.face * 560 : 0);
+      const D = Math.hypot(input.ax || 0, input.ay || 0) >= 0.4 ? [input.ax, input.ay] : [(input.right ? 1 : 0) - (input.left ? 1 : 0), (input.down ? 1 : 0) - (input.up ? 1 : 0)], J = ST.jump;
+      const hd = Math.abs(D[0]) >= 0.4 ? Math.sign(D[0]) : 0, vu = D[1] <= -0.4 ? Math.min(1, -D[1]) : 0, has = hd || vu, m = manualAim();
+      const up = has ? vu : m ? Math.max(0, m[1]) : (P.ground ? 0 : 1); // 往上推 = 往上跳；拖着瞄 = 往瞄的反方向；都没有：地上往后、空中往上
+      P.bsCd = 0; P.vx = has ? hd * 560 : m ? -m[0] * 560 : (P.ground ? -P.face * 560 : 0);
       if (P.ground) P.vy = -(300 + up * (J - 300));
       else if (!P.airLeap) { P.airLeap = true; P.jumps = Math.min(P.jumps, 1); P.vy = -(300 + up * (J * 0.85 - 300)); } // 空中第一次跳步：往上弹、还回一次空中跳
       else P.vy = Math.max(P.vy, 0); // 同一次空中再跳步：不往上弹，不会无限飞天
@@ -532,6 +534,7 @@ export function createGame(canvas, char, hooks = {}) {
     input.stepT = (input.stepT || 0) - dt;
     const moving = held || (input.stepT > 0 ? input.stepDir : 0);
     const spd = SPD() * (held ? (input.walk ?? 1) : 1);
+    if (RANGED && input.heavyHeld && canAct() && (P.st === "idle" || P.st === "run" || P.st === "jump")) startMove("heavy"); // 西蒙按住重击：一直跳步射击（中途跳了也接着射）
     if (P.heavyGap > 0) { // 塞连斯三连砍之间的空档
       P.heavyGap -= dt;
       if (P.heavyGap <= 0) { P.heavyGap = 0; if (input.heavyHeld && P.ground && (P.st === "idle" || P.st === "run")) startMove("heavy"); }
@@ -590,10 +593,8 @@ export function createGame(canvas, char, hooks = {}) {
         P.hitIdx = -1;
         let next = { l1: "l2", l2: "l3", l3: S.mods.fourth ? "l4" : null }[P.move];
         if (SWIFT && !M.shoot) next = { l1: "l2", l2: "l1", heavy: P.autoH && S.mods.fourth ? "l4" : null }[P.move]; // 乐尼：第三下会被存着的重击换掉
-        const shootAgain = P.move === "heavy" && M.backstep && input.heavyHeld; // 西蒙按住重击：一直跳步射击
         if (P.queued && next && P.ground) startMove(next);
         else { P.st = P.ground ? "idle" : "jump"; P.move = null; }
-        if (shootAgain) startMove("heavy");
       }
     } else if (P.st === "dodge") {
       if (SWIFT && !char.noDodgeHit && P.dodgeHit) { // 乐尼：闪本身就是攻击，穿过的敌人必定吃 1.5 倍普攻伤害（不回血、不控）
