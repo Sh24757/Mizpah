@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796864701";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796864701";
-import { spellById } from "./spells.js?v=1796864701";
+import { sfx } from "./sfx.js?v=1796864761";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796864761";
+import { spellById } from "./spells.js?v=1796864761";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -878,7 +878,7 @@ export const BOT_LEVELS = {
   easy: { name: "简单", react: 0.45, dodge: 0.12, combo: 1, heavy: 0.1, skill: 0.3, reward: 10 , sub: 0.25, spell: 0.25},
   normal: { name: "普通", react: 0.26, dodge: 0.4, combo: 2, heavy: 0.2, skill: 0.7, reward: 20 , sub: 0.5, spell: 0.55},
   hard: { name: "困难", react: 0.12, dodge: 0.8, combo: 3, heavy: 0.25, skill: 1, reward: 40 , sub: 0.8, spell: 0.9},
-  abyss: { name: "无归", react: 0.06, dodge: 0.95, combo: 3, heavy: 0.3, skill: 1, reward: 80, sub: 1, spell: 1, smart: true } // 最难：反应极快、几乎必闪，闪完反打
+  abyss: { name: "归弃", react: 0.06, dodge: 0.95, combo: 3, heavy: 0.3, skill: 1, reward: 80, sub: 1, spell: 1, smart: true } // 最难（归弃）：反应极快、几乎必闪，闪完反打
 };
 export class Bot {
   constructor(level) { this.L = BOT_LEVELS[level] || BOT_LEVELS.normal; this.cd = 0; this.left = 0; this.mode = "approach"; }
@@ -897,7 +897,7 @@ export class Bot {
     const arrowIn = opp.waves.some((w) => w.arrow && Math.sign(me.x - w.x) === Math.sign(w.dx) && Math.abs(me.x - w.x) < 230 && Math.abs((me.y - 45) - w.y) < 70);
     if (arrowIn && me.char.style !== "ranged" && me.dodgeCd <= 0 && Math.random() < this.L.dodge) { stop(); me.input[dir > 0 ? "right" : "left"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; } // 箭飞过来：往对手那边冲过去，顺便拉近
     if (opp.threatening(140, me) && Math.random() < this.L.dodge) {
-      const through = this.L.smart && Math.random() < 0.5; // 无归：一半闪到对手身后
+      const through = this.L.smart && Math.random() < 0.5; // 归弃：一半闪到对手身后
       stop(); me.input[(dir > 0) !== through ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false;
       if (this.L.smart) { this.punish = 0.34; } // 闪完马上反打
       return;
