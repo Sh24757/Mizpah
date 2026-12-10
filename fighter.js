@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796863992";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796863992";
-import { spellById } from "./spells.js?v=1796863992";
+import { sfx } from "./sfx.js?v=1796864240";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796864240";
+import { spellById } from "./spells.js?v=1796864240";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -82,7 +82,8 @@ export class Fighter {
     if (a === "down") this.input.down = down;
     if (a === "skillaim") { this.aimVec = down; return; }
     if (a === "spellaim") { this.spellVec = down; return; }
-    if (a === "atkaim") { this.input.atkAim = down; return; }           // 西蒙：拖攻击键自己瞄
+    if (a === "atkaim") { this.input.atkAim = down; return; }
+    if (a === "atkhold") { this.atkHold = down; return; }               // 西蒙：按住攻击键时显示辅助线（false = 松手）           // 西蒙：拖攻击键自己瞄
     if (a === "spellhold") { this.spellHold = down; return; }          // 按住六生相键：显示落点 / 范围预览（false = 松手）
     if (a === "skillcancel") { this.skillPending = false; if (this.st === "aim") { this.st = this.ground ? "idle" : "jump"; this.t = 0; this.aimVec = null; this.aimHold = false; } return; } // 大招拖到取消区松手：不放，能量不扣
     if (a === "aimhold") { this.aimHold = down; return; }             // 手指停在取消区：先不自动放
@@ -123,8 +124,8 @@ export class Fighter {
   }
   nearFoe(range = 820) { let best = null, bd = range; for (const f of this._targets || []) { if (f.ko) continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; best = f; } } return best; }
   // 西蒙的箭：拖了方向就朝那边，不然自动瞄最近的对手
-  shootDir() {
-    let v = this.input.atkAim; this.input.atkAim = null;
+  shootDir(peek) {
+    let v = peek ? (Array.isArray(this.atkHold) ? this.atkHold : null) : this.input.atkAim; if (!peek) this.input.atkAim = null;
     if (v && Math.hypot(v[0], v[1]) > 0.3) { const l = Math.hypot(v[0], v[1]); v = [v[0] / l, v[1] / l]; }
     else { const T = this.nearFoe(); v = [this.face, 0];
       if (T) { if (this.belt) v = [Math.sign(T.x - this.x) || this.face, 0]; else { const vx = T.x - this.x, vy = (T.y - 45) - (this.y - 52), l = Math.hypot(vx, vy) || 1; v = [vx / l, vy / l]; } } }
@@ -145,8 +146,8 @@ export class Fighter {
         dmg: L.dmg * (m.dmg || 1), kb: 160, up: 0, step: 70, multi: true, cc: true };
     }
     if (this.char.style === "ranged") { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
-      const A = { l1: { t: 0.3, a0: 0.09, dmg: 0.6, kb: 0, up: 0 }, l2: { t: 0.3, a0: 0.09, dmg: 0.6, kb: 0, up: 0 }, l3: { t: 0.42, a0: 0.14, dmg: 1.2, kb: 120, up: 0 },
-        air: { t: 0.32, a0: 0.08, dmg: 0.8, kb: 0, up: 0 }, dash: { t: 0.28, a0: 0.04, dmg: 0.8, kb: 0, up: 0 }, heavy: { t: 0.46, a0: 0.12, dmg: 1.3, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.3, a0: 0.09, dmg: 0.75, kb: 0, up: 0 };
+      const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.5, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.5, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 1.0, kb: 120, up: 0 }, // 普攻每秒伤害约近战的一半（远程不能太超标）
+        air: { t: 0.36, a0: 0.08, dmg: 0.5, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.5, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 0.9, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.4, kb: 0, up: 0 };
       return { cc: false, ...A, a1: A.a0 + 0.05, rx: 0, ry: 0, step: 0, shoot: true };
     }
     const R = { ...B, t: B.t * k + (sw ? 0 : 0.24), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
@@ -815,6 +816,12 @@ export class Fighter {
       ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * len, y - 50 + dy * len); ctx.stroke(); ctx.restore();
     }
     if (this.spellHold && !this.remote && !this.bot && this.spell) this.drawSpellPreview(ctx);
+    if (this.atkHold && this.char.weapon === "bow" && !this.remote && !this.bot) { // 西蒙的辅助线：箭会飞到哪
+      const [dx, dy] = this.shootDir(true), x0 = x + dx * 24, y0 = y - 52 + dy * 24, L = 760;
+      ctx.save(); ctx.strokeStyle = "rgba(168,224,122,0.75)"; ctx.lineWidth = 2; ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx * L, y0 + dy * L); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(168,224,122,0.85)"; ctx.beginPath(); ctx.arc(x0 + dx * L, y0 + dy * L, 5, 0, 7); ctx.fill(); ctx.restore();
+    }
     if (this.overhead && !this.ko) { // 竞技场：头顶最上面是血条，下面一行是大招百分比（能存两个就两个百分比）
       const bw = 64, bx = x - bw / 2, hy = y - 114, k = Math.max(0, Math.min(1, this.hp / this.max));
       ctx.save();

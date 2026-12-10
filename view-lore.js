@@ -1,6 +1,6 @@
 // 百科：按时代排的时间线 + 不按时间的设定
-import { ERAS, EVENTS, TOPICS, LORE } from "./lore-data.js?v=1796863992";
-import { h, toast, modal } from "./util.js?v=1796863992";
+import { ERAS, EVENTS, TOPICS, LORE } from "./lore-data.js?v=1796864240";
+import { h, toast, modal } from "./util.js?v=1796864240";
 
 const state = { tab: "eras", spoilers: false, revealed: new Set(), openEntry: new Set() };
 let overrides = null;

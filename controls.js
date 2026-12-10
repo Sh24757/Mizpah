@@ -1,6 +1,6 @@
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796863992";
+import { h } from "./util.js?v=1796864240";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -160,18 +160,19 @@ export function touchControls(press, opts = {}) {
     let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false;
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on");
-      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; heavyDone = false;
-      timer = setTimeout(() => { timer = null; if (!vec) { heavyDone = true; press("heavy", true); } }, 350);
+      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; heavyDone = false; press("atkhold", [0, 0]); // 按下就显示辅助线
+      timer = setTimeout(() => { timer = null; if (!vec) { heavyDone = true; press("atkhold", false); press("heavy", true); } }, 350);
     });
     b.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return; e.preventDefault();
       const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy);
-      if (l < 14) { vec = null; dot.style.transform = ""; return; }
-      vec = [dx / l, dy / l]; dot.style.transform = `translate(${vec[0] * 30}px, ${vec[1] * 30}px)`;
+      if (l < 14) { vec = null; dot.style.transform = ""; press("atkhold", [0, 0]); return; }
+      vec = [dx / l, dy / l]; dot.style.transform = `translate(${vec[0] * 30}px, ${vec[1] * 30}px)`; press("atkhold", vec);
     });
     const up = (e) => {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = "";
       if (timer) { clearTimeout(timer); timer = null; }
+      press("atkhold", false);
       if (heavyDone || e.type === "stale") return;
       if (vec) press("atkaim", vec);
       press("attack", true); press("attack", false);
