@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796920069";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796920069";
-import { drawRig } from "./rig.js?v=1796920069";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796920069";
-import { spellById } from "./spells.js?v=1796920069";
+import { sfx } from "./sfx.js?v=1796920368";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796920368";
+import { drawRig } from "./rig.js?v=1796920368";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796920368";
+import { spellById } from "./spells.js?v=1796920368";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,8 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796920069";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796920368";
+export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
 export class Fighter {
@@ -645,7 +646,7 @@ export class Fighter {
       else if (this.t > (this.swift ? 0.1 : 0.4)) this.st = "idle"; // 落地后摇：灵动型 0.1 秒，重剑 0.4 秒
     } else if (this.st === "plunge") {
       this.vy = Math.max(this.vy, 1500);
-    } else if (this.st === "burrow") { // 闲材遁地：无敌、能走、慢慢回血，最多 3 秒
+    } else if (this.st === "burrow") { // 闲材遁地：无敌、在地下跑得快（摸过去）、慢慢回血，最多 BURROW_MAX 秒
       this.inv = Math.max(this.inv, 0.1);
       if (this.sinkHit && this.t > 0.02 && this.t < 0.18) for (const f of targets) { // 钻下去那一下也刮一刀（点一根蜡烛）
         if (f.ko || this.sinkHit.has(f)) continue; const b = f.hurtbox();
@@ -654,10 +655,10 @@ export class Fighter {
           this.hit(f, { dmg: Math.round(this.atkV * MOVES.l1.dmg * 2), kb: 60, up: 0, dir: Math.sign(f.x - this.x) || this.face, heavy: false, cc: false });
         }
       }
-      if (this.t > 0.18) { this.vx = moving * spd * 0.9; if (moving && !this.belt) this.face = moving; this.hp = Math.min(this.max, this.hp + this.max * 0.1 * dt);
+      if (this.t > 0.18) { this.vx = moving * spd * BURROW_SPD; if (moving && !this.belt) this.face = moving; this.hp = Math.min(this.max, this.hp + this.max * 0.1 * dt);
         if (Math.random() < 0.3) this.fx.parts.push({ x: this.x + rand(-16, 16), y: this.y - 2, vx: rand(-40, 40), vy: -rand(40, 120), life: 0.35, col: "#8a6a4a", r: 3 }); }
       else this.vx = 0;
-      if (this.t > 3.2) this.emerge();
+      if (this.t > BURROW_MAX) this.emerge();
     } else if (this.st === "emerge") { // 钻出来：顶飞身边的人
       this.vx *= Math.pow(0.05, dt);
       if (this.t > 0.06 && this.t < 0.2) for (const f of targets) {
@@ -1084,7 +1085,7 @@ export class Bot {
     if (me.y < opp.y - 60 && me.ground && Math.random() < 0.5) { me.press("down", true); return; }
     }
     if (me.char.burrow) { // 闲材：残血或者要挨打就遁地，在地下摸过去，到脸上钻出来顶人
-      if (me.st === "burrow") { if (me.t > 0.25) { if (ad < 60 || (me.t > 1.6 && me.hp > me.max * 0.6) || me.t > 2.8) { stop(); me.press("attack", true); } else go(dir); } return; }
+      if (me.st === "burrow") { if (me.t > 0.25) { if (ad < 60 || (me.t > 1.1 && me.hp > me.max * 0.6) || me.t > BURROW_MAX - 0.3) { stop(); me.press("attack", true); } else go(dir); } return; }
       if (!(me.burrowCd > 0) && me.ground && !me.busy() && (me.hp < me.max * 0.45 || (opp.threatening(150, me) && me.dodgeCd > 0) || (ad > 260 && Math.random() < 0.25))) { stop(); me.press("heavy", true); return; }
       if (me.en >= 100 && ad < 180 && (opp.records || 0) >= 3) { stop(); me.skill(true); return; }
     }

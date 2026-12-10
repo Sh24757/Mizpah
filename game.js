@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796920069";
+import { shakeMul } from "./settings.js?v=1796920368";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796920069";
-import { sfx } from "./sfx.js?v=1796920069";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796920069";
-import { HEAVY_GAP } from "./fighter.js?v=1796920069";
-import { holdAttack } from "./controls.js?v=1796920069";
-import { drawRig } from "./rig.js?v=1796920069";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796920069";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796920069";
+import { REWARDS } from "./characters.js?v=1796920368";
+import { sfx } from "./sfx.js?v=1796920368";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796920368";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX } from "./fighter.js?v=1796920368";
+import { holdAttack } from "./controls.js?v=1796920368";
+import { drawRig } from "./rig.js?v=1796920368";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796920368";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796920368";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -594,10 +594,10 @@ export function createGame(canvas, char, hooks = {}) {
         if (f.st === "dead" || P.sinkHit.has(f)) continue;
         if (Math.abs(f.x - P.x) < f.w / 2 + 56 && f.y > P.y - 110 && f.y - f.h < P.y + 4) { P.sinkHit.add(f); P.enDone = false; hitFoe(f, ATK() * MOVES.l1.dmg * 2, 60, 0, Math.sign(f.x - P.x) || P.face, false, true); }
       }
-      if (P.t > 0.18) { P.vx = moving * spd * 0.9; if (moving) P.face = moving; P.hp = Math.min(P.max, P.hp + P.max * 0.1 * dt);
+      if (P.t > 0.18) { P.vx = moving * spd * BURROW_SPD; if (moving) P.face = moving; P.hp = Math.min(P.max, P.hp + P.max * 0.1 * dt);
         if (Math.random() < 0.3) S.parts.push({ x: P.x + rand(-16, 16), y: P.y - 2, vx: rand(-40, 40), vy: -rand(40, 120), g: 300, life: 0.35, col: "#8a6a4a", r: 3 }); }
       else P.vx = 0;
-      if (P.t > 3.2) emerge();
+      if (P.t > BURROW_MAX) emerge();
     } else if (P.st === "emerge") { // 钻出来：顶飞身边的敌人
       P.vx *= Math.pow(0.05, dt);
       if (P.t > 0.06 && P.t < 0.2) for (const f of S.foes) {
