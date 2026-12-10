@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796925463";
+import { shakeMul } from "./settings.js?v=1796926138";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796925463";
-import { sfx } from "./sfx.js?v=1796925463";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796925463";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796925463";
-import { holdAttack } from "./controls.js?v=1796925463";
-import { drawRig } from "./rig.js?v=1796925463";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796925463";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796925463";
+import { REWARDS } from "./characters.js?v=1796926138";
+import { sfx } from "./sfx.js?v=1796926138";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796926138";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796926138";
+import { holdAttack } from "./controls.js?v=1796926138";
+import { drawRig } from "./rig.js?v=1796926138";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926138";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926138";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -234,19 +234,22 @@ export function createGame(canvas, char, hooks = {}) {
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
     P.shot = false; P.recDone = false; P.heavyWaved = false;
     if (M.shoot) { const T = nearFoe(); if (T) P.face = Math.sign(T.x - P.x) || P.face; }
-    if (M.backstep) { // 西蒙跳步射击：按着方向往那边跳，没按地上往后、空中往上；没有冷却，按住会一直射
-      const hd = (input.right ? 1 : 0) - (input.left ? 1 : 0); P.bsCd = 0; P.vx = (hd || (P.ground ? -P.face : 0)) * 560;
-      if (P.ground) P.vy = -300;
-      else if (!P.airLeap) { P.airLeap = true; P.jumps = Math.min(P.jumps, 1); P.vy = hd ? -300 : -ST.jump * 0.85; } // 空中第一次跳步：往上弹、还回一次空中跳
+    if (M.backstep) { // 西蒙跳步射击：没有冷却，按住会一直射；位移 = 按的方向 / 手动瞄的反方向 / 地上往后、空中往上
+      const hd = (input.right ? 1 : 0) - (input.left ? 1 : 0), m = manualAim(), up = m && !hd ? Math.max(0, m[1]) : (hd ? 0 : (P.ground ? 0 : 1)), J = ST.jump;
+      P.bsCd = 0; P.vx = hd ? hd * 560 : m ? -m[0] * 560 : (P.ground ? -P.face * 560 : 0);
+      if (P.ground) P.vy = -(300 + up * (J - 300));
+      else if (!P.airLeap) { P.airLeap = true; P.jumps = Math.min(P.jumps, 1); P.vy = -(300 + up * (J * 0.85 - 300)); } // 空中第一次跳步：往上弹、还回一次空中跳
       else P.vy = Math.max(P.vy, 0); // 同一次空中再跳步：不往上弹，不会无限飞天
       P.ground = false;
     }
+
   }
   // 最近的敌人（遁地、死掉的不算）
   function nearFoe(range = 900) { const P = p(); let best = null, bd = range; for (const f of S.foes) { if (f.st === "dead") continue; const d = Math.abs(f.x - P.x); if (d < bd) { bd = d; best = f; } } return best; }
   // 西蒙射箭：拖了攻击键就朝那边（会往下掉），不然自动瞄最近的敌人（追踪）
+  function manualAim() { const v = input.atkAim || (Array.isArray(S.atkHold) ? S.atkHold : null); if (!v) return null; const l = Math.hypot(v[0], v[1]); return l > 0.3 ? [v[0] / l, v[1] / l] : null; } // 西蒙手动瞄的方向
   function fireArrow(M) {
-    const P = p(); let v = input.atkAim; input.atkAim = null; let home = null;
+    const P = p(); let v = input.atkAim || (Array.isArray(S.atkHold) ? S.atkHold : null); input.atkAim = null; let home = null;
     if (v && Math.hypot(v[0], v[1]) > 0.3) { const l = Math.hypot(v[0], v[1]); v = [v[0] / l, v[1] / l]; }
     else { home = nearFoe(); if (home) { const vx = home.x - P.x, vy = (home.y - home.h / 2) - (P.y - 52), l = Math.hypot(vx, vy) || 1; v = [vx / l, vy / l]; } else v = [P.face, 0]; }
     if (v[0]) P.face = Math.sign(v[0]); P.shotA = Math.atan2(v[1], v[0] * P.face);

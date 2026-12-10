@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796925463";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796925463";
-import { drawRig } from "./rig.js?v=1796925463";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796925463";
-import { spellById } from "./spells.js?v=1796925463";
+import { sfx } from "./sfx.js?v=1796926138";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926138";
+import { drawRig } from "./rig.js?v=1796926138";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926138";
+import { spellById } from "./spells.js?v=1796926138";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796925463";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796926138";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
@@ -155,15 +155,19 @@ export class Fighter {
     this.act = (this.act || 0) + 1; this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set();
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
     this.shot = false;
-    if (M.backstep) { // 西蒙跳步射击：按着方向往那边跳，没按地上往后、空中往上；没有冷却，按住会一直射
-      const hd = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0); this.bsCd = 0; this.vx = (hd || (this.ground ? -this.face : 0)) * 560;
+    if (M.backstep) { // 西蒙跳步射击：没有冷却，按住会一直射
+      // 位移方向：按着左右 → 往那边；拖着手动瞄 → 往瞄的反方向（往下射就往上跳）；都没有 → 地上往后、空中往上
+      const hd = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0), m = this.manualAim(), up = m && !hd ? Math.max(0, m[1]) : (hd ? 0 : (this.ground ? 0 : 1));
+      this.bsCd = 0; this.vx = hd ? hd * 560 : m ? -m[0] * 560 : (this.ground ? -this.face * 560 : 0);
       if (!this.belt) {
-        if (this.ground) this.vy = -300;
-        else if (!this.airLeap) { this.airLeap = true; this.jumps = Math.min(this.jumps, 1); this.vy = hd ? -300 : -this.ST.jump * 0.85; } // 空中第一次跳步：往上弹、还回一次空中跳（四连跳）
-        else this.vy = Math.max(this.vy, 0); // 同一次空中再跳步：不往上弹，只是顿一下再往下掉（一轮 0.5 秒掉得比升得多，不会无限飞天）
+        const J = this.ST.jump;
+        if (this.ground) this.vy = -(300 + up * (J - 300));
+        else if (!this.airLeap) { this.airLeap = true; this.jumps = Math.min(this.jumps, 1); this.vy = -(300 + up * (J * 0.85 - 300)); } // 空中第一次跳步：往上弹、还回一次空中跳（四连跳）
+        else this.vy = Math.max(this.vy, 0); // 同一次空中再跳步：不往上弹，只是顿一下再往下掉（不会无限飞天）
         this.ground = false;
       }
     }
+
   }
   // 闲材：从地下钻出来，顺手把身边的人顶飞
   emerge() {
@@ -172,8 +176,9 @@ export class Fighter {
   }
   nearFoe(range = 820) { let best = null, bd = range; for (const f of this._targets || []) { if (f.ko || f.st === "burrow") continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; best = f; } } return best; }
   // 西蒙的箭：拖了方向就朝那边，不然自动瞄最近的对手
+  manualAim() { const v = this.input.atkAim || (Array.isArray(this.atkHold) ? this.atkHold : null); if (!v) return null; const l = Math.hypot(v[0], v[1]); return l > 0.3 ? [v[0] / l, v[1] / l] : null; } // 西蒙手动瞄的方向（松手那一下 / 还按着拖）
   shootDir(peek) {
-    let v = peek ? (Array.isArray(this.atkHold) ? this.atkHold : null) : this.input.atkAim; if (!peek) { this.input.atkAim = null; this.autoTarget = null; }
+    let v = peek ? (Array.isArray(this.atkHold) ? this.atkHold : null) : (this.input.atkAim || (Array.isArray(this.atkHold) ? this.atkHold : null)); if (!peek) { this.input.atkAim = null; this.autoTarget = null; }
     if (v && Math.hypot(v[0], v[1]) > 0.3) { const l = Math.hypot(v[0], v[1]); v = [v[0] / l, v[1] / l]; if (this.belt) v = [Math.sign(v[0]) || this.face, 0]; } // 自己瞄：照手指方向（忍斗只能左右）
     else { const T = this.nearFoe(); v = T ? this.leadAim(T) : [this.face, 0]; if (!peek) this.autoTarget = T; } // 自动：预判对手走位 + 补上下落
     return v;
