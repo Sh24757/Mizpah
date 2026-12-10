@@ -1,9 +1,9 @@
-import { sfx } from "./sfx.js?v=1796932391";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796932391";
-import { drawRig } from "./rig.js?v=1796932391";
-import { artOf } from "./art.js?v=1796932391";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796932391";
-import { spellById } from "./spells.js?v=1796932391";
+import { sfx } from "./sfx.js?v=1796932727";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796932727";
+import { drawRig } from "./rig.js?v=1796932727";
+import { artOf } from "./art.js?v=1796932727";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796932727";
+import { spellById } from "./spells.js?v=1796932727";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -29,7 +29,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796932391";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796932727";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -501,7 +501,7 @@ export class Fighter {
     if (this.grudgeT > 0 && info.dmg) info = { ...info, dmg: Math.round(info.dmg * (1 + this.char.grudge.add)) }; // 记仇：伤害 +20%
     (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
     // 闲材：只要打出伤害就点一根蜡烛（普攻、闪撞、钻出来、下砸都算；六生相和大招不算）。同一个动作对同一个人只点一根
-    if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !(t._recBy === this && t._recAct === this.act)) { t._recBy = this; t._recAct = this.act; t.records = Math.min(this.char.recorder, (t.records || 0) + 1); }
+    if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !(t.armored && t.armored()) && !(t._recBy === this && t._recAct === this.act)) { t._recBy = this; t._recAct = this.act; t.records = Math.min(this.char.recorder, (t.records || 0) + 1); }
     if (this.remote) return;
     const ls = this.char.lifesteal || 0;
     if (info.spell) return; // 六生相打中不回血
@@ -511,8 +511,11 @@ export class Fighter {
 
   // ---------- 受击 ----------
   hurtbox() { return { x0: this.x - 15, x1: this.x + 15, y0: this.y - 78, y1: this.y }; }
+  // 霸体：塞连斯大招（armorT）和重剑普攻中。挡控制，也挡负面效果（破魔、眩晕、蜡烛这些），纯伤害照吃
+  armored() { return this.armorT > 0 || (!this.swift && this.st === "attack" && this.move !== "heavy"); }
   receive(info) {
     if (this.ko) return "ko";
+    if (info.seal && this.armored()) { this.fx.text(this.x, this.y - 125, "霸体", "#ffd9a0"); if (info.sealOnly) return "immune"; info = { ...info, seal: 0 }; } // 霸体不被破魔
     if (this.st === "burrow" && this.t > 0.12) return "dodged"; // 闲材在地下：什么都打不到
     if (info.seal && this.ccImm > 0) { this.fx.text(this.x, this.y - 125, "免疫", "#b7c3ff"); if (info.sealOnly) return "immune"; info = { ...info, seal: 0 }; } // 哀·终期间不被破魔
     if (info.seal) { this.sealT = Math.max(this.sealT || 0, info.seal); this.fx.text(this.x, this.y - 125, "被破魔", "#c9a6ff", true); if (info.sealOnly) return "sealed"; } // 破魔躲不掉
@@ -545,7 +548,7 @@ export class Fighter {
     this.flashT = 0.12; this.jolt = 0.12; this.joltDir = info.dir || 1; sfx.hit(info.heavy);
     this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
     this.fx.parts.push({ x: this.x, y: this.y - 50, vx: 0, vy: 0, life: 0.12, col: "#fff", r: 10, spark: true });
-    if (this.armorT > 0 || this.ccImm > 0 || info.cc === false || (!this.swift && this.st === "attack" && this.move !== "heavy")) { // 霸体或无控制的攻击：掉血但不被打断
+    if (this.armored() || this.ccImm > 0 || info.cc === false) { // 霸体或无控制的攻击：掉血但不被打断
       this.hp = Math.max(0, this.hp - info.dmg); this.inv = info.seg ? 0 : 0.12;
       this.fx.text(this.x + rand(-14, 14), this.y - 92 - rand(0, 22), String(info.dmg), "#ffb3b3"); this.fx.burst(this.x, this.y - 45, "#ff8a9a", 6, 160);
       this.spellHit(info);
@@ -573,7 +576,7 @@ export class Fighter {
   // 怒·崩：眩晕（霸体、免控时不晕）+ 残血斩杀
   spellHit(info) {
     if (info.exec && this.hp > 0 && this.hp <= this.max * info.exec) { this.hp = 0; this.fx.text(this.x, this.y - 130, "斩杀", "#ff8a6a", true); this.fx.flash = 0.2; }
-    if (info.stun && this.hp > 0 && !(this.armorT > 0) && !(this.ccImm > 0)) { this.st = "stun"; this.t = 0; this.stunT = info.stun; this.move = null; this.vx = 0; this.fx.text(this.x, this.y - 125, "眩晕", "#ffd27a"); }
+    if (info.stun && this.hp > 0 && !this.armored() && !(this.ccImm > 0)) { this.st = "stun"; this.t = 0; this.stunT = info.stun; this.move = null; this.vx = 0; this.fx.text(this.x, this.y - 125, "眩晕", "#ffd27a"); }
   }
 
   // ---------- 更新 ----------
