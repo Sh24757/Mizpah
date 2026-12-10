@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796920606";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796920606";
-import { drawRig } from "./rig.js?v=1796920606";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796920606";
-import { spellById } from "./spells.js?v=1796920606";
+import { sfx } from "./sfx.js?v=1796921186";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921186";
+import { drawRig } from "./rig.js?v=1796921186";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921186";
+import { spellById } from "./spells.js?v=1796921186";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796920606";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796921186";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
@@ -568,6 +568,10 @@ export class Fighter {
         if (i >= 0 && i !== this.hitIdx) { this.hitIdx = i; this.hitSet = new Set(); if (!M.noLunge) this.slashed = false; if (this.ground && !M.noLunge) this.vx = this.face * 120; }
       }
       if (M.shoot && !this.shot && this.t >= M.a0) { this.shot = true; this.fireArrow(M); } // 西蒙：到点放箭
+      if (this.move === "heavy" && this.char.autoWave && !this.shot && this.t >= M.a0) { // 乐尼：重击同时放出一道带控制的新月斩（和这一刀共用命中名单，近身不会吃两次）
+        this.shot = true; const d = this.belt ? this.face : this.face;
+        this.waves.push({ x: this.x + d * 30, y: this.y - 50, dx: d, dy: 0, dir: d, dist: 0, hit: this.hitSet, ctl: true, z: this.belt ? this.z : null }); this.fx.shake = Math.max(this.fx.shake, 6);
+      }
       if (active && !M.shoot) {
         const back = this.swift ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
         const x0 = this.face > 0 ? this.x - back : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + back;
@@ -708,6 +712,8 @@ export class Fighter {
             if (!w.pierce) w.dist = 1e9; continue;
           }
           if (w.blade) { this.hit(f, { dmg: Math.round(this.atkV * 2.5), kb: 140, up: 120, dir: w.dir, heavy: false, spell: true }); w.dist = 1e9; continue; } // 恐·备的飞刃：打中一个就没了
+          if (w.noCC || w.ctl) this.gainEn(this.enFor(!!w.ctl)); // 普攻第三刀 / 重击放的新月斩打中也攒能量（大招的不攒）
+          if (w.ctl) { this.hit(f, { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 380, up: 280, dir: w.dir, heavy: true, cc: true }); continue; } // 重击的新月斩：有控制
           this.hit(f, w.noCC ? { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 0, up: 0, dir: w.dir, heavy: true, cc: false } // 第三刀的新月斩：倍率看 char.waveMul
                              : { dmg: Math.round(this.atkV * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
         }

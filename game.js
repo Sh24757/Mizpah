@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796920606";
+import { shakeMul } from "./settings.js?v=1796921186";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796920606";
-import { sfx } from "./sfx.js?v=1796920606";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796920606";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX } from "./fighter.js?v=1796920606";
-import { holdAttack } from "./controls.js?v=1796920606";
-import { drawRig } from "./rig.js?v=1796920606";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796920606";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796920606";
+import { REWARDS } from "./characters.js?v=1796921186";
+import { sfx } from "./sfx.js?v=1796921186";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796921186";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX } from "./fighter.js?v=1796921186";
+import { holdAttack } from "./controls.js?v=1796921186";
+import { drawRig } from "./rig.js?v=1796921186";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921186";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921186";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -209,7 +209,7 @@ export function createGame(canvas, char, hooks = {}) {
     let M = mv(name); if (auto) M = { ...M, cc: false };
     P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false; P.lsDone = false; P.enDone = false; P.lcDone = false; P.segHits = new Set();
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
-    P.shot = false; P.recDone = false;
+    P.shot = false; P.recDone = false; P.heavyWaved = false;
     if (M.shoot) { const T = nearFoe(); if (T) P.face = Math.sign(T.x - P.x) || P.face; }
     if (M.backstep) { P.bsCd = 3; P.vx = -P.face * 560; P.vy = -300; P.ground = false; }
   }
@@ -544,6 +544,7 @@ export function createGame(canvas, char, hooks = {}) {
           if (s.x > x0 - 10 && s.x < x1 + 10 && s.y > y0 && s.y < y1 + 10) { burst(s.x, s.y, "#b59cff", 8, 160, 0); S.score += 5; return false; }
           return true;
         });
+        if (P.move === "heavy" && char.autoWave && !P.heavyWaved) { P.heavyWaved = true; S.waves.push({ x: P.x + P.face * 30, y: P.y - 50, dx: P.face, dy: 0, dir: P.face, dist: 0, hit: P.hitSet, ctl: true }); S.shake = Math.max(S.shake, 6); } // 乐尼：重击同时放出带控制的新月斩
         if (!P.slashed) P.slashed = true, sfx.swing(P.move === "heavy"), slash(P.x, P.y - M.ry * 0.55, P.face, P.move === "heavy" ? "#ffe08a" : C.glow);
       }
       if (P.t >= M.t) {
@@ -652,8 +653,8 @@ export function createGame(canvas, char, hooks = {}) {
       w.x += w.dx * 900 * dt; w.y += w.dy * 900 * dt; w.dist += 900 * dt;
       for (const f of S.foes) {
         if (f.st === "dead" || w.hit.has(f)) continue;
-        if (Math.hypot(f.x - w.x, f.y - f.h / 2 - w.y) < 75 + f.w / 2) { w.hit.add(f); const e = p().enDone; p().enDone = true; // 新月斩不攒能量
-          if (w.noCC) hitFoe(f, ATK() * (char.waveMul || 4), 0, 0, w.dir, true, true); else hitFoe(f, ATK() * 5, 360, 260, w.dir, true); p().enDone = e; healOnHit(); }
+        if (Math.hypot(f.x - w.x, f.y - f.h / 2 - w.y) < 75 + f.w / 2) { w.hit.add(f); const e = p().enDone; p().enDone = !(w.noCC || w.ctl); // 普攻第三刀 / 重击放的新月斩打中攒能量，大招的不攒
+          if (w.ctl) hitFoe(f, ATK() * (char.waveMul || 4), 380, 280, w.dir, true); else if (w.noCC) hitFoe(f, ATK() * (char.waveMul || 4), 0, 0, w.dir, true, true); else hitFoe(f, ATK() * 5, 360, 260, w.dir, true); p().enDone = e; healOnHit(); }
       }
       S.shots = S.shots.filter((s) => Math.hypot(s.x - w.x, s.y - w.y) > 90);
       if (Math.random() < 0.6) S.parts.push({ x: w.x - w.dy * rand(-60, 60), y: w.y + w.dx * rand(-60, 60), vx: -w.dx * 60, vy: -w.dy * 60, g: 0, life: 0.3, col: C.glow, r: 3 });
