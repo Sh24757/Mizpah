@@ -1,8 +1,8 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 最早的经典版（旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { ART, ANIM } from "./art.js?v=1796945628";
-import { pixelOn, animNew } from "./pixel.js?v=1796945628";
+import { ART, ANIM } from "./art.js?v=1796945849";
+import { pixelOn, animNew } from "./pixel.js?v=1796945849";
 
 export const SKIN_INFO = {
   anim: { name: "逐帧动画", tag: "手绘帧", desc: (c) => `一帧一帧画好的${c.name}（站长用 GPT 画的序列图）：站姿、跑、跳、空翻、闪避、三连斩、跳劈、冲刺斩、受伤、大招都是手绘帧；还没画的动作（眩晕、下砸、倒地等）暂时用「立绘3D」。` },

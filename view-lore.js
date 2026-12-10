@@ -1,9 +1,26 @@
 // 百科：按时代排的时间线 + 不按时间的设定
-import { ERAS, EVENTS, TOPICS, LORE } from "./lore-data.js?v=1796945628";
-import { h, toast, modal } from "./util.js?v=1796945628";
+import { ERAS, EVENTS, TOPICS, LORE } from "./lore-data.js?v=1796945849";
+import { h, toast, modal } from "./util.js?v=1796945849";
 
 const state = { tab: "eras", spoilers: false, revealed: new Set(), openEntry: new Set() };
 let overrides = null;
+
+
+// ---------- 看故事要花源晶：每个时代的时间线、每条设定的正文，1000 源晶解锁一个；站长不用 ----------
+const PRICE = 1000;
+let me = null; /* 当前登录玩家的存档 */
+async function loadMe(api) { try { me = api.user ? await api.getPlayer() : null; } catch (_) { me = null; } return me; }
+const canRead = (api, id) => !!(api.user && api.user.isAdmin) || !!(me && (me.lore || []).includes(id));
+function buyBtn(api, id, redraw, label = "解锁") {
+  return h("button", { class: "btn small solid", onclick: async (ev) => {
+    if (!api.user) { toast("先登录才能解锁"); return; }
+    const b = ev.currentTarget, p = (await loadMe(api)) || { crystals: 0, owned: ["lenie"] }, have = p.crystals || 0;
+    if (have < PRICE) { toast(`源晶不够，还差 ${PRICE - have}`); return; }
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = `再点一次，花 ${PRICE} 源晶（现有 ${have}）`; return; }
+    const np = { ...p, crystals: have - PRICE, lore: [...new Set([...(p.lore || []), id])] };
+    try { await api.savePlayer(np); me = np; toast("解锁了"); redraw(); } catch (e) { toast(api.errText ? api.errText(e) : String(e)); }
+  } }, `◆ ${PRICE} ${label}`);
+}
 
 async function loadOverrides(api) {
   if (overrides) return overrides;
@@ -47,7 +64,7 @@ function spoilerToggle(redraw) {
 export async function viewLore({ api, $view, setCleanup }) {
   const wrap = h("div"); $view.append(wrap);
   wrap.append(h("p", { class: "empty", text: "加载中…" }));
-  await loadOverrides(api);
+  await loadOverrides(api); await loadMe(api);
 
   function draw() {
     const admin = !!(api.user && api.user.isAdmin);
@@ -67,7 +84,7 @@ export async function viewLore({ api, $view, setCleanup }) {
             h("span", { class: "era-main" },
               h("span", { class: "era-title" }, h("b", { text: era.name }), h("span", { class: "era-range", text: era.range })),
               h("span", { class: "era-sum", text: era.sum }),
-              h("span", { class: "era-count", text: `${n} 条记事 →` }))));
+              h("span", { class: "era-count", text: canRead(api, "era-" + era.id) ? `${n} 条记事 →` : `🔒 ${n} 条记事 · ◆ ${PRICE} 源晶解锁 →` }))));
         }))));
     } else {
       body = TOPICS.map((t) => {
@@ -90,9 +107,11 @@ export async function viewLore({ api, $view, setCleanup }) {
     return h("article", { class: "entry" + (e.hidden ? " hidden-entry" : "") },
       h("h4", {}, e.title, e.hidden ? h("span", { class: "tag", text: "已隐藏" }) : null),
       h("p", { class: "sum", text: e.summary || "" }),
-      open && (e.body || []).length ? h("div", { class: "body" }, e.body.map((p) => h("p", { text: p }))) : null,
+      open && canRead(api, e.id) && (e.body || []).length ? h("div", { class: "body" }, e.body.map((p) => h("p", { text: p }))) : null,
       h("div", { class: "row" },
-        (e.body || []).length ? h("button", { class: "btn small ghost", onclick: () => { open ? state.openEntry.delete(e.id) : state.openEntry.add(e.id); draw(); } }, open ? "收起" : "展开") : null,
+        (e.body || []).length ? (canRead(api, e.id)
+          ? h("button", { class: "btn small ghost", onclick: () => { open ? state.openEntry.delete(e.id) : state.openEntry.add(e.id); draw(); } }, open ? "收起" : "展开")
+          : buyBtn(api, e.id, () => { state.openEntry.add(e.id); draw(); }, "解锁正文")) : null,
         admin ? h("button", { class: "btn small ghost", onclick: () => editEntry(e) }, "编辑") : null,
         admin ? h("button", { class: "btn small ghost", onclick: () => { const { id, _i, ...rest } = e; save(api, id, { ...rest, kind: "entry", hidden: !e.hidden }, draw); } }, e.hidden ? "公开" : "隐藏") : null));
   }
@@ -119,7 +138,7 @@ export async function viewLore({ api, $view, setCleanup }) {
   }
 
   draw();
-  const off = api.onAuth(() => draw());
+  const off = api.onAuth(() => loadMe(api).then(draw));
   setCleanup(() => off());
 }
 
@@ -136,7 +155,7 @@ export async function viewEra({ api, $view, setCleanup }, eraId) {
   const era = ERAS.find((e) => e.id === eraId);
   if (!era) { location.hash = "#lore"; return; }
   const wrap = h("div"); $view.append(wrap);
-  await loadOverrides(api);
+  await loadOverrides(api); await loadMe(api);
   const i = ERAS.indexOf(era), prev = ERAS[i - 1], next = ERAS[i + 1];
 
   function draw() {
@@ -168,7 +187,12 @@ export async function viewEra({ api, $view, setCleanup }, eraId) {
         h("p", { class: "era-sum", text: era.sum }),
         h("div", { class: "row" }, spoilerToggle(draw),
           admin ? h("button", { class: "btn small", onclick: () => editEvent(null) }, "+ 新增记事") : null)),
-      h("ol", { class: "timeline" }, rows.length ? rows : [h("li", { class: "empty", text: "这个时代还没有记事" })]),
+      canRead(api, "era-" + era.id)
+        ? h("ol", { class: "timeline" }, rows.length ? rows : [h("li", { class: "empty", text: "这个时代还没有记事" })])
+        : h("div", { class: "card", style: "padding:18px;text-align:center" },
+            h("p", { text: `🔒 这个时代的 ${list.length} 条记事要用源晶解锁。` }),
+            h("p", { class: "muted", text: api.user ? "解锁一次永久能看。" : "登录后才能解锁。" }),
+            api.user ? buyBtn(api, "era-" + era.id, draw, "解锁这个时代") : h("a", { class: "btn solid", href: "#login" }, "去登录")),
       h("nav", { class: "era-nav" },
         prev ? h("a", { class: "btn ghost", href: "#era-" + prev.id }, "← " + prev.name) : h("span"),
         next ? h("a", { class: "btn ghost", href: "#era-" + next.id }, next.name + " →") : h("span"))
@@ -203,6 +227,6 @@ export async function viewEra({ api, $view, setCleanup }, eraId) {
   }
 
   draw();
-  const off = api.onAuth(() => draw());
+  const off = api.onAuth(() => loadMe(api).then(draw));
   setCleanup(() => off());
 }
