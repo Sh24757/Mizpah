@@ -27,12 +27,12 @@ export function artOf(id) {
 }
 
 // ---------- 逐帧动画（站长用 GPT 生成的 sprite sheet，一排 n 格）：art/角色id_anim_动作.webp ----------
-// fw × fh 一格，ax = 格子里身体中线（对齐用），脚底 = 格子底边；fps = 每秒几帧
-export const ANIM = { lenie: {"run": {"fw": 138, "fh": 172, "n": 8, "ax": 100, "fps": 13}} };
+// fw × fh 一格，ax = 格子里身体中线，by = 脚底线（格子里的 y），u = 每个像素多少游戏单位；file = 借用别的动作的图
+export const ANIM = { lenie: {"idle": {"fw": 100, "fh": 310, "n": 6, "ax": 42.7, "by": 307.9, "u": 0.3}, "jump": {"fw": 252, "fh": 292, "n": 6, "ax": 161.4, "by": 289.1, "u": 0.3}, "flip": {"fw": 316, "fh": 300, "n": 6, "ax": 171.3, "by": 311.5, "u": 0.3}, "flip2": {"fw": 294, "fh": 317, "n": 6, "ax": 153.8, "by": 317.4, "u": 0.3}, "dodge": {"fw": 315, "fh": 222, "n": 6, "ax": 183.0, "by": 219.6, "u": 0.3}, "l1": {"fw": 338, "fh": 263, "n": 6, "ax": 138.7, "by": 260.9, "u": 0.3}, "l2": {"fw": 291, "fh": 340, "n": 6, "ax": 154.9, "by": 338.0, "u": 0.3}, "l3": {"fw": 301, "fh": 342, "n": 8, "ax": 164.1, "by": 339.3, "u": 0.3}, "heavy": {"fw": 252, "fh": 386, "n": 8, "ax": 129.3, "by": 383.8, "u": 0.3}, "dash": {"fw": 404, "fh": 247, "n": 6, "ax": 171.5, "by": 244.1, "u": 0.3}, "hurt": {"fw": 199, "fh": 258, "n": 4, "ax": 107.3, "by": 255.6, "u": 0.3}, "skill": {"fw": 266, "fh": 382, "n": 8, "ax": 133.4, "by": 379.8, "u": 0.3}, "run": {"fw": 315, "fh": 222, "n": 6, "ax": 183.0, "by": 219.6, "u": 0.3, "file": "dodge"}} };
 const acache = {};
 export function animOf(id, act) {
   const m = ANIM[id] && ANIM[id][act]; if (!m || typeof Image === "undefined") return null;
   const key = id + act; let a = acache[key];
-  if (!a) { a = acache[key] = { m, img: new Image(), ok: false }; a.img.onload = () => { a.ok = true; }; a.img.src = `./art/${id}_anim_${act}.webp?v=1`; }
+  if (!a) { a = acache[key] = { m, img: new Image(), ok: false }; a.img.onload = () => { a.ok = true; }; a.img.src = `./art/${id}_anim_${m.file || act}.webp?v=2`; }
   return a.ok ? a : null;
 }

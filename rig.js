@@ -2,10 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796941924";
-import { artOf, animOf } from "./art.js?v=1796941924";
-import { skinOf } from "./skins.js?v=1796941924";
-import { drawSlash } from "./fx.js?v=1796941924";
+import { drawHelmet } from "./moves.js?v=1796942514";
+import { artOf, animOf } from "./art.js?v=1796942514";
+import { skinOf } from "./skins.js?v=1796942514";
+import { drawSlash } from "./fx.js?v=1796942514";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -189,7 +189,7 @@ function swing(P, t, a0, a1, T, A0, A1, heavy, mv) {
 export function drawRig(ctx, s, C, rig) {
   const P = poseOf(s, rig), ch = s.char || {}, knight = ch.look === "knight";
   const sk = skinOf(ch);
-  if (sk === "anim" && drawAnim(ctx, s, P, ch)) return; // 逐帧动画：有这个动作的帧就画帧
+  if (sk === "anim" && drawAnim(ctx, s, P, ch, rig, C)) return; // 逐帧动画：有这个动作的帧就画帧
   const art = sk === "art" ? artOf(ch.id) : sk === "art3d" || sk === "anim" ? artOf(ch.id + "3d") || artOf(ch.id) : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
   const dagger = !!ch.burrow, bladeLen = knight ? 62 : ch.bladeLen || 40;
   ctx.save();
@@ -478,17 +478,38 @@ function ik2all(S, T, l1, l2) {
 }
 
 // ---------- 逐帧动画 ----------
-// 现在有哪些动作就用哪些：跑步 = run（往后退就倒着播）
-function drawAnim(ctx, s, P, ch) {
-  let act = null;
-  if (s.st === "run") act = "run";
-  if (!act) return false;
-  const a = animOf(ch.id, act); if (!a) return false;
-  const m = a.m, back = (s.vx || 0) < -20, t = s.anim || 0;
-  let i = Math.floor(t * m.fps) % m.n; if (back) i = m.n - 1 - i;
-  const k = 90 / m.fh; // 整格高 = 90 个游戏单位
-  ctx.save(); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(a.img, i * m.fw, 0, m.fw, m.fh, -m.ax * k, -m.fh * k + 2, m.fw * k, m.fh * k);
-  ctx.restore(); void P;
+// 站姿 / 跑 / 跳 / 二段跳空翻 / 闪避 / 普攻一二三 / 重击 / 冲刺斩 / 空中攻击 / 受伤 / 大招 有手绘帧；其余状态返回 false，退回立绘
+// 出招按原来的时间换帧：起手 0→i0，出手 i0→i1，收招 i1→最后一帧，所以判定时间不变
+const KEY = { l1: [2, 3], l2: [2, 4], l3: [1, 6], l4: [1, 6], heavy: [3, 5], dash: [1, 3], skill: [2, 6] };
+function phaseFrame(t, a0, a1, T, n, i0, i1) {
+  let f;
+  if (t < a0) f = (t / Math.max(0.01, a0)) * i0;
+  else if (t < a1) f = i0 + ((t - a0) / Math.max(0.01, a1 - a0)) * (i1 - i0);
+  else f = i1 + ((t - a1) / Math.max(0.01, T - a1)) * (n - 1 - i1);
+  return Math.max(0, Math.min(n - 1, Math.floor(f)));
+}
+function drawAnim(ctx, s, P, ch, rig, C) {
+  const t = s.t || 0, an = s.anim || 0, M = s.M;
+  let act = null, i = 0, n = 0;
+  const pick = (a) => { const A = animOf(ch.id, a); if (A) { act = a; n = A.m.n; } return A; };
+  let A = null;
+  if (s.st === "idle" && (A = pick("idle"))) i = Math.floor(an * 6) % n;
+  else if (s.st === "run" && (A = pick("run"))) { i = Math.floor(an * 12) % n; if ((s.vx || 0) < -20) i = n - 1 - i; }
+  else if (s.st === "dodge" && (A = pick("dodge"))) i = Math.min(n - 1, Math.floor(t / 0.3 * n));
+  else if (s.st === "jump" && rig && rig.flipT > 0 && (A = pick("flip"))) i = Math.min(n - 1, Math.floor(rig.flipT / 0.42 * n));
+  else if (s.st === "jump" && (A = pick("jump"))) { const vy = s.vy || 0; i = vy < -350 ? 1 : vy < -90 ? 2 : vy < 90 ? 3 : 4; }
+  else if (s.st === "land" && (A = pick("jump"))) i = 5;
+  else if (s.st === "hurt" && (A = pick("hurt"))) i = Math.min(n - 1, Math.floor(t / 0.32 * n));
+  else if (s.st === "skill" && (A = pick("skill"))) i = phaseFrame(t, 0.08, 0.22, 0.5, n, ...KEY.skill);
+  else if (s.st === "attack" && M) {
+    const mv = s.move, name = mv === "air" ? "flip2" : mv === "l4" ? "l3" : mv === "heavy" && M.multi ? null : mv;
+    if (name && (A = pick(name))) i = name === "flip2" ? Math.min(n - 1, Math.floor(t / M.t * n)) : phaseFrame(t, M.a0, M.a1, M.t, n, ...(KEY[mv] || [1, n - 2]));
+  }
+  if (!A) return false;
+  const m = A.m, u = m.u;
+  if (P.smear) drawSlash(ctx, s, P, [6, -58], 46, C); // 刀光特效照用
+  ctx.save(); ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(A.img, i * m.fw, 0, m.fw, m.fh, -m.ax * u, -m.by * u + 1, m.fw * u, m.fh * u);
+  ctx.restore(); void act;
   return true;
 }
