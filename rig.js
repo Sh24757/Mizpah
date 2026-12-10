@@ -2,10 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796941129";
-import { artOf } from "./art.js?v=1796941129";
-import { skinOf } from "./skins.js?v=1796941129";
-import { drawSlash } from "./fx.js?v=1796941129";
+import { drawHelmet } from "./moves.js?v=1796941512";
+import { artOf } from "./art.js?v=1796941512";
+import { skinOf } from "./skins.js?v=1796941512";
+import { drawSlash } from "./fx.js?v=1796941512";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -188,7 +188,7 @@ function swing(P, t, a0, a1, T, A0, A1, heavy, mv) {
 // ---------- 画 ----------
 export function drawRig(ctx, s, C, rig) {
   const P = poseOf(s, rig), ch = s.char || {}, knight = ch.look === "knight";
-  const art = skinOf(ch) === "art" ? artOf(ch.id) : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
+  const sk = skinOf(ch), art = sk === "art" ? artOf(ch.id) : sk === "art3d" ? artOf(ch.id + "3d") : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
   const dagger = !!ch.burrow, bladeLen = knight ? 62 : ch.bladeLen || 40;
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -271,7 +271,7 @@ function drawBow(ctx, hand, B, lean, backHand, C, s) {
 function drawArt(ctx, s, C, P, A, knight) {
   const pt = A.m.parts, k = A.m.height / A.m.px, ch = s.char || {};
   const plen = (n) => Math.hypot(pt[n].p1[0] - pt[n].p0[0], pt[n].p1[1] - pt[n].p0[1]);
-  const L = { thigh: plen("thigh") * k, shin: plen("shin") * k, upper: plen("upper") * k, fore: plen("fore") * k, torso: plen("torso") * k, head: plen("head") * k, tail: plen("tail") * k };
+  const L = { thigh: plen("thigh") * k, shin: plen("shin") * k, upper: plen("upper") * k, fore: plen("fore") * k, torso: plen("torso") * k, head: plen("head") * k, tail: pt.tail ? plen("tail") * k : 0 };
   const sole = (pt.shin.h - pt.shin.p1[1]) * k * 0.8;
   const hip = [0, -(sole + L.shin + L.thigh) + 3];
   const end = (j, a, l) => [j[0] + Math.cos(a) * l, j[1] + Math.sin(a) * l];
@@ -288,12 +288,13 @@ function drawArt(ctx, s, C, P, A, knight) {
   // 身体：图片的胯在 hip，往上指向脖子，跟着前倾转
   const tq = pt.torso, ta = -D + P.lean, tia = Math.atan2(tq.p1[1] - tq.p0[1], tq.p1[0] - tq.p0[0]), r = ta - tia, cr = Math.cos(r), sr = Math.sin(r);
   const tpt = (q) => { const dx = (q[0] - tq.p0[0]) * k, dy = (q[1] - tq.p0[1]) * k; return [hip[0] + dx * cr - dy * sr, hip[1] + dx * sr + dy * cr]; };
-  const sho = tpt(tq.sho), neck = tpt(tq.p1), tailAt = tpt(tq.tail), shoB = [sho[0] - 2, sho[1] + 1];
+  const sho = tpt(tq.sho), neck = tpt(tq.p1), tailAt = tpt(tq.tail), shoB = tq.shoB ? tpt(tq.shoB) : [sho[0] - 2, sho[1] + 1];
+  const hipF = tq.hipF ? tpt(tq.hipF) : [hip[0] + 2, hip[1]], hipB = tq.hipB ? tpt(tq.hipB) : [hip[0] - 2, hip[1]]; // 斜侧面立绘：两条腿、两个肩膀分开
   // 1 斗篷 / 衣摆（最后面，跟着动作飘）
-  part("tail", tailAt, P.cloak + P.lean * 0.5 - 0.35, L.tail);
+  if (pt.tail) part("tail", tailAt, P.cloak + P.lean * 0.5 - 0.35, L.tail);
   // 2 后腿、后手（暗一点的图）
-  const bk = end([hip[0] - 2, hip[1]], P.bl1, L.thigh);
-  part("thigh2", [hip[0] - 2, hip[1]], P.bl1, L.thigh); part("shin2", bk, P.bl2, L.shin);
+  const bk = end(hipB, P.bl1, L.thigh);
+  part("thigh2", hipB, P.bl1, L.thigh); part("shin2", bk, P.bl2, L.shin);
   let baA = P.ba1 + P.lean, baB = P.ba2 + P.lean, be = end(shoB, baA, L.upper);
   // 双手握剑（照站长给的图：两只拳头一上一下握在加长的剑柄上）。乐尼跑、闪、跳、冲刺斩时单手，其余双手；塞连斯一直双手
   const sq = pt.sword, twoH = sq.g2 && (knight || !(["run", "dodge", "jump", "plunge"].includes(s.st) || (s.st === "attack" && s.move === "dash")));
@@ -319,8 +320,8 @@ function drawArt(ctx, s, C, P, A, knight) {
   if (!knight) part("head", neck, ha, L.head);
   part("torso", hip, ta, L.torso);
   // 4 前腿
-  const fk = end([hip[0] + 2, hip[1]], P.fl1, L.thigh);
-  part("thigh", [hip[0] + 2, hip[1]], P.fl1, L.thigh); part("shin", fk, P.fl2, L.shin);
+  const fk = end(hipF, P.fl1, L.thigh);
+  part("thigh", hipF, P.fl1, L.thigh); part("shin", fk, P.fl2, L.shin);
   if (knight) part("head", neck, ha, L.head);
   // 5 前手 + 剑（拳头盖住剑柄）
   const faA = tfA ?? P.fa1 + P.lean, faB = tfB ?? P.fa2 + P.lean, fe = end(sho, faA, L.upper), fh = end(fe, faB, L.fore);
