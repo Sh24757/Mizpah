@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796872688";
-import { drawGhost } from "./moves.js?v=1796872688";
-import { CHARACTERS } from "./characters.js?v=1796872688";
-import { spellById, randomSpell } from "./spells.js?v=1796872688";
-import { holdAttack } from "./controls.js?v=1796872688";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796872961";
+import { drawGhost } from "./moves.js?v=1796872961";
+import { CHARACTERS } from "./characters.js?v=1796872961";
+import { spellById, randomSpell } from "./spells.js?v=1796872961";
+import { holdAttack } from "./controls.js?v=1796872961";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -23,7 +23,7 @@ export function createArena(canvas, o) {
   // 大场地（人机 / 好友对战）：场地比屏幕宽，镜头跟着两人中间；离远了拉远看到两个人，站一起就拉回来，但不会比原来放得更大
   const WIDE = (!!o.wide || TRAIN) && !CINE, CAM = CINE || WIDE; // 训练场也一样：离木桩远了镜头拉远，两个都看得到
   const BELT = !!o.belt, BD = 250; // 前后深度加大，走位空间更多 // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
-  let cineX = 0, cineZ = 1, cineT = 0, cineF = null;
+  let cineX = 0, cineZ = 1, cineT = 0, cineF = null, camReady = false;
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
     burst(x, y, col, n = 10, sp = 200) { for (let i = 0; i < n; i++) { const a = rand(0, 7), v = rand(sp * 0.3, sp); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: rand(0.3, 0.7), col, r: rand(2, 4) }); } },
@@ -38,7 +38,7 @@ export function createArena(canvas, o) {
     world.ground = H - Math.max(60, H * 0.16, o.bottomSpace || 0); world.width = W;
     if (TRAIN && !CINE) { trainLayout(); return; } // 忍斗的训练场用忍斗的平地
     if (CAM) {
-      const L = WIDE ? 1800 : BELT ? Math.round(Math.max(W * 1.15, 950)) : Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180; // 忍斗：场地只比屏幕长一些 // 大场地固定 1800 宽：联机两边手机屏幕不一样大，场地要一样
+      const L = WIDE ? 1800 : BELT ? Math.round(Math.max(W, 820)) : Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180; // 忍斗：场地只比屏幕长一些 // 大场地固定 1800 宽：联机两边手机屏幕不一样大，场地要一样
       world.width = L; world.home = C;
       world.plats = BELT ? [] : [{ x: C - 520, w: pw, h: 95 }, { x: C + 520 - pw, w: pw, h: 95 }, { x: C - 120, w: 240, h: 175 }, { x: C - 900, w: pw, h: 130 }, { x: C + 900 - pw, w: pw, h: 130 }];
       if (BELT) { const bs = Math.max(24, Math.min(o.bottomSpace || 0, H - BD - 200)); world.ground = H - bs - BD / 2; } // 平面场地：横屏放不下就往下铺到按键底下（按键是半透明的），竖屏就放在按键上面
@@ -223,11 +223,13 @@ export function createArena(canvas, o) {
                   : BELT ? Math.max(0.6, Math.min(1.45, W * 0.72 / (dist + 260), (world.ground - 60) / (BD / 2 + 110))) // 忍斗：拉近时最里面那排也要在屏幕里
                   : Math.max(0.8, Math.min(1.45, W * 0.72 / (dist + 260), (world.ground - 20) / (up + 150)));
       }
+      if (!camReady) { cineZ = tz; } // 第一帧直接对好，不要一进来镜头晃一下
       cineZ += (tz - cineZ) * Math.min(1, dt * (cineT > 0 ? 9 : 4));
-      const half = W / (2 * cineZ);
-      tx = Math.max(half, Math.min(world.width - half, tx));
+      const half = W / (2 * cineZ), clampX = (v) => half * 2 >= world.width ? world.width / 2 : Math.max(half, Math.min(world.width - half, v)); // 场地比屏幕还窄时就对准中间
+      tx = clampX(tx);
+      if (!camReady) { cineX = tx; camReady = true; }
       cineX += (tx - cineX) * Math.min(1, dt * 6);
-      cineX = Math.max(half, Math.min(world.width - half, cineX));
+      cineX = clampX(cineX);
     }
     if (o.mode === "train") { stats.comboT -= dt; if (stats.comboT <= 0 && stats.combo) { stats.combo = 0; o.onStats && o.onStats(statView()); } }
     else if (R.phase === "fight") {
@@ -424,9 +426,19 @@ export function createArena(canvas, o) {
   };
   const kd = onKey(true), ku = onKey(false);
   addEventListener("keydown", kd); addEventListener("keyup", ku);
-  const ro = new ResizeObserver(() => { const g0 = world.ground; layout(); const dy = world.ground - g0; for (const f of [me, opp]) { f.y += dy; f.ty += dy; f.x = Math.min(f.x, world.width - 20); } });
+  // 尺寸真的变了才重新排版（重设画布会清空一帧，变黑闪一下）；排完马上画一帧
+  const ro = new ResizeObserver(() => {
+    const r = canvas.getBoundingClientRect(); if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1 && canvas.width) return;
+    const g0 = world.ground; layout(); const dy = world.ground - g0;
+    for (const f of [me, opp]) {
+      f.y += dy; f.ty += dy; f.x = Math.min(f.x, world.width - 20);
+      if (f.belt) { f.world.ground = world.ground + f.z - BD / 2; f.world.width = world.width; }
+    }
+    try { draw(); } catch (_) {}
+  });
   ro.observe(canvas);
   if (o.mode === "train") { R.phase = "fight"; R.msg = ""; }
+  try { update(0.0001); draw(); } catch (_) {} // 一建好就先画一帧，别留一帧黑屏
   last = performance.now(); raf = requestAnimationFrame(loop);
 
   return {
