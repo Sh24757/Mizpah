@@ -1,9 +1,9 @@
-import { sfx } from "./sfx.js?v=1796931737";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796931737";
-import { drawRig } from "./rig.js?v=1796931737";
-import { artOf } from "./art.js?v=1796931737";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796931737";
-import { spellById } from "./spells.js?v=1796931737";
+import { sfx } from "./sfx.js?v=1796932391";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796932391";
+import { drawRig } from "./rig.js?v=1796932391";
+import { artOf } from "./art.js?v=1796932391";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796932391";
+import { spellById } from "./spells.js?v=1796932391";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -29,7 +29,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796931737";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796932391";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -60,7 +60,8 @@ export class Fighter {
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
   get ko() { return this.st === "ko"; }
-  zOk(f, tol = 26) { return !this.belt || !f.belt || Math.abs(f.z - this.z) <= tol; } // 平面模式：前后差太多就打不到
+  dzY(f) { return this.belt && f.belt ? (f.z || 0) - (this.z || 0) : 0; } // 忍斗：前后位置会让 y 也错开，比高低时要扣掉
+  zOk(f, tol = 48) { return !this.belt || !f.belt || Math.abs(f.z - this.z) <= tol; } // 平面模式：前后差太多就打不到
   // 大招能量：每个角色攒法不同（char.energy：hit = 普攻打中一次给多少，heavy = 重击打中一次给多少，max = 上限，200 就是能存两个）
   get enMax() { return (this.char.energy && this.char.energy.max) || 100; }
   gainEn(v) { let e = Math.min(this.enMax, this.en + v); if (Math.abs(e - Math.round(e)) < 0.01) e = Math.round(e); this.en = e; } // 100/9 加 9 次要正好是 100，不能差一点点
@@ -315,7 +316,7 @@ export class Fighter {
       this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.45, col: this.C.glow, R: 170 });
       for (const f of this._targets || []) {
         if (f.ko) continue;
-        const near = Math.abs(f.x - this.x) < 170 && Math.abs(f.y - this.y) < 140 && this.zOk(f, 70);
+        const near = Math.abs(f.x - this.x) < 170 && Math.abs(f.y - this.dzY(f) - this.y) < 140 && this.zOk(f, 170); /* 忍斗：和画出来的圈一样大 */
         this.hit(f, near ? { dmg: Math.round(this.atkV), kb: 160, up: 160, dir: Math.sign(f.x - this.x) || this.face, heavy: false, cc: true, seal: 6 }
                          : { dmg: 0, kb: 0, up: 0, dir: this.face, heavy: false, cc: false, seal: 6, sealOnly: true });
       }
@@ -329,7 +330,7 @@ export class Fighter {
       let candles = 0;
       for (const f of this._targets || []) {
         if (f.ko) continue; const n = f.records || 0; candles = Math.max(candles, Math.min(5, n));
-        if (Math.abs(f.x - this.x) < 200 && Math.abs(f.y - this.y) < 150 && this.zOk(f, 60))
+        if (Math.abs(f.x - this.x) < 200 && Math.abs(f.y - this.dzY(f) - this.y) < 150 && this.zOk(f, 200)) /* 忍斗：和画出来的圈一样大 */
           this.hit(f, { dmg: Math.round(this.atkV * (1.2 + 0.9 * n)), kb: 220, up: 220, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true, stun: n >= 5 ? 1 : 0, spell: true });
         if (n) this.fx.text(f.x, f.y - 140, `烧掉 ${n} 笔`, "#ff9a5c", true);
         f.records = 0;
@@ -408,12 +409,12 @@ export class Fighter {
       fx.burst(this.x + this.face * 90, this.world.ground, S.col, 22, 260); sfx.hit(true);
       for (const f of this._targets || []) {
         if (f.ko) continue; const b = f.hurtbox(), rel = ((b.x0 + b.x1) / 2 - this.x) * this.face;
-        if (rel > -30 && rel < 210 && Math.abs(b.y1 - this.y) < 110 && this.zOk(f, 40))
+        if (rel > -30 && rel < 210 && Math.abs(b.y1 - this.dzY(f) - this.y) < 110 && this.zOk(f, 75))
           this.hit(f, { dmg: Math.round(this.atkV * 2), kb: 0, up: 0, dir: this.face, heavy: true, cc: false, stun: 1, exec: 0.1, spell: true });
       }
     } else if (S.id === "kong") { // 恐·备：贴身出盾，远了出飞刃
       if (this.hp >= this.max * 0.5) return say("血量低于 50% 才能用");
-      const near = tgt && Math.abs(tgt.x - this.x) < 160 && Math.abs(tgt.y - this.y) < 120 && this.zOk(tgt, 50);
+      const near = tgt && Math.abs(tgt.x - this.x) < 160 && Math.abs(tgt.y - this.y) < 120 && this.zOk(tgt, 75);
       if (near) { this.shieldT = 4; fx.text(this.x, this.y - 105, "盾", S.col); }
       else {
         let dx = tgt ? Math.sign(tgt.x - this.x) || this.face : this.face, dy = 0;
@@ -656,7 +657,7 @@ export class Fighter {
         for (const f of targets) {
           if (f.ko || this.dodgeHit.has(f)) continue;
           const b = f.hurtbox();
-          if (b.x1 > this.x - 46 && b.x0 < this.x + 46 && b.y1 > this.y - 110 && b.y0 < this.y + 20 && this.zOk(f, 34)) {
+          if (b.x1 > this.x - 46 && b.x0 < this.x + 46 && b.y1 > this.y - 110 && b.y0 < this.y + 20 && this.zOk(f, 50)) {
             this.dodgeHit.add(f); this.gainEn(this.enFor(false));
             this.dashAtk = true; this.hit(f, { dmg: Math.round(this.atkV * MOVES.l1.dmg * 1.5 * 2), kb: 0, up: 0, dir: this.face, heavy: false, cc: false });
             this.fx.slash(this.x, this.y - 50, this.face, this.C.glow);
@@ -676,7 +677,7 @@ export class Fighter {
             spd: 1000 + 900 * c, range: W.width * 1.2, r: 66, dmg: Math.round(this.atkV * (2 + 1.5 * c)), kb: 680, up: 300, cc: true, heavy: true, noEn: true, sure: true, home: this.aimVec && Math.hypot(this.aimVec[0], this.aimVec[1]) >= 0.3 ? null : this.nearFoe(1400) }); // 伤害不高，主要是把人打飞
           for (const f of targets) { // 射出那一下的冲击：身边的人被震开（保命）
             if (f.ko) continue; const b = f.hurtbox(), cx = (b.x0 + b.x1) / 2;
-            if (Math.abs(cx - this.x) < 140 && Math.abs(b.y1 - this.y) < 110 && this.zOk(f, 50)) this.hit(f, { dmg: Math.round(this.atkV), kb: 620, up: 260, dir: Math.sign(cx - this.x) || dir, heavy: true, cc: true });
+            if (Math.abs(cx - this.x) < 140 && Math.abs(b.y1 - this.dzY(f) - this.y) < 110 && this.zOk(f, 110)) this.hit(f, { dmg: Math.round(this.atkV), kb: 620, up: 260, dir: Math.sign(cx - this.x) || dir, heavy: true, cc: true });
           }
           this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: this.C.glow, R: 140 });
           this.vx = -dir * (620 + 320 * c); if (!this.belt && this.ground) { this.vy = -240; this.ground = false; }
@@ -706,7 +707,7 @@ export class Fighter {
       this.inv = Math.max(this.inv, 0.1);
       if (this.sinkHit && this.t > 0.02 && this.t < 0.18) for (const f of targets) { // 钻下去那一下也刮一刀（点一根蜡烛）
         if (f.ko || this.sinkHit.has(f)) continue; const b = f.hurtbox();
-        if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 72 && b.y1 > this.y - 110 && b.y0 < this.y + 4 && this.zOk(f, 34)) {
+        if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 72 && b.y1 > this.y - 110 && b.y0 < this.y + 4 && this.zOk(f, 50)) {
           this.sinkHit.add(f); this.gainEn(this.enFor(false));
           this.hit(f, { dmg: Math.round(this.atkV * MOVES.l1.dmg * 2), kb: 60, up: 0, dir: Math.sign(f.x - this.x) || this.face, heavy: false, cc: false });
         }
@@ -719,7 +720,7 @@ export class Fighter {
       this.vx *= Math.pow(0.05, dt);
       if (this.t > 0.06 && this.t < 0.2) for (const f of targets) {
         if (f.ko || this.hitSet.has(f)) continue; const b = f.hurtbox();
-        if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 85 && b.y1 > this.y - 120 && b.y0 < this.y + 4 && this.zOk(f, 34)) {
+        if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 85 && b.y1 > this.y - 120 && b.y0 < this.y + 4 && this.zOk(f, 60)) {
           this.hitSet.add(f); this.gainEn(this.enFor(true));
           this.hit(f, { dmg: Math.round(this.atkV * 1.6 * 2), kb: 120, up: 420, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true });
         }
@@ -756,7 +757,7 @@ export class Fighter {
       for (const f of targets) {
         if (f.ko || w.hit.has(f)) continue;
         const b = f.hurtbox();
-        if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - w.y) < (w.r || 80) && (w.z == null || !f.belt || Math.abs(f.z - w.z) <= 30)) {
+        if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - (w.z != null && f.belt ? f.z - w.z : 0) - w.y) < (w.r || 80) && (w.z == null || !f.belt || Math.abs(f.z - w.z) <= 55)) {
           w.hit.add(f);
           if (w.arrow) { // 西蒙的箭：普通箭打中一个就没了，大招的重箭贯穿
             if (!w.noEn) this.gainEn(this.enFor(w.heavyEn));
