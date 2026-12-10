@@ -1,9 +1,9 @@
-import { sfx } from "./sfx.js?v=1796932727";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796932727";
-import { drawRig } from "./rig.js?v=1796932727";
-import { artOf } from "./art.js?v=1796932727";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796932727";
-import { spellById } from "./spells.js?v=1796932727";
+import { sfx } from "./sfx.js?v=1796934572";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796934572";
+import { drawRig } from "./rig.js?v=1796934572";
+import { artOf } from "./art.js?v=1796934572";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796934572";
+import { spellById } from "./spells.js?v=1796934572";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -29,7 +29,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796932727";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796934572";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -331,7 +331,7 @@ export class Fighter {
       for (const f of this._targets || []) {
         if (f.ko) continue; const n = f.records || 0; candles = Math.max(candles, Math.min(5, n));
         if (Math.abs(f.x - this.x) < 200 && Math.abs(f.y - this.dzY(f) - this.y) < 150 && this.zOk(f, 200)) /* 忍斗：和画出来的圈一样大 */
-          this.hit(f, { dmg: Math.round(this.atkV * (1.2 + 0.9 * n)), kb: 220, up: 220, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true, stun: n >= 5 ? 1 : 0, spell: true });
+          this.hit(f, { dmg: Math.round(this.atkV * (1.2 + 0.9 * n)), kb: 220, up: 220, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true, stun: n >= 5 ? 1 : 0, spell: true, burn: [4, this.atkV * (0.4 + 0.12 * n)] }); /* 焚卷：之后 4 秒烈火，蜡烛越多越旺 */
         if (n) this.fx.text(f.x, f.y - 140, `烧掉 ${n} 笔`, "#ff9a5c", true);
         f.records = 0;
       }
@@ -402,7 +402,8 @@ export class Fighter {
       fx.burst(this.x + this.face * 80, this.world.ground - 60, S.col, 16, 180);
     } else if (S.id === "ai") { // 哀·终：终止自己身上的控制和负面状态
       if (cc) { this.st = this.ground ? "idle" : "jump"; this.t = 0; this.vx = 0; this.vy = Math.min(this.vy, 0); }
-      this.sealT = 0; this.stunT = 0; this.ccImm = 1.5; this.inv = Math.max(this.inv, 0.15);
+      this.sealT = 0; this.stunT = 0; this.ccImm = 1.5; this.inv = Math.max(this.inv, 0.2); // 一瞬间无敌
+      if (this.execP) { this.execP = null; fx.text(this.x, this.y - 140, "净化 · 解除斩杀", S.col, true); } // 和怒·崩一起放：斩杀被净化掉
       fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.45, col: S.col, R: 90 });
     } else if (S.id === "nu") { // 怒·崩：身前立刻眩晕，残血斩杀
       fx.shake = Math.max(fx.shake, 10); fx.parts.push({ crack: true, x: this.x, y: this.world.ground, face: this.face, life: 0.5, col: S.col });
@@ -499,6 +500,7 @@ export class Fighter {
   // 打中别人：交给 onHit（联机时发给对面），乐尼顺便回血（冲刺中那一刀不回）
   hit(t, info) {
     if (this.grudgeT > 0 && info.dmg) info = { ...info, dmg: Math.round(info.dmg * (1 + this.char.grudge.add)) }; // 记仇：伤害 +20%
+    if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !info.burn) info = { ...info, burn: [2.5, this.atkV * 0.3] }; // 闲材：打出伤害就点火，2.5 秒灼烧
     (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
     // 闲材：只要打出伤害就点一根蜡烛（普攻、闪撞、钻出来、下砸都算；六生相和大招不算）。同一个动作对同一个人只点一根
     if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !(t.armored && t.armored()) && !(t._recBy === this && t._recAct === this.act)) { t._recBy = this; t._recAct = this.act; t.records = Math.min(this.char.recorder, (t.records || 0) + 1); }
@@ -511,6 +513,26 @@ export class Fighter {
 
   // ---------- 受击 ----------
   hurtbox() { return { x0: this.x - 15, x1: this.x + 15, y0: this.y - 78, y1: this.y }; }
+  // 持续伤害（闲材的灼烧）和延迟斩杀：每 0.5 秒烧一次，吃抗性和护盾，不打断、不闪白
+  tickDot(dt) {
+    if (this.ko) { this.burnT = 0; this.execP = null; return; }
+    if (this.execP && (this.execP.t -= dt) <= 0) {
+      const k = this.execP.k; this.execP = null;
+      if (this.hp > 0 && this.hp <= this.max * k && !(this.inv > 0)) { this.hp = 0; this.fx.flash = 0.2; if (this.infinite) this.hp = this.max; else this.down(); return; }
+    }
+    if (this.burnT > 0) {
+      this.burnT -= dt; this.burnTick = (this.burnTick || 0.5) - dt;
+      if (Math.random() < 0.35) this.fx.parts.push({ x: this.x + rand(-12, 12), y: this.y - rand(20, 70), vx: rand(-20, 20), vy: -rand(60, 140), life: 0.35, col: Math.random() < 0.5 ? "#ff9a5c" : "#ffd27a", r: 3 });
+      if (this.burnTick <= 0) {
+        this.burnTick += 0.5;
+        let d = this.burnDps * 0.5; const rs = this.char.resist || 0; d *= (1 - rs) * (this.drT > 0 ? 0.8 : 1); d = Math.max(1, Math.round(d));
+        if (this.barrier > 0) { const a = Math.min(this.barrier, d); absorb(this, a); d -= a; }
+        this.hp = Math.max(0, this.hp - d); this.fx.text(this.x + rand(-12, 12), this.y - 96, String(d), "#ff9a5c");
+        if (this.hp <= 0) { if (this.infinite) this.hp = this.max; else this.down(); }
+      }
+      if (this.burnT <= 0) this.burnT = 0;
+    }
+  }
   // 霸体：塞连斯大招（armorT）和重剑普攻中。挡控制，也挡负面效果（破魔、眩晕、蜡烛这些），纯伤害照吃
   armored() { return this.armorT > 0 || (!this.swift && this.st === "attack" && this.move !== "heavy"); }
   receive(info) {
@@ -533,6 +555,7 @@ export class Fighter {
       this.shieldT = 0; this.fx.text(this.x, this.y - 110, "格挡", "#c9a6ff", true); this.fx.burst(this.x + (info.dir ? -info.dir : this.face) * 22, this.y - 50, "#c9a6ff", 14, 200); sfx.hit(false);
       return "blocked";
     }
+    if (info.burn) { const [bt, dps] = info.burn; if (!(this.burnT > 0) || dps >= (this.burnDps || 0)) this.burnDps = dps; this.burnT = Math.max(this.burnT || 0, bt); this.burnTick = this.burnTick || 0.5; } // 灼烧：纯伤害，霸体挡不住
     if (this.char.grudge) this.grudgeT = this.char.grudge.t; // 西蒙：记仇
     this.hitT = 0.6; // 刚挨打：0.6 秒内可以替身
     const rs = this.char.resist || 0; // 伤害抗性：受到的伤害按比例减少
@@ -575,7 +598,7 @@ export class Fighter {
   }
   // 怒·崩：眩晕（霸体、免控时不晕）+ 残血斩杀
   spellHit(info) {
-    if (info.exec && this.hp > 0 && this.hp <= this.max * info.exec) { this.hp = 0; this.fx.text(this.x, this.y - 130, "斩杀", "#ff8a6a", true); this.fx.flash = 0.2; }
+    if (info.exec && this.hp > 0 && this.hp <= this.max * info.exec) { this.execP = { t: 0.2, k: info.exec }; this.fx.text(this.x, this.y - 130, "斩杀", "#ff8a6a", true); } // 0.2 秒后结算：同时放哀·终（净化）能解掉
     if (info.stun && this.hp > 0 && !this.armored() && !(this.ccImm > 0)) { this.st = "stun"; this.t = 0; this.stunT = info.stun; this.move = null; this.vx = 0; this.fx.text(this.x, this.y - 125, "眩晕", "#ffd27a"); }
   }
 
@@ -590,6 +613,7 @@ export class Fighter {
       return;
     }
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
+    this.tickDot(dt);
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
     this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); tickShield(this, dt); this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt); this.kbCd = Math.max(0, (this.kbCd || 0) - dt); this.burrowCd = Math.max(0, (this.burrowCd || 0) - dt); this.decisiveT = Math.max(0, (this.decisiveT || 0) - dt);
@@ -840,7 +864,7 @@ export class Fighter {
   // ---------- 联机 ----------
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
-      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
+      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, bn: this.burnT > 0 ? 1 : 0, lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
       sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, ly: layerCount(this), scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
   }
   load(s) {

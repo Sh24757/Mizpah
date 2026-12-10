@@ -1,17 +1,17 @@
-import { keyAction } from "./keybinds.js?v=1796932727";
-import { shakeMul } from "./settings.js?v=1796932727";
+import { keyAction } from "./keybinds.js?v=1796934572";
+import { shakeMul } from "./settings.js?v=1796934572";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796932727";
-import { sfx } from "./sfx.js?v=1796932727";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796932727";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796932727";
-import { holdAttack } from "./controls.js?v=1796932727";
-import { drawRig } from "./rig.js?v=1796932727";
-import { artOf } from "./art.js?v=1796932727";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796932727";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796932727";
+import { REWARDS } from "./characters.js?v=1796934572";
+import { sfx } from "./sfx.js?v=1796934572";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796934572";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796934572";
+import { holdAttack } from "./controls.js?v=1796934572";
+import { drawRig } from "./rig.js?v=1796934572";
+import { artOf } from "./art.js?v=1796934572";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796934572";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796934572";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -321,6 +321,7 @@ export function createGame(canvas, char, hooks = {}) {
         if (f.st === "dead" || Math.abs(f.x - P.x) > 210 || Math.abs(f.y - P.y) > 160) continue;
         const n = f.records || 0; candles = Math.max(candles, Math.min(5, n));
         const e = P.enDone; P.enDone = true; hitFoe(f, ATK() * (1.2 + 0.9 * n), 220, 220, Math.sign(f.x - P.x) || P.face, true, false, true); P.enDone = e;
+        f.burnT = 4; f.burnDps = ATK() * (0.4 + 0.12 * n); f.burnTick = 0.5; // 焚卷：之后 4 秒烈火
         if (n >= 5 && f.type !== "boss" && f.st !== "dead") { f.st = "hurt"; f.stun = 1; f.plan = null; text(f.x, f.y - f.h - 40, "眩晕", "#ffd27a"); }
         f.records = 0;
       }
@@ -476,6 +477,7 @@ export function createGame(canvas, char, hooks = {}) {
     const crit = Math.random() < 0.12 + S.mods.crit;
     dmg = Math.round(dmg * (crit ? 1.6 : 1) * rand(0.9, 1.1));
     f.hp -= dmg; f.hitT = 0.12; f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy);
+    if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; } // 闲材：灼烧
     S.score += dmg; S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
     if (!p().enDone) { p().enDone = true; gainEn(enFor(p().move === "heavy" || p().st === "land") * S.mods.energy); } // 一次出招只算一次
     if (S.mods.steal) p().hp = Math.min(p().max, p().hp + S.mods.steal);
@@ -767,6 +769,11 @@ export function createGame(canvas, char, hooks = {}) {
 
   function updateFoe(f, dt) {
     const P = p();
+    if (f.burnT > 0 && f.st !== "dead") { // 灼烧：每 0.5 秒烧一次
+      f.burnT -= dt; f.burnTick -= dt;
+      if (Math.random() < 0.35) burst(f.x + rand(-10, 10), f.y - f.h * rand(0.3, 0.9), Math.random() < 0.5 ? "#ff9a5c" : "#ffd27a", 1, 80);
+      if (f.burnTick <= 0) { f.burnTick += 0.5; const d = Math.max(1, Math.round(f.burnDps * 0.5)); f.hp -= d; S.score += d; text(f.x + rand(-10, 10), f.y - f.h - 6, String(d), "#ff9a5c"); if (f.hp <= 0) { killFoe(f); } }
+    }
     f.t += dt; f.hitT -= dt; f.wob += dt; f.flinch = (f.flinch || 0) - dt; f.sealT = Math.max(0, (f.sealT || 0) - dt);
     if (f.st === "dead") { f.vy += 1500 * dt; f.y = Math.min(GROUND, f.y + f.vy * dt); return; }
     const dx = P.x - f.x, adx = Math.abs(dx);
