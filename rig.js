@@ -2,9 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796940522";
-import { artOf } from "./art.js?v=1796940522";
-import { skinOf } from "./skins.js?v=1796940522";
+import { drawHelmet } from "./moves.js?v=1796941129";
+import { artOf } from "./art.js?v=1796941129";
+import { skinOf } from "./skins.js?v=1796941129";
+import { drawSlash } from "./fx.js?v=1796941129";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -230,7 +231,7 @@ export function drawRig(ctx, s, C, rig) {
   // 前手 + 武器
   const faA = P.fa1 + P.lean, faB = P.fa2 + P.lean;
   const [fe, fh] = limb(sho, faA, faB, UPPER, FORE);
-  if (P.smear && !P.bow) drawSmear(ctx, sho, P.smear, P.lean, UPPER + FORE * 0.6 + bladeLen, C, knight);
+  if (P.smear && !P.bow && !drawSlash(ctx, s, P, sho, UPPER + FORE * 0.6 + bladeLen, C)) drawSmear(ctx, sho, P.smear, P.lean, UPPER + FORE * 0.6 + bladeLen, C, knight);
   if (P.bow) drawBow(ctx, fh, P.bow, P.lean, bh, C, s);
   else drawBlade(ctx, fh, P.wpn + P.lean, bladeLen, C, knight, s.glow);
   line([sho, fe, fh], C.cloak, 6);
@@ -324,7 +325,7 @@ function drawArt(ctx, s, C, P, A, knight) {
   // 5 前手 + 剑（拳头盖住剑柄）
   const faA = tfA ?? P.fa1 + P.lean, faB = tfB ?? P.fa2 + P.lean, fe = end(sho, faA, L.upper), fh = end(fe, faB, L.fore);
   const bladeLen = knight ? 62 : ch.bladeLen || 40, swordBone = Math.max(plen("sword") * k, bladeLen * 0.85);
-  if (P.smear) drawSmear(ctx, sho, P.smear, P.lean, L.upper + L.fore * 0.6 + swordBone, C, knight);
+  if (P.smear && !drawSlash(ctx, s, P, sho, L.upper + L.fore * 0.6 + swordBone, C)) drawSmear(ctx, sho, P.smear, P.lean, L.upper + L.fore * 0.6 + swordBone, C, knight); // 刀光：贴图特效（没加载好就用代码画的）
   if (s.glow) { ctx.shadowColor = C.glow; ctx.shadowBlur = 14; }
   ctx.shadowBlur = 0;
   if (twoH && tfA != null) { // 远的那只手：手臂藏在身体后面，只把拳头露出来（剑柄压在拳头上面）

@@ -1,9 +1,10 @@
-import { sfx } from "./sfx.js?v=1796940522";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796940522";
-import { drawRig } from "./rig.js?v=1796940522";
-import { skinOf } from "./skins.js?v=1796940522";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796940522";
-import { spellById } from "./spells.js?v=1796940522";
+import { sfx } from "./sfx.js?v=1796941129";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796941129";
+import { drawRig } from "./rig.js?v=1796941129";
+import { skinOf } from "./skins.js?v=1796941129";
+import { drawFx } from "./fx.js?v=1796941129";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796941129";
+import { spellById } from "./spells.js?v=1796941129";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -29,7 +30,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796940522";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796941129";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -902,6 +903,7 @@ export class Fighter {
         ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(this.anim * 22); ctx.shadowColor = "#c9a6ff"; ctx.shadowBlur = 14; ctx.strokeStyle = "#efe2ff"; ctx.lineWidth = 4; ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.moveTo(0, -16); ctx.lineTo(0, 16); ctx.stroke(); ctx.restore(); continue;
       }
+      if (drawFx(ctx, "wave", w.x, w.y, 118, Math.atan2(w.dy || 0, w.dx || w.dir), 1, C.glow, 0.72, 0.5)) continue; // 新月斩：贴图剑气
       ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(w.dy || 0, w.dx || w.dir));
       ctx.shadowColor = C.glow; ctx.shadowBlur = 24; ctx.fillStyle = "rgba(230,240,255,0.9)";
       ctx.beginPath(); ctx.arc(-20, 0, 80, -1.1, 1.1); ctx.arc(-50, 0, 72, 1.0, -1.0, true); ctx.fill(); ctx.restore();

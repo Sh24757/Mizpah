@@ -1,11 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1796940522";
-import { shakeMul } from "./settings.js?v=1796940522";
+import { keyAction } from "./keybinds.js?v=1796941129";
+import { shakeMul } from "./settings.js?v=1796941129";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796940522";
-import { drawGhost } from "./moves.js?v=1796940522";
-import { CHARACTERS } from "./characters.js?v=1796940522";
-import { spellById, randomSpell } from "./spells.js?v=1796940522";
-import { holdAttack } from "./controls.js?v=1796940522";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796941129";
+import { drawFx } from "./fx.js?v=1796941129";
+import { drawGhost } from "./moves.js?v=1796941129";
+import { CHARACTERS } from "./characters.js?v=1796941129";
+import { spellById, randomSpell } from "./spells.js?v=1796941129";
+import { holdAttack } from "./controls.js?v=1796941129";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -368,6 +369,7 @@ export function createArena(canvas, o) {
     else { opp.draw(ctx); me.draw(ctx); }
     for (const q of fx.parts) {
       if (q.ghost) { drawGhost(ctx, q.x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
+      else if (q.spark && drawFx(ctx, "spark", q.x, q.y, 80 * (1.25 - 0.45 * (q.life / 0.12)), (q.rot ??= Math.random() * 6.28), q.life / 0.12, q.col && q.col !== "#fff" ? q.col : "#ffd27a")) { /* 命中爆光贴图 */ }
       else if (q.spark) { // 命中火花
         const k = q.life / 0.12, r = 26 * (1.3 - k);
         ctx.globalAlpha = k; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
