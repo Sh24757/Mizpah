@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796869581";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796869581";
-import { spellById } from "./spells.js?v=1796869581";
+import { sfx } from "./sfx.js?v=1796869740";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796869740";
+import { spellById } from "./spells.js?v=1796869740";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -293,8 +293,8 @@ export class Fighter {
       }
       this.decisiveT = 3; this.armorT = Math.max(this.armorT || 0, 3); sfx.skill && sfx.skill();
       if (candles > 0) { // 一根蜡烛 = 把自己 10% 最大生命转成护盾（最多 5 根 = 50%，至少留 1 点血）
-        const take = Math.min(Math.round(this.max * 0.1 * candles), Math.max(0, Math.floor(this.hp) - 1));
-        if (take > 0) { this.hp -= take; this.barrier = (this.barrier || 0) + take; this.barrierT = 5; this.fx.text(this.x, this.y - 112, `血转盾 ${take}`, "#e9f2ff", true); }
+        const sh = Math.round(this.max * 0.1 * candles), take = Math.min(sh, Math.max(0, Math.floor(this.hp) - 1)); // 盾照满额给，血最多扣到剩 1 点（残血也能拿满盾）
+        this.hp -= take; this.barrier = (this.barrier || 0) + sh; this.barrierT = 5; this.fx.text(this.x, this.y - 112, `血转盾 ${sh}`, "#e9f2ff", true);
       }
       this.burrowCd = 0; // 大招瞬间重置遁地，可以连着遁两次
       return;
