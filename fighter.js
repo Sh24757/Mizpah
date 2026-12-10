@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796866317";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796866317";
-import { spellById } from "./spells.js?v=1796866317";
+import { sfx } from "./sfx.js?v=1796866746";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796866746";
+import { spellById } from "./spells.js?v=1796866746";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -156,7 +156,7 @@ export class Fighter {
     if (dx && !backShot && !this.belt) this.face = Math.sign(dx);
     this.shotA = Math.atan2(dy, dx * this.face); // 相对身体的方向：超过 90 度就是往身后射
     this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z : null, spd: ARROW_SPD, range: 760, r: 40,
-      dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: ARROW_G, gy: this.world.ground, home: this.autoTarget || null, sure: true }); // 自动瞄准的箭会追踪；箭闪避躲不掉
+      dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: ARROW_G, gy: this.world.ground, home: this.autoTarget || null }); // 自动瞄准的箭会追踪；普通箭能用闪避躲开
     if (!this.bot && !this.remote) sfx.swing(false);
   }
   mv(name) {
@@ -411,7 +411,9 @@ export class Fighter {
     if (this.ko) return "ko";
     if (info.seal && this.ccImm > 0) { this.fx.text(this.x, this.y - 125, "免疫", "#b7c3ff"); if (info.sealOnly) return "immune"; info = { ...info, seal: 0 }; } // 哀·终期间不被破魔
     if (info.seal) { this.sealT = Math.max(this.sealT || 0, info.seal); this.fx.text(this.x, this.y - 125, "被破魔", "#c9a6ff", true); if (info.sealOnly) return "sealed"; } // 破魔躲不掉
-    if (this.inv > 0 && !(info.sure && (this.st === "dodge" || this.inv < 0.5))) { // 西蒙的箭（sure）：闪避躲不掉
+    const brk = info.sure && this.st === "dodge"; // 西蒙大招：闪避躲不掉，闪到一半直接被打断
+    if (brk) this.fx.text(this.x, this.y - 125, "闪避被打断", "#ffb3b3", true);
+    if (this.inv > 0 && !(info.sure && (this.st === "dodge" || this.inv < 0.5))) {
       if (this.st === "dodge" && this.perfectWin > 0 && !this.perfected) {
         this.perfected = true; this.gainEn(30); this.fx.slow = 0.5;
         this.fx.text(this.x, this.y - 110, "完美闪避", "#9fe7ff", true);
@@ -929,7 +931,7 @@ export class Bot {
     if (me.spell && me.spellCd <= 0 && Math.random() < (this.L.spell || 0) && this.trySpell(me, opp, ad, dir)) return;
     const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
     const arrowIn = opp.waves.some((w) => w.arrow && Math.sign(me.x - w.x) === Math.sign(w.dx) && Math.abs(me.x - w.x) < 230 && Math.abs((me.y - 45) - w.y) < 70);
-    void arrowIn; // 西蒙的箭现在闪不掉，人机不再躲箭
+    if (arrowIn && me.char.style !== "ranged" && me.dodgeCd <= 0 && Math.random() < this.L.dodge * 0.7) { stop(); me.input[dir > 0 ? "right" : "left"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; } // 箭飞过来：往对手那边闪，顺便拉近
     if (opp.threatening(140, me) && Math.random() < this.L.dodge) {
       const through = this.L.smart && Math.random() < 0.5; // 归弃：一半闪到对手身后
       stop(); me.input[(dir > 0) !== through ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false;
