@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796925199";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796925199";
-import { drawRig } from "./rig.js?v=1796925199";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796925199";
-import { spellById } from "./spells.js?v=1796925199";
+import { sfx } from "./sfx.js?v=1796925308";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796925308";
+import { drawRig } from "./rig.js?v=1796925308";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796925308";
+import { spellById } from "./spells.js?v=1796925308";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796925199";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796925308";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
@@ -237,7 +237,7 @@ export class Fighter {
     if (this.st === "burrow") { this.emerge(); return; }
     if (this.swift && this.st === "plunge") { this.buf = "jump"; return; }
     if (this.busy() || (this.st === "attack" && !this.swift)) return;
-    if (this.st === "attack") this.move = null;
+    if ((this.ground || this.jumps < 2) && this.st === "attack") { const M = this.M || (this.move && this.mv(this.move)); if (M && M.shoot && !this.shot) { this.shot = true; this.fireArrow(M); } this.move = null; } // 西蒙：箭还没射出去就跳，先把箭射出去再跳（不吞箭）
     if (this.ground || this.jumps < 2) { this.vy = -this.ST.jump * (this.ground ? 1 : 0.85); this.ground = false; this.jumps++; this.st = "jump"; }
   }
   dodge() {

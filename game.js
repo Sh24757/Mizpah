@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796925199";
+import { shakeMul } from "./settings.js?v=1796925308";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796925199";
-import { sfx } from "./sfx.js?v=1796925199";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796925199";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796925199";
-import { holdAttack } from "./controls.js?v=1796925199";
-import { drawRig } from "./rig.js?v=1796925199";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796925199";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796925199";
+import { REWARDS } from "./characters.js?v=1796925308";
+import { sfx } from "./sfx.js?v=1796925308";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796925308";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796925308";
+import { holdAttack } from "./controls.js?v=1796925308";
+import { drawRig } from "./rig.js?v=1796925308";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796925308";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796925308";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -386,7 +386,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (SWIFT && P.st === "plunge") { P.buf = "jump"; return; }
     if (!canAct() || (P.st === "attack" && !SWIFT)) return; // 灵动型出招时也能跳
     if (P.ground || P.jumps < 2) {
-      if (P.st === "attack") { P.move = null; P.M = null; } // 只有真的跳了才取消出招（不然会卡在“出招但没有招式”的状态）
+      if (P.st === "attack") { const M = P.M || (P.move && mv(P.move)); if (M && M.shoot && !P.shot) { P.shot = true; fireArrow(M); } P.move = null; P.M = null; } // 西蒙：箭还没射就跳，先射再跳（不吞箭）；只有真的跳了才取消出招（不然会卡在“出招但没有招式”的状态）
       P.vy = -ST.jump * (P.ground ? 1 : 0.85); P.ground = false; P.jumps++;
       P.st = "jump"; burst(P.x, P.y, "#cfc6e6", 6, 100);
     }
