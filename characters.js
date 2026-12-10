@@ -88,8 +88,32 @@ export const CHARACTERS = [
     style: "ranged", look: "kid",
     resist: 0.05,
     styleDesc: "远程型：点攻击自动朝最近的对手射箭，按住攻击拖动可以自己瞄；三连射，第三箭更重。按住攻击不拖 = 后跳射击：往后跳开，同时射一箭把人打退（3 秒冷却）。射箭时走得慢。箭有飞行时间，对手能闪能躲。血少，怕被贴身。受到伤害 -5%。"
-  }
-  // 以后的新角色加在这里，例如：
+  },
+  {
+    id: "xiancai",
+    name: "闲材",
+    initial: "闲",
+    title: "探子",
+    era: "第二时代",
+    price: 0,
+    desc: "送进凯里王城的质子，也是众多探子中的一个。一辈子都是被安排的人，做事谨慎；唯一一次自己做主，是烧掉记录、替西蒙赴死。",
+    stats: { hp: 60, atk: 15, speed: 250, jump: 570 },
+    colors: { cloak: "#4a3550", cloakDark: "#2e2033", skin: "#ecd3b3", hair: "#1f1a24", blade: "#d8dde6", glow: "#ff9a5c" },
+    skill: { name: "焚卷", desc: "把记下的记录一次烧光：身边燃起火焰，记录越多伤害越高，烧满 5 笔还会让对手眩晕 1 秒。烧完之后 3 秒「果断」：出刀更快、不会被打断。普攻打中 10 下攒满一次。" },
+    passive: { name: "记录", desc: "普攻打中、从地下钻出来打中，都会在对手身上记下一笔，最多 5 笔（对手头上能看到）。大招会把记录全部烧掉。" },
+    recorder: 5,      // 被动：最多记 5 笔
+    burnSkill: true,  // 大招：焚卷
+    burrow: true,     // 重击 = 遁地
+    bladeLen: 34,     // 短刀
+    noAutoHeavy: true, noDodgeHit: true,
+    arenaOnly: true,
+    energy: { hit: 10, heavy: 20, max: 100 },
+    moveMul: { t: 0.85, dmg: 0.85 },
+    style: "swift", look: "kid",
+    resist: 0,
+    styleDesc: "刺客型：双短刀出刀快，跑得最快，但血非常少。按住攻击 = 遁地：钻进地下，无敌、能移动、慢慢回血，随时可以钻出来，钻出来那一下会把身边的人顶飞（出来后 5 秒才能再钻，最多在地下待 3 秒）。"
+  },
+  // 以后的新角色加在这里（上一个角色的 } 后面要有逗号），例如：
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
 
