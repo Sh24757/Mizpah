@@ -1,10 +1,10 @@
-import { shakeMul } from "./settings.js?v=1796927061";
+import { shakeMul } from "./settings.js?v=1796927467";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796927061";
-import { drawGhost } from "./moves.js?v=1796927061";
-import { CHARACTERS } from "./characters.js?v=1796927061";
-import { spellById, randomSpell } from "./spells.js?v=1796927061";
-import { holdAttack } from "./controls.js?v=1796927061";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796927467";
+import { drawGhost } from "./moves.js?v=1796927467";
+import { CHARACTERS } from "./characters.js?v=1796927467";
+import { spellById, randomSpell } from "./spells.js?v=1796927467";
+import { holdAttack } from "./controls.js?v=1796927467";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -25,10 +25,15 @@ export function createArena(canvas, o) {
   const WIDE = (!!o.wide || TRAIN) && !CINE, CAM = CINE || WIDE; // 训练场也一样：离木桩远了镜头拉远，两个都看得到
   const BELT = !!o.belt, BD = 250; // 前后深度加大，走位空间更多 // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
   let cineX = 0, cineZ = 1, cineT = 0, cineF = null, camReady = false, shiftY = 0;
+  const BIG_CD = 10; // 大字播报的冷却（秒）
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
     burst(x, y, col, n = 10, sp = 200) { for (let i = 0; i < n; i++) { const a = rand(0, 7), v = rand(sp * 0.3, sp); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: rand(0.3, 0.7), col, r: rand(2, 4) }); } },
-    text(x, y, t, col = "#fff", big) { this.texts.push({ x, y, t, col, big, life: 1 }); },
+    bigT: {}, // 大字播报（技能名、完美闪避、护盾…）：同一种 10 秒内只播一次，不然满屏都是字
+    text(x, y, t, col = "#fff", big) {
+      if (big) { const k = String(t).replace(/[\d.+\-\s]/g, ""), now = performance.now(); if (this.bigT[k] && now - this.bigT[k] < BIG_CD * 1000) return; this.bigT[k] = now; }
+      this.texts.push({ x, y, t, col, big, life: 1 });
+    },
     slash(x, y, face, col) { this.parts.push({ slash: true, x, y, face, col, life: 0.16 }); }
   };
 
