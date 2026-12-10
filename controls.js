@@ -1,7 +1,7 @@
-import { stickSens, cancelRange } from "./settings.js?v=1796921645";
+import { stickSens, cancelRange } from "./settings.js?v=1796921809";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796921645";
+import { h } from "./util.js?v=1796921809";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -160,6 +160,29 @@ export function touchControls(press, opts = {}) {
     b.addEventListener("contextmenu", (e) => e.preventDefault());
     return b;
   };
+  // 近战的攻击键：点 = 普攻，按住 = 重击；按住时拖动 = 选方向（乐尼空中蓄力时朝拖的方向放新月斩）
+  const meleeAtk = () => {
+    const dot = h("i", { class: "aim-dot" });
+    const b = h("button", { class: "pb p4-at big", "aria-label": "攻" }, "攻", dot);
+    let pid = null, cx = 0, cy = 0;
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {}
+      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; b.classList.add("on"); press("hoveraim", null); press("attack", true);
+    });
+    b.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== pid) return; e.preventDefault();
+      const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy);
+      if (l < 14) { dot.style.transform = ""; b.classList.remove("aiming"); press("hoveraim", null); return; }
+      const v = [dx / l, dy / l]; dot.style.transform = `translate(${v[0] * 26}px, ${v[1] * 26}px)`; b.classList.add("aiming"); press("hoveraim", v);
+    });
+    const up = (e) => {
+      if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on", "aiming"); dot.style.transform = "";
+      press("attack", false); press("hoveraim", null);
+    };
+    b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
+    b.addEventListener("contextmenu", (e) => e.preventDefault());
+    return b;
+  };
   // 西蒙（远程）的攻击键：点一下自动瞄准射箭；按住拖动 = 自己瞄，松手射；按住不拖 0.35 秒 = 后跳射击
   const rangedAtk = () => {
     const dot = h("i", { class: "aim-dot" });
@@ -215,7 +238,7 @@ export function touchControls(press, opts = {}) {
   }
   return h("div", { class: "pad4" }, left,
     h("div", { class: "p4-right" },
-      aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), opts.ranged ? rangedAtk() : btn("攻", "attack", "p4-at big"), spellBtn),
+      aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), opts.ranged ? rangedAtk() : meleeAtk(), spellBtn),
     h("div", { class: "p4-tip", text: opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
       : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" }));
 }

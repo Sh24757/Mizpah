@@ -407,7 +407,7 @@ body.no-scroll { overflow: hidden; }
 
 .pb.aimable { overflow: visible; }
 .aim-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: rgba(255,255,255,.0); pointer-events: none; }
-.pb.aimable.on .aim-dot { background: rgba(255,255,255,.85); box-shadow: 0 0 10px rgba(159,209,255,.9); }
+.pb.aiming .aim-dot, .pb.aimable.on .aim-dot { background: rgba(255,255,255,.85); box-shadow: 0 0 10px rgba(159,209,255,.9); }
 .pb.aimable.on { box-shadow: 0 0 0 26px rgba(159,209,255,.08); }
 
 /* ===== 乱斗按键 ===== */

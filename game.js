@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796921645";
+import { shakeMul } from "./settings.js?v=1796921809";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796921645";
-import { sfx } from "./sfx.js?v=1796921645";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796921645";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796921645";
-import { holdAttack } from "./controls.js?v=1796921645";
-import { drawRig } from "./rig.js?v=1796921645";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921645";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921645";
+import { REWARDS } from "./characters.js?v=1796921809";
+import { sfx } from "./sfx.js?v=1796921809";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796921809";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796921809";
+import { holdAttack } from "./controls.js?v=1796921809";
+import { drawRig } from "./rig.js?v=1796921809";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921809";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921809";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -197,7 +197,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   // 乐尼空中蓄力：方向 = 摇杆 > 方向键 > 面朝方向（吸到 8 个方向）
   function hoverDir() {
-    const P = p(); let v = Math.hypot(input.ax || 0, input.ay || 0) >= 0.3 ? [input.ax, input.ay] : [(input.right ? 1 : 0) - (input.left ? 1 : 0), (input.down ? 1 : 0) - (input.up ? 1 : 0)];
+    const P = p(); let v = input.hAim ? input.hAim : Math.hypot(input.ax || 0, input.ay || 0) >= 0.3 ? [input.ax, input.ay] : [(input.right ? 1 : 0) - (input.left ? 1 : 0), (input.down ? 1 : 0) - (input.up ? 1 : 0)];
     if (!v[0] && !v[1]) v = [P.face, 0];
     const l = Math.hypot(v[0], v[1]); return snap8(v[0] / l, v[1] / l);
   }
@@ -1307,7 +1307,8 @@ export function createGame(canvas, char, hooks = {}) {
     }
     if (action === "attack") { atkHold(down); return; } // 点一下普攻，按住重击
     if (action === "skillaim") { S.aimVec = down; S.aimVecUsed = !!(down && Math.hypot(down[0], down[1]) >= 0.3); return; }  // 拖动大招键瞄准
-    if (action === "atkaim") { input.atkAim = down; return; } // 西蒙：拖攻击键自己瞄
+    if (action === "atkaim") { input.atkAim = down; return; }
+    if (action === "hoveraim") { input.hAim = down; return; } // 乐尼空中蓄力：按住攻击键拖的方向 // 西蒙：拖攻击键自己瞄
     if (action === "atkhold") { S.atkHold = down; return; }
     if (action === "dodgedir") { input.dodgeDir = down; input.dodgeT = performance.now(); return; } // 拖动闪避键选方向
     if (action === "skill" && !down) { releaseSkill(); return; }

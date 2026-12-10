@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796921645";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921645";
-import { drawRig } from "./rig.js?v=1796921645";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921645";
-import { spellById } from "./spells.js?v=1796921645";
+import { sfx } from "./sfx.js?v=1796921809";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921809";
+import { drawRig } from "./rig.js?v=1796921809";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921809";
+import { spellById } from "./spells.js?v=1796921809";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796921645";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796921809";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
@@ -101,6 +101,7 @@ export class Fighter {
     if (a === "skillaim") { this.aimVec = down; return; }
     if (a === "spellaim") { this.spellVec = down; return; }
     if (a === "atkaim") { this.input.atkAim = down; return; }
+    if (a === "hoveraim") { this.input.hAim = down; return; } // 乐尼空中蓄力：按住攻击键拖的方向
     if (a === "atkhold") { this.atkHold = down; return; }               // 西蒙：按住攻击键时显示辅助线（false = 松手）           // 西蒙：拖攻击键自己瞄
     if (a === "spellhold") { this.spellHold = down; return; }          // 按住六生相键：显示落点 / 范围预览（false = 松手）
     if (a === "skillcancel") { this.skillPending = false; if (this.st === "aim") { this.st = this.ground ? "idle" : "jump"; this.t = 0; this.aimVec = null; this.aimHold = false; } return; } // 大招拖到取消区松手：不放，能量不扣
@@ -108,7 +109,7 @@ export class Fighter {
     if (a === "dodgedir") { this.input.dodgeDir = down; this.input.dodgeT = performance.now(); return; }
     if (a === "skill" && !down) { if (this.skillPending) { this.skillPending = false; this.skill(true); return; } this.releaseSkill(); return; } // 不用瞄的大招：松手才放（拖到取消区就不放）
     if (a === "heavy") this.heavyHeld = down; // 塞连斯：按住重击 = 一轮接一轮地砍
-    if (a === "heavy" && !down && this.st === "hover" && !this.remote) { this.hoverFire(); return; } // 乐尼：空中松手 → 朝瞄的方向放新月斩
+    if (a === "heavy" && !down && this.st === "hover" && !this.remote) { this.hoverFire(); this.input.hAim = null; return; } // 乐尼：空中松手 → 朝瞄的方向放新月斩
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
     else if (a === "heavy") {
@@ -426,9 +427,9 @@ export class Fighter {
     }
     ctx.restore();
   }
-  // 乐尼空中蓄力的方向：摇杆 > 方向键 > 面朝方向（8 个方向）
+  // 乐尼空中蓄力的方向：拖攻击键 > 摇杆 > 方向键 > 面朝方向（8 个方向）
   hoverDir() {
-    const I = this.input; let v = Math.hypot(I.ax || 0, I.ay || 0) >= 0.3 ? [I.ax, I.ay] : [(I.right ? 1 : 0) - (I.left ? 1 : 0), (I.down ? 1 : 0) - (I.up ? 1 : 0)];
+    const I = this.input; let v = I.hAim ? I.hAim : Math.hypot(I.ax || 0, I.ay || 0) >= 0.3 ? [I.ax, I.ay] : [(I.right ? 1 : 0) - (I.left ? 1 : 0), (I.down ? 1 : 0) - (I.up ? 1 : 0)];
     if (!v[0] && !v[1]) v = [this.face, 0];
     const l = Math.hypot(v[0], v[1]); return snap8(v[0] / l, v[1] / l);
   }
