@@ -1,17 +1,17 @@
-import { keyAction } from "./keybinds.js?v=1796934920";
-import { shakeMul } from "./settings.js?v=1796934920";
+import { keyAction } from "./keybinds.js?v=1796935459";
+import { shakeMul } from "./settings.js?v=1796935459";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796934920";
-import { sfx } from "./sfx.js?v=1796934920";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796934920";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796934920";
-import { holdAttack } from "./controls.js?v=1796934920";
-import { drawRig } from "./rig.js?v=1796934920";
-import { artOf } from "./art.js?v=1796934920";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796934920";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796934920";
+import { REWARDS } from "./characters.js?v=1796935459";
+import { sfx } from "./sfx.js?v=1796935459";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796935459";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796935459";
+import { holdAttack } from "./controls.js?v=1796935459";
+import { drawRig } from "./rig.js?v=1796935459";
+import { skinOf } from "./skins.js?v=1796935459";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796935459";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796935459";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -1009,7 +1009,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.inv > 0 && P.st !== "dodge" && P.st !== "skill" && P.st !== "burrow" && Math.sin(S.time * 40) > 0.3) ctx.globalAlpha = 0.5;
     // 影子
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, 20, 5, 0, 0, 7); ctx.fill();
-    const realCtx = ctx, po = artOf(char.id) && animNew() ? null : pixBegin(P, x, y); if (po) ctx = po.ctx; // 像素风（有立绘的角色不走像素）
+    const realCtx = ctx, po = skinOf(char) === "pixel" ? pixBegin(P, x, y, 300, 300, 70, true) : null; if (po) ctx = po.ctx; // 像素风（有立绘的角色不走像素）
     // 闲材遁地：往下沉进地里，完全下去后只剩一个会走的土包
     const sink = P.st === "burrow" ? clamp(P.t / 0.18, 0, 1) : P.st === "emerge" ? clamp(1 - P.t / 0.14, 0, 1) : 0;
     if (P.st === "burrow" && sink >= 1) {
@@ -1022,7 +1022,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
     ctx.save(); ctx.translate(x, y + sink * 96); ctx.scale(f, 1);
     if (P.hitFlash > 0) ctx.filter = "brightness(2.2)";
-    if (!animNew()) { // 旧版动作
+    if (skinOf(char) === "classic") { // 经典皮肤：旧版动作
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
     if (P.st === "run") { legA = Math.sin(P.anim * 14) * 0.7; bob = Math.abs(Math.sin(P.anim * 14)) * 3; lean = 0.12; }
     if (P.st === "idle") bob = Math.sin(P.anim * 3) * 1.5;

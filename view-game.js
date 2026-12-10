@@ -1,12 +1,13 @@
-import { keyAction } from "./keybinds.js?v=1796934920";
+import { keyAction } from "./keybinds.js?v=1796935459";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796934920";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796934920";
-import { h, toast } from "./util.js?v=1796934920";
-import { touchControls, schemeToggle } from "./controls.js?v=1796934920";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796934920";
-import { sfxToggle } from "./sfx.js?v=1796934920";
-import { charButton, openCharSelect } from "./charselect.js?v=1796934920";
+import { createGame } from "./game.js?v=1796935459";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796935459";
+import { h, toast } from "./util.js?v=1796935459";
+import { touchControls, schemeToggle } from "./controls.js?v=1796935459";
+import { skinToggle } from "./skins.js?v=1796935459";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796935459";
+import { sfxToggle } from "./sfx.js?v=1796935459";
+import { charButton, openCharSelect } from "./charselect.js?v=1796935459";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -120,8 +121,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       show("暂停", [`${mode.name} · ${c.name}`], [
         schemeToggle(swapPad),
         sfxToggle(h),
-        pixelToggle(h),
-        animToggle(h),
+        skinToggle(h, () => c),
         h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; game.setPaused(false); } }, "继续"),
         h("button", { class: "btn", onclick: () => { overlay.hidden = true; game.setPaused(false); game.start(); } }, "重新开始"),
         h("button", { class: "btn", onclick: () => exit("modes") }, "换模式"),

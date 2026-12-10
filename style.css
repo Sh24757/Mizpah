@@ -652,3 +652,26 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .kb-key { min-width: 120px; padding: 5px 10px; border-radius: 8px; font: 600 13px system-ui, sans-serif; color: #f3ead2; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); cursor: pointer; }
 .kb-key.wait { background: rgba(243,210,122,.85); color: #1a1426; border-color: #f3d27a; }
 .kb-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; }
+
+/* ---------- 皮肤 ---------- */
+.skin-btn { display: flex; align-items: center; gap: 8px; width: 100%; margin: 4px 0 6px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--gold2, #8a7340); background: rgba(243,210,122,.08); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.skin-btn b { color: var(--gold); } .skin-btn i { margin-left: auto; font-style: normal; color: var(--muted); font-size: 13px; }
+.sk-root { position: fixed; inset: 0; z-index: 130; background: radial-gradient(900px 500px at 30% 20%, #2a2456, #0c0b16 70%); display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 16px 16px; overflow-y: auto; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; max-width: 900px; width: 100%; margin: 0 auto; }
+.sk-card { position: relative; display: grid; justify-items: center; gap: 6px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.sk-card.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(243,210,122,.35); }
+.sk-cv { display: block; border-radius: 12px; background: rgba(255,255,255,.03); }
+.sk-name { display: flex; gap: 6px; align-items: baseline; } .sk-name b { font-size: 16px; color: var(--gold); }
+.sk-tag { font-size: 11px; color: var(--violet); }
+.sk-using { position: absolute; top: 8px; right: 8px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #1a1530; font-weight: 700; }
+.sk-pop { position: fixed; inset: 0; z-index: 140; background: rgba(5,4,12,.72); display: grid; place-items: center; padding: 16px; }
+.sk-pop-card { width: min(360px, 100%); max-height: 100%; overflow-y: auto; background: #1b1933; border: 1px solid var(--gold2, #8a7340); border-radius: 18px; padding: 16px; display: grid; justify-items: center; gap: 8px; }
+.sk-pop-card h3 { margin: 4px 0 0; font-family: var(--serif); color: var(--gold); }
+.sk-pop-card p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--text); text-align: left; }
+.sk-pop-btns { display: flex; gap: 10px; width: 100%; } .sk-pop-btns .btn { flex: 1; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .sk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sk-pop-card { width: min(560px, 100%); grid-template-columns: auto 1fr; justify-items: start; align-items: center; }
+  .sk-pop-card .sk-cv.big { grid-row: span 3; }
+  .sk-pop-btns { grid-column: 1 / -1; }
+}

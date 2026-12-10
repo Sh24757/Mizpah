@@ -1,9 +1,10 @@
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h } from "./util.js?v=1796934920";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796934920";
-import { Fighter } from "./fighter.js?v=1796934920";
+import { h } from "./util.js?v=1796935459";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796935459";
+import { Fighter } from "./fighter.js?v=1796935459";
+import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=1796935459";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -87,6 +88,7 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       h("h3", { text: sel.name }),
       h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: sel.desc })),
       h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200, `${sel.stats.hp}`), bar("普攻", dmg, 40, hitInfo.label), bar("速度", sel.stats.speed, 300)),
+      h("button", { class: "skin-btn", onclick: () => openSkins(sel, draw) }, h("span", { text: "皮肤" }), h("b", { text: SKIN_INFO[skinOf(sel)].name }), h("i", { text: `${skinsFor(sel).length} 款 ›` })),
       h("p", { class: "muted", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${sel.stats.hp} → ${Math.round(sel.stats.hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
       h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
       sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : null,
@@ -107,4 +109,40 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
 export function charButton(label, char, onPick, opts = {}) {
   return h("button", { class: "char-btn", onclick: () => openCharSelect({ title: opts.title || (label.endsWith("角色") ? `选择${label}` : `选择${label}的角色`), current: char.id, owned: opts.owned, blocked: opts.blocked, note: opts.note, onPick }) },
     h("span", { class: "muted", text: label }), portrait(char), h("b", { text: char.name }), h("span", { class: "cs-arrow", text: "›" }));
+}
+
+// ---------- 皮肤：选角色界面点「皮肤」进来，每款都有会动的预览；点一款弹出介绍，再决定用不用 ----------
+function openSkins(c, onDone) {
+  const pvs = [];
+  const stopAll = () => { for (const p of pvs) p.stop(); pvs.length = 0; };
+  const cur = skinOf(c);
+  const grid = h("div", { class: "sk-grid" });
+  const root = h("div", { class: "sk-root" },
+    h("div", { class: "cs-head" }, h("button", { class: "linkish", onclick: () => close() }, "← 返回"), h("h2", { text: `${c.name} · 皮肤` }), h("span")),
+    grid);
+  for (const k of skinsFor(c)) {
+    const cv = h("canvas", { class: "sk-cv" });
+    const card = h("button", { class: "sk-card" + (k === cur ? " on" : ""), onclick: () => pop(k) },
+      cv, h("div", { class: "sk-name" }, h("b", { text: SKIN_INFO[k].name }), h("span", { class: "sk-tag", text: SKIN_INFO[k].tag })),
+      k === cur ? h("span", { class: "sk-using", text: "使用中" }) : null);
+    grid.append(card);
+    const pv = makePreview(cv, { w: 150, h: 130 }); pv.set({ ...c, _skin: k }); pvs.push(pv);
+  }
+  document.body.append(root);
+  function pop(k) {
+    const cv = h("canvas", { class: "sk-cv big" });
+    const using = k === skinOf(c);
+    const box = h("div", { class: "sk-pop" },
+      h("div", { class: "sk-pop-card" },
+        cv,
+        h("h3", { text: `${SKIN_INFO[k].name} · ${c.name}` }),
+        h("p", { text: SKIN_INFO[k].desc(c) }),
+        h("div", { class: "sk-pop-btns" },
+          h("button", { class: "btn ghost", onclick: () => { pv.stop(); box.remove(); } }, "返回"),
+          h("button", { class: "btn solid", disabled: using, onclick: () => { setSkin(c, k); pv.stop(); box.remove(); close(); } }, using ? "使用中" : "使用这个皮肤"))));
+    root.append(box);
+    const pv = makePreview(cv, { w: 240, h: 190 }); pv.set({ ...c, _skin: k });
+    box.addEventListener("click", (e) => { if (e.target === box) { pv.stop(); box.remove(); } });
+  }
+  function close() { stopAll(); root.remove(); onDone && onDone(); }
 }

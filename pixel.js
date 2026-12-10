@@ -5,8 +5,8 @@ export function pixelOn() { try { return localStorage.getItem("msj_pixel") !== "
 export function setPixel(v) { try { localStorage.setItem("msj_pixel", v ? "1" : "0"); } catch (_) {} }
 const pool = new WeakMap();
 // 开始：返回一块小画布（已经设好坐标，照原来的坐标画就行）；像素风关掉时返回 null
-export function pixBegin(key, x, y, w = 300, h = 300, below = 70) {
-  if (!pixelOn() || typeof document === "undefined") return null;
+export function pixBegin(key, x, y, w = 300, h = 300, below = 70, force = false) {
+  if ((!force && !pixelOn()) || typeof document === "undefined") return null;
   let o = pool.get(key);
   const cw = Math.ceil(w / PX), ch = Math.ceil(h / PX);
   if (!o || o.cv.width !== cw || o.cv.height !== ch) { const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; o = { cv, ctx: cv.getContext("2d") }; pool.set(key, o); }

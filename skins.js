@@ -1,0 +1,31 @@
+// 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
+// art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 最早的经典版（旧版动作）。
+// 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
+import { ART } from "./art.js?v=1796935459";
+import { pixelOn, animNew } from "./pixel.js?v=1796935459";
+
+export const SKIN_INFO = {
+  art: { name: "立绘", tag: "动漫", desc: (c) => `${c.name}的动漫立绘：站长用 GPT 画的分件图拼起来，跟着骨架做动作，大动作最好看。` },
+  pixel: { name: "像素", tag: "复古", desc: (c) => `像素版的${c.name}：一格一格的复古像素小人，动作和立绘一样（站姿、跑、空翻、各种出招）。` },
+  smooth: { name: "平滑", tag: "矢量", desc: (c) => `代码画的${c.name}：线条平滑的矢量小人，动作和立绘一样。` },
+  classic: { name: "经典", tag: "初版", desc: (c) => `网站刚做出来时${c.name}的样子：简单的小人加旧版动作，怀旧用。` }
+};
+
+export function skinsFor(c) { return (c && ART[c.id] ? ["art"] : []).concat(["pixel", "smooth", "classic"]); }
+
+export function skinOf(c) {
+  if (!c) return "pixel";
+  if (c._skin) return c._skin; // 选皮肤界面里的预览：临时指定
+  let v = null; try { v = localStorage.getItem("msj_skin_" + c.id); } catch (_) {}
+  if (v && skinsFor(c).includes(v)) return v;
+  if (ART[c.id]) return "art";
+  return !animNew() ? "classic" : pixelOn() ? "pixel" : "smooth";
+}
+export function setSkin(c, k) { try { localStorage.setItem("msj_skin_" + c.id, k); } catch (_) {} }
+
+// 暂停菜单里：点一下换下一个皮肤
+export function skinToggle(h, getChar) {
+  const label = () => { const c = getChar(); return `皮肤：${SKIN_INFO[skinOf(c)].name}`; };
+  const b = h("button", { class: "btn", onclick: () => { const c = getChar(); const L = skinsFor(c), i = L.indexOf(skinOf(c)); setSkin(c, L[(i + 1) % L.length]); b.textContent = label(); } }, label());
+  return b;
+}

@@ -1,9 +1,9 @@
-import { keybindPanel } from "./keybinds.js?v=1796934920";
+import { keybindPanel } from "./keybinds.js?v=1796935459";
 // 玩家设置（存在这台设备上）：手感、画风、动作
-import { h } from "./util.js?v=1796934920";
-import { schemeToggle } from "./controls.js?v=1796934920";
-import { sfx } from "./sfx.js?v=1796934920";
-import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796934920";
+import { h } from "./util.js?v=1796935459";
+import { schemeToggle } from "./controls.js?v=1796935459";
+import { sfx } from "./sfx.js?v=1796935459";
+import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796935459";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
@@ -35,8 +35,7 @@ export function settingsCard() {
     slider("按键大小", "msj_btn", 0.8, 1.3, 0.05, btnScale(), (v) => Math.round(v * 100) + "%", () => applyBtnScale()),
     slider("取消键大小", "msj_cancelzone", 50, 110, 5, cancelRange(), (v) => (v < 65 ? "小 " : v > 80 ? "大 " : "标准 ") + v + "px"),
     slider("震屏", "msj_shake", 0, 1.5, 0.1, shakeMul(), (v) => (v === 0 ? "关" : Math.round(v * 100) + "%")),
-    seg("画风", [["px", "像素"], ["smooth", "平滑"]], pixelOn() ? "px" : "smooth", (id) => setPixel(id === "px")),
-    seg("动作", [["new", "新版"], ["old", "旧版"]], animNew() ? "new" : "old", (id) => put("msj_anim", id)),
+    seg("怪物画风", [["px", "像素"], ["smooth", "平滑"]], pixelOn() ? "px" : "smooth", (id) => setPixel(id === "px")), /* 角色的样子在选角色界面「皮肤」里换 */
     seg("音效", [["on", "开"], ["off", "关"]], sfx.on ? "on" : "off", (id) => sfx.set(id === "on")),
     (() => { const panel = h("div", { hidden: true }); const b = h("button", { class: "btn small ghost", onclick: () => { panel.hidden = !panel.hidden; if (!panel.hidden) panel.replaceChildren(keybindPanel()); b.textContent = panel.hidden ? "改电脑键位 ›" : "收起键位"; } }, "改电脑键位 ›");
       return h("div", { class: "set-row", style: "flex-direction:column;align-items:stretch" }, b, panel); })(),
