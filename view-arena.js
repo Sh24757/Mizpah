@@ -1,17 +1,17 @@
-import { keyAction } from "./keybinds.js?v=1796942514";
-import { settingsCard } from "./settings.js?v=1796942514";
+import { keyAction } from "./keybinds.js?v=1796942930";
+import { settingsCard } from "./settings.js?v=1796942930";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796942514";
-import { BOT_LEVELS } from "./fighter.js?v=1796942514";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796942514";
-import { h, toast } from "./util.js?v=1796942514";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796942514";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796942514";
-import { skinToggle } from "./skins.js?v=1796942514";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796942514";
-import { sfxToggle } from "./sfx.js?v=1796942514";
-import { charButton } from "./charselect.js?v=1796942514";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796942514";
+import { createArena } from "./arena.js?v=1796942930";
+import { BOT_LEVELS } from "./fighter.js?v=1796942930";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796942930";
+import { h, toast } from "./util.js?v=1796942930";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796942930";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796942930";
+import { skinToggle } from "./skins.js?v=1796942930";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796942930";
+import { sfxToggle } from "./sfx.js?v=1796942930";
+import { charButton } from "./charselect.js?v=1796942930";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796942930";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -146,11 +146,15 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       h("div", {}, h("span", { text: "最高一段" }), h("b", { text: String(s.best) })),
       h("div", {}, h("span", { text: "每秒伤害" }), h("b", { text: String(s.dps) })),
       h("div", {}, h("span", { text: "总伤害" }), h("b", { text: String(s.total) })));
-    let opp = "dummy", inf = false, drawSeg3Ref = null;
+    let opp = "dummy", inf = false, drawSeg3Ref = null, spd = 1;
+    const segSpd = h("div", { class: "seg seg-speed" }); // 动作速度：慢放看清楚每个动作
+    const drawSpd = () => segSpd.replaceChildren(h("span", { class: "seg-label", text: "动作速度" }),
+      ...[[1, "1×"], [0.5, "½"], [0.25, "¼"], [0.1, "⅒"]].map(([k, t]) => h("button", { class: spd === k ? "on" : "", onclick: () => { spd = k; arena && arena.setSpeed && arena.setSpeed(k); drawSpd(); } }, t)));
+    drawSpd();
     const seg = h("div", { class: "seg" }), seg2 = h("div", { class: "seg" });
     const start = () => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "train", cine: NJT, belt: NJT, trainOpp: opp, infSkill: inf, spell: getSpell(), onStats: drawStats });
+      arena = createArena(canvas, { ...base, char, oppChar, mode: "train", cine: NJT, belt: NJT, trainOpp: opp, infSkill: inf, spell: getSpell(), onStats: drawStats, speed: spd });
       drawStats({ combo: 0, best: 0, dps: 0, total: 0 });
       seg.replaceChildren(
         h("button", { class: opp === "dummy" ? "on" : "", onclick: () => { opp = "dummy"; start(); } }, "木桩"),
@@ -165,7 +169,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       charSeg("我", char.id, (c) => { char = c; padChar = c; saveMyChar(c.id); swapPad(); drawSeg3(); start(); }),
       ...(opp === "shadow" ? [charSeg("陪练", oppChar.id, (c) => { oppChar = c; drawSeg3(); start(); })] : []));
     const start0 = start;
-    topbar.append(h("div", { class: "fs-segs" }, seg, seg2), seg3, h("div", { class: "fs-segs" }, spellPick(() => { swapPad(); start(); }, true)), statBox);
+    topbar.append(h("div", { class: "fs-segs" }, seg, seg2), h("div", { class: "fs-segs" }, segSpd), seg3, h("div", { class: "fs-segs" }, spellPick(() => { swapPad(); start(); }, true)), statBox);
     drawSeg3(); drawSeg3Ref = drawSeg3; void start0;
     $view.append(...head(NJT ? "忍斗训练场" : "训练场", NJT ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。在这里不会死。" : "在这里不会死，随便练。"), keysHelp());
     requestAnimationFrame(start);

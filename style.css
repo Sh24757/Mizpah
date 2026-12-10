@@ -675,3 +675,5 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
   .sk-pop-card .sk-cv.big { grid-row: span 3; }
   .sk-pop-btns { grid-column: 1 / -1; }
 }
+
+.seg-speed .seg-label { font-size: 12px; color: var(--muted); padding: 0 6px 0 8px; align-self: center; white-space: nowrap; }

@@ -1,12 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1796942514";
-import { shakeMul } from "./settings.js?v=1796942514";
+import { keyAction } from "./keybinds.js?v=1796942930";
+import { shakeMul } from "./settings.js?v=1796942930";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796942514";
-import { drawFx } from "./fx.js?v=1796942514";
-import { drawGhost } from "./moves.js?v=1796942514";
-import { CHARACTERS } from "./characters.js?v=1796942514";
-import { spellById, randomSpell } from "./spells.js?v=1796942514";
-import { holdAttack } from "./controls.js?v=1796942514";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796942930";
+import { drawFx } from "./fx.js?v=1796942930";
+import { drawGhost } from "./moves.js?v=1796942930";
+import { CHARACTERS } from "./characters.js?v=1796942930";
+import { spellById, randomSpell } from "./spells.js?v=1796942930";
+import { holdAttack } from "./controls.js?v=1796942930";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -17,7 +17,7 @@ export function createArena(canvas, o) {
   // o.oppChar：对手 / 陪练用的角色（不给就和自己一样）
   // o: { mode: "train"|"bot"|"pvp", char, oppChar, myName, oppName, level, conn, host, bottomSpace, trainOpp, onRound, onMatchEnd, onStats }
   const ctx = canvas.getContext("2d");
-  let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0, paused = false;
+  let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0, paused = false, speed = o.speed || 1; // speed：训练场动作速度（慢放）
   const world = { ground: 0, width: 0, plats: [], solids: [] };
   const TRAIN = o.mode === "train";
   let cam = 0; // 训练场比屏幕宽，镜头跟着自己走
@@ -415,6 +415,7 @@ export function createArena(canvas, o) {
     raf = requestAnimationFrame(loop);
     let dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
     const rdt = dt; // 真实过去的时间（顿帧、慢动作之前）
+    dt *= speed; // 训练场「动作速度」：慢放看动作（判定、冷却都跟着慢，等于整个世界变慢）
     if (fx.stop > 0) { fx.stop -= dt; dt = 0; }
     if (fx.slow > 0) { fx.slow -= dt; dt *= 0.35; }
     fx.flash = Math.max(0, fx.flash - 1.8 * rdt); fx.shake = Math.max(0, fx.shake - 36 * rdt); shiftY *= Math.pow(0.85, rdt * 60); /* 按时间减，不按帧减：120Hz 的手机上震屏、闪白不会短一半（60 帧时和原来一样） */
@@ -464,6 +465,7 @@ export function createArena(canvas, o) {
   return {
     press,
     setPaused(v) { paused = v; me.input.left = me.input.right = false; },
+    setSpeed(k) { speed = k; },
     rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; resetRound(true); },
     setTrainOpp() {},
     spellCd: () => me.spellCd || 0,
