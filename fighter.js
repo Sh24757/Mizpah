@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796919937";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919937";
-import { drawRig } from "./rig.js?v=1796919937";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919937";
-import { spellById } from "./spells.js?v=1796919937";
+import { sfx } from "./sfx.js?v=1796920069";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796920069";
+import { drawRig } from "./rig.js?v=1796920069";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796920069";
+import { spellById } from "./spells.js?v=1796920069";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796919937";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796920069";
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
 export class Fighter {
