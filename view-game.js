@@ -1,10 +1,10 @@
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796863441";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796863441";
-import { h, toast } from "./util.js?v=1796863441";
-import { touchControls, schemeToggle } from "./controls.js?v=1796863441";
-import { sfxToggle } from "./sfx.js?v=1796863441";
-import { charButton } from "./charselect.js?v=1796863441";
+import { createGame } from "./game.js?v=1796863774";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796863774";
+import { h, toast } from "./util.js?v=1796863774";
+import { touchControls, schemeToggle } from "./controls.js?v=1796863774";
+import { sfxToggle } from "./sfx.js?v=1796863774";
+import { charButton } from "./charselect.js?v=1796863774";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -26,7 +26,8 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     if (player && player.selected) state.selected = player.selected;
     wallet.replaceChildren(h("span", { class: "gem", text: CURRENCY.icon }), h("b", { text: player ? String(player.crystals) : "—" }), h("span", { text: " " + CURRENCY.name }));
   }
-  const char = () => CHARACTERS.find((c) => c.id === state.selected) || CHARACTERS[0];
+  const STORY = CHARACTERS.filter((c) => !c.arenaOnly); // 闯关还没做弓箭：西蒙先只在竞技场
+  const char = () => STORY.find((c) => c.id === state.selected) || STORY[0];
   const go = (screen) => { state.screen = screen; draw(); window.scrollTo(0, 0); };
 
   function draw() {
@@ -156,7 +157,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   // ---------- 角色 ----------
   function roster() {
     const owned = new Set((player && player.owned) || ["lenie"]);
-    const cards = CHARACTERS.map((c) => {
+    const cards = STORY.map((c) => {
       const has = owned.has(c.id) || c.price === 0, sel = state.selected === c.id;
       return h("article", { class: "char" + (sel ? " sel" : "") },
         h("div", { class: "char-art", style: `--c1:${c.colors.cloak};--c2:${c.colors.glow}` }, h("span", { class: "char-initial", text: c.initial || c.name.slice(0, 1) })),

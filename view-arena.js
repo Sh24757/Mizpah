@@ -1,13 +1,13 @@
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796863441";
-import { BOT_LEVELS } from "./fighter.js?v=1796863441";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796863441";
-import { h, toast } from "./util.js?v=1796863441";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796863441";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796863441";
-import { sfxToggle } from "./sfx.js?v=1796863441";
-import { charButton } from "./charselect.js?v=1796863441";
-import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796863441";
+import { createArena } from "./arena.js?v=1796863774";
+import { BOT_LEVELS } from "./fighter.js?v=1796863774";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796863774";
+import { h, toast } from "./util.js?v=1796863774";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796863774";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796863774";
+import { sfxToggle } from "./sfx.js?v=1796863774";
+import { charButton } from "./charselect.js?v=1796863774";
+import { SPELLS, spellById, getSpell, setSpell } from "./spells.js?v=1796863774";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -71,7 +71,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   // 全屏：左上角暂停 / 退出
   const topbar = h("div", { class: "fs-top" });
   const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pauseMenu() }, "❚❚");
-  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { belt: mode === "ninja" || mode === "ninjatrain", spell: spellById(getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0) }); // 忍斗：提示换成平面走位的
+  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { ranged: char.style === "ranged", belt: mode === "ninja" || mode === "ninjatrain", spell: spellById(getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0) }); // 忍斗：提示换成平面走位的
   let pad = makePad();
   const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
   fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, overlay);
@@ -147,7 +147,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     };
     const seg3 = h("div", { class: "fs-segs" });
     const drawSeg3 = () => seg3.replaceChildren(
-      charSeg("我", char.id, (c) => { char = c; saveMyChar(c.id); drawSeg3(); start(); }),
+      charSeg("我", char.id, (c) => { char = c; saveMyChar(c.id); swapPad(); drawSeg3(); start(); }),
       ...(opp === "shadow" ? [charSeg("陪练", oppChar.id, (c) => { oppChar = c; drawSeg3(); start(); })] : []));
     const start0 = start;
     topbar.append(h("div", { class: "fs-segs" }, seg, seg2), seg3, h("div", { class: "fs-segs" }, spellPick(() => { swapPad(); start(); }, true)), statBox);
@@ -162,7 +162,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const NJ = mode === "ninja";
     let inf = false;
     const pick = () => show(NJ ? "忍斗" : "人机对战", [NJ ? "没有跳跃：上下是往里、往外走，要和对手前后对齐才打得到。闪避能往八个方向冲。三局两胜。" : "选角色和难度。三局两胜。", inf ? "无限大招是练习模式，赢了不给源晶。" : ""], [
-      charSeg("我", char.id, (c) => { char = c; saveMyChar(c.id); pick(); }),
+      charSeg("我", char.id, (c) => { char = c; saveMyChar(c.id); swapPad(); pick(); }),
       charSeg("电脑", oppChar.id, (c) => { oppChar = c; pick(); }),
       spellPick(() => swapPad()),
       h("div", { class: "seg" },
@@ -223,7 +223,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     if (mode === "join" && arg) { show("正在进入房间…", [`房间号 ${arg}`], []); join(arg); return; }
     const input = h("input", { class: "code-input", inputmode: "numeric", maxlength: "6", placeholder: "输入 6 位房间号" });
     const lobby = () => show("好友对战", [`你会以「${myName}」的名字进场。`], [
-      charSeg("我的角色", char.id, (c) => { char = c; saveMyChar(c.id); lobby(); }),
+      charSeg("我的角色", char.id, (c) => { char = c; saveMyChar(c.id); swapPad(); lobby(); }),
       spellPick(() => swapPad()),
       h("button", { class: "btn solid", onclick: create }, "开一个房间"),
       h("div", { class: "join-row" }, input, h("button", { class: "btn", onclick: () => { const c = input.value.trim(); if (!/^\d{6}$/.test(c)) return toast("房间号是 6 位数字"); join(c); } }, "加入")),

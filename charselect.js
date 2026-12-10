@@ -1,9 +1,9 @@
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h } from "./util.js?v=1796863441";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796863441";
-import { Fighter } from "./fighter.js?v=1796863441";
+import { h } from "./util.js?v=1796863774";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796863774";
+import { Fighter } from "./fighter.js?v=1796863774";
 
 function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
@@ -82,7 +82,7 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : null,
       sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : null);
     list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (has(c) ? "" : " locked"), onclick: () => { sel = c; draw(); } },
-      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: has(c) ? (c.style === "heavy" ? "重剑" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
+      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: has(c) ? (c.style === "heavy" ? "重剑" : c.style === "ranged" ? "远程" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
       h("div", { class: "cs-tile soon" }, h("span", { class: "cs-q", text: "?" }), h("span", { class: "cs-name", text: "敬请期待" })));
     okBtn.disabled = !has(sel); okBtn.textContent = has(sel) ? `选 ${sel.name}` : "还没解锁";
   }

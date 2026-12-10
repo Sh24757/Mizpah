@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796863441";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796863441";
-import { spellById } from "./spells.js?v=1796863441";
+import { sfx } from "./sfx.js?v=1796863774";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796863774";
+import { spellById } from "./spells.js?v=1796863774";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -82,6 +82,7 @@ export class Fighter {
     if (a === "down") this.input.down = down;
     if (a === "skillaim") { this.aimVec = down; return; }
     if (a === "spellaim") { this.spellVec = down; return; }
+    if (a === "atkaim") { this.input.atkAim = down; return; }           // 西蒙：拖攻击键自己瞄
     if (a === "spellhold") { this.spellHold = down; return; }          // 按住六生相键：显示落点 / 范围预览（false = 松手）
     if (a === "skillcancel") { this.skillPending = false; if (this.st === "aim") { this.st = this.ground ? "idle" : "jump"; this.t = 0; this.aimVec = null; this.aimHold = false; } return; } // 大招拖到取消区松手：不放，能量不扣
     if (a === "aimhold") { this.aimHold = down; return; }             // 手指停在取消区：先不自动放
@@ -114,8 +115,27 @@ export class Fighter {
     else if (this.swift && !this.char.noAutoHeavy && !this.char.autoWave && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ this.lc = (this.lc || 0) + 1; if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "重击就绪", "#ffe08a"); } }
     let M = this.mv(name); if (auto) M = { ...M, cc: false };
     this.M = M;
+    if (M.shoot && !this.belt) { const T = this.nearFoe(); if (T) this.face = Math.sign(T.x - this.x) || this.face; } // 西蒙：出手先转向最近的对手
     this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set();
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
+    this.shot = false;
+    if (M.backstep) { this.vx = -this.face * 560; if (!this.belt) { this.vy = -300; this.ground = false; } } // 后跳射击
+  }
+  nearFoe(range = 820) { let best = null, bd = range; for (const f of this._targets || []) { if (f.ko) continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; best = f; } } return best; }
+  // 西蒙的箭：拖了方向就朝那边，不然自动瞄最近的对手
+  shootDir() {
+    let v = this.input.atkAim; this.input.atkAim = null;
+    if (v && Math.hypot(v[0], v[1]) > 0.3) { const l = Math.hypot(v[0], v[1]); v = [v[0] / l, v[1] / l]; }
+    else { const T = this.nearFoe(); v = [this.face, 0];
+      if (T) { if (this.belt) v = [Math.sign(T.x - this.x) || this.face, 0]; else { const vx = T.x - this.x, vy = (T.y - 45) - (this.y - 52), l = Math.hypot(vx, vy) || 1; v = [vx / l, vy / l]; } } }
+    if (this.belt) v = [Math.sign(v[0]) || this.face, 0]; // 忍斗：箭只能左右飞
+    return v;
+  }
+  fireArrow(M) {
+    const [dx, dy] = this.shootDir(); if (dx) this.face = Math.sign(dx); this.shotA = Math.atan2(dy, Math.abs(dx));
+    this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z : null, spd: 950, range: 760, r: 40,
+      dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy" });
+    if (!this.bot && !this.remote) sfx.swing(false);
   }
   mv(name) {
     const B = MOVES[name], m = this.MM, k = m.t || 1, sw = this.swift;
@@ -123,6 +143,11 @@ export class Fighter {
       const L = MOVES.l1;
       return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (m.rx || 1), ry: L.ry * (m.ry || 1),
         dmg: L.dmg * (m.dmg || 1), kb: 160, up: 0, step: 70, multi: true, cc: true };
+    }
+    if (this.char.style === "ranged") { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
+      const A = { l1: { t: 0.3, a0: 0.09, dmg: 0.6, kb: 0, up: 0 }, l2: { t: 0.3, a0: 0.09, dmg: 0.6, kb: 0, up: 0 }, l3: { t: 0.42, a0: 0.14, dmg: 1.2, kb: 120, up: 0 },
+        air: { t: 0.32, a0: 0.08, dmg: 0.8, kb: 0, up: 0 }, dash: { t: 0.28, a0: 0.04, dmg: 0.8, kb: 0, up: 0 }, heavy: { t: 0.46, a0: 0.12, dmg: 1.3, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.3, a0: 0.09, dmg: 0.75, kb: 0, up: 0 };
+      return { cc: false, ...A, a1: A.a0 + 0.05, rx: 0, ry: 0, step: 0, shoot: true };
     }
     const R = { ...B, t: B.t * k + (sw ? 0 : 0.24), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
       dmg: B.dmg * (m.dmg || 1) * (sw ? 0.9 : 1), kb: B.kb * (m.kb || 1), step: sw ? 0 : B.step,
@@ -217,7 +242,7 @@ export class Fighter {
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); return;
     }
     this.st = "aim"; this.t = 0; this.vx = 0; this.vy = 0; this.aimVec = null; this.inv = Math.max(this.inv, 0.2);
-    if (auto) this.releaseSkill();
+    if (auto) this.releaseSkill(0.6);
   }
   // ---------- 六生相（召唤师技能） ----------
   spellDir(peek) {
@@ -329,8 +354,9 @@ export class Fighter {
     if (!v) v = [this.face, 0];
     const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l];
   }
-  releaseSkill() {
+  releaseSkill(charge) {
     if (this.st !== "aim") return;
+    this.bowCharge = charge ?? clamp(this.t / 1, 0, 1); // 西蒙：蓄了多久
     const d = this.aimDir(); if (d[0]) this.face = Math.sign(d[0]);
     this.en -= 100; this.st = "skill"; this.t = 0; this.inv = Math.max(this.inv, 0.4); this.fired = false; this.skillDir = d; this.quickWave = false;
     this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.flash = 0.2;
@@ -338,6 +364,7 @@ export class Fighter {
 
   // 打中别人：交给 onHit（联机时发给对面），乐尼顺便回血（冲刺中那一刀不回）
   hit(t, info) {
+    if (this.grudgeT > 0 && info.dmg) info = { ...info, dmg: Math.round(info.dmg * (1 + this.char.grudge.add)) }; // 记仇：伤害 +20%
     (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
     if (this.remote) return;
     const ls = this.char.lifesteal || 0;
@@ -364,6 +391,7 @@ export class Fighter {
       this.shieldT = 0; this.fx.text(this.x, this.y - 110, "格挡", "#c9a6ff", true); this.fx.burst(this.x + (info.dir ? -info.dir : this.face) * 22, this.y - 50, "#c9a6ff", 14, 200); sfx.hit(false);
       return "blocked";
     }
+    if (this.char.grudge) this.grudgeT = this.char.grudge.t; // 西蒙：记仇
     this.hitT = 0.6; // 刚挨打：0.6 秒内可以替身
     const rs = this.char.resist || 0; // 伤害抗性：受到的伤害按比例减少
     const dr = this.drT > 0 ? 0.8 : 1; // 惊·醒：减伤 20%
@@ -412,13 +440,13 @@ export class Fighter {
     if (this.remote) { // 联机对手：平滑移到网络给的位置
       const k = Math.min(1, dt * 14);
       this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
-      for (const w of this.waves) { w.x += (w.dx ?? w.dir) * 900 * dt; w.y += (w.dy || 0) * 900 * dt; }
+      for (const w of this.waves) { const sp = w.arrow ? 950 : 900; w.x += (w.dx ?? w.dir) * sp * dt; w.y += (w.dy || 0) * sp * dt; }
       return;
     }
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
-    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); this.barrierT = Math.max(0, this.barrierT - dt); if (this.barrierT <= 0) this.barrier = 0; this.ccImm = Math.max(0, this.ccImm - dt);
+    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); this.barrierT = Math.max(0, this.barrierT - dt); if (this.barrierT <= 0) this.barrier = 0; this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt);
     for (const w of this.walls) w.t -= dt; this.walls = this.walls.filter((w) => w.t > 0);
     if (this.belt) this.beltMove(dt);
     const held = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
@@ -431,6 +459,7 @@ export class Fighter {
     } else if (this.st === "attack") {
       const M = this.M || this.mv(this.move);
       if (this.move === "dash") this.vx *= Math.pow(0.08, dt);
+      else if (M.backstep) this.vx *= Math.pow(0.12, dt); // 后跳：顺着惯性往后滑
       else if (this.swift) { if (moving) { this.vx = moving * spd * 0.85; if (!this.belt) this.face = moving; } else this.vx *= Math.pow(0.002, dt); } // 忍斗：边退边打，刀还是往前
       else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75) this.face = moving; }
       let active = this.t >= M.a0 && this.t <= M.a1;
@@ -439,7 +468,8 @@ export class Fighter {
         active = i >= 0;
         if (i >= 0 && i !== this.hitIdx) { this.hitIdx = i; this.hitSet = new Set(); if (!M.noLunge) this.slashed = false; if (this.ground && !M.noLunge) this.vx = this.face * 120; }
       }
-      if (active) {
+      if (M.shoot && !this.shot && this.t >= M.a0) { this.shot = true; this.fireArrow(M); } // 西蒙：到点放箭
+      if (active && !M.shoot) {
         const back = this.swift ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
         const x0 = this.face > 0 ? this.x - back : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + back;
         const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);
@@ -464,7 +494,7 @@ export class Fighter {
       if (this.t >= M.t) {
         if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield); // 塞连斯：重击三下全中 → 护盾
         this.hitIdx = -1;
-        const next = this.swift ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 乐尼：第三下会被存着的重击换掉
+        const next = this.swift && !M.shoot ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 西蒙：三连射 // 乐尼：第三下会被存着的重击换掉
         if (this.queued && next && this.ground) this.start(next);
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
       }
@@ -484,6 +514,19 @@ export class Fighter {
       if (this.t > 0.32) { this.vy *= 0.35; this.st = this.ground ? "idle" : "jump"; }
     } else if (this.st === "skill") {
       const q = this.quickWave; // 普攻第三刀放的新月斩：出得快、收得快
+      if (this.char.bowSkill && !q) { // 西蒙：放不下的一箭（蓄力重箭 + 后坐力把自己往后推）
+        if (this.t > 0.1 && !this.fired) {
+          this.fired = true; const [dx0, dy0] = this.skillDir || [this.face, 0], c = this.bowCharge || 0;
+          const dx = this.belt ? (Math.sign(dx0) || this.face) : dx0, dy = this.belt ? 0 : dy0, dir = dx >= 0 ? 1 : -1;
+          this.shotA = Math.atan2(dy, Math.abs(dx));
+          this.waves.push({ arrow: true, big: true, pierce: true, x: this.x + dx * 30, y: this.y - 52 + dy * 30, dx, dy, dir, dist: 0, hit: new Set(), z: this.belt ? this.z : null,
+            spd: 1000 + 900 * c, range: W.width * 1.2, r: 66, dmg: Math.round(this.atkV * (3 + 3 * c)), kb: 420, up: 240, cc: true, heavy: true, noEn: true });
+          this.vx = -dir * (620 + 320 * c); if (!this.belt && this.ground) { this.vy = -240; this.ground = false; }
+          this.fx.shake = 6 + 6 * c; this.fx.burst(this.x + dx * 40, this.y - 52, this.C.glow, 12 + Math.round(10 * c), 260); sfx.hit(true);
+        }
+        this.vx *= Math.pow(0.15, dt);
+        if (this.t > 0.55) this.st = this.ground ? "idle" : "jump";
+      } else
       if (this.t > (q ? 0.06 : 0.18) && !this.fired) {
         this.fired = true; const [dx, dy] = this.skillDir || [this.face, 0];
         const wdy = this.belt ? 0 : dy; this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + wdy * 30, dx: this.belt ? Math.sign(dx || this.face) : dx, dy: wdy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), noCC: q, z: this.belt ? this.z : null }); this.fx.shake = q ? 4 : 8;
@@ -491,7 +534,7 @@ export class Fighter {
       if (this.t > (q ? 0.24 : 0.5)) { this.st = this.ground ? "idle" : "jump"; this.quickWave = false; }
     } else if (this.st === "aim") {
       this.vx = 0; this.vy = 0; const [dx] = this.aimDir(); if (dx) this.face = Math.sign(dx);
-      if (this.t > 1.5 && !this.aimHold) this.releaseSkill();
+      if (this.t > (this.char.bowSkill ? 1.0 : 1.5) && !this.aimHold) this.releaseSkill(); // 西蒙：蓄满 1 秒自动射
     } else if (this.st === "land") {
       this.vx = 0;
       if (this.swift && this.buf) { const b = this.buf; this.buf = null; this.st = "idle"; this[b](); } // 执行下砸途中按的键
@@ -514,7 +557,7 @@ export class Fighter {
     }
     // 技能波
     for (const w of this.waves) {
-      w.x += w.dx * 900 * dt; w.y += w.dy * 900 * dt; w.dist += 900 * dt;
+      const sp = w.spd || 900; w.x += w.dx * sp * dt; w.y += w.dy * sp * dt; w.dist += sp * dt;
       for (const T of targets) for (const wl of T.walls || []) { // 撞上对手的思·构墙就碎掉
         if (Math.abs(w.x - wl.x) < 30 && w.y > wl.y - wl.h - 30 && (w.z == null || wl.z == null || Math.abs(w.z - wl.z) <= 40)) { w.dist = 1e9; this.fx.burst(w.x, w.y, "#9fe7ff", 12, 200); }
       }
@@ -522,15 +565,20 @@ export class Fighter {
       for (const f of targets) {
         if (f.ko || w.hit.has(f)) continue;
         const b = f.hurtbox();
-        if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - w.y) < 80 && (w.z == null || !f.belt || Math.abs(f.z - w.z) <= 30)) {
+        if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - w.y) < (w.r || 80) && (w.z == null || !f.belt || Math.abs(f.z - w.z) <= 30)) {
           w.hit.add(f);
+          if (w.arrow) { // 西蒙的箭：普通箭打中一个就没了，大招的重箭贯穿
+            if (!w.noEn) this.gainEn(this.enFor(w.heavyEn));
+            this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, cc: w.cc });
+            if (!w.pierce) w.dist = 1e9; continue;
+          }
           if (w.blade) { this.hit(f, { dmg: Math.round(this.atkV * 2.5), kb: 140, up: 120, dir: w.dir, heavy: false, spell: true }); w.dist = 1e9; continue; } // 恐·备的飞刃：打中一个就没了
           this.hit(f, w.noCC ? { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 0, up: 0, dir: w.dir, heavy: true, cc: false } // 第三刀的新月斩：倍率看 char.waveMul
                              : { dmg: Math.round(this.atkV * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
         }
       }
     }
-    this.waves = this.waves.filter((w) => w.dist < (w.blade ? 700 : W.width * 1.2));
+    this.waves = this.waves.filter((w) => w.dist < (w.blade ? 700 : w.arrow ? w.range : W.width * 1.2));
     // 物理 + 平台
     if (this.ground && this.y < W.ground - 1 && (!this.onPlat(this.y) || this.dropT > 0)) this.ground = false;
     if (!this.ground && this.st !== "dodge" && this.st !== "aim" && this.st !== "plunge") this.vy += 1500 * dt;
@@ -593,14 +641,14 @@ export class Fighter {
   // ---------- 联机 ----------
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
-      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : 0]),
+      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
       sp: this.spell || null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
     this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0; this.subCd = s.sc || 0;
-    this.waves = (s.w || []).map(([x, y, dx, dy, b]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: !!b }));
+    this.waves = (s.w || []).map(([x, y, dx, dy, b]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: b === 1, arrow: b === 2 || b === 3, big: b === 3 }));
     this.barrier = s.bar || 0; this.barrierT = this.barrier ? 1 : 0;
     this.spell = s.sp || null; this.spellCd = s.scd || 0; this.shieldT = s.sh ? 1 : 0; this.drT = s.dr || 0;
     this.walls = (s.wl || []).map(([x, y, t, z]) => ({ x, y, t, z, h: 120, w: 18 }));
@@ -616,6 +664,15 @@ export class Fighter {
       ctx.beginPath(); for (let k = 1; k < 4; k++) { ctx.moveTo(wl.x - wl.w / 2, wl.y - wl.h * k / 4); ctx.lineTo(wl.x + wl.w / 2, wl.y - wl.h * k / 4); } ctx.stroke(); ctx.restore();
     }
     for (const w of this.waves) {
+      if (w.arrow) { // 西蒙的箭（大招是发光的重箭）
+        const L = w.big ? 64 : 34;
+        ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(w.dy || 0, w.dx || w.dir)); ctx.lineCap = "round";
+        if (w.big) { ctx.shadowColor = C.glow; ctx.shadowBlur = 22; }
+        ctx.strokeStyle = w.big ? "#f4ffe6" : "#d9c9a3"; ctx.lineWidth = w.big ? 5 : 2.5; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, 0); ctx.stroke();
+        ctx.fillStyle = w.big ? "#ffffff" : "#e8e2d4"; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -5); ctx.lineTo(-6, 5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = C.glow; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, -5); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, 5); ctx.stroke();
+        ctx.restore(); continue;
+      }
       if (w.blade) { // 恐·备的飞刃：转着飞
         ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(this.anim * 22); ctx.shadowColor = "#c9a6ff"; ctx.shadowBlur = 14; ctx.strokeStyle = "#efe2ff"; ctx.lineWidth = 4; ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.moveTo(0, -16); ctx.lineTo(0, 16); ctx.stroke(); ctx.restore(); continue;
@@ -709,6 +766,14 @@ export class Fighter {
     if (this.st === "plunge") { armA = 3.0; legA = 0.3; }
     if (this.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; }
     if (this.belt && (this.st === "idle" || this.st === "run")) armA = -3.3 + Math.sin(this.anim * 3) * 0.05; // 忍斗：剑一直举在身前对着对手
+    const BOW = this.char.weapon === "bow";
+    if (BOW) { // 西蒙：手臂指着射箭的方向
+      let a = this.belt ? 0 : this.st === "run" ? 0.5 : 0.7;
+      if (this.st === "aim") { const [dx, dy] = this.aimDir(); a = Math.atan2(dy, Math.abs(dx) || 0.001); }
+      else if ((this.st === "attack" || this.st === "skill") && this.shotA != null) a = this.shotA;
+      else if (this.st === "attack" && this.M && this.M.shoot) a = 0;
+      armA = a - Math.PI;
+    }
     if (sy !== 1) ctx.scale(1, sy);
     ctx.rotate(lean);
     ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
@@ -724,15 +789,25 @@ export class Fighter {
     ctx.fillStyle = "#1b1830"; ctx.fillRect(7, -69 - bob, 3, 3);
     ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
     ctx.strokeStyle = C.cloak; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
+    if (BOW) { // 弓：在手上横着，弦往回拉
+      const pull = this.st === "aim" ? 14 * Math.min(1, this.t) + 4 : (this.st === "attack" && this.M && this.t < this.M.a0) ? 12 * this.t / this.M.a0 : 0;
+      ctx.strokeStyle = "#7a5530"; ctx.lineWidth = 4; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 && !(this.sealT > 0) ? 12 : 0;
+      ctx.beginPath(); ctx.arc(0, -4, 28, 0.62, Math.PI - 0.62); ctx.stroke(); ctx.shadowBlur = 0;
+      const ex = 28 * Math.cos(0.62), ey = -4 + 28 * Math.sin(0.62);
+      ctx.strokeStyle = "rgba(240,235,220,0.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(0, ey - pull); ctx.lineTo(-ex, ey); ctx.stroke();
+      if (pull > 0) { ctx.strokeStyle = "#d9c9a3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ey - pull); ctx.lineTo(0, 40); ctx.stroke(); } // 搭在弦上的箭
+    } else {
     ctx.strokeStyle = "#8a6a2a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-5, 18); ctx.lineTo(5, 18); ctx.stroke();
     ctx.strokeStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 && !(this.sealT > 0) ? 14 : 4;
     if (this.char.look === "knight") ctx.lineWidth = 7;
     ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, this.char.look === "knight" ? 80 : 58); ctx.stroke(); ctx.shadowBlur = 0;
+    }
     ctx.restore(); ctx.restore(); ctx.globalAlpha = 1;
     // 瞄大招的方向线
     if (this.st === "aim" && !this.remote) {
       const [dx, dy] = this.aimDir(); ctx.save(); ctx.strokeStyle = this.aimHold ? "rgba(255,120,120,0.6)" : C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
-      ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 180, y - 50 + dy * 180); ctx.stroke(); ctx.restore();
+      const len = this.char.bowSkill ? 180 + 260 * Math.min(1, this.t) : 180; if (this.char.bowSkill) ctx.lineWidth = 2 + 3 * Math.min(1, this.t); // 西蒙：蓄得越久线越长越粗
+      ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * len, y - 50 + dy * len); ctx.stroke(); ctx.restore();
     }
     if (this.spellHold && !this.remote && !this.bot && this.spell) this.drawSpellPreview(ctx);
     if (this.overhead && !this.ko) { // 竞技场：头顶最上面是血条，下面一行是大招百分比（能存两个就两个百分比）
@@ -744,6 +819,7 @@ export class Fighter {
       const n = Math.max(1, Math.round(this.enMax / 100)), parts = [];
       for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(100, this.en - i * 100)); parts.push(`${Math.floor(v + 0.001)}%`); }
       const ready = this.en >= 100 && !(this.sealT > 0);
+      if (this.grudgeT > 0) { ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "right"; ctx.fillStyle = "#ff7a7a"; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 3; ctx.strokeText("记仇", bx - 4, hy + 7); ctx.fillText("记仇", bx - 4, hy + 7); } // 西蒙被动生效中
       const txt = "大招 " + parts.join("  ");
       ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 3;
       ctx.fillStyle = ready ? "#c8ecff" : "rgba(190,215,240,0.85)"; ctx.strokeText(txt, x, hy + 19); ctx.fillText(txt, x, hy + 19);
@@ -798,6 +874,8 @@ export class Bot {
     const stop = () => { me.press("left", false); me.press("right", false); };
     if (me.spell && me.spellCd <= 0 && Math.random() < (this.L.spell || 0) && this.trySpell(me, opp, ad, dir)) return;
     const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
+    const arrowIn = opp.waves.some((w) => w.arrow && Math.sign(me.x - w.x) === Math.sign(w.dx) && Math.abs(me.x - w.x) < 230 && Math.abs((me.y - 45) - w.y) < 70);
+    if (arrowIn && me.char.style !== "ranged" && me.dodgeCd <= 0 && Math.random() < this.L.dodge) { stop(); me.input[dir > 0 ? "right" : "left"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; } // 箭飞过来：往对手那边冲过去，顺便拉近
     if (opp.threatening(140, me) && Math.random() < this.L.dodge) { stop(); me.input[dir > 0 ? "left" : "right"] = true; me.press("dodge", true); me.input.left = me.input.right = false; return; }
     if (me.subst) { // 忍斗：挨打后反应一下，按难度决定要不要交替身
       if (me.hitT > 0 && me.hitT < 0.45 && !me._subRolled) { me._subRolled = true; if (me.subCd <= 0 && Math.random() < (this.L.sub || 0)) { me.dodge(); return; } }
@@ -812,6 +890,13 @@ export class Bot {
     if (opp.y < me.y - 60 && ad < 200 && me.ground && Math.random() < 0.6) { go(dir); me.press("jump", true); return; }
     if (me.y < opp.y - 60 && me.ground && Math.random() < 0.5) { me.press("down", true); return; }
     }
+    if (me.char.style === "ranged") { // 西蒙：拉开距离射箭，被贴身就后跳
+      if (ad < 150 && me.ground && !me.busy() && Math.random() < 0.55) { stop(); me.press("heavy", true); return; }
+      if (ad < 250) { go(-dir); return; }
+      if (ad > 560) { go(dir); return; }
+      stop(); if (!me.busy() && me.st !== "attack") me.face = dir; me.press("attack", true); this.left = this.L.combo; return;
+    }
+    if (opp.char.style === "ranged" && ad > 200 && ad < 480 && me.dodgeCd <= 0 && Math.random() < this.L.dodge * 0.5) { go(dir); me.press("dodge", true); return; } // 打远程：冲刺贴上去
     if (ad > 80) { go(dir); return; }
     stop();
     if (!me.busy() && me.st !== "attack") me.face = dir;
