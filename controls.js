@@ -1,7 +1,7 @@
-import { stickSens, cancelRange } from "./settings.js?v=1796924986";
+import { stickSens, cancelRange } from "./settings.js?v=1796925199";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796924986";
+import { h } from "./util.js?v=1796925199";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -187,13 +187,13 @@ export function touchControls(press, opts = {}) {
     b.addEventListener("contextmenu", (e) => e.preventDefault());
     return b;
   };
-  // 西蒙（远程）的攻击键：点一下自动瞄准射箭；按住拖动 = 自己瞄，松手射；按住不拖 0.35 秒 = 后跳射击
+  // 西蒙（远程）的攻击键：点一下自动瞄准射箭；快速拖一下 = 朝拖的方向射；按住不拖 0.35 秒 = 跳步射击；拖着按住超过 0.35 秒再松手 = 朝拖的方向跳步射击
   const rangedAtk = () => {
     const dot = h("i", { class: "aim-dot" });
     const b = h("button", { class: "pb aimable p4-at big", "aria-label": "攻" }, "攻", dot);
-    let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false;
+    let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false, downT = 0;
     b.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on");
+      e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on"); downT = performance.now();
       const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; heavyDone = false; press("atkhold", [0, 0]); // 按下就显示辅助线
       timer = setTimeout(() => { timer = null; if (!vec) { heavyDone = true; press("atkhold", false); press("heavy", true); } }, 350);
     });
@@ -209,6 +209,7 @@ export function touchControls(press, opts = {}) {
       press("atkhold", false);
       if (heavyDone || e.type === "stale") return;
       if (vec) press("atkaim", vec);
+      if (vec && performance.now() - downT >= 350) { press("heavy", true); press("heavy", false); return; } // 拖着瞄、按住超过 0.35 秒：松手 = 跳步射击，箭朝拖的方向（射空了也照样跳）
       press("attack", true); press("attack", false);
     };
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
