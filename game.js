@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796918458";
+import { shakeMul } from "./settings.js?v=1796919180";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796918458";
-import { sfx } from "./sfx.js?v=1796918458";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796918458";
-import { HEAVY_GAP } from "./fighter.js?v=1796918458";
-import { holdAttack } from "./controls.js?v=1796918458";
-import { drawRig } from "./rig.js?v=1796918458";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796918458";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796918458";
+import { REWARDS } from "./characters.js?v=1796919180";
+import { sfx } from "./sfx.js?v=1796919180";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796919180";
+import { HEAVY_GAP } from "./fighter.js?v=1796919180";
+import { holdAttack } from "./controls.js?v=1796919180";
+import { drawRig } from "./rig.js?v=1796919180";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919180";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919180";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -197,6 +197,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   function startMove(name) {
     const P = p();
+    P.act = (P.act || 0) + 1; // 新动作（闲材每个动作对每个敌人点一根蜡烛）
     // 乐尼：出两下普攻（打没打中都算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
     if (char.autoWave && /^(l[1-3]|air)$/.test(name) && P.hReady > 0) { // 乐尼：前两刀打中，第三刀放出新月斩（没有控制）
       P.hReady = 0; P.lc = 0; P.st = "skill"; P.t = 0; P.skillFired = false; P.aimDir = [P.face, 0]; P.quickWave = true; P.queued = false;
@@ -228,7 +229,7 @@ export function createGame(canvas, char, hooks = {}) {
   // 闲材：从地下钻出来
   function emerge() {
     const P = p(); if (P.st !== "burrow") return;
-    P.st = "emerge"; P.t = 0; P.burrowCd = 3; P.emHit = new Set();
+    P.act = (P.act || 0) + 1; P.st = "emerge"; P.t = 0; P.burrowCd = 3; P.emHit = new Set();
     const sh = Math.round(P.max * 0.1); setBase(P, sh, 5); text(P.x, P.y - 125, "护盾 +" + sh, "#e9f2ff");
     burst(P.x, P.y, "#8a6a4a", 22, 260); S.shake = Math.max(S.shake, 6); sfx.hit(true);
   }
@@ -280,7 +281,7 @@ export function createGame(canvas, char, hooks = {}) {
       for (const f of S.foes) {
         if (f.st === "dead" || Math.abs(f.x - P.x) > 210 || Math.abs(f.y - P.y) > 160) continue;
         const n = f.records || 0; candles = Math.max(candles, Math.min(5, n));
-        const e = P.enDone; P.enDone = true; hitFoe(f, ATK() * (1.2 + 0.9 * n), 220, 220, Math.sign(f.x - P.x) || P.face, true); P.enDone = e;
+        const e = P.enDone; P.enDone = true; hitFoe(f, ATK() * (1.2 + 0.9 * n), 220, 220, Math.sign(f.x - P.x) || P.face, true, false, true); P.enDone = e;
         if (n >= 5 && f.type !== "boss" && f.st !== "dead") { f.st = "hurt"; f.stun = 1; f.plan = null; text(f.x, f.y - f.h - 40, "眩晕", "#ffd27a"); }
         f.records = 0;
       }
@@ -343,7 +344,7 @@ export function createGame(canvas, char, hooks = {}) {
     // 门槛：二段跳之后，或者离脚下的地面 / 平台够高（约 130）才能下砸
     const floor = S.plats.filter((pl) => P.x > pl.x - 6 && P.x < pl.x + pl.w + 6 && GROUND - pl.h > P.y).reduce((m, pl) => Math.min(m, GROUND - pl.h), GROUND);
     if (P.jumps < 2 && floor - P.y < 130) { if (P.st !== "dodge" && P.st !== "attack") P.vy = Math.max(P.vy, 1300); return; } // 不够格下砸：只快速落下，没有伤害
-    P.st = "plunge"; P.t = 0; P.vx = 0; P.vy = 1500; P.inv = Math.max(P.inv, 0.15); P.buf = null; P.enDone = false;
+    P.act = (P.act || 0) + 1; P.st = "plunge"; P.t = 0; P.vx = 0; P.vy = 1500; P.inv = Math.max(P.inv, 0.15); P.buf = null; P.enDone = false;
   }
   function plungeLand() {
     const P = p();
@@ -382,7 +383,7 @@ export function createGame(canvas, char, hooks = {}) {
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
     if (dx) P.face = Math.sign(dx);
-    P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16; P.dodgeHit = new Set(); P.enDone = false; sfx.dash();
+    P.act = (P.act || 0) + 1; P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16; P.dodgeHit = new Set(); P.enDone = false; sfx.dash();
     P.vx = dx * 620; P.vy = dy * 600; P.dashUp = dy < -0.2; P.dashPose = dashPose(dx, dy, P.face); P.ghostT = 0;
     if (dy < 0) P.ground = false;
   }
@@ -430,8 +431,9 @@ export function createGame(canvas, char, hooks = {}) {
     S.flash = 0.3; S.slow = 0.4; sfx.heal();
     text(P.x, P.y - 130, "未结", C.glow, true); burst(P.x, P.y - 40, C.glow, 28, 280, 0);
   }
-  function hitFoe(f, dmg, kb, up, dir, heavy, noCC) {
+  function hitFoe(f, dmg, kb, up, dir, heavy, noCC, noRec) {
     if (f.st === "dead") return;
+    { const P = p(); if (char.recorder && dmg > 0 && !noRec && f._recAct !== P.act) { f._recAct = P.act; f.records = Math.min(char.recorder, (f.records || 0) + 1); } } // 闲材：打出伤害就点蜡烛（大招不算），同一个动作对同一个敌人只点一根
     const crit = Math.random() < 0.12 + S.mods.crit;
     dmg = Math.round(dmg * (crit ? 1.6 : 1) * rand(0.9, 1.1));
     f.hp -= dmg; f.hitT = 0.12; f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy);
@@ -531,7 +533,6 @@ export function createGame(canvas, char, hooks = {}) {
             P.hitSet.add(f); if (P.segHits) P.segHits.add(M.multi ? P.hitIdx : 0);
             hitFoe(f, ATK() * M.dmg * 2, M.kb, M.up, P.face, P.move === "heavy" || P.move === "l3" || P.move === "l4", M.cc === false);
             healOnHit();
-            if (char.recorder && !P.recDone) { P.recDone = true; f.records = Math.min(char.recorder, (f.records || 0) + 1); } // 闲材：点一根蜡烛
             if (char.autoWave && !P.lcDone && /^(l[1-3]|air|dash)$/.test(P.move)) { // 乐尼：普攻打中才算，打中两下存一发新月斩
               P.lcDone = true; P.lc = (P.lc || 0) + 1;
               if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "破魔斩就绪", "#ffe08a"); }
@@ -599,7 +600,6 @@ export function createGame(canvas, char, hooks = {}) {
         if (f.st === "dead" || P.emHit.has(f)) continue;
         if (Math.abs(f.x - P.x) < f.w / 2 + 70 && f.y > P.y - 140 && f.y - f.h < P.y + 4) {
           P.emHit.add(f); P.enDone = false; hitFoe(f, ATK() * 1.6 * 2, 120, 420, Math.sign(f.x - P.x) || P.face, true);
-          if (char.recorder) f.records = Math.min(char.recorder, (f.records || 0) + 1);
         }
       }
       if (P.t > 0.32) P.st = "idle";

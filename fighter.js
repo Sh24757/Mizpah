@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796918458";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796918458";
-import { drawRig } from "./rig.js?v=1796918458";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796918458";
-import { spellById } from "./spells.js?v=1796918458";
+import { sfx } from "./sfx.js?v=1796919180";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919180";
+import { drawRig } from "./rig.js?v=1796919180";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919180";
+import { spellById } from "./spells.js?v=1796919180";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796918458";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796919180";
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
 export class Fighter {
@@ -124,7 +124,7 @@ export class Fighter {
     else if (a === "spell") this.castSpell();
     else if (a === "down") {
       if (this.ground && this.y < this.world.ground - 1 && !this.onSolid(this.y)) { this.dropT = 0.25; this.ground = false; } // 实心障碍物上不能往下穿
-      else if (!this.ground && !this.busy() && this.canPlunge()) { this.st = "plunge"; this.t = 0; this.vx = 0; this.vy = 1500; this.buf = null; } // 空中下砸
+      else if (!this.ground && !this.busy() && this.canPlunge()) { this.act = (this.act || 0) + 1; this.st = "plunge"; this.t = 0; this.vx = 0; this.vy = 1500; this.buf = null; } // 空中下砸
       else if (!this.ground && !this.busy() && this.st !== "attack") this.vy = Math.max(this.vy, 1300); // 不够格：只快速落下，没伤害
     }
   }
@@ -143,7 +143,7 @@ export class Fighter {
     let M = this.mv(name); if (auto) M = { ...M, cc: false };
     this.M = M;
     if (M.shoot && !this.belt) { const T = this.nearFoe(); if (T) this.face = Math.sign(T.x - this.x) || this.face; } // 西蒙：出手先转向最近的对手
-    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set();
+    this.act = (this.act || 0) + 1; this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set();
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
     this.shot = false;
     if (M.backstep) { this.bsCd = 3; this.vx = -this.face * 560; if (!this.belt) { this.vy = -300; this.ground = false; } } // 后跳射击
@@ -151,7 +151,7 @@ export class Fighter {
   // 闲材：从地下钻出来，顺手把身边的人顶飞
   emerge() {
     if (this.st !== "burrow") return;
-    this.st = "emerge"; this.t = 0; this.burrowCd = 3; this.gainBarrier(0.1); /* 钻出来：得到 10% 最大生命的护盾 */ this.hitSet = new Set(); this.fx.burst(this.x, this.y, "#8a6a4a", 22, 260); this.fx.shake = Math.max(this.fx.shake, 6); sfx.hit(true);
+    this.act = (this.act || 0) + 1; this.st = "emerge"; this.t = 0; this.burrowCd = 3; this.gainBarrier(0.1); /* 钻出来：得到 10% 最大生命的护盾 */ this.hitSet = new Set(); this.fx.burst(this.x, this.y, "#8a6a4a", 22, 260); this.fx.shake = Math.max(this.fx.shake, 6); sfx.hit(true);
   }
   nearFoe(range = 820) { let best = null, bd = range; for (const f of this._targets || []) { if (f.ko || f.st === "burrow") continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; best = f; } } return best; }
   // 西蒙的箭：拖了方向就朝那边，不然自动瞄最近的对手
@@ -233,6 +233,7 @@ export class Fighter {
     if (Math.hypot(dx, dy) < 0.3 && I.lt && performance.now() - I.lt < 400) { dx = I.lx; dy = I.ly; }
     if (Math.hypot(dx, dy) < 0.3) { dx = (I.right ? 1 : 0) - (I.left ? 1 : 0); dy = (I.down ? 1 : 0) - (I.up ? 1 : 0); }
     if (this.ground && dy > 0 && !this.belt) dy = 0; // 平面模式可以往外冲
+    this.act = (this.act || 0) + 1; // 新动作：闪撞也能点蜡烛
     if (!dx && !dy) dx = this.face;
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
@@ -449,6 +450,8 @@ export class Fighter {
   hit(t, info) {
     if (this.grudgeT > 0 && info.dmg) info = { ...info, dmg: Math.round(info.dmg * (1 + this.char.grudge.add)) }; // 记仇：伤害 +20%
     (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
+    // 闲材：只要打出伤害就点一根蜡烛（普攻、闪撞、钻出来、下砸都算；六生相和大招不算）。同一个动作对同一个人只点一根
+    if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !(t._recBy === this && t._recAct === this.act)) { t._recBy = this; t._recAct = this.act; t.records = Math.min(this.char.recorder, (t.records || 0) + 1); }
     if (this.remote) return;
     const ls = this.char.lifesteal || 0;
     if (info.spell) return; // 六生相打中不回血
@@ -576,7 +579,7 @@ export class Fighter {
             this.hitSet.add(f); if (this.segHits) this.segHits.add(M.multi ? this.hitIdx : 0);
             const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false, seg: !!M.noLunge }; // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
             if (!this.enDone) { // 一次出招只算一次（多段也是）
-              this.enDone = true; if (this.char.recorder) f.records = Math.min(this.char.recorder, (f.records || 0) + 1); // 闲材：记下一笔 this.gainEn(this.enFor(this.move === "heavy"));
+              this.enDone = true; // 闲材的蜡烛在 hit() 里统一点 this.gainEn(this.enFor(this.move === "heavy"));
               if (this.char.autoWave && /^(l[1-3]|air|dash)$/.test(this.move)) { // 乐尼：普攻要打中才算数，打中两下存一发新月斩
                 this.lc = (this.lc || 0) + 1;
                 if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "破魔斩就绪", "#ffe08a"); }
@@ -653,7 +656,7 @@ export class Fighter {
       if (this.t > 0.06 && this.t < 0.2) for (const f of targets) {
         if (f.ko || this.hitSet.has(f)) continue; const b = f.hurtbox();
         if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 85 && b.y1 > this.y - 120 && b.y0 < this.y + 4 && this.zOk(f, 34)) {
-          this.hitSet.add(f); this.gainEn(this.enFor(true)); if (this.char.recorder) f.records = Math.min(this.char.recorder, (f.records || 0) + 1);
+          this.hitSet.add(f); this.gainEn(this.enFor(true));
           this.hit(f, { dmg: Math.round(this.atkV * 1.6 * 2), kb: 120, up: 420, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true });
         }
       }
