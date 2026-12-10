@@ -1,13 +1,13 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796869740";
-import { drawGhost } from "./moves.js?v=1796869740";
-import { CHARACTERS } from "./characters.js?v=1796869740";
-import { spellById, randomSpell } from "./spells.js?v=1796869740";
-import { holdAttack } from "./controls.js?v=1796869740";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796869861";
+import { drawGhost } from "./moves.js?v=1796869861";
+import { CHARACTERS } from "./characters.js?v=1796869861";
+import { spellById, randomSpell } from "./spells.js?v=1796869861";
+import { holdAttack } from "./controls.js?v=1796869861";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
-const ARENA_HP = 2.5; // 竞技场里血量是普通的 2.5 倍，打得久一点
+const ARENA_HP = 2.5; // 竞技场里血量是普通的 2.5 倍，打得久一点（选角色界面有写提醒；改这里也要改 charselect.js 那句提醒）
 const RIVAL = { cloak: "#8c2f3c", cloakDark: "#5e1f29", skin: "#f1d9b8", hair: "#2a2030", blade: "#ffe2e2", glow: "#ff9aa8" };
 
 export function createArena(canvas, o) {
