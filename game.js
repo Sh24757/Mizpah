@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796926421";
+import { shakeMul } from "./settings.js?v=1796926721";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796926421";
-import { sfx } from "./sfx.js?v=1796926421";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796926421";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796926421";
-import { holdAttack } from "./controls.js?v=1796926421";
-import { drawRig } from "./rig.js?v=1796926421";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926421";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926421";
+import { REWARDS } from "./characters.js?v=1796926721";
+import { sfx } from "./sfx.js?v=1796926721";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796926721";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796926721";
+import { holdAttack } from "./controls.js?v=1796926721";
+import { drawRig } from "./rig.js?v=1796926721";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926721";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926721";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -240,8 +240,8 @@ export function createGame(canvas, char, hooks = {}) {
       const up = has ? vu : m ? Math.max(0, m[1]) : (P.ground ? 0 : 1); // 往上推 = 往上跳；拖着瞄 = 往瞄的反方向；都没有：地上往后、空中往上
       P.bsCd = 0; P.vx = has ? hd * 560 : m ? -m[0] * 560 : (P.ground ? -P.face * 560 : 0);
       if (P.ground) P.vy = -(300 + up * (J - 300));
-      else if (!P.airLeap) { P.airLeap = true; P.jumps = Math.min(P.jumps, 1); P.vy = -(300 + up * (J * 0.85 - 300)); } // 空中第一次跳步：往上弹、还回一次空中跳
-      else P.vy = Math.max(P.vy, 0); // 同一次空中再跳步：不往上弹，不会无限飞天
+      else if (!P.airLeap) { P.airLeap = true; P.jumps = Math.min(P.jumps, 1); P.vy = Math.min(P.vy, -(300 + up * (J * 0.85 - 300))); } // 空中第一次跳步：往上弹、还回一次空中跳
+      else if (P.vy > 0) P.vy = 0; // 同一次空中再跳步：不往上弹、停一下下落；正在往上跳不打断
       P.ground = false;
     }
 
@@ -257,7 +257,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (v[0]) P.face = Math.sign(v[0]); P.shotA = Math.atan2(v[1], v[0] * P.face);
     const g = P.grudgeT > 0 ? 1.2 : 1; // 记仇：挨打后 4 秒伤害 +20%
     S.arrows.push({ x: P.x + v[0] * 24, y: P.y - 52 + v[1] * 24, dx: v[0], dy: v[1], spd: 950, dist: 0, range: 800, r: 16, home,
-      dmg: ATK() * M.dmg * 2 * g, kb: M.kb, up: M.up, cc: M.cc !== false, heavy: P.move === "heavy" || P.move === "l3", hit: new Set() });
+      dmg: ATK() * M.dmg * 2 * g, kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: P.move === "heavy" || P.move === "l3", hit: new Set() });
     sfx.swing(false);
   }
   // 闲材：从地下钻出来
@@ -523,7 +523,7 @@ export function createGame(canvas, char, hooks = {}) {
     const P = p();
     // 计时器
     P.inv -= dt; P.hReady = (P.hReady || 0) - dt; if (P.hReady <= 0) P.hReady = 0; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt; P.armorT = (P.armorT || 0) - dt; P.buffT = (P.buffT || 0) - dt;
-    P.bsCd = Math.max(0, (P.bsCd || 0) - dt); P.burrowCd = Math.max(0, (P.burrowCd || 0) - dt); P.decisiveT = Math.max(0, (P.decisiveT || 0) - dt); P.grudgeT = Math.max(0, (P.grudgeT || 0) - dt);
+    P.bsCd = Math.max(0, (P.bsCd || 0) - dt); P.kbCd = Math.max(0, (P.kbCd || 0) - dt); P.burrowCd = Math.max(0, (P.burrowCd || 0) - dt); P.decisiveT = Math.max(0, (P.decisiveT || 0) - dt); P.grudgeT = Math.max(0, (P.grudgeT || 0) - dt);
     P.t += dt; P.anim += dt;
     // 被动：不死先生的赐福
     P.regen += dt; tickShield(P, dt); // 护盾：底盾 5 秒整块消失；塞连斯的叠层每层各自 5 秒
@@ -711,7 +711,7 @@ export function createGame(canvas, char, hooks = {}) {
       for (const f of S.foes) {
         if (f.st === "dead" || a.hit.has(f)) continue;
         if (Math.abs(f.x - a.x) < f.w / 2 + a.r && a.y > f.y - f.h - a.r && a.y < f.y + a.r) {
-          a.hit.add(f); const e = P.enDone; P.enDone = !!a.noEn; hitFoe(f, a.dmg, a.kb, a.up, a.dx >= 0 ? 1 : -1, a.heavy, !a.cc); P.enDone = e;
+          a.hit.add(f); const e = P.enDone; P.enDone = !!a.noEn; const kbOk = !a.bsKb || !(P.kbCd > 0); if (a.bsKb && kbOk) P.kbCd = BS_KB_CD; /* 跳步射击击退 5 秒一次 */ hitFoe(f, a.dmg, kbOk ? a.kb : 0, kbOk ? a.up : 0, a.dx >= 0 ? 1 : -1, a.heavy && kbOk, !a.cc || !kbOk); P.enDone = e;
           if (!a.pierce) { a.dist = 1e9; break; }
         }
       }

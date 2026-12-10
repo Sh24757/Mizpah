@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796926421";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926421";
-import { drawRig } from "./rig.js?v=1796926421";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926421";
-import { spellById } from "./spells.js?v=1796926421";
+import { sfx } from "./sfx.js?v=1796926721";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796926721";
+import { drawRig } from "./rig.js?v=1796926721";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796926721";
+import { spellById } from "./spells.js?v=1796926721";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,8 +28,9 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796926421";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796926721";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
+export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
@@ -164,8 +165,8 @@ export class Fighter {
       if (!this.belt) {
         const J = this.ST.jump;
         if (this.ground) this.vy = -(300 + up * (J - 300));
-        else if (!this.airLeap) { this.airLeap = true; this.jumps = Math.min(this.jumps, 1); this.vy = -(300 + up * (J * 0.85 - 300)); } // 空中第一次跳步：往上弹、还回一次空中跳（四连跳）
-        else this.vy = Math.max(this.vy, 0); // 同一次空中再跳步：不往上弹，只是顿一下再往下掉（不会无限飞天）
+        else if (!this.airLeap) { this.airLeap = true; this.jumps = Math.min(this.jumps, 1); this.vy = Math.min(this.vy, -(300 + up * (J * 0.85 - 300))); } /* 刚跳起来更快的话保留跳的速度 */ // 空中第一次跳步：往上弹、还回一次空中跳（四连跳）
+        else if (this.vy > 0) this.vy = 0; // 同一次空中再跳步：不往上弹，只是停一下下落（不会无限飞天）；正在往上跳就不打断
         this.ground = false;
       }
     }
@@ -208,7 +209,7 @@ export class Fighter {
     if (dx && !backShot && !this.belt) this.face = Math.sign(dx);
     this.shotA = Math.atan2(dy, dx * this.face); // 相对身体的方向：超过 90 度就是往身后射
     this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z : null, spd: ARROW_SPD, range: 760, r: 40,
-      dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: ARROW_G, gy: this.world.ground, home: this.autoTarget || null }); // 自动瞄准的箭会追踪；普通箭能用闪避躲开
+      dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: ARROW_G, gy: this.world.ground, home: this.autoTarget || null }); // 自动瞄准的箭会追踪；普通箭能用闪避躲开
     if (!this.bot && !this.remote) sfx.swing(false);
   }
   mv(name) {
@@ -586,7 +587,7 @@ export class Fighter {
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
-    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); tickShield(this, dt); this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt); this.burrowCd = Math.max(0, (this.burrowCd || 0) - dt); this.decisiveT = Math.max(0, (this.decisiveT || 0) - dt);
+    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); tickShield(this, dt); this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt); this.kbCd = Math.max(0, (this.kbCd || 0) - dt); this.burrowCd = Math.max(0, (this.burrowCd || 0) - dt); this.decisiveT = Math.max(0, (this.decisiveT || 0) - dt);
     for (const w of this.walls) w.t -= dt; this.walls = this.walls.filter((w) => w.t > 0);
     if (this.belt) this.beltMove(dt);
     const held = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
@@ -758,7 +759,8 @@ export class Fighter {
           w.hit.add(f);
           if (w.arrow) { // 西蒙的箭：普通箭打中一个就没了，大招的重箭贯穿
             if (!w.noEn) this.gainEn(this.enFor(w.heavyEn));
-            this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, cc: w.cc, sure: w.sure });
+            if (w.bsKb && this.kbCd > 0) this.hit(f, { dmg: w.dmg, kb: 0, up: 0, dir: w.dir, heavy: false, cc: false }); // 跳步射击的击退 5 秒一次，冷却中只打伤害
+            else { if (w.bsKb) this.kbCd = BS_KB_CD; this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, cc: w.cc, sure: w.sure }); }
             if (!w.pierce) w.dist = 1e9; continue;
           }
           if (w.blade) { this.hit(f, { dmg: Math.round(this.atkV * 2.5), kb: 140, up: 120, dir: w.dir, heavy: false, spell: true }); w.dist = 1e9; continue; } // 恐·备的飞刃：打中一个就没了
