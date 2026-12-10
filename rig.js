@@ -2,9 +2,9 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796936502";
-import { artOf } from "./art.js?v=1796936502";
-import { skinOf } from "./skins.js?v=1796936502";
+import { drawHelmet } from "./moves.js?v=1796936654";
+import { artOf } from "./art.js?v=1796936654";
+import { skinOf } from "./skins.js?v=1796936654";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -310,7 +310,9 @@ function drawArt(ctx, s, C, P, A, knight) {
     const fr = best(sho, H), bk = best(shoB, T);
     if (fr && bk) { tfA = fr[0]; tfB = fr[1]; baA = bk[0]; baB = bk[1]; be = end(shoB, baA, L.upper); }
   }
-  part("upper2", shoB, baA, L.upper); if (!(twoH && tfA != null)) part("fore2", be, baB, L.fore); // 双手握剑时后小臂画在剑上面
+  part("upper2", shoB, baA, L.upper);
+  if (twoH && tfA != null) { const im = A.img.fore; A.img.fore = A.img.foreDk || im; part("fore", be, baB, L.fore); A.img.fore = im; } // 双手握剑：远的那只手在身体和剑后面，只露出一点拳头
+  else part("fore2", be, baB, L.fore);
   // 3 头（乐尼的脖子藏在领子后面，所以先画头再画身体；骑士的头盔盖在领子外面）
   const ha = -D + P.lean + P.head;
   if (!knight) part("head", neck, ha, L.head);
@@ -324,9 +326,14 @@ function drawArt(ctx, s, C, P, A, knight) {
   const bladeLen = knight ? 62 : ch.bladeLen || 40, swordBone = Math.max(plen("sword") * k, bladeLen * 0.85);
   if (P.smear) drawSmear(ctx, sho, P.smear, P.lean, L.upper + L.fore * 0.6 + swordBone, C, knight);
   if (s.glow) { ctx.shadowColor = C.glow; ctx.shadowBlur = 14; }
+  ctx.shadowBlur = 0;
+  if (twoH && tfA != null) { // 远的那只手：手臂藏在身体后面，只把拳头露出来（剑柄压在拳头上面）
+    const fc = end(be, baB, L.fore), im = A.img.fore; ctx.save(); ctx.beginPath(); ctx.arc(fc[0], fc[1], L.fore * 0.32, 0, 7); ctx.clip();
+    A.img.fore = A.img.foreDk || im; part("fore", be, baB, L.fore); A.img.fore = im; ctx.restore();
+  }
+  if (s.glow) { ctx.shadowColor = C.glow; ctx.shadowBlur = 14; }
   part("sword", fh, P.wpn + P.lean, swordBone);
   ctx.shadowBlur = 0;
-  if (twoH && tfA != null) { const im = A.img.fore; A.img.fore = A.img.foreDk || im; part("fore", be, baB, L.fore); A.img.fore = im; } // 后面那只手：拳头握在剑柄下段
   part("upper", sho, faA, L.upper); part("fore", fe, faB, L.fore);
   ctx.restore();
 }
