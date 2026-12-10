@@ -1,11 +1,11 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 最早的经典版（旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { ART, ANIM } from "./art.js?v=1796946256";
-import { pixelOn, animNew } from "./pixel.js?v=1796946256";
+import { ART, ANIM } from "./art.js?v=1796946502";
+import { pixelOn, animNew } from "./pixel.js?v=1796946502";
 
 export const SKIN_INFO = {
-  anim: { name: "逐帧动画", tag: "手绘帧", desc: (c) => `一帧一帧画好的${c.name}（站长用 GPT 画的序列图）：站姿、跑、跳、空翻、闪避、三连斩、跳劈、冲刺斩、受伤、大招都是手绘帧；还没画的动作（眩晕、下砸、倒地等）暂时用「立绘3D」。` },
+  anim: { name: "逐帧动画", tag: "手绘帧", desc: (c) => `一帧一帧画好的${c.name}（站长用 GPT 画的序列图）：站姿、跑、后退、跳、空翻、闪避、三连斩、跳劈、冲刺斩、空中攻击、空中蓄力和剑气、下砸、破魔斩、大招破魔、受伤、被击飞、眩晕、倒地都是手绘帧；还没画的动作暂时用「立绘3D」。` },
   art3d: { name: "立绘3D", tag: "伪3D", desc: (c) => `${c.name}的斜侧面立绘：身子转向镜头，看得到整张脸和正面，像《火影忍者》那样的伪3D。` },
   art: { name: "立绘", tag: "动漫", desc: (c) => `${c.name}的动漫立绘：站长用 GPT 画的分件图拼起来，跟着骨架做动作，大动作最好看。` },
   pixel: { name: "像素", tag: "复古", desc: (c) => `像素版的${c.name}：一格一格的复古像素小人，动作和立绘一样（站姿、跑、空翻、各种出招）。` },

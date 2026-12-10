@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1796946256";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796946256";
-import { drawRig } from "./rig.js?v=1796946256";
-import { skinOf } from "./skins.js?v=1796946256";
-import { drawFx } from "./fx.js?v=1796946256";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796946256";
-import { spellById } from "./spells.js?v=1796946256";
+import { sfx } from "./sfx.js?v=1796946502";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796946502";
+import { drawRig } from "./rig.js?v=1796946502";
+import { skinOf } from "./skins.js?v=1796946502";
+import { drawFx } from "./fx.js?v=1796946502";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796946502";
+import { spellById } from "./spells.js?v=1796946502";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -30,7 +30,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796946256";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796946502";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -312,7 +312,7 @@ export class Fighter {
     if (this.sealT > 0) { if (!this.remote) this.fx.text(this.x, this.y - 120, `被破魔 ${this.sealT.toFixed(1)}`, "#c9a6ff"); return; } // 被乐尼破魔：6 秒内不能放大招
     if (!auto && (this.char.sealSkill || this.char.lifeSkill || this.char.burnSkill || !this.swift)) { this.skillPending = true; return; } // 按下先记着，松手再放
     if (this.char.sealSkill) { // 乐尼：破魔——对手 6 秒内不能放大招，离得近的再吃一下小控制
-      this.en -= 100; this.fx.flash = 0.2; this.fx.shake = 8;
+      this.en -= 100; this.fx.flash = 0.2; this.fx.shake = 8; this.ultAt = this.anim; /* 逐帧动画：放破魔的画面（只管画，不影响判定） */
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true);
       this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.45, col: this.C.glow, R: 170 });
       for (const f of this._targets || []) {
@@ -1055,7 +1055,7 @@ export class Fighter {
     const BOW = this.char.weapon === "bow";
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     drawRig(ctx, { st: this.st === "hover" ? "aim" : this.st, t: this.st === "hover" ? Math.min(1, this.t) : this.t, anim: this.anim, vx: this.vx * f, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
-      char: this.char, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, glow: this.en >= 100 && !(this.sealT > 0),
+      char: this.char, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, glow: this.en >= 100 && !(this.sealT > 0), ult: this.ultAt != null ? this.anim - this.ultAt : null, pend: !!this.skillPending,
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
     }
     ctx.restore(); ctx.globalAlpha = 1;
