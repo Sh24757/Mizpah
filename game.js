@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796919625";
+import { shakeMul } from "./settings.js?v=1796919937";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796919625";
-import { sfx } from "./sfx.js?v=1796919625";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796919625";
-import { HEAVY_GAP } from "./fighter.js?v=1796919625";
-import { holdAttack } from "./controls.js?v=1796919625";
-import { drawRig } from "./rig.js?v=1796919625";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919625";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919625";
+import { REWARDS } from "./characters.js?v=1796919937";
+import { sfx } from "./sfx.js?v=1796919937";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796919937";
+import { HEAVY_GAP } from "./fighter.js?v=1796919937";
+import { holdAttack } from "./controls.js?v=1796919937";
+import { drawRig } from "./rig.js?v=1796919937";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919937";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919937";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -69,7 +69,7 @@ export function createGame(canvas, char, hooks = {}) {
       return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (MM.rx || 1), ry: L.ry * (MM.ry || 1),
         dmg: d, kb: 160, up: 0, step: 70, energy: 8, multi: true };
     }
-    const R = { ...B, t: B.t * k + (SWIFT ? 0 : 0.24), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
+    const R = { ...B, t: B.t * k + (SWIFT ? 0 : 0.24) + (name !== "heavy" ? (char.recover || 0) * (S && S.p.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
       dmg: B.dmg * (MM.dmg || 1) * (SWIFT ? 0.9 : 1), kb: B.kb * (MM.kb || 1), step: SWIFT ? 0 : B.step,
       cc: !(SWIFT && name !== "heavy") }; // 灵动型普攻没有控制（不打僵、不击退）
     return multiSplit(R, name, char.multiHit);

@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796919625";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919625";
-import { drawRig } from "./rig.js?v=1796919625";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919625";
-import { spellById } from "./spells.js?v=1796919625";
+import { sfx } from "./sfx.js?v=1796919937";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796919937";
+import { drawRig } from "./rig.js?v=1796919937";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796919937";
+import { spellById } from "./spells.js?v=1796919937";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,7 +28,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796919625";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796919937";
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
 export class Fighter {
@@ -199,7 +199,7 @@ export class Fighter {
         air: { t: 0.36, a0: 0.08, dmg: 0.5, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.5, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 0.9, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.4, kb: 0, up: 0 };
       return { cc: false, ...A, a1: A.a0 + 0.05, rx: 0, ry: 0, step: 0, shoot: true };
     }
-    const R = { ...B, t: B.t * k + (sw ? 0 : 0.24), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
+    const R = { ...B, t: B.t * k + (sw ? 0 : 0.24) + (name !== "heavy" ? (this.char.recover || 0) * (this.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
       dmg: B.dmg * (m.dmg || 1) * (sw ? 0.9 : 1), kb: B.kb * (m.kb || 1), step: sw ? 0 : B.step,
       cc: !(sw && name !== "heavy") }; // 灵动型普攻：只伤害、不控制
     return multiSplit(R, name, this.char.multiHit);
