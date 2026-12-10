@@ -1,7 +1,7 @@
-import { stickSens, cancelRange } from "./settings.js?v=1796921467";
+import { stickSens, cancelRange } from "./settings.js?v=1796921645";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796921467";
+import { h } from "./util.js?v=1796921645";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -114,22 +114,28 @@ export function touchControls(press, opts = {}) {
   };
   // 可拖动的键：按住后拖动选方向，松手执行。
   // 大招：按下就停住角色开始瞄准（mode "skill"）；闪：松手时朝拖的方向冲（没拖就用摇杆方向）
+  // 屏幕右上角的「取消」键：按住大招 / 闪 / 六生相时才出现
+  let czEl = null;
+  const showCancel = (d) => { if (!czEl) { czEl = h("div", { class: "cancel-zone", text: "取消" }); document.body.append(czEl); } czEl.style.width = czEl.style.height = d + "px"; czEl.classList.add("show"); czEl.classList.remove("hot"); };
+  const hideCancel = () => { if (czEl) czEl.classList.remove("show", "hot"); };
+  const overCancel = (x, y) => { if (!czEl) return false; const r = czEl.getBoundingClientRect(), R = r.width / 2 + 8; const hot = Math.hypot(x - (r.left + R - 8), y - (r.top + R - 8)) < R; czEl.classList.toggle("hot", hot); return hot; };
   const aimBtn = (label, cls, mode) => {
     const dot = h("i", { class: "aim-dot" }), tip = h("i", { class: "cancel-tip", text: "松手取消" });
     const b = h("button", { class: "pb aimable " + cls, "aria-label": label }, label, dot, tip);
     let pid = null, cx = 0, cy = 0, vec = null, cancel = false;
-    const CANCEL = cancelRange(); // 手指拖离按钮中心超过这么远 = 取消区，松手什么都不放（设置里能调）
+    const CZ = cancelRange(); // 「取消」键直径：只有手指拖到它上面才算取消（设置里能调），别处怎么拖都只是选方向
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); // 上一次松手没收到（iPhone 偶尔会丢）：先当它松手了，不然按钮会卡死
       pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on");
       const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; cancel = false; b.classList.remove("cancel");
       if (mode === "skill") press("skill", true);
       if (mode === "spell") press("spellhold", [0, 0]);
+      showCancel(CZ);
     });
     b.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return; e.preventDefault();
       let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy);
-      const c = l > CANCEL;
+      const c = overCancel(e.clientX, e.clientY);
       if (c !== cancel) { cancel = c; b.classList.toggle("cancel", c); if (mode === "skill") press("aimhold", c); if (mode === "spell") press("spellhold", c ? false : (vec || [0, 0])); }
       if (c) return; // 在取消区：方向不再跟着变
       if (l < 14) { vec = null; dot.style.transform = ""; if (mode === "skill") press("skillaim", null); if (mode === "spell") press("spellhold", [0, 0]); return; }
@@ -139,7 +145,7 @@ export function touchControls(press, opts = {}) {
       if (mode === "spell") press("spellhold", vec);
     });
     const up = (e) => {
-      if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = "";
+      if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = ""; hideCancel();
       if (mode === "spell") press("spellhold", false);
       if (cancel || e.type === "stale") { // 拖到取消区松手：不放（iPhone 长按松手有时只发 pointercancel，那种照常放）；丢掉的旧按压也不放
         cancel = false; b.classList.remove("cancel");

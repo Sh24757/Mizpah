@@ -1,14 +1,14 @@
 // 玩家设置（存在这台设备上）：手感、画风、动作
-import { h } from "./util.js?v=1796921467";
-import { schemeToggle } from "./controls.js?v=1796921467";
-import { sfx } from "./sfx.js?v=1796921467";
-import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796921467";
+import { h } from "./util.js?v=1796921645";
+import { schemeToggle } from "./controls.js?v=1796921645";
+import { sfx } from "./sfx.js?v=1796921645";
+import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796921645";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
 export const stickSens = () => num("msj_sens", 1);   // 摇杆灵敏度：越大推一点点就走
 export const btnScale = () => num("msj_btn", 1);     // 按键大小
-export const cancelRange = () => num("msj_cancel", 105); // 技能取消范围（像素）
+export const cancelRange = () => num("msj_cancelzone", 70); // 「取消」键的大小（直径，像素）：按住技能键时右上角出现，手指拖到它上面松手才取消
 export const shakeMul = () => num("msj_shake", 1);   // 震屏强度（0 = 不震）
 export function applyBtnScale() { try { document.documentElement.style.setProperty("--btn-scale", String(btnScale())); } catch (_) {} }
 applyBtnScale();
@@ -32,12 +32,12 @@ export function settingsCard() {
     h("div", { class: "set-row set-scheme" }, schemeToggle()),
     slider("摇杆灵敏度", "msj_sens", 0.6, 1.6, 0.1, stickSens(), (v) => (v < 0.95 ? "迟钝 " : v > 1.05 ? "灵敏 " : "标准 ") + v.toFixed(1)),
     slider("按键大小", "msj_btn", 0.8, 1.3, 0.05, btnScale(), (v) => Math.round(v * 100) + "%", () => applyBtnScale()),
-    slider("技能取消范围", "msj_cancel", 70, 170, 5, cancelRange(), (v) => (v < 95 ? "近 " : v > 125 ? "远 " : "标准 ") + v + "px"),
+    slider("取消键大小", "msj_cancelzone", 50, 110, 5, cancelRange(), (v) => (v < 65 ? "小 " : v > 80 ? "大 " : "标准 ") + v + "px"),
     slider("震屏", "msj_shake", 0, 1.5, 0.1, shakeMul(), (v) => (v === 0 ? "关" : Math.round(v * 100) + "%")),
     seg("画风", [["px", "像素"], ["smooth", "平滑"]], pixelOn() ? "px" : "smooth", (id) => setPixel(id === "px")),
     seg("动作", [["new", "新版"], ["old", "旧版"]], animNew() ? "new" : "old", (id) => put("msj_anim", id)),
     seg("音效", [["on", "开"], ["off", "关"]], sfx.on ? "on" : "off", (id) => sfx.set(id === "on")),
-    h("p", { class: "muted", style: "margin:4px 0 0;font-size:12px", text: "改完直接生效（摇杆、按键和取消范围在下一局开始时用新的）。技能取消范围：按住大招 / 六生相往外拖，超过这个距离松手就不放；拖得容易误取消就调远，想取消更省力就调近。打的时候点 ❚❚ 暂停也能改画风和动作。" }));
+    h("p", { class: "muted", style: "margin:4px 0 0;font-size:12px", text: "改完直接生效（摇杆、按键和取消键在下一局开始时用新的）。取消键：按住大招 / 闪 / 六生相时，屏幕右上角会出现一个「取消」，手指拖到它上面再松手才不放；别的地方怎么拖都只是选方向。打的时候点 ❚❚ 暂停也能改画风和动作。" }));
   const head = h("button", { class: "set-head", onclick: () => { body.hidden = !body.hidden; if (!body.hidden) fill(); head.querySelector("i").textContent = body.hidden ? "›" : "⌄"; } }, h("b", { text: "设置" }), h("span", { class: "muted", text: "手感、画风、动作、音效" }), h("i", { text: "›" }));
   return h("div", { class: "card set-card" }, head, body);
 }

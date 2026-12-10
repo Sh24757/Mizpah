@@ -596,8 +596,11 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .pb.aimable.cancel { border-color: #ff6b7a !important; background: rgba(255,80,90,.25); }
 .pb.aimable.cancel .cancel-tip { display: block; }
 .pb.aimable.cancel .aim-dot { background: transparent; box-shadow: none; }
-.pb.aimable.on:not(.cancel)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px 0 0 -105px; border-radius: 50%;
-  border: 1px dashed rgba(255,255,255,.18); pointer-events: none; } /* 这个圈外面就是取消区 */
+/* 取消键：按住技能键时出现在右上角，手指拖到上面松手才取消 */
+.cancel-zone { position: fixed; z-index: 10000; right: max(22px, env(safe-area-inset-right)); top: max(64px, env(safe-area-inset-top)); width: 70px; height: 70px; border-radius: 50%;
+  display: none; place-items: center; font-size: 14px; color: #ffd6da; border: 2px solid rgba(255,107,122,.55); background: rgba(40,10,16,.55); pointer-events: none; }
+.cancel-zone.show { display: grid; }
+.cancel-zone.hot { background: rgba(255,80,90,.55); color: #fff; border-color: #ff6b7a; transform: scale(1.12); }
 .fs-game:has(.overlay:not([hidden])) .p4-tip { display: none; } /* 弹出选择界面时，底下的操作提示别透上来 */
 /* 竖屏训练场：统计格子别挤成竖排字 */
 .fs-top .train-stats { flex-wrap: wrap; justify-content: center; }

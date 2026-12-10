@@ -1,8 +1,8 @@
 // 小游戏大厅。以后加新小游戏：新建一个 mini-名字.js 文件（导出 meta 和 create），再加到下面的 GAMES 里。
-import { h } from "./util.js?v=1796921467";
-import * as topdown from "./mini-topdown.js?v=1796921467";
-import * as snake from "./mini-snake.js?v=1796921467";
-import * as memory from "./mini-memory.js?v=1796921467";
+import { h } from "./util.js?v=1796921645";
+import * as topdown from "./mini-topdown.js?v=1796921645";
+import * as snake from "./mini-snake.js?v=1796921645";
+import * as memory from "./mini-memory.js?v=1796921645";
 
 const GAMES = [topdown, snake, memory];
 
