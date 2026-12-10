@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796867028";
-import { drawGhost } from "./moves.js?v=1796867028";
-import { CHARACTERS } from "./characters.js?v=1796867028";
-import { spellById, randomSpell } from "./spells.js?v=1796867028";
-import { holdAttack } from "./controls.js?v=1796867028";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796867615";
+import { drawGhost } from "./moves.js?v=1796867615";
+import { CHARACTERS } from "./characters.js?v=1796867615";
+import { spellById, randomSpell } from "./spells.js?v=1796867615";
+import { holdAttack } from "./controls.js?v=1796867615";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -322,8 +322,8 @@ export function createArena(canvas, o) {
         ctx.beginPath(); ctx.moveTo(q.x, q.y); for (let i = 1; i <= 7; i++) ctx.lineTo(q.x + q.face * i * 30, q.y - (i % 2 ? 9 : -3) - (i === 7 ? 0 : 2)); ctx.stroke(); ctx.shadowBlur = 0;
       }
       else if (q.ring) { // 破魔：往外扩的紫圈
-        const k = 1 - q.life / 0.45; ctx.globalAlpha = Math.max(0, q.life / 0.45); ctx.strokeStyle = q.col; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(q.x, q.y, 20 + (q.R - 20) * k, 0, 7); ctx.stroke();
+        const k = Math.max(0, 1 - q.life / 0.45); ctx.globalAlpha = Math.min(1, Math.max(0, q.life / 0.45)); ctx.strokeStyle = q.col; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1, 20 + (q.R - 20) * k), 0, 7); ctx.stroke(); // 半径不能是负的，不然整个画面会出错
       }
       else if (q.slash) {
         ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 6; ctx.lineCap = "round";
@@ -356,7 +356,9 @@ export function createArena(canvas, o) {
     if (fx.slow > 0) { fx.slow -= dt; dt *= 0.35; }
     fx.flash = Math.max(0, fx.flash - 0.03); fx.shake = Math.max(0, fx.shake - 0.6);
     if (dt > 0 && !paused) update(dt);
-    draw();
+    // 画面出错也不能卡死：每帧先把画布状态复位，出错就跳过这一帧
+    const dpr = canvas.width / W || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none"; ctx.setLineDash([]); ctx.shadowBlur = 0;
+    try { draw(); } catch (e) { if (ctx.reset) ctx.reset(); if (!loop.warned) { loop.warned = true; console.error("arena draw", e); } }
   }
 
   const KEYMAP = { KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", KeyW: "jump", ArrowUp: "jump", KeyK: "jump", Space: "jump",
