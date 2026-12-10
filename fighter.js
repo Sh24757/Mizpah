@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796865631";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796865631";
-import { spellById } from "./spells.js?v=1796865631";
+import { sfx } from "./sfx.js?v=1796865942";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796865942";
+import { spellById } from "./spells.js?v=1796865942";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -368,6 +368,16 @@ export class Fighter {
   aimDir() {
     let v = this.aimVec;
     const I = this.input;
+    if ((!v || Math.hypot(v[0], v[1]) < 0.3) && this.char.bowSkill) { // 西蒙的大招：没拖方向就自动瞄准，预判对手走位（重箭不往下掉）
+      const T = this.nearFoe(1400);
+      if (T) {
+        const spd = 1000 + 900 * clamp(this.st === "aim" ? this.t : (this.bowCharge || 0), 0, 1), sy = this.y - 52;
+        let t = Math.abs(T.x - this.x) / spd, px = T.x, py = T.y - 42;
+        for (let i = 0; i < 3; i++) { px = T.x + (T.remote ? 0 : T.vx || 0) * t; py = (T.ground || T.remote ? T.y : Math.min(T.y + (T.vy || 0) * t, (T.world || this.world).ground)) - 42; t = Math.hypot(px - this.x, py - sy) / spd; }
+        const vx = px - this.x, vy = this.belt ? 0 : py - sy, l = Math.hypot(vx, vy) || 1;
+        return [vx / l, vy / l];
+      }
+    }
     if (!v || Math.hypot(v[0], v[1]) < 0.3) v = Math.hypot(I.ax, I.ay) >= 0.3 ? [I.ax, I.ay] : null;
     if (!v) { const kx = (I.right ? 1 : 0) - (I.left ? 1 : 0), ky = (I.down ? 1 : 0) - (I.up ? 1 : 0); if (kx || ky) v = [kx, ky]; }
     if (!v) v = [this.face, 0];
