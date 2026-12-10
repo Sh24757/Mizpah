@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796927901";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796928597";
 
 const FB_VER = "10.12.2";
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
@@ -168,9 +168,10 @@ async function makeFirebase() {
       const snap = await F.getDoc(F.doc(db, "players", user.uid));
       return snap.exists() ? snap.data() : { crystals: 0, owned: ["lenie"] };
     },
-    async savePlayer(data) {
+    async savePlayer(data) { // 合并存档；键位只有键位设置自己能改（别的地方拿着旧存档保存，不会把新键位盖掉）
       if (!user) return;
-      await F.setDoc(F.doc(db, "players", user.uid), data);
+      const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys;
+      await F.setDoc(F.doc(db, "players", user.uid), d, { merge: true });
     },
     // ---------- 竞技场联机（Realtime Database） ----------
     // 匹配：排队找一个也在匹配的人。等的人当房主，后来的人加入。返回 { promise（匹配到了给出连接）, cancel }
@@ -340,7 +341,7 @@ function makeDemo() {
       if (!user) return null;
       return store.get("player_" + user.uid, { crystals: 0, owned: ["lenie"] });
     },
-    async savePlayer(data) { if (user) store.set("player_" + user.uid, data); },
+    async savePlayer(data) { if (!user) return; const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys; store.set("player_" + user.uid, { ...store.get("player_" + user.uid, {}), ...d }); },
     // 演示模式：同一台电脑开两个浏览器标签页就能互打（BroadcastChannel）
     // 演示模式的匹配：同一台电脑的两个标签页都点“匹配”，就会配到一起
     arenaMatch(key = "pt_single", cfg = null) {

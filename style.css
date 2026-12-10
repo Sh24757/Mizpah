@@ -645,3 +645,10 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .kl-stat { margin-left: auto; font-size: 11.5px; color: rgba(217,211,232,.6); font-weight: 600; }
 .kl-stat.ready { color: #f3d27a; }
 .kl-hide { font-size: 11px; color: rgba(217,211,232,.45); text-align: right; }
+/* 键位设置 */
+.kb-panel { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.kb-row { display: flex; align-items: center; gap: 10px; }
+.kb-name { flex: 1; font-size: 13.5px; color: var(--muted, #a9a3bd); }
+.kb-key { min-width: 120px; padding: 5px 10px; border-radius: 8px; font: 600 13px system-ui, sans-serif; color: #f3ead2; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); cursor: pointer; }
+.kb-key.wait { background: rgba(243,210,122,.85); color: #1a1426; border-color: #f3d27a; }
+.kb-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; }

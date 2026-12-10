@@ -1,10 +1,11 @@
-import { createBackend, ROOMS } from "./backend.js?v=1796927901";
-import { SITE_NAME } from "./firebase-config.js?v=1796927901";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796927901";
-import { viewLore, viewEra } from "./view-lore.js?v=1796927901";
-import { viewGame } from "./view-game.js?v=1796927901";
-import { viewArena } from "./view-arena.js?v=1796927901";
-import { viewMinis } from "./view-minis.js?v=1796927901";
+import { initKeybinds } from "./keybinds.js?v=1796928597";
+import { createBackend, ROOMS } from "./backend.js?v=1796928597";
+import { SITE_NAME } from "./firebase-config.js?v=1796928597";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796928597";
+import { viewLore, viewEra } from "./view-lore.js?v=1796928597";
+import { viewGame } from "./view-game.js?v=1796928597";
+import { viewArena } from "./view-arena.js?v=1796928597";
+import { viewMinis } from "./view-minis.js?v=1796928597";
 
 const $view = document.getElementById("view");
 let api;
@@ -243,6 +244,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   document.getElementById("site-name").textContent = SITE_NAME;
   document.title = `${SITE_NAME} · 弥斯迦`;
   api = await createBackend();
+  initKeybinds(api); // 电脑键位：登录后从账号读回来
   document.getElementById("demo-bar").hidden = api.mode !== "demo";
   let lastUid;
   api.onAuth((u) => {

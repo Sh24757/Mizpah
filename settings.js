@@ -1,8 +1,9 @@
+import { keybindPanel } from "./keybinds.js?v=1796928597";
 // 玩家设置（存在这台设备上）：手感、画风、动作
-import { h } from "./util.js?v=1796927901";
-import { schemeToggle } from "./controls.js?v=1796927901";
-import { sfx } from "./sfx.js?v=1796927901";
-import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796927901";
+import { h } from "./util.js?v=1796928597";
+import { schemeToggle } from "./controls.js?v=1796928597";
+import { sfx } from "./sfx.js?v=1796928597";
+import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796928597";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
@@ -37,6 +38,8 @@ export function settingsCard() {
     seg("画风", [["px", "像素"], ["smooth", "平滑"]], pixelOn() ? "px" : "smooth", (id) => setPixel(id === "px")),
     seg("动作", [["new", "新版"], ["old", "旧版"]], animNew() ? "new" : "old", (id) => put("msj_anim", id)),
     seg("音效", [["on", "开"], ["off", "关"]], sfx.on ? "on" : "off", (id) => sfx.set(id === "on")),
+    (() => { const panel = h("div", { hidden: true }); const b = h("button", { class: "btn small ghost", onclick: () => { panel.hidden = !panel.hidden; if (!panel.hidden) panel.replaceChildren(keybindPanel()); b.textContent = panel.hidden ? "改电脑键位 ›" : "收起键位"; } }, "改电脑键位 ›");
+      return h("div", { class: "set-row", style: "flex-direction:column;align-items:stretch" }, b, panel); })(),
     h("p", { class: "muted", style: "margin:4px 0 0;font-size:12px", text: "改完直接生效（摇杆、按键和取消键在下一局开始时用新的）。取消键：按住大招 / 闪 / 六生相时，屏幕右上角会出现一个「取消」，手指拖到它上面再松手才不放；别的地方怎么拖都只是选方向。打的时候点 ❚❚ 暂停也能改画风和动作。" }));
   const head = h("button", { class: "set-head", onclick: () => { body.hidden = !body.hidden; if (!body.hidden) fill(); head.querySelector("i").textContent = body.hidden ? "›" : "⌄"; } }, h("b", { text: "设置" }), h("span", { class: "muted", text: "手感、画风、动作、音效" }), h("i", { text: "›" }));
   return h("div", { class: "card set-card" }, head, body);

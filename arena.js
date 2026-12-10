@@ -1,10 +1,11 @@
-import { shakeMul } from "./settings.js?v=1796927901";
+import { keyAction } from "./keybinds.js?v=1796928597";
+import { shakeMul } from "./settings.js?v=1796928597";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796927901";
-import { drawGhost } from "./moves.js?v=1796927901";
-import { CHARACTERS } from "./characters.js?v=1796927901";
-import { spellById, randomSpell } from "./spells.js?v=1796927901";
-import { holdAttack } from "./controls.js?v=1796927901";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796928597";
+import { drawGhost } from "./moves.js?v=1796928597";
+import { CHARACTERS } from "./characters.js?v=1796928597";
+import { spellById, randomSpell } from "./spells.js?v=1796928597";
+import { holdAttack } from "./controls.js?v=1796928597";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -420,8 +421,7 @@ export function createArena(canvas, o) {
     try { draw(); } catch (e) { if (ctx.reset) ctx.reset(); if (!loop.warned) { loop.warned = true; console.error("arena draw", e); } }
   }
 
-  const KEYMAP = { KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", KeyW: "jump", ArrowUp: "jump", KeyK: "jump", Space: "jump",
-    KeyS: "down", ArrowDown: "down", KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge", KeyO: "spell" };
+  // 键位：玩家可以在设置里改（keybinds.js）
   const atkHold = holdAttack(() => me.press("attack", true), (d) => me.press("heavy", d));
   const press = (a, down) => {
     if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right" || a === "aim" || a === "walk")) return;
@@ -430,7 +430,7 @@ export function createArena(canvas, o) {
   };
   const onKey = (down) => (e) => {
     if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    const a = KEYMAP[e.code]; if (!a) return; e.preventDefault();
+    const a = keyAction(e.code); if (!a || a === "pause") return; e.preventDefault(); // 暂停键由外面的页面处理
     if (down && e.repeat && a !== "left" && a !== "right") return;
     press(a, down);
   };

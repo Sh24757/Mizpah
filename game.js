@@ -1,15 +1,16 @@
-import { shakeMul } from "./settings.js?v=1796927901";
+import { keyAction } from "./keybinds.js?v=1796928597";
+import { shakeMul } from "./settings.js?v=1796928597";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796927901";
-import { sfx } from "./sfx.js?v=1796927901";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796927901";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796927901";
-import { holdAttack } from "./controls.js?v=1796927901";
-import { drawRig } from "./rig.js?v=1796927901";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796927901";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796927901";
+import { REWARDS } from "./characters.js?v=1796928597";
+import { sfx } from "./sfx.js?v=1796928597";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796928597";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796928597";
+import { holdAttack } from "./controls.js?v=1796928597";
+import { drawRig } from "./rig.js?v=1796928597";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796928597";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796928597";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -1313,12 +1314,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
 
   // ---------------- 输入 ----------------
-  const KEYMAP = {
-    KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
-    KeyW: "jump", ArrowUp: "jump", KeyK: "jump", Space: "jump",
-    KeyS: "down", ArrowDown: "down",
-    KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge"
-  };
+  // 键位：玩家可以在竞技场的设置里改（keybinds.js）
   const atkHold = holdAttack(() => doAttack(), (d) => { input.heavyHeld = d; if (d) doHeavy(); else hoverFire(); }); // 塞连斯：按住一直砍
   function press(action, down) {
     if (!S || paused) return;
@@ -1352,7 +1348,7 @@ export function createGame(canvas, char, hooks = {}) {
   const onKey = (down) => (e) => {
     const tag = (e.target && e.target.tagName) || "";
     if (tag === "INPUT" || tag === "TEXTAREA") return;
-    const a = KEYMAP[e.code]; if (!a) return;
+    const a = keyAction(e.code); if (!a || a === "pause") return; // 暂停键由外面的页面处理
     e.preventDefault();
     if (down && e.repeat && a !== "left" && a !== "right") return;
     press(a, down);

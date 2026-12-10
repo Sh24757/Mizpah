@@ -1,15 +1,16 @@
-import { settingsCard } from "./settings.js?v=1796927901";
+import { keyAction } from "./keybinds.js?v=1796928597";
+import { settingsCard } from "./settings.js?v=1796928597";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796927901";
-import { BOT_LEVELS } from "./fighter.js?v=1796927901";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796927901";
-import { h, toast } from "./util.js?v=1796927901";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796927901";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796927901";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796927901";
-import { sfxToggle } from "./sfx.js?v=1796927901";
-import { charButton } from "./charselect.js?v=1796927901";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796927901";
+import { createArena } from "./arena.js?v=1796928597";
+import { BOT_LEVELS } from "./fighter.js?v=1796928597";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796928597";
+import { h, toast } from "./util.js?v=1796928597";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796928597";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796928597";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796928597";
+import { sfxToggle } from "./sfx.js?v=1796928597";
+import { charButton } from "./charselect.js?v=1796928597";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796928597";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -85,7 +86,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, overlay);
   document.body.append(fs); document.body.classList.add("no-scroll");
   const stage = fs;
-  const onEsc = (e) => { if (!fs.isConnected) { removeEventListener("keydown", onEsc); return; } if ((e.code === "Escape" || e.code === "KeyP") && arena) { e.preventDefault(); pauseMenu(); } }; // 电脑：Esc / P 暂停
+  const onEsc = (e) => { if (!fs.isConnected) { removeEventListener("keydown", onEsc); return; } if (keyAction(e.code) === "pause" && !/INPUT|TEXTAREA/.test(e.target.tagName) && arena) { e.preventDefault(); pauseMenu(); } }; // 电脑：Esc / P 暂停
   addEventListener("keydown", onEsc);
   function pauseMenu() {
     if (overlay.hidden === false) return;

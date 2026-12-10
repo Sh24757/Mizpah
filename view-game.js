@@ -1,11 +1,12 @@
+import { keyAction } from "./keybinds.js?v=1796928597";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796927901";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796927901";
-import { h, toast } from "./util.js?v=1796927901";
-import { touchControls, schemeToggle } from "./controls.js?v=1796927901";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796927901";
-import { sfxToggle } from "./sfx.js?v=1796927901";
-import { charButton, openCharSelect } from "./charselect.js?v=1796927901";
+import { createGame } from "./game.js?v=1796928597";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796928597";
+import { h, toast } from "./util.js?v=1796928597";
+import { touchControls, schemeToggle } from "./controls.js?v=1796928597";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796928597";
+import { sfxToggle } from "./sfx.js?v=1796928597";
+import { charButton, openCharSelect } from "./charselect.js?v=1796928597";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -166,7 +167,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   }
   // 切到别的应用 / 按 Esc、P 时自动暂停
   const onVis = () => { if (document.hidden && fs && fs._pause) fs._pause(); };
-  const onKey = (e) => { if ((e.code === "Escape" || e.code === "KeyP") && fs && fs._pause) { e.preventDefault(); fs._pause(); } };
+  const onKey = (e) => { if (keyAction(e.code) === "pause" && fs && fs._pause) { e.preventDefault(); fs._pause(); } };
   document.addEventListener("visibilitychange", onVis); addEventListener("keydown", onKey);
 
   async function unlock(c) {

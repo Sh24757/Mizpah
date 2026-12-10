@@ -1,7 +1,8 @@
-import { stickSens, cancelRange } from "./settings.js?v=1796927901";
+import { keysFor, keyName } from "./keybinds.js?v=1796928597";
+import { stickSens, cancelRange } from "./settings.js?v=1796928597";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1796927901";
+import { h } from "./util.js?v=1796928597";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -53,26 +54,27 @@ function heavyName(c) {
   return "重击";
 }
 export function keyLegend(opts = {}) {
+  const K = (a) => keysFor(a); // 玩家自己设的键位
   const rows = opts.belt ? [
-    [["A", "D"], "左右走"], [["W", "S"], "往里 / 往外走"],
+    [[...K("left"), ...K("right")], "左右走"], [[...K("jump"), ...K("down")], "往里 / 往外走"],
   ] : [
-    [["A", "D"], "左右走"], [["W", "K", "空格"], "跳（空中再按 = 二段跳）"], [["S"], "下平台 / 空中下砸"],
+    [[...K("left"), ...K("right")], "左右走"], [K("jump"), "跳（空中再按 = 二段跳）"], [K("down"), "下平台 / 空中下砸"],
   ];
   rows.push(
-    [["J"], opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
-    [["L"], heavyName(opts.char) + "（或按住 J）"],
-    [["I", "Shift"], "闪避（按着方向就往那边冲）"],
-    [["U"], "大招", "skill"],
+    [K("attack"), opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
+    [K("heavy"), heavyName(opts.char) + "（或按住攻击键）"],
+    [K("dodge"), "闪避（按着方向就往那边冲）"],
+    [K("skill"), "大招", "skill"],
   );
-  if (opts.spell) rows.push([["O"], "六生相 · " + opts.spell.name, "spell"]);
-  rows.push([["Esc"], "暂停"]);
-  const KEYS = { A: ["KeyA", "ArrowLeft"], D: ["KeyD", "ArrowRight"], W: ["KeyW", "ArrowUp"], S: ["KeyS", "ArrowDown"], K: ["KeyK"], "空格": ["Space"], J: ["KeyJ"], L: ["KeyL"], I: ["KeyI"], Shift: ["ShiftLeft", "ShiftRight"], U: ["KeyU"], O: ["KeyO"], Esc: ["Escape", "KeyP"] };
+  if (opts.spell) rows.push([K("spell"), "六生相 · " + opts.spell.name, "spell"]);
+  rows.push([K("pause"), "暂停"]);
   const kbds = [], stat = {};
   const box = h("div", { class: "key-legend" }, ...rows.map(([keys, label, id]) => {
-    const kk = keys.map((k) => { const el = h("kbd", { text: k }); kbds.push([el, KEYS[k] || []]); return el; });
+    const shown = keys.filter((c) => !/^Arrow/.test(c) || keys.every((x) => /^Arrow/.test(x))).slice(0, 4); // 方向键太占地方：有别的键时不列出来（照样能用）
+    const kk = shown.map((c) => { const el = h("kbd", { text: keyName(c) }); kbds.push([el, [c]]); return el; });
     const lab = h("span", { text: label }); if (id) stat[id] = h("b", { class: "kl-stat" });
     return h("div", { class: "kl-row" }, h("span", { class: "kl-keys" }, ...kk), lab, id ? stat[id] : null);
-  }), h("div", { class: "kl-hide", text: "H 隐藏 / 显示说明" }));
+  }), h("div", { class: "kl-hide", text: "H 隐藏 / 显示说明 · 键位可以在竞技场的设置里改" }));
   try { if (localStorage.getItem("msj_legend") === "0") box.classList.add("off"); } catch (_) {}
   const on = (down) => (e) => {
     if (!box.isConnected) return;
