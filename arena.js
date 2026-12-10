@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796867792";
-import { drawGhost } from "./moves.js?v=1796867792";
-import { CHARACTERS } from "./characters.js?v=1796867792";
-import { spellById, randomSpell } from "./spells.js?v=1796867792";
-import { holdAttack } from "./controls.js?v=1796867792";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796868313";
+import { drawGhost } from "./moves.js?v=1796868313";
+import { CHARACTERS } from "./characters.js?v=1796868313";
+import { spellById, randomSpell } from "./spells.js?v=1796868313";
+import { holdAttack } from "./controls.js?v=1796868313";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -78,22 +78,28 @@ export function createArena(canvas, o) {
   // ---------- 角色 ----------
   const leftX = () => TRAIN || CAM ? world.home - (CAM ? 200 : 160) : W * 0.25, rightX = () => TRAIN || CAM ? world.home + (CAM ? 200 : 160) : W * 0.75;
   const meLeft = o.mode !== "pvp" || o.host;
-  const me = new Fighter({ hpMul: ARENA_HP, char: o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
+  // 三人组模式：o.team = { mode: "kof"（一决死战）| "bo3"（三局两胜）, mine: [{char, spell}×3], theirs: [...] }
+  const TEAM = o.team && o.team.mine && o.team.mine.length ? o.team : null, KOF = TEAM && TEAM.mode === "kof";
+  let ti = 0, oi = 0, lastWin = null; // 双方现在是第几个角色；上一回合谁赢
+  const me = new Fighter({ hpMul: ARENA_HP, char: TEAM ? TEAM.mine[0].char : o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
   let opp, bot = null;
   if (o.mode === "train") {
     if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.oppChar || o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy"); }
     else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: world.home, face: -1, world, fx }); }
     me.infinite = true;
   } else if (o.mode === "bot") {
-    opp = new Fighter({ hpMul: ARENA_HP, char: o.oppChar || o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
+    opp = new Fighter({ hpMul: ARENA_HP, char: TEAM && TEAM.theirs ? TEAM.theirs[0].char : o.oppChar || o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
   } else {
     opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
   }
 
   me.overhead = true; opp.overhead = true; // 头顶血条 + 大招百分比（所有竞技场模式）
   me.isMe = true; if (!(o.mode === "train" && o.trainOpp !== "shadow")) opp.isFoe = true; // 自己脚下金圈 + 头顶箭头，对手红圈
-  me.spell = o.spell || null; // 六生相：一局带一个
-  if (!opp.remote && !(o.mode === "train" && o.trainOpp !== "shadow")) opp.spell = o.oppSpell || randomSpell();
+  me.spell = TEAM ? TEAM.mine[0].spell : o.spell || null; // 六生相：一局带一个（三人组：每个角色带自己的）
+  if (!opp.remote && !(o.mode === "train" && o.trainOpp !== "shadow")) opp.spell = TEAM && TEAM.theirs ? TEAM.theirs[0].spell : o.oppSpell || randomSpell();
+  const oppNameBase = o.oppName || "人机";
+  const nameOpp = () => { if (TEAM && TEAM.theirs && !opp.remote) opp.name = `${oppNameBase}·${opp.char.name}`; };
+  nameOpp();
   if (o.subst) { me.subst = true; opp.subst = true; } // 忍斗模式：双方都有替身术
   if (BELT) for (const f of [me, opp]) { // 每个人有自己的“地面”，跟着前后位置变
     f.belt = { base: world, D: BD }; f.z = BD / 2; f.vz = 0;
@@ -102,6 +108,7 @@ export function createArena(canvas, o) {
 
   // ---------- 回合 ----------
   const R = { round: 1, mine: 0, theirs: 0, phase: "intro", timer: 1.6, msg: "第 1 回合", over: false };
+  if (TEAM) R.msg = `${me.char.name} 对 ${opp.char.name}`;
   const stats = { total: 0, combo: 0, comboT: 0, best: 0, log: [] };
   let dummyIdle = 0;
 
@@ -121,20 +128,50 @@ export function createArena(canvas, o) {
     return { total: stats.total, combo: stats.combo, best: stats.best, dps };
   }
 
-  function resetRound() {
+  // 三人组换人：换角色、换六生相；大招充能继承上一位；一决死战里赢的人血量保持
+  function teamSwap(f, list, idx, won, colors) {
+    const keep = { hp: f.hp, en: f.en }, next = list[Math.min(idx, list.length - 1)];
+    if (next.char.id !== f.char.id) f.setChar(next.char, colors);
+    f.spell = next.spell;
+    f.reset(f === me ? (meLeft ? leftX() : rightX()) : (meLeft ? rightX() : leftX()), f === me ? (meLeft ? 1 : -1) : (meLeft ? -1 : 1));
+    f.en = Math.min(f.enMax, keep.en);
+    if (KOF && won) f.hp = Math.max(1, Math.min(f.max, keep.hp));
+  }
+  function resetRound(fresh) {
+    if (TEAM && !fresh) {
+      const prevMe = me.char.id;
+      teamSwap(me, TEAM.mine, ti, lastWin === "me");
+      if (!opp.remote && TEAM.theirs) { teamSwap(opp, TEAM.theirs, oi, lastWin === "opp", { ...RIVAL }); nameOpp(); }
+      else if (opp.remote) { opp.st = "idle"; }
+      if (me.char.id !== prevMe) o.onSwap && o.onSwap(me.char, me.spell);
+    } else if (TEAM && fresh) {
+      ti = 0; oi = 0; lastWin = null;
+      if (me.char.id !== TEAM.mine[0].char.id) me.setChar(TEAM.mine[0].char); me.spell = TEAM.mine[0].spell;
+      if (!opp.remote && TEAM.theirs) { if (opp.char.id !== TEAM.theirs[0].char.id) opp.setChar(TEAM.theirs[0].char, { ...RIVAL }); opp.spell = TEAM.theirs[0].spell; nameOpp(); }
+      me.reset(meLeft ? leftX() : rightX(), meLeft ? 1 : -1);
+      if (!opp.remote) opp.reset(meLeft ? rightX() : leftX(), meLeft ? -1 : 1); else { opp.hp = opp.max; opp.st = "idle"; }
+      o.onSwap && o.onSwap(me.char, me.spell);
+    } else {
     me.reset(meLeft ? leftX() : rightX(), meLeft ? 1 : -1);
     if (!opp.remote) opp.reset(meLeft ? rightX() : leftX(), meLeft ? -1 : 1);
     else { opp.hp = opp.max; opp.st = "idle"; }
+    }
     if (BELT) for (const f of [me, opp]) { f.z = BD / 2; f.vz = 0; f.world.ground = world.ground; f.y = world.ground; }
-    R.phase = "intro"; R.timer = 1.4; R.msg = `第 ${R.round} 回合`;
+    R.phase = "intro"; R.timer = 1.4; R.msg = TEAM ? `${me.char.name} 对 ${opp.char.name}` : `第 ${R.round} 回合`;
   }
-  function endRound(iWon) {
+  const NEED = KOF ? 3 : 2; // 一决死战：把对面三个都打倒；三局两胜：赢两回合
+  function endRound(iWon, oppOut) {
     if (R.phase !== "fight") return;
     R.phase = "ko"; R.timer = 2.2;
     if (iWon) R.mine++; else R.theirs++;
-    R.msg = iWon ? "胜！" : "败";
+    lastWin = iWon ? "me" : "opp";
+    if (TEAM) { if (iWon) oi++; else ti++; } // 输的一方换下一位（三局两胜里最后一位就一直打）
+    let over;
+    if (KOF) over = iWon ? (opp.remote ? !!oppOut : oi >= (TEAM.theirs ? TEAM.theirs.length : 3)) : ti >= TEAM.mine.length;
+    else over = R.mine >= 2 || R.theirs >= 2;
+    R.msg = over ? (iWon ? "胜！" : "败") : TEAM ? (iWon ? "击倒！" : "倒下了") : (iWon ? "胜！" : "败");
     o.onRound && o.onRound({ ...R });
-    if (R.mine >= 2 || R.theirs >= 2) { R.over = true; setTimeout(() => alive && o.onMatchEnd && o.onMatchEnd({ win: R.mine >= 2, mine: R.mine, theirs: R.theirs }), 1800); }
+    if (over) { R.over = true; setTimeout(() => alive && o.onMatchEnd && o.onMatchEnd({ win: iWon, mine: R.mine, theirs: R.theirs }), 1800); }
   }
 
   // ---------- 联机 ----------
@@ -145,7 +182,7 @@ export function createArena(canvas, o) {
     });
     o.conn.onEvent((e) => {
       if (e.k === "hit") { if (R.phase === "fight") me.receive(e.info); }
-      else if (e.k === "ko") { if (e.r === R.round) endRound(true); }
+      else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }
     });
   }
@@ -192,7 +229,7 @@ export function createArena(canvas, o) {
     }
     if (o.mode === "train") { stats.comboT -= dt; if (stats.comboT <= 0 && stats.combo) { stats.combo = 0; o.onStats && o.onStats(statView()); } }
     else if (R.phase === "fight") {
-      if (me.ko) { if (o.mode === "pvp") o.conn.sendEvent({ k: "ko", r: R.round }); endRound(false); }
+      if (me.ko) { if (o.mode === "pvp") o.conn.sendEvent({ k: "ko", r: R.round, out: KOF ? ti + 1 >= TEAM.mine.length : false }); endRound(false); }
       else if (opp.ko && o.mode === "bot") endRound(true);
     } else if (R.phase === "ko") {
       R.timer -= dt;
@@ -295,7 +332,15 @@ export function createArena(canvas, o) {
     let ly = y + 52;
     if (F.spell) { const S = spellById(F.spell); ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = F.spellCd > 0 ? "rgba(233,228,214,0.5)" : S.col; ctx.fillText(F.spellCd > 0 ? `${S.name} ${F.spellCd.toFixed(1)}` : `${S.name} ✓`, right ? x + w : x, ly); ly += 16; } // 六生相冷却
     if (F.subst) { ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = F.subCd > 0 ? "rgba(233,228,214,0.5)" : "#f3e9cc"; ctx.fillText(F.subCd > 0 ? `替身 ${F.subCd.toFixed(1)}` : "替身 ✓", right ? x + w : x, ly); }
-    if (o.mode !== "train") for (let i = 0; i < 2; i++) {
+    const T = TEAM && (F === me ? TEAM.mine : TEAM.theirs);
+    if (T) { // 三人组：下面一排三个角色名，打倒的变暗，现在上场的高亮
+      const idx = F === me ? ti : oi; let tx = right ? x + w : x; ctx.font = "11px system-ui,sans-serif";
+      const parts = T.map((m, i) => ({ t: m.char.name, c: (KOF ? i < idx : i < Math.min(idx, T.length - 1)) ? "rgba(233,228,214,0.3)" : i === Math.min(idx, T.length - 1) ? "#f3d27a" : "rgba(233,228,214,0.75)" }));
+      if (right) parts.reverse();
+      for (const pt of parts) { const tw = ctx.measureText(pt.t).width; ctx.fillStyle = pt.c; ctx.fillText(pt.t, tx, ly); tx += right ? -(tw + 8) : tw + 8; }
+      ly += 16;
+    }
+    if (o.mode !== "train") for (let i = 0; i < NEED; i++) {
       ctx.fillStyle = i < wins ? "#f3d27a" : "rgba(255,255,255,0.15)";
       ctx.beginPath(); ctx.arc(right ? x + w - 8 - i * 16 - ctx.measureText(name).width - 10 : x + ctx.measureText(name).width + 14 + i * 16, y + 32, 5, 0, 7); ctx.fill();
     }
@@ -385,7 +430,7 @@ export function createArena(canvas, o) {
   return {
     press,
     setPaused(v) { paused = v; me.input.left = me.input.right = false; },
-    rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; resetRound(); },
+    rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; resetRound(true); },
     setTrainOpp() {},
     spellCd: () => me.spellCd || 0,
     destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); ro.disconnect(); }
