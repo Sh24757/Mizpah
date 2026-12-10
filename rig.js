@@ -2,9 +2,9 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796935459";
-import { artOf } from "./art.js?v=1796935459";
-import { skinOf } from "./skins.js?v=1796935459";
+import { drawHelmet } from "./moves.js?v=1796935868";
+import { artOf } from "./art.js?v=1796935868";
+import { skinOf } from "./skins.js?v=1796935868";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -143,7 +143,7 @@ export function poseOf(s, rig) {
   }
 
   // ---------- 大动作（参考火影一类 2D 格斗）：只改画面，不改判定 ----------
-  if (!bow && !s.belt) flair(P, s, rig, knight);
+  if (!bow) flair(P, s, rig, knight);
 
   // ---------- 落地压扁、斗篷、头发（跟着动作慢半拍） ----------
   if (rig) {
@@ -293,8 +293,13 @@ function drawArt(ctx, s, C, P, A, knight) {
   // 2 后腿、后手（暗一点的图）
   const bk = end([hip[0] - 2, hip[1]], P.bl1, L.thigh);
   part("thigh2", [hip[0] - 2, hip[1]], P.bl1, L.thigh); part("shin2", bk, P.bl2, L.shin);
-  const baA = P.ba1 + P.lean, baB = P.ba2 + P.lean, be = end(shoB, baA, L.upper);
-  part("upper2", shoB, baA, L.upper); part("fore2", be, baB, L.fore);
+  let baA = P.ba1 + P.lean, baB = P.ba2 + P.lean, be = end(shoB, baA, L.upper);
+  if (knight) { // 塞连斯双手握剑：后手抓在前手后面一点的剑柄上，手臂用两节反解出来
+    const faA0 = P.fa1 + P.lean, faB0 = P.fa2 + P.lean, fh0 = end(end(sho, faA0, L.upper), faB0, L.fore), w = P.wpn + P.lean;
+    const T = [fh0[0] - Math.cos(w) * 12, fh0[1] - Math.sin(w) * 12];
+    const ik = ik2(shoB, T, L.upper, L.fore); if (ik) { baA = ik[0]; baB = ik[1]; be = end(shoB, baA, L.upper); }
+  }
+  part("upper2", shoB, baA, L.upper); if (!knight) part("fore2", be, baB, L.fore); // 骑士的后小臂在身体前面（握着剑柄），后面再画
   // 3 头（乐尼的脖子藏在领子后面，所以先画头再画身体；骑士的头盔盖在领子外面）
   const ha = -D + P.lean + P.head;
   if (!knight) part("head", neck, ha, L.head);
@@ -311,6 +316,7 @@ function drawArt(ctx, s, C, P, A, knight) {
   part("sword", fh, P.wpn + P.lean, swordBone);
   ctx.shadowBlur = 0;
   part("upper", sho, faA, L.upper); part("fore", fe, faB, L.fore);
+  if (knight) part("fore2", be, baB, L.fore); // 塞连斯：另一只手握在剑柄后段，画在最上面看得出是双手握剑
   ctx.restore();
 }
 
@@ -319,6 +325,16 @@ function drawArt(ctx, s, C, P, A, knight) {
 function flair(P, s, rig, knight) {
   const t = s.t || 0, an = s.anim || 0, M = s.M;
   const ph3 = (a0, a1, T) => t < a0 ? [0, easeOut(clamp(t / Math.max(0.01, a0), 0, 1))] : t < a1 ? [1, easeIn(clamp((t - a0) / Math.max(0.01, a1 - a0), 0, 1))] : [2, easeIO(clamp((t - a1) / Math.max(0.01, T - a1), 0, 1))];
+  // 忍斗：站着照旧举剑对着对手；往前冲 = 忍者跑，往后退 = 低架势滑步
+  if (s.belt && s.st === "idle") return;
+  const fwd = (s.vx || 0) > 20, back = (s.vx || 0) < -20;
+  if (s.st === "run" && back) { // 后退：不转身，压低架势一步一步滑
+    const ph = an * 10, sn = Math.sin(ph);
+    P.fl1 = D - 0.5 + 0.22 * sn; P.fl2 = D + 0.15 + 0.2 * Math.max(0, -sn); P.bl1 = D + 0.5 + 0.22 * sn; P.bl2 = D + 0.45 + 0.25 * Math.max(0, sn);
+    P.y = 5 + Math.abs(sn) * 1.5; P.lean = -0.06; P.head = 0.05;
+    if (knight) { P.fa1 = 0.75; P.fa2 = 0.2; P.wpn = 0.2; } else { P.fa1 = 0.55; P.fa2 = -0.35; P.ba1 = D + 0.55; P.ba2 = D + 0.2; P.wpn = -0.75; }
+    return;
+  }
   // 战斗站姿：腿分开、微蹲，剑举在身前
   if (s.st === "idle") {
     const b = Math.sin(an * 3);
@@ -327,14 +343,20 @@ function flair(P, s, rig, knight) {
     else { P.fa1 = 0.55; P.fa2 = -0.35; P.ba1 = D + 0.55; P.ba2 = D + 0.2; P.wpn = -0.75 + b * 0.04; P.lean = 0.1; }
   }
   // 忍者跑：身子前倾，手和剑往后拖（骑士照旧大步跑）
-  if (s.st === "run" && !knight && (s.vx || 0) > 20) {
+  if (s.st === "run" && !knight && fwd) {
     const ph = an * 15, sn = Math.sin(ph), cs = Math.cos(ph);
     const leg = (p) => { const s2 = Math.sin(p), c2 = Math.cos(p); const th = D - 0.95 * s2 - 0.15; return [th, th + 0.35 + 1.45 * Math.max(0, c2)]; };
     [P.fl1, P.fl2] = leg(ph); [P.bl1, P.bl2] = leg(ph + PI);
     P.lean = 0.62; P.head = -0.5; P.y = -Math.abs(cs) * 4 + 4;
     P.fa1 = PI - 0.55 + sn * 0.08; P.fa2 = PI - 0.25; P.ba1 = PI - 0.4 - sn * 0.08; P.ba2 = PI - 0.15; P.wpn = PI - 0.18;
   }
-  if (s.st === "run" && knight) { P.lean = 0.28; P.fa1 = 0.6; P.fa2 = 0.1; P.ba1 = 0.8; P.ba2 = 0.2; P.wpn = 0.15; }
+  if (s.st === "run" && knight && fwd) { // 重甲冲锋：大步、身子压前，双手握剑斜指前下方
+    const ph = an * 11, sn = Math.sin(ph), cs = Math.cos(ph);
+    const leg = (q) => { const s2 = Math.sin(q), c2 = Math.cos(q); const th = D - 0.85 * s2 - 0.1; return [th, th + 0.3 + 1.2 * Math.max(0, c2)]; };
+    [P.fl1, P.fl2] = leg(ph); [P.bl1, P.bl2] = leg(ph + PI);
+    P.lean = 0.34; P.head = -0.25; P.y = -Math.abs(cs) * 5 + 5 + Math.max(0, -sn) * 1.5;
+    P.fa1 = 1.0 + sn * 0.06; P.fa2 = 0.45; P.wpn = 0.5 + sn * 0.05;
+  }
   // 二段跳：空翻一圈
   if (rig) {
     const j = s.jumps || 0;
@@ -405,4 +427,15 @@ function flair(P, s, rig, knight) {
       break;
     }
   }
+}
+
+// 两节手臂反解：从肩膀 S 伸到目标 T，返回 [大臂角, 小臂角]；手肘朝下弯
+function ik2(S, T, l1, l2) {
+  let dx = T[0] - S[0], dy = T[1] - S[1], d = Math.hypot(dx, dy);
+  if (d < 1e-3) return null;
+  const dd = Math.min(d, l1 + l2 - 0.01), a = Math.atan2(dy, dx);
+  const c = clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1), al = Math.acos(c);
+  const pick = (sg) => { const u = a + sg * al, e = [S[0] + Math.cos(u) * l1, S[1] + Math.sin(u) * l1]; return [u, Math.atan2(T[1] - e[1], T[0] - e[0]), e[1]]; };
+  const A = pick(1), B = pick(-1);
+  const r = A[2] >= B[2] ? A : B; return [r[0], r[1]];
 }
