@@ -1,9 +1,9 @@
-import { sfx } from "./sfx.js?v=1796934572";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796934572";
-import { drawRig } from "./rig.js?v=1796934572";
-import { artOf } from "./art.js?v=1796934572";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796934572";
-import { spellById } from "./spells.js?v=1796934572";
+import { sfx } from "./sfx.js?v=1796934779";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796934779";
+import { drawRig } from "./rig.js?v=1796934779";
+import { artOf } from "./art.js?v=1796934779";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796934779";
+import { spellById } from "./spells.js?v=1796934779";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -29,7 +29,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796934572";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796934779";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -331,7 +331,7 @@ export class Fighter {
       for (const f of this._targets || []) {
         if (f.ko) continue; const n = f.records || 0; candles = Math.max(candles, Math.min(5, n));
         if (Math.abs(f.x - this.x) < 200 && Math.abs(f.y - this.dzY(f) - this.y) < 150 && this.zOk(f, 200)) /* 忍斗：和画出来的圈一样大 */
-          this.hit(f, { dmg: Math.round(this.atkV * (1.2 + 0.9 * n)), kb: 220, up: 220, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true, stun: n >= 5 ? 1 : 0, spell: true, burn: [4, this.atkV * (0.4 + 0.12 * n)] }); /* 焚卷：之后 4 秒烈火，蜡烛越多越旺 */
+          this.hit(f, { dmg: Math.round(this.atkV * (1.2 + 0.9 * n)), kb: 220, up: 220, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true, stun: n >= 5 ? 1 : 0, spell: true, burn: [4, this.atkV * (0.25 + 0.07 * n)] }); /* 焚卷：之后 4 秒烈火，蜡烛越多越旺 */
         if (n) this.fx.text(f.x, f.y - 140, `烧掉 ${n} 笔`, "#ff9a5c", true);
         f.records = 0;
       }

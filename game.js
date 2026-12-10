@@ -1,17 +1,17 @@
-import { keyAction } from "./keybinds.js?v=1796934572";
-import { shakeMul } from "./settings.js?v=1796934572";
+import { keyAction } from "./keybinds.js?v=1796934779";
+import { shakeMul } from "./settings.js?v=1796934779";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796934572";
-import { sfx } from "./sfx.js?v=1796934572";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796934572";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796934572";
-import { holdAttack } from "./controls.js?v=1796934572";
-import { drawRig } from "./rig.js?v=1796934572";
-import { artOf } from "./art.js?v=1796934572";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796934572";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796934572";
+import { REWARDS } from "./characters.js?v=1796934779";
+import { sfx } from "./sfx.js?v=1796934779";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796934779";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796934779";
+import { holdAttack } from "./controls.js?v=1796934779";
+import { drawRig } from "./rig.js?v=1796934779";
+import { artOf } from "./art.js?v=1796934779";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796934779";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796934779";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -321,7 +321,7 @@ export function createGame(canvas, char, hooks = {}) {
         if (f.st === "dead" || Math.abs(f.x - P.x) > 210 || Math.abs(f.y - P.y) > 160) continue;
         const n = f.records || 0; candles = Math.max(candles, Math.min(5, n));
         const e = P.enDone; P.enDone = true; hitFoe(f, ATK() * (1.2 + 0.9 * n), 220, 220, Math.sign(f.x - P.x) || P.face, true, false, true); P.enDone = e;
-        f.burnT = 4; f.burnDps = ATK() * (0.4 + 0.12 * n); f.burnTick = 0.5; // 焚卷：之后 4 秒烈火
+        f.burnT = 4; f.burnDps = ATK() * (0.25 + 0.07 * n); f.burnTick = 0.5; // 焚卷：之后 4 秒烈火
         if (n >= 5 && f.type !== "boss" && f.st !== "dead") { f.st = "hurt"; f.stun = 1; f.plan = null; text(f.x, f.y - f.h - 40, "眩晕", "#ffd27a"); }
         f.records = 0;
       }
