@@ -16,10 +16,11 @@ export const CHARACTERS = [
     stats: { hp: 120, atk: 12, speed: 240, jump: 560 },
     colors: { cloak: "#3b3545", cloakDark: "#25202d", skin: "#efd6b4", hair: "#c9c2b4", blade: "#ece6d6", glow: "#ffd27a" },
     skill: { name: "破魔", desc: "对手 6 秒内不能放大招（闯关里：清掉场上的弹，长夜之影 6 秒内放不了招）；离得近的还会被震开一下。普攻打中 9 下攒满一次。" },
+    passive: { name: "破魔斩", desc: "普攻打中两下，就存下一记破魔斩（5 秒内有效）：下一刀放出一道新月斩，贯穿、没有控制。普攻要打中才算数，空挥不算。" },
     sealSkill: true,  // 大招 = 破魔
     autoWave: true,   // 普攻连续打中两下，第三刀放出新月斩（没有控制）
     energy: { hit: 100 / 9, heavy: 25, max: 100 },
-    noRegen: true, // 没有被动、不回血（闯关里几秒不挨打的自动回血也没有）
+    noRegen: true, // 不回血（闯关里几秒不挨打的自动回血也没有）
     // 快节奏竞技，靠伤害和速度取胜
     style: "swift", look: "kid",
     resist: 0.10, // 伤害抗性：受到的伤害 -10%
@@ -58,7 +59,8 @@ export const CHARACTERS = [
     colors: { cloak: "#4a4f5c", cloakDark: "#2c3038", skin: "#8c919c", hair: "#5d626e", blade: "#f0f2f6", glow: "#ffd9a0" },
     skill: { name: "静默之誓", desc: "2.5 秒霸体：这段时间里挨打照样掉血，但不会被打断、不会被打飞。普攻打中 6 下或重击打中 2 下攒满一次，最多能存两次。" },
     energy: { hit: 100 / 6, heavy: 50, max: 200 },
-    passive: { name: "无言的护卫", desc: "普攻挥剑时不会被打断（霸体）。重击连砍三下，每下和普攻一样伤害，但重击时没有霸体。" },
+    passive: { name: "无言的护卫", desc: "普攻挥剑时不会被打断（霸体）。重击连砍三下，每下和普攻一样伤害，但重击时没有霸体。重击三下全部打中，获得自身最大生命 10% 的护盾，持续 5 秒。" },
+    heavyShield: 0.10, // 重击三下全中：护盾 = 最大生命 × 10%
     // 重剑型：出招有后摇、定住身子，但伤害高、范围大、击退远
     style: "heavy", look: "knight",
     moveMul: { t: 1.45, dmg: 1.75, rx: 1.3, ry: 1.15, kb: 1.45 },
@@ -66,7 +68,7 @@ export const CHARACTERS = [
     styleDesc: "重剑型：普攻慢、后摇大，但一下顶别人两下、挥剑霸体；按住攻击是三连重砍；大招开 2.5 秒霸体。受到伤害 -5%。"
   }
   // 以后的新角色加在这里，例如：
-  // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（可不写）, style: "swift" 或 "heavy" }
+  // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
 
 // 每打一种敌人给多少源晶

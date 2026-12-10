@@ -1,6 +1,6 @@
-import { sfx } from "./sfx.js?v=1796861633";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796861633";
-import { spellById } from "./spells.js?v=1796861633";
+import { sfx } from "./sfx.js?v=1796862204";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796862204";
+import { spellById } from "./spells.js?v=1796862204";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -36,7 +36,7 @@ export class Fighter {
     Object.assign(this, { x, y: this.world.ground, vx: 0, vy: 0, face, ground: true, hp: Math.round(this.ST.hp * this.hpMul), max: Math.round(this.ST.hp * this.hpMul), en: 0,
       st: "idle", t: 0, move: null, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
-      spellCd: 0, stunT: 0, shieldT: 0, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
+      spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
     this.input.left = this.input.right = false;
   }
   get ko() { return this.st === "ko"; }
@@ -114,7 +114,7 @@ export class Fighter {
     else if (this.swift && !this.char.noAutoHeavy && !this.char.autoWave && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ this.lc = (this.lc || 0) + 1; if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "重击就绪", "#ffe08a"); } }
     let M = this.mv(name); if (auto) M = { ...M, cc: false };
     this.M = M;
-    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false;
+    this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set();
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
   }
   mv(name) {
@@ -367,7 +367,11 @@ export class Fighter {
     this.hitT = 0.6; // 刚挨打：0.6 秒内可以替身
     const rs = this.char.resist || 0; // 伤害抗性：受到的伤害按比例减少
     const dr = this.drT > 0 ? 0.8 : 1; // 惊·醒：减伤 20%
-    if ((rs || dr < 1) && info.dmg) info = { ...info, dmg: Math.max(1, Math.round(info.dmg * (1 - rs) * dr)) };
+    if ((rs || dr < 1) && info.dmg && !info.trueDmg) info = { ...info, dmg: Math.max(1, Math.round(info.dmg * (1 - rs) * dr)) }; // 真伤（trueDmg）无视抗性和减伤
+    if (this.barrier > 0 && info.dmg > 0) { // 护盾：先扣护盾，真伤也一样被挡
+      const a = Math.min(this.barrier, info.dmg); this.barrier -= a; info = { ...info, dmg: info.dmg - a };
+      this.fx.text(this.x - 18, this.y - 100, "盾 -" + a, "#e9f2ff"); if (this.barrier <= 0) { this.barrier = 0; this.barrierT = 0; this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); }
+    }
     this.flashT = 0.12; this.jolt = 0.12; this.joltDir = info.dir || 1; sfx.hit(info.heavy);
     this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
     this.fx.parts.push({ x: this.x, y: this.y - 50, vx: 0, vy: 0, life: 0.12, col: "#fff", r: 10, spark: true });
@@ -389,6 +393,12 @@ export class Fighter {
     else if (this.hp <= 0) this.down();
     return "hit";
   }
+  // 护盾：按最大生命的比例给，持续 5 秒，不叠加（取大的那个）
+  gainBarrier(frac, dur = 5) {
+    const v = Math.round(this.max * frac);
+    this.barrier = Math.max(this.barrier, v); this.barrierT = dur;
+    if (!this.remote) { this.fx.text(this.x, this.y - 125, "护盾 +" + v, "#e9f2ff", true); this.fx.burst(this.x, this.y - 45, "#e9f2ff", 16, 220); }
+  }
   // 怒·崩：眩晕（霸体、免控时不晕）+ 残血斩杀
   spellHit(info) {
     if (info.exec && this.hp > 0 && this.hp <= this.max * info.exec) { this.hp = 0; this.fx.text(this.x, this.y - 130, "斩杀", "#ff8a6a", true); this.fx.flash = 0.2; }
@@ -408,7 +418,7 @@ export class Fighter {
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
-    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); this.ccImm = Math.max(0, this.ccImm - dt);
+    this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); this.barrierT = Math.max(0, this.barrierT - dt); if (this.barrierT <= 0) this.barrier = 0; this.ccImm = Math.max(0, this.ccImm - dt);
     for (const w of this.walls) w.t -= dt; this.walls = this.walls.filter((w) => w.t > 0);
     if (this.belt) this.beltMove(dt);
     const held = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
@@ -438,7 +448,7 @@ export class Fighter {
           if (f.ko || this.hitSet.has(f)) continue;
           const b = f.hurtbox();
           if (b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1 && this.zOk(f)) {
-            this.hitSet.add(f);
+            this.hitSet.add(f); if (this.segHits) this.segHits.add(M.multi ? this.hitIdx : 0);
             const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false, seg: !!M.noLunge }; // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
             if (!this.enDone) { // 一次出招只算一次（多段也是）
               this.enDone = true; this.gainEn(this.enFor(this.move === "heavy"));
@@ -452,6 +462,7 @@ export class Fighter {
         }
       }
       if (this.t >= M.t) {
+        if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield); // 塞连斯：重击三下全中 → 护盾
         this.hitIdx = -1;
         const next = this.swift ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 乐尼：第三下会被存着的重击换掉
         if (this.queued && next && this.ground) this.start(next);
@@ -583,13 +594,14 @@ export class Fighter {
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
       hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : 0]),
-      sp: this.spell || null, scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
+      sp: this.spell || null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
     this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0; this.subCd = s.sc || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy, b]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: !!b }));
+    this.barrier = s.bar || 0; this.barrierT = this.barrier ? 1 : 0;
     this.spell = s.sp || null; this.spellCd = s.scd || 0; this.shieldT = s.sh ? 1 : 0; this.drT = s.dr || 0;
     this.walls = (s.wl || []).map(([x, y, t, z]) => ({ x, y, t, z, h: 120, w: 18 }));
   }
@@ -629,6 +641,10 @@ export class Fighter {
     if (this.shieldT > 0 && this.hp > 0) { // 恐·备的盾
       ctx.save(); ctx.strokeStyle = "rgba(201,166,255,0.9)"; ctx.lineWidth = 4; ctx.shadowColor = "#c9a6ff"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.arc(x, y - 45, 42, -1.2, 1.2); ctx.arc(x, y - 45, 42, Math.PI - 1.2, Math.PI + 1.2); ctx.stroke(); ctx.restore();
+    }
+    if (this.barrier > 0 && this.hp > 0) { // 护盾：身上一层白光
+      ctx.save(); ctx.globalAlpha = 0.22 + 0.08 * Math.sin(this.anim * 8); ctx.fillStyle = "#f2f6ff"; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.ellipse(x, y - 44, 30, 52, 0, 0, 7); ctx.fill(); ctx.restore();
     }
     if (this.drT > 0 && this.hp > 0) { // 惊·醒的减伤
       ctx.save(); ctx.strokeStyle = `rgba(232,246,255,${0.35 + 0.2 * Math.sin(this.anim * 6)})`; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
@@ -724,6 +740,7 @@ export class Fighter {
       ctx.save();
       ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy - 1, bw + 2, 8);
       ctx.fillStyle = this.isMe ? (k < 0.3 ? "#ff6b6b" : "#7ee08a") : (k < 0.3 ? "#ff4f5e" : "#ff8a9a"); ctx.fillRect(bx, hy, bw * k, 6);
+      if (this.barrier > 0) { const sk = Math.min(1 - k, this.barrier / this.max); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(bx + bw * k, hy, bw * Math.max(sk, 0.04), 6); } // 护盾：接在血条后面的白色一段
       const n = Math.max(1, Math.round(this.enMax / 100)), parts = [];
       for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(100, this.en - i * 100)); parts.push(`${Math.floor(v + 0.001)}%`); }
       const ready = this.en >= 100 && !(this.sealT > 0);

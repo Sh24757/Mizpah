@@ -1,9 +1,9 @@
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796861633";
-import { drawGhost } from "./moves.js?v=1796861633";
-import { CHARACTERS } from "./characters.js?v=1796861633";
-import { spellById, randomSpell } from "./spells.js?v=1796861633";
-import { holdAttack } from "./controls.js?v=1796861633";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796862204";
+import { drawGhost } from "./moves.js?v=1796862204";
+import { CHARACTERS } from "./characters.js?v=1796862204";
+import { spellById, randomSpell } from "./spells.js?v=1796862204";
+import { holdAttack } from "./controls.js?v=1796862204";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -279,6 +279,8 @@ export function createArena(canvas, o) {
     const k = Math.max(0, hp / max);
     ctx.fillStyle = k < 0.3 ? "#ff5c6c" : "#ff8a9a";
     ctx.fillRect(right ? x + w * (1 - k) : x, y, w * k, 12);
+    const Fb = right ? (meLeft ? opp : me) : (meLeft ? me : opp);
+    if (Fb.barrier > 0) { const sk = Math.max(0.02, Math.min(1 - k, Fb.barrier / max)); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(right ? x + w * (1 - k - sk) : x + w * k, y, w * sk, 12); } // 护盾：白色一段
     ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(x, y + 15, w, 5);
     const ek = Math.min(1, en / enMax);
     ctx.fillStyle = en >= 100 ? "#c8ecff" : "#9fd1ff"; ctx.fillRect(right ? x + w * (1 - ek) : x, y + 15, w * ek, 5);

@@ -1,10 +1,10 @@
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796861633";
-import { sfx } from "./sfx.js?v=1796861633";
-import { holdAttack } from "./controls.js?v=1796861633";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796861633";
+import { REWARDS } from "./characters.js?v=1796862204";
+import { sfx } from "./sfx.js?v=1796862204";
+import { holdAttack } from "./controls.js?v=1796862204";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796862204";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -195,7 +195,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (auto) { name = "heavy"; P.hReady = 0; P.lc = 0; }
     else if (SWIFT && !char.noAutoHeavy && !char.autoWave && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ P.lc = (P.lc || 0) + 1; if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "重击就绪", "#ffe08a"); } }
     let M = mv(name); if (auto) M = { ...M, cc: false };
-    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false; P.lsDone = false; P.enDone = false; P.lcDone = false;
+    P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false; P.lsDone = false; P.enDone = false; P.lcDone = false; P.segHits = new Set();
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
   }
 
@@ -336,6 +336,10 @@ export function createGame(canvas, char, hooks = {}) {
       }
       return;
     }
+    if (P.barrier > 0 && dmg > 0) { // 护盾（塞连斯重击三下全中）：先扣护盾
+      const a = Math.min(P.barrier, dmg); P.barrier -= a; dmg -= a; text(P.x - 18, P.y - 100, "盾 -" + a, "#e9f2ff");
+      if (dmg <= 0) { P.inv = 0.3; burst(P.x, P.y - 40, "#e9f2ff", 10, 180, 0); return; }
+    }
     if (P.shield > 0) { P.shield--; P.inv = 0.6; text(P.x, P.y - 100, "月之盾", "#f3e9cc", true); burst(P.x, P.y - 40, "#f3e9cc", 16, 200, 0); return; }
     if (P.armorT > 0 || (!SWIFT && P.st === "attack" && P.move !== "heavy")) { // 霸体：挨打照样掉血，但不会被打断
       P.hp -= dmg; P.inv = 0.3; P.regen = 0; S.shake = 5;
@@ -418,7 +422,7 @@ export function createGame(canvas, char, hooks = {}) {
     P.inv -= dt; P.hReady = (P.hReady || 0) - dt; if (P.hReady <= 0) P.hReady = 0; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt; P.armorT = (P.armorT || 0) - dt; P.buffT = (P.buffT || 0) - dt;
     P.t += dt; P.anim += dt;
     // 被动：不死先生的赐福
-    P.regen += dt;
+    P.regen += dt; if (P.barrierT > 0) { P.barrierT -= dt; if (P.barrierT <= 0) P.barrier = 0; } // 护盾 5 秒后消失
     if (!char.noRegen && P.regen > 4 && P.hp < P.max && !S.over) { P.hp = Math.min(P.max, P.hp + dt * 3); }
 
     // 移动
@@ -452,7 +456,7 @@ export function createGame(canvas, char, hooks = {}) {
         for (const f of S.foes) {
           if (f.st === "dead" || P.hitSet.has(f)) continue;
           if (f.x + f.w / 2 > x0 && f.x - f.w / 2 < x1 && f.y > y0 && f.y - f.h < y1) {
-            P.hitSet.add(f);
+            P.hitSet.add(f); if (P.segHits) P.segHits.add(M.multi ? P.hitIdx : 0);
             hitFoe(f, ATK() * M.dmg * 2, M.kb, M.up, P.face, P.move === "heavy" || P.move === "l3" || P.move === "l4", M.cc === false);
             healOnHit();
             if (char.autoWave && !P.lcDone && /^(l[1-3]|air|dash)$/.test(P.move)) { // 乐尼：普攻打中才算，打中两下存一发新月斩
@@ -469,6 +473,9 @@ export function createGame(canvas, char, hooks = {}) {
         if (!P.slashed) P.slashed = true, sfx.swing(P.move === "heavy"), slash(P.x, P.y - M.ry * 0.55, P.face, P.move === "heavy" ? "#ffe08a" : C.glow);
       }
       if (P.t >= M.t) {
+        if (P.move === "heavy" && M.multi && char.heavyShield && P.segHits && P.segHits.size >= M.hits.length) { // 塞连斯：重击三下全中 → 护盾 5 秒
+          P.barrier = Math.max(P.barrier || 0, Math.round(P.max * char.heavyShield)); P.barrierT = 5; text(P.x, P.y - 125, "护盾 +" + Math.round(P.max * char.heavyShield), "#e9f2ff", true);
+        }
         P.hitIdx = -1;
         let next = { l1: "l2", l2: "l3", l3: S.mods.fourth ? "l4" : null }[P.move];
         if (SWIFT) next = { l1: "l2", l2: "l1", heavy: P.autoH && S.mods.fourth ? "l4" : null }[P.move]; // 乐尼：第三下会被存着的重击换掉
@@ -1002,6 +1009,7 @@ export function createGame(canvas, char, hooks = {}) {
     // 生命
     ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(pad, pad, bw, 12);
     ctx.fillStyle = P.hp / P.max < 0.3 ? "#ff5c6c" : "#ff8a9a"; ctx.fillRect(pad, pad, bw * P.hp / P.max, 12);
+    if (P.barrier > 0) { const k = Math.max(0, P.hp / P.max), sk = Math.max(0.02, Math.min(1 - k, P.barrier / P.max)); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(pad + bw * k, pad, bw * sk, 12); } // 护盾
     // 破魔值
     ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(pad, pad + 16, bw, 7);
     ctx.fillStyle = P.en >= 100 ? (Math.sin(S.time * 10) > 0 ? "#dff3ff" : C.glow) : C.glow; ctx.fillRect(pad, pad + 16, bw * P.en / EN_MAX, 7);

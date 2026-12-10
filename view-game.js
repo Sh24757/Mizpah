@@ -1,10 +1,10 @@
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796861633";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796861633";
-import { h, toast } from "./util.js?v=1796861633";
-import { touchControls, schemeToggle } from "./controls.js?v=1796861633";
-import { sfxToggle } from "./sfx.js?v=1796861633";
-import { charButton } from "./charselect.js?v=1796861633";
+import { createGame } from "./game.js?v=1796862204";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796862204";
+import { h, toast } from "./util.js?v=1796862204";
+import { touchControls, schemeToggle } from "./controls.js?v=1796862204";
+import { sfxToggle } from "./sfx.js?v=1796862204";
+import { charButton } from "./charselect.js?v=1796862204";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜和第 10 夜各有一只长夜之影。通关多给 50 源晶。" },
@@ -161,11 +161,11 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       return h("article", { class: "char" + (sel ? " sel" : "") },
         h("div", { class: "char-art", style: `--c1:${c.colors.cloak};--c2:${c.colors.glow}` }, h("span", { class: "char-initial", text: c.initial || c.name.slice(0, 1) })),
         h("div", { class: "char-info" },
-          h("div", { class: "char-title", text: (c.era ? c.era + " · " : "") + c.title }), h("h3", { text: c.name }), h("p", { class: "muted", text: c.desc }),
-          c.styleDesc ? h("p", { class: "style-desc", text: c.styleDesc }) : null,
+          h("div", { class: "char-title", text: (c.era ? c.era + " · " : "") + c.title }), h("h3", { text: c.name }), h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: c.desc })),
           h("div", { class: "stats" }, stat("生命", c.stats.hp, 200), stat("攻击", Math.round(c.stats.atk * ((c.moveMul && c.moveMul.dmg) || 1) * (c.style === "heavy" ? 1 : 0.9)), 20), stat("出手", c.style === "heavy" ? "慢" : "快", 0)),
-          h("div", { class: "skill" }, h("b", { text: "技能 · " + c.skill.name }), h("span", { text: c.skill.desc })),
+          h("div", { class: "skill" }, h("b", { text: "大招 · " + c.skill.name }), h("span", { text: c.skill.desc })),
           c.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + c.passive.name }), h("span", { text: c.passive.desc })) : null,
+          c.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: c.styleDesc })) : null,
           h("div", { class: "row" }, has
             ? h("button", { class: "btn " + (sel ? "ghost" : "solid"), disabled: sel, onclick: async () => {
                 state.selected = c.id; try { localStorage.setItem("msj_char", c.id); } catch (_) {}

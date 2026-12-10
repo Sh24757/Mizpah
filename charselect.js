@@ -1,9 +1,9 @@
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h } from "./util.js?v=1796861633";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796861633";
-import { Fighter } from "./fighter.js?v=1796861633";
+import { h } from "./util.js?v=1796862204";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796862204";
+import { Fighter } from "./fighter.js?v=1796862204";
 
 function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
@@ -76,11 +76,11 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
     info.replaceChildren(
       h("div", { class: "char-title", text: (sel.era ? sel.era + " · " : "") + sel.title }),
       h("h3", { text: sel.name }),
-      sel.styleDesc ? h("p", { class: "style-desc", text: sel.styleDesc }) : null,
+      h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: sel.desc })),
       h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200), bar("攻击", dmg, 20), bar("速度", sel.stats.speed, 300)),
       h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
       sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : null,
-      h("p", { class: "muted cs-desc", text: sel.desc }));
+      sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : null);
     list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (has(c) ? "" : " locked"), onclick: () => { sel = c; draw(); } },
       portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: has(c) ? (c.style === "heavy" ? "重剑" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
       h("div", { class: "cs-tile soon" }, h("span", { class: "cs-q", text: "?" }), h("span", { class: "cs-name", text: "敬请期待" })));
@@ -93,6 +93,6 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
 }
 
 export function charButton(label, char, onPick, opts = {}) {
-  return h("button", { class: "char-btn", onclick: () => openCharSelect({ title: opts.title || `选择${label}的角色`, current: char.id, owned: opts.owned, onPick }) },
+  return h("button", { class: "char-btn", onclick: () => openCharSelect({ title: opts.title || (label.endsWith("角色") ? `选择${label}` : `选择${label}的角色`), current: char.id, owned: opts.owned, onPick }) },
     h("span", { class: "muted", text: label }), portrait(char), h("b", { text: char.name }), h("span", { class: "cs-arrow", text: "›" }));
 }
