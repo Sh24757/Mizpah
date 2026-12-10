@@ -2,9 +2,9 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796936654";
-import { artOf } from "./art.js?v=1796936654";
-import { skinOf } from "./skins.js?v=1796936654";
+import { drawHelmet } from "./moves.js?v=1796936833";
+import { artOf } from "./art.js?v=1796936833";
+import { skinOf } from "./skins.js?v=1796936833";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -303,7 +303,7 @@ function drawArt(ctx, s, C, P, A, knight) {
     const green = !knight && ch.id === "lenie"; // 乐尼的剑术跟塞连斯学的，没学会：双手握得别扭
     const hA = Math.atan2(fh0[1] - sho[1], fh0[0] - sho[0]), hd = Math.min(Math.hypot(fh0[0] - sho[0], fh0[1] - sho[1]), (L.upper + L.fore) * 0.75);
     const rest = s.st === "idle" || (s.st === "run" && (s.vx || 0) < -20) || s.st === "land"; // 不出招的时候：两只拳头一上一下放在肚子前面，手肘自然垂着
-    const H = rest ? [sho[0] + 9 + Math.sin(P.lean) * 10, sho[1] + L.upper * 0.95 + 3] : [sho[0] + Math.cos(hA) * hd, sho[1] + Math.sin(hA) * hd];
+    const H = rest ? [sho[0] + 13 + Math.sin(P.lean) * 10, sho[1] + L.upper * 0.9 + 3] : [sho[0] + Math.cos(hA) * hd, sho[1] + Math.sin(hA) * hd];
     const bladeLen0 = knight ? 62 : ch.bladeLen || 40, sb = Math.max(plen("sword") * k, bladeLen0 * 0.85), gd = Math.hypot(sq.p0[0] - sq.g2[0], sq.p0[1] - sq.g2[1]) * sb / plen("sword") * (green ? 1.22 + 0.08 * Math.sin((s.anim || 0) * 1.7) : 1);
     const T = [H[0] - Math.cos(w) * gd, H[1] - Math.sin(w) * gd];
     const best = (S, X) => ik2(S, X, L.upper, L.fore, true); // 手肘朝下（放松）
@@ -328,7 +328,10 @@ function drawArt(ctx, s, C, P, A, knight) {
   if (s.glow) { ctx.shadowColor = C.glow; ctx.shadowBlur = 14; }
   ctx.shadowBlur = 0;
   if (twoH && tfA != null) { // 远的那只手：手臂藏在身体后面，只把拳头露出来（剑柄压在拳头上面）
-    const fc = end(be, baB, L.fore), im = A.img.fore; ctx.save(); ctx.beginPath(); ctx.arc(fc[0], fc[1], L.fore * 0.32, 0, 7); ctx.clip();
+    // 只露出拳头和靠近手腕的一小截小臂：沿着小臂从 55% 处裁到拳头外面
+    const im = A.img.fore, ux = Math.cos(baB), uy = Math.sin(baB), nx = -uy, ny = ux, a0 = L.fore * 0.55, a1 = L.fore * 1.45, wd = L.fore * 0.42;
+    const q = (t, n) => [be[0] + ux * t + nx * n, be[1] + uy * t + ny * n];
+    ctx.save(); ctx.beginPath(); { const c = [q(a0, -wd), q(a1, -wd), q(a1, wd), q(a0, wd)]; ctx.moveTo(c[0][0], c[0][1]); for (const v of c.slice(1)) ctx.lineTo(v[0], v[1]); ctx.closePath(); } ctx.clip();
     A.img.fore = A.img.foreDk || im; part("fore", be, baB, L.fore); A.img.fore = im; ctx.restore();
   }
   if (s.glow) { ctx.shadowColor = C.glow; ctx.shadowBlur = 14; }

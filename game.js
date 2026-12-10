@@ -1,17 +1,17 @@
-import { keyAction } from "./keybinds.js?v=1796936654";
-import { shakeMul } from "./settings.js?v=1796936654";
+import { keyAction } from "./keybinds.js?v=1796936833";
+import { shakeMul } from "./settings.js?v=1796936833";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796936654";
-import { sfx } from "./sfx.js?v=1796936654";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796936654";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796936654";
-import { holdAttack } from "./controls.js?v=1796936654";
-import { drawRig } from "./rig.js?v=1796936654";
-import { skinOf } from "./skins.js?v=1796936654";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796936654";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796936654";
+import { REWARDS } from "./characters.js?v=1796936833";
+import { sfx } from "./sfx.js?v=1796936833";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796936833";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796936833";
+import { holdAttack } from "./controls.js?v=1796936833";
+import { drawRig } from "./rig.js?v=1796936833";
+import { skinOf } from "./skins.js?v=1796936833";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796936833";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796936833";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
