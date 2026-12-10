@@ -1,15 +1,15 @@
-import { shakeMul } from "./settings.js?v=1796921186";
+import { shakeMul } from "./settings.js?v=1796921467";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796921186";
-import { sfx } from "./sfx.js?v=1796921186";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796921186";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX } from "./fighter.js?v=1796921186";
-import { holdAttack } from "./controls.js?v=1796921186";
-import { drawRig } from "./rig.js?v=1796921186";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921186";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921186";
+import { REWARDS } from "./characters.js?v=1796921467";
+import { sfx } from "./sfx.js?v=1796921467";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796921467";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX } from "./fighter.js?v=1796921467";
+import { holdAttack } from "./controls.js?v=1796921467";
+import { drawRig } from "./rig.js?v=1796921467";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921467";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921467";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -193,8 +193,20 @@ export function createGame(canvas, char, hooks = {}) {
 
   // ---------------- 玩家操作 ----------------
   const p = () => S.p;
-  function canAct() { const P = p(); return !S.over && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && P.st !== "burrow" && P.st !== "emerge" && (P.st !== "land" || SWIFT); } // 灵动型落地可以直接取消
+  function canAct() { const P = p(); return !S.over && P.st !== "hover" && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && P.st !== "burrow" && P.st !== "emerge" && (P.st !== "land" || SWIFT); } // 灵动型落地可以直接取消
 
+  // 乐尼空中蓄力：方向 = 摇杆 > 方向键 > 面朝方向（吸到 8 个方向）
+  function hoverDir() {
+    const P = p(); let v = Math.hypot(input.ax || 0, input.ay || 0) >= 0.3 ? [input.ax, input.ay] : [(input.right ? 1 : 0) - (input.left ? 1 : 0), (input.down ? 1 : 0) - (input.up ? 1 : 0)];
+    if (!v[0] && !v[1]) v = [P.face, 0];
+    const l = Math.hypot(v[0], v[1]); return snap8(v[0] / l, v[1] / l);
+  }
+  function hoverFire() {
+    const P = p(); if (!P || P.st !== "hover") return; const [dx, dy] = hoverDir();
+    S.waves.push({ x: P.x + dx * 30, y: P.y - 50 + dy * 30, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), ctl: true });
+    S.shake = Math.max(S.shake, 7); burst(P.x + dx * 40, P.y - 50 + dy * 40, C.glow, 14, 260); sfx.swing(true);
+    P.st = "jump"; P.t = 0; P.vx = -dx * 120; P.vy = -dy * 120;
+  }
   function startMove(name) {
     const P = p();
     P.act = (P.act || 0) + 1; // 新动作（闲材每个动作对每个敌人点一根蜡烛）
@@ -263,6 +275,9 @@ export function createGame(canvas, char, hooks = {}) {
       if (P.burrowCd > 0) { text(P.x, P.y - 120, `遁地 ${P.burrowCd.toFixed(1)}`, "#d8d2e6"); return; }
       if ((canAct() || P.st === "attack") && P.ground) { P.act = (P.act || 0) + 1; P.sinkHit = new Set(); P.st = "burrow"; P.t = 0; P.move = null; P.vx = 0; burst(P.x, P.y, "#8a6a4a", 16, 200); S.shake = Math.max(S.shake, 3); }
       return;
+    }
+    if (char.autoWave && !P.ground && (canAct() || P.st === "attack") && P.st !== "hover") { // 乐尼：空中按住重击 = 悬停蓄力（最多 3 秒），摇杆瞄方向，松手放带控制的新月斩
+      P.act = (P.act || 0) + 1; P.st = "hover"; P.t = 0; P.move = null; P.vx = 0; P.vy = 0; burst(P.x, P.y - 50, C.glow, 8, 120); return;
     }
     // 按住攻击会先出一下普攻，再接重击：允许重击打断普攻
     if (!canAct() || !P.ground || (P.st === "attack" && P.move === "heavy")) return;
@@ -589,6 +604,9 @@ export function createGame(canvas, char, hooks = {}) {
       }
       P.vx *= Math.pow(0.15, dt);
       if (P.t > 0.55) { P.st = P.ground ? "idle" : "jump"; P.skillFired = false; }
+    } else if (P.st === "hover") { // 乐尼空中蓄力：停在空中，最多 3 秒
+      P.vx = 0; P.vy = 0; const [hx] = hoverDir(); if (hx) P.face = Math.sign(hx);
+      if (P.t >= HOVER_MAX) hoverFire();
     } else if (P.st === "burrow") { // 闲材遁地：无敌、能走、回血，最多 3 秒
       P.inv = Math.max(P.inv, 0.1);
       if (P.sinkHit && P.t > 0.02 && P.t < 0.18) for (const f of S.foes) { // 钻下去那一下也刮一刀（点一根蜡烛）
@@ -635,7 +653,7 @@ export function createGame(canvas, char, hooks = {}) {
     // 重力
     P.dropT = (P.dropT || 0) - dt;
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
-    if (!P.ground && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge") { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
+    if (!P.ground && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover") { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
       P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: C.glow, r: 3 });
@@ -913,6 +931,11 @@ export function createGame(canvas, char, hooks = {}) {
 
   function drawPlayer() {
     const P = p(), x = P.x - S.cam, y = P.y, f = P.face;
+    if (P.st === "hover") { // 乐尼空中蓄力：方向线 + 剩余时间
+      const [dx, dy] = hoverDir(), k = Math.min(1, P.t / HOVER_MAX); ctx.save(); ctx.strokeStyle = C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 170, y - 50 + dy * 170); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(x, y - 50, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - k)); ctx.stroke(); ctx.restore();
+    }
     if (P.spareLife && P.hp > 0) { // 未结存着的第二条命：头顶一圈淡光
       ctx.save(); ctx.strokeStyle = `rgba(159,209,255,${0.45 + 0.25 * Math.sin(S.time * 4)})`; ctx.lineWidth = 2.5; ctx.shadowColor = "#9fd1ff"; ctx.shadowBlur = 8;
       ctx.beginPath(); ctx.ellipse(x, y - 98, 13, 4, 0, 0, 7); ctx.stroke(); ctx.restore();
@@ -1031,7 +1054,7 @@ export function createGame(canvas, char, hooks = {}) {
     // 骨架动画（rig.js，和竞技场共用）
     const BOW = char.weapon === "bow";
     let aimA = null; if (P.st === "aim" && BOW) { const [dx, dy] = aimVec(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
-    drawRig(ctx, { st: P.st, t: P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
+    drawRig(ctx, { st: P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
       char, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, glow: P.en >= 100,
       lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2 }, C, P.rig || (P.rig = {}));
     }
@@ -1272,7 +1295,7 @@ export function createGame(canvas, char, hooks = {}) {
     KeyS: "down", ArrowDown: "down",
     KeyJ: "attack", KeyL: "heavy", KeyU: "skill", KeyI: "dodge", ShiftLeft: "dodge", ShiftRight: "dodge"
   };
-  const atkHold = holdAttack(() => doAttack(), (d) => { input.heavyHeld = d; if (d) doHeavy(); }); // 塞连斯：按住一直砍
+  const atkHold = holdAttack(() => doAttack(), (d) => { input.heavyHeld = d; if (d) doHeavy(); else hoverFire(); }); // 塞连斯：按住一直砍
   function press(action, down) {
     if (!S || paused) return;
     if (action === "left" || action === "right") { input[action] = down; if (down) { input.stepDir = action === "left" ? -1 : 1; input.stepT = 0.12; } return; } // 点一下方向也会走一小步
@@ -1295,6 +1318,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
     if (action === "down") input.down = down;
     if (action === "heavy") input.heavyHeld = down;
+    if (action === "heavy" && !down) { hoverFire(); return; }
     if (!down) return;
     if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { P.dropT = 0.25; P.ground = false; } else if (!P.ground) doPlunge(); return; }
     ({ attack: doAttack, heavy: doHeavy, skill: doSkill, jump: doJump, dodge: doDodge })[action]?.();

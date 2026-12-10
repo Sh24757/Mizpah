@@ -1,8 +1,8 @@
-import { sfx } from "./sfx.js?v=1796921186";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921186";
-import { drawRig } from "./rig.js?v=1796921186";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921186";
-import { spellById } from "./spells.js?v=1796921186";
+import { sfx } from "./sfx.js?v=1796921467";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796921467";
+import { drawRig } from "./rig.js?v=1796921467";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796921467";
+import { spellById } from "./spells.js?v=1796921467";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -28,8 +28,9 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796921186";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796921467";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
+export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
 export const ARROW_G = 620, ARROW_SPD = 950; // 西蒙的箭：重力下落（像真的弓箭），越远掉得越多
 export class Fighter {
@@ -73,7 +74,7 @@ export class Fighter {
     }
     this.st = "ko"; this.fx.slow = 1; this.fx.shake = Math.max(this.fx.shake || 0, 12);
   }
-  busy() { return this.st === "burrow" || this.st === "emerge" || this.st === "hurt" || this.st === "stun" || this.st === "dodge" || this.st === "skill" || this.st === "ko" || this.st === "aim" || this.st === "plunge" || (this.st === "land" && !this.swift); } // 灵动型落地可以直接取消
+  busy() { return this.st === "hover" || this.st === "burrow" || this.st === "emerge" || this.st === "hurt" || this.st === "stun" || this.st === "dodge" || this.st === "skill" || this.st === "ko" || this.st === "aim" || this.st === "plunge" || (this.st === "land" && !this.swift); } // 灵动型落地可以直接取消
   // 下砸门槛：二段跳之后，或者离脚下地面 / 平台够高
   canPlunge() {
     const W = this.world;
@@ -107,6 +108,7 @@ export class Fighter {
     if (a === "dodgedir") { this.input.dodgeDir = down; this.input.dodgeT = performance.now(); return; }
     if (a === "skill" && !down) { if (this.skillPending) { this.skillPending = false; this.skill(true); return; } this.releaseSkill(); return; } // 不用瞄的大招：松手才放（拖到取消区就不放）
     if (a === "heavy") this.heavyHeld = down; // 塞连斯：按住重击 = 一轮接一轮地砍
+    if (a === "heavy" && !down && this.st === "hover" && !this.remote) { this.hoverFire(); return; } // 乐尼：空中松手 → 朝瞄的方向放新月斩
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
     else if (a === "heavy") {
@@ -116,6 +118,9 @@ export class Fighter {
         if (this.burrowCd > 0) { if (!this.bot) this.fx.text(this.x, this.y - 120, `遁地 ${this.burrowCd.toFixed(1)}`, "#d8d2e6"); return; }
         if ((!this.busy() || this.st === "attack") && this.ground) { this.act = (this.act || 0) + 1; this.sinkHit = new Set(); this.st = "burrow"; this.t = 0; this.move = null; this.vx = 0; this.fx.burst(this.x, this.y, "#8a6a4a", 16, 200); this.fx.shake = Math.max(this.fx.shake, 3); }
         return;
+      }
+      if (this.char.autoWave && !this.ground && !this.belt && (!this.busy() || this.st === "attack")) { // 乐尼：空中按住重击 = 悬停蓄力（最多 3 秒），拿摇杆瞄方向，松手放带控制的新月斩
+        this.act = (this.act || 0) + 1; this.st = "hover"; this.t = 0; this.move = null; this.vx = 0; this.vy = 0; this.fx.burst(this.x, this.y - 50, this.C.glow, 8, 120); return;
       }
       if (!this.busy() && this.ground && !(this.st === "attack" && this.move === "heavy")) this.start("heavy");
     }
@@ -421,6 +426,18 @@ export class Fighter {
     }
     ctx.restore();
   }
+  // 乐尼空中蓄力的方向：摇杆 > 方向键 > 面朝方向（8 个方向）
+  hoverDir() {
+    const I = this.input; let v = Math.hypot(I.ax || 0, I.ay || 0) >= 0.3 ? [I.ax, I.ay] : [(I.right ? 1 : 0) - (I.left ? 1 : 0), (I.down ? 1 : 0) - (I.up ? 1 : 0)];
+    if (!v[0] && !v[1]) v = [this.face, 0];
+    const l = Math.hypot(v[0], v[1]); return snap8(v[0] / l, v[1] / l);
+  }
+  hoverFire() {
+    if (this.st !== "hover") return; const [dx, dy] = this.hoverDir();
+    this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + dy * 30, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), ctl: true, z: null });
+    this.fx.shake = Math.max(this.fx.shake, 7); this.fx.burst(this.x + dx * 40, this.y - 50 + dy * 40, this.C.glow, 14, 260); if (!this.remote && !this.bot) sfx.swing(true);
+    this.st = "jump"; this.t = 0; this.vx = -dx * 120; this.vy = -dy * 120; // 放出去那一下轻轻往反方向一顿
+  }
   aimDir() {
     let v = this.aimVec;
     const I = this.input;
@@ -641,6 +658,9 @@ export class Fighter {
         const wdy = this.belt ? 0 : dy; this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + wdy * 30, dx: this.belt ? Math.sign(dx || this.face) : dx, dy: wdy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), noCC: q, z: this.belt ? this.z : null }); this.fx.shake = q ? 4 : 8;
       }
       if (this.t > (q ? 0.24 : 0.5)) { this.st = this.ground ? "idle" : "jump"; this.quickWave = false; }
+    } else if (this.st === "hover") { // 乐尼空中蓄力：停在空中
+      this.vx = 0; this.vy = 0; const [hx] = this.hoverDir(); if (hx) this.face = Math.sign(hx);
+      if (this.t >= HOVER_MAX) this.hoverFire();
     } else if (this.st === "aim") {
       this.vx = 0; this.vy = 0; const [dx] = this.aimDir(); if (dx) this.face = Math.sign(dx);
       if (this.t > (this.char.bowSkill ? 1.0 : 1.5) && !this.aimHold) this.releaseSkill(); // 西蒙：蓄满 1 秒自动射
@@ -722,7 +742,7 @@ export class Fighter {
     this.waves = this.waves.filter((w) => w.dist < (w.blade ? 700 : w.arrow ? w.range : W.width * 1.2));
     // 物理 + 平台
     if (this.ground && this.y < W.ground - 1 && (!this.onPlat(this.y) || this.dropT > 0)) this.ground = false;
-    if (!this.ground && this.st !== "dodge" && this.st !== "aim" && this.st !== "plunge") this.vy += 1500 * dt;
+    if (!this.ground && this.st !== "dodge" && this.st !== "aim" && this.st !== "plunge" && this.st !== "hover") this.vy += 1500 * dt;
     this._targets = targets;
     if (this.st === "dodge") {
       this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
@@ -970,13 +990,18 @@ export class Fighter {
     // 骨架动画（rig.js）：起手、出手带刀光、收招；跑步手脚交替；斗篷和头发跟着飘
     const BOW = this.char.weapon === "bow";
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
-    drawRig(ctx, { st: this.st, t: this.t, anim: this.anim, vx: this.vx * f, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
+    drawRig(ctx, { st: this.st === "hover" ? "aim" : this.st, t: this.st === "hover" ? Math.min(1, this.t) : this.t, anim: this.anim, vx: this.vx * f, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
       char: this.char, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, glow: this.en >= 100 && !(this.sealT > 0),
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
     }
     ctx.restore(); ctx.globalAlpha = 1;
     if (sinkClip) ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
+    if (this.st === "hover" && !this.remote) { // 乐尼空中蓄力：方向线 + 剩余时间
+      const [dx, dy] = this.hoverDir(), k = Math.min(1, this.t / HOVER_MAX); ctx.save(); ctx.strokeStyle = C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 170, y - 50 + dy * 170); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 50, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - k)); ctx.stroke(); ctx.restore();
+    }
     // 瞄大招的方向线
     if (this.st === "aim" && !this.remote) {
       const [dx, dy] = this.aimDir(); ctx.save(); ctx.strokeStyle = this.aimHold ? "rgba(255,120,120,0.6)" : C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
