@@ -2,8 +2,8 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796929461";
-import { artOf } from "./art.js?v=1796929461";
+import { drawHelmet } from "./moves.js?v=1796931737";
+import { artOf } from "./art.js?v=1796931737";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -24,7 +24,7 @@ const SWINGS = {
 
 // 站姿
 function base() {
-  return { y: 0, lean: 0, sx: 1, sy: 1, rot: 0, head: 0,
+  return { x: 0, y: 0, lean: 0, sx: 1, sy: 1, rot: 0, head: 0,
     fl1: D - 0.12, fl2: D + 0.02, bl1: D + 0.14, bl2: D + 0.12,
     fa1: D - 0.2, fa2: D - 0.75, ba1: D + 0.25, ba2: D + 0.05,
     wpn: 2.35, smear: null, bow: null };
@@ -141,6 +141,9 @@ export function poseOf(s, rig) {
     P.bow = { a: draw ? a : P.fa2, pull, back: Math.abs(a) > D && draw };
   }
 
+  // ---------- 大动作（参考火影一类 2D 格斗）：只改画面，不改判定 ----------
+  if (!bow && !s.belt) flair(P, s, rig, knight);
+
   // ---------- 落地压扁、斗篷、头发（跟着动作慢半拍） ----------
   if (rig) {
     if (s.ground && rig.air && (rig.vyAir || 0) > 300) rig.landT = 0.14;
@@ -188,7 +191,7 @@ export function drawRig(ctx, s, C, rig) {
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   if (P.sx !== 1 || P.sy !== 1) ctx.scale(P.sx, P.sy);
-  ctx.translate(0, P.y);
+  ctx.translate(P.x || 0, P.y);
   if (P.rot) { ctx.translate(0, -40); ctx.rotate(P.rot); ctx.translate(0, 40); }
   const hip = [0, HIP];
   const limb = (o, a1, a2, l1, l2) => { const [x1, y1] = dir(a1, l1), [x2, y2] = dir(a2, l2); return [[o[0] + x1, o[1] + y1], [o[0] + x1 + x2, o[1] + y1 + y2]]; };
@@ -278,7 +281,7 @@ function drawArt(ctx, s, C, P, A, knight) {
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   if (P.sx !== 1 || P.sy !== 1) ctx.scale(P.sx, P.sy);
-  ctx.translate(0, P.y);
+  ctx.translate(P.x || 0, P.y);
   if (P.rot) { ctx.translate(0, -40); ctx.rotate(P.rot); ctx.translate(0, 40); }
   // 身体：图片的胯在 hip，往上指向脖子，跟着前倾转
   const tq = pt.torso, ta = -D + P.lean, tia = Math.atan2(tq.p1[1] - tq.p0[1], tq.p1[0] - tq.p0[0]), r = ta - tia, cr = Math.cos(r), sr = Math.sin(r);
@@ -308,4 +311,97 @@ function drawArt(ctx, s, C, P, A, knight) {
   ctx.shadowBlur = 0;
   part("upper", sho, faA, L.upper); part("fore", fe, faB, L.fore);
   ctx.restore();
+}
+
+// 大动作：忍者跑、二段跳空翻、战斗站姿、每一招不一样的身法（冲步、跃起回旋、跳劈、上挑）。
+// 只改画面姿势和身体的视觉位移（P.x / P.y / P.rot），出招时间和判定都不动。
+function flair(P, s, rig, knight) {
+  const t = s.t || 0, an = s.anim || 0, M = s.M;
+  const ph3 = (a0, a1, T) => t < a0 ? [0, easeOut(clamp(t / Math.max(0.01, a0), 0, 1))] : t < a1 ? [1, easeIn(clamp((t - a0) / Math.max(0.01, a1 - a0), 0, 1))] : [2, easeIO(clamp((t - a1) / Math.max(0.01, T - a1), 0, 1))];
+  // 战斗站姿：腿分开、微蹲，剑举在身前
+  if (s.st === "idle") {
+    const b = Math.sin(an * 3);
+    P.fl1 = D - 0.42; P.fl2 = D + 0.12; P.bl1 = D + 0.45; P.bl2 = D + 0.38; P.y += 3 + b * 0.8;
+    if (knight) { P.fa1 = 0.75; P.fa2 = 0.2; P.ba1 = 0.95; P.ba2 = 0.3; P.wpn = 0.25 + b * 0.03; P.lean = 0.08; }
+    else { P.fa1 = 0.55; P.fa2 = -0.35; P.ba1 = D + 0.55; P.ba2 = D + 0.2; P.wpn = -0.75 + b * 0.04; P.lean = 0.1; }
+  }
+  // 忍者跑：身子前倾，手和剑往后拖（骑士照旧大步跑）
+  if (s.st === "run" && !knight && (s.vx || 0) > 20) {
+    const ph = an * 15, sn = Math.sin(ph), cs = Math.cos(ph);
+    const leg = (p) => { const s2 = Math.sin(p), c2 = Math.cos(p); const th = D - 0.95 * s2 - 0.15; return [th, th + 0.35 + 1.45 * Math.max(0, c2)]; };
+    [P.fl1, P.fl2] = leg(ph); [P.bl1, P.bl2] = leg(ph + PI);
+    P.lean = 0.62; P.head = -0.5; P.y = -Math.abs(cs) * 4 + 4;
+    P.fa1 = PI - 0.55 + sn * 0.08; P.fa2 = PI - 0.25; P.ba1 = PI - 0.4 - sn * 0.08; P.ba2 = PI - 0.15; P.wpn = PI - 0.18;
+  }
+  if (s.st === "run" && knight) { P.lean = 0.28; P.fa1 = 0.6; P.fa2 = 0.1; P.ba1 = 0.8; P.ba2 = 0.2; P.wpn = 0.15; }
+  // 二段跳：空翻一圈
+  if (rig) {
+    const j = s.jumps || 0;
+    if (j >= 2 && (rig.lastJ || 0) < 2 && s.st === "jump") rig.flipT = 0.0001;
+    rig.lastJ = j; if (s.ground) rig.flipT = 0;
+    if (rig.flipT > 0) {
+      rig.flipT += s.dt || 1 / 60;
+      const k = clamp(rig.flipT / (knight ? 0.55 : 0.42), 0, 1);
+      if (s.st === "jump" && k < 1) {
+        P.rot = (knight ? -1 : 1) * PI * 2 * easeOut(k); // 骑士往后翻
+        P.fl1 = D - 1.35; P.fl2 = D + 1.25; P.bl1 = D - 1.1; P.bl2 = D + 1.35; P.fa1 = 0.2; P.fa2 = 1.2; P.ba1 = 0.5; P.ba2 = 1.4; P.wpn = 1.1; P.lean = 0.3;
+      } else rig.flipT = 0;
+    }
+  }
+  // 冲刺闪避：贴地拉成一条线
+  if (s.st === "dodge" && (s.vy || 0) > -150) { P.lean = 0.85; P.y = 12; P.fl1 = 0.15; P.fl2 = 0.5; P.bl1 = PI - 0.3; P.bl2 = PI - 0.15; P.fa1 = PI - 0.35; P.fa2 = PI - 0.2; P.wpn = PI - 0.1; P.head = -0.55; }
+  // 落地：深蹲缓冲
+  if (s.st === "land") { const k = 1 - clamp(t / 0.25, 0, 1); P.y += 6 * k; P.fl1 = D - 1.2 * k - 0.1; P.fl2 = D + 1.0 * k; P.bl1 = D + 0.9 * k + 0.1; P.bl2 = D + 1.5 * k; P.fa1 = -0.3 * k + 0.5; P.ba1 = PI + 0.4 * k - 0.4; }
+  // ---------- 出招 ----------
+  if (s.st === "skill" && !knight) { // 大招：蹲下蓄力 → 跳起来往上挑
+    const [p, k] = ph3(0.08, 0.22, 0.5);
+    if (p === 0) { P.y += 10 * k; P.lean = 0.45 * k; P.fl1 = D - 1.0; P.fl2 = D + 0.9; P.bl1 = D + 0.9; P.bl2 = D + 1.3; }
+    else if (p === 1) { P.y += 10 - 34 * k; P.lean = 0.45 - 0.7 * k; P.fl1 = D - 0.4; P.fl2 = D + 0.6; P.bl1 = D + 0.6; P.bl2 = D + 1.1; }
+    else { P.y += -24 * (1 - k); P.lean = -0.25 * (1 - k); }
+  }
+  if (s.st !== "attack" || !M) return;
+  const mv = s.move, T = M.t, a0 = M.a0, a1 = M.a1, [p, k] = ph3(a0, a1, T);
+  const lunge = (dist, depth) => { // 往前冲一大步：前腿弓、后腿蹬直
+    const w = p === 0 ? -0.25 * k : p === 1 ? -0.25 + 1.25 * k : 1 - k;
+    P.x += dist * w; P.y += depth * Math.max(0, w);
+    if (w > 0) { P.fl1 = D - 1.05 * w; P.fl2 = D + 0.25 * w; P.bl1 = D + 0.95 * w; P.bl2 = D + 0.85 * w; P.lean += 0.25 * w; }
+  };
+  if (knight) { // 塞连斯：沉重的踏步劈砍
+    if (mv === "heavy" && M.multi) lunge(10, 5);
+    else if (mv === "heavy" || mv === "l3") { // 双手举过头 → 跳起来往下砸
+      if (p === 0) { P.y -= 8 * k; P.lean = -0.25 * k; }
+      else if (p === 1) { P.y += -8 + 16 * k; P.lean = -0.25 + 0.85 * k; P.x += 10 * k; P.fl1 = D - 1.1; P.fl2 = D + 0.3; P.bl1 = D + 1.0; P.bl2 = D + 0.9; }
+      else { P.y += 8 * (1 - k); P.lean = 0.6 * (1 - k) + P.lean * k; P.x += 10 * (1 - k); }
+    } else lunge(8, 4);
+    return;
+  }
+  switch (mv) {
+    case "l1": lunge(14, 6); break; // 冲步横斩
+    case "l2": { // 反手上撩：身子往后仰，后腿踢起
+      if (p === 0) { P.y += 6 * k; P.lean = 0.3 * k; }
+      else if (p === 1) { P.y += 6 - 14 * k; P.lean = 0.3 - 0.6 * k; P.x += 8 * k; P.bl1 = D + 1.3 * k; P.bl2 = D + 1.6 * k; P.fl1 = D - 0.2; }
+      else { P.y += -8 * (1 - k); P.lean = -0.3 * (1 - k); P.x += 8 * (1 - k); }
+      break;
+    }
+    case "l3": case "l4": { // 跃起回旋斩：跳起来整个人转一圈
+      if (p === 0) { P.y += 6 * k; P.lean = 0.35 * k; P.fl1 = D - 0.9; P.fl2 = D + 0.8; }
+      else { const kk = p === 1 ? k * 0.7 : 0.7 + 0.3 * k, h = Math.sin(kk * PI);
+        P.y -= 26 * h; P.rot = PI * 2 * easeOut(kk); P.x += 10 * h;
+        P.fl1 = D - 1.2 * h; P.fl2 = D + 1.1 * h; P.bl1 = D - 0.6 * h; P.bl2 = D + 1.3 * h; }
+      break;
+    }
+    case "heavy": { // 跳劈：蹲 → 高高跃起举剑 → 一刀劈到地上，深蹲收招
+      if (p === 0) { P.y += 10 * k - 0; P.lean = 0.4 * k; P.fl1 = D - 1.1 * k; P.fl2 = D + 1.0 * k; P.bl1 = D + 1.0 * k; P.bl2 = D + 1.4 * k; if (k > 0.6) { const u = (k - 0.6) / 0.4; P.y -= 40 * u; P.lean = 0.4 - 0.7 * u; P.fl1 = D - 1.3; P.fl2 = D + 1.2; P.bl1 = D - 0.5; P.bl2 = D + 1.2; } }
+      else if (p === 1) { P.y += -30 + 42 * k; P.lean = -0.3 + 1.0 * k; P.x += 16 * k; P.fl1 = D - 1.15; P.fl2 = D + 0.25; P.bl1 = D + 1.0; P.bl2 = D + 0.9; }
+      else { P.y += 12 * (1 - k); P.lean = 0.7 * (1 - k) + P.lean * k; P.x += 16 * (1 - k); P.fl1 = lerp(D - 1.15, P.fl1, k); P.bl1 = lerp(D + 1.0, P.bl1, k); }
+      break;
+    }
+    case "dash": { // 冲刺斩：拔刀式，剑从身后一下甩到身前
+      const kk = clamp(t / Math.max(0.05, T * 0.6), 0, 1);
+      P.lean = 0.8; P.y += 10; P.wpn = lerp(PI - 0.3, -0.2, easeIn(kk)); P.fa1 = P.wpn - 0.2; P.fa2 = P.wpn - 0.05; P.head = -0.5;
+      P.fl1 = 0.2; P.fl2 = 0.55; P.bl1 = PI - 0.35; P.bl2 = PI - 0.2;
+      P.smear = kk > 0.1 ? { from: PI - 0.3, to: P.wpn, k: 1 - Math.max(0, kk - 0.8) * 5 } : null;
+      break;
+    }
+  }
 }
