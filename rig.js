@@ -2,10 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796947923";
-import { artOf, animOf } from "./art.js?v=1796947923";
-import { skinOf } from "./skins.js?v=1796947923";
-import { drawSlash } from "./fx.js?v=1796947923";
+import { drawHelmet } from "./moves.js?v=1796948058";
+import { artOf, animOf } from "./art.js?v=1796948058";
+import { skinOf } from "./skins.js?v=1796948058";
+import { drawSlash } from "./fx.js?v=1796948058";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -233,7 +233,7 @@ export function drawRig(ctx, s, C, rig) {
   // 前手 + 武器
   const faA = P.fa1 + P.lean, faB = P.fa2 + P.lean;
   const [fe, fh] = limb(sho, faA, faB, UPPER, FORE);
-  if (P.smear && !P.bow && !drawSlash(ctx, s, P, sho, UPPER + FORE * 0.6 + bladeLen, C)) drawSmear(ctx, sho, P.smear, P.lean, UPPER + FORE * 0.6 + bladeLen, C, knight);
+  if (P.smear && !P.bow) drawSmear(ctx, sho, P.smear, P.lean, UPPER + FORE * 0.6 + bladeLen, C, knight);
   if (P.bow) drawBow(ctx, fh, P.bow, P.lean, bh, C, s);
   else drawBlade(ctx, fh, P.wpn + P.lean, bladeLen, C, knight, s.glow);
   line([sho, fe, fh], C.cloak, 6);

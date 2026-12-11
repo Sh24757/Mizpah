@@ -1,19 +1,19 @@
-import { keyAction } from "./keybinds.js?v=1796947923";
-import { shakeMul } from "./settings.js?v=1796947923";
+import { keyAction } from "./keybinds.js?v=1796948058";
+import { shakeMul } from "./settings.js?v=1796948058";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796947923";
-import { sfx } from "./sfx.js?v=1796947923";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796947923";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796947923";
-import { holdAttack } from "./controls.js?v=1796947923";
-import { drawRig } from "./rig.js?v=1796947923";
-import { skinOf } from "./skins.js?v=1796947923";
-import { drawFx } from "./fx.js?v=1796947923";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796947923";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1796947923";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796947923";
+import { REWARDS } from "./characters.js?v=1796948058";
+import { sfx } from "./sfx.js?v=1796948058";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796948058";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796948058";
+import { holdAttack } from "./controls.js?v=1796948058";
+import { drawRig } from "./rig.js?v=1796948058";
+import { skinOf } from "./skins.js?v=1796948058";
+import { drawFx } from "./fx.js?v=1796948058";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796948058";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1796948058";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796948058";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -1232,7 +1232,7 @@ export function createGame(canvas, char, hooks = {}) {
     // 技能波
     for (const w of S.waves) {
       const x = w.x - S.cam;
-      if (drawFx(ctx, "wave", x, w.y, 118, Math.atan2(w.dy, w.dx), 1, C.glow, 0.72, 0.5)) continue; // 新月斩：贴图剑气
+      if (skinOf(char) === "anim" && drawFx(ctx, "wave", x, w.y, 118, Math.atan2(w.dy, w.dx), 1, C.glow, 0.72, 0.5)) continue; // 新月斩：贴图剑气
       ctx.save(); ctx.translate(x, w.y); ctx.rotate(Math.atan2(w.dy, w.dx));
       ctx.shadowColor = C.glow; ctx.shadowBlur = 24;
       ctx.fillStyle = "rgba(220,240,255,0.9)";
