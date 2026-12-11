@@ -3,10 +3,17 @@ import { drawCostumeLayer } from "./costumes.js?v=1796951201";
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
+<<<<<<< Updated upstream
 import { drawHelmet } from "./moves.js?v=1796951201";
 import { artOf, animOf } from "./art.js?v=1796951201";
 import { skinOf } from "./skins.js?v=1796951201";
 import { drawSlash } from "./fx.js?v=1796951201";
+=======
+import { drawHelmet } from "./moves.js?v=1796949548";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1796949548";
+import { skinOf } from "./skins.js?v=1796949548";
+import { drawSlash } from "./fx.js?v=1796949548";
+>>>>>>> Stashed changes
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -506,6 +513,7 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   let act = null, i = 0, n = 0;
   const pick = (a) => { const A = animOf(ch.id, a); if (A) { act = a; n = A.m.n; } return A; };
   let A = null;
+  preloadAnim(ch.id);
   const R = rig || {};
   const dt = R.lastAn != null ? clamp(an - R.lastAn, 0, 0.1) : 1 / 60; R.lastAn = an; /* 用 anim 走过的时间算：训练场慢放时也跟着慢 */
   if (s.st === "hurt" && (R.pst !== "hurt" || t < (R.hT || 0))) R.launch = (s.vy || 0) < -220; /* 刚挨打：往上飞得快 = 被击飞 */
@@ -550,6 +558,7 @@ function drawAnim(ctx, s, P, ch, rig, C) {
       if (name && (A = pick(name))) i = name === "flip2" ? Math.min(n - 1, Math.floor(t / M.t * n)) : phaseFrame(t, M.a0, M.a1, M.t, n, ...(A.m.k || KEY[mv] || [1, n - 2]));
     }
   }
+  if (!A && (A = pick("idle"))) i = Math.floor(an * 6) % n; /* 这个动作的图还没下完（或没画）：先用站姿帧顶着，不闪代码小人 */
   if (!A) return false;
   const m = A.m, u = m.u;
   /* 逐帧皮肤不再叠代码刀光：代码刀光按骨架角度画，对不上手绘帧里的剑（空中攻击借的是空翻帧，刀光会飘在旁边）。等 GPT 画好带特效的 #14 空中攻击再换上 */
