@@ -1,12 +1,12 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
-import { shakeMul } from "./settings.js?v=20261211-tidereach";
+import { shakeMul } from "./settings.js?v=20261211-tideview";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tideclearance";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tideview";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
-import { CHARACTERS } from "./characters.js?v=20261211-tidesteer";
+import { CHARACTERS } from "./characters.js?v=20261211-tideview";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
-import { holdAttack } from "./controls.js?v=20261211-tidereach";
+import { holdAttack } from "./controls.js?v=20261211-tideview";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -360,19 +360,12 @@ export function createArena(canvas, o) {
                   : BELT ? Math.max(0.6, Math.min(1.45, W * 0.72 / (dist + 260), (world.ground - 60) / (BD / 2 + 110))) // 忍斗：拉近时最里面那排也要在屏幕里
                   : Math.max(0.8, Math.min(1.45, W * 0.72 / (dist + 260), (world.ground - 20) / (up + 150)));
       }
-      if (me.tideAim) {
-        const targetX=me.tideAim.x;
-        const visibleHalf=W/(2*tz);
-        const margin=visibleHalf*.58;
-        if (targetX>tx+margin) tx=targetX-margin;
-        if (targetX<tx-margin) tx=targetX+margin;
-      }
       if (!camReady) { cineZ = tz; } // 第一帧直接对好，不要一进来镜头晃一下
       cineZ += (tz - cineZ) * Math.min(1, dt * (cineT > 0 ? 9 : 4));
       const half = W / (2 * cineZ), clampX = (v) => half * 2 >= world.width ? world.width / 2 : Math.max(half, Math.min(world.width - half, v)); // 场地比屏幕还窄时就对准中间
       tx = clampX(tx);
       if (!camReady) { cineX = tx; camReady = true; }
-      cineX += (tx - cineX) * Math.min(1, dt * (me.tideAim ? 10 : 6));
+      cineX += (tx - cineX) * Math.min(1, dt * 6);
       cineX = clampX(cineX);
     }
   }
@@ -519,7 +512,15 @@ export function createArena(canvas, o) {
         const k = Math.max(0, 1 - q.life / 0.45); ctx.globalAlpha = Math.min(1, Math.max(0, q.life / 0.45)); ctx.strokeStyle = q.col; ctx.lineWidth = 4;
         const radius = Math.max(1, 20 + (q.R - 20) * k);
         ctx.beginPath();
-        if (q.tide) { ctx.ellipse(q.x,q.y,radius,Math.max(1,radius * .18),0,0,2*Math.PI); }
+        if (q.tide) {
+          ctx.save();
+          if (q.clipLeft != null && q.clipRight != null) {
+            ctx.rect(q.clipLeft,q.y-36,q.clipRight-q.clipLeft,72); ctx.clip();ctx.beginPath();
+          }
+          ctx.ellipse(q.x,q.y,radius,Math.max(1,radius * .18),0,0,2*Math.PI);ctx.stroke();
+          ctx.restore();
+          continue;
+        }
         else ctx.arc(q.x,q.y,radius,0,7);
         ctx.stroke(); // 半径不能是负的，不然整个画面会出错
       }
@@ -612,9 +613,17 @@ export function createArena(canvas, o) {
   const press = (a, down) => {
     if (RP) return;
     if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right" || a === "aim" || a === "walk") && (down !== false || a === "skill")) return; // 不在打的时候只收“松手”（大招除外，免得回合之间放出去）：不然回合之间松开的键会被吞掉，下一回合就像一直按着（西蒙自己连射、塞连斯自己连砍）
-    if (a === "tideaim" && Array.isArray(down)) {
-      const rect=canvas.getBoundingClientRect(), zoom=CAM ? cineZ : 1;
-      return me.press(a,[down[0]*W/(rect.width*zoom),down[1]*H/(rect.height*zoom)]);
+    if (me.char.tide && ((a === "tideaim" && Array.isArray(down)) || ((a === "tidecast" || a === "heavy") && down))) {
+      const zoom=CAM ? cineZ : 1;
+      const view={
+        left:CAM ? cineX+(22-W/2)/zoom : cam+22,
+        right:CAM ? cineX+(W/2-22)/zoom : cam+W-22,
+        top:CAM ? world.ground+(34-shiftY-world.ground)/zoom : 34-shiftY,
+        bottom:CAM ? world.ground+(H-16-shiftY-world.ground)/zoom : H-16-shiftY,
+      };
+      if (a!=="tideaim") return me.press(a,{view});
+      const rect=canvas.getBoundingClientRect();
+      return me.press(a,{delta:[down[0]*W/(rect.width*zoom),down[1]*H/(rect.height*zoom)],view});
     }
     if (a === "attack" && me.char.tide) return me.press(a,down);
     if (a === "attack") return atkHold(down); // 点一下普攻，按住重击

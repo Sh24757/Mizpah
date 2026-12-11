@@ -1,5 +1,5 @@
 import { keysFor, keyName } from "./keybinds.js?v=1796990870";
-import { stickSens, cancelRange } from "./settings.js?v=20261211-tidereach";
+import { stickSens, cancelRange } from "./settings.js?v=20261211-tideview";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
 import { h } from "./util.js?v=1796990870";
@@ -250,6 +250,10 @@ export function touchControls(press, opts = {}) {
         tideTouch=[e.clientX,e.clientY,e.timeStamp];
         if (!tideHeld) {
           tideTravel[0]+=delta[0]; tideTravel[1]+=delta[1];
+          if (Math.hypot(e.clientX-cx,e.clientY-cy)>=8) {
+            clearTimeout(timer);timer=null;tideHeld=true;b.classList.add("aiming");
+            press("tideaim",tideTravel);
+          }
         } else if (dx || dy) {
           const fromX=e.clientX-cx, fromY=e.clientY-cy;
           const scale=Math.min(1,24/(Math.hypot(fromX,fromY)||1));

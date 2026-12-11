@@ -16,7 +16,7 @@ export const MOVES = {
   heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
   dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
 };
-const TIDE = { lineDamage: 20, range: 520, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
+const TIDE = { lineDamage: 20, poolRange: 420, range: 520, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -124,13 +124,15 @@ export class Fighter {
     if (a === "atkaim") { this.input.atkAim = down; return; }
     if (a === "hoveraim") { this.input.hAim = down; return; }
     if (a === "tideaim" && this.char.tide) {
-      this.steerTideAim(!this.ko && !this.remote ? down : null);
+      const delta = Array.isArray(down) ? down : down?.delta;
+      this.steerTideAim(!this.ko && !this.remote ? delta : null,down?.view);
       return;
     }
     if (a === "tidecast" && this.char.tide) {
+      if (this.tideCursor) this.steerTideAim([0,0],down?.view);
       const point = this.tideAim;
       this.steerTideAim(null);
-      if (point && !this.remote && !this.ko && !this.busy()) this.fireTide(true,point);
+      if (point && !this.remote && !this.ko && !this.busy()) this.fireTide(true,point,down?.view);
       return;
     }
     if (a === "atkdir") { this.input.meleeAim = down; return; } // 攻击键拖的方向（下一刀朝这边） // 乐尼空中蓄力：按住攻击键拖的方向
@@ -146,7 +148,7 @@ export class Fighter {
     if (a === "attack") this.attack();
     else if (a === "heavy") {
       if (this.char.tide) {
-        if (!this.busy()) this.fireTide(true);
+        if (!this.busy()) this.fireTide(true,null,down?.view);
         return;
       }
       if (this.char.style === "ranged" && this.bsCd > 0) { this.attack(); return; } /* 现在没有冷却，这句留着以后要加冷却时用 */ // 西蒙：后跳射击 3 秒冷却，冷却中按住就当普通射箭
@@ -633,43 +635,56 @@ export class Fighter {
     }
   }
 
-  steerTideAim(input) {
+  tideCastBounds(view) {
+    return {
+      left:Math.max(20,this.x-TIDE.poolRange,view?.left ?? -Infinity),
+      right:Math.min(this.world.width-20,this.x+TIDE.poolRange,view?.right ?? Infinity),
+      top:view?.top ?? -Infinity, bottom:view?.bottom ?? Infinity,
+    };
+  }
+
+  steerTideAim(input,view) {
     if (!Array.isArray(input)) {
       this.tideCursor = null;
       this.tideAim = null;
       return;
     }
+    const bounds=this.tideCastBounds(view);
     if (!this.tideCursor) {
-      const start=this.tideSurface([this.x+this.face*145,this.belt ? this.y : this.world.ground]);
+      const start=this.tideSurface([this.x+this.face*145,this.belt ? this.y : this.world.ground],undefined,bounds);
       this.tideCursor=start ? {x:start.x,y:start.y} : {x:this.x,y:this.y};
     }
     const cursor=this.tideCursor, world=this.world;
     const top=this.belt ? this.belt.base.ground-this.belt.D/2
       : world.ground-Math.max(0,...world.plats.map(p=>p.h),...(world.solids || []).map(p=>p.h));
     const bottom=this.belt ? this.belt.base.ground+this.belt.D/2 : world.ground;
-    cursor.x=clamp(cursor.x+input[0],20,world.width-20);
+    cursor.x=clamp(cursor.x+input[0],bounds.left,Math.max(bounds.left,bounds.right));
     cursor.y=clamp(cursor.y+input[1],top,bottom);
-    this.tideAim=this.tideSurface([cursor.x,cursor.y]);
+    this.tideAim=this.tideSurface([cursor.x,cursor.y],undefined,bounds);
   }
 
-  tideSurface([px,py], targets = this._targets || []) {
-    const world = this.world, left = 20, right = world.width - 20;
-    const x = clamp(px,left,right);
-    const z = this.belt ? clamp(py-this.belt.base.ground+this.belt.D/2,0,this.belt.D) : 0;
-    const ground = this.belt ? this.belt.base.ground+z-this.belt.D/2 : world.ground;
-    const solids = world.solids || [];
-    // Leave enough space for the full fighter at walls and fence edges.
-    const clearance = 16;
-    const obstacles = solids.map(part => ({
+  tideObstacles(ground,z,clearance,targets) {
+    const obstacles=(this.world.solids || []).map(part => ({
       left:part.x-clearance, right:part.x+part.w+clearance, top:ground-part.h
     }));
     for (const target of targets) {
       for (const wall of target.walls || []) {
         if (this.belt && Math.abs(z-(wall.z || 0))>40) continue;
-        const half = wall.w/2+clearance;
+        const half=wall.w/2+clearance;
         obstacles.push({left:wall.x-half,right:wall.x+half,top:ground-wall.h});
       }
     }
+    return obstacles;
+  }
+
+  tideSurface([px,py],targets=this._targets || [],bounds={}) {
+    const world=this.world, left=bounds.left ?? 20, right=bounds.right ?? world.width-20;
+    if (left>right) return null;
+    const x=clamp(px,left,right);
+    const z=this.belt ? clamp(py-this.belt.base.ground+this.belt.D/2,0,this.belt.D) : 0;
+    const ground=this.belt ? this.belt.base.ground+z-this.belt.D/2 : world.ground;
+    const solids=world.solids || [];
+    const obstacles=this.tideObstacles(ground,z,16,targets);
     const surfaces = [{left,right,y:ground}];
     if (!this.belt) {
       for (const part of [...world.plats,...solids]) {
@@ -679,7 +694,7 @@ export class Fighter {
     }
     let best = null, distance = Infinity;
     for (const surface of surfaces) {
-      if (surface.left>surface.right) continue;
+      if (surface.left>surface.right || surface.y<(bounds.top ?? -Infinity) || surface.y>(bounds.bottom ?? Infinity)) continue;
       const blockers = obstacles.filter(wall => surface.y>wall.top+2);
       // The nearest valid point on each surface is either the aimed x or an edge of a blocker.
       const candidates = [clamp(x,surface.left,surface.right)];
@@ -697,19 +712,20 @@ export class Fighter {
     return best;
   }
 
-  fireTide(heavy=false,point=null) {
+  fireTide(heavy=false,point=null,view) {
     if (heavy && this.tideCastCd>0) return;
     const target=this.nearFoe(900);
     let dir=Math.sign((target?.x ?? this.x)-this.x) || this.face;
     const x=clamp(this.x+clamp(target ? target.x-this.x : dir*240,-TIDE.range,TIDE.range),20,this.world.width-20);
     const aimY=target ? target.y-36 : this.y-42;
-    const impact=heavy ? point || this.tideSurface([x,target?.y ?? this.world.ground]) : {x,y:aimY,z:target?.z ?? this.z ?? 0};
+    const bounds=heavy ? this.tideCastBounds(view) : null;
+    const impact=heavy ? this.tideSurface(point ? [point.x,point.y] : [x,target?.y ?? this.world.ground],undefined,bounds) : {x,y:aimY,z:target?.z ?? this.z ?? 0};
     if (!impact) return;
     if (heavy) this.tideCastCd=.34;
     dir=Math.sign(impact.x-this.x) || dir;
     if (!this.belt) this.face=dir;
     const duration=clamp(Math.hypot(impact.x-this.x,impact.y-this.y+42)/1400,.15,.57);
-    this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,dmg:Math.round(this.atkV*(heavy?1.9:1.15))});
+    this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,bounds,dmg:Math.round(this.atkV*(heavy?1.9:1.15))});
     if (!this.bot && !this.remote) sfx.swing(heavy);
   }
 
@@ -743,12 +759,13 @@ export class Fighter {
         return false;
       }
       if (shot.t<shot.duration) return true;
-      const safe = this.tideSurface([shot.x,shot.y],targets);
+      const safe = this.tideSurface([shot.x,shot.y],targets,shot.bounds ?? {});
       if (!safe) return false;
       Object.assign(shot,safe);
       this.tidePools.push({x:shot.x,y:shot.y,z:shot.z,life:TIDE.life});
       if (this.tidePools.length>2) this.tidePools.shift();
-      this.fx.parts.push({ring:true,tide:true,x:shot.x,y:shot.y,life:.36,col:"#98f7e7",R:shot.heavy?91:68});
+      const [clipLeft,clipRight]=this.tideWaterEdges(shot,targets);
+      this.fx.parts.push({ring:true,tide:true,x:shot.x,y:shot.y,life:.36,col:"#98f7e7",R:91,clipLeft,clipRight});
       this.fx.burst(shot.x,shot.y-13,this.C.glow,shot.heavy?22:13,shot.heavy?230:155);
       for (const enemy of targets) {
         if (enemy.ko || Math.abs(enemy.x-shot.x) > (shot.heavy?86:TIDE.radius) ||
@@ -757,6 +774,25 @@ export class Fighter {
       }
       return false;
     });
+  }
+
+  tideWaterEdges(point,targets=this._targets || []) {
+    const ground=this.belt ? this.belt.base.ground+point.z-this.belt.D/2 : this.world.ground;
+    let left=0, right=this.world.width;
+    for (const wall of this.tideObstacles(ground,point.z,0,targets)) {
+      if (point.y<=wall.top+2) continue;
+      if (point.x<=wall.left) right=Math.min(right,wall.left);
+      else if (point.x>=wall.right) left=Math.max(left,wall.right);
+      else return [point.x,point.x];
+    }
+    return [left,right];
+  }
+
+  clipTideWater(ctx,point) {
+    const [left,right]=this.tideWaterEdges(point);
+    ctx.beginPath();
+    ctx.rect(left,point.y-40,right-left,80);
+    ctx.clip();
   }
 
   drawTidePreview(ctx) {
@@ -770,7 +806,9 @@ export class Fighter {
     }
     ctx.font="bold 13px system-ui"; ctx.textAlign="center";
     if (exit) {
+      ctx.save(); this.clipTideWater(ctx,exit);
       ctx.beginPath();ctx.ellipse(exit.x,exit.y,60,13,0,0,2*Math.PI);ctx.stroke();
+      ctx.restore();
       ctx.strokeStyle="#122339";ctx.lineWidth=4;ctx.strokeText("▼ 水潭落点",exit.x,exit.y-23);
       ctx.fillStyle="#efffff";ctx.fillText("▼ 水潭落点",exit.x,exit.y-23);
     }
@@ -782,7 +820,9 @@ export class Fighter {
     for (const [index,pool] of this.tidePools.entries()) {
       ctx.globalAlpha = Math.min(.88,pool.life);
       ctx.fillStyle = "#2e9e9d"; ctx.strokeStyle = "#b4f9e6"; ctx.lineWidth = 2;
+      ctx.save(); this.clipTideWater(ctx,pool);
       ctx.beginPath(); ctx.ellipse(pool.x,pool.y-1,TIDE.radius,10,0,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.restore();
       ctx.fillStyle = "#defdf6"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center";
       ctx.fillText(String(index+1),pool.x,pool.y-5);
     }
