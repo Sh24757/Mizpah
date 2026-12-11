@@ -4,7 +4,7 @@ import { SITE_NAME } from "./firebase-config.js?v=1796990870";
 import { h, toast, fmtTime, modal } from "./util.js?v=1796990870";
 import { viewLore, viewEra } from "./view-lore.js?v=1796990870";
 import { viewGame } from "./view-game.js?v=1796990870";
-import { viewArena } from "./view-arena.js?v=1796990870-bot1";
+import { viewArena } from "./view-arena.js?v=1796990870-rockhold1";
 import { viewMinis } from "./view-minis.js?v=1796990870";
 
 const $view = document.getElementById("view");

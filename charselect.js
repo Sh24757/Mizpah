@@ -2,9 +2,9 @@
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
 import { h } from "./util.js?v=1796990870";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796990870";
-import { Fighter } from "./fighter.js?v=1796990870";
-import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=1796990870";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796990870-rockhold1";
+import { Fighter } from "./fighter.js?v=1796990870-rockhold1";
+import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=1796990870-rockhold1";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {

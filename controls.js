@@ -49,6 +49,7 @@ function heavyName(c) {
   if (!c) return "重击";
   if (c.burrow) return "遁地（再按钻出来）";
   if (c.style === "ranged") return "跳步射击（按住连射）";
+  if (c.stone) return "强化普攻（按住自动连发）";
   if (c.style === "heavy") return "三连砍（按住一直砍）";
   if (c.autoWave) return "重击 + 新月斩（空中按住 = 悬停瞄准）";
   return "重击";
@@ -389,4 +390,3 @@ export function brawlControls(game) {
   jumpBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); game().jump(); });
   return h("div", { class: "pad4 brawl-pad" }, move, h("div", { class: "bz-right" }, sup, atk, dashBtn, jumpBtn));
 }
-

@@ -1,7 +1,7 @@
 import { sfx } from "./sfx.js?v=1796990870";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796990870";
-import { drawRig } from "./rig.js?v=1796990870";
-import { skinOf } from "./skins.js?v=1796990870";
+import { drawRig } from "./rig.js?v=1796990870-rockhold1";
+import { skinOf } from "./skins.js?v=1796990870-rockhold1";
 import { drawFx } from "./fx.js?v=1796990870";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796990870";
 import { spellById } from "./spells.js?v=1796990870";
@@ -58,6 +58,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
+    if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
   get ko() { return this.st === "ko"; }
@@ -144,7 +145,7 @@ export class Fighter {
     }
   }
   start(name) {
-    this.aimMelee(name);
+    if (!(this.char.stone && name === "heavy")) this.aimMelee(name); // 岩心蓄力时保留拖动瞄准，到挥剑才用
     if (this.belt) { const T = (this._targets || []).find((f) => !f.ko); if (T && Math.abs(T.x - this.x) > 4) this.face = Math.sign(T.x - this.x); } // 忍斗：出招那一下朝着对手，这一招打完前不转身
     // 乐尼：出两下普攻（空挥也算）就存一记重击，5 秒内下一下普攻必定是这记重击（没有控制）
     if (this.char.autoWave && /^(l[1-3]|air)$/.test(name) && this.hReady > 0) { // 乐尼：前两刀都打中了，第三刀放出新月斩（没有控制）
@@ -657,6 +658,11 @@ export class Fighter {
     this.input.stepT = (this.input.stepT || 0) - dt;
     const moving = held || (this.input.stepT > 0 && !(this.constT > 0) ? this.input.stepDir : 0);
     const spd = this.spdV * (held ? (this.input.walk ?? 1) : 1);
+    // 岩心：长按时自动完成蓄力和挥剑，等整段收招结束才接下一刀。
+    if (this.char.stone && this.isMe && this.heavyHeld && this.ground && (this.st === "idle" || this.st === "run")) {
+      if (!(this.empT > 0) && !(this.empCd > 0)) this.start("heavy");
+      if (this.empT > 0) this.attack();
+    }
     if (this.char.style === "ranged" && this.heavyHeld && !this.bot && !this.remote && (this.st === "idle" || this.st === "run" || this.st === "jump")) this.start("heavy"); // 西蒙按住重击：一直跳步射击（中途跳了也接着射）
     if (this.heavyGap > 0) { // 塞连斯三连砍之间的空档
       this.heavyGap -= dt;
