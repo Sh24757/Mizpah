@@ -1,6 +1,6 @@
 // 百科：按时代排的时间线 + 不按时间的设定
-import { ERAS, EVENTS, TOPICS, LORE } from "./lore-data.js?v=1796949548";
-import { h, toast, modal } from "./util.js?v=1796949548";
+import { ERAS, EVENTS, TOPICS, LORE } from "./lore-data.js?v=1796951201";
+import { h, toast, modal } from "./util.js?v=1796951201";
 
 const state = { tab: "eras", spoilers: false, revealed: new Set(), openEntry: new Set() };
 let overrides = null;
@@ -230,3 +230,4 @@ export async function viewEra({ api, $view, setCleanup }, eraId) {
   const off = api.onAuth(() => loadMe(api).then(draw));
   setCleanup(() => off());
 }
+

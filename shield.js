@@ -24,3 +24,4 @@ export function absorb(o, a) {
   if (o.barrier <= 0) { o.barrier = 0; o.barrierT = 0; o.layers = []; }
 }
 export const layerCount = (o) => (o.layers || []).length;
+

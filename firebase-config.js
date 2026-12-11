@@ -19,3 +19,4 @@ export const ADMIN_ID = "13429347";
 
 // 网站名字，可以随便改
 export const SITE_NAME = "Mizpah";
+

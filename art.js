@@ -37,3 +37,4 @@ export function animOf(id, act) {
   if (!a) { a = acache[key] = { m, img: new Image(), ok: false }; a.img.onload = () => { a.ok = true; }; a.img.src = `./art/${id}_anim_${m.file || act}.webp?v=4`; }
   return a.ok ? a : null;
 }
+

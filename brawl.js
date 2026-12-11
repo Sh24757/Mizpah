@@ -471,3 +471,4 @@ export function createBrawl(canvas, o) {
   paused = true;
   return api;
 }
+

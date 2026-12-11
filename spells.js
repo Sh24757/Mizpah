@@ -18,3 +18,4 @@ export const spellById = (id) => SPELLS.find((s) => s.id === id) || SPELLS[0];
 export function getSpell() { try { return localStorage.getItem("msj_spell") || "xi"; } catch (_) { return "xi"; } }
 export function setSpell(id) { try { localStorage.setItem("msj_spell", id); } catch (_) {} }
 export const randomSpell = () => SPELLS[Math.floor(Math.random() * SPELLS.length)].id;
+

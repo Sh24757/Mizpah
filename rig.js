@@ -1,11 +1,12 @@
+import { drawCostumeLayer } from "./costumes.js?v=1796951201";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796949548";
-import { artOf, animOf } from "./art.js?v=1796949548";
-import { skinOf } from "./skins.js?v=1796949548";
-import { drawSlash } from "./fx.js?v=1796949548";
+import { drawHelmet } from "./moves.js?v=1796951201";
+import { artOf, animOf } from "./art.js?v=1796951201";
+import { skinOf } from "./skins.js?v=1796951201";
+import { drawSlash } from "./fx.js?v=1796951201";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -204,6 +205,13 @@ export function drawRig(ctx, s, C, rig) {
   const rot = (pt) => { const dx = pt[0] - hip[0], dy = pt[1] - hip[1], c = Math.cos(P.lean), si = Math.sin(P.lean); return [hip[0] + dx * c - dy * si, hip[1] + dx * si + dy * c]; };
   const sho = rot([2, SHO]), shoB = rot([-3, SHO + 1]), neck = rot([2, SHO - 4]);
   const legCol = "#2a2440", legDark = "#1d1930", skinCol = C.skin || "#e9d5b7";
+  const optimized = sk === "optimized";
+  const costume = (layer) => {
+    if (!optimized) return;
+    ctx.save(); ctx.translate(hip[0], hip[1]); ctx.rotate(P.lean); ctx.translate(-hip[0], -hip[1]);
+    drawCostumeLayer(ctx, ch.id, layer); ctx.restore();
+  };
+  costume("back");
   // 后腿、后手（颜色暗一点，在身体后面）
   const [bk, bf] = limb([hip[0] - 2, hip[1]], P.bl1, P.bl2, THIGH, SHIN); line([[hip[0] - 2, hip[1]], bk, bf], legDark, 6);
   const baA = P.ba1 + P.lean, baB = P.ba2 + P.lean;
@@ -219,6 +227,7 @@ export function drawRig(ctx, s, C, rig) {
   const t1 = rot([-10, HIP + 2]), t2 = rot([-8, SHO]), t3 = rot([10, SHO]), t4 = rot([11, HIP + 2]);
   ctx.fillStyle = C.cloak; ctx.beginPath(); ctx.moveTo(t1[0], t1[1]); ctx.lineTo(t2[0], t2[1]); ctx.lineTo(t3[0], t3[1]); ctx.lineTo(t4[0], t4[1]); ctx.closePath(); ctx.fill();
   const b1 = rot([-10, HIP - 6]), b2 = rot([11, HIP - 6]); line([b1, b2], "#c9a24c", 4); // 腰带
+  costume("torso");
   // 头（跟着上半身倾斜，再加一点自己的歪头）
   ctx.save(); ctx.translate(neck[0], neck[1]); ctx.rotate(P.lean + P.head); ctx.translate(-2, -(SHO - 4));
   if (knight) drawHelmet(ctx, 0, C);
@@ -229,6 +238,7 @@ export function drawRig(ctx, s, C, rig) {
     ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, HEAD - 5, 11.5, PI * 0.95, PI * 2.1); ctx.fill();
     ctx.fillStyle = "#1b1830"; ctx.fillRect(s.lookBack ? -10 : 7, HEAD - 3, 3, 3);
   }
+  if (optimized) drawCostumeLayer(ctx, ch.id, "head");
   ctx.restore();
   // 前手 + 武器
   const faA = P.fa1 + P.lean, faB = P.fa2 + P.lean;
@@ -550,3 +560,4 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   ctx.restore(); void act;
   return true;
 }
+

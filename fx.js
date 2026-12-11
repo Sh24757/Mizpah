@@ -45,3 +45,4 @@ export function drawSlash(ctx, s, P, sho, R, C) {
   if (up) return drawFx(ctx, "slash2", sho[0] + Math.cos(mid) * R * 0.55, sho[1] + Math.sin(mid) * R * 0.55, R * (mv === "skill" ? 2.6 : 2.1) * grow, mid + 0.15, al, col, 0.5, 0.5);
   return drawFx(ctx, "slash1", sho[0] + Math.cos(mid) * R * 0.55, sho[1] + Math.sin(mid) * R * 0.55, R * 2.1 * grow, mid + 0.3, al, col, 0.5, 0.5);
 }
+

@@ -1,11 +1,11 @@
-import { initKeybinds } from "./keybinds.js?v=1796949548";
-import { createBackend, ROOMS } from "./backend.js?v=1796949548";
-import { SITE_NAME } from "./firebase-config.js?v=1796949548";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796949548";
-import { viewLore, viewEra } from "./view-lore.js?v=1796949548";
-import { viewGame } from "./view-game.js?v=1796949548";
-import { viewArena } from "./view-arena.js?v=1796949548";
-import { viewMinis } from "./view-minis.js?v=1796949548";
+import { initKeybinds } from "./keybinds.js?v=1796951201";
+import { createBackend, ROOMS } from "./backend.js?v=1796951201";
+import { SITE_NAME } from "./firebase-config.js?v=1796951201";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796951201";
+import { viewLore, viewEra } from "./view-lore.js?v=1796951201";
+import { viewGame } from "./view-game.js?v=1796951201";
+import { viewArena } from "./view-arena.js?v=1796951201";
+import { viewMinis } from "./view-minis.js?v=1796951201";
 
 const $view = document.getElementById("view");
 let api;
@@ -260,3 +260,4 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   window.addEventListener("hashchange", route);
   route();
 })();
+

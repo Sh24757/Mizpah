@@ -1,5 +1,5 @@
 // 小游戏《源质蛇》：源死后碎成源质，世上出现了“蛇”。吞下源质，越长越快，别撞到自己。
-import { h } from "./util.js?v=1796949548";
+import { h } from "./util.js?v=1796951201";
 
 export const meta = { id: "snake", name: "源质蛇", desc: "操控源质里诞生的蛇，吞下发光的源质碎片。越长越快，金色碎片分数翻倍。", icon: "∿" };
 
@@ -83,3 +83,4 @@ export function create(root, { onScore }) {
   over("源质蛇", "方向键 / WASD 转向，手机上滑动屏幕或按方向键。穿墙会从另一边出来。", "开始");
   return { destroy() { cancelAnimationFrame(raf); removeEventListener("keydown", kd); ro.disconnect(); } };
 }
+

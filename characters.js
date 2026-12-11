@@ -118,3 +118,4 @@ export const CHARACTERS = [
 
 // 每打一种敌人给多少源晶
 export const REWARDS = { walker: 2, runner: 2, brute: 6, crow: 1, boss: 40, perNight: 5 };
+

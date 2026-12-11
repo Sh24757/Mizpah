@@ -35,3 +35,4 @@ export function animToggle(h) {
   const b = h("button", { class: "btn", onclick: () => { try { localStorage.setItem("msj_anim", animNew() ? "old" : "new"); } catch (_) {} b.textContent = label(); } }, label());
   return b;
 }
+

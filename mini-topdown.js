@@ -1,5 +1,5 @@
 // 小游戏《月下残影》：最早的俯视版。乐尼在神月下击退不死者。
-import { h } from "./util.js?v=1796949548";
+import { h } from "./util.js?v=1796951201";
 
 export const meta = { id: "topdown", name: "月下残影", desc: "俯视视角，四面八方涌来的不死者。挥砍、冲刺，撑过一夜又一夜。", icon: "☾" };
 
@@ -162,3 +162,4 @@ export function create(root, { onScore }) {
   over("月下残影", "WASD 移动，J 挥砍，K 冲刺。手机左半屏拖动，右下按钮挥砍。", "开始");
   return { destroy() { cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); ro.disconnect(); } };
 }
+

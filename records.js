@@ -76,3 +76,4 @@ export async function listRecords(api) {
   if (api && api.user) { try { const p = await api.getPlayer(); if (p && Array.isArray(p.records)) { list = mergeRecords(list, p.records); saveLocal(api, list); } } catch (_) {} }
   return list;
 }
+

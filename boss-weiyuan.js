@@ -322,3 +322,4 @@ export function weiyuanBoss(G) {
 
   return { spawn, ai, blockHit, onDeath, drawUnder, drawOver, drawBody, drawFeast, hud };
 }
+

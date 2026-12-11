@@ -44,3 +44,4 @@ export function multiSplit(R, name, n) {
   return { ...R, a1: R.a0 + span, t: Math.max(R.t, R.a0 + span + 0.04), hits: Array.from({ length: n }, (_, i) => R.a0 + i * d), win: d * 0.9,
     multi: true, noLunge: true, dmg: R.dmg / n };
 }
+

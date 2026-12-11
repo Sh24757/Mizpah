@@ -32,3 +32,4 @@ export function modal(...content) {
   document.body.append(back);
   return () => back.remove();
 }
+

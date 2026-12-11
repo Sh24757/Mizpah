@@ -1,9 +1,9 @@
-import { keybindPanel } from "./keybinds.js?v=1796949548";
+import { keybindPanel } from "./keybinds.js?v=1796951201";
 // 玩家设置（存在这台设备上）：手感、画风、动作
-import { h } from "./util.js?v=1796949548";
-import { schemeToggle } from "./controls.js?v=1796949548";
-import { sfx } from "./sfx.js?v=1796949548";
-import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796949548";
+import { h } from "./util.js?v=1796951201";
+import { schemeToggle } from "./controls.js?v=1796951201";
+import { sfx } from "./sfx.js?v=1796951201";
+import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796951201";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
@@ -43,3 +43,4 @@ export function settingsCard() {
   const head = h("button", { class: "set-head", onclick: () => { body.hidden = !body.hidden; if (!body.hidden) fill(); head.querySelector("i").textContent = body.hidden ? "›" : "⌄"; } }, h("b", { text: "设置" }), h("span", { class: "muted", text: "手感、画风、动作、音效" }), h("i", { text: "›" }));
   return h("div", { class: "card set-card" }, head, body);
 }
+

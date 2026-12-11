@@ -705,3 +705,4 @@ a.rec-card:hover { border-color: var(--gold2); }
 .rp-bar { flex: 1 1 160px; min-width: 120px; accent-color: var(--gold); }
 .rp-clock { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 78px; text-align: center; }
 .rp-game, .rp-game * { touch-action: manipulation; }
+
