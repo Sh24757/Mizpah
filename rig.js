@@ -126,7 +126,10 @@ export function poseOf(s, rig) {
     } else if (!M || !M.shoot) {
       swing(P, t, a0, a1, T, A0, A1, knight, mv);
     }
-    if (mv === "air" && s.st === "attack" && !(M && M.shoot)) P.rot = clamp((t - a0) / Math.max(0.01, a1 - a0), 0, 1) * PI * 2 * 0.9; // 空中转身斩
+    // 岩心的空斩保留正常挥剑和收势，避免长后摇把身体锁在翻身末尾。
+    if (mv === "air" && s.st === "attack" && !ch.stone && !(M && M.shoot)) {
+      P.rot = clamp((t - a0) / Math.max(0.01, a1 - a0), 0, 1) * PI * 2 * 0.9;
+    }
     if (mv === "dash") { P.lean = 0.45; P.fa1 = 0.1; P.fa2 = 0.02; P.wpn = 0.02; P.y = 4; P.fl1 = 0.6; P.fl2 = 0.95; P.bl1 = PI - 0.6; P.bl2 = PI - 0.4; }
   }
 
@@ -567,4 +570,3 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   ctx.restore(); void act;
   return true;
 }
-

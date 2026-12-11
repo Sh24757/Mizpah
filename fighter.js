@@ -1,6 +1,6 @@
 import { sfx } from "./sfx.js?v=1796990870";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796990870";
-import { drawRig } from "./rig.js?v=1796990870-rockhold1";
+import { drawRig } from "./rig.js?v=1796990870-rockair1";
 import { skinOf } from "./skins.js?v=1796990870-rockhold1";
 import { drawFx } from "./fx.js?v=1796990870";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796990870";
