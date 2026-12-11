@@ -1,9 +1,9 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=20261211-tidefollow";
+import { createGame } from "./game.js?v=20261211-tideglide";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=20261211-tidesteer";
 import { h, toast } from "./util.js?v=1796990870";
-import { touchControls, schemeToggle } from "./controls.js?v=20261211-tidefollow";
+import { touchControls, schemeToggle } from "./controls.js?v=20261211-tideglide";
 import { skinToggle, speedToggle } from "./skins.js?v=20261211-chaolin";
 import { pixelToggle, animToggle } from "./pixel.js?v=1796990870";
 import { sfxToggle } from "./sfx.js?v=1796990870";

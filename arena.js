@@ -1,12 +1,12 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
-import { shakeMul } from "./settings.js?v=20261211-tidefollow";
+import { shakeMul } from "./settings.js?v=20261211-tideglide";
 // 竞技场：训练场 / 人机 / 好友对战
 import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tidefollow";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
 import { CHARACTERS } from "./characters.js?v=20261211-tidesteer";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
-import { holdAttack } from "./controls.js?v=20261211-tidefollow";
+import { holdAttack } from "./controls.js?v=20261211-tideglide";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -363,7 +363,7 @@ export function createArena(canvas, o) {
       if (me.tideAim) {
         const targetX=me.tideAim.x;
         const visibleHalf=W/(2*tz);
-        const margin=visibleHalf*.66;
+        const margin=visibleHalf*.58;
         if (targetX>tx+margin) tx=targetX-margin;
         if (targetX<tx-margin) tx=targetX+margin;
       }
@@ -372,7 +372,7 @@ export function createArena(canvas, o) {
       const half = W / (2 * cineZ), clampX = (v) => half * 2 >= world.width ? world.width / 2 : Math.max(half, Math.min(world.width - half, v)); // 场地比屏幕还窄时就对准中间
       tx = clampX(tx);
       if (!camReady) { cineX = tx; camReady = true; }
-      cineX += (tx - cineX) * Math.min(1, dt * 6);
+      cineX += (tx - cineX) * Math.min(1, dt * (me.tideAim ? 10 : 6));
       cineX = clampX(cineX);
     }
   }
