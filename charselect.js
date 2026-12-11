@@ -1,10 +1,10 @@
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h } from "./util.js?v=1796947809";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796947809";
-import { Fighter } from "./fighter.js?v=1796947809";
-import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=1796947809";
+import { h } from "./util.js?v=1796947923";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796947923";
+import { Fighter } from "./fighter.js?v=1796947923";
+import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=1796947923";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -91,9 +91,9 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       h("button", { class: "skin-btn", onclick: () => openSkins(sel, draw) }, h("span", { text: "皮肤" }), h("b", { text: SKIN_INFO[skinOf(sel)].name }), h("i", { text: `${skinsFor(sel).length} 款 ›` })),
       h("p", { class: "muted", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${sel.stats.hp} → ${Math.round(sel.stats.hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
       h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
-      sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : null,
-      sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : null,
-      note ? h("p", { class: "muted", style: "margin:6px 0 0;font-size:12px", text: note }) : null);
+      sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : "",
+      sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : "",
+      note ? h("p", { class: "muted", style: "margin:6px 0 0;font-size:12px", text: note }) : "");
     list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (has(c) ? "" : " locked"), onclick: () => { sel = c; draw(); } },
       portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: blocked && blocked(c) ? "未开放" : has(c) ? (c.style === "heavy" ? "重剑" : c.style === "ranged" ? "远程" : c.burrow ? "刺客" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
       h("div", { class: "cs-tile soon" }, h("span", { class: "cs-q", text: "?" }), h("span", { class: "cs-name", text: "敬请期待" })));
