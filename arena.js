@@ -1,12 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1796959496";
-import { shakeMul } from "./settings.js?v=1796959496";
+import { keyAction } from "./keybinds.js?v=1796959532";
+import { shakeMul } from "./settings.js?v=1796959532";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796959496";
-import { drawFx } from "./fx.js?v=1796959496";
-import { drawGhost } from "./moves.js?v=1796959496";
-import { CHARACTERS } from "./characters.js?v=1796959496";
-import { spellById, randomSpell } from "./spells.js?v=1796959496";
-import { holdAttack } from "./controls.js?v=1796959496";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796959532";
+import { drawFx } from "./fx.js?v=1796959532";
+import { drawGhost } from "./moves.js?v=1796959532";
+import { CHARACTERS } from "./characters.js?v=1796959532";
+import { spellById, randomSpell } from "./spells.js?v=1796959532";
+import { holdAttack } from "./controls.js?v=1796959532";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -19,7 +19,7 @@ export function createArena(canvas, o) {
   // mode "replay"：放录像（o.replay = 比赛结束时 onMatchEnd 给的 replay），两个角色都像联机对手一样按快照摆，画面、镜头、血条照常画
   const RP = o.mode === "replay" ? o.replay : null;
   const ctx = canvas.getContext("2d");
-  let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0, paused = false, speed = o.speed || 1; // speed：训练场动作速度（慢放）
+  let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0, paused = false, speed = o.speed || 1, oppIdle = !!o.oppIdle; // speed：训练场动作速度（慢放）
   const world = { ground: 0, width: 0, plats: [], solids: [] };
   const TRAIN = o.mode === "train";
   let cam = 0; // 训练场比屏幕宽，镜头跟着自己走
@@ -308,7 +308,7 @@ export function createArena(canvas, o) {
     if (!fighting) { me.input.left = me.input.right = false; }
     if (o.infSkill && me.st !== "aim" && me.st !== "skill") me.en = me.enMax; // 训练场：无限技能
     if (o.infSkill) { me.spellCd = 0; me.burrowCd = 0; me.bsCd = 0; } // 无限大招：六生相、闲材遁地、西蒙后跳射击也都没有冷却
-    if (bot && fighting) bot.think(dt, opp, me);
+    if (bot && fighting && !oppIdle) bot.think(dt, opp, me); /* 训练场：陪练可以设成不动，站着给你看 */
     me.update(dt, [opp]);
     opp.update(dt, [me]);
     if (TRAIN && o.trainOpp !== "shadow") { // 木桩 3 秒没挨打、又不在中间，就传回中间
@@ -625,6 +625,7 @@ export function createArena(canvas, o) {
     press,
     setPaused(v) { paused = v; me.input.left = me.input.right = false; },
     setSpeed(k) { speed = k; },
+    setOppIdle(v) { oppIdle = v; if (v && opp && opp.input) for (const k in opp.input) if (typeof opp.input[k] === "boolean") opp.input[k] = false; },
     rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; R.sub = ""; recStart(); resetRound(true); startVs(); },
     surrender(how = "surrender") { // 投降 / 退出：返回一个 Promise，联机时等结果发出去（最多 1.5 秒）再离开
       const p = quit(how, false);

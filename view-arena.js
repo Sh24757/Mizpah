@@ -1,24 +1,24 @@
-import { keyAction } from "./keybinds.js?v=1796959496";
-import { settingsCard } from "./settings.js?v=1796959496";
+import { keyAction } from "./keybinds.js?v=1796959532";
+import { settingsCard } from "./settings.js?v=1796959532";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796959496";
-import { BOT_LEVELS } from "./fighter.js?v=1796959496";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796959496";
-import { h, toast } from "./util.js?v=1796959496";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796959496";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796959496";
-import { skinToggle, speedToggle } from "./skins.js?v=1796959496";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796959496";
-import { sfxToggle } from "./sfx.js?v=1796959496";
-import { charButton } from "./charselect.js?v=1796959496";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796959496";
+import { createArena } from "./arena.js?v=1796959532";
+import { BOT_LEVELS } from "./fighter.js?v=1796959532";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796959532";
+import { h, toast } from "./util.js?v=1796959532";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796959532";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796959532";
+import { skinToggle, speedToggle } from "./skins.js?v=1796959532";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796959532";
+import { sfxToggle } from "./sfx.js?v=1796959532";
+import { charButton } from "./charselect.js?v=1796959532";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1796959532";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1796959496"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1796959496";
-import { fmtTime } from "./util.js?v=1796959496";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1796959532"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1796959532";
+import { fmtTime } from "./util.js?v=1796959532";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。人机、忍斗、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -214,7 +214,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       h("div", {}, h("span", { text: "最高一段" }), h("b", { text: String(s.best) })),
       h("div", {}, h("span", { text: "每秒伤害" }), h("b", { text: String(s.dps) })),
       h("div", {}, h("span", { text: "总伤害" }), h("b", { text: String(s.total) })));
-    let opp = "dummy", inf = false, drawSeg3Ref = null, spd = 1;
+    let opp = "dummy", still = false, inf = false, drawSeg3Ref = null, spd = 1;
     const segSpd = h("div", { class: "seg seg-speed" }); // 动作速度：慢放看清楚每个动作
     const drawSpd = () => segSpd.replaceChildren(h("span", { class: "seg-label", text: "动作速度" }),
       ...[[1, "1×"], [0.5, "½"], [0.25, "¼"], [0.1, "⅒"]].map(([k, t]) => h("button", { class: spd === k ? "on" : "", onclick: () => { spd = k; arena && arena.setSpeed && arena.setSpeed(k); drawSpd(); } }, t)));
@@ -222,11 +222,12 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const seg = h("div", { class: "seg" }), seg2 = h("div", { class: "seg" });
     const start = () => {
       arena && arena.destroy(); overlay.hidden = true;
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "train", cine: NJT, belt: NJT, trainOpp: opp, infSkill: inf, spell: getSpell(), onStats: drawStats, speed: spd });
+      arena = createArena(canvas, { ...base, char, oppChar, mode: "train", cine: NJT, belt: NJT, trainOpp: opp, oppIdle: still, infSkill: inf, spell: getSpell(), onStats: drawStats, speed: spd });
       drawStats({ combo: 0, best: 0, dps: 0, total: 0 });
       seg.replaceChildren(
         h("button", { class: opp === "dummy" ? "on" : "", onclick: () => { opp = "dummy"; start(); } }, "木桩"),
-        h("button", { class: opp === "shadow" ? "on" : "", onclick: () => { opp = "shadow"; start(); } }, "影子陪练（会还手）"));
+        h("button", { class: opp === "shadow" ? "on" : "", onclick: () => { opp = "shadow"; start(); } }, "影子陪练（会还手）"),
+        opp === "shadow" ? h("button", { class: still ? "on" : "", onclick: () => { still = !still; start(); } }, still ? "陪练：不动" : "陪练：会动") : "");
       if (typeof drawSeg3Ref === "function") drawSeg3Ref();
       seg2.replaceChildren(
         h("button", { class: !inf ? "on" : "", onclick: () => { inf = false; start(); } }, "正常攒大招"),

@@ -1,6 +1,6 @@
 // 电脑键位：玩家可以自己改。存在这台设备（localStorage msj_keys），登录了还会存进账号（players 存档的 keys），
 // 换设备登录也是同一套，直到玩家自己再改。竞技场、不死长夜、按键说明都从这里读。
-import { h, toast } from "./util.js?v=1796959496";
+import { h, toast } from "./util.js?v=1796959532";
 
 export const ACTIONS = [
   ["left", "往左走"], ["right", "往右走"], ["jump", "跳 / 忍斗往里走"], ["down", "下 / 下砸 / 忍斗往外走"],
