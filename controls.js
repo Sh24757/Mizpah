@@ -1,5 +1,5 @@
 import { keysFor, keyName } from "./keybinds.js?v=1796990870";
-import { stickSens, cancelRange } from "./settings.js?v=20261211-tidegate";
+import { stickSens, cancelRange } from "./settings.js?v=20261211-tideaim";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
 import { h } from "./util.js?v=1796990870";
@@ -47,7 +47,7 @@ function dpad(onDir) {
 // 电脑上（没有触屏按钮时）右下角的按键说明：每个键干什么，按下时那一行会亮；大招 / 六生相显示好没好
 function heavyName(c) {
   if (!c) return "重击";
-  if (c.tide) return "碰到水潭自动换位";
+  if (c.tide) return "拖攻击键传送";
   if (c.burrow) return "遁地（再按钻出来）";
   if (c.style === "ranged") return "跳步射击（按住连射）";
   if (c.stone) return "强化普攻（按住自动连发）";
@@ -63,7 +63,7 @@ export function keyLegend(opts = {}) {
     [[...K("left"), ...K("right")], "左右走"], [K("jump"), "跳（空中再按 = 二段跳）"], [K("down"), "下平台 / 空中下砸"],
   ];
   rows.push(
-    [K("attack"), opts.char?.tide ? "远程水弹（拖攻击键选方向）" : opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
+    [K("attack"), opts.char?.tide ? "轻点发射水弹 · 拖动预览传送落点" : opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
     ...(!opts.char?.tide ? [[K("heavy"), heavyName(opts.char) + "（或按住攻击键）"]] : []),
     [K("dodge"), "闪避（按着方向就往那边冲）"],
     [K("skill"), "大招", "skill"],
@@ -224,21 +224,29 @@ export function touchControls(press, opts = {}) {
   const meleeAtk = () => {
     const dot = h("i", { class: "aim-dot" });
     const b = h("button", { class: "pb p4-at big", "aria-label": "攻" }, "攻", dot);
-    let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false;
+    let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false, dragged = false;
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {}
-      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; b.classList.add("on"); press("hoveraim", null); vec = null; heavyDone = false;
+      const r = b.getBoundingClientRect(); cx = opts.char?.tide ? e.clientX : r.left + r.width / 2; cy = opts.char?.tide ? e.clientY : r.top + r.height / 2; b.classList.add("on"); press("hoveraim", null); vec = null; heavyDone = false; dragged = false;
+      if (opts.char?.tide) return;
       timer = setTimeout(() => { timer = null; heavyDone = true; if (vec) press("atkdir", vec); press("heavy", true); }, 350); // 按住 = 重击（拖了就朝拖的方向）
     });
     b.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return; e.preventDefault();
       const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy);
-      if (l < ATK_DZ) { vec = null; dot.style.transform = ""; b.classList.remove("aiming"); press("hoveraim", null); return; }
-      const v = [dx / l, dy / l]; vec = v; dot.style.transform = `translate(${v[0] * 26}px, ${v[1] * 26}px)`; b.classList.add("aiming"); press("hoveraim", v);
+      if (l < ATK_DZ) { vec = null; dot.style.transform = ""; b.classList.remove("aiming"); press("hoveraim", null); if (opts.char?.tide) press("tideaim", null); return; }
+      const v = [dx / l, dy / l]; vec = v; dot.style.transform = `translate(${v[0] * 26}px, ${v[1] * 26}px)`; b.classList.add("aiming");
+      if (opts.char?.tide) { dragged = true; press("tideaim",v); } else press("hoveraim",v);
     });
     const up = (e) => {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on", "aiming"); dot.style.transform = "";
       if (timer) { clearTimeout(timer); timer = null; }
+      if (opts.char?.tide) {
+        if (e.type !== "pointerup") press("tideaim",null);
+        else if (vec) press("tidewarp",vec);
+        else if (!dragged) { press("attack",true); press("attack",false); }
+        return;
+      }
       if (heavyDone) { press("heavy", false); press("hoveraim", null); return; } // 重击松手（塞连斯停止连砍、乐尼空中放新月斩）
       press("hoveraim", null); if (e.type === "stale") return;
       press("atkdir", vec); press("attack", true); press("attack", false); // 点一下：松手出刀。拖了 = 朝拖的方向；没拖 = 自动朝最近的对手
@@ -333,7 +341,7 @@ export function touchControls(press, opts = {}) {
   return h("div", { class: "ctrl-wrap" }, keyLegend(opts), h("div", { class: "pad4" }, left,
     h("div", { class: "p4-right" },
       aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), opts.ranged ? rangedAtk() : meleeAtk(), spellBtn),
-    h("div", { class: "p4-tip", text: opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
+    h("div", { class: "p4-tip", text: opts.char?.tide ? "点攻发射水弹 · 拖攻查看水潭 · 松手传送" : opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
       : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" })));
 }
 

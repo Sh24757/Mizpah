@@ -59,7 +59,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
-    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideGate = false; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
+    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
@@ -124,6 +124,16 @@ export class Fighter {
     if (a === "spellaim") { this.spellVec = down; return; }
     if (a === "atkaim") { this.input.atkAim = down; return; }
     if (a === "hoveraim") { this.input.hAim = down; return; }
+    if (a === "tideaim" && this.char.tide) { this.tideAim = !this.ko && !this.remote ? down : null; return; }
+    if (a === "tidewarp" && this.char.tide) {
+      const pool = this.tideDestination(down);
+      this.tideAim = null;
+      if (!this.remote && !this.busy() && !this.ko) {
+        if (pool) this.warpTide(pool,this._targets || []);
+        else this.fx.text(this.x,this.y-108,"先用普攻布水潭",this.C.glow);
+      }
+      return;
+    }
     if (a === "atkdir") { this.input.meleeAim = down; return; } // 攻击键拖的方向（下一刀朝这边） // 乐尼空中蓄力：按住攻击键拖的方向
     if (a === "atkhold") { this.atkHold = down; return; }               // 西蒙：按住攻击键时显示辅助线（false = 松手）           // 西蒙：拖攻击键自己瞄
     if (a === "spellhold") { this.spellHold = down; return; }          // 按住六生相键：显示落点 / 范围预览（false = 松手）
@@ -580,19 +590,24 @@ export class Fighter {
       this.world.ground = this.belt.base.ground + this.z - this.belt.D/2;
     }
     Object.assign(this,{x:pool.x,y:pool.y,vx:0,vy:0,ground:true,st:"idle",t:0,move:null,M:null,
-      jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36,tideGate:true});
+      jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36,tideAim:null});
     this.fx.burst(this.x,this.y-14,this.C.glow,18,195);
   }
 
-  checkTideGate(targets) {
-    const standing = this.ground && this.nearestTidePool(this.tidePools.filter(pool =>
-      Math.abs(pool.x-this.x) <= TIDE.radius && Math.abs(pool.y-this.y) <= 16 &&
-      (!this.belt || Math.abs(pool.z-this.z) <= 30)));
-    if (!standing) { this.tideGate = false; return; }
-    if (this.tideGate) return;
-    const exit = this.nearestTidePool(this.tidePools.filter(pool => pool !== standing));
-    if (!exit) return;
+  tideDestination(direction = this.tideAim) {
+    if (!Array.isArray(direction) || direction.length !== 2) return null;
+    const pools = this.tidePools.filter(pool => pool.life > 0 && Math.hypot(pool.x-this.x,pool.y-this.y) > 14);
+    const alignment = (pool) => {
+      const dx=pool.x-this.x, dy=pool.y-this.y;
+      return (dx*direction[0]+dy*direction[1])/Math.max(1,Math.hypot(dx,dy));
+    };
+    return pools.reduce((best,pool) => !best || alignment(pool)>alignment(best) ? pool : best,null);
+  }
+
+  warpTide(exit,targets) {
+    const standing = this.tidePools.find(pool => pool !== exit && pool.life > 0);
     this.shiftTide(exit);
+    if (!standing) return;
     this.tideLine = { from:standing, to:exit, life:.32 };
     const lane = Boolean(this.belt);
     const dx = exit.x - standing.x, dz = lane ? exit.z - standing.z : 0;
@@ -613,16 +628,11 @@ export class Fighter {
   }
 
   fireTide() {
-    const aim = this.input.meleeAim || this.input.atkAim;
-    this.input.meleeAim = null; this.input.atkAim = null;
-    const keyDirection = Number(this.input.right)-Number(this.input.left);
-    const manual = aim && Math.hypot(...aim)>0.3 ? aim : keyDirection ? [keyDirection,0] : null;
-    const target = manual ? null : this.nearFoe(TIDE.range) || this.nearFoe(900);
-    const length = manual ? Math.hypot(...manual) : 1;
-    let dir = Math.sign(manual?.[0] || (target?.x ?? this.x)-this.x) || this.face;
-    const delta = manual ? (this.belt ? manual[0]/length*310 : dir*310) : target ? target.x-this.x : dir*240;
-    let x = clamp(this.x+clamp(delta,-TIDE.range,TIDE.range),20,this.world.width-20);
-    const z = this.belt && manual ? clamp(this.z+manual[1]/length*140,0,this.belt.D) : target?.z ?? this.z ?? 0;
+    const target = this.nearFoe(900);
+    let dir = Math.sign((target?.x ?? this.x)-this.x) || this.face;
+    const xOffset = target ? target.x-this.x : dir*240;
+    let x = clamp(this.x+clamp(xOffset,-TIDE.range,TIDE.range),20,this.world.width-20);
+    const z = target?.z ?? this.z ?? 0;
     const ground = this.belt ? this.belt.base.ground+z-this.belt.D/2 : this.world.ground;
     const surface = (position) => {
       const parts = [...this.world.plats,...(this.world.solids || [])];
@@ -649,7 +659,6 @@ export class Fighter {
     this.tidePools = this.tidePools.filter(pool => (pool.life-=dt)>0);
     if (this.tideFlow && (this.tideFlow.t+=dt) >= .42) this.tideFlow=null;
     if (this.ko) { this.tideShots=[]; return; }
-    this.checkTideGate(targets);
     this.tideShots = this.tideShots.filter(shot => {
       if ((shot.t+=dt)<shot.duration) return true;
       this.tidePools.push({x:shot.x,y:shot.y,z:shot.z,life:TIDE.life});
@@ -665,6 +674,33 @@ export class Fighter {
       if (landed) this.gainEn(this.enFor(false));
       return false;
     });
+  }
+
+  drawTidePreview(ctx) {
+    if (!this.tideAim || this.ko) return;
+    const exit = this.tideDestination();
+    ctx.save();
+    if (exit) {
+      ctx.strokeStyle="#c8fff5"; ctx.lineWidth=2.5; ctx.setLineDash([7,6]);
+      ctx.beginPath(); ctx.moveTo(this.x,this.y-35); ctx.lineTo(exit.x,exit.y-21); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.font="bold 13px system-ui"; ctx.textAlign="center";
+    for (const [index,pool] of this.tidePools.entries()) {
+      if (pool.life<=0) continue;
+      const active = pool === exit;
+      ctx.strokeStyle = active ? "#efffff" : "#75c9c9";
+      ctx.lineWidth = active ? 3.5 : 2;
+      ctx.beginPath(); ctx.ellipse(pool.x,pool.y,active ? 61 : 52,active ? 14 : 10,0,0,2*Math.PI); ctx.stroke();
+      const label = active ? "▼ 落点 " + (index+1) : "水潭 " + (index+1);
+      ctx.strokeStyle="#122339"; ctx.lineWidth=4; ctx.strokeText(label,pool.x,pool.y-27);
+      ctx.fillStyle = active ? "#efffff" : "#b1e1e3"; ctx.fillText(label,pool.x,pool.y-27);
+    }
+    if (!exit) {
+      ctx.strokeStyle="#122339"; ctx.lineWidth=4; ctx.strokeText("没有可传送的水潭",this.x,this.y-148);
+      ctx.fillStyle="#efffff";ctx.fillText("没有可传送的水潭",this.x,this.y-148);
+    }
+    ctx.restore();
   }
 
   drawTide(ctx) {

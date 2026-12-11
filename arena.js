@@ -1,12 +1,12 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
-import { shakeMul } from "./settings.js?v=20261211-tidegate";
+import { shakeMul } from "./settings.js?v=20261211-tideaim";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tidegate";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tideaim";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
-import { CHARACTERS } from "./characters.js?v=20261211-tidegate";
+import { CHARACTERS } from "./characters.js?v=20261211-tideaim";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
-import { holdAttack } from "./controls.js?v=20261211-tidegate";
+import { holdAttack } from "./controls.js?v=20261211-tideaim";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -360,6 +360,12 @@ export function createArena(canvas, o) {
                   : BELT ? Math.max(0.6, Math.min(1.45, W * 0.72 / (dist + 260), (world.ground - 60) / (BD / 2 + 110))) // 忍斗：拉近时最里面那排也要在屏幕里
                   : Math.max(0.8, Math.min(1.45, W * 0.72 / (dist + 260), (world.ground - 20) / (up + 150)));
       }
+      const landing = me.tideAim && me.tideDestination();
+      if (landing) {
+        const left = Math.min(me.x,landing.x), right = Math.max(me.x,landing.x);
+        tx = (left+right)/2;
+        tz = Math.min(tz,W/(right-left+130));
+      }
       if (!camReady) { cineZ = tz; } // 第一帧直接对好，不要一进来镜头晃一下
       cineZ += (tz - cineZ) * Math.min(1, dt * (cineT > 0 ? 9 : 4));
       const half = W / (2 * cineZ), clampX = (v) => half * 2 >= world.width ? world.width / 2 : Math.max(half, Math.min(world.width - half, v)); // 场地比屏幕还窄时就对准中间
@@ -491,6 +497,7 @@ export function createArena(canvas, o) {
     if (opp.char.tide) opp.drawTide(ctx);
     if (BELT && opp.z < me.z) { opp.draw(ctx); me.draw(ctx); } else if (BELT) { me.draw(ctx); opp.draw(ctx); } // 靠后的先画
     else { opp.draw(ctx); me.draw(ctx); }
+    if (me.char.tide) me.drawTidePreview(ctx);
     for (const q of fx.parts) {
       if (q.ghost) { drawGhost(ctx, q.x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
       else if (q.spark && drawFx(ctx, "spark", q.x, q.y, 80 * (1.25 - 0.45 * (q.life / 0.12)), (q.rot ??= Math.random() * 6.28), q.life / 0.12, q.col && q.col !== "#fff" ? q.col : "#ffd27a")) { /* 命中爆光贴图 */ }
@@ -618,6 +625,7 @@ export function createArena(canvas, o) {
   // 切到别的窗口 / 应用：按着的键收不到“松开”，全部当松开（不然回来人还在一直走）
   const releaseAll = () => {
     for (const a of ["left", "right", "jump", "down", "heavy"]) me.press(a, false);
+    me.press("tideaim",null);
     atkHold(false); me.press("walk", 1); me.press("aim", [0, 0]); me.press("atkhold", false); me.press("spellhold", false); me.press("aimhold", false); me.press("skillcancel", true);
   };
   const onVis = () => { if (document.hidden) releaseAll(); };
