@@ -1,12 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1796958909";
-import { shakeMul } from "./settings.js?v=1796958909";
+import { keyAction } from "./keybinds.js?v=1796959496";
+import { shakeMul } from "./settings.js?v=1796959496";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796958909";
-import { drawFx } from "./fx.js?v=1796958909";
-import { drawGhost } from "./moves.js?v=1796958909";
-import { CHARACTERS } from "./characters.js?v=1796958909";
-import { spellById, randomSpell } from "./spells.js?v=1796958909";
-import { holdAttack } from "./controls.js?v=1796958909";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796959496";
+import { drawFx } from "./fx.js?v=1796959496";
+import { drawGhost } from "./moves.js?v=1796959496";
+import { CHARACTERS } from "./characters.js?v=1796959496";
+import { spellById, randomSpell } from "./spells.js?v=1796959496";
+import { holdAttack } from "./controls.js?v=1796959496";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -123,7 +123,12 @@ export function createArena(canvas, o) {
 
   // ---------- 回合 ----------
   const R = { round: 1, mine: 0, theirs: 0, phase: "intro", timer: 1.6, msg: "第 1 回合", sub: "", over: false }; // sub：大字下面的一行（局间倒计时的秒数）
-  const PREP = 5; /* 局间准备：倒地动画放完后倒数 5 秒再开下一回合，这时可以投降 / 退出；输的人这 5 秒一直躺在地上 */
+  const PREP = 3; /* 局间准备：倒地动画放完后倒数 3 秒再开下一回合，这时可以投降 / 退出；输的人这 3 秒一直躺在地上 */
+  const VS_T = 3.5; /* 开场「匹配成功」界面：显示双方角色、出场顺序、六生相，停几秒再报第 1 回合 */
+  const VS_ON = !RP && o.mode !== "train";
+  let gotOpp = o.mode !== "pvp"; /* 联机：收到对面第一份状态以前不知道对面带了谁 */
+  const startVs = () => { if (VS_ON) { R.phase = "vs"; R.timer = VS_T; R.sub = ""; } };
+  startVs();
   if (TEAM) R.msg = `${me.char.name} 对 ${opp.char.name}`;
   const stats = { total: 0, combo: 0, comboT: 0, best: 0, log: [] };
   let dummyIdle = 0;
@@ -279,7 +284,7 @@ export function createArena(canvas, o) {
   if (o.mode === "pvp") {
     o.conn.onState((s) => {
       if (s.c && s.c !== opp.char.id) { const c = CHARACTERS.find((x) => x.id === s.c); if (c) opp.setChar(c, { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark }); }
-      opp.load(s);
+      opp.load(s); gotOpp = true;
     });
     o.conn.onEvent((e) => {
       if (e.k === "hit") { if (R.phase === "fight") me.receive(e.info); }
@@ -292,6 +297,9 @@ export function createArena(canvas, o) {
   // ---------- 循环 ----------
   function update(dt) {
     if (RP) { rpStep(dt); me.update(dt, [opp]); opp.update(dt, [me]); camUpdate(dt); fxUpdate(dt); return; }
+    if (R.phase === "vs") { /* 匹配成功界面停完：报第 1 回合（三人组报谁对谁） */
+      R.timer -= dt; if (R.timer <= 0) { R.phase = "intro"; R.timer = 1.6; R.msg = TEAM ? `${me.char.name} 对 ${opp.char.name}` : `第 ${R.round} 回合`; }
+    }
     if (R.phase === "intro") {
       R.timer -= dt; if (R.timer <= 0.5 && R.msg !== "开始！") R.msg = "开始！";
       if (R.timer <= 0) { R.phase = "fight"; R.msg = ""; }
@@ -319,10 +327,10 @@ export function createArena(canvas, o) {
       else if (opp.ko && o.mode === "bot") endRound(true);
     } else if (R.phase === "ko") {
       R.timer -= dt;
-      if (R.timer <= 0 && !R.over) { R.phase = "prep"; R.timer = PREP; R.sub = String(PREP); o.onPrep && o.onPrep(true); } /* 倒地放完：倒数 5 秒；这 5 秒里输的人一直躺在原地（停在倒地最后一帧），赢的人站着，先不换人 */
+      if (R.timer <= 0 && !R.over) { R.phase = "prep"; R.timer = PREP; R.sub = String(PREP); o.onPrep && o.onPrep(true); } /* 倒地放完：倒数 3 秒；这 3 秒里输的人一直躺在原地（停在倒地最后一帧），赢的人站着，先不换人 */
     } else if (R.phase === "prep") {
       R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
-      if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 5 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
+      if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 3 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
     }
     if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
     fxUpdate(dt);
@@ -507,6 +515,7 @@ export function createArena(canvas, o) {
     const L = meLeft ? me : opp, Rt = meLeft ? opp : me;
     bar(12, 12, bw, L.hp, L.max, L.en, L.name, false, meLeft ? R.mine : R.theirs, L.enMax);
     if (o.mode !== "train" || o.trainOpp === "shadow") bar(W - 12 - bw, 12, bw, Rt.hp, Rt.max, Rt.en, Rt.name, true, meLeft ? R.theirs : R.mine, Rt.enMax);
+    if (R.phase === "vs" && !RP) { drawVs(); return; }
     if (R.msg && o.mode !== "train") {
       ctx.textAlign = "center"; ctx.font = "bold 40px 'Songti SC','Noto Serif SC',serif";
       ctx.fillStyle = R.msg === "败" ? "#ff8a9a" : "#f3d27a"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 4;
@@ -516,6 +525,46 @@ export function createArena(canvas, o) {
       ctx.textAlign = "center"; ctx.font = "bold 56px 'Songti SC','Noto Serif SC',serif"; ctx.fillStyle = "#f2ecff"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 5;
       ctx.strokeText(R.sub, W / 2, H * 0.35 + 64); ctx.fillText(R.sub, W / 2, H * 0.35 + 64);
     }
+  }
+  /* 开场「匹配成功」界面：左右两边各一列，按出场顺序写角色和带的六生相 */
+  function lineup(f) {
+    if (f === me) return TEAM ? TEAM.mine.map((m) => ({ c: m.char, sp: m.spell })) : [{ c: me.char, sp: me.spell }];
+    if (!gotOpp) return null;
+    if (TEAM && TEAM.theirs) return TEAM.theirs.map((m) => ({ c: m.char, sp: m.spell }));
+    if (TEAM) { if (!opp.teamIds) return null; return opp.teamIds.map((x) => { const [id, sp] = String(x).split(":"); return { c: CHARACTERS.find((c) => c.id === id) || { name: id }, sp: sp || null }; }); }
+    return [{ c: opp.char, sp: opp.spell }];
+  }
+  function drawVs() {
+    ctx.save(); ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "rgba(8,6,18,0.82)"; ctx.fillRect(0, 0, W, H);
+    const top = Math.max(16, H * 0.06), narrow = W < 560;
+    ctx.textAlign = "center"; ctx.font = `bold ${narrow ? 30 : 38}px 'Songti SC','Noto Serif SC',serif`; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.fillStyle = "#f3d27a";
+    const ty = top + (narrow ? 30 : 38); ctx.strokeText("匹配成功", W / 2, ty); ctx.fillText("匹配成功", W / 2, ty);
+    const MN = KOF ? "一决死战" : TEAM ? "三局两胜（三人组）" : "单人 · 三局两胜";
+    ctx.font = "14px system-ui"; ctx.fillStyle = "#c9c0e0"; ctx.fillText(MN, W / 2, ty + 24);
+    const colW = Math.min(300, (W - 76) / 2), y0 = ty + 58; /* 两列中间留 56 宽写 VS */
+    const sides = meLeft ? [me, opp] : [opp, me];
+    sides.forEach((f, k) => {
+      const x = k === 0 ? W / 2 - 28 - colW : W / 2 + 28, mine = f === me, cx = x + colW / 2;
+      ctx.fillStyle = mine ? "rgba(243,210,122,0.10)" : "rgba(255,138,154,0.10)"; ctx.strokeStyle = mine ? "rgba(243,210,122,0.55)" : "rgba(255,138,154,0.55)"; ctx.lineWidth = 1.5;
+      const L = lineup(f), rows = L ? L.length : 1, ph = 40 + rows * 50;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y0, colW, ph, 10); else ctx.rect(x, y0, colW, ph); ctx.fill(); ctx.stroke();
+      ctx.textAlign = "center"; ctx.font = "bold 15px system-ui"; ctx.fillStyle = mine ? "#f3d27a" : "#ff9aa8";
+      const nm = mine ? (o.myName ? o.myName + "（你）" : "你") : (TEAM && TEAM.theirs && !opp.remote ? oppNameBase : opp.name || "对手");
+      ctx.fillText(nm.length > 14 ? nm.slice(0, 13) + "…" : nm, cx, y0 + 25);
+      if (!L) { ctx.font = "14px system-ui"; ctx.fillStyle = "#c9c0e0"; ctx.fillText("等待对手的阵容…", cx, y0 + 64); return; }
+      L.forEach((r, i) => {
+        const ry = y0 + 40 + i * 50, sp = r.sp ? spellById(r.sp) : null;
+        if (rows > 1) { ctx.textAlign = "left"; ctx.font = "bold 13px system-ui"; ctx.fillStyle = "#8f86aa"; ctx.fillText(narrow ? `${i + 1}` : `第 ${i + 1} 位`, x + 10, ry + 20); } /* 出场顺序 */
+        ctx.textAlign = rows > 1 ? "left" : "center"; const tx = rows > 1 ? x + (narrow ? 26 : 62) : cx;
+        ctx.font = `bold ${narrow ? 15 : 17}px 'Songti SC','Noto Serif SC',serif`; ctx.fillStyle = "#f2ecff"; ctx.fillText(r.c.name || "?", tx, ry + 20);
+        ctx.font = "13px system-ui"; ctx.fillStyle = sp ? sp.col : "#8f86aa"; ctx.fillText(sp ? "六生相：" + sp.name : "六生相：—", tx, ry + 39);
+      });
+    });
+    ctx.textAlign = "center"; ctx.font = `bold ${narrow ? 26 : 32}px 'Songti SC','Noto Serif SC',serif`; ctx.fillStyle = "#f2ecff"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 4;
+    ctx.strokeText("VS", W / 2, y0 + 60); ctx.fillText("VS", W / 2, y0 + 60);
+    ctx.font = "14px system-ui"; ctx.fillStyle = "#c9c0e0"; ctx.fillText(`${Math.max(1, Math.ceil(R.timer))} 秒后开始`, W / 2, y0 + 40 + (TEAM ? 3 : 1) * 50 + 40);
+    ctx.restore();
   }
   function loop(t) {
     if (!alive) return;
@@ -576,7 +625,7 @@ export function createArena(canvas, o) {
     press,
     setPaused(v) { paused = v; me.input.left = me.input.right = false; },
     setSpeed(k) { speed = k; },
-    rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; R.sub = ""; recStart(); resetRound(true); },
+    rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; R.sub = ""; recStart(); resetRound(true); startVs(); },
     surrender(how = "surrender") { // 投降 / 退出：返回一个 Promise，联机时等结果发出去（最多 1.5 秒）再离开
       const p = quit(how, false);
       return Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, p ? 1500 : 0))]);

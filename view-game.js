@@ -1,13 +1,13 @@
-import { keyAction } from "./keybinds.js?v=1796958909";
+import { keyAction } from "./keybinds.js?v=1796959496";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1796958909";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1796958909";
-import { h, toast } from "./util.js?v=1796958909";
-import { touchControls, schemeToggle } from "./controls.js?v=1796958909";
-import { skinToggle, speedToggle } from "./skins.js?v=1796958909";
-import { pixelToggle, animToggle } from "./pixel.js?v=1796958909";
-import { sfxToggle } from "./sfx.js?v=1796958909";
-import { charButton, openCharSelect } from "./charselect.js?v=1796958909";
+import { createGame } from "./game.js?v=1796959496";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1796959496";
+import { h, toast } from "./util.js?v=1796959496";
+import { touchControls, schemeToggle } from "./controls.js?v=1796959496";
+import { skinToggle, speedToggle } from "./skins.js?v=1796959496";
+import { pixelToggle, animToggle } from "./pixel.js?v=1796959496";
+import { sfxToggle } from "./sfx.js?v=1796959496";
+import { charButton, openCharSelect } from "./charselect.js?v=1796959496";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜是长夜之影，第 10 夜是伪源。通关多给 50 源晶。" },
