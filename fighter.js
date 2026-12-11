@@ -59,7 +59,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
-    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideGate = 0; this.tideCastCd = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
+    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideGate = 0; this.tideCastCd = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
@@ -125,12 +125,12 @@ export class Fighter {
     if (a === "atkaim") { this.input.atkAim = down; return; }
     if (a === "hoveraim") { this.input.hAim = down; return; }
     if (a === "tideaim" && this.char.tide) {
-      this.tideAim = !this.ko && !this.remote && Array.isArray(down) ? this.tideSurface(down) : null;
+      this.steerTideAim(!this.ko && !this.remote ? down : null);
       return;
     }
     if (a === "tidecast" && this.char.tide) {
       const point = this.tideAim;
-      this.tideAim = null;
+      this.steerTideAim(null);
       if (point && !this.remote && !this.ko && !this.busy()) this.fireTide(true,point);
       return;
     }
@@ -594,7 +594,7 @@ export class Fighter {
       this.world.ground = this.belt.base.ground + this.z - this.belt.D/2;
     }
     Object.assign(this,{x:pool.x,y:pool.y,vx:0,vy:0,ground:true,st:"idle",t:0,move:null,M:null,
-      jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36,tideAim:null,tideGate:1});
+      jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36,tideAim:null,tideCursor:null,tideGate:1});
     this.fx.burst(this.x,this.y-14,this.C.glow,18,195);
   }
 
@@ -629,6 +629,36 @@ export class Fighter {
         this.gainEn(this.char.energy.line);
       }
     }
+  }
+
+  steerTideAim(input) {
+    if (!Array.isArray(input)) {
+      this.tideCursor=null;
+      this.tideAim=null;
+      return;
+    }
+    if (!this.tideCursor) {
+      const start=this.tideSurface([this.x+this.face*145,this.belt ? this.y : this.world.ground]);
+      this.tideCursor={x:start.x,y:start.y,dx:0,dy:0};
+      this.tideAim=start;
+    }
+    const cursor=this.tideCursor;
+    const wasStill=!cursor.dx && !cursor.dy;
+    [cursor.dx,cursor.dy]=input;
+    // A quick flick moves the marker even if the finger lifts before the next frame.
+    if (wasStill && (cursor.dx || cursor.dy)) this.advanceTideAim(.035);
+  }
+
+  advanceTideAim(dt) {
+    const cursor=this.tideCursor;
+    if (!cursor || (!cursor.dx && !cursor.dy)) return;
+    const world=this.world;
+    const bidirectional=this.belt;
+    const top=bidirectional ? this.belt.base.ground-this.belt.D/2 : world.ground-Math.max(0,...world.plats.map(p=>p.h),...(world.solids || []).map(p=>p.h));
+    const bottom=bidirectional ? this.belt.base.ground+this.belt.D/2 : world.ground;
+    cursor.x=clamp(cursor.x+cursor.dx*720*dt,20,world.width-20);
+    cursor.y=clamp(cursor.y+cursor.dy*570*dt,top,bottom);
+    this.tideAim=this.tideSurface([cursor.x,cursor.y]);
   }
 
   tideSurface([px,py]) {
@@ -666,6 +696,8 @@ export class Fighter {
   }
 
   updateTide(dt, targets) {
+    if (this.ko) this.steerTideAim(null);
+    else this.advanceTideAim(dt);
     this.tideCastCd = Math.max(0,this.tideCastCd-dt);
     this.tideShift = Math.max(0,this.tideShift-dt);
     if (this.tideLine && (this.tideLine.life-=dt)<=0) this.tideLine=null;
