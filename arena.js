@@ -1,10 +1,10 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
 import { shakeMul } from "./settings.js?v=1796990870";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796990870-cast2d1";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-chaolin";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
-import { CHARACTERS } from "./characters.js?v=1796990870-cast2d1";
+import { CHARACTERS } from "./characters.js?v=20261211-chaolin";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
 import { holdAttack } from "./controls.js?v=1796990870-rockhold1";
 
@@ -135,13 +135,18 @@ export function createArena(canvas, o) {
 
   // 训练场统计；联机时把打中对手的信息发过去
   me.onHit = (t, info) => {
-    if (o.mode === "pvp") { o.conn.sendEvent({ k: "hit", info }); fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; return; }
+    if (o.mode === "pvp") {
+      const leaveTide = me.char.tide && me.move === "l2" && info.dmg > 0 && !info.spell;
+      o.conn.sendEvent({ k: "hit", info, ...(leaveTide ? { leaveTide:true, r:R.round } : {}) });
+      fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; return;
+    }
     const r = t.receive(info);
     if (r === "hit" && o.mode === "train") {
       dummyIdle = 0;
       stats.total += info.dmg; stats.combo += info.dmg; stats.comboT = 1.2; stats.best = Math.max(stats.best, stats.combo);
       stats.log.push([performance.now(), info.dmg]); o.onStats && o.onStats(statView());
     }
+    return r;
   };
   function statView() {
     const now = performance.now(); stats.log = stats.log.filter(([t]) => now - t < 5000);
@@ -288,7 +293,15 @@ export function createArena(canvas, o) {
       opp.load(s); gotOpp = true;
     });
     o.conn.onEvent((e) => {
-      if (e.k === "hit") { if (R.phase === "fight") me.receive(e.info); }
+      if (e.k === "hit" && R.phase === "fight") {
+        const x = me.x;
+        const height = me.ground ? world.ground - me.y : 0;
+        const hit = me.receive(e.info);
+        if (e.leaveTide && e.r === R.round && hit === "hit") o.conn.sendEvent({k:"tideHit",r:R.round,x,height});
+      } else if (e.k === "tideHit" && me.char.tide && !me.ko && e.r === R.round && R.phase === "fight"
+        && Number.isFinite(e.x) && Number.isFinite(e.height)) {
+        me.tidePool = {x:Math.max(0,Math.min(world.width,e.x)),y:world.ground-e.height,life:3.8};
+      }
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }
       else if (e.k === "surrender") { quit(e.how || "surrender", true); } /* 对面投降 / 退出：我赢 */
@@ -477,6 +490,8 @@ export function createArena(canvas, o) {
     if (fx.shake > 0) { const sk = fx.shake * shakeMul(); ctx.translate(rand(-sk, sk), rand(-sk, sk)); } // 震屏强度可以在设置里调
     if (Math.abs(shiftY) > 0.5) ctx.translate(0, shiftY); else shiftY = 0;
     drawBG(); // 里面已经 translate(-cam)，下面的角色、特效都按场地坐标画
+    if (me.char.tide) me.drawTide(ctx);
+    if (opp.char.tide) opp.drawTide(ctx);
     if (BELT && opp.z < me.z) { opp.draw(ctx); me.draw(ctx); } else if (BELT) { me.draw(ctx); opp.draw(ctx); } // 靠后的先画
     else { opp.draw(ctx); me.draw(ctx); }
     for (const q of fx.parts) {
@@ -497,7 +512,11 @@ export function createArena(canvas, o) {
       }
       else if (q.ring) { // 破魔：往外扩的紫圈
         const k = Math.max(0, 1 - q.life / 0.45); ctx.globalAlpha = Math.min(1, Math.max(0, q.life / 0.45)); ctx.strokeStyle = q.col; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1, 20 + (q.R - 20) * k), 0, 7); ctx.stroke(); // 半径不能是负的，不然整个画面会出错
+        const radius = Math.max(1, 20 + (q.R - 20) * k);
+        ctx.beginPath();
+        if (q.tide) { ctx.ellipse(q.x,q.y,radius,Math.max(1,radius * .18),0,0,2*Math.PI); }
+        else ctx.arc(q.x,q.y,radius,0,7);
+        ctx.stroke(); // 半径不能是负的，不然整个画面会出错
       }
       else if (q.slash) {
         ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 6; ctx.lineCap = "round";

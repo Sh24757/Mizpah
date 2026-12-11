@@ -1,11 +1,12 @@
-import { drawCostumeLayer } from "./costumes.js?v=1796990870-rockhold1";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=20261211-chaolin";
+import { drawCostumeLayer } from "./costumes.js?v=20261211-chaolin";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
 import { drawHelmet } from "./moves.js?v=1796990870";
 import { artOf, animOf, preloadAnim } from "./art.js?v=1796990870";
-import { skinOf } from "./skins.js?v=1796990870-rockhold1";
+import { skinOf } from "./skins.js?v=20261211-chaolin";
 import { drawSlash } from "./fx.js?v=1796990870";
 
 const PI = Math.PI, D = PI / 2;
@@ -58,6 +59,7 @@ export function drawOathImpact(ctx, age) {
 
 // 每行依次是时间、重心下沉、倾角、前臂、后臂、剑尖方向、站距、混合量。
 const CAST_POSES = {
+  chaolin: [[0,0,0,0.35,0.8,-0.8,0.2,0],[0.18,3,-0.2,-0.8,-0.6,-1.2,0.4,1],[0.33,7,0.37,0.16,0.55,1.06,0.58,1],[0.76,6,0.24,0.25,0.55,1.1,0.52,0.8],[0.98,0,0,0.35,0.8,-0.8,0.2,0]],
   yanxin: [[0,0,0,0.4,0.8,-0.8,0.2,0],[0.16,1,-0.12,-1.1,-1.45,-1.8,0.42,1],[0.34,7,0.18,-0.12,0.08,1.39,0.63,1],[1.72,7,0.18,-0.12,0.08,1.39,0.63,1],[2,0,0,0.4,0.8,-0.8,0.2,0]],
   lenie: [[0,0,0,0.4,0.7,-1.1,0.2,0],[0.13,4,-0.12,-1.08,-1.34,-1.95,0.45,1],[0.27,8,0.46,-0.32,-0.23,1.12,0.72,1],[0.52,4,0.19,0.65,0.8,1.22,0.4,0.65],[0.74,0,0,0.4,0.7,-1.1,0.2,0]],
   weijie: [[0,0,0,0.4,0.8,-0.8,0.2,0],[0.18,5,0.16,0.3,1.0,-1.3,0.36,1],[0.37,2,-0.09,-0.5,0.58,-1.55,0.42,1],[0.7,0,0,0.4,0.8,-0.8,0.2,0]],
@@ -197,6 +199,13 @@ export function poseOf(s, rig) {
 
   // ---------- 大动作（参考火影一类 2D 格斗）：只改画面，不改判定 ----------
   if (!bow) flair(P, s, rig, knight);
+  if (ch.tide && s.tidePull > 0 && s.st !== "hurt" && s.st !== "ko") {
+    const w = Math.sin(PI * clamp(s.tidePull / 0.38, 0, 1));
+    P.lean = lerp(P.lean, -0.3, w);
+    P.fa1 = lerp(P.fa1, 0.76, w);
+    P.fa2 = lerp(P.fa2, -0.5, w);
+    P.wpn = lerp(P.wpn, -1.5, w);
+  }
   const cast = skinOf(ch) === "art3d" ? null : ultimatePose(ch, s.st, s.ult, s.ground);
   if (cast) {
     const w = cast.weight;
@@ -256,6 +265,7 @@ function swing(P, t, a0, a1, T, A0, A1, heavy, mv) {
 export function drawRig(ctx, s, C, rig) {
   const P = poseOf(s, rig), ch = s.char || {}, knight = ch.look === "knight";
   const sk = skinOf(ch);
+  if (sk === "tideIllustrated" && drawTideIllustrated(ctx, s, P)) return;
   if (sk === "anim" && drawAnim(ctx, s, P, ch, rig, C)) return; // 逐帧动画：有这个动作的帧就画帧
   const art = sk === "art" ? artOf(ch.id) : sk === "art3d" || sk === "anim" ? artOf(ch.id + "3d") || artOf(ch.id) : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
   const dagger = !!ch.burrow, bladeLen = knight ? 62 : ch.bladeLen || 40;
@@ -311,7 +321,13 @@ export function drawRig(ctx, s, C, rig) {
   const [fe, fh] = limb(sho, faA, faB, UPPER, FORE);
   if (P.smear && !P.bow) drawSmear(ctx, sho, P.smear, P.lean, UPPER + FORE * 0.6 + bladeLen, C, knight);
   if (P.bow) drawBow(ctx, fh, P.bow, P.lean, bh, C, s);
-  else drawBlade(ctx, fh, P.wpn + P.lean, bladeLen, C, knight, s.glow);
+  else if (ch.tide) {
+    const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a);
+    const tip = [fh[0] + ux * 24, fh[1] + uy * 24];
+    line([[fh[0] - ux * 13, fh[1] - uy * 13], tip], "#886448", 4.4);
+    ctx.strokeStyle = C.blade; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(tip[0], tip[1], 4.4, a + 0.65, a + 2 * PI - 0.65); ctx.stroke();
+  } else drawBlade(ctx, fh, P.wpn + P.lean, bladeLen, C, knight, s.glow);
   line([sho, fe, fh], C.cloak, 6);
   ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(fh[0], fh[1], 2.6, 0, 7); ctx.fill(); // 手
   ctx.restore();
