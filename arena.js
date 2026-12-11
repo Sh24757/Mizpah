@@ -1,12 +1,12 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
-import { shakeMul } from "./settings.js?v=1796990870";
+import { shakeMul } from "./settings.js?v=20261211-tidemage";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-chaolin";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tidemage";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
-import { CHARACTERS } from "./characters.js?v=20261211-chaolin";
+import { CHARACTERS } from "./characters.js?v=20261211-tidemage";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
-import { holdAttack } from "./controls.js?v=1796990870-rockhold1";
+import { holdAttack } from "./controls.js?v=20261211-tidemage";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -136,8 +136,7 @@ export function createArena(canvas, o) {
   // 训练场统计；联机时把打中对手的信息发过去
   me.onHit = (t, info) => {
     if (o.mode === "pvp") {
-      const leaveTide = me.char.tide && me.move === "l2" && info.dmg > 0 && !info.spell;
-      o.conn.sendEvent({ k: "hit", info, ...(leaveTide ? { leaveTide:true, r:R.round } : {}) });
+      o.conn.sendEvent({ k:"hit",info,...(info.tideShot ? {tideShot:true,r:R.round} : {}) });
       fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; return;
     }
     const r = t.receive(info);
@@ -294,13 +293,10 @@ export function createArena(canvas, o) {
     });
     o.conn.onEvent((e) => {
       if (e.k === "hit" && R.phase === "fight") {
-        const x = me.x;
-        const height = me.ground ? world.ground - me.y : 0;
         const hit = me.receive(e.info);
-        if (e.leaveTide && e.r === R.round && hit === "hit") o.conn.sendEvent({k:"tideHit",r:R.round,x,height});
-      } else if (e.k === "tideHit" && me.char.tide && !me.ko && e.r === R.round && R.phase === "fight"
-        && Number.isFinite(e.x) && Number.isFinite(e.height)) {
-        me.tidePool = {x:Math.max(0,Math.min(world.width,e.x)),y:world.ground-e.height,life:3.8};
+        if (e.tideShot && e.r === R.round && hit === "hit") o.conn.sendEvent({k:"tideHit",r:R.round,heavy:!!e.info.heavy});
+      } else if (e.k === "tideHit" && me.char.tide && !me.ko && e.r === R.round && R.phase === "fight") {
+        me.gainEn(me.enFor(e.heavy));
       }
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }

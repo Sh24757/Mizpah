@@ -1,5 +1,5 @@
 import { keysFor, keyName } from "./keybinds.js?v=1796990870";
-import { stickSens, cancelRange } from "./settings.js?v=1796990870";
+import { stickSens, cancelRange } from "./settings.js?v=20261211-tidemage";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
 import { h } from "./util.js?v=1796990870";
@@ -47,6 +47,7 @@ function dpad(onDir) {
 // 电脑上（没有触屏按钮时）右下角的按键说明：每个键干什么，按下时那一行会亮；大招 / 六生相显示好没好
 function heavyName(c) {
   if (!c) return "重击";
+  if (c.tide) return "重击：水潭内换位，潭外发射重水弹";
   if (c.burrow) return "遁地（再按钻出来）";
   if (c.style === "ranged") return "跳步射击（按住连射）";
   if (c.stone) return "强化普攻（按住自动连发）";
@@ -62,7 +63,7 @@ export function keyLegend(opts = {}) {
     [[...K("left"), ...K("right")], "左右走"], [K("jump"), "跳（空中再按 = 二段跳）"], [K("down"), "下平台 / 空中下砸"],
   ];
   rows.push(
-    [K("attack"), opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
+    [K("attack"), opts.char?.tide ? "远程水弹（自动选择水潭落点）" : opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
     [K("heavy"), heavyName(opts.char) + "（或按住攻击键）"],
     [K("dodge"), "闪避（按着方向就往那边冲）"],
     [K("skill"), "大招", "skill"],

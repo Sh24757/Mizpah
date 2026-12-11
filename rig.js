@@ -1,4 +1,4 @@
-import { drawTideIllustrated } from "./tide-illustrated.js?v=20261211-chaolin";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=20261211-tidemage";
 import { drawCostumeLayer } from "./costumes.js?v=20261211-chaolin";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
@@ -199,8 +199,8 @@ export function poseOf(s, rig) {
 
   // ---------- 大动作（参考火影一类 2D 格斗）：只改画面，不改判定 ----------
   if (!bow) flair(P, s, rig, knight);
-  if (ch.tide && s.tidePull > 0 && s.st !== "hurt" && s.st !== "ko") {
-    const w = Math.sin(PI * clamp(s.tidePull / 0.38, 0, 1));
+  if (ch.tide && s.tideShift > 0 && s.st !== "hurt" && s.st !== "ko") {
+    const w = Math.sin(PI * clamp(s.tideShift / 0.38, 0, 1));
     P.lean = lerp(P.lean, -0.3, w);
     P.fa1 = lerp(P.fa1, 0.76, w);
     P.fa2 = lerp(P.fa2, -0.5, w);

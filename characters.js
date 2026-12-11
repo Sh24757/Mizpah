@@ -139,9 +139,9 @@ export const CHARACTERS = [
     colors: { cloak: "#47786e", cloakDark: "#284e4b", skin: "#e8ad80", hair: "#203e49", blade: "#b2e2bd", glow: "#7fe5cf" },
     energy: { hit: 12.5, heavy: 0, max: 100 },
     noAutoHeavy: true, noDodgeHit: true, bladeLen: 25,
-    skill: { name: "开渠", desc: "点地后显出一条水线，片刻后沿地面推走踩在线上的敌人。" },
-    passive: { name: "留潮", desc: "第二下普攻命中时留下浅水，同时最多一块。" },
-    styleDesc: "中距离控场。两下普攻留水，长按攻击回潮，把浅水和上面的敌人一起往身边拉。二段跳更高、滞空更长；空中下拉可压杖砸地。"
+    skill: { name: "开渠", desc: "立即向指定的一个方向推出潮浪，对前方敌人造成伤害并击退。放完可立刻行动。" },
+    passive: { name: "归潮", desc: "每回合一次。受到致命伤时，若场上还有自己的水潭，回到最近的一个并恢复 20% 最大生命。" },
+    styleDesc: "远程法师。普攻发射水弹，自动选落点；落地时造成范围伤害，最多留下两个水潭，持续 8 秒。站在水潭里长按攻击可传到另一个；潭外长按发射更重的水弹。二段跳更高，空中下拉可压杖砸地。"
   },
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];

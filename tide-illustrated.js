@@ -39,9 +39,9 @@ function frame(s) {
     const active = t >= (s.M?.a0 ?? .13);
     return ["attack", s.move === "l2" ? (active ? 3 : 2) : (active ? 1 : 0)];
   }
-  if (s.tidePull > 0) return ["pull",s.tidePull > .30 ? 1 : s.tidePull > .075 ? 2 : 3];
+  if (s.tideShift > 0) return ["pull",s.tideShift > .30 ? 1 : s.tideShift > .075 ? 2 : 3];
   if (s.skillPending && ground) return ["ultimate",0];
-  if (ult != null && ult >= 0 && ult < .93) return ["ultimate",ult < .17 ? 0 : ult < .46 ? 1 : ult < .76 ? 2 : 3];
+  if (ult != null && ult >= 0 && ult < .39) return ["ultimate",ult < .19 ? 2 : 3];
   if (st === "jump" || !ground) {
     if (jumps >= 2 && t < .15 && vy < 0) return ["air",0];
     return ["jump", Math.abs(vy) > 185 ? 1 : 2];

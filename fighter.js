@@ -1,6 +1,6 @@
 import { sfx } from "./sfx.js?v=1796990870";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796990870";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261211-chaolin";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261211-tidemage";
 import { skinOf } from "./skins.js?v=20261211-chaolin";
 import { drawFx } from "./fx.js?v=1796990870";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796990870";
@@ -16,6 +16,7 @@ export const MOVES = {
   heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
   dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
 };
+const TIDE = { range: 520, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -58,7 +59,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
-    this.tideDash = 0; this.tideLand = null; this.tidePool = null; this.tidePull = 0; this.tidePullFrom = null; this.tideFlow = null;
+    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
@@ -79,6 +80,18 @@ export class Fighter {
       this.spareLife = false; this.hp = this.max; this.inv = 1.5; this.st = "hurt"; this.t = 0;
       this.fx.text(this.x, this.y - 130, "未结", this.C.glow, true); this.fx.flash = 0.25; this.fx.burst(this.x, this.y - 45, this.C.glow, 24, 260); sfx.heal();
       return;
+    }
+    if (this.char.tide && !this.tideRevived) {
+      const pool = this.nearestTidePool(this.tidePools);
+      if (pool) {
+        this.tideRevived = true;
+        this.hp = Math.max(1, Math.round(this.max * TIDE.reviveHp));
+        this.burnT = 0; this.execP = null; this.stunT = 0;
+        this.inv = Math.max(this.inv, 0.6);
+        this.shiftTide(pool);
+        this.fx.text(this.x,this.y-112,"归潮",this.C.glow,true);
+        return;
+      }
     }
     this.st = "ko"; this.fx.slow = 1; this.fx.shake = Math.max(this.fx.shake || 0, 12);
   }
@@ -124,7 +137,7 @@ export class Fighter {
     if (a === "attack") this.attack();
     else if (a === "heavy") {
       if (this.char.tide) {
-        if (!this.busy() && this.ground && this.st !== "attack") this.pullTide();
+        if (!this.busy() && this.st !== "attack") this.heavyTide();
         return;
       }
       if (this.char.style === "ranged" && this.bsCd > 0) { this.attack(); return; } /* 现在没有冷却，这句留着以后要加冷却时用 */ // 西蒙：后跳射击 3 秒冷却，冷却中按住就当普通射箭
@@ -235,6 +248,7 @@ export class Fighter {
     return d;
   }
   fireArrow(M) {
+    if (this.char.tide) { this.fireTide(M.heavy); return; }
     const [dx, dy] = this.shootDir();
     const mv = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
     const backShot = !this.belt && mv && mv === this.face && dx && Math.sign(dx) !== this.face; // 一边往前跑一边往身后射：不转身，转腰回射
@@ -251,6 +265,10 @@ export class Fighter {
       return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (m.rx || 1), ry: L.ry * (m.ry || 1),
         dmg: L.dmg * (m.dmg || 1), kb: 160, up: 0, step: 70, multi: true, cc: true };
     }
+    if (this.char.tide) {
+      const heavy = name === "heavy";
+      return { t: heavy ? .49 : .34, a0: heavy ? .19 : .10, a1: heavy ? .32 : .23, rx: 0, ry: 0, step: 0, shoot: true, heavy };
+    }
     if (this.char.style === "ranged") { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
       const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.45, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.45, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 0.9, kb: 120, up: 0 }, // 普攻每秒伤害约近战的一半（远程不能太超标）
         air: { t: 0.36, a0: 0.08, dmg: 0.5, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.5, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 0.9, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.4, kb: 0, up: 0 };
@@ -263,7 +281,7 @@ export class Fighter {
   }
   // 出刀方向：拖了攻击键 = 朝拖的方向（手动）；没拖 = 自动朝最近的对手，够不着就往前冲一小步（自动）
   aimMelee(name) {
-    if (this.remote || this.belt || this.char.style === "ranged" || !/^(l[1-3]|air|heavy)$/.test(name)) return;
+    if (this.remote || this.belt || this.char.tide || this.char.style === "ranged" || !/^(l[1-3]|air|heavy)$/.test(name)) return;
     this.faceLock = false; const m = this.input.meleeAim; this.input.meleeAim = null;
     if (m && Math.abs(m[0]) > 0.25) { this.face = Math.sign(m[0]); this.faceLock = true; return; } // 手动：这一刀锁定朝拖的方向，边走边砍也不转身
     if (this.bot) return; // 人机自己会转身
@@ -315,12 +333,13 @@ export class Fighter {
   // 平面模式（像 DNF / 火影那种 2.5D）：z 是前后深度，脚下的地面跟着 z 走
   beltMove(dt) {
     const B = this.belt, I = this.input, g0 = this.world.ground;
+    if (this.tidePushZ) this.tidePushZ *= Math.pow(.012,dt);
     let zd = (I.down ? 1 : 0) - (I.up ? 1 : 0);
     if (!zd && Math.abs(I.ay || 0) > 0.3) zd = Math.max(-1, Math.min(1, I.ay * 1.3));
     if (this.st === "dodge") { this.vz *= Math.pow(0.02, dt); }
     else if (this.st === "idle" || this.st === "run" || this.st === "burrow" || (this.st === "attack" && this.swift)) { this.vz = zd * this.spdV * 0.62; if (zd && this.ground && this.st === "idle") this.st = "run"; }
     else this.vz = 0;
-    this.z = Math.max(0, Math.min(B.D, this.z + (this.vz || 0) * dt));
+    this.z = Math.max(0, Math.min(B.D, this.z + ((this.vz || 0) + (this.tidePushZ || 0)) * dt));
     this.world.width = B.base.width;
     this.world.ground = B.base.ground + this.z - B.D / 2;
     if (this.ground) this.y += this.world.ground - g0; else this.y += 0;
@@ -341,11 +360,23 @@ export class Fighter {
     if (this.en < 100 || this.busy() || this.st === "aim" || this.oathPending) return;
     if (this.sealT > 0) { if (!this.remote) this.fx.text(this.x, this.y - 120, `被破魔 ${this.sealT.toFixed(1)}`, "#c9a6ff"); return; } // 被乐尼破魔：6 秒内不能放大招
     if (this.char.tide) {
-      if (!this.ground || this.st === "attack" || this.tideFlow) return;
       if (!auto) { this.skillPending = true; return; }
+      const [dx, dz] = this.aimDir();
+      const direction = Math.sign(dx) || this.face;
+      this.face = direction;
       this.en -= 100;
       this.ultAt = this.anim;
-      this.tideFlow = { x: this.x, y: this.y, dir: this.face, t: 0, hit: new Set() };
+      const depth = this.belt && Math.abs(dz) > Math.abs(dx);
+      this.tideFlow = { x:this.x, y:this.y, z:this.z ?? 0, dir:depth ? Math.sign(dz) : direction, depth, t:0 };
+      for (const enemy of this._targets || []) {
+        const along = depth ? (enemy.z - this.z) * Math.sign(dz) : (enemy.x - this.x) * direction;
+        const across = depth ? Math.abs(enemy.x - this.x) : Math.abs(this.dzY(enemy));
+        const box = enemy.hurtbox(), adjustedY = this.y + this.dzY(enemy);
+        if (enemy.ko || along < 0 || along > TIDE.ultRange || across > 52 ||
+            box.y1 < adjustedY - 67 || box.y0 > adjustedY + 20) continue;
+        const push = depth ? { pushz: Math.sign(dz) * 520 } : {};
+        this.hit(enemy, { dmg:Math.round(this.atkV*1.5),dir:depth?0:direction,kb:depth?0:410,up:45,spell:true,...push });
+      }
       return;
     }
     if (!auto && (this.char.sealSkill || this.char.lifeSkill || this.char.burnSkill || !this.swift)) { this.skillPending = true; return; } // 按下先记着，松手再放
@@ -540,68 +571,114 @@ export class Fighter {
     this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.flash = 0.2;
   }
 
-  pullTide() {
-    if (!this.tidePool || this.tidePull > 0) return;
-    const pool = this.tidePool;
-    this.tidePool = null;
-    this.tidePull = 0.38;
-    this.tidePullFrom = pool;
-    for (const enemy of this._targets || []) {
-      if (!enemy.ground || enemy.ko || Math.abs(enemy.x - pool.x) > 53 || Math.abs(enemy.y - pool.y) > 18) continue;
-      this.hit(enemy, { dmg: 0, dir: Math.sign(this.x - enemy.x) || -this.face, kb: 215, up: 35, spell: true });
-    }
-    this.fx.burst(pool.x, pool.y - 5, "#8de8d3", 10, 100);
+  nearestTidePool(pools) {
+    const distance = (pool) => Math.hypot(pool.x-this.x,pool.y-this.y);
+    return pools.filter(pool => pool.life > 0).reduce((best,pool) =>
+      !best || distance(pool) < distance(best) ? pool : best, null);
   }
+
+  shiftTide(pool) {
+    this.fx.burst(this.x,this.y-14,this.C.glow,12,140);
+    if (this.belt) {
+      this.z = pool.z; this.vz = 0; this.tidePushZ = 0;
+      this.world.ground = this.belt.base.ground + this.z - this.belt.D/2;
+    }
+    Object.assign(this,{x:pool.x,y:pool.y,vx:0,vy:0,ground:true,st:"idle",t:0,move:null,M:null,
+      jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36});
+    this.fx.burst(this.x,this.y-14,this.C.glow,18,195);
+  }
+
+  heavyTide() {
+    const standing = this.ground && this.nearestTidePool(this.tidePools.filter(pool =>
+      Math.abs(pool.x-this.x) <= TIDE.radius && Math.abs(pool.y-this.y) <= 16 &&
+      (!this.belt || Math.abs(pool.z-this.z) <= 30)));
+    if (!standing) { this.start("heavy"); return; }
+    const exit = this.nearestTidePool(this.tidePools.filter(pool => pool !== standing));
+    if (exit) this.shiftTide(exit);
+    else this.fx.text(this.x,this.y-108,"需要第二个水潭",this.C.glow);
+  }
+
+  fireTide(heavy) {
+    const target = this.nearFoe(TIDE.range) || this.nearFoe(900);
+    let dir = Math.sign((target?.x ?? this.x)-this.x) || this.face;
+    let x = this.x + clamp(target ? target.x-this.x : dir*240,-TIDE.range,TIDE.range);
+    x = clamp(x,20,this.world.width-20);
+    const z = target?.z ?? this.z ?? 0;
+    const ground = this.belt ? this.belt.base.ground+z-this.belt.D/2 : this.world.ground;
+    const surface = (position) => {
+      const parts = [...this.world.plats,...(this.world.solids || [])];
+      return parts.reduce((y,part) => position >= part.x && position <= part.x+part.w
+        ? Math.min(y,ground-part.h) : y,ground);
+    };
+    let y = surface(x);
+    if (!heavy && [...this.tidePools,...this.tideShots.filter(shot => !shot.heavy)].some(pool => Math.abs(pool.x-x) < 38 && Math.abs(pool.y-y) < 18)) {
+      const offset = x+dir*58 >= 20 && x+dir*58 <= this.world.width-20 &&
+        Math.abs(x+dir*58-this.x) <= TIDE.range ? dir*58 : -dir*58;
+      x = clamp(x+offset, Math.max(20,this.x-TIDE.range), Math.min(this.world.width-20,this.x+TIDE.range));
+      y = surface(x);
+    }
+    dir = Math.sign(x-this.x) || dir;
+    if (!this.belt) this.face = dir;
+    const duration = clamp(Math.hypot(x-this.x,y-this.y+42)/1400,.15,.47);
+    this.tideShots.push({x,y,z,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,dmg:Math.round(this.atkV*(heavy?1.9:1.15))});
+    if (!this.bot && !this.remote) sfx.swing(heavy);
+  }
+
   updateTide(dt, targets) {
-    this.tidePull = Math.max(0, this.tidePull - dt);
-    if (this.tidePool && (this.tidePool.life -= dt) <= 0) this.tidePool = null;
-    const flow = this.tideFlow;
-    if (!flow) return;
-    flow.t += dt;
-    if (flow.t >= 0.94 || this.ko) { this.tideFlow = null; return; }
-    if (flow.t < 0.46) return;
-    const front = 45 + 230 * Math.min(1, (flow.t - 0.46) / 0.38);
-    for (const enemy of targets) {
-      const x = (enemy.x - flow.x) * flow.dir;
-      if (!enemy.ground || enemy.ko || flow.hit.has(enemy) || x < 0 || x > front || Math.abs(enemy.y - flow.y) > 22) continue;
-      flow.hit.add(enemy);
-      this.hit(enemy, { dmg: Math.round(this.atkV * 1.5), dir: flow.dir, kb: 330, up: 55, spell: true });
-    }
+    this.tideShift = Math.max(0,this.tideShift-dt);
+    this.tidePools = this.tidePools.filter(pool => (pool.life-=dt)>0);
+    if (this.tideFlow && (this.tideFlow.t+=dt) >= .42) this.tideFlow=null;
+    if (this.ko) { this.tideShots=[]; return; }
+    this.tideShots = this.tideShots.filter(shot => {
+      if ((shot.t+=dt)<shot.duration) return true;
+      if (!shot.heavy) {
+        this.tidePools.push({x:shot.x,y:shot.y,z:shot.z,life:TIDE.life});
+        if (this.tidePools.length > 2) this.tidePools.shift();
+      }
+      this.fx.parts.push({ring:true,tide:true,x:shot.x,y:shot.y,life:.36,col:"#98f7e7",R:shot.heavy?91:68});
+      this.fx.burst(shot.x,shot.y-13,this.C.glow,shot.heavy?22:13,shot.heavy?230:155);
+      let landed = false;
+      for (const enemy of targets) {
+        if (enemy.ko || Math.abs(enemy.x-shot.x) > (shot.heavy?86:TIDE.radius) ||
+            Math.abs(enemy.y-shot.y) > (shot.heavy?96:62) || (this.belt && Math.abs(enemy.z-shot.z)>52)) continue;
+        if (this.hit(enemy,{dmg:shot.dmg,kb:shot.heavy?105:0,up:0,dir:shot.dir,cc:false,heavy:shot.heavy,tideShot:true}) === "hit") landed = true;
+      }
+      if (landed) this.gainEn(this.enFor(shot.heavy));
+      return false;
+    });
   }
+
   drawTide(ctx) {
-    const pool = this.tidePool, flow = this.tideFlow;
-    const pull = this.tidePull > 0 ? this.tidePullFrom : null;
-    if (!pool && !flow && !pull) return;
     ctx.save();
-    if (pool) {
-      ctx.globalAlpha = Math.min(0.67, pool.life);
-      ctx.fillStyle = "#45bda7"; ctx.strokeStyle = "#a3eddb"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.ellipse(pool.x, pool.y - 2, 49, 5, 0, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    for (const [index,pool] of this.tidePools.entries()) {
+      ctx.globalAlpha = Math.min(.88,pool.life);
+      ctx.fillStyle = "#2e9e9d"; ctx.strokeStyle = "#b4f9e6"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(pool.x,pool.y-1,TIDE.radius,10,0,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#defdf6"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center";
+      ctx.fillText(String(index+1),pool.x,pool.y-5);
     }
-    if (pull) {
-      const k = 1 - this.tidePull / 0.38, x = pull.x + (this.x - pull.x) * k;
-      ctx.globalAlpha = 1 - k;
-      ctx.lineWidth = 5; ctx.strokeStyle = "#a6ffed";
-      ctx.beginPath();
-      for (let i = 0; i < 2; i++) {
-        const y = pull.y - 5 - i * 7;
-        ctx.moveTo(x - 43 * this.face, y);
-        ctx.quadraticCurveTo(x, y - 17, x + 40 * this.face, y);
-      }
-      ctx.stroke();
+    for (const shot of this.tideShots) {
+      const p = clamp(shot.t/shot.duration,0,1);
+      const x = shot.ox + (shot.x-shot.ox)*p;
+      const y = shot.oy + (shot.y-shot.oy)*p - Math.sin(p*Math.PI)*(shot.heavy?50:36);
+      ctx.globalAlpha = .8; ctx.fillStyle = "#3cd4c6"; ctx.shadowColor="#44e5d6"; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.ellipse(x,y,shot.heavy?18:11,shot.heavy?10:6,.4*shot.dir,0,2*Math.PI); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = "#d6fff4";
+      ctx.beginPath(); ctx.ellipse(x,y,shot.heavy?10:6,shot.heavy?5:3,.4*shot.dir,0,2*Math.PI); ctx.fill();
     }
+    const flow = this.tideFlow;
     if (flow) {
-      const active = flow.t >= 0.46, tip = active ? 45 + 230 * Math.min(1, (flow.t - 0.46) / 0.38) : 275;
-      ctx.translate(flow.x, flow.y - 3); ctx.scale(flow.dir, 1);
-      ctx.globalAlpha = active ? Math.min(0.92, (0.94 - flow.t) * 6) : 0.65;
-      ctx.strokeStyle = "#a6ffed"; ctx.lineWidth = active ? 4 : 2;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(tip, 0); ctx.stroke();
-      if (active) {
-        ctx.fillStyle = "#54cdb7";
-        ctx.beginPath(); ctx.moveTo(tip - 100, 0); ctx.quadraticCurveTo(tip - 66, -5, tip - 29, -38);
-        ctx.quadraticCurveTo(tip + 5, -66, tip + 20, -17); ctx.quadraticCurveTo(tip - 13, -26, tip - 6, -7);
-        ctx.quadraticCurveTo(tip + 1, -3, tip + 14, 0); ctx.fill();
-      }
+      ctx.globalAlpha = clamp(1-flow.t/.42,0,1);
+      const front = Math.min(TIDE.ultRange,55+900*flow.t);
+      ctx.translate(flow.x,flow.y-5);
+      if (flow.depth) { ctx.rotate(flow.dir*Math.PI/2); ctx.scale(0.58,.45); }
+      else ctx.scale(flow.dir,1);
+      ctx.strokeStyle="#d6fff6"; ctx.lineWidth=4;
+      ctx.beginPath(); ctx.moveTo(0,0);ctx.quadraticCurveTo(front*.5,-17,front,0);ctx.stroke();
+      ctx.fillStyle="#67e7d5";ctx.beginPath();ctx.moveTo(Math.max(0,front-126),0);
+      ctx.bezierCurveTo(front-69,0,front-50,-70,front,-30);
+      ctx.bezierCurveTo(front+16,-13,front-26,-30,front-12,-9);
+      ctx.quadraticCurveTo(front-1,-1,front+4,0);ctx.fill();
     }
     ctx.restore();
   }
@@ -612,19 +689,16 @@ export class Fighter {
     if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !info.burn) info = { ...info, burn: [2.5, this.atkV * 0.3] }; // 闲材：打出伤害就点火，2.5 秒灼烧
     // 在扣盾前记录，打破护盾的这一击也会削减吸血。
     const shielded = info.dmg > 0 && (t.barrier > 0 || t.shieldT > 0);
-    const surface = this.char.tide && this.move === "l2" ? (t.ground ? t.y : t.world.ground) : null;
     const result = (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
-    if (this.char.tide && this.move === "l2" && info.dmg > 0 && !info.spell && result === "hit") {
-      this.tidePool = { x: t.x, y: surface, life: 3.8 };
-    }
     if (this.char.stone && info.dmg > 0) this.stoneAdd(this.char.stone.deal);
     // 闲材：只要打出伤害就点一根蜡烛（普攻、闪撞、钻出来、下砸都算；六生相和大招不算）。同一个动作对同一个人只点一根
     if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !(t.armored && t.armored()) && !(t._recBy === this && t._recAct === this.act)) { t._recBy = this; t._recAct = this.act; t.records = Math.min(this.char.recorder, (t.records || 0) + 1); }
-    if (this.remote) return;
+    if (this.remote) return result;
     const ls = (this.char.lifesteal || 0) * (shielded ? 0.8 : 1);
-    if (info.spell) return; // 六生相打中不回血
-    if (this.st === "attack" && this.lsDone) return; // 一刀只回一次（多段也是）
+    if (info.spell) return result; // 六生相打中不回血
+    if (this.st === "attack" && this.lsDone) return result; // 一刀只回一次（多段也是）
     if (ls && !this.dashAtk && !this.ko && this.hp < this.max) { if (this.st === "attack") this.lsDone = true; this.hp = Math.min(this.max, this.hp + ls); if (Math.random() < 0.5) this.fx.text(this.x, this.y - 100, "+" + ls, "#9ff0b0"); sfx.heal(); }
+    return result;
   }
 
   // ---------- 受击 ----------
@@ -700,6 +774,7 @@ export class Fighter {
     this.gainEn(4);
     this.st = "hurt"; this.t = 0; this.move = null; this.inv = info.seg ? 0 : 0.12;
     this.vx = info.dir * info.kb * 0.8; this.vy = -(info.up ? info.up : 140); this.ground = false;
+    if (this.belt && info.pushz) this.tidePushZ = info.pushz;
     this.fx.burst(this.x, this.y - 45, "#ff8a9a", info.heavy ? 16 : 8, 220);
     this.fx.text(this.x + rand(-8, 8), this.y - 92, String(info.dmg), info.heavy ? "#ffb347" : "#fff", info.heavy);
     this.fx.shake = Math.max(this.fx.shake, info.heavy ? 8 : 4); this.fx.stop = Math.max(this.fx.stop, info.heavy ? 0.08 : 0.045);
@@ -740,6 +815,11 @@ export class Fighter {
       } else this.ultAt = null;
     }
     if (this.remote) { // 联机对手：平滑移到网络给的位置
+      if (this.char.tide) {
+        this.tideShift=Math.max(0,this.tideShift-dt);
+        for(const shot of this.tideShots) shot.t=Math.min(shot.duration,shot.t+dt);
+        if (this.tideFlow && (this.tideFlow.t+=dt)>=.42) this.tideFlow=null;
+      }
       const k = Math.min(1, dt * 14);
       this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
       for (const w of this.waves) { const sp = w.arrow ? 950 : 900; w.x += (w.dx ?? w.dir) * sp * dt; w.y += (w.dy || 0) * sp * dt; }
@@ -817,7 +897,7 @@ export class Fighter {
         if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield, 5, true); // 塞连斯：重击三下全中 → 叠一层护盾（每层各自 5 秒）
         if (this.move === "heavy" && M.multi && this.heavyHeld) this.heavyGap = HEAVY_GAP;
         this.hitIdx = -1;
-        const next = this.swift && !M.shoot ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 西蒙：三连射 // 乐尼：第三下会被存着的重击换掉
+        const next = this.swift && (!M.shoot || this.char.tide) ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 西蒙：三连射 // 乐尼：第三下会被存着的重击换掉
         if (this.queued && next && this.ground) this.start(next);
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
       }
@@ -1020,30 +1100,33 @@ export class Fighter {
   // ---------- 联机 ----------
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
-      tide: this.char.tide ? [
-        this.jumps, this.vx, this.vy, this.tideDash || 0,
-        this.tideLand ? [this.anim - this.tideLand.at, this.tideLand.strike] : null,
-        this.tidePool ? [this.tidePool.x, this.tidePool.y - this.y, this.tidePool.life] : null,
-        this.tidePullFrom && this.tidePull > 0 ? [this.tidePullFrom.x, this.tidePullFrom.y - this.y, this.tidePull] : null,
-        this.tideFlow ? [this.tideFlow.x, this.tideFlow.y - this.y, this.tideFlow.dir, this.tideFlow.t] : null,
+      tideV2: this.char.tide ? [
+        this.jumps,this.vx,this.vy,this.tideDash || 0,
+        this.tideLand ? [this.anim-this.tideLand.at,this.tideLand.strike] : null,
+        this.tidePools.map(p => [p.x,p.y-this.y,p.z,p.life]),
+        this.tideShots.map(q => [q.x,q.y-this.y,q.ox,q.oy-this.y,q.t,q.duration,q.heavy,q.dir]),
+        this.tideShift,
+        this.tideFlow ? [this.tideFlow.x,this.tideFlow.y-this.y,this.tideFlow.dir,this.tideFlow.t,this.tideFlow.depth] : null,
       ] : null,
       ua: this.ultAt != null && this.anim - this.ultAt <= 2.1 ? +(this.anim - this.ultAt).toFixed(3) : null,
       gd: this.ground ? 1 : 0, hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, bn: this.burnT > 0 ? 1 : 0, ct: this.constT > 0 ? +this.constT.toFixed(1) : 0, sb: Math.round(this.stoneB || 0), lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
       sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, ly: layerCount(this), scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
   }
   load(s) {
+    const lastTideShift = this.tideShift;
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     this.ultAt = s.ua == null ? null : this.anim - s.ua;
     if (s.gd != null) this.ground = !!s.gd;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
-    if (this.char.tide && s.tide) {
-      const [jumps,vx,vy,dash,land,pool,pull,flow] = s.tide;
-      this.jumps = jumps; this.vx = vx; this.vy = vy; this.tideDash = dash; this.t = s.t;
+    if (this.char.tide) {
+      const [jumps=0,vx=0,vy=0,dash=0,land,pools=[],shots=[],shift=0,flow] = s.tideV2 || [];
+      this.jumps=jumps; this.vx=vx; this.vy=vy; this.tideDash=dash; this.t=s.t;
       this.tideLand = land ? {at:this.anim-land[0],strike:land[1]} : null;
-      this.tidePool = pool ? {x:pool[0],y:s.y+pool[1],life:pool[2]} : null;
-      this.tidePull = pull ? pull[2] : 0;
-      this.tidePullFrom = pull ? {x:pull[0],y:s.y+pull[1]} : null;
-      this.tideFlow = flow ? {x:flow[0],y:s.y+flow[1],dir:flow[2],t:flow[3]} : null;
+      this.tidePools = pools.map(([x,y,z,life]) => ({x,y:s.y+y,z,life}));
+      this.tideShots = shots.map(([x,y,ox,oy,t,duration,heavy,dir]) => ({x,y:s.y+y,ox,oy:s.y+oy,t,duration,heavy,dir}));
+      this.tideShift=shift;
+      this.tideFlow = flow ? {x:flow[0],y:s.y+flow[1],dir:flow[2],t:flow[3],depth:flow[4]} : null;
+      if (shift && (!lastTideShift || shift > lastTideShift+.15)) { this.x=s.x; this.y=s.y; }
     }
     this.constT = s.ct || 0; this.stoneB = s.sb || 0; this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0; this.subCd = s.sc || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy, b]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: b === 1, arrow: b === 2 || b === 3, big: b === 3 }));
@@ -1238,7 +1321,7 @@ export class Fighter {
     const BOW = this.char.weapon === "bow";
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     drawRig(ctx, { st: this.st === "hover" ? "aim" : this.st, t: this.st === "hover" ? Math.min(1, this.t) : this.t, anim: this.anim, vx: this.vx * f, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
-      char: this.char, tidePull: this.tidePull, tideDash: this.tideDash, tideLand: this.tideLand, skillPending: this.skillPending, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
+      char: this.char, tideShift: this.tideShift, tideDash: this.tideDash, tideLand: this.tideLand, skillPending: this.skillPending, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
     }
     ctx.restore(); ctx.globalAlpha = 1;
@@ -1374,7 +1457,7 @@ export class Bot {
     else { this.loopRolled = false; if (me.st !== "attack" && me.bot) me.heavyHeld = false; }
     const d = opp.x - me.x, ad = Math.abs(d), dir = Math.sign(d) || me.face;
     const dy = Math.abs(opp.y - me.y), aligned = dy < 85 && me.zOk(opp, 28);
-    const ranged = me.char.style === "ranged", reach = ranged ? 560 : this.meleeReach(me);
+    const ranged = me.char.style === "ranged" || me.char.tide, reach = me.char.tide ? TIDE.range : ranged ? 560 : this.meleeReach(me);
     const stop = () => {
       me.press("left", false); me.press("right", false);
       if (!this.training) me.input.stepT = 0;
@@ -1453,7 +1536,7 @@ export class Bot {
       }
       if (ad < minimum && (!this.L.confirm || retreatRoom > 100)) { go(-dir); return; }
       if (ad < 105 && this.L.confirm && retreatRoom <= 100 && this.dodgeIn(me, dir)) return;
-      if (ad > 560) { go(dir); return; }
+      if (ad > reach) { go(dir); return; }
       if (this.L.confirm && (!aligned || opp.inv > 0) && ad > 145) { stop(); return; }
       stop(); me.face = dir; me.press("attack", true); this.left = this.L.combo - 1; return;
     }
@@ -1505,6 +1588,7 @@ export class Bot {
     if (!me.swift) { // 塞连斯·霸体：要对砍、对面要出招 / 放大招、或者自己残血时开
       return ad < 150 && (opp.threatening(170, me) || opp.en >= 100 || low < 0.5 || open);
     }
+    if (C.tide) return ad <= TIDE.ultRange && dy < 85;
     if (C.style === "ranged") { // 西蒙·放不下的一箭：闪避躲不掉——专打正在闪的人；被贴脸时用来震开逃命；能收人头就收
       const kill = opp.hp + (opp.barrier || 0) <= me.atkV * 2.8;
       return opp.st === "dodge" || (ad < 170 && (opp.threatening(190, me) || low < 0.45)) || (kill && ad < 900) || (open && ad < 600);

@@ -2,8 +2,8 @@
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
 import { h } from "./util.js?v=1796990870";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=20261211-chaolin";
-import { Fighter } from "./fighter.js?v=20261211-chaolin";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=20261211-tidemage";
+import { Fighter } from "./fighter.js?v=20261211-tidemage";
 import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=20261211-chaolin";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
@@ -95,7 +95,7 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : "",
       note ? h("p", { class: "muted", style: "margin:6px 0 0;font-size:12px", text: note }) : "");
     list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (has(c) ? "" : " locked"), onclick: () => { sel = c; draw(); } },
-      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: blocked && blocked(c) ? "未开放" : has(c) ? (c.style === "heavy" ? "重剑" : c.style === "ranged" ? "远程" : c.burrow ? "刺客" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
+      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: blocked && blocked(c) ? "未开放" : has(c) ? (c.style === "heavy" ? "重剑" : (c.style === "ranged" || c.tide) ? "远程" : c.burrow ? "刺客" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
       h("div", { class: "cs-tile soon" }, h("span", { class: "cs-q", text: "?" }), h("span", { class: "cs-name", text: "敬请期待" })));
     const why = blocked && blocked(sel);
     okBtn.disabled = !has(sel); okBtn.textContent = why || (has(sel) ? `选 ${sel.name}` : "还没解锁");
