@@ -1,12 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1796950841";
-import { shakeMul } from "./settings.js?v=1796950841";
+import { keyAction } from "./keybinds.js?v=1796951367";
+import { shakeMul } from "./settings.js?v=1796951367";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796950841";
-import { drawFx } from "./fx.js?v=1796950841";
-import { drawGhost } from "./moves.js?v=1796950841";
-import { CHARACTERS } from "./characters.js?v=1796950841";
-import { spellById, randomSpell } from "./spells.js?v=1796950841";
-import { holdAttack } from "./controls.js?v=1796950841";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796951367";
+import { drawFx } from "./fx.js?v=1796951367";
+import { drawGhost } from "./moves.js?v=1796951367";
+import { CHARACTERS } from "./characters.js?v=1796951367";
+import { spellById, randomSpell } from "./spells.js?v=1796951367";
+import { holdAttack } from "./controls.js?v=1796951367";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -35,6 +35,7 @@ export function createArena(canvas, o) {
     burst(x, y, col, n = 10, sp = 200) { for (let i = 0; i < n; i++) { const a = rand(0, 7), v = rand(sp * 0.3, sp); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: rand(0.3, 0.7), col, r: rand(2, 4) }); } },
     bigT: {}, // 大字播报（技能名、完美闪避、护盾…）：同一种 10 秒内只播一次，不然满屏都是字
     text(x, y, t, col = "#fff", big) {
+      if (big && TRAIN && [me, opp].some((f) => f && f.char && f.char.skill && f.char.skill.name === t)) return; /* 训练场：放大招不播大招名，免得挡住看技能打到哪（对战照旧） */
       if (big) { const k = String(t).replace(/[\d.+\-\s]/g, ""), now = performance.now(); if (this.bigT[k] && now - this.bigT[k] < BIG_CD * 1000) return; this.bigT[k] = now; }
       this.texts.push({ x, y, t, col, big, life: 1 });
     },
@@ -329,7 +330,7 @@ export function createArena(canvas, o) {
   function camUpdate(dt) {
     if (TRAIN && !CINE) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }
     if (CAM) {
-      if (CINE) for (const f of [me, opp]) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写
+      if (CINE && !TRAIN) for (const f of [me, opp]) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写（忍斗训练场不拉近、不慢放，看得清技能打到哪）
       cineT -= dt;
       let tx, tz;
       if (cineT > 0 && cineF) { tx = cineF.x; tz = 1.75; }
