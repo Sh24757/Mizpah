@@ -83,12 +83,11 @@ export class Fighter {
     }
     if (this.char.tide && !this.tideRevived) {
       const pool = this.nearestTidePool(this.tidePools);
-      if (pool) {
+      if (pool && this.shiftTide(pool)) {
         this.tideRevived = true;
         this.hp = Math.max(1, Math.round(this.max * TIDE.reviveHp));
         this.burnT = 0; this.execP = null; this.stunT = 0;
         this.inv = Math.max(this.inv, 0.6);
-        this.shiftTide(pool);
         this.fx.text(this.x,this.y-112,"归潮",this.C.glow,true);
         return;
       }
@@ -587,7 +586,10 @@ export class Fighter {
       !best || distance(pool) < distance(best) ? pool : best, null);
   }
 
-  shiftTide(pool) {
+  shiftTide(pool, targets) {
+    const safe = this.tideSurface([pool.x,pool.y],targets);
+    if (!safe) return false;
+    Object.assign(pool,safe);
     this.fx.burst(this.x,this.y-14,this.C.glow,12,140);
     if (this.belt) {
       this.z = pool.z; this.vz = 0; this.tidePushZ = 0;
@@ -596,6 +598,7 @@ export class Fighter {
     Object.assign(this,{x:pool.x,y:pool.y,vx:0,vy:0,ground:true,st:"idle",t:0,move:null,M:null,
       jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36,tideAim:null,tideCursor:null,tideGate:1});
     this.fx.burst(this.x,this.y-14,this.C.glow,18,195);
+    return true;
   }
 
   checkTideGate(targets) {
@@ -610,8 +613,7 @@ export class Fighter {
 
   warpTide(exit,targets) {
     const standing = this.tidePools.find(pool => pool !== exit && pool.life > 0);
-    this.shiftTide(exit);
-    if (!standing) return;
+    if (!this.shiftTide(exit,targets) || !standing) return;
     this.tideLine = { from:standing, to:exit, life:.32 };
     const lane = Boolean(this.belt);
     const dx = exit.x - standing.x, dz = lane ? exit.z - standing.z : 0;
@@ -639,7 +641,7 @@ export class Fighter {
     }
     if (!this.tideCursor) {
       const start=this.tideSurface([this.x+this.face*145,this.belt ? this.y : this.world.ground]);
-      this.tideCursor={x:start.x,y:start.y};
+      this.tideCursor=start ? {x:start.x,y:start.y} : {x:this.x,y:this.y};
     }
     const cursor=this.tideCursor, world=this.world;
     const top=this.belt ? this.belt.base.ground-this.belt.D/2
@@ -650,28 +652,60 @@ export class Fighter {
     this.tideAim=this.tideSurface([cursor.x,cursor.y]);
   }
 
-  tideSurface([px,py]) {
-    const world=this.world;
-    const x=clamp(px,20,world.width-20);
-    if (this.belt) {
-      const {base,D}=this.belt;
-      const z=clamp(py-base.ground+D/2,0,D);
-      return {x,y:base.ground+z-D/2,z};
+  tideSurface([px,py], targets = this._targets || []) {
+    const world = this.world, left = 20, right = world.width - 20;
+    const x = clamp(px,left,right);
+    const z = this.belt ? clamp(py-this.belt.base.ground+this.belt.D/2,0,this.belt.D) : 0;
+    const ground = this.belt ? this.belt.base.ground+z-this.belt.D/2 : world.ground;
+    const solids = world.solids || [];
+    // Leave enough space for the full fighter at walls and fence edges.
+    const clearance = 16;
+    const obstacles = solids.map(part => ({
+      left:part.x-clearance, right:part.x+part.w+clearance, top:ground-part.h
+    }));
+    for (const target of targets) {
+      for (const wall of target.walls || []) {
+        if (this.belt && Math.abs(z-(wall.z || 0))>40) continue;
+        const half = wall.w/2+clearance;
+        obstacles.push({left:wall.x-half,right:wall.x+half,top:ground-wall.h});
+      }
     }
-    const platforms=[...world.plats,...(world.solids || [])];
-    const heights=[world.ground,...platforms.filter(p=>x>=p.x && x<=p.x+p.w).map(p=>world.ground-p.h)];
-    const y=heights.reduce((nearest,surface)=>Math.abs(surface-py)<Math.abs(nearest-py)?surface:nearest,world.ground);
-    return {x,y,z:0};
+    const surfaces = [{left,right,y:ground}];
+    if (!this.belt) {
+      for (const part of [...world.plats,...solids]) {
+        if (part.kind==="fence" || x<part.x || x>part.x+part.w) continue;
+        surfaces.push({left:Math.max(left,part.x),right:Math.min(right,part.x+part.w),y:ground-part.h});
+      }
+    }
+    let best = null, distance = Infinity;
+    for (const surface of surfaces) {
+      if (surface.left>surface.right) continue;
+      const blockers = obstacles.filter(wall => surface.y>wall.top+2);
+      // The nearest valid point on each surface is either the aimed x or an edge of a blocker.
+      const candidates = [clamp(x,surface.left,surface.right)];
+      for (const wall of blockers) candidates.push(wall.left,wall.right);
+      for (const candidate of candidates) {
+        if (candidate<surface.left || candidate>surface.right ||
+            blockers.some(wall => candidate>wall.left && candidate<wall.right)) continue;
+        const error = Math.hypot(candidate-x,surface.y-py);
+        if (error<distance) {
+          best={x:candidate,y:surface.y,z};
+          distance=error;
+        }
+      }
+    }
+    return best;
   }
 
   fireTide(heavy=false,point=null) {
     if (heavy && this.tideCastCd>0) return;
-    if (heavy) this.tideCastCd=.34;
     const target=this.nearFoe(900);
     let dir=Math.sign((target?.x ?? this.x)-this.x) || this.face;
     const x=clamp(this.x+clamp(target ? target.x-this.x : dir*240,-TIDE.range,TIDE.range),20,this.world.width-20);
     const aimY=target ? target.y-36 : this.y-42;
     const impact=heavy ? point || this.tideSurface([x,target?.y ?? this.world.ground]) : {x,y:aimY,z:target?.z ?? this.z ?? 0};
+    if (!impact) return;
+    if (heavy) this.tideCastCd=.34;
     dir=Math.sign(impact.x-this.x) || dir;
     if (!this.belt) this.face=dir;
     const duration=clamp(Math.hypot(impact.x-this.x,impact.y-this.y+42)/1400,.15,.57);
@@ -709,6 +743,9 @@ export class Fighter {
         return false;
       }
       if (shot.t<shot.duration) return true;
+      const safe = this.tideSurface([shot.x,shot.y],targets);
+      if (!safe) return false;
+      Object.assign(shot,safe);
       this.tidePools.push({x:shot.x,y:shot.y,z:shot.z,life:TIDE.life});
       if (this.tidePools.length>2) this.tidePools.shift();
       this.fx.parts.push({ring:true,tide:true,x:shot.x,y:shot.y,life:.36,col:"#98f7e7",R:shot.heavy?91:68});
