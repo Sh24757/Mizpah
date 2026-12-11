@@ -1,19 +1,19 @@
-import { keyAction } from "./keybinds.js?v=1796959603";
-import { shakeMul } from "./settings.js?v=1796959603";
+import { keyAction } from "./keybinds.js?v=1796960360";
+import { shakeMul } from "./settings.js?v=1796960360";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796959603";
-import { sfx } from "./sfx.js?v=1796959603";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796959603";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796959603";
-import { holdAttack } from "./controls.js?v=1796959603";
-import { drawRig } from "./rig.js?v=1796959603";
-import { skinOf } from "./skins.js?v=1796959603";
-import { drawFx } from "./fx.js?v=1796959603";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796959603";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1796959603";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796959603";
+import { REWARDS } from "./characters.js?v=1796960360";
+import { sfx } from "./sfx.js?v=1796960360";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796960360";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796960360";
+import { holdAttack } from "./controls.js?v=1796960360";
+import { drawRig } from "./rig.js?v=1796960360";
+import { skinOf } from "./skins.js?v=1796960360";
+import { drawFx } from "./fx.js?v=1796960360";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796960360";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1796960360";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796960360";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
