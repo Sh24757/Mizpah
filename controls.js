@@ -1,5 +1,5 @@
 import { keysFor, keyName } from "./keybinds.js?v=1796990870";
-import { stickSens, cancelRange } from "./settings.js?v=20261211-tidesteer";
+import { stickSens, cancelRange } from "./settings.js?v=20261211-tidefollow";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
 import { h } from "./util.js?v=1796990870";
@@ -224,12 +224,12 @@ export function touchControls(press, opts = {}) {
   const meleeAtk = () => {
     const dot = h("i", { class: "aim-dot" });
     const b = h("button", { class: "pb p4-at big", "aria-label": "攻" }, "攻", dot);
-    let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false, tideVector = null, tideHeld = false;
+    let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false, tideTouch = null, tideHeld = false;
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {}
-      const r = b.getBoundingClientRect(); cx = opts.char?.tide ? e.clientX : r.left + r.width / 2; cy = opts.char?.tide ? e.clientY : r.top + r.height / 2; b.classList.add("on"); press("hoveraim", null); vec = null; heavyDone = false; tideVector = [0,0]; tideHeld = false;
+      const r = b.getBoundingClientRect(); cx = opts.char?.tide ? e.clientX : r.left + r.width / 2; cy = opts.char?.tide ? e.clientY : r.top + r.height / 2; b.classList.add("on"); press("hoveraim", null); vec = null; heavyDone = false; tideTouch = [e.clientX,e.clientY]; tideHeld = false;
       if (opts.char?.tide) {
-        timer=setTimeout(()=>{timer=null;tideHeld=true;b.classList.add("aiming");press("tideaim",tideVector);},280);
+        timer=setTimeout(()=>{timer=null;tideHeld=true;b.classList.add("aiming");press("tideaim",[tideTouch[0]-cx,tideTouch[1]-cy]);},280);
         return;
       }
       timer = setTimeout(() => { timer = null; heavyDone = true; if (vec) press("atkdir", vec); press("heavy", true); }, 350); // 按住 = 重击（拖了就朝拖的方向）
@@ -237,12 +237,13 @@ export function touchControls(press, opts = {}) {
     b.addEventListener("pointermove", (e) => {
       if (e.pointerId !== pid) return; e.preventDefault();
       if (opts.char?.tide) {
-        const dx=e.clientX-cx, dy=e.clientY-cy, length=Math.hypot(dx,dy);
-        const amount=length<4 ? 0 : Math.min(1,Math.max(.15,(length-4)/31));
-        tideVector=amount ? [dx/length*amount,dy/length*amount] : [0,0];
-        if(tideHeld) {
-          dot.style.transform=amount ? `translate(${tideVector[0]*24}px, ${tideVector[1]*24}px)` : "";
-          press("tideaim",tideVector);
+        const dx=e.clientX-tideTouch[0], dy=e.clientY-tideTouch[1];
+        tideTouch=[e.clientX,e.clientY];
+        if(tideHeld && (dx || dy)) {
+          const fromX=e.clientX-cx, fromY=e.clientY-cy;
+          const scale=Math.min(1,24/(Math.hypot(fromX,fromY)||1));
+          dot.style.transform=`translate(${fromX*scale}px, ${fromY*scale}px)`;
+          press("tideaim",[dx,dy]);
         }
         return;
       }
@@ -256,7 +257,11 @@ export function touchControls(press, opts = {}) {
       if (timer) { clearTimeout(timer); timer = null; }
       if (opts.char?.tide) {
         if (e.type !== "pointerup") press("tideaim",null);
-        else if (tideHeld) press("tidecast",true);
+        else if (tideHeld) {
+          const dx=e.clientX-tideTouch[0], dy=e.clientY-tideTouch[1];
+          if (dx || dy) press("tideaim",[dx,dy]);
+          press("tidecast",true);
+        }
         else { press("attack",true); press("attack",false); }
         return;
       }

@@ -633,31 +633,20 @@ export class Fighter {
 
   steerTideAim(input) {
     if (!Array.isArray(input)) {
-      this.tideCursor=null;
-      this.tideAim=null;
+      this.tideCursor = null;
+      this.tideAim = null;
       return;
     }
     if (!this.tideCursor) {
       const start=this.tideSurface([this.x+this.face*145,this.belt ? this.y : this.world.ground]);
-      this.tideCursor={x:start.x,y:start.y,dx:0,dy:0};
-      this.tideAim=start;
+      this.tideCursor={x:start.x,y:start.y};
     }
-    const cursor=this.tideCursor;
-    const wasStill=!cursor.dx && !cursor.dy;
-    [cursor.dx,cursor.dy]=input;
-    // A quick flick moves the marker even if the finger lifts before the next frame.
-    if (wasStill && (cursor.dx || cursor.dy)) this.advanceTideAim(.035);
-  }
-
-  advanceTideAim(dt) {
-    const cursor=this.tideCursor;
-    if (!cursor || (!cursor.dx && !cursor.dy)) return;
-    const world=this.world;
-    const bidirectional=this.belt;
-    const top=bidirectional ? this.belt.base.ground-this.belt.D/2 : world.ground-Math.max(0,...world.plats.map(p=>p.h),...(world.solids || []).map(p=>p.h));
-    const bottom=bidirectional ? this.belt.base.ground+this.belt.D/2 : world.ground;
-    cursor.x=clamp(cursor.x+cursor.dx*720*dt,20,world.width-20);
-    cursor.y=clamp(cursor.y+cursor.dy*570*dt,top,bottom);
+    const cursor=this.tideCursor, world=this.world;
+    const top=this.belt ? this.belt.base.ground-this.belt.D/2
+      : world.ground-Math.max(0,...world.plats.map(p=>p.h),...(world.solids || []).map(p=>p.h));
+    const bottom=this.belt ? this.belt.base.ground+this.belt.D/2 : world.ground;
+    cursor.x=clamp(cursor.x+input[0],20,world.width-20);
+    cursor.y=clamp(cursor.y+input[1],top,bottom);
     this.tideAim=this.tideSurface([cursor.x,cursor.y]);
   }
 
@@ -697,7 +686,6 @@ export class Fighter {
 
   updateTide(dt, targets) {
     if (this.ko) this.steerTideAim(null);
-    else this.advanceTideAim(dt);
     this.tideCastCd = Math.max(0,this.tideCastCd-dt);
     this.tideShift = Math.max(0,this.tideShift-dt);
     if (this.tideLine && (this.tideLine.life-=dt)<=0) this.tideLine=null;

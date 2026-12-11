@@ -1,12 +1,12 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
-import { shakeMul } from "./settings.js?v=20261211-tidesteer";
+import { shakeMul } from "./settings.js?v=20261211-tidefollow";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tidesteer";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tidefollow";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
 import { CHARACTERS } from "./characters.js?v=20261211-tidesteer";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
-import { holdAttack } from "./controls.js?v=20261211-tidesteer";
+import { holdAttack } from "./controls.js?v=20261211-tidefollow";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -612,6 +612,10 @@ export function createArena(canvas, o) {
   const press = (a, down) => {
     if (RP) return;
     if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right" || a === "aim" || a === "walk") && (down !== false || a === "skill")) return; // 不在打的时候只收“松手”（大招除外，免得回合之间放出去）：不然回合之间松开的键会被吞掉，下一回合就像一直按着（西蒙自己连射、塞连斯自己连砍）
+    if (a === "tideaim" && Array.isArray(down)) {
+      const rect=canvas.getBoundingClientRect(), zoom=CAM ? cineZ : 1;
+      return me.press(a,[down[0]*W/(rect.width*zoom),down[1]*H/(rect.height*zoom)]);
+    }
     if (a === "attack" && me.char.tide) return me.press(a,down);
     if (a === "attack") return atkHold(down); // 点一下普攻，按住重击
     me.press(a, down);
