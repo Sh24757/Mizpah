@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796951947";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1796952005";
 
 const FB_VER = "10.12.2";
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
@@ -404,6 +404,43 @@ function makeDemo() {
       return Object.values(store.get("scores", {})).sort((a, b) => b.score - a.score).slice(0, 10);
     }
   };
+}
+
+/* 不等后端就能先把页面画出来：先给一个“还没连上”的替身 api（没登录、mode = "loading"），
+   Firebase 从 gstatic 下完后自动换成真的。第一次打开网站时 Firebase 要下好几百 KB，以前要等它下完才画页面，手机上会空白好几秒甚至一直空白，刷新（有缓存）才好。
+   ready：真后端准备好时 resolve。替身期间调用的方法会排队，等真后端好了再执行。 */
+export function startBackend() {
+  let real = null;
+  const subs = new Map(); /* 替身期间登记的 onAuth：真后端好了转过去 */
+  const ready = createBackend().then((r) => { real = r; subs.forEach((box, cb) => { if (!box.dead) box.off = r.onAuth(cb); }); subs.clear(); return r; });
+  /* 同步返回对象的方法（订阅聊天、匹配）：先给一个能取消的壳，真后端好了再接上 */
+  const later = (name, wrap) => (...a) => {
+    if (real) return real[name](...a);
+    let inner = null, dead = false;
+    const p = ready.then((r) => { if (dead) return; inner = r[name](...a); return inner; });
+    return wrap(p, () => { dead = true; if (inner) (typeof inner === "function" ? inner() : inner.cancel && inner.cancel()); });
+  };
+  const local = {
+    ready,
+    get user() { return real ? real.user : null; },
+    get mode() { return real ? real.mode : "loading"; },
+    errText: (e) => (real ? real.errText(e) : (e && e.message) || "出错了"),
+    onAuth(cb) {
+      if (real) return real.onAuth(cb);
+      const box = { off: null, dead: false }; subs.set(cb, box); cb(null);
+      return () => { box.dead = true; subs.delete(cb); box.off && box.off(); };
+    },
+    subscribeRoom: later("subscribeRoom", (p, stop) => stop),
+    arenaMatch: later("arenaMatch", (p, stop) => ({ promise: p.then((m) => m && m.promise), cancel: stop }))
+  };
+  return new Proxy(local, {
+    get(t, k) {
+      if (k in t) return Reflect.get(t, k);
+      if (typeof k !== "string" || k === "then") return undefined; /* 别让 await 把它当 Promise */
+      if (real) { const v = real[k]; return typeof v === "function" ? v.bind(real) : v; }
+      return (...a) => ready.then((r) => r[k](...a));
+    }
+  });
 }
 
 export async function createBackend() {

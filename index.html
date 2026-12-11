@@ -7,7 +7,7 @@
   <title>Mizpah · 弥斯迦</title>
   <meta name="claude:search" content="弥斯迦原创西幻世界观网站。可以浏览创世、七情灵、纪元年表、人物与诸神的设定，玩一个夜色主题的动作小游戏《不死长夜》，并在登录后进入聊天频道。深色星夜配金色点缀的风格。">
   <meta name="description" content="弥斯迦——一个以历史演化为核心的西幻世界。看设定、玩小游戏、和大家聊天。">
-  <link rel="stylesheet" href="style.css?v=1796951947">
+  <link rel="stylesheet" href="style.css?v=1796952005">
 </head>
 <body>
   <header class="top">
@@ -22,9 +22,41 @@
     <div class="who" id="who"></div>
   </header>
   <div id="demo-bar" class="demo-bar" hidden>测试版：账号和聊天暂时只存在这台设备上。</div>
-  <main id="view"></main>
+  <main id="view"><div class="boot-wait" id="boot-wait"><span class="boot-dot"></span>加载中…</div></main>
   <div id="toast" class="toast" hidden></div>
-  <script type="module" src="app.js?v=1796951947"></script>
+  <script>
+  /* 首屏保护：app.js 和它 import 的几十个文件只要有一个没下成功（网络抖一下，或者刚发版时手机缓存里新旧文件混在一起），
+     整个 app.js 都不会运行，页面只剩顶栏、中间空白。这里发现启动失败就自动刷新一次（等于替你点刷新），还不行就显示提示和“重新加载”按钮。
+     app.js 启动成功会设 window.__mzBooted = true 并清掉重试记录。 */
+  (function () {
+    var KEY = "mzBootRetry";
+    function tries() { try { return +sessionStorage.getItem(KEY) || 0; } catch (e) { return 9; } }
+    function showFail(msg) {
+      var w = document.getElementById("boot-wait"); if (!w) return;
+      w.innerHTML = "";
+      w.appendChild(document.createTextNode(msg));
+      var b = document.createElement("button"); b.className = "btn solid"; b.textContent = "重新加载";
+      b.onclick = function () { location.reload(); };
+      w.appendChild(document.createElement("br")); w.appendChild(b);
+    }
+    window.__mzBootFail = function () {
+      if (window.__mzBooted || window.__mzBootFailed) return;
+      window.__mzBootFailed = true;
+      var n = tries();
+      if (n < 1) { try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {} location.reload(); return; }
+      try { sessionStorage.removeItem(KEY); } catch (e) {}
+      showFail("网站没加载成功，可能是网络不好。");
+    };
+    /* 模块解析出错 / 找不到导出这类错误会冒到 window 上；图片加载失败那种不算 */
+    window.addEventListener("error", function (e) {
+      if (window.__mzBooted) return;
+      var t = e.target;
+      if ((t && t.tagName === "SCRIPT") || (typeof ErrorEvent !== "undefined" && e instanceof ErrorEvent)) window.__mzBootFail();
+    }, true);
+    setTimeout(function () { if (!window.__mzBooted && !window.__mzBootFailed) showFail("加载得有点慢……"); }, 20000);
+  })();
+  </script>
+  <script type="module" src="app.js?v=1796952005" onerror="window.__mzBootFail &amp;&amp; window.__mzBootFail()"></script>
 </body>
 </html>
 

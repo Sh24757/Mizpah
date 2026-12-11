@@ -1,11 +1,11 @@
-import { initKeybinds } from "./keybinds.js?v=1796951947";
-import { createBackend, ROOMS } from "./backend.js?v=1796951947";
-import { SITE_NAME } from "./firebase-config.js?v=1796951947";
-import { h, toast, fmtTime, modal } from "./util.js?v=1796951947";
-import { viewLore, viewEra } from "./view-lore.js?v=1796951947";
-import { viewGame } from "./view-game.js?v=1796951947";
-import { viewArena } from "./view-arena.js?v=1796951947";
-import { viewMinis } from "./view-minis.js?v=1796951947";
+import { initKeybinds } from "./keybinds.js?v=1796952005";
+import { startBackend, ROOMS } from "./backend.js?v=1796952005";
+import { SITE_NAME } from "./firebase-config.js?v=1796952005";
+import { h, toast, fmtTime, modal } from "./util.js?v=1796952005";
+import { viewLore, viewEra } from "./view-lore.js?v=1796952005";
+import { viewGame } from "./view-game.js?v=1796952005";
+import { viewArena } from "./view-arena.js?v=1796952005";
+import { viewMinis } from "./view-minis.js?v=1796952005";
 
 const $view = document.getElementById("view");
 let api;
@@ -217,11 +217,19 @@ function route() {
   const top = r.startsWith("era-") ? "lore" : r.split("-")[0];
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === top));
   $view.replaceChildren();
+  try {
   if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
   else if (r.startsWith("era-")) viewEra(ctx(), r.slice(4));
   else if (r === "arena" || r.startsWith("arena-")) viewArena(ctx(), r.slice(6));
   else if (r === "mini" || r.startsWith("mini-")) viewMinis(ctx(), r.slice(5));
   else (routes[r] || viewHome)();
+  } catch (e) { /* 哪个页面画的时候出错，也别留一片空白 */
+    console.error(e);
+    $view.replaceChildren(h("div", { class: "auth", style: "text-align:center" },
+      h("h2", { text: "这一页出错了" }),
+      h("p", { style: "color:var(--muted)", text: String((e && e.message) || e) }),
+      h("button", { class: "btn solid", onclick: () => location.reload() }, "重新加载")));
+  }
   window.scrollTo(0, 0);
 }
 
@@ -243,14 +251,18 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
 (async function main() {
   document.getElementById("site-name").textContent = SITE_NAME;
   document.title = `${SITE_NAME} · 弥斯迦`;
-  api = await createBackend();
+  /* 先画页面，后端（Firebase）在后台连：以前是 await 后端连好才画，第一次打开要等 Firebase 下完，手机上会一直空白 */
+  api = startBackend();
   initKeybinds(api); // 电脑键位：登录后从账号读回来
-  document.getElementById("demo-bar").hidden = api.mode !== "demo";
+  api.ready.then((r) => { document.getElementById("demo-bar").hidden = r.mode !== "demo"; });
+  const slow = setTimeout(() => toast("账号服务还没连上，登录和聊天要等一下；一直不行就刷新试试"), 15000);
+  api.ready.then(() => clearTimeout(slow));
   let lastUid;
+  let booted = false;
   api.onAuth((u) => {
-    renderWho();
+    if (booted) renderWho();
     const uid = u ? u.uid : null;
-    if (uid !== lastUid) { lastUid = uid; const r = location.hash.replace(/^#\/?/, ""); if (r.startsWith("chat") || r === "lore" || r.startsWith("era-")) route(); }
+    if (uid !== lastUid) { lastUid = uid; const r = location.hash.replace(/^#\/?/, ""); if (booted && (r === "" || r === "home" || r.startsWith("chat") || r === "lore" || r.startsWith("era-"))) route(); }
   });
   // 游戏里长按不要选中文字、不要弹出系统菜单（iOS 有时不认 CSS，这里再拦一次）
   const inGameEl = (t) => t && t.closest && t.closest(".fs-game, .stage");
@@ -258,6 +270,10 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   document.addEventListener("contextmenu", (e) => { if (inGameEl(e.target)) e.preventDefault(); });
   document.addEventListener("pointerdown", (e) => { if (inGameEl(e.target)) { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } }, true);
   window.addEventListener("hashchange", route);
+  booted = true;
+  renderWho();
   route();
+  window.__mzBooted = true; /* 告诉 index.html 里的首屏保护：启动成功了 */
+  try { sessionStorage.removeItem("mzBootRetry"); } catch (_) {}
 })();
 

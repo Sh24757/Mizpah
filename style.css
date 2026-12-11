@@ -48,6 +48,11 @@ button { font: inherit; cursor: pointer; }
 .demo-bar { background: #3a2f12; color: #f6e3a6; font-size: 13px; padding: 6px 16px; text-align: center; }
 
 main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 60px; }
+/* 首屏“加载中”：app.js 跑起来以后会被页面内容替换掉 */
+.boot-wait { text-align: center; color: var(--muted); padding: 80px 0; line-height: 2; }
+.boot-wait .btn { margin-top: 10px; }
+.boot-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--gold); vertical-align: middle; animation: bootPulse 1s ease-in-out infinite alternate; }
+@keyframes bootPulse { from { opacity: .25; } to { opacity: 1; } }
 
 .btn {
   border: 1px solid var(--gold2); background: transparent; color: var(--gold);
