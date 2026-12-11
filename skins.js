@@ -1,9 +1,9 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 最早的经典版（旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1796962355";
-import { ART, ANIM } from "./art.js?v=1796962355";
-import { pixelOn, animNew } from "./pixel.js?v=1796962355";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1796990247";
+import { ART, ANIM } from "./art.js?v=1796990247";
+import { pixelOn, animNew } from "./pixel.js?v=1796990247";
 
 export const SKIN_INFO = {
   optimized: { name: "优化版", tag: "专属造型", desc: (c) => `${c.name}的专属优化版：${OPTIMIZED_LOOKS[c.id]}。衣服、头饰随身体动作，保留现有出招节奏。` },
