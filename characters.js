@@ -125,11 +125,11 @@ export const CHARACTERS = [
     skill: { name: "恒定", desc: "2 秒不可选中：任何攻击和效果都碰不到他（对面打他照样能攒大招），但这段时间不能移动、不能跳和闪。结束后得到自身最大生命 5% 的护盾。普攻打中 7 下攒满一次。" },
     energy: { hit: 100 / 7, heavy: 25, max: 100 },
     passive: { name: "不动如岩", desc: "头顶有一条被动条：打中敌人、被敌人打，都会涨。条越满减伤越高，满了减伤 20%。3 秒没交手会慢慢掉。" },
-    stone: { ult: 2, shield: 0.05, deal: 8, take: 10, emp: 2, empCd: 1, empDmg: 1.6, rec: 1, empRec: 2 },
+    stone: { ult: 2, shield: 0.05, deal: 8, take: 10, emp: 2, empCd: 1, empDmg: 1.6, rec: 0.6, empRec: 2 },
     arenaOnly: true, // 闯关（不死长夜）还没做他的机制，先只在竞技场
     style: "heavy",
     moveMul: { t: 1.3, dmg: 1.5, rx: 1.15, ry: 1.1, kb: 1.6 },
-    styleDesc: "坦克型：血厚、走得慢，普攻慢但沉（每下后摇 1 秒），出手霸体。按住攻击 = 强化：2 秒内下一下普攻变成强化普攻（伤害更高、没有控制、后摇 2 秒），打中直接刷新大招；2 秒没用掉就没了。打得越久越硬。"
+    styleDesc: "坦克型：血厚、走得慢，普攻慢但沉（每下后摇 0.6 秒），出手到后摇都是霸体（别的重剑只有挥剑那一下霸体）。按住攻击 = 强化：2 秒内下一下普攻变成强化普攻（伤害更高、没有控制、后摇 2 秒），打中直接刷新大招；2 秒没用掉就没了。打得越久越硬。"
   },
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
