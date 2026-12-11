@@ -87,10 +87,16 @@ export function drawTideIllustrated(ctx,s) {
     }
     ctx.restore();
   }
-  if (!show(ctx,mode,index,0,0,stretch) && !show(ctx,"dodge",0)) return false;
+  ctx.save();
+  if (s.st==="attack" && s.tideBack) ctx.scale(-1,1);
+  if (!show(ctx,mode,index,0,0,stretch) && !show(ctx,"dodge",0)) {
+    ctx.restore();
+    return false;
+  }
   if (s.st === "attack" && s.M) {
     const progress = clamp((s.t-s.M.a0)/(Math.max(.13,s.M.a1-s.M.a0)));
     if (progress > 0 && progress < 1) waterSlash(ctx,progress,s.move === "l2");
   }
+  ctx.restore();
   return true;
 }

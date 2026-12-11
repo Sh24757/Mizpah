@@ -1,12 +1,12 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
-import { shakeMul } from "./settings.js?v=20261211-tideview";
+import { shakeMul } from "./settings.js?v=20261211-tidereach";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tideview";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tidecounter";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
-import { CHARACTERS } from "./characters.js?v=20261211-tideview";
+import { CHARACTERS } from "./characters.js?v=20261211-tidecounter";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
-import { holdAttack } from "./controls.js?v=20261211-tideview";
+import { holdAttack } from "./controls.js?v=20261211-tidereach";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -146,6 +146,9 @@ export function createArena(canvas, o) {
       stats.log.push([performance.now(), info.dmg]); o.onStats && o.onStats(statView());
     }
     return r;
+  };
+  if (o.mode==="pvp") me.onTidePlunge = (x,y,z) => {
+    o.conn.sendEvent({k:"tidePlunge",r:R.round,x,height:world.ground-y,z});
   };
   function statView() {
     const now = performance.now(); stats.log = stats.log.filter(([t]) => now - t < 5000);
@@ -298,6 +301,10 @@ export function createArena(canvas, o) {
       } else if (e.k === "tideHit" && me.char.tide && !me.ko && e.r === R.round && R.phase === "fight") {
         if (e.charge === "line") me.gainEn(me.char.energy.line);
         if (e.charge === "basic") me.gainEn(me.enFor(false));
+      }
+      else if (e.k==="tidePlunge" && R.phase==="fight" && e.r===R.round && me.char.tide &&
+          [e.x,e.height,e.z].every(Number.isFinite)) {
+        me.clearTidePools(e.x,world.ground-e.height,e.z);
       }
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }

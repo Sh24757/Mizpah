@@ -1,4 +1,4 @@
-import { drawTideIllustrated } from "./tide-illustrated.js?v=20261211-tidemage";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=20261211-tidecounter";
 import { drawCostumeLayer } from "./costumes.js?v=20261211-chaolin";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
