@@ -1,12 +1,12 @@
-import { drawCostumeLayer } from "./costumes.js?v=1796951367";
+import { drawCostumeLayer } from "./costumes.js?v=1796951947";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796951367";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1796951367";
-import { skinOf } from "./skins.js?v=1796951367";
-import { drawSlash } from "./fx.js?v=1796951367";
+import { drawHelmet } from "./moves.js?v=1796951947";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1796951947";
+import { skinOf } from "./skins.js?v=1796951947";
+import { drawSlash } from "./fx.js?v=1796951947";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -517,8 +517,12 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   if (s.st !== "land" && s.st !== "idle") R.slamT = 0; else if (R.slamT > 0) R.slamT += dt;
   R.pst = s.st; R.pAir = !s.ground;
   if (rig) { if ((rig.landT || 0) > 0.12 && !rig.dustOn) { rig.dustT = 0.36; rig.dustOn = true; } if (!(rig.landT > 0)) rig.dustOn = false; rig.dustT = Math.max(0, (rig.dustT || 0) - (s.dt || 1 / 60)); }
+  const LG = ((animOf(ch.id, "launch") || {}).m || {}).lg; /* 被击飞表没有空翻帧（塞连斯）：落地后按落地时间播 摔地 → 躺 → 爬起，爬起后不再播落地尘土 */
+  if (s.st === "hurt" && R.launch && s.ground) R.lgT = (R.lgT || 0) + dt; else if (s.st === "idle" && R.lgT > 0) R.lgT += dt; /* 挨打结束了也把躺、爬起播完 */ else R.lgT = 0;
+  if (LG && rig && R.lgT > 0) rig.dustT = 0;
   const UT = ((animOf(ch.id, "skill") || {}).m || {}).ut || 0.6; /* 大招画面播多久：塞连斯的举剑劈下慢一点 */
   if ((s.st === "land" || s.st === "idle") && R.slamT > 0 && R.slamT < 0.45 && (A = pick("slam"))) { const f0 = A.m.f0 ?? 1; i = Math.min(n - 1, f0 + Math.floor(R.slamT / 0.45 * (n - f0))); } // 下砸落地：剑插地上、跪下、站起
+  else if (LG && s.st === "idle" && R.lgT > 0 && R.lgT < 0.5 && (A = pick("launch"))) i = R.lgT < 0.1 ? 3 : R.lgT < 0.28 ? 4 : 5; // 被击飞落地：摔地 → 躺 → 爬起
   else if ((s.st === "idle" || s.st === "skill") && s.ult != null && s.ult >= 0 && s.ult < UT && (A = pick("skill"))) i = phaseFrame(s.ult, 0.05 * UT / 0.6, 0.25 * UT / 0.6, UT, n, ...(A.m.k || KEY.skill)); // 大招破魔：跪地插剑，光环冲击波（放出去那一刻起播，动了就停）
   else if (s.st === "idle" && s.pend && s.ground && (A = pick("charge"))) i = Math.floor(an * 10) % n; // 按住大招还没松手：蹲下蓄力，光圈循环
   else if (s.st === "idle" && rig && rig.dustT > 0 && (A = pick("land"))) i = Math.min(n - 1, 1 + Math.floor((0.36 - rig.dustT) / 0.36 * (n - 1))); // 落地：脚下喷尘土
@@ -539,6 +543,7 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   else if (s.st === "stun" && (A = pick("hurt"))) i = 3 + (Math.floor(an * 3) % 2);
   else if ((s.st === "ko" || s.st === "dead") && (A = pick("down"))) i = Math.min(n - 1, Math.floor(t / 0.7 * n)); // 倒地：跪下、剑掉地上、趴下
   else if ((s.st === "ko" || s.st === "dead") && (A = pick("hurt"))) i = 1;
+  else if (s.st === "hurt" && R.launch && LG && (A = pick("launch"))) i = s.ground && R.lgT > 0 ? (R.lgT < 0.1 ? 3 : R.lgT < 0.28 ? 4 : 5) : Math.min(2, Math.floor(t / 0.12));
   else if (s.st === "hurt" && R.launch && (A = pick("launch"))) i = s.ground && t > 0.1 ? 4 + (t > 0.3 ? 1 : 0) : Math.min(3, Math.floor(t / 0.11)); // 被击飞：仰面飞出去、翻一圈、摔地上
   else if (s.st === "hurt" && (A = pick("hurt"))) i = Math.min(n - 1, Math.floor(t / 0.36 * n));
   else if (s.st === "skill" && s.quick && (A = pick("wave"))) i = Math.min(n - 1, Math.floor(t / 0.24 * n)); // 破魔斩：往前刺出新月剑气
