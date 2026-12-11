@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1796961352";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796961352";
-import { drawRig } from "./rig.js?v=1796961352";
-import { skinOf } from "./skins.js?v=1796961352";
-import { drawFx } from "./fx.js?v=1796961352";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796961352";
-import { spellById } from "./spells.js?v=1796961352";
+import { sfx } from "./sfx.js?v=1796961876";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796961876";
+import { drawRig } from "./rig.js?v=1796961876";
+import { skinOf } from "./skins.js?v=1796961876";
+import { drawFx } from "./fx.js?v=1796961876";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796961876";
+import { spellById } from "./spells.js?v=1796961876";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -30,7 +30,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796961352";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796961876";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -157,6 +157,13 @@ export class Fighter {
     if (auto) { name = "heavy"; this.hReady = 0; this.lc = 0; }
     else if (this.swift && !this.char.noAutoHeavy && !this.char.autoWave && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ this.lc = (this.lc || 0) + 1; if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "重击就绪", "#ffe08a"); } }
     let M = this.mv(name); if (auto) M = { ...M, cc: false };
+    if (this.char.stone) { // 岩心：重击 = 给下一下普攻上强化（2 秒内有效，过时自动消失）；强化普攻没有控制，打中直接刷新大招。普攻后摇 1 秒，强化普攻后摇 2 秒
+      const S = this.char.stone;
+      if (name === "heavy") { this.empT = S.emp; if (!this.remote) { this.fx.text(this.x, this.y - 120, "强化", this.C.glow); this.fx.burst(this.x, this.y - 45, this.C.glow, 10, 160); } return; }
+      this.empOn = this.empT > 0; this.empHit = false;
+      if (this.empOn) { this.empT = 0; M = { ...M, dmg: M.dmg * S.empDmg, cc: false }; }
+      M = { ...M, t: M.a1 + (this.empOn ? S.empRec : S.rec) };
+    }
     this.M = M;
     if (M.shoot && !this.belt) { const T = this.nearFoe(); if (T) this.face = Math.sign(T.x - this.x) || this.face; } // 西蒙：出手先转向最近的对手
     this.act = (this.act || 0) + 1; this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set();
@@ -643,6 +650,7 @@ export class Fighter {
     this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); tickShield(this, dt); this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt); this.kbCd = Math.max(0, (this.kbCd || 0) - dt); this.burrowCd = Math.max(0, (this.burrowCd || 0) - dt); this.decisiveT = Math.max(0, (this.decisiveT || 0) - dt);
     for (const w of this.walls) w.t -= dt; this.walls = this.walls.filter((w) => w.t > 0);
     if (this.belt) this.beltMove(dt);
+    if (this.empT > 0) this.empT -= dt; // 岩心的强化：2 秒没用掉就没了
     if (this.constT > 0) { this.constT -= dt; this._ctxT = (this._ctxT || 0) - dt; if (this.constT <= 0) { this.constT = 0; if (!this.remote) { this.gainBarrier(this.char.stone.shield); this.fx.text(this.x, this.y - 120, "恒定结束 · 护盾", "#e9f2ff"); } } }
     if (this.char.stone) { this.stoneIdle = (this.stoneIdle || 0) - dt; if (this.stoneIdle <= 0 && this.stoneB > 0) this.stoneB = Math.max(0, this.stoneB - 12 * dt); }
     const held = this.constT > 0 ? 0 : (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0); /* 恒定中不能移动 */
@@ -693,7 +701,7 @@ export class Fighter {
                 if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "破魔斩就绪", "#ffe08a"); }
               }
             }
-            if (this.char.stone && this.move === "heavy" && this.constT > 0 && (this.constRef || 0) < this.char.stone.ref) { this.constRef = (this.constRef || 0) + 1; this.constT = this.char.stone.ult; this.fx.text(this.x, this.y - 140, "恒定刷新", "#e8d8a8", true); } // 岩心：恒定里重击打中人，刷新恒定
+            if (this.char.stone && this.empOn && !this.empHit) { this.empHit = true; this.en = Math.max(this.en, Math.min(this.enMax, 100)); if (!this.remote) this.fx.text(this.x, this.y - 140, "大招刷新", "#e8d8a8", true); } // 岩心：强化普攻打中 → 大招直接好了
             this.hit(f, info);
           }
         }
