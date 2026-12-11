@@ -1,12 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1796952005";
-import { shakeMul } from "./settings.js?v=1796952005";
+import { keyAction } from "./keybinds.js?v=1796958909";
+import { shakeMul } from "./settings.js?v=1796958909";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796952005";
-import { drawFx } from "./fx.js?v=1796952005";
-import { drawGhost } from "./moves.js?v=1796952005";
-import { CHARACTERS } from "./characters.js?v=1796952005";
-import { spellById, randomSpell } from "./spells.js?v=1796952005";
-import { holdAttack } from "./controls.js?v=1796952005";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796958909";
+import { drawFx } from "./fx.js?v=1796958909";
+import { drawGhost } from "./moves.js?v=1796958909";
+import { CHARACTERS } from "./characters.js?v=1796958909";
+import { spellById, randomSpell } from "./spells.js?v=1796958909";
+import { holdAttack } from "./controls.js?v=1796958909";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -123,7 +123,7 @@ export function createArena(canvas, o) {
 
   // ---------- 回合 ----------
   const R = { round: 1, mine: 0, theirs: 0, phase: "intro", timer: 1.6, msg: "第 1 回合", sub: "", over: false }; // sub：大字下面的一行（局间倒计时的秒数）
-  const PREP = 5; // 局间准备：倒地动画放完后倒数 5 秒再开下一回合，这时可以投降 / 退出
+  const PREP = 5; /* 局间准备：倒地动画放完后倒数 5 秒再开下一回合，这时可以投降 / 退出；输的人这 5 秒一直躺在地上 */
   if (TEAM) R.msg = `${me.char.name} 对 ${opp.char.name}`;
   const stats = { total: 0, combo: 0, comboT: 0, best: 0, log: [] };
   let dummyIdle = 0;
@@ -319,10 +319,10 @@ export function createArena(canvas, o) {
       else if (opp.ko && o.mode === "bot") endRound(true);
     } else if (R.phase === "ko") {
       R.timer -= dt;
-      if (R.timer <= 0 && !R.over) { R.round++; resetRound(); R.phase = "prep"; R.timer = PREP; R.sub = String(PREP); o.onPrep && o.onPrep(true); } // 倒地放完：换好下一回合的人，倒数 5 秒
+      if (R.timer <= 0 && !R.over) { R.phase = "prep"; R.timer = PREP; R.sub = String(PREP); o.onPrep && o.onPrep(true); } /* 倒地放完：倒数 5 秒；这 5 秒里输的人一直躺在原地（停在倒地最后一帧），赢的人站着，先不换人 */
     } else if (R.phase === "prep") {
       R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
-      if (R.timer <= 0) { R.phase = "intro"; R.timer = 0.6; R.msg = "开始！"; R.sub = ""; o.onPrep && o.onPrep(false); }
+      if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 5 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
     }
     if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
     fxUpdate(dt);

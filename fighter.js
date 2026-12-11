@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1796952005";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796952005";
-import { drawRig } from "./rig.js?v=1796952005";
-import { skinOf } from "./skins.js?v=1796952005";
-import { drawFx } from "./fx.js?v=1796952005";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796952005";
-import { spellById } from "./spells.js?v=1796952005";
+import { sfx } from "./sfx.js?v=1796958909";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796958909";
+import { drawRig } from "./rig.js?v=1796958909";
+import { skinOf } from "./skins.js?v=1796958909";
+import { drawFx } from "./fx.js?v=1796958909";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796958909";
+import { spellById } from "./spells.js?v=1796958909";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -30,7 +30,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796952005";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796958909";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
