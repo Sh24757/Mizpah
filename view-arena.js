@@ -1,8 +1,8 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
 import { settingsCard } from "./settings.js?v=1796990870";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796990870-rockhold1";
-import { BOT_LEVELS } from "./fighter.js?v=1796990870-rockhold1";
+import { createArena } from "./arena.js?v=1796990870-shieldsteal1";
+import { BOT_LEVELS } from "./fighter.js?v=1796990870-shieldsteal1";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=1796990870-rockhold1";
 import { h, toast } from "./util.js?v=1796990870";
 import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796990870-rockhold1";

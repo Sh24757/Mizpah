@@ -530,12 +530,14 @@ export class Fighter {
   hit(t, info) {
     if (this.grudgeT > 0 && info.dmg) info = { ...info, dmg: Math.round(info.dmg * (1 + this.char.grudge.add)) }; // 记仇：伤害 +20%
     if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !info.burn) info = { ...info, burn: [2.5, this.atkV * 0.3] }; // 闲材：打出伤害就点火，2.5 秒灼烧
+    // 在扣盾前记录，打破护盾的这一击也会削减吸血。
+    const shielded = info.dmg > 0 && (t.barrier > 0 || t.shieldT > 0);
     (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
     if (this.char.stone && info.dmg > 0) this.stoneAdd(this.char.stone.deal);
     // 闲材：只要打出伤害就点一根蜡烛（普攻、闪撞、钻出来、下砸都算；六生相和大招不算）。同一个动作对同一个人只点一根
     if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !(t.armored && t.armored()) && !(t._recBy === this && t._recAct === this.act)) { t._recBy = this; t._recAct = this.act; t.records = Math.min(this.char.recorder, (t.records || 0) + 1); }
     if (this.remote) return;
-    const ls = this.char.lifesteal || 0;
+    const ls = (this.char.lifesteal || 0) * (shielded ? 0.8 : 1);
     if (info.spell) return; // 六生相打中不回血
     if (this.st === "attack" && this.lsDone) return; // 一刀只回一次（多段也是）
     if (ls && !this.dashAtk && !this.ko && this.hp < this.max) { if (this.st === "attack") this.lsDone = true; this.hp = Math.min(this.max, this.hp + ls); if (Math.random() < 0.5) this.fx.text(this.x, this.y - 100, "+" + ls, "#9ff0b0"); sfx.heal(); }
