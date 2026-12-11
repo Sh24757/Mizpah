@@ -51,9 +51,9 @@ function makePreview(canvas, size) {
   return { set, stop: () => cancelAnimationFrame(raf) };
 }
 
-// 小头像：画一个静止的角色
-function portrait(c) {
-  const cv = h("canvas", { class: "cs-face" });
+// 小头像：画一个静止的角色（战绩页也用，cls 换成小一号的样式）
+export function portrait(c, cls = "cs-face") {
+  const cv = h("canvas", { class: cls });
   const ctx = cv.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2), W = 64, H = 64;
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const world = { ground: H + 30, width: W, plats: [] };

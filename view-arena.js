@@ -16,6 +16,9 @@ import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1";
+import { fmtTime } from "./util.js?v=1";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。人机、忍斗、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -71,7 +74,61 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         card("#arena-bot", "人机对战", "和电脑打：单人三局两胜，或者三人组（一决死战 / 三局两胜）。分简单、普通、困难、归弃，赢了有源晶。"),
         card("#arena-ninjatrain", "忍斗训练场", "忍斗的平面走位版训练场：木桩、影子陪练、伤害统计都和训练场一样。"),
         card("#arena-ninja", "忍斗（测试）", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。永远面朝对手。招式和人机对战一样，也能选三人组。"),
-        card("#arena-pvp", "匹配 / 好友对战", "点匹配随机找一个正在匹配的玩家；或者开一个房间，把房间号发给朋友一起打。")));
+        card("#arena-pvp", "匹配 / 好友对战", "点匹配随机找一个正在匹配的玩家；或者开一个房间，把房间号发给朋友一起打。"),
+        card("#arena-records", "战绩", "最近 10 场人机、忍斗、匹配和好友对战：输赢、模式、双方的英雄。点一场能看回放，可以暂停、慢放。")));
+    return;
+  }
+
+  // ---------- 战绩（最近 10 场） ----------
+  if (mode === "records") {
+    const MODE_N = { bot: "人机", ninja: "忍斗", match: "匹配", room: "好友对战" }, TM_N = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
+    const HOW_N = { surrender: "你投降", exit: "你退出", "opp-surrender": "对手投降", "opp-exit": "对手退出", "opp-left": "对手退出" };
+    const chars = (ids) => (ids || []).map((id) => CHARACTERS.find((c) => c.id === id)).filter(Boolean);
+    const faces = (ids) => h("span", { class: "rec-faces" }, chars(ids).map((c) => h("span", { class: "rec-hero" }, portrait(c, "rec-face"), h("small", { text: c.name }))));
+    const recCard = (r, can) => {
+      const modeT = [MODE_N[r.mode] || r.mode, r.level, TM_N[r.tm], r.field === "nj" && (r.mode === "match" || r.mode === "room") ? "忍斗场地" : null, r.inf ? "无限技能" : null].filter(Boolean).join(" · ");
+      const sub = [(r.score || [0, 0]).join(" : "), r.oppName ? `对手 ${r.oppName}` : null, HOW_N[r.how], fmtTime(r.t)].filter(Boolean).join(" · ");
+      return h(can ? "a" : "div", { class: "rec-card " + (r.win ? "win" : "lose"), href: can ? "#arena-replay-" + r.id : null },
+        h("span", { class: "rec-res", text: r.win ? "胜" : "败" }),
+        h("span", { class: "rec-main" }, h("b", { text: modeT }), h("span", { class: "rec-vs" }, faces(r.me), h("i", { text: "对" }), faces(r.opp)), h("span", { class: "muted rec-sub", text: sub })),
+        h("span", { class: "rec-go", text: can ? "回放 ›" : "回放在别的设备上" }));
+    };
+    const box = h("div", { class: "rec-list" }, h("p", { class: "muted", text: "读取中…" }));
+    $view.append(...head("战绩", "最近 10 场，新的在上面。训练场和长夜乱斗不记。"), box);
+    const [list, have] = await Promise.all([listRecords(api), replayIds(api)]);
+    box.replaceChildren(...(list.length ? list.map((r) => recCard(r, have.has(r.id)))
+      : [h("p", { class: "muted", text: "还没有战绩。打一场人机、忍斗、匹配或好友对战，打完（投降、退出也算）就会记在这里。" })]));
+    if (list.length && !api.user) box.append(h("p", { class: "muted", style: "font-size:12px", text: "没登录：战绩只存在这台设备上。登录后会存进存档，换设备也看得到（回放只在打那场的设备上）。" }));
+    return;
+  }
+
+  // ---------- 回放 ----------
+  if (mode === "replay") {
+    const data = await getReplay(api, arg);
+    if (!data || !data.frames || !data.frames.length) {
+      $view.append(...head("回放"), h("p", { class: "muted", text: "这场的回放不在这台设备上。回放只存在打这场的手机或电脑上，战绩会跟着账号走。" }), h("a", { class: "btn", href: "#arena-records" }, "← 战绩"));
+      return;
+    }
+    const H0 = data.head, find = (id) => CHARACTERS.find((c) => c.id === id) || CHARACTERS[0], ci = H0.keys.indexOf("c"), F0 = data.frames[0];
+    const team = H0.team ? { mode: H0.team.mode, mine: H0.team.mine.map((id) => ({ char: find(id) })), theirs: H0.team.theirs ? H0.team.theirs.map((id) => ({ char: find(id) })) : null } : null;
+    const dur = data.frames[data.frames.length - 1][0], mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+    const cv = h("canvas"), btnPlay = h("button", { class: "btn small rp-play" }), segS = h("div", { class: "seg rp-speed" }), clock = h("span", { class: "rp-clock" });
+    const bar = h("input", { type: "range", class: "rp-bar", min: "0", max: String(dur), step: "0.05", value: "0" });
+    let playing = true, spd = 1, dragging = false;
+    const drawUI = () => {
+      btnPlay.textContent = playing ? "❚❚ 暂停" : "▶ 播放";
+      segS.replaceChildren(...[[1, "1×"], [0.5, "½"], [0.25, "¼"], [0.1, "⅒"]].map(([k, t]) => h("button", { class: spd === k ? "on" : "", onclick: () => { spd = k; arena && arena.setSpeed(k); drawUI(); } }, t)));
+    };
+    fs = h("div", { class: "fs-game rp-game" }, cv, h("div", { class: "rp-ui" }, btnPlay, segS, bar, clock, h("a", { class: "btn small ghost", href: "#arena-records" }, "退出")));
+    document.body.append(fs); document.body.classList.add("no-scroll");
+    arena = createArena(cv, { mode: "replay", replay: data, char: find(F0[1][ci]), oppChar: find(F0[2][ci]), team, wide: H0.wide, cine: H0.cine, belt: H0.belt,
+      myName: H0.me.name, oppName: H0.opp.name, bottomSpace: 70, onReplayEnd: () => { playing = false; arena.setPaused(true); drawUI(); } });
+    btnPlay.onclick = () => { if (!playing && arena.replay.done()) arena.replay.seek(0); playing = !playing; arena.setPaused(!playing); drawUI(); };
+    bar.addEventListener("pointerdown", () => { dragging = true; });
+    bar.addEventListener("input", () => { arena.replay.seek(+bar.value); if (!arena.replay.done() && playing) arena.setPaused(false); });
+    bar.addEventListener("change", () => { dragging = false; });
+    const tick = setInterval(() => { if (!fs || !fs.isConnected) return clearInterval(tick); const t = arena.replay.time(); if (!dragging) bar.value = String(t); clock.textContent = `${mmss(t)} / ${mmss(dur)}`; }, 100);
+    drawUI();
     return;
   }
 
@@ -84,7 +141,15 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { ranged: padChar.style === "ranged", belt: mode === "ninja" || mode === "ninjatrain" || padBelt, spell: spellById(padSpell || getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0), char: padChar, skillPct: () => (arena && arena.skillPct ? arena.skillPct() : 0) }); // 忍斗：提示换成平面走位的
   let pad = makePad();
   const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
-  fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, overlay);
+  // 局间准备（倒数 5 秒）时出来的两个按钮：投降 = 判负看结果；退出 = 判负直接回竞技场。联机时对面收到胜利
+  let exiting = false;
+  const prepBar = h("div", { class: "prep-bar", hidden: true },
+    h("button", { class: "btn", onclick: () => { prepBar.hidden = true; arena && arena.surrender && arena.surrender("surrender"); } }, "投降"),
+    h("button", { class: "btn ghost", onclick: async () => { prepBar.hidden = true; exiting = true; if (arena && arena.surrender) await arena.surrender("exit"); location.hash = "#arena"; } }, "退出"));
+  const onPrep = (v) => { prepBar.hidden = !v; };
+  // 一场打完记战绩（带回放）；info：模式、对手名字这些
+  const saveRec = (res, info) => recordMatch(api, { win: !!res.win, score: [res.mine, res.theirs], how: res.how || "", me: res.heroes ? res.heroes.me : [], opp: res.heroes ? res.heroes.opp : [], ...info }, res.replay).catch((e) => console.warn("战绩没存上", e));
+  fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, prepBar, overlay);
   document.body.append(fs); document.body.classList.add("no-scroll");
   const stage = fs;
   const onEsc = (e) => { if (!fs.isConnected) { removeEventListener("keydown", onEsc); return; } if (keyAction(e.code) === "pause" && !/INPUT|TEXTAREA/.test(e.target.tagName) && arena) { e.preventDefault(); pauseMenu(); } }; // 电脑：Esc / P 暂停
@@ -213,10 +278,12 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
           theirs: ids.map((id) => ({ char: CHARACTERS.find((c) => c.id === id), spell: randomSpell() })) };
         padChar = teamOpt.mine[0].char; padSpell = teamOpt.mine[0].spell; swapPad();
       } else { padChar = char; padSpell = null; swapPad(); }
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", speed: arenaSpeed, cine: NJ, belt: NJ, wide: !NJ, level, infSkill: inf, spell: getSpell(), team: teamOpt,
+      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", speed: arenaSpeed, onPrep, cine: NJ, belt: NJ, wide: !NJ, level, infSkill: inf, spell: getSpell(), team: teamOpt,
         onSwap: (c, sp) => { padChar = c; padSpell = sp; swapPad(); }, oppName: tmode !== "single" ? `人机·${BOT_LEVELS[level].name}` : `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
-        onMatchEnd: async ({ win, mine, theirs }) => {
+        onMatchEnd: async (res) => {
+          const { win, mine, theirs } = res;
           const lines = [`${mine} : ${theirs}`];
+          if (res.how === "surrender") lines.push("你投降了，这场算输。");
           if (win && !inf) {
             const reward = BOT_LEVELS[level].reward;
             if (api.user) {
@@ -224,7 +291,9 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
               catch (e) { lines.push("源晶没存上：" + api.errText(e)); }
             } else lines.push("登录后赢了能拿源晶");
           }
-          show(win ? "胜利" : "落败", lines, [h("button", { class: "btn solid", onclick: () => go(level) }, "再来一局"), h("button", { class: "btn", onclick: pick }, "换难度"), h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
+          saveRec(res, { mode: NJ ? "ninja" : "bot", tm: tmode, level: BOT_LEVELS[level].name, inf: inf ? 1 : 0 }); /* 源晶存完再存战绩：两个都要改存档 */
+          if (exiting) return;
+          show(win ? "胜利" : res.how === "surrender" ? "投降" : "落败", lines, [h("button", { class: "btn solid", onclick: () => go(level) }, "再来一局"), h("button", { class: "btn", onclick: pick }, "换难度"), h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
         } });
     };
     $view.append(...head(NJ ? "忍斗" : "人机对战", NJ ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。" : ""), keysHelp());
@@ -242,25 +311,37 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const pteam = loadTeam(char.id);
     const cfgNow = () => ({ field, tm: ptm });
     const keyOf = (c) => `${c.field}_${c.tm}`;
+    let viaMatch = false, lastRes = null, lastPeer = null; // 匹配来的还是开房间来的；上一场的结果（对面走了以后还要显示）
+    const HOWL = { surrender: "你投降了，这场算输。", "opp-surrender": "对手投降了。", "opp-exit": "对手退出了。", "opp-left": "对手退出了。" };
+    const showEnd = (res, peer, left) => show(res.win ? "胜利" : res.how === "surrender" ? "投降" : "落败", [`${res.mine} : ${res.theirs}`, `对手：${peer.name}`, HOWL[res.how] || "", left && !/^opp-/.test(res.how || "") ? "对手已经离开。" : ""].filter(Boolean),
+      left ? [h("a", { class: "btn solid", href: "#arena-pvp" }, "重新开房"), h("a", { class: "btn", href: "#arena" }, "离开")]
+        : [h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"), h("a", { class: "btn", href: "#arena" }, "离开")]);
     const startMatch = (peer) => {
-      arena && arena.destroy(); overlay.hidden = true;
+      arena && arena.destroy(); overlay.hidden = true; lastRes = null; lastPeer = peer;
       const cfg = conn.cfg || cfgNow(), NJ = cfg.field === "nj", TMm = cfg.tm || "single";
       const teamOpt = TMm !== "single" ? { mode: TMm, mine: pteam.map((t) => ({ char: CHARACTERS.find((c) => c.id === t.id) || CHARACTERS[0], spell: t.spell })), theirs: null } : null;
       padBelt = NJ; padChar = teamOpt ? teamOpt.mine[0].char : char; padSpell = teamOpt ? teamOpt.mine[0].spell : null; swapPad();
       arena = createArena(canvas, { ...base, char, spell: getSpell(), myName: conn.me.name, mode: "pvp", wide: !NJ, cine: NJ, belt: NJ, team: teamOpt, conn, host: conn.host, oppName: peer.name,
         onSwap: (c, sp) => { padChar = c; padSpell = sp; swapPad(); },
-        onMatchEnd: ({ win, mine, theirs }) => show(win ? "胜利" : "落败", [`${mine} : ${theirs}`, `对手：${peer.name}`], [
-          h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"),
-          h("a", { class: "btn", href: "#arena" }, "离开")]),
+        onPrep,
+        onMatchEnd: (res) => {
+          lastRes = res;
+          saveRec(res, { mode: viaMatch ? "match" : "room", tm: TMm, field: cfg.field || "pt", oppName: peer.name });
+          if (!exiting) showEnd(res, peer, false);
+        },
         onRematch: () => { arena.rematch(); overlay.hidden = true; } });
     };
     const listen = () => conn.onPeer((peer, left) => {
       if (peer) { toast(`${peer.name} 进来了`); startMatch(peer); }
-      else if (left) { arena && arena.destroy(); arena = null; show("对手离开了", [], [h("a", { class: "btn solid", href: "#arena-pvp" }, "重新开房")]); }
+      else if (left) {
+        if (arena && arena.oppLeft && arena.oppLeft()) { showEnd(lastRes, lastPeer, true); return; } // 局间准备时对面走了：算对面退出，我赢
+        if (arena && arena.isOver && arena.isOver() && lastRes) { showEnd(lastRes, lastPeer, true); return; } // 已经打完：结果留着，只是不能再来一局
+        arena && arena.destroy(); arena = null; show("对手离开了", [], [h("a", { class: "btn solid", href: "#arena-pvp" }, "重新开房")]);
+      }
     });
     const create = async () => {
       try {
-        conn = await api.arenaOpen(null, null, cfgNow()); listen();
+        conn = await api.arenaOpen(null, null, cfgNow()); viaMatch = false; listen();
         const link = location.href.split("#")[0] + "#arena-join-" + conn.code;
         show("等对手进来…", [`房间号：${conn.code}`, "把房间号或链接发给朋友。"], [
           h("button", { class: "btn solid", onclick: () => { navigator.clipboard && navigator.clipboard.writeText(link).then(() => toast("链接已复制"), () => toast(link)); } }, "复制邀请链接"),
@@ -268,7 +349,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       } catch (e) { show("开不了房间", [api.errText(e)], [h("a", { class: "btn", href: "#arena" }, "返回")]); }
     };
     const join = async (code) => {
-      try { conn = await api.arenaOpen(code); listen(); }
+      try { conn = await api.arenaOpen(code); viaMatch = false; listen(); }
       catch (e) { show("进不去", [api.errText(e)], [h("a", { class: "btn solid", href: "#arena-pvp" }, "返回")]); }
     };
     if (mode === "join" && arg) { show("正在进入房间…", [`房间号 ${arg}`], []); join(arg); return; }
@@ -287,7 +368,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         clock.textContent = `已经等了 ${mmss(s)}（最多等 3:00）`;
         if (s >= LIMIT) { stopTick(); m.cancel(); conn = null; show("没找到人", ["等了 3 分钟，没有别的玩家在匹配。", "可以再找一次，或者开房间把房间号发给朋友。"], [h("button", { class: "btn solid", onclick: match }, "再找一次"), h("button", { class: "btn", onclick: lobby }, "返回")]); }
       }, 1000);
-      m.promise.then((c) => { conn = c; listen(); }).catch((e) => { stopTick(); if (e && e.message === "已取消") return; show("匹配不了", [api.errText ? api.errText(e) : String(e.message || e)], [h("button", { class: "btn solid", onclick: lobby }, "返回")]); });
+      m.promise.then((c) => { conn = c; viaMatch = true; listen(); }).catch((e) => { stopTick(); if (e && e.message === "已取消") return; show("匹配不了", [api.errText ? api.errText(e) : String(e.message || e)], [h("button", { class: "btn solid", onclick: lobby }, "返回")]); });
     };
     const input = h("input", { class: "code-input", inputmode: "numeric", maxlength: "6", placeholder: "输入 6 位房间号" });
     const TMN = { single: "单人", kof: "一决死战", bo3: "三局两胜" };

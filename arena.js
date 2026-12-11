@@ -15,7 +15,9 @@ const RIVAL = { cloak: "#8c2f3c", cloakDark: "#5e1f29", skin: "#f1d9b8", hair: "
 
 export function createArena(canvas, o) {
   // o.oppChar：对手 / 陪练用的角色（不给就和自己一样）
-  // o: { mode: "train"|"bot"|"pvp", char, oppChar, myName, oppName, level, conn, host, bottomSpace, trainOpp, onRound, onMatchEnd, onStats }
+  // o: { mode: "train"|"bot"|"pvp"|"replay", char, oppChar, myName, oppName, level, conn, host, bottomSpace, trainOpp, onRound, onMatchEnd, onStats, onPrep, replay, onReplayEnd }
+  // mode "replay"：放录像（o.replay = 比赛结束时 onMatchEnd 给的 replay），两个角色都像联机对手一样按快照摆，画面、镜头、血条照常画
+  const RP = o.mode === "replay" ? o.replay : null;
   const ctx = canvas.getContext("2d");
   let W = 0, H = 0, raf = 0, last = 0, alive = true, sendT = 0, paused = false, speed = o.speed || 1; // speed：训练场动作速度（慢放）
   const world = { ground: 0, width: 0, plats: [], solids: [] };
@@ -46,7 +48,7 @@ export function createArena(canvas, o) {
     world.ground = H - Math.max(60, H * 0.16, o.bottomSpace || 0); world.width = W;
     if (TRAIN && !CINE) { trainLayout(); return; } // 忍斗的训练场用忍斗的平地
     if (CAM) {
-      const L = WIDE ? 1800 : BELT ? Math.round(Math.max(W, 820)) : Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180; // 忍斗：场地只比屏幕长一些 // 大场地固定 1800 宽：联机两边手机屏幕不一样大，场地要一样
+      const L = RP ? RP.head.width : WIDE ? 1800 : BELT ? Math.round(Math.max(W, 820)) : Math.round(Math.max(W * 2.2, 1600)), C = L / 2, pw = 180; // 忍斗：场地只比屏幕长一些 // 大场地固定 1800 宽：联机两边手机屏幕不一样大，场地要一样
       world.width = L; world.home = C;
       world.plats = BELT ? [] : [{ x: C - 520, w: pw, h: 95 }, { x: C + 520 - pw, w: pw, h: 95 }, { x: C - 120, w: 240, h: 175 }, { x: C - 900, w: pw, h: 130 }, { x: C + 900 - pw, w: pw, h: 130 }];
       if (BELT) { const bs = Math.max(24, Math.min(o.bottomSpace || 0, H - BD - 200)); world.ground = H - bs - BD / 2; } // 平面场地：横屏放不下就往下铺到按键底下（按键是半透明的），竖屏就放在按键上面
@@ -85,16 +87,19 @@ export function createArena(canvas, o) {
 
   // ---------- 角色 ----------
   const leftX = () => TRAIN || CAM ? world.home - (CAM ? 200 : 160) : W * 0.25, rightX = () => TRAIN || CAM ? world.home + (CAM ? 200 : 160) : W * 0.75;
-  const meLeft = o.mode !== "pvp" || o.host;
+  const meLeft = RP ? RP.head.meLeft : o.mode !== "pvp" || o.host;
   // 三人组模式：o.team = { mode: "kof"（一决死战）| "bo3"（三局两胜）, mine: [{char, spell}×3], theirs: [...] }
   const TEAM = o.team && o.team.mine && o.team.mine.length ? o.team : null, KOF = TEAM && TEAM.mode === "kof";
   let ti = 0, oi = 0, lastWin = null; // 双方现在是第几个角色；上一回合谁赢
   const me = new Fighter({ hpMul: ARENA_HP, char: TEAM ? TEAM.mine[0].char : o.char, name: o.myName, x: meLeft ? leftX() : rightX(), face: meLeft ? 1 : -1, world, fx });
   let opp, bot = null;
+  const oppCol = (c) => (RP ? RP.head.oppCol : o.mode) === "pvp" ? { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark } : { ...RIVAL }; /* 对手的配色：联机是自己的颜色换红披风，人机整套红 */
   if (o.mode === "train") {
     if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.oppChar || o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy"); }
     else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: world.home, face: -1, world, fx }); }
     me.infinite = true;
+  } else if (RP) { /* 回放：对手按录像摆 */
+    opp = new Fighter({ hpMul: ARENA_HP, char: o.oppChar || o.char, colors: oppCol(o.oppChar || o.char), name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true; me.remote = true;
   } else if (o.mode === "bot") {
     opp = new Fighter({ hpMul: ARENA_HP, char: TEAM && TEAM.theirs ? TEAM.theirs[0].char : o.oppChar || o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
   } else {
@@ -116,7 +121,8 @@ export function createArena(canvas, o) {
   }
 
   // ---------- 回合 ----------
-  const R = { round: 1, mine: 0, theirs: 0, phase: "intro", timer: 1.6, msg: "第 1 回合", over: false };
+  const R = { round: 1, mine: 0, theirs: 0, phase: "intro", timer: 1.6, msg: "第 1 回合", sub: "", over: false }; // sub：大字下面的一行（局间倒计时的秒数）
+  const PREP = 5; // 局间准备：倒地动画放完后倒数 5 秒再开下一回合，这时可以投降 / 退出
   if (TEAM) R.msg = `${me.char.name} 对 ${opp.char.name}`;
   const stats = { total: 0, combo: 0, comboT: 0, best: 0, log: [] };
   let dummyIdle = 0;
@@ -180,7 +186,92 @@ export function createArena(canvas, o) {
     else over = R.mine >= 2 || R.theirs >= 2;
     R.msg = over ? (iWon ? "胜！" : "败") : TEAM ? (iWon ? "击倒！" : "倒下了") : (iWon ? "胜！" : "败");
     o.onRound && o.onRound({ ...R });
-    if (over) { R.over = true; setTimeout(() => alive && o.onMatchEnd && o.onMatchEnd({ win: iWon, mine: R.mine, theirs: R.theirs }), 1800); }
+    if (over) { R.over = true; setTimeout(() => alive && endMatch({ win: iWon }), 1800); }
+  }
+  // 比赛结束（打完 / 投降 / 退出）：停止录像，告诉页面结果、双方用的角色和录像
+  const idsOf = (L) => L.map((m) => m.char.id);
+  function heroes() {
+    if (!TEAM) return { me: [me.char.id], opp: [opp.char.id] };
+    const th = TEAM.theirs ? idsOf(TEAM.theirs) : (opp.teamIds || []).map((s) => String(s).split(":")[0]).filter(Boolean);
+    return { me: idsOf(TEAM.mine), opp: th.length ? th : [opp.char.id] };
+  }
+  function endMatch(res) {
+    if (rec) rec.stop = true;
+    o.onMatchEnd && o.onMatchEnd({ ...res, mine: R.mine, theirs: R.theirs, heroes: heroes(), replay: replayData() });
+  }
+  // 投降 / 退出：直接判负；联机把结果发给对面，对面判胜。iWon = 对面投降 / 退出了
+  function quit(how, iWon) {
+    if (R.over || RP || o.mode === "train") return null;
+    R.over = true; R.phase = "ko"; R.timer = 99; R.sub = "";
+    R.msg = iWon ? (how === "exit" || how === "left" ? "对手退出" : "对手投降") : how === "exit" ? "退出" : "投降";
+    o.onPrep && o.onPrep(false);
+    let sent = null;
+    if (!iWon && o.mode === "pvp") { try { sent = o.conn.sendEvent({ k: "surrender", how, r: R.round }); } catch (_) {} }
+    endMatch({ win: iWon, how: iWon ? "opp-" + how : how });
+    return sent;
+  }
+
+  // ---------- 录像（回放用）：每秒 15 张双方快照 + 回合信息 + 新出来的特效 ----------
+  // 一帧 = [时间, 我的快照, 对面快照, [我赢几回合, 对面赢几回合, 大字, 小字, 我第几个角色, 对面第几个角色, 对面名字], [震屏, 闪白], 新粒子, 新飘字]
+  // 快照用 Fighter.snap()（和联机发的一样），只存值，键名放在 head.keys 里
+  const REC_ON = o.mode === "bot" || o.mode === "pvp", REC_FPS = 15, REC_MAX = 900; // 最多录 15 分钟
+  let rec = null;
+  const recStart = () => { rec = REC_ON ? { t: 0, next: 0, frames: [], keys: null, np: [], nt: [], stop: false } : null; };
+  const r1 = (v) => (typeof v === "number" ? Math.round(v * 10) / 10 : v);
+  const packPart = (q) => { const c = {}; for (const k in q) if (k !== "_r") c[k] = r1(q[k]); return c; };
+  function recTick(rdt) {
+    if (!rec || rec.stop) return;
+    rec.t += rdt;
+    for (const q of fx.parts) if (!q._r) { q._r = 1; rec.np.push(packPart(q)); } // 特效每帧都收（等到下一张快照就没了）
+    for (const q of fx.texts) if (!q._r) { q._r = 1; rec.nt.push([Math.round(q.x), Math.round(q.y), q.t, q.col, q.big ? 1 : 0]); }
+    if (rec.t < rec.next) return;
+    if (rec.t > REC_MAX) { rec.stop = true; return; }
+    rec.next = rec.t + 1 / REC_FPS;
+    const sa = me.snap(), sb = opp.snap();
+    if (!rec.keys) rec.keys = Object.keys(sa);
+    rec.frames.push([+rec.t.toFixed(3), rec.keys.map((k) => sa[k]), rec.keys.map((k) => sb[k]), [R.mine, R.theirs, R.msg, R.sub || "", ti, oi, opp.name], [r1(fx.shake), r1(fx.flash)], rec.np, rec.nt]);
+    rec.np = []; rec.nt = [];
+  }
+  function replayData() {
+    if (!rec || !rec.frames.length) return null;
+    return { v: 1, head: { ground: Math.round(world.ground), width: world.width, meLeft, wide: !!o.wide, cine: CINE, belt: BELT, oppCol: o.mode, need: NEED, keys: rec.keys,
+      team: TEAM ? { mode: TEAM.mode, mine: idsOf(TEAM.mine), theirs: TEAM.theirs ? idsOf(TEAM.theirs) : null } : null,
+      me: { name: me.name, char: me.char.id }, opp: { name: opp.name, char: opp.char.id } }, frames: rec.frames };
+  }
+  recStart();
+
+  // ---------- 放录像 ----------
+  const RF = RP ? RP.frames : null, RK = RP ? RP.head.keys : null, rpEnd = RF && RF.length ? RF[RF.length - 1][0] : 0;
+  let rpT = 0, rpI = -1, rpDone = false;
+  function rpSnap(f, arr, isOpp, jump) {
+    const s = {}, dy = world.ground - RP.head.ground; RK.forEach((k, i) => { s[k] = arr[i]; });
+    s.y += dy; if (s.w) s.w = s.w.map((w) => [w[0], w[1] + dy, w[2], w[3], w[4]]); if (s.wl) s.wl = s.wl.map((w) => [w[0], w[1] + dy, w[2], w[3]]); /* 录的时候屏幕高度不一样：地面对齐 */
+    if (s.c && s.c !== f.char.id) { const c = CHARACTERS.find((x) => x.id === s.c); if (c) f.setChar(c, isOpp ? oppCol(c) : undefined); }
+    if (jump) f.st = null; /* 拖进度条：动作从录下来的时间接着放，位置直接跳过去 */
+    f.load(s);
+    if (jump) { f.x = f.tx; f.y = f.ty; }
+  }
+  function rpFx(F) {
+    const dy = world.ground - RP.head.ground;
+    for (const q of F[5] || []) fx.parts.push({ ...q, y: q.y + dy });
+    for (const [x, y, t, col, big] of F[6] || []) fx.texts.push({ x, y: y + dy, t, col, big: !!big, life: 1 });
+  }
+  function rpApply(i, jump) {
+    const F = RF[i]; if (!F) return;
+    rpSnap(me, F[1], false, jump); rpSnap(opp, F[2], true, jump);
+    const r = F[3]; R.mine = r[0]; R.theirs = r[1]; R.msg = r[2]; R.sub = r[3]; ti = r[4]; oi = r[5]; if (r[6]) opp.name = r[6];
+    fx.shake = F[4][0] || 0; fx.flash = F[4][1] || 0;
+  }
+  function rpStep(dt) {
+    rpT += dt; let i = rpI;
+    while (i + 1 < RF.length && RF[i + 1][0] <= rpT) { i++; rpFx(RF[i]); }
+    if (i !== rpI) { rpApply(i, false); rpI = i; }
+    if (rpT >= rpEnd && !rpDone) { rpDone = true; o.onReplayEnd && o.onReplayEnd(); }
+  }
+  function rpSeek(t) {
+    rpT = Math.max(0, Math.min(rpEnd, t)); rpDone = rpT >= rpEnd;
+    let i = 0; while (i + 1 < RF.length && RF[i + 1][0] <= rpT) i++;
+    fx.parts = []; fx.texts = []; rpI = i; rpApply(i, true);
   }
 
   // ---------- 联机 ----------
@@ -193,11 +284,13 @@ export function createArena(canvas, o) {
       if (e.k === "hit") { if (R.phase === "fight") me.receive(e.info); }
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }
+      else if (e.k === "surrender") { quit(e.how || "surrender", true); } /* 对面投降 / 退出：我赢 */
     });
   }
 
   // ---------- 循环 ----------
   function update(dt) {
+    if (RP) { rpStep(dt); me.update(dt, [opp]); opp.update(dt, [me]); camUpdate(dt); fxUpdate(dt); return; }
     if (R.phase === "intro") {
       R.timer -= dt; if (R.timer <= 0.5 && R.msg !== "开始！") R.msg = "开始！";
       if (R.timer <= 0) { R.phase = "fight"; R.msg = ""; }
@@ -218,6 +311,22 @@ export function createArena(canvas, o) {
         fx.burst(opp.x, opp.y - 45, "#f3d27a", 18, 200); dummyIdle = 0;
       }
     }
+    camUpdate(dt);
+    if (o.mode === "train") { stats.comboT -= dt; if (stats.comboT <= 0 && stats.combo) { stats.combo = 0; o.onStats && o.onStats(statView()); } }
+    else if (R.phase === "fight") {
+      if (me.ko) { if (o.mode === "pvp") o.conn.sendEvent({ k: "ko", r: R.round, out: KOF ? ti + 1 >= TEAM.mine.length : false }); endRound(false); }
+      else if (opp.ko && o.mode === "bot") endRound(true);
+    } else if (R.phase === "ko") {
+      R.timer -= dt;
+      if (R.timer <= 0 && !R.over) { R.round++; resetRound(); R.phase = "prep"; R.timer = PREP; R.sub = String(PREP); o.onPrep && o.onPrep(true); } // 倒地放完：换好下一回合的人，倒数 5 秒
+    } else if (R.phase === "prep") {
+      R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
+      if (R.timer <= 0) { R.phase = "intro"; R.timer = 0.6; R.msg = "开始！"; R.sub = ""; o.onPrep && o.onPrep(false); }
+    }
+    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
+    fxUpdate(dt);
+  }
+  function camUpdate(dt) {
     if (TRAIN && !CINE) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }
     if (CAM) {
       if (CINE) for (const f of [me, opp]) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写
@@ -239,15 +348,8 @@ export function createArena(canvas, o) {
       cineX += (tx - cineX) * Math.min(1, dt * 6);
       cineX = clampX(cineX);
     }
-    if (o.mode === "train") { stats.comboT -= dt; if (stats.comboT <= 0 && stats.combo) { stats.combo = 0; o.onStats && o.onStats(statView()); } }
-    else if (R.phase === "fight") {
-      if (me.ko) { if (o.mode === "pvp") o.conn.sendEvent({ k: "ko", r: R.round, out: KOF ? ti + 1 >= TEAM.mine.length : false }); endRound(false); }
-      else if (opp.ko && o.mode === "bot") endRound(true);
-    } else if (R.phase === "ko") {
-      R.timer -= dt;
-      if (R.timer <= 0 && !R.over) { R.round++; resetRound(); }
-    }
-    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
+  }
+  function fxUpdate(dt) {
     for (const q of fx.parts) { if (!q.slash && !q.ghost && !q.spark && !q.ring && !q.log && !q.crack) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; } q.life -= dt; }
     fx.parts = fx.parts.filter((q) => q.life > 0);
     for (const t of fx.texts) { t.y -= 40 * dt; t.life -= dt; }
@@ -409,6 +511,10 @@ export function createArena(canvas, o) {
       ctx.fillStyle = R.msg === "败" ? "#ff8a9a" : "#f3d27a"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 4;
       ctx.strokeText(R.msg, W / 2, H * 0.35); ctx.fillText(R.msg, W / 2, H * 0.35);
     }
+    if (R.sub && o.mode !== "train") { // 局间倒计时
+      ctx.textAlign = "center"; ctx.font = "bold 56px 'Songti SC','Noto Serif SC',serif"; ctx.fillStyle = "#f2ecff"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 5;
+      ctx.strokeText(R.sub, W / 2, H * 0.35 + 64); ctx.fillText(R.sub, W / 2, H * 0.35 + 64);
+    }
   }
   function loop(t) {
     if (!alive) return;
@@ -416,8 +522,9 @@ export function createArena(canvas, o) {
     let dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
     const rdt = dt; // 真实过去的时间（顿帧、慢动作之前）
     dt *= speed; // 训练场「动作速度」：慢放看动作（判定、冷却都跟着慢，等于整个世界变慢）
-    if (fx.stop > 0) { fx.stop -= dt; dt = 0; }
-    if (fx.slow > 0) { fx.slow -= dt; dt *= 0.35; }
+    if (!RP && fx.stop > 0) { fx.stop -= dt; dt = 0; } /* 回放：顿帧、慢动作已经录在时间里了 */
+    if (!RP && fx.slow > 0) { fx.slow -= dt; dt *= 0.35; }
+    if (!paused) recTick(rdt);
     fx.flash = Math.max(0, fx.flash - 1.8 * rdt); fx.shake = Math.max(0, fx.shake - 36 * rdt); shiftY *= Math.pow(0.85, rdt * 60); /* 按时间减，不按帧减：120Hz 的手机上震屏、闪白不会短一半（60 帧时和原来一样） */
     if (dt > 0 && !paused) update(dt);
     // 画面出错也不能卡死：每帧先把画布状态复位，出错就跳过这一帧
@@ -428,6 +535,7 @@ export function createArena(canvas, o) {
   // 键位：玩家可以在设置里改（keybinds.js）
   const atkHold = holdAttack(() => me.press("attack", true), (d) => me.press("heavy", d));
   const press = (a, down) => {
+    if (RP) return;
     if (!(R.phase === "fight" || o.mode === "train" || a === "left" || a === "right" || a === "aim" || a === "walk") && (down !== false || a === "skill")) return; // 不在打的时候只收“松手”（大招除外，免得回合之间放出去）：不然回合之间松开的键会被吞掉，下一回合就像一直按着（西蒙自己连射、塞连斯自己连砍）
     if (a === "attack") return atkHold(down); // 点一下普攻，按住重击
     me.press(a, down);
@@ -459,6 +567,7 @@ export function createArena(canvas, o) {
   });
   ro.observe(canvas);
   if (o.mode === "train") { R.phase = "fight"; R.msg = ""; }
+  if (RP && RF.length) rpSeek(0); /* 回放：先摆好第一帧 */
   try { update(0.0001); draw(); } catch (_) {} // 一建好就先画一帧，别留一帧黑屏
   last = performance.now(); raf = requestAnimationFrame(loop);
 
@@ -466,7 +575,14 @@ export function createArena(canvas, o) {
     press,
     setPaused(v) { paused = v; me.input.left = me.input.right = false; },
     setSpeed(k) { speed = k; },
-    rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; resetRound(true); },
+    rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; R.sub = ""; recStart(); resetRound(true); },
+    surrender(how = "surrender") { // 投降 / 退出：返回一个 Promise，联机时等结果发出去（最多 1.5 秒）再离开
+      const p = quit(how, false);
+      return Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, p ? 1500 : 0))]);
+    },
+    oppLeft() { if (R.phase === "prep" && !R.over) { quit("left", true); return true; } return false; }, // 局间准备时对面直接关掉了：当成对面退出
+    isOver: () => R.over,
+    replay: RP ? { dur: rpEnd, time: () => rpT, seek: rpSeek, done: () => rpDone } : null,
     setTrainOpp() {},
     spellCd: () => me.spellCd || 0,
     skillPct: () => (me ? (me.en / (me.enMax || 100)) * 100 : 0), // 电脑按键说明里显示大招好没好

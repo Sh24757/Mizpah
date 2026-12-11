@@ -238,7 +238,7 @@ async function makeFirebase() {
         onPeer(cb) { peerCb = cb; if (peer) cb(peer); },
         onState(cb) { stCb = cb; }, onEvent(cb) { evCb = cb; },
         sendState(st) { D.set(D.ref(rdb, base + "/state/" + me.uid), st); },
-        sendEvent(e) { if (peer) D.push(D.ref(rdb, base + "/ev/" + peer.uid), e); },
+        sendEvent(e) { if (peer) return D.push(D.ref(rdb, base + "/ev/" + peer.uid), e); }, /* 返回 Promise：投降 / 退出时等它发出去再关房间 */
         close() {
           offMeta(); offEv(); offState && offState();
           if (host) D.remove(D.ref(rdb, base));
