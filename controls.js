@@ -92,6 +92,15 @@ export function keyLegend(opts = {}) {
 }
 // 攻击键拖动的死区：手指在按钮上挪动不到这么远（像素）都当没拖 = 自动瞄准；按住时手抖一下不会变成手动方向
 const ATK_DZ = 30;
+// 屏幕上还按着的手指（触摸事件记的）：按钮的按压被系统意外打断（pointercancel 等）时，用它判断手指其实还在不在屏幕上
+const TOUCHES = new Map();
+if (typeof document !== "undefined" && document.addEventListener) {
+  const put = (e) => { for (const t of e.changedTouches) TOUCHES.set(t.identifier, { x: t.clientX, y: t.clientY }); };
+  const del = (e) => { for (const t of e.changedTouches) TOUCHES.delete(t.identifier); };
+  for (const [k, f] of [["touchstart", put], ["touchmove", put], ["touchend", del], ["touchcancel", del]]) document.addEventListener(k, f, { capture: true, passive: true });
+}
+const nearTouch = (x, y, r = 70) => { let id = null, bd = r; for (const [k, t] of TOUCHES) { const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; id = k; } } return id; };
+const RESUME_MS = 300; // 西蒙按住连射被打断后，手指还按着的话过这么久自动接上
 export function touchControls(press, opts = {}) {
   // ---------- 摇杆 ----------
   const knob = h("div", { class: "js-knob" });
@@ -240,23 +249,51 @@ export function touchControls(press, opts = {}) {
   const rangedAtk = () => {
     const dot = h("i", { class: "aim-dot" });
     const b = h("button", { class: "pb aimable p4-at big", "aria-label": "攻" }, "攻", dot);
-    let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false, downT = 0;
+    let pid = null, cx = 0, cy = 0, vec = null, timer = null, heavyDone = false, downT = 0, lx = 0, ly = 0;
+    let tid = null, lostT = 0, resume = null, follow = null; // tid：这次按压对应的触摸手指；lostT：连射被意外打断的时间；follow：自动接上后跟着的手指
+    const aimAt = (x, y) => { // 按手指位置算瞄的方向（和拖动一样，有 ATK_DZ 死区）
+      const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy);
+      if (l < ATK_DZ) { vec = null; dot.style.transform = ""; return null; }
+      vec = [dx / l, dy / l]; dot.style.transform = `translate(${vec[0] * 30}px, ${vec[1] * 30}px)`; return vec;
+    };
+    const stopFollow = (fire) => { // 自动接上的连射结束：手指真的抬起来了（或者又按了一次攻）
+      if (resume) { clearTimeout(resume); resume = null; }
+      if (follow == null) return; follow = null; b.classList.remove("on"); dot.style.transform = "";
+      if (fire) { press("atkhold", false); press("heavy", false); }
+    };
+    const watch = () => { // 连射断了：过一会儿手指还在屏幕上，就自动接着射
+      if (tid == null || resume) return; const id = tid;
+      resume = setTimeout(() => {
+        resume = null; const t = TOUCHES.get(id); if (!t || pid !== null) return; // 手指已经抬起来了 / 已经重新按了
+        follow = id; b.classList.add("on"); const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+        press("atkhold", aimAt(t.x, t.y) || false); press("heavy", true);
+      }, RESUME_MS);
+    };
+    const onTouch = (e) => { // 自动接上以后：跟着那根手指瞄，抬起来就停
+      if (!b.isConnected && pid === null && follow == null) { for (const k of ["touchmove", "touchend", "touchcancel"]) document.removeEventListener(k, onTouch); return; } // 按钮已经不在页面上（退出了这一局）
+      if (follow == null) return;
+      for (const t of e.changedTouches) if (t.identifier === follow) {
+        if (e.type === "touchmove") press("atkhold", aimAt(t.clientX, t.clientY) || false);
+        else stopFollow(true);
+      }
+    };
+    for (const k of ["touchmove", "touchend", "touchcancel"]) document.addEventListener(k, onTouch, { passive: true });
     b.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on"); downT = performance.now();
-      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; heavyDone = false; press("atkhold", [0, 0]); // 按下就显示辅助线
-      timer = setTimeout(() => { timer = null; heavyDone = true; if (!vec) press("atkhold", false); press("heavy", true); }, 350); // 按住 0.35 秒 = 跳步射击，按着不放一直射；拖着的话箭一直朝拖的方向，人往反方向跳
+      e.preventDefault(); stopFollow(true); if (pid !== null && pid !== e.pointerId) up({ pointerId: pid, preventDefault() {}, type: "stale" }); pid = e.pointerId; try { b.setPointerCapture(pid); } catch (_) {} b.classList.add("on"); downT = performance.now();
+      const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; heavyDone = false; lx = e.clientX; ly = e.clientY; tid = null; press("atkhold", [0, 0]); // 按下就显示辅助线
+      const quick = performance.now() - lostT < 1500; lostT = 0; // 连射刚被打断就又按住：不用再等 0.35 秒
+      timer = setTimeout(() => { timer = null; heavyDone = true; tid = nearTouch(lx, ly); if (!vec) press("atkhold", false); press("heavy", true); }, quick ? 120 : 350); // 按住 0.35 秒 = 跳步射击，按着不放一直射；拖着的话箭一直朝拖的方向，人往反方向跳
     });
     b.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== pid) return; e.preventDefault();
-      const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy);
-      if (l < ATK_DZ) { vec = null; dot.style.transform = ""; press("atkhold", [0, 0]); return; }
-      vec = [dx / l, dy / l]; dot.style.transform = `translate(${vec[0] * 30}px, ${vec[1] * 30}px)`; press("atkhold", vec);
+      if (e.pointerId !== pid) return; e.preventDefault(); lx = e.clientX; ly = e.clientY;
+      if (heavyDone && tid == null) tid = nearTouch(lx, ly);
+      press("atkhold", aimAt(e.clientX, e.clientY) || [0, 0]);
     });
     const up = (e) => {
       if (e.pointerId !== pid) return; e.preventDefault(); pid = null; b.classList.remove("on"); dot.style.transform = "";
       if (timer) { clearTimeout(timer); timer = null; }
       press("atkhold", false);
-      if (heavyDone) { press("heavy", false); return; } // 按住的跳步射击松手：停止连射（上面已经清掉辅助线）
+      if (heavyDone) { press("heavy", false); if (e.type !== "pointerup") lostT = performance.now(); watch(); return; } // 按住的跳步射击松手：停止连射。如果是被打断（手滑、系统手势）而手指还按着，过一会儿自动接上
       if (e.type === "stale") return;
       if (vec) press("atkaim", vec);
       if (vec && performance.now() - downT >= 350) { press("heavy", true); press("heavy", false); return; } // 拖着瞄、按住超过 0.35 秒：松手 = 跳步射击，箭朝拖的方向（射空了也照样跳）

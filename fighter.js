@@ -185,9 +185,22 @@ export class Fighter {
   manualAim() { const v = this.input.atkAim || (Array.isArray(this.atkHold) ? this.atkHold : null); if (!v) return null; const l = Math.hypot(v[0], v[1]); return l > 0.3 ? [v[0] / l, v[1] / l] : null; } // 西蒙手动瞄的方向（松手那一下 / 还按着拖）
   shootDir(peek) {
     let v = peek ? (Array.isArray(this.atkHold) ? this.atkHold : null) : (this.input.atkAim || (Array.isArray(this.atkHold) ? this.atkHold : null)); if (!peek) { this.input.atkAim = null; this.autoTarget = null; }
-    if (v && Math.hypot(v[0], v[1]) > 0.3) { const l = Math.hypot(v[0], v[1]); v = [v[0] / l, v[1] / l]; if (this.belt) v = [Math.sign(v[0]) || this.face, 0]; } // 自己瞄：照手指方向（忍斗只能左右）
-    else { const T = this.nearFoe(); v = T ? this.leadAim(T) : [this.face, 0]; if (!peek) this.autoTarget = T; } // 自动：预判对手走位 + 补上下落
+    if (v && Math.hypot(v[0], v[1]) > 0.3) { const l = Math.hypot(v[0], v[1]); v = [v[0] / l, v[1] / l]; } // 自己瞄：照手指方向（忍斗里往上拖 = 往里射，往下拖 = 往外射）
+    else { const T = this.nearFoe(); v = T ? (this.belt ? this.beltAim(T) : this.leadAim(T)) : (this.belt ? this.beltStick() : [this.face, 0]); if (!peek) this.autoTarget = T; } // 自动：预判对手走位 + 补上下落；忍斗没人可瞄就照摇杆方向
     return v;
+  }
+  // 忍斗（平面模式）的箭在地面这一层飞：[左右, 前后]，前后正 = 往外（屏幕往下）。直接朝对手现在 / 待会儿站的地方
+  beltAim(T) {
+    const tvx = T.remote ? 0 : (this.bot && T._vxS != null ? T._vxS : (T.vx || 0)), tvz = T.remote ? 0 : (T.vz || 0);
+    let px = T.x, pz = T.z ?? this.z;
+    for (let i = 0; i < 3; i++) { const t = Math.hypot(px - this.x, pz - this.z) / ARROW_SPD; px = T.x + tvx * t; pz = clamp((T.z ?? this.z) + tvz * t, 0, this.belt.D); }
+    const X = px - this.x, Z = pz - this.z, l = Math.hypot(X, Z);
+    return l < 1 ? [this.face, 0] : [X / l, Z / l];
+  }
+  beltStick() { // 忍斗里够不着对手时：照摇杆方向射（往上推 = 往里），没推就朝面朝的方向
+    const I = this.input; let x = (I.right ? 1 : 0) - (I.left ? 1 : 0), z = (I.down ? 1 : 0) - (I.up ? 1 : 0);
+    if (!x && !z && Math.hypot(I.ax || 0, I.ay || 0) >= 0.4) { x = I.ax; z = I.ay; }
+    const l = Math.hypot(x, z); return l ? [x / l, z / l] : [this.face, 0];
   }
   // 自动瞄准：算出箭飞过去要多久，对手那时会在哪，再按重力把弓抬高，让箭正好落在他身上
   leadAim(T) {
@@ -211,8 +224,8 @@ export class Fighter {
     const backShot = !this.belt && mv && mv === this.face && dx && Math.sign(dx) !== this.face; // 一边往前跑一边往身后射：不转身，转腰回射
     if (dx && !backShot && !this.belt) this.face = Math.sign(dx);
     this.shotA = Math.atan2(dy, dx * this.face); // 相对身体的方向：超过 90 度就是往身后射
-    this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z : null, spd: ARROW_SPD, range: 760, r: 40,
-      dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: ARROW_G, gy: this.world.ground, home: this.autoTarget || null }); // 自动瞄准的箭会追踪；普通箭能用闪避躲开
+    this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z + dy * 24 : null, spd: ARROW_SPD, range: 760, r: 40,
+      dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: this.belt ? 0 : ARROW_G, /* 忍斗没有高低，箭不往下掉 */ gy: this.world.ground, home: this.autoTarget || null }); // 自动瞄准的箭会追踪；普通箭能用闪避躲开
     if (!this.bot && !this.remote) sfx.swing(false);
   }
   mv(name) {
@@ -699,10 +712,11 @@ export class Fighter {
       if (this.char.bowSkill && !q) { // 西蒙：放不下的一箭（蓄力重箭 + 后坐力把自己往后推）
         if (this.t > 0.1 && !this.fired) {
           this.fired = true; const [dx0, dy0] = this.skillDir || [this.face, 0], c = this.bowCharge || 0;
-          const dx = this.belt ? (Math.sign(dx0) || this.face) : dx0, dy = this.belt ? 0 : dy0, dir = dx >= 0 ? 1 : -1;
+          const hm = this.aimVec && Math.hypot(this.aimVec[0], this.aimVec[1]) >= 0.3 ? null : this.nearFoe(1400);
+          const [dx, dy] = this.belt && hm ? this.beltAim(hm) : [dx0, dy0], dir = dx >= 0 ? 1 : -1; /* 忍斗：直接朝对手射（左右 + 前后），拖了方向就照拖的 */
           this.shotA = Math.atan2(dy, dx * this.face);
-          this.waves.push({ arrow: true, big: true, pierce: true, x: this.x + dx * 30, y: this.y - 52 + dy * 30, dx, dy, dir, dist: 0, hit: new Set(), z: this.belt ? this.z : null,
-            spd: 1000 + 900 * c, range: W.width * 1.2, r: 66, dmg: Math.round(this.atkV * (2 + 1.5 * c)), kb: 680, up: 300, cc: true, heavy: true, noEn: true, sure: true, home: this.aimVec && Math.hypot(this.aimVec[0], this.aimVec[1]) >= 0.3 ? null : this.nearFoe(1400) }); // 伤害不高，主要是把人打飞
+          this.waves.push({ arrow: true, big: true, pierce: true, x: this.x + dx * 30, y: this.y - 52 + dy * 30, dx, dy, dir, dist: 0, hit: new Set(), z: this.belt ? this.z + dy * 30 : null,
+            spd: 1000 + 900 * c, range: W.width * 1.2, r: 66, dmg: Math.round(this.atkV * (2 + 1.5 * c)), kb: 680, up: 300, cc: true, heavy: true, noEn: true, sure: true, home: hm }); // 伤害不高，主要是把人打飞
           for (const f of targets) { // 射出那一下的冲击：身边的人被震开（保命）
             if (f.ko) continue; const b = f.hurtbox(), cx = (b.x0 + b.x1) / 2;
             if (Math.abs(cx - this.x) < 140 && Math.abs(b.y1 - this.dzY(f) - this.y) < 110 && this.zOk(f, 110)) this.hit(f, { dmg: Math.round(this.atkV), kb: 620, up: 260, dir: Math.sign(cx - this.x) || dir, heavy: true, cc: true });
@@ -770,14 +784,21 @@ export class Fighter {
     }
     // 技能波
     for (const w of this.waves) {
-      const sp = w.spd || 900;
-      if (w.home && !w.home.ko) { // 追踪箭：一直转向目标，必定命中（还在射程内的话）
+      const sp = w.spd || 900, bA = w.arrow && w.z != null && this.belt; // bA：忍斗的箭，在地面这一层飞（dy 同时是前后方向，屏幕上往上 = 往里）
+      if (bA) {
+        if (w.home && !w.home.ko) { // 追踪：转向对手（转得再快也有上限，不会绕着原地打转）
+          const b = w.home.hurtbox(), a = Math.atan2(w.dy, w.dx), ta = Math.atan2((w.home.z ?? w.z) - w.z, (b.x0 + b.x1) / 2 - w.x);
+          let d = ta - a; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; const na = a + clamp(d, -(w.sure ? 22 : 12) * dt, (w.sure ? 22 : 12) * dt);
+          w.dx = Math.cos(na); w.dy = Math.sin(na); w.dir = w.dx >= 0 ? 1 : -1;
+        }
+      } else if (w.home && !w.home.ko) { // 追踪箭：一直转向目标，必定命中（还在射程内的话）
         const b = w.home.hurtbox(), tx = (b.x0 + b.x1) / 2 - w.x, ty = this.belt ? 0 : (b.y0 + b.y1) / 2 - w.y, l = Math.hypot(tx, ty) || 1, k = Math.min(1, dt * 14);
         w.dx += (tx / l - w.dx) * k; w.dy += (ty / l - w.dy) * k; const m = Math.hypot(w.dx, w.dy) || 1; w.dx /= m; w.dy /= m; w.dir = w.dx >= 0 ? 1 : -1;
         if (this.belt && w.z != null && w.home.z != null) { const dz = clamp(w.home.z - w.z, -520 * dt, 520 * dt); w.z += dz; w.y += dz; } // 忍斗：箭也会往里 / 往外追过去
       } else if (w.g) w.dy += (w.g / sp) * dt; // 自己瞄的箭往下掉
       if (w.g && !w.home && w.y >= (w.gy ?? W.ground) - 2) { w.dist = 1e9; this.fx.burst(w.x, w.y, "#d9c9a3", 4, 80); continue; } // 掉到地上就没了
       w.x += w.dx * sp * dt; w.y += w.dy * sp * dt; w.dist += sp * dt;
+      if (bA) { w.z += w.dy * sp * dt; if (w.z < -30 || w.z > this.belt.D + 30) { w.dist = 1e9; this.fx.burst(w.x, w.y, "#d9c9a3", 4, 80); continue; } } // 忍斗：飞出场地前后边就没了
       for (const T of targets) for (const wl of T.walls || []) { // 撞上对手的思·构墙就碎掉
         if (Math.abs(w.x - wl.x) < 30 && w.y > wl.y - wl.h - 30 && (w.z == null || wl.z == null || Math.abs(w.z - wl.z) <= 40)) { w.dist = 1e9; this.fx.burst(w.x, w.y, "#9fe7ff", 12, 200); }
       }
