@@ -3,12 +3,12 @@ import { shakeMul } from "./settings.js?v=1796990870";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796990870";
+import { REWARDS } from "./characters.js?v=1796990870-cast2d1";
 import { sfx } from "./sfx.js?v=1796990870";
 import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796990870";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796990870";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796990870-cast2d1";
 import { holdAttack } from "./controls.js?v=1796990870";
-import { drawRig } from "./rig.js?v=1796990870";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1796990870-cast2d1";
 import { skinOf } from "./skins.js?v=1796990870";
 import { drawFx } from "./fx.js?v=1796990870";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796990870";
@@ -327,9 +327,9 @@ export function createGame(canvas, char, hooks = {}) {
   // 大招：按下 → 角色停住（空中也停），世界几乎静止，拖动瞄准；松手放出。最多瞄 3 秒
   function doSkill() {
     const P = p();
-    if (S.over || P.en < 100 || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "burrow" || P.st === "emerge") return;
+    if (S.over || P.en < 100 || P.oathPending || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "burrow" || P.st === "emerge") return;
     if (char.burnSkill) { // 闲材：焚卷——烧光敌人身上的蜡烛，蜡烛换护盾，重置遁地，果断 3 秒
-      P.en -= 100; S.flash = 0.3; S.shake = 10; sfx.skill();
+      P.en -= 100; P.ultAt = P.anim; S.flash = 0.3; S.shake = 10; sfx.skill();
       text(P.x, P.y - 130, char.skill.name, C.glow, true);
       S.parts.push({ ring: true, x: P.x, y: P.y - 40, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ff9a5c" });
       for (let i = 0; i < 26; i++) burst(P.x + rand(-170, 170), P.y - rand(0, 40), i % 2 ? "#ff9a5c" : "#ffd27a", 1, 220);
@@ -362,13 +362,13 @@ export function createGame(canvas, char, hooks = {}) {
       return;
     }
     if (char.lifeSkill) { // 未结：第一次存第二条命，之后强化 3 秒
-      P.en -= 100; S.flash = 0.2; S.shake = 6; sfx.skill();
+      P.en -= 100; P.ultAt = P.anim; S.flash = 0.2; S.shake = 6; sfx.skill();
       if (!P.lifeUsed) { P.lifeUsed = true; P.spareLife = true; text(P.x, P.y - 130, "第二条命", C.glow, true); }
       else { P.buffT = 3; text(P.x, P.y - 130, "强化", "#ffe08a", true); }
       burst(P.x, P.y - 40, C.glow, 24, 260, 0); return;
     }
     if (!SWIFT) { // 塞连斯的大招：2.5 秒霸体
-      P.en -= 100; P.armorT = 2.5; P.ultAt = P.anim; /* 逐帧动画：举剑劈下的大招画面（只管画） */ S.flash = 0.2; S.shake = 6;
+      P.en -= 100; P.armorT = 2.5; P.ultAt = P.anim; P.oathPending = char.id === "selians"; S.flash = 0.2; S.shake = 6;
       text(P.x, P.y - 130, (char.pveSkillName || char.skill.name), C.glow, true); burst(P.x, P.y - 40, C.glow, 24, 260, 0);
       return;
     }
@@ -550,6 +550,20 @@ export function createGame(canvas, char, hooks = {}) {
     P.inv -= dt; P.hReady = (P.hReady || 0) - dt; if (P.hReady <= 0) P.hReady = 0; P.dodgeCd = (P.dodgeCd || 0) - dt; P.perfectWin = (P.perfectWin || 0) - dt; P.armorT = (P.armorT || 0) - dt; P.buffT = (P.buffT || 0) - dt;
     P.bsCd = Math.max(0, (P.bsCd || 0) - dt); P.kbCd = Math.max(0, (P.kbCd || 0) - dt); P.burrowCd = Math.max(0, (P.burrowCd || 0) - dt); P.decisiveT = Math.max(0, (P.decisiveT || 0) - dt); P.grudgeT = Math.max(0, (P.grudgeT || 0) - dt);
     P.t += dt; P.anim += dt;
+    if (P.oathPending && P.anim - P.ultAt >= OATH_IMPACT_AT) {
+      P.oathPending = false;
+      if (!S.over && ultimatePose(char, P.st, OATH_IMPACT_AT, P.ground)) {
+        S.shake = Math.max(S.shake, 7);
+        const enDone = P.enDone;
+        P.enDone = true;
+        for (const f of S.foes) {
+          const front = (f.x - P.x) * P.face;
+          if (f.st === "dead" || front < -5 || front > 130 || f.y < P.y - 90 || f.y - f.h > P.y + 8) continue;
+          hitFoe(f, ATK() * 2, 0, 0, P.face, true, true, true);
+        }
+        P.enDone = enDone;
+      } else P.ultAt = null;
+    }
     // 被动：不死先生的赐福
     P.regen += dt; tickShield(P, dt); // 护盾：底盾 5 秒整块消失；塞连斯的叠层每层各自 5 秒
     if (!char.noRegen && P.regen > 4 && P.hp < P.max && !S.over) { P.hp = Math.min(P.max, P.hp + dt * 3); }
@@ -1047,6 +1061,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
     ctx.save(); ctx.translate(x, y + sink * 96); ctx.scale(f, 1);
     if (P.hitFlash > 0) ctx.filter = "brightness(2.2)";
+    const ultAge = P.ultAt == null ? null : P.anim - P.ultAt;
+    if (char.id === "selians" && skinOf(char) !== "art3d") drawOathImpact(ctx, ultAge);
     if (skinOf(char) === "classic") { // 经典皮肤：旧版动作
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
     if (P.st === "run") { legA = Math.sin(P.anim * 14) * 0.7; bob = Math.abs(Math.sin(P.anim * 14)) * 3; lean = 0.12; }
@@ -1066,6 +1082,12 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "aim") { armA = -2.6; lean = -0.1; }
     if (P.st === "plunge") { armA = 3.0; legA = 0.3; }
     if (P.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; } // 落地蹲着收招
+    const cast = ultimatePose(char, P.st, ultAge, P.ground);
+    if (cast) {
+      const w = cast.weight;
+      lean += (cast.lean - lean) * w; bob += (-cast.y - bob) * w;
+      legA += (cast.spread - legA) * w; armA += (cast.blade - Math.PI - armA) * w;
+    }
     const BOW = char.weapon === "bow";
     if (BOW) { // 西蒙：手臂指着射箭的方向（往身后射就转腰回射）
       let a = P.st === "run" ? 0.5 : 0.7;
@@ -1113,7 +1135,7 @@ export function createGame(canvas, char, hooks = {}) {
     const BOW = char.weapon === "bow";
     let aimA = null; if (P.st === "aim" && BOW) { const [dx, dy] = aimVec(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     drawRig(ctx, { st: P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
-      char, jumps: P.jumps, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, glow: P.en >= 100, ult: P.ultAt != null ? P.anim - P.ultAt : null,
+      char, jumps: P.jumps, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, glow: P.en >= 100, ult: ultAge,
       lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2 }, C, P.rig || (P.rig = {}));
     }
     ctx.restore(); ctx.globalAlpha = 1;
@@ -1426,4 +1448,3 @@ export function createGame(canvas, char, hooks = {}) {
     }
   };
 }
-

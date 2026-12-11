@@ -1,10 +1,10 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
 import { shakeMul } from "./settings.js?v=1796990870";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796990870-rockair1";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796990870-cast2d1";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
-import { CHARACTERS } from "./characters.js?v=1796990870-rockhold1";
+import { CHARACTERS } from "./characters.js?v=1796990870-cast2d1";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
 import { holdAttack } from "./controls.js?v=1796990870-rockhold1";
 

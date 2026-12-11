@@ -1,6 +1,6 @@
 import { sfx } from "./sfx.js?v=1796990870";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796990870";
-import { drawRig } from "./rig.js?v=1796990870-rockair1";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1796990870-cast2d1";
 import { skinOf } from "./skins.js?v=1796990870-rockhold1";
 import { drawFx } from "./fx.js?v=1796990870";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796990870";
@@ -55,7 +55,7 @@ export class Fighter {
   }
   reset(x, face) {
     Object.assign(this, { x, y: this.world.ground, vx: 0, vy: 0, face, ground: true, hp: Math.round(this.ST.hp * this.hpMul), max: Math.round(this.ST.hp * this.hpMul), en: 0,
-      st: "idle", t: 0, move: null, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
+      st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
@@ -332,7 +332,7 @@ export class Fighter {
   }
   // 大招：按下停住瞄准（最多 1.5 秒），松手放出。人机直接放（auto = true）
   skill(auto) {
-    if (this.en < 100 || this.busy() || this.st === "aim") return;
+    if (this.en < 100 || this.busy() || this.st === "aim" || this.oathPending) return;
     if (this.sealT > 0) { if (!this.remote) this.fx.text(this.x, this.y - 120, `被破魔 ${this.sealT.toFixed(1)}`, "#c9a6ff"); return; } // 被乐尼破魔：6 秒内不能放大招
     if (!auto && (this.char.sealSkill || this.char.lifeSkill || this.char.burnSkill || !this.swift)) { this.skillPending = true; return; } // 按下先记着，松手再放
     if (this.char.sealSkill) { // 乐尼：破魔——对手 6 秒内不能放大招，离得近的再吃一下小控制
@@ -348,7 +348,7 @@ export class Fighter {
       return;
     }
     if (this.char.burnSkill) { // 闲材：焚卷——把记录一次烧光，然后果断 3 秒
-      this.en -= 100; this.fx.flash = 0.25; this.fx.shake = 10;
+      this.en -= 100; this.ultAt = this.anim; this.fx.flash = 0.25; this.fx.shake = 10;
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true);
       this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.5, col: "#ff9a5c", R: 200 }, { ring: true, x: this.x, y: this.y - 45, life: 0.35, col: "#ffd27a", R: 140 });
       for (let i = 0; i < 26; i++) this.fx.burst(this.x + rand(-170, 170), this.y - rand(0, 40), i % 2 ? "#ff9a5c" : "#ffd27a", 1, 220);
@@ -369,17 +369,17 @@ export class Fighter {
       return;
     }
     if (this.char.lifeSkill) { // 未结：第一次存第二条命，之后强化 3 秒
-      this.en -= 100; this.fx.flash = 0.15; this.fx.shake = 6;
+      this.en -= 100; this.ultAt = this.anim; this.fx.flash = 0.15; this.fx.shake = 6;
       if (!this.lifeUsed) { this.lifeUsed = true; this.spareLife = true; this.fx.text(this.x, this.y - 130, "第二条命", this.C.glow, true); }
       else { this.buffT = 3; this.fx.text(this.x, this.y - 130, "强化", "#ffe08a", true); }
       this.fx.burst(this.x, this.y - 45, this.C.glow, 20, 220); return;
     }
     if (this.char.stone) { // 岩心·恒定：2 秒不可选中（挨打不掉血、不吃任何效果，但对面照样攒大招），不能移动；重击打中人刷新时间（最多 3 次）；结束给 5% 护盾
-      this.en -= 100; this.constT = this.char.stone.ult; this.constRef = 0; this.vx = 0; this.fx.flash = 0.15; this.fx.shake = 6;
+      this.en -= 100; this.ultAt = this.anim; this.constT = this.char.stone.ult; this.constRef = 0; this.vx = 0; this.fx.flash = 0.15; this.fx.shake = 6;
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: "#c9b48a", R: 110 }); return;
     }
     if (!this.swift) { // 塞连斯：2.5 秒霸体
-      this.en -= 100; this.armorT = 2.5; this.ultAt = this.anim; /* 逐帧动画：举剑劈下的大招画面（只管画） */ this.fx.flash = 0.15; this.fx.shake = 6;
+      this.en -= 100; this.armorT = 2.5; this.ultAt = this.anim; this.oathPending = this.char.id === "selians"; this.fx.flash = 0.15; this.fx.shake = 6;
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); return;
     }
     this.st = "aim"; this.t = 0; this.vx = 0; this.vy = 0; this.aimVec = null; this.inv = Math.max(this.inv, 0.2);
@@ -640,6 +640,20 @@ export class Fighter {
   update(dt, targets) {
     const W = this.world;
     this.anim += dt; this.t += dt;
+    if (!this.remote && this.oathPending && this.anim - this.ultAt >= OATH_IMPACT_AT) {
+      this.oathPending = false;
+      if (ultimatePose(this.char, this.st, OATH_IMPACT_AT, this.ground)) {
+        this.fx.shake = Math.max(this.fx.shake || 0, 7);
+        for (const target of targets) {
+          const box = target.hurtbox();
+          const front = (target.x - this.x) * this.face;
+          const dy = this.dzY(target);
+          if (target.ko || front < -5 || front > 130 || !this.zOk(target, 46) ||
+              box.y1 - dy < this.y - 90 || box.y0 - dy > this.y + 8) continue;
+          this.hit(target, { dmg: Math.round(this.atkV * 2), dir: this.face, kb: 0, cc: false, heavy: true, spell: true });
+        }
+      } else this.ultAt = null;
+    }
     if (this.remote) { // 联机对手：平滑移到网络给的位置
       const k = Math.min(1, dt * 14);
       this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
@@ -915,11 +929,14 @@ export class Fighter {
   // ---------- 联机 ----------
   snap() {
     return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), f: this.face, st: this.st, m: this.move, t: +this.t.toFixed(2),
-      hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, bn: this.burnT > 0 ? 1 : 0, ct: this.constT > 0 ? +this.constT.toFixed(1) : 0, sb: Math.round(this.stoneB || 0), lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
+      ua: this.ultAt != null && this.anim - this.ultAt <= 2.1 ? +(this.anim - this.ultAt).toFixed(3) : null,
+      gd: this.ground ? 1 : 0, hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, bn: this.burnT > 0 ? 1 : 0, ct: this.constT > 0 ? +this.constT.toFixed(1) : 0, sb: Math.round(this.stoneB || 0), lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
       sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, ly: layerCount(this), scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
   }
   load(s) {
     this.tx = s.x; this.ty = s.y; this.face = s.f;
+    this.ultAt = s.ua == null ? null : this.anim - s.ua;
+    if (s.gd != null) this.ground = !!s.gd;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
     this.constT = s.ct || 0; this.stoneB = s.sb || 0; this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0; this.subCd = s.sc || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy, b]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: b === 1, arrow: b === 2 || b === 3, big: b === 3 }));
@@ -1040,6 +1057,8 @@ export class Fighter {
     if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
     ctx.save(); ctx.translate(x + jx, y + sink * 96); ctx.scale(f, 1);
     if (this.flashT > 0) ctx.filter = "brightness(2.2)"; // 挨打闪白
+    const ultAge = this.ultAt == null ? null : this.anim - this.ultAt;
+    if (this.char.id === "selians" && skinOf(this.char) !== "art3d") drawOathImpact(ctx, ultAge);
     if (skinOf(this.char) === "classic") { // 经典皮肤：旧版动作
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
     if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = this.vx && Math.sign(this.vx) !== f ? -0.1 : 0.12; } // 倒退走：身子往后仰一点
@@ -1063,6 +1082,12 @@ export class Fighter {
     if (this.st === "plunge") { armA = 3.0; legA = 0.3; }
     if (this.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; }
     if (this.belt && (this.st === "idle" || this.st === "run")) armA = -3.3 + Math.sin(this.anim * 3) * 0.05; // 忍斗：剑一直举在身前对着对手
+    const cast = ultimatePose(this.char, this.st, ultAge, this.ground);
+    if (cast) {
+      const w = cast.weight;
+      lean += (cast.lean - lean) * w; bob += (-cast.y - bob) * w;
+      legA += (cast.spread - legA) * w; armA += (cast.blade - Math.PI - armA) * w;
+    }
     const BOW = this.char.weapon === "bow";
     if (BOW) { // 西蒙：手臂指着射箭的方向
       let a = this.belt ? 0 : this.st === "run" ? 0.5 : 0.7;
@@ -1106,7 +1131,7 @@ export class Fighter {
     const BOW = this.char.weapon === "bow";
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     drawRig(ctx, { st: this.st === "hover" ? "aim" : this.st, t: this.st === "hover" ? Math.min(1, this.t) : this.t, anim: this.anim, vx: this.vx * f, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
-      char: this.char, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, glow: this.en >= 100 && !(this.sealT > 0), ult: this.ultAt != null ? this.anim - this.ultAt : null, pend: !!this.skillPending,
+      char: this.char, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
     }
     ctx.restore(); ctx.globalAlpha = 1;

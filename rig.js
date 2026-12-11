@@ -33,6 +33,54 @@ function base() {
     wpn: 2.35, smear: null, bow: null };
 }
 
+export const OATH_IMPACT_AT = 0.49;
+
+// 下劈时的蓝白刀光从剑尖方向扫下，脚边折成一道向前散开的冲击。
+export function drawOathImpact(ctx, age) {
+  if (age == null || age < OATH_IMPACT_AT || age >= OATH_IMPACT_AT + 0.26) return;
+  const k = (age - OATH_IMPACT_AT) / 0.26;
+  ctx.save();
+  ctx.globalAlpha *= (1 - k) * 0.9;
+  ctx.lineCap = "round";
+  for (const [color, width] of [["#86cfff", 11], ["#effaff", 4]]) {
+    ctx.strokeStyle = color; ctx.lineWidth = width * (1 - k * 0.6);
+    ctx.beginPath(); ctx.moveTo(12, -89); ctx.quadraticCurveTo(98, -64, 57, -5); ctx.stroke();
+  }
+  ctx.strokeStyle = "#8bcfff"; ctx.lineWidth = 3 * (1 - k);
+  ctx.beginPath(); ctx.ellipse(56 + 15 * k, -3, 15 + 43 * k, 2 + 6 * k, 0, 0, 2 * Math.PI); ctx.stroke();
+  ctx.fillStyle = "#c3e9ff";
+  for (let i = 0; i < 5; i++) {
+    const x = 56 + (i - 2) * (6 + 12 * k), y = -5 - (8 + 5 * (i % 3)) * k;
+    ctx.fillRect(x, y, 2.5 * (1 - k), 2.5 * (1 - k));
+  }
+  ctx.restore();
+}
+
+// 每行依次是时间、重心下沉、倾角、前臂、后臂、剑尖方向、站距、混合量。
+const CAST_POSES = {
+  yanxin: [[0,0,0,0.4,0.8,-0.8,0.2,0],[0.16,1,-0.12,-1.1,-1.45,-1.8,0.42,1],[0.34,7,0.18,-0.12,0.08,1.39,0.63,1],[1.72,7,0.18,-0.12,0.08,1.39,0.63,1],[2,0,0,0.4,0.8,-0.8,0.2,0]],
+  lenie: [[0,0,0,0.4,0.7,-1.1,0.2,0],[0.13,4,-0.12,-1.08,-1.34,-1.95,0.45,1],[0.27,8,0.46,-0.32,-0.23,1.12,0.72,1],[0.52,4,0.19,0.65,0.8,1.22,0.4,0.65],[0.74,0,0,0.4,0.7,-1.1,0.2,0]],
+  weijie: [[0,0,0,0.4,0.8,-0.8,0.2,0],[0.18,5,0.16,0.3,1.0,-1.3,0.36,1],[0.37,2,-0.09,-0.5,0.58,-1.55,0.42,1],[0.7,0,0,0.4,0.8,-0.8,0.2,0]],
+  selians: [[0,0,0,0.5,0.75,-1.1,0.23,0],[0.25,1,-0.15,-1.36,-1.56,-1.8,0.48,1],[OATH_IMPACT_AT,6,0.32,0.62,0.85,1.12,0.55,1],[0.83,0,0,0.5,0.75,-1.1,0.23,0]],
+  xiancai: [[0,0,0,0.4,0.9,-0.8,0.2,0],[0.16,5,0.19,0.53,0.72,-0.9,0.5,1],[0.34,2,-0.18,-0.85,-0.58,-1.4,0.45,1],[0.69,0,0,0.4,0.9,-0.8,0.2,0]]
+};
+
+export function ultimatePose(char, state, age, ground) {
+  const frames = CAST_POSES[char.id];
+  if (!frames || age == null || age < 0 || !["idle", "run", "jump"].includes(state)) return null;
+  const end = frames.findIndex((frame) => frame[0] > age);
+  if (end < 1) return null;
+  const [a, b] = [frames[end - 1], frames[end]];
+  const k = easeIO((age - a[0]) / (b[0] - a[0]));
+  const depth = ground ? 1 : 0.3;
+  return {
+    y: lerp(a[1], b[1], k) * depth, lean: lerp(a[2], b[2], k),
+    arm: lerp(a[3], b[3], k), otherArm: lerp(a[4], b[4], k),
+    blade: lerp(a[5], b[5], k), spread: lerp(a[6], b[6], k),
+    weight: lerp(a[7], b[7], k)
+  };
+}
+
 // 根据角色状态算出这一帧的姿势
 export function poseOf(s, rig) {
   const P = base(), t = s.t || 0, an = s.anim || 0, ch = s.char || {};
@@ -149,6 +197,21 @@ export function poseOf(s, rig) {
 
   // ---------- 大动作（参考火影一类 2D 格斗）：只改画面，不改判定 ----------
   if (!bow) flair(P, s, rig, knight);
+  const cast = skinOf(ch) === "art3d" ? null : ultimatePose(ch, s.st, s.ult, s.ground);
+  if (cast) {
+    const w = cast.weight;
+    P.y = lerp(P.y, cast.y, w);
+    P.lean = lerp(P.lean, cast.lean, w);
+    P.fa1 = lerp(P.fa1, cast.arm + 0.38, w);
+    P.fa2 = lerp(P.fa2, cast.arm, w);
+    P.ba1 = lerp(P.ba1, cast.otherArm + 0.32, w);
+    P.ba2 = lerp(P.ba2, cast.otherArm, w);
+    P.wpn = lerp(P.wpn, cast.blade, w);
+    P.fl1 = lerp(P.fl1, D - cast.spread, w);
+    P.fl2 = lerp(P.fl2, D + cast.spread * 0.62, w);
+    P.bl1 = lerp(P.bl1, D + cast.spread, w);
+    P.bl2 = lerp(P.bl2, D + cast.spread * 0.27, w);
+  }
 
   // ---------- 落地压扁、斗篷、头发（跟着动作慢半拍） ----------
   if (rig) {
@@ -526,7 +589,7 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   const UT = ((animOf(ch.id, "skill") || {}).m || {}).ut || 0.6; /* 大招画面播多久：塞连斯的举剑劈下慢一点 */
   if ((s.st === "land" || s.st === "idle") && R.slamT > 0 && R.slamT < 0.45 && (A = pick("slam"))) { const f0 = A.m.f0 ?? 1; i = Math.min(n - 1, f0 + Math.floor(R.slamT / 0.45 * (n - f0))); } // 下砸落地：剑插地上、跪下、站起
   else if (LG && s.st === "idle" && R.lgT > 0 && R.lgT < 0.5 && (A = pick("launch"))) i = R.lgT < 0.1 ? 3 : R.lgT < 0.28 ? 4 : 5; // 被击飞落地：摔地 → 躺 → 爬起
-  else if ((s.st === "idle" || s.st === "skill") && s.ult != null && s.ult >= 0 && s.ult < UT && (A = pick("skill"))) i = phaseFrame(s.ult, 0.05 * UT / 0.6, 0.25 * UT / 0.6, UT, n, ...(A.m.k || KEY.skill)); // 大招破魔：跪地插剑，光环冲击波（放出去那一刻起播，动了就停）
+  else if ((s.st === "idle" || s.st === "skill" || (ch.id === "selians" && (s.st === "run" || s.st === "jump"))) && s.ult != null && s.ult >= 0 && s.ult < UT && (A = pick("skill"))) i = phaseFrame(s.ult, ch.id === "selians" ? 0.25 : 0.05 * UT / 0.6, ch.id === "selians" ? OATH_IMPACT_AT : 0.25 * UT / 0.6, UT, n, ...(A.m.k || KEY.skill)); // 大招破魔：跪地插剑，光环冲击波（放出去那一刻起播，动了就停）
   else if (s.st === "idle" && s.pend && s.ground && (A = pick("charge"))) i = Math.floor(an * 10) % n; // 按住大招还没松手：蹲下蓄力，光圈循环
   else if (s.st === "idle" && rig && rig.dustT > 0 && (A = pick("land"))) i = Math.min(n - 1, 1 + Math.floor((0.36 - rig.dustT) / 0.36 * (n - 1))); // 落地：脚下喷尘土
   else if (s.st === "idle" && (A = pick("idle"))) i = Math.floor(an * 6) % n;
