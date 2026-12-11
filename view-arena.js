@@ -1,11 +1,11 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
-import { settingsCard } from "./settings.js?v=20261211-tideglide";
+import { settingsCard } from "./settings.js?v=20261211-tidereach";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=20261211-tideglide";
+import { createArena } from "./arena.js?v=20261211-tidereach";
 import { BOT_LEVELS } from "./fighter.js?v=20261211-tidefollow";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=20261211-tidesteer";
 import { h, toast } from "./util.js?v=1796990870";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=20261211-tideglide";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=20261211-tidereach";
 import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1796990870";
 import { skinToggle, speedToggle } from "./skins.js?v=20261211-chaolin";
 import { pixelToggle, animToggle } from "./pixel.js?v=1796990870";

@@ -1,5 +1,5 @@
 import { keysFor, keyName } from "./keybinds.js?v=1796990870";
-import { stickSens, cancelRange } from "./settings.js?v=20261211-tideglide";
+import { stickSens, cancelRange } from "./settings.js?v=20261211-tidereach";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
 import { h } from "./util.js?v=1796990870";
@@ -106,8 +106,8 @@ const RESUME_MS = 300; // 西蒙按住连射被打断后，手指还按着的话
 function tideDragDelta(dx,dy,elapsedMs) {
   // Scale each movement sample, preserving the exact stop when the finger stops.
   const speed=Math.hypot(dx,dy)*1000/Math.max(8,elapsedMs);
-  const amount=Math.max(0,Math.min(1,(speed-125)/550));
-  const gain=1+2.4*amount*amount*(3-2*amount);
+  const amount=Math.max(0,Math.min(1,(speed-125)/315));
+  const gain=1+4.2*amount*amount*(3-2*amount);
   return [dx*gain,dy*gain];
 }
 
