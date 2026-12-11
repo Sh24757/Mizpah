@@ -1,19 +1,19 @@
-import { keyAction } from "./keybinds.js?v=1796949377";
-import { shakeMul } from "./settings.js?v=1796949377";
+import { keyAction } from "./keybinds.js?v=1796949548";
+import { shakeMul } from "./settings.js?v=1796949548";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1796949377";
-import { sfx } from "./sfx.js?v=1796949377";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796949377";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796949377";
-import { holdAttack } from "./controls.js?v=1796949377";
-import { drawRig } from "./rig.js?v=1796949377";
-import { skinOf } from "./skins.js?v=1796949377";
-import { drawFx } from "./fx.js?v=1796949377";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796949377";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1796949377";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796949377";
+import { REWARDS } from "./characters.js?v=1796949548";
+import { sfx } from "./sfx.js?v=1796949548";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796949548";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=1796949548";
+import { holdAttack } from "./controls.js?v=1796949548";
+import { drawRig } from "./rig.js?v=1796949548";
+import { skinOf } from "./skins.js?v=1796949548";
+import { drawFx } from "./fx.js?v=1796949548";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796949548";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1796949548";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796949548";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -368,7 +368,7 @@ export function createGame(canvas, char, hooks = {}) {
       burst(P.x, P.y - 40, C.glow, 24, 260, 0); return;
     }
     if (!SWIFT) { // 塞连斯的大招：2.5 秒霸体
-      P.en -= 100; P.armorT = 2.5; S.flash = 0.2; S.shake = 6;
+      P.en -= 100; P.armorT = 2.5; P.ultAt = P.anim; /* 逐帧动画：举剑劈下的大招画面（只管画） */ S.flash = 0.2; S.shake = 6;
       text(P.x, P.y - 130, (char.pveSkillName || char.skill.name), C.glow, true); burst(P.x, P.y - 40, C.glow, 24, 260, 0);
       return;
     }

@@ -2,10 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796949377";
-import { artOf, animOf } from "./art.js?v=1796949377";
-import { skinOf } from "./skins.js?v=1796949377";
-import { drawSlash } from "./fx.js?v=1796949377";
+import { drawHelmet } from "./moves.js?v=1796949548";
+import { artOf, animOf } from "./art.js?v=1796949548";
+import { skinOf } from "./skins.js?v=1796949548";
+import { drawSlash } from "./fx.js?v=1796949548";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -479,7 +479,8 @@ function ik2all(S, T, l1, l2) {
 
 // ---------- 逐帧动画 ----------
 // 站姿 / 跑 / 后退 / 跳 / 二段跳空翻 / 闪避 / 普攻一二三 / 重击 / 冲刺斩 / 空中攻击 / 空中蓄力 / 空中放剑气 / 下砸落地 / 地上蓄力 / 破魔斩 / 大招破魔 / 受伤 / 被击飞 / 眩晕 / 倒地 有手绘帧；
-// 下砸 / 下砸落地 / 眩晕 / 倒地 / 被击飞 也都有了；没有帧的状态（塞连斯式多段重击等）返回 false，退回代码画的小人
+// 下砸 / 下砸落地 / 眩晕 / 倒地 / 被击飞 也都有了；没有帧的状态返回 false，退回代码画的小人
+/* 塞连斯（2026-12-11）：站姿 跑 跳 空翻 落地 闪避 三连斩 回旋重击 空中攻击 下砸 下砸落地 大招 受伤 眩晕 倒地；没有后退 / 蓄力 / 被击飞表，后退用跑步倒放，被击飞用受伤 */
 // 出招按原来的时间换帧：起手 0→i0，出手 i0→i1，收招 i1→最后一帧，所以判定时间不变
 const KEY = { l1: [2, 3], l2: [2, 4], l3: [1, 6], l4: [1, 6], heavy: [4, 5], dash: [1, 3], skill: [1, 5], air: [2, 4] };
 const BAKED = new Set(["l1", "l2", "l3", "dash", "heavy", "skill", "wave", "hurt", "charge", "air", "airwave", "slam", "launch", "stun", "plunge"]); // 这些图里已经画了特效，不再叠代码特效
@@ -505,8 +506,9 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   if (s.st !== "land" && s.st !== "idle") R.slamT = 0; else if (R.slamT > 0) R.slamT += dt;
   R.pst = s.st; R.pAir = !s.ground;
   if (rig) { if ((rig.landT || 0) > 0.12 && !rig.dustOn) { rig.dustT = 0.36; rig.dustOn = true; } if (!(rig.landT > 0)) rig.dustOn = false; rig.dustT = Math.max(0, (rig.dustT || 0) - (s.dt || 1 / 60)); }
-  if ((s.st === "land" || s.st === "idle") && R.slamT > 0 && R.slamT < 0.45 && (A = pick("slam"))) i = Math.min(n - 1, 1 + Math.floor(R.slamT / 0.45 * (n - 1))); // 下砸落地：剑插地上、跪下、站起
-  else if ((s.st === "idle" || s.st === "skill") && s.ult != null && s.ult >= 0 && s.ult < 0.6 && (A = pick("skill"))) i = phaseFrame(s.ult, 0.05, 0.25, 0.6, n, ...KEY.skill); // 大招破魔：跪地插剑，光环冲击波（放出去那一刻起播，动了就停）
+  const UT = ((animOf(ch.id, "skill") || {}).m || {}).ut || 0.6; /* 大招画面播多久：塞连斯的举剑劈下慢一点 */
+  if ((s.st === "land" || s.st === "idle") && R.slamT > 0 && R.slamT < 0.45 && (A = pick("slam"))) { const f0 = A.m.f0 ?? 1; i = Math.min(n - 1, f0 + Math.floor(R.slamT / 0.45 * (n - f0))); } // 下砸落地：剑插地上、跪下、站起
+  else if ((s.st === "idle" || s.st === "skill") && s.ult != null && s.ult >= 0 && s.ult < UT && (A = pick("skill"))) i = phaseFrame(s.ult, 0.05 * UT / 0.6, 0.25 * UT / 0.6, UT, n, ...(A.m.k || KEY.skill)); // 大招破魔：跪地插剑，光环冲击波（放出去那一刻起播，动了就停）
   else if (s.st === "idle" && s.pend && s.ground && (A = pick("charge"))) i = Math.floor(an * 10) % n; // 按住大招还没松手：蹲下蓄力，光圈循环
   else if (s.st === "idle" && rig && rig.dustT > 0 && (A = pick("land"))) i = Math.min(n - 1, 1 + Math.floor((0.36 - rig.dustT) / 0.36 * (n - 1))); // 落地：脚下喷尘土
   else if (s.st === "idle" && (A = pick("idle"))) i = Math.floor(an * 6) % n;
@@ -516,7 +518,7 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   else if (s.st === "jump" && R.awT > 0 && R.awT < 0.36 && (A = pick("airwave"))) i = Math.min(n - 1, 1 + Math.floor(R.awT / 0.36 * (n - 1))); // 空中放剑气：挥剑 → 收剑
   else if (s.st === "jump" && rig && rig.flipT > 0 && (A = pick("flip"))) i = Math.min(n - 1, Math.floor(rig.flipT / 0.42 * n));
   else if (s.st === "jump" && (A = pick("jump"))) { const vy = s.vy || 0; i = vy < -450 ? 1 : vy < -120 ? 2 : vy < 120 ? 3 : 4; }
-  else if (s.st === "plunge" && (A = pick("plunge"))) i = t < 0.2 ? Math.floor(t / 0.2 * 4) : 4 + (Math.floor(an * 12) % 2); // 下砸：剑朝下往下冲，越冲越快（后两帧循环）
+  else if (s.st === "plunge" && (A = pick("plunge"))) { const pw = A.m.pw || 0.2; /* 起手几帧播多久：塞连斯一下就把剑转朝下 */ i = t < pw ? Math.floor(t / pw * 4) : 4 + (Math.floor(an * 12) % 2); } // 下砸：剑朝下往下冲，越冲越快（后两帧循环）
   else if (s.st === "plunge" && (A = pick("heavy"))) i = 4;
   else if (s.st === "land" && (A = pick("heavy"))) i = Math.min(7, 5 + Math.floor(t / 0.12));
   else if (s.st === "aim" && s.ground && (A = pick("charge"))) i = Math.floor(an * 10) % n; // 地上按住大招：蹲下蓄力，光圈循环
@@ -529,13 +531,13 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   else if (s.st === "hurt" && R.launch && (A = pick("launch"))) i = s.ground && t > 0.1 ? 4 + (t > 0.3 ? 1 : 0) : Math.min(3, Math.floor(t / 0.11)); // 被击飞：仰面飞出去、翻一圈、摔地上
   else if (s.st === "hurt" && (A = pick("hurt"))) i = Math.min(n - 1, Math.floor(t / 0.36 * n));
   else if (s.st === "skill" && s.quick && (A = pick("wave"))) i = Math.min(n - 1, Math.floor(t / 0.24 * n)); // 破魔斩：往前刺出新月剑气
-  else if (s.st === "skill" && (A = pick("skill"))) i = phaseFrame(t, 0.05, 0.22, 0.5, n, ...KEY.skill);
+  else if (s.st === "skill" && (A = pick("skill"))) i = phaseFrame(t, 0.05, 0.22, 0.5, n, ...(A.m.k || KEY.skill));
   else if (s.st === "attack" && M) {
     const mv = s.move;
-    if (mv === "air" && (A = pick("air"))) i = phaseFrame(t, M.a0, M.a1, M.t, n, ...KEY.air); // 空中攻击：举剑 → 横扫一圈
+    if (mv === "air" && (A = pick("air"))) i = phaseFrame(t, M.a0, M.a1, M.t, n, ...(A.m.k || KEY.air)); // 空中攻击：举剑 → 横扫一圈
     else {
-      const name = mv === "air" ? "flip2" : mv === "l4" ? "l3" : mv === "heavy" && M.multi ? null : mv;
-      if (name && (A = pick(name))) i = name === "flip2" ? Math.min(n - 1, Math.floor(t / M.t * n)) : phaseFrame(t, M.a0, M.a1, M.t, n, ...(KEY[mv] || [1, n - 2]));
+      const name = mv === "air" ? "flip2" : mv === "l4" ? "l3" : mv; /* 塞连斯式三连重砍（M.multi）用他自己的回旋斩表；没有表的角色 pick 不到，照旧退回代码小人 */
+      if (name && (A = pick(name))) i = name === "flip2" ? Math.min(n - 1, Math.floor(t / M.t * n)) : phaseFrame(t, M.a0, M.a1, M.t, n, ...(A.m.k || KEY[mv] || [1, n - 2]));
     }
   }
   if (!A) return false;
