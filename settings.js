@@ -1,7 +1,7 @@
 import { keybindPanel } from "./keybinds.js?v=1796990870";
 // 玩家设置（存在这台设备上）：手感、画风、动作
 import { h } from "./util.js?v=1796990870";
-import { schemeToggle } from "./controls.js?v=20261211-tideaim";
+import { schemeToggle } from "./controls.js?v=20261211-tideplace";
 import { sfx } from "./sfx.js?v=1796990870";
 import { pixelOn, setPixel, animNew } from "./pixel.js?v=1796990870";
 

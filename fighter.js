@@ -59,7 +59,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
-    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
+    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideGate = 0; this.tideCastCd = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
@@ -124,14 +124,14 @@ export class Fighter {
     if (a === "spellaim") { this.spellVec = down; return; }
     if (a === "atkaim") { this.input.atkAim = down; return; }
     if (a === "hoveraim") { this.input.hAim = down; return; }
-    if (a === "tideaim" && this.char.tide) { this.tideAim = !this.ko && !this.remote ? down : null; return; }
-    if (a === "tidewarp" && this.char.tide) {
-      const pool = this.tideDestination(down);
+    if (a === "tideaim" && this.char.tide) {
+      this.tideAim = !this.ko && !this.remote && Array.isArray(down) ? this.tideSurface(down) : null;
+      return;
+    }
+    if (a === "tidecast" && this.char.tide) {
+      const point = this.tideAim;
       this.tideAim = null;
-      if (!this.remote && !this.busy() && !this.ko) {
-        if (pool) this.warpTide(pool,this._targets || []);
-        else this.fx.text(this.x,this.y-108,"先用普攻布水潭",this.C.glow);
-      }
+      if (point && !this.remote && !this.ko && !this.busy()) this.fireTide(true,point);
       return;
     }
     if (a === "atkdir") { this.input.meleeAim = down; return; } // 攻击键拖的方向（下一刀朝这边） // 乐尼空中蓄力：按住攻击键拖的方向
@@ -146,7 +146,10 @@ export class Fighter {
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
     else if (a === "heavy") {
-      if (this.char.tide) return;
+      if (this.char.tide) {
+        if (!this.busy()) this.fireTide(true);
+        return;
+      }
       if (this.char.style === "ranged" && this.bsCd > 0) { this.attack(); return; } /* 现在没有冷却，这句留着以后要加冷却时用 */ // 西蒙：后跳射击 3 秒冷却，冷却中按住就当普通射箭
       if (this.char.burrow) { // 闲材：重击 = 遁地
         if (this.st === "burrow") { this.emerge(); return; }
@@ -164,6 +167,7 @@ export class Fighter {
     else if (a === "skill") this.skill();
     else if (a === "spell") this.castSpell();
     else if (a === "down") {
+      if (this.char.tide && !this.ground && !this.busy() && this.tideGate===2) this.tideGate=3;
       if (this.ground && this.y < this.world.ground - 1 && !this.onSolid(this.y)) { this.dropT = 0.25; this.ground = false; } // 实心障碍物上不能往下穿
       else if (!this.ground && !this.busy() && this.canPlunge()) { this.act = (this.act || 0) + 1; this.st = "plunge"; this.t = 0; this.vx = 0; this.vy = 1500; this.buf = null; } // 空中下砸
       else if (!this.ground && !this.busy() && this.st !== "attack") this.vy = Math.max(this.vy, 1300); // 不够格：只快速落下，没伤害
@@ -310,7 +314,7 @@ export class Fighter {
     if (this.swift && this.st === "plunge") { this.buf = "jump"; return; }
     if (this.busy() || (this.st === "attack" && !this.swift)) return;
     if ((this.ground || this.jumps < 2) && this.st === "attack") { const M = this.M || (this.move && this.mv(this.move)); if (M && M.shoot && !this.shot) { this.shot = true; this.fireArrow(M); } this.move = null; } // 西蒙：箭还没射出去就跳，先把箭射出去再跳（不吞箭）
-    if (this.ground || this.jumps < 2) { this.vy = -(this.ground ? this.ST.jump : this.ST.airJump || this.ST.jump * 0.85); this.ground = false; this.jumps++; this.st = "jump"; if (this.char.tide) { this.t = 0; this.tideLand = null; } }
+    if (this.ground || this.jumps < 2) { this.vy = -(this.ground ? this.ST.jump : this.ST.airJump || this.ST.jump * 0.85); this.ground = false; this.jumps++; this.st = "jump"; if (this.char.tide) { this.t = 0; this.tideLand = null; if (this.tideGate===1) this.tideGate=2; } }
   }
   dodge() {
     // 忍斗模式：刚挨打的时候按闪 = 替身术（瞬移到对手身后，8 秒冷却）
@@ -590,18 +594,18 @@ export class Fighter {
       this.world.ground = this.belt.base.ground + this.z - this.belt.D/2;
     }
     Object.assign(this,{x:pool.x,y:pool.y,vx:0,vy:0,ground:true,st:"idle",t:0,move:null,M:null,
-      jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36,tideAim:null});
+      jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36,tideAim:null,tideGate:1});
     this.fx.burst(this.x,this.y-14,this.C.glow,18,195);
   }
 
-  tideDestination(direction = this.tideAim) {
-    if (!Array.isArray(direction) || direction.length !== 2) return null;
-    const pools = this.tidePools.filter(pool => pool.life > 0 && Math.hypot(pool.x-this.x,pool.y-this.y) > 14);
-    const alignment = (pool) => {
-      const dx=pool.x-this.x, dy=pool.y-this.y;
-      return (dx*direction[0]+dy*direction[1])/Math.max(1,Math.hypot(dx,dy));
-    };
-    return pools.reduce((best,pool) => !best || alignment(pool)>alignment(best) ? pool : best,null);
+  checkTideGate(targets) {
+    const standing = this.ground && this.nearestTidePool(this.tidePools.filter(pool =>
+      Math.abs(pool.x-this.x)<=TIDE.radius && Math.abs(pool.y-this.y)<=16 &&
+      (!this.belt || Math.abs(pool.z-this.z)<=30)));
+    if (this.belt && !standing) this.tideGate=0;
+    if (!standing || this.tideGate || this.ko) return;
+    const exit = this.nearestTidePool(this.tidePools.filter(pool => pool !== standing));
+    if (exit) this.warpTide(exit,targets);
   }
 
   warpTide(exit,targets) {
@@ -627,58 +631,80 @@ export class Fighter {
     }
   }
 
-  fireTide() {
-    const target = this.nearFoe(900);
-    let dir = Math.sign((target?.x ?? this.x)-this.x) || this.face;
-    const xOffset = target ? target.x-this.x : dir*240;
-    let x = clamp(this.x+clamp(xOffset,-TIDE.range,TIDE.range),20,this.world.width-20);
-    const z = target?.z ?? this.z ?? 0;
-    const ground = this.belt ? this.belt.base.ground+z-this.belt.D/2 : this.world.ground;
-    const surface = (position) => {
-      const parts = [...this.world.plats,...(this.world.solids || [])];
-      return parts.reduce((y,part) => position >= part.x && position <= part.x+part.w
-        ? Math.min(y,ground-part.h) : y,ground);
-    };
-    let y = surface(x);
-    if ([...this.tidePools,...this.tideShots].some(pool => Math.abs(pool.x-x) < 38 && Math.abs(pool.y-y) < 18)) {
-      const offset = x+dir*58 >= 20 && x+dir*58 <= this.world.width-20 &&
-        Math.abs(x+dir*58-this.x) <= TIDE.range ? dir*58 : -dir*58;
-      x = clamp(x+offset, Math.max(20,this.x-TIDE.range), Math.min(this.world.width-20,this.x+TIDE.range));
-      y = surface(x);
+  tideSurface([px,py]) {
+    const world=this.world;
+    const x=clamp(px,20,world.width-20);
+    if (this.belt) {
+      const {base,D}=this.belt;
+      const z=clamp(py-base.ground+D/2,0,D);
+      return {x,y:base.ground+z-D/2,z};
     }
-    dir = Math.sign(x-this.x) || dir;
-    if (!this.belt) this.face = dir;
-    const duration = clamp(Math.hypot(x-this.x,y-this.y+42)/1400,.15,.47);
-    this.tideShots.push({x,y,z,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy:false,dir,dmg:Math.round(this.atkV*1.15)});
-    if (!this.bot && !this.remote) sfx.swing(false);
+    const platforms=[...world.plats,...(world.solids || [])];
+    const heights=[world.ground,...platforms.filter(p=>x>=p.x && x<=p.x+p.w).map(p=>world.ground-p.h)];
+    const y=heights.reduce((nearest,surface)=>Math.abs(surface-py)<Math.abs(nearest-py)?surface:nearest,world.ground);
+    return {x,y,z:0};
+  }
+
+  fireTide(heavy=false,point=null) {
+    if (heavy && this.tideCastCd>0) return;
+    if (heavy) this.tideCastCd=.34;
+    const target=this.nearFoe(900);
+    let dir=Math.sign((target?.x ?? this.x)-this.x) || this.face;
+    const x=clamp(this.x+clamp(target ? target.x-this.x : dir*240,-TIDE.range,TIDE.range),20,this.world.width-20);
+    const aimY=target ? target.y-36 : this.y-42;
+    const impact=heavy ? point || this.tideSurface([x,target?.y ?? this.world.ground]) : {x,y:aimY,z:target?.z ?? this.z ?? 0};
+    dir=Math.sign(impact.x-this.x) || dir;
+    if (!this.belt) this.face=dir;
+    const duration=clamp(Math.hypot(impact.x-this.x,impact.y-this.y+42)/1400,.15,.57);
+    this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,dmg:Math.round(this.atkV*(heavy?1.9:1.15))});
+    if (!this.bot && !this.remote) sfx.swing(heavy);
+  }
+
+  tideShotPoint(shot,t) {
+    const p=clamp(t/shot.duration,0,1);
+    return {x:shot.ox+(shot.x-shot.ox)*p,y:shot.oy+(shot.y-shot.oy)*p-Math.sin(p*Math.PI)*(shot.heavy?50:0)};
   }
 
   updateTide(dt, targets) {
+    this.tideCastCd = Math.max(0,this.tideCastCd-dt);
     this.tideShift = Math.max(0,this.tideShift-dt);
     if (this.tideLine && (this.tideLine.life-=dt)<=0) this.tideLine=null;
     this.tidePools = this.tidePools.filter(pool => (pool.life-=dt)>0);
     if (this.tideFlow && (this.tideFlow.t+=dt) >= .42) this.tideFlow=null;
     if (this.ko) { this.tideShots=[]; return; }
+    this.checkTideGate(targets);
     this.tideShots = this.tideShots.filter(shot => {
-      if ((shot.t+=dt)<shot.duration) return true;
+      const previous=this.tideShotPoint(shot,shot.t);
+      shot.t+=dt;
+      if (!shot.heavy) {
+        const current=this.tideShotPoint(shot,shot.t);
+        const hit=targets.find(enemy=>{
+          if (enemy.ko || (this.belt && Math.abs(enemy.z-shot.z)>52)) return false;
+          const box=enemy.hurtbox();
+          return Math.max(previous.x,current.x)>=box.x0-8 && Math.min(previous.x,current.x)<=box.x1+8 &&
+            Math.max(previous.y,current.y)>=box.y0-7 && Math.min(previous.y,current.y)<=box.y1+7;
+        });
+        if (!hit) return shot.t<shot.duration;
+        if(this.hit(hit,{dmg:shot.dmg,dir:shot.dir,kb:0,cc:false,tideCharge:"basic"})==="hit") this.gainEn(this.enFor(false));
+        return false;
+      }
+      if (shot.t<shot.duration) return true;
       this.tidePools.push({x:shot.x,y:shot.y,z:shot.z,life:TIDE.life});
-      if (this.tidePools.length > 2) this.tidePools.shift();
+      if (this.tidePools.length>2) this.tidePools.shift();
       this.fx.parts.push({ring:true,tide:true,x:shot.x,y:shot.y,life:.36,col:"#98f7e7",R:shot.heavy?91:68});
       this.fx.burst(shot.x,shot.y-13,this.C.glow,shot.heavy?22:13,shot.heavy?230:155);
-      let landed = false;
       for (const enemy of targets) {
         if (enemy.ko || Math.abs(enemy.x-shot.x) > (shot.heavy?86:TIDE.radius) ||
             Math.abs(enemy.y-shot.y) > (shot.heavy?96:62) || (this.belt && Math.abs(enemy.z-shot.z)>52)) continue;
-        if (this.hit(enemy,{dmg:shot.dmg,kb:shot.heavy?105:0,up:0,dir:shot.dir,cc:false,heavy:shot.heavy,tideCharge:"basic"}) === "hit") landed = true;
+        this.hit(enemy,{dmg:shot.dmg,kb:0,dir:shot.dir,cc:false,heavy:true});
       }
-      if (landed) this.gainEn(this.enFor(false));
       return false;
     });
   }
 
   drawTidePreview(ctx) {
     if (!this.tideAim || this.ko) return;
-    const exit = this.tideDestination();
+    const exit = this.tideAim;
     ctx.save();
     if (exit) {
       ctx.strokeStyle="#c8fff5"; ctx.lineWidth=2.5; ctx.setLineDash([7,6]);
@@ -686,19 +712,10 @@ export class Fighter {
       ctx.setLineDash([]);
     }
     ctx.font="bold 13px system-ui"; ctx.textAlign="center";
-    for (const [index,pool] of this.tidePools.entries()) {
-      if (pool.life<=0) continue;
-      const active = pool === exit;
-      ctx.strokeStyle = active ? "#efffff" : "#75c9c9";
-      ctx.lineWidth = active ? 3.5 : 2;
-      ctx.beginPath(); ctx.ellipse(pool.x,pool.y,active ? 61 : 52,active ? 14 : 10,0,0,2*Math.PI); ctx.stroke();
-      const label = active ? "▼ 落点 " + (index+1) : "水潭 " + (index+1);
-      ctx.strokeStyle="#122339"; ctx.lineWidth=4; ctx.strokeText(label,pool.x,pool.y-27);
-      ctx.fillStyle = active ? "#efffff" : "#b1e1e3"; ctx.fillText(label,pool.x,pool.y-27);
-    }
-    if (!exit) {
-      ctx.strokeStyle="#122339"; ctx.lineWidth=4; ctx.strokeText("没有可传送的水潭",this.x,this.y-148);
-      ctx.fillStyle="#efffff";ctx.fillText("没有可传送的水潭",this.x,this.y-148);
+    if (exit) {
+      ctx.beginPath();ctx.ellipse(exit.x,exit.y,60,13,0,0,2*Math.PI);ctx.stroke();
+      ctx.strokeStyle="#122339";ctx.lineWidth=4;ctx.strokeText("▼ 水潭落点",exit.x,exit.y-23);
+      ctx.fillStyle="#efffff";ctx.fillText("▼ 水潭落点",exit.x,exit.y-23);
     }
     ctx.restore();
   }
@@ -713,9 +730,7 @@ export class Fighter {
       ctx.fillText(String(index+1),pool.x,pool.y-5);
     }
     for (const shot of this.tideShots) {
-      const p = clamp(shot.t/shot.duration,0,1);
-      const x = shot.ox + (shot.x-shot.ox)*p;
-      const y = shot.oy + (shot.y-shot.oy)*p - Math.sin(p*Math.PI)*(shot.heavy?50:36);
+      const {x,y} = this.tideShotPoint(shot,shot.t);
       ctx.globalAlpha = .8; ctx.fillStyle = "#3cd4c6"; ctx.shadowColor="#44e5d6"; ctx.shadowBlur = 14;
       ctx.beginPath(); ctx.ellipse(x,y,shot.heavy?18:11,shot.heavy?10:6,.4*shot.dir,0,2*Math.PI); ctx.fill();
       ctx.shadowBlur = 0; ctx.fillStyle = "#d6fff4";
@@ -1132,6 +1147,7 @@ export class Fighter {
   land(y) {
     this.y = y; this.vy = 0;
     if (!this.ground) {
+      if (this.char.tide && this.tideGate>=2) this.tideGate=this.tideGate===3 ? 0 : 1;
       if (this.char.tide && ["jump","plunge","dodge"].includes(this.st)) {
         const strike = this.st === "plunge";
         this.tideLand = { at: this.anim, strike };
@@ -1594,6 +1610,9 @@ export class Bot {
       if (me.en >= 100 && ad < 180 && (opp.records || 0) >= 3) { stop(); me.skill(true); return; }
     }
     if (ranged) {
+      if (me.char.tide && me.tidePools.length+me.tideShots.filter(shot=>shot.heavy).length<2 && ad<=380 && aligned && Math.random()<.34) {
+        stop(); me.press("heavy",true); return;
+      }
       const retreatRoom = dir > 0 ? me.x - 20 : me.world.width - 20 - me.x;
       const minimum = this.L.confirm ? 205 : 235;
       if (!me.char.tide && ad < 155 && me.ground && !(me.bsCd > 0) && Math.random() < (this.L.confirm ? 0.88 : 0.55)) {
