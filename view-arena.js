@@ -1,8 +1,8 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
 import { settingsCard } from "./settings.js?v=1796990870";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1796990870";
-import { BOT_LEVELS } from "./fighter.js?v=1796990870";
+import { createArena } from "./arena.js?v=1796990870-bot1";
+import { BOT_LEVELS } from "./fighter.js?v=1796990870-bot1";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=1796990870";
 import { h, toast } from "./util.js?v=1796990870";
 import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1796990870";
@@ -269,6 +269,11 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         h("button", { class: inf ? "on" : "", onclick: () => { inf = true; pick(); } }, "无限技能")),
       ...Object.entries(BOT_LEVELS).map(([id, L]) =>
         h("button", { class: "btn " + (id === "normal" ? "solid" : ""), onclick: () => go(id) }, inf ? L.name : `${L.name}（赢了 ${CURRENCY.icon}${L.reward}）`)),
+      h("details", { class: "muted", style: "text-align:left;font-size:13px" },
+        h("summary", {}, "人机加强了什么"),
+        h("ul", { style: "margin:8px 0;padding-left:20px;line-height:1.5" },
+          Object.values(BOT_LEVELS).map((L) => h("li", {}, h("strong", {}, L.name + "　"), L.description))),
+        h("p", { style: "margin:6px 0" }, "四档都更主动，也会先检查闪避能不能用。血量、伤害和源晶奖励照旧。")),
       NJ ? h("a", { class: "btn ghost", href: "#arena-ninjatrain" }, "去忍斗训练场") : null,
       h("a", { class: "btn ghost", href: "#arena" }, "退出")]); // 点错进来了：直接退回竞技场
     const go = (level) => {
@@ -390,4 +395,3 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     lobby();
   }
 }
-

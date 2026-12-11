@@ -1,7 +1,7 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
 import { shakeMul } from "./settings.js?v=1796990870";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1796990870";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1796990870-bot1";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
 import { CHARACTERS } from "./characters.js?v=1796990870";
@@ -96,7 +96,7 @@ export function createArena(canvas, o) {
   let opp, bot = null;
   const oppCol = (c) => (RP ? RP.head.oppCol : o.mode) === "pvp" ? { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark } : { ...RIVAL }; /* 对手的配色：联机是自己的颜色换红披风，人机整套红 */
   if (o.mode === "train") {
-    if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.oppChar || o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy"); }
+    if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.oppChar || o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy", { training: true }); }
     else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: world.home, face: -1, world, fx }); }
     me.infinite = true;
   } else if (RP) { /* 回放：对手按录像摆 */
@@ -159,6 +159,7 @@ export function createArena(canvas, o) {
     if (KOF && won) f.hp = Math.max(1, Math.min(f.max, keep.hp));
   }
   function resetRound(fresh) {
+    bot?.reset();
     if (TEAM && !fresh) {
       const prevMe = me.char.id;
       teamSwap(me, TEAM.mine, ti, lastWin === "me");
@@ -640,4 +641,3 @@ export function createArena(canvas, o) {
     destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", releaseAll); document.removeEventListener("visibilitychange", onVis); ro.disconnect(); }
   };
 }
-
