@@ -2,10 +2,10 @@
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1796947468";
-import { artOf, animOf } from "./art.js?v=1796947468";
-import { skinOf } from "./skins.js?v=1796947468";
-import { drawSlash } from "./fx.js?v=1796947468";
+import { drawHelmet } from "./moves.js?v=1796947809";
+import { artOf, animOf } from "./art.js?v=1796947809";
+import { skinOf } from "./skins.js?v=1796947809";
+import { drawSlash } from "./fx.js?v=1796947809";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -479,7 +479,7 @@ function ik2all(S, T, l1, l2) {
 
 // ---------- 逐帧动画 ----------
 // 站姿 / 跑 / 后退 / 跳 / 二段跳空翻 / 闪避 / 普攻一二三 / 重击 / 冲刺斩 / 空中攻击 / 空中蓄力 / 空中放剑气 / 下砸落地 / 地上蓄力 / 破魔斩 / 大招破魔 / 受伤 / 被击飞 / 眩晕 / 倒地 有手绘帧；
-// 下砸 / 下砸落地 / 眩晕 / 倒地 / 被击飞 也都有了；没有帧的状态（塞连斯式多段重击等）返回 false，退回立绘3D
+// 下砸 / 下砸落地 / 眩晕 / 倒地 / 被击飞 也都有了；没有帧的状态（塞连斯式多段重击等）返回 false，退回代码画的小人
 // 出招按原来的时间换帧：起手 0→i0，出手 i0→i1，收招 i1→最后一帧，所以判定时间不变
 const KEY = { l1: [2, 3], l2: [2, 4], l3: [1, 6], l4: [1, 6], heavy: [4, 5], dash: [1, 3], skill: [1, 5], air: [2, 4] };
 const BAKED = new Set(["l1", "l2", "l3", "dash", "heavy", "skill", "wave", "hurt", "charge", "air", "airwave", "slam", "launch", "stun", "plunge"]); // 这些图里已经画了特效，不再叠代码特效
