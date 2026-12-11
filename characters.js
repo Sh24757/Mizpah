@@ -137,11 +137,11 @@ export const CHARACTERS = [
     desc: "参与治水的六子之一。用玉头潮杖引水、借流改变敌人的站位。",
     stats: { hp: 95, atk: 10, speed: 212, jump: 520, airJump: 610 },
     colors: { cloak: "#47786e", cloakDark: "#284e4b", skin: "#e8ad80", hair: "#203e49", blade: "#b2e2bd", glow: "#7fe5cf" },
-    energy: { hit: 12.5, heavy: 0, max: 100 },
+    energy: { hit: 100 / 6, heavy: 0, line: 25, max: 300 },
     noAutoHeavy: true, noDodgeHit: true, bladeLen: 25,
-    skill: { name: "开渠", desc: "立即向指定的一个方向推出潮浪，对前方敌人造成伤害并击退。放完可立刻行动。" },
+    skill: { name: "开渠", desc: "立即向指定的一个方向推出潮浪，对前方敌人造成伤害并击退。放完可立刻行动。最多存三格，每格需要普攻命中六次或水线命中四次。" },
     passive: { name: "归潮", desc: "每回合一次。受到致命伤时，若场上还有自己的水潭，回到最近的一个并恢复 20% 最大生命。" },
-    styleDesc: "远程法师。普攻发射水弹，自动选落点；落地时造成范围伤害，最多留下两个水潭，持续 8 秒。站在水潭里长按攻击可传到另一个；潭外长按发射更重的水弹。二段跳更高，空中下拉可压杖砸地。"
+    styleDesc: "远程法师。拖攻击键可选择水弹方向；水弹落地造成普通伤害，最多留下两个水潭，持续 8 秒。踩中任意水潭会自动传到另一个，两潭间的水线造成 20 点基础伤害；离开水潭后可再次触发。二段跳更高，空中下拉可压杖砸地。"
   },
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];

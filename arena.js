@@ -1,12 +1,12 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
-import { shakeMul } from "./settings.js?v=20261211-tidemage";
+import { shakeMul } from "./settings.js?v=20261211-tidegate";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tidemage";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tidegate";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
-import { CHARACTERS } from "./characters.js?v=20261211-tidemage";
+import { CHARACTERS } from "./characters.js?v=20261211-tidegate";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
-import { holdAttack } from "./controls.js?v=20261211-tidemage";
+import { holdAttack } from "./controls.js?v=20261211-tidegate";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -136,7 +136,7 @@ export function createArena(canvas, o) {
   // 训练场统计；联机时把打中对手的信息发过去
   me.onHit = (t, info) => {
     if (o.mode === "pvp") {
-      o.conn.sendEvent({ k:"hit",info,...(info.tideShot ? {tideShot:true,r:R.round} : {}) });
+      o.conn.sendEvent({ k:"hit",info,...(info.tideCharge ? {tideCharge:info.tideCharge,r:R.round} : {}) });
       fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; return;
     }
     const r = t.receive(info);
@@ -294,9 +294,10 @@ export function createArena(canvas, o) {
     o.conn.onEvent((e) => {
       if (e.k === "hit" && R.phase === "fight") {
         const hit = me.receive(e.info);
-        if (e.tideShot && e.r === R.round && hit === "hit") o.conn.sendEvent({k:"tideHit",r:R.round,heavy:!!e.info.heavy});
+        if (e.tideCharge && e.r === R.round && hit === "hit") o.conn.sendEvent({k:"tideHit",r:R.round,charge:e.tideCharge});
       } else if (e.k === "tideHit" && me.char.tide && !me.ko && e.r === R.round && R.phase === "fight") {
-        me.gainEn(me.enFor(e.heavy));
+        if (e.charge === "line") me.gainEn(me.char.energy.line);
+        if (e.charge === "basic") me.gainEn(me.enFor(false));
       }
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }
@@ -652,7 +653,7 @@ export function createArena(canvas, o) {
     replay: RP ? { dur: rpEnd, time: () => rpT, seek: rpSeek, done: () => rpDone } : null,
     setTrainOpp() {},
     spellCd: () => me.spellCd || 0,
-    skillPct: () => (me ? (me.en / (me.enMax || 100)) * 100 : 0), // 电脑按键说明里显示大招好没好
+    skillPct: () => (me ? (me.en / (me.char.tide ? Math.max(100,me.en) : me.enMax || 100)) * 100 : 0), // 电脑按键说明里显示大招好没好
     destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", releaseAll); document.removeEventListener("visibilitychange", onVis); ro.disconnect(); }
   };
 }
