@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797117750";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797117750";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797117750";
-import { skinOf } from "./skins.js?v=1797117750";
-import { drawFx } from "./fx.js?v=1797117750";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797117750";
-import { spellById } from "./spells.js?v=1797117750";
+import { sfx } from "./sfx.js?v=1797118113";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797118113";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797118113";
+import { skinOf } from "./skins.js?v=1797118113";
+import { drawFx } from "./fx.js?v=1797118113";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797118113";
+import { spellById } from "./spells.js?v=1797118113";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -31,7 +31,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797117750";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797118113";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -384,6 +384,7 @@ export class Fighter {
       this.en -= 100;
       this.ultAt = this.anim;
       const depth = this.belt && Math.abs(dz) > Math.abs(dx);
+      if (!this.remote && this.tideFlow && this.tideFlow.pooled === false) { this.tideFlow.pooled = true; this.placeUltPool(this._targets || []); } // 连放开渠：上一道浪还没到头就被新的顶掉，先把它的水潭放下（2026-12-12）
       this.tideFlow = { x:this.x, y:this.y, z:this.z ?? 0, dir:depth ? Math.sign(dz) : direction, depth, t:0, pooled:false };
       for (const enemy of this._targets || []) {
         const along = depth ? (enemy.z - this.z) * Math.sign(dz) : (enemy.x - this.x) * direction;
