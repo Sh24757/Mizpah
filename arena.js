@@ -1,7 +1,7 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
 import { shakeMul } from "./settings.js?v=20261211-tidereach";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=20261211-tidecounter";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=20261212-tidefive";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
 import { CHARACTERS } from "./characters.js?v=20261211-tidecounter";
@@ -498,7 +498,6 @@ export function createArena(canvas, o) {
     if (opp.char.tide) opp.drawTide(ctx);
     if (BELT && opp.z < me.z) { opp.draw(ctx); me.draw(ctx); } else if (BELT) { me.draw(ctx); opp.draw(ctx); } // 靠后的先画
     else { opp.draw(ctx); me.draw(ctx); }
-    if (me.char.tide) me.drawTidePreview(ctx);
     for (const q of fx.parts) {
       if (q.ghost) { drawGhost(ctx, q.x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
       else if (q.spark && drawFx(ctx, "spark", q.x, q.y, 80 * (1.25 - 0.45 * (q.life / 0.12)), (q.rot ??= Math.random() * 6.28), q.life / 0.12, q.col && q.col !== "#fff" ? q.col : "#ffd27a")) { /* 命中爆光贴图 */ }
@@ -542,7 +541,9 @@ export function createArena(canvas, o) {
       ctx.font = t.big ? "bold 22px 'Songti SC',serif" : "bold 15px system-ui"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 3;
       ctx.strokeText(t.t, t.x, t.y); ctx.fillText(t.t, t.x, t.y);
     }
-    ctx.globalAlpha = 1; ctx.restore(); ctx.restore();
+    ctx.globalAlpha = 1;
+    if (me.char.tide) me.drawTidePreview(ctx);
+    ctx.restore(); ctx.restore();
     if (fx.flash > 0) { ctx.fillStyle = `rgba(220,240,255,${fx.flash})`; ctx.fillRect(0, 0, W, H); }
     const bw = Math.min(260, W * 0.4);
     const L = meLeft ? me : opp, Rt = meLeft ? opp : me;

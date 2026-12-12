@@ -280,7 +280,7 @@ export class Fighter {
         dmg: L.dmg * (m.dmg || 1), kb: 160, up: 0, step: 70, multi: true, cc: true };
     }
     if (this.char.tide) {
-      return { t:.34, a0:.10, a1:.23, rx:0, ry:0, step:0, shoot:true };
+      return { t:.34, a0:.10, a1:.23, rx:0, ry:0, step:0, shoot:true, dmg:.25 };
     }
     if (this.char.style === "ranged") { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
       const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.45, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.45, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 0.9, kb: 120, up: 0 }, // 普攻每秒伤害约近战的一半（远程不能太超标）
@@ -731,7 +731,7 @@ export class Fighter {
     if (!heavy) this.tideCastFace=dir;
     else if (!this.belt) this.face=dir;
     const duration=clamp(Math.hypot(impact.x-this.x,impact.y-this.y+42)/1400,.15,.57);
-    this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,bounds,dmg:Math.round(this.atkV*(heavy?1.9:1.15))});
+    this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,bounds,dmg:Math.round(this.atkV*(heavy ? 1.9 : this.mv("l1").dmg*2))});
     if (!this.bot && !this.remote) sfx.swing(heavy);
   }
 
@@ -815,21 +815,28 @@ export class Fighter {
   }
 
   drawTidePreview(ctx) {
-    if (!this.tideAim || this.ko) return;
+    if (!this.tideCursor || this.ko) return;
     const exit = this.tideAim;
     ctx.save();
+    ctx.globalAlpha=1;
     if (this.tideGuide) {
-      const {left,right}=this.tideCastBounds(this.tideCursor?.view);
+      const {left,right,top,bottom}=this.tideCastBounds(this.tideCursor.view);
       if (right>left) {
-        const y=this.belt ? this.y : this.world.ground;
+        const center=(left+right)/2;
+        const y=clamp((this.belt ? this.y : this.world.ground)-34,top+30,bottom-30);
         ctx.save();
-        ctx.strokeStyle="#75c9d5"; ctx.fillStyle="rgba(71,181,199,.10)"; ctx.lineWidth=2;
-        ctx.setLineDash([7,5]);ctx.beginPath();
-        ctx.ellipse((left+right)/2,y,(right-left)/2,this.belt ? 36 : 20,0,0,2*Math.PI);
-        ctx.fill();ctx.stroke();ctx.setLineDash([]);
-        for(const edge of [left,right]){
-          ctx.beginPath();ctx.moveTo(edge,y-10);ctx.lineTo(edge,y+10);ctx.stroke();
+        ctx.beginPath();ctx.ellipse(center,y,(right-left)/2,29,0,0,2*Math.PI);
+        ctx.fillStyle="rgba(81,220,237,.19)";ctx.fill();
+        ctx.strokeStyle="#1b314b";ctx.lineWidth=7;ctx.stroke();
+        ctx.strokeStyle="#aafafa";ctx.lineWidth=3.5;ctx.setLineDash([10,5]);ctx.stroke();ctx.setLineDash([]);
+        for (const edge of [left,right]) {
+          ctx.beginPath();ctx.moveTo(edge,y-22);ctx.lineTo(edge,y+22);
+          ctx.strokeStyle="#132439";ctx.lineWidth=6;ctx.stroke();
+          ctx.strokeStyle="#baffff";ctx.lineWidth=3;ctx.stroke();
         }
+        ctx.font="bold 15px system-ui";ctx.textAlign="center";
+        ctx.strokeStyle="#14243b";ctx.lineWidth=5;ctx.strokeText("水潭施法范围",center,y-38);
+        ctx.fillStyle="#efffff";ctx.fillText("水潭施法范围",center,y-38);
         ctx.restore();
       }
     }
