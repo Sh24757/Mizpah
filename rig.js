@@ -1,3 +1,4 @@
+import { drawIllustrated } from "./illustrated.js?v=20261212-illustrated";
 import { drawTideIllustrated } from "./tide-illustrated.js?v=20261211-tidecounter";
 import { drawCostumeLayer } from "./costumes.js?v=20261211-chaolin";
 // 角色骨架动画：竞技场和闯关共用。
@@ -6,7 +7,7 @@ import { drawCostumeLayer } from "./costumes.js?v=20261211-chaolin";
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
 import { drawHelmet } from "./moves.js?v=1796990870";
 import { artOf, animOf, preloadAnim } from "./art.js?v=1796990870";
-import { skinOf } from "./skins.js?v=20261211-chaolin";
+import { skinOf } from "./skins.js?v=20261212-illustrated";
 import { drawSlash } from "./fx.js?v=1796990870";
 
 const PI = Math.PI, D = PI / 2;
@@ -265,6 +266,7 @@ function swing(P, t, a0, a1, T, A0, A1, heavy, mv) {
 export function drawRig(ctx, s, C, rig) {
   const P = poseOf(s, rig), ch = s.char || {}, knight = ch.look === "knight";
   const sk = skinOf(ch);
+  if (sk === "illustrated" && drawIllustrated(ctx, s, P, C)) return;
   if (sk === "tideIllustrated" && drawTideIllustrated(ctx, s, P)) return;
   if (sk === "anim" && drawAnim(ctx, s, P, ch, rig, C)) return; // 逐帧动画：有这个动作的帧就画帧
   const art = sk === "art" ? artOf(ch.id) : sk === "art3d" || sk === "anim" ? artOf(ch.id + "3d") || artOf(ch.id) : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼

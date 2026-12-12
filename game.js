@@ -6,10 +6,10 @@ import { shakeMul } from "./settings.js?v=20261211-tideview";
 import { REWARDS } from "./characters.js?v=20261212-tideoneguide";
 import { sfx } from "./sfx.js?v=1796990870";
 import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796990870";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=20261212-tideoneguide";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=20261212-illustrated";
 import { holdAttack } from "./controls.js?v=20261211-tideview";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261211-tidecounter";
-import { skinOf } from "./skins.js?v=20261211-chaolin";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261212-illustrated";
+import { skinOf } from "./skins.js?v=20261212-illustrated";
 import { drawFx } from "./fx.js?v=1796990870";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796990870";
 import { weiyuanBoss } from "./boss-weiyuan.js?v=1796990870";
@@ -717,7 +717,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
     if (!P.ground && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover") { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
-      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (skinOf(char) !== "anim") /* 逐帧皮肤不留代码小人残影 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
+      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: C.glow, r: 3 });
     }
     if (P.lungeT > 0) { P.lungeT -= dt; if (P.st === "attack") P.x += P.lungeV * dt; else P.lungeT = 0; } // 自动出刀的小冲步

@@ -1,10 +1,11 @@
+import { loadIllustrated } from "./illustrated.js?v=20261212-illustrated";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
 import { h } from "./util.js?v=1796990870";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=20261212-tideoneguide";
-import { Fighter } from "./fighter.js?v=20261212-tideoneguide";
-import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=20261211-chaolin";
+import { Fighter } from "./fighter.js?v=20261212-illustrated";
+import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=20261212-illustrated";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -58,7 +59,13 @@ export function portrait(c, cls = "cs-face") {
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const world = { ground: H + 30, width: W, plats: [] };
   const f = new Fighter({ char: c, name: " ", x: W / 2 - 2, face: 1, world, fx: { parts: [], burst() {}, text() {}, slash() {} } });
-  f.name = ""; f.inv = 0; ctx.save(); ctx.translate(W / 2, H); ctx.scale(0.95, 0.95); ctx.translate(-W / 2, -H); f.draw(ctx); ctx.restore();
+  f.name = ""; f.inv = 0;
+  const draw = () => {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save(); ctx.translate(W / 2, H); ctx.scale(0.95, 0.95); ctx.translate(-W / 2, -H); f.draw(ctx); ctx.restore();
+  };
+  draw();
+  if (skinOf(c) === "illustrated") loadIllustrated(c.id).then((image) => { if (image && cv.isConnected) draw(); });
   return cv;
 }
 
