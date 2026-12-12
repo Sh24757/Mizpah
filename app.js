@@ -1,12 +1,12 @@
-import { updateSkinAccess } from "./skins.js?v=1797103229";
-import { initKeybinds } from "./keybinds.js?v=1797103229";
-import { startBackend, ROOMS } from "./backend.js?v=1797103229";
-import { SITE_NAME } from "./firebase-config.js?v=1797103229";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797103229";
-import { viewLore, viewEra } from "./view-lore.js?v=1797103229";
-import { viewGame } from "./view-game.js?v=1797103229";
-import { viewArena } from "./view-arena.js?v=1797103229";
-import { viewMinis } from "./view-minis.js?v=1797103229";
+import { updateSkinAccess } from "./skins.js?v=1797114719";
+import { initKeybinds } from "./keybinds.js?v=1797114719";
+import { startBackend, ROOMS } from "./backend.js?v=1797114719";
+import { SITE_NAME } from "./firebase-config.js?v=1797114719";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797114719";
+import { viewLore, viewEra } from "./view-lore.js?v=1797114719";
+import { viewGame } from "./view-game.js?v=1797114719";
+import { viewArena } from "./view-arena.js?v=1797114719";
+import { viewMinis } from "./view-minis.js?v=1797114719";
 
 const $view = document.getElementById("view");
 let api;

@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797103229";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797103229";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797103229";
-import { skinOf } from "./skins.js?v=1797103229";
-import { drawFx } from "./fx.js?v=1797103229";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797103229";
-import { spellById } from "./spells.js?v=1797103229";
+import { sfx } from "./sfx.js?v=1797114719";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797114719";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797114719";
+import { skinOf } from "./skins.js?v=1797114719";
+import { drawFx } from "./fx.js?v=1797114719";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797114719";
+import { spellById } from "./spells.js?v=1797114719";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -16,7 +16,7 @@ export const MOVES = {
   heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
   dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
 };
-const TIDE = { heavyCd: 1.5, warpCd: 2, lineDamage: 20, poolRange: 420, range: 520, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
+const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, lineDamage: 20, poolRange: 420, range: 520, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -31,7 +31,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797103229";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797114719";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -60,7 +60,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
-    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideWarpCd = 0; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
+    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideWarpCd = 0; this.tideHurt = []; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
@@ -85,7 +85,7 @@ export class Fighter {
     if (this.char.tide && !this.tideRevived) {
       const pool = this.nearestTidePool(this.tidePools);
       if (pool && this.shiftTide(pool)) {
-        this.tideRevived = true;
+        this.tideRevived = true; this.tideHurt = []; // 归潮之后，之前挨的打不能再回溯
         this.hp = Math.max(1, Math.round(this.max * TIDE.reviveHp));
         this.burnT = 0; this.execP = null; this.stunT = 0;
         this.inv = Math.max(this.inv, 0.6);
@@ -587,6 +587,23 @@ export class Fighter {
     this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.flash = 0.2;
   }
 
+  // 潮琳·回溯：记下最近挨的每一下（真正扣掉的血），穿越水潭时回复最近 3 秒里最大的那一下，用过的那下删掉（2026-12-12）
+  noteTideHurt(hp0) {
+    if (!this.char.tide) return;
+    const lost = hp0 - this.hp;
+    if (lost > 0) this.tideHurt.push({ at: this.anim, dmg: lost });
+  }
+
+  tideRewind() {
+    this.tideHurt = this.tideHurt.filter(h => this.anim - h.at <= TIDE.rewindWindow);
+    if (!this.tideHurt.length || this.hp >= this.max) return;
+    const best = this.tideHurt.reduce((a, b) => (b.dmg > a.dmg ? b : a));
+    this.tideHurt.splice(this.tideHurt.indexOf(best), 1);
+    const heal = Math.min(best.dmg, this.max - this.hp);
+    this.hp += heal;
+    this.fx.text(this.x, this.y - 128, "回溯 +" + heal, "#9ff0d8", true);
+  }
+
   nearestTidePool(pools) {
     const distance = (pool) => Math.hypot(pool.x-this.x,pool.y-this.y);
     return pools.filter(pool => pool.life > 0).reduce((best,pool) =>
@@ -623,6 +640,7 @@ export class Fighter {
     const standing = this.tidePools.find(pool => pool !== exit && pool.life > 0);
     if (!this.shiftTide(exit,targets) || !standing) return;
     this.tideWarpCd = TIDE.warpCd;
+    this.tideRewind();
     this.tideLine = { from:standing, to:exit, life:.32 };
     const lane = Boolean(this.belt);
     const dx = exit.x - standing.x, dz = lane ? exit.z - standing.z : 0;
@@ -755,6 +773,7 @@ export class Fighter {
     if (this.ko) this.steerTideAim(null);
     this.tideCastCd = Math.max(0,this.tideCastCd-dt);
     this.tideWarpCd = Math.max(0,this.tideWarpCd-dt);
+    if (this.tideHurt.length && this.anim - this.tideHurt[0].at > TIDE.rewindWindow) this.tideHurt = this.tideHurt.filter(h => this.anim - h.at <= TIDE.rewindWindow);
     this.tideShift = Math.max(0,this.tideShift-dt);
     if (this.tideLine && (this.tideLine.life-=dt)<=0) this.tideLine=null;
     this.tidePools = this.tidePools.filter(pool => (pool.life-=dt)>0);
@@ -965,13 +984,13 @@ export class Fighter {
     this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
     this.fx.parts.push({ x: this.x, y: this.y - 50, vx: 0, vy: 0, life: 0.12, col: "#fff", r: 10, spark: true });
     if (this.armored() || this.ccImm > 0 || info.cc === false) { // 霸体或无控制的攻击：掉血但不被打断
-      this.hp = Math.max(0, this.hp - info.dmg); this.inv = info.seg ? 0 : 0.12;
+      const hp0 = this.hp; this.hp = Math.max(0, this.hp - info.dmg); this.inv = info.seg ? 0 : 0.12; this.noteTideHurt(hp0);
       this.fx.text(this.x + rand(-14, 14), this.y - 92 - rand(0, 22), String(info.dmg), "#ffb3b3"); this.fx.burst(this.x, this.y - 45, "#ff8a9a", 6, 160);
       this.spellHit(info);
       if (this.hp <= 0 && this.infinite) this.hp = this.max; else if (this.hp <= 0) this.down();
       return "hit";
     }
-    this.hp = Math.max(0, this.hp - info.dmg);
+    const hp0 = this.hp; this.hp = Math.max(0, this.hp - info.dmg); this.noteTideHurt(hp0);
     this.gainEn(4);
     this.st = "hurt"; this.t = 0; this.move = null; this.inv = info.seg ? 0 : 0.12;
     this.vx = info.dir * info.kb * 0.8; this.vy = -(info.up ? info.up : 140); this.ground = false;
