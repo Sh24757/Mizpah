@@ -1,12 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1797114719";
-import { shakeMul } from "./settings.js?v=1797114719";
+import { keyAction } from "./keybinds.js?v=1797115974";
+import { shakeMul } from "./settings.js?v=1797115974";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797114719";
-import { drawFx } from "./fx.js?v=1797114719";
-import { drawGhost } from "./moves.js?v=1797114719";
-import { CHARACTERS } from "./characters.js?v=1797114719";
-import { spellById, randomSpell } from "./spells.js?v=1797114719";
-import { holdAttack } from "./controls.js?v=1797114719";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797115974";
+import { drawFx } from "./fx.js?v=1797115974";
+import { drawGhost } from "./moves.js?v=1797115974";
+import { CHARACTERS } from "./characters.js?v=1797115974";
+import { spellById, randomSpell } from "./spells.js?v=1797115974";
+import { holdAttack } from "./controls.js?v=1797115974";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -96,13 +96,13 @@ export function createArena(canvas, o) {
   let opp, bot = null;
   const oppCol = (c) => (RP ? RP.head.oppCol : o.mode) === "pvp" ? { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark } : { ...RIVAL }; /* 对手的配色：联机是自己的颜色换红披风，人机整套红 */
   if (o.mode === "train") {
-    if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.oppChar || o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; bot = new Bot("easy", { training: true }); }
+    if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.oppChar || o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; opp.bot = true; bot = new Bot("easy", { training: true }); }
     else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: world.home, face: -1, world, fx }); }
     me.infinite = true;
   } else if (RP) { /* 回放：对手按录像摆 */
     opp = new Fighter({ hpMul: ARENA_HP, char: o.oppChar || o.char, colors: oppCol(o.oppChar || o.char), name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true; me.remote = true;
   } else if (o.mode === "bot") {
-    opp = new Fighter({ hpMul: ARENA_HP, char: TEAM && TEAM.theirs ? TEAM.theirs[0].char : o.oppChar || o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); bot = new Bot(o.level);
+    opp = new Fighter({ hpMul: ARENA_HP, char: TEAM && TEAM.theirs ? TEAM.theirs[0].char : o.oppChar || o.char, colors: RIVAL, name: o.oppName || "人机", x: rightX(), face: -1, world, fx }); opp.bot = true; bot = new Bot(o.level);
   } else {
     opp = new Fighter({ hpMul: ARENA_HP, char: o.char, colors: RIVAL, name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true;
   }

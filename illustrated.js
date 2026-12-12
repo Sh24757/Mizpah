@@ -1,6 +1,6 @@
-import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797114719";
-import { drawIllustratedRun } from "./illustrated-run.js?v=1797114719";
-import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797114719";
+import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797115974";
+import { drawIllustratedRun } from "./illustrated-run.js?v=1797115974";
+import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797115974";
 
 export const ILLUSTRATED_LOOKS = {
   lenie: "蓝底金边短外套、皮革挎包和蓝宝石长剑",

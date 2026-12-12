@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797114719";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797114719";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797114719";
-import { skinOf } from "./skins.js?v=1797114719";
-import { drawFx } from "./fx.js?v=1797114719";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797114719";
-import { spellById } from "./spells.js?v=1797114719";
+import { sfx } from "./sfx.js?v=1797115974";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797115974";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797115974";
+import { skinOf } from "./skins.js?v=1797115974";
+import { drawFx } from "./fx.js?v=1797115974";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797115974";
+import { spellById } from "./spells.js?v=1797115974";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -31,7 +31,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797114719";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797115974";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -270,7 +270,7 @@ export class Fighter {
     this.shotA = Math.atan2(dy, dx * this.face); // 相对身体的方向：超过 90 度就是往身后射
     this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z + dy * 24 : null, spd: ARROW_SPD, range: 760, r: 40,
       dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: this.belt ? 0 : ARROW_G, /* 忍斗没有高低，箭不往下掉 */ gy: this.world.ground, home: this.autoTarget || null }); // 自动瞄准的箭会追踪；普通箭能用闪避躲开
-    if (!this.bot && !this.remote) sfx.swing(false);
+    if (!this.remote) sfx.swing(false);
   }
   mv(name) {
     const B = MOVES[name], m = this.MM, k = (m.t || 1) * (this.decisiveT > 0 ? 0.7 : 1), sw = this.swift; // 闲材果断：出刀快 30%
@@ -558,7 +558,7 @@ export class Fighter {
   hoverFire() {
     if (this.st !== "hover") return; const [dx, dy] = this.hoverDir();
     this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + dy * 30, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), ctl: true, z: null });
-    this.fx.shake = Math.max(this.fx.shake, 7); this.fx.burst(this.x + dx * 40, this.y - 50 + dy * 40, this.C.glow, 14, 260); if (!this.remote && !this.bot) sfx.swing(true);
+    this.fx.shake = Math.max(this.fx.shake, 7); this.fx.burst(this.x + dx * 40, this.y - 50 + dy * 40, this.C.glow, 14, 260); if (!this.remote) sfx.swing(true);
     this.st = "jump"; this.t = 0; this.vx = -dx * 120; this.vy = -dy * 120; // 放出去那一下轻轻往反方向一顿
   }
   aimDir() {
@@ -761,7 +761,7 @@ export class Fighter {
     else if (!this.belt) this.face=dir;
     const duration=clamp(Math.hypot(impact.x-this.x,impact.y-this.y+42)/1400,.15,.57);
     this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,bounds,dmg:Math.round(this.atkV*(heavy ? 1.9 : this.mv("l1").dmg*2))});
-    if (!this.bot && !this.remote) sfx.swing(heavy);
+    if (!this.remote) sfx.swing(heavy);
   }
 
   tideShotPoint(shot,t) {
@@ -956,7 +956,7 @@ export class Fighter {
     if (brk) this.fx.text(this.x, this.y - 125, "闪避被打断", "#ffb3b3", true);
     if (this.inv > 0 && !(info.sure && (this.st === "dodge" || this.inv < 0.5))) {
       if (this.st === "dodge" && this.perfectWin > 0 && !this.perfected) {
-        this.perfected = true; this.gainEn(30); this.fx.slow = 0.5;
+        this.perfected = true; this.gainEn(this.bot ? 15 : 30); if (!this.bot) this.fx.slow = 0.5; // 人机完美闪避：不慢放，能量减半（2026-12-12）
         this.fx.text(this.x, this.y - 110, "完美闪避", "#9fe7ff", true);
         return "perfect";
       }
@@ -1657,9 +1657,10 @@ export const BOT_LEVELS = {
   abyss: { name: "归弃", react: 0.075, dodge: 0.9, combo: 3, heavy: 0.14, skill: 1, reward: 80, sub: 1, spell: 1, iq: 1, counter: 0.42, confirm: true, smart: true, description: "最快反应，有机会穿闪换边，闪完转身反打。会追击拉开的对手，留大招抓时机。" }
 };
 const TRAIN_BOT = { ...BOT_LEVELS.easy, react: 0.45, dodge: 0.12, heavy: 0.1, skill: 0.3, iq: 0.15 };
+const EASY_HEAVY_BOT = { ...BOT_LEVELS.easy, react: 0.55, iq: 0 }; // 简单档的塞连斯（重剑）原来太强：反应慢一点、不挑时机（2026-12-12）
 export class Bot {
   constructor(level, { training = false } = {}) {
-    this.L = training ? TRAIN_BOT : (BOT_LEVELS[level] || BOT_LEVELS.normal);
+    this.L = this.base = training ? TRAIN_BOT : (BOT_LEVELS[level] || BOT_LEVELS.normal);
     this.training = training;
     this.reset();
   }
@@ -1691,6 +1692,7 @@ export class Bot {
   }
   think(dt, me, opp) {
     if (me.ko || opp.ko) { me.press("left", false); me.press("right", false); return; }
+    this.L = this.base === BOT_LEVELS.easy && !me.swift ? EASY_HEAVY_BOT : this.base;
     this.cd -= dt;
     { const k = Math.min(1, dt / 0.3); opp._vxS = opp._vxS == null ? (opp.vx || 0) : opp._vxS + ((opp.vx || 0) - opp._vxS) * k; } // 对手最近 0.3 秒的平均速度，给射箭预判用
     if (this.finish && me.st === "attack" && me.move !== "heavy" && this.left <= 0 && me.hitSet && me.hitSet.has(opp) && this.heavyFits(me, opp)) { this.finish = false; me.press("heavy", true); } // 收尾：最后一下普攻打中了、对手还在硬直里，马上接重击（重击出手前他缓不过来）
@@ -1706,7 +1708,7 @@ export class Bot {
     };
     const go = (s) => { me.press(s > 0 ? "right" : "left", true); me.press(s > 0 ? "left" : "right", false); };
     if (this.counterT > 0) {
-      this.counterT -= dt;
+      if (me.st !== "dodge") this.counterT -= dt; // 闪避本身 0.33 秒，闪完才开始算反打时间（2026-12-12）
       if (!me.busy() && me.st !== "attack" && aligned && ad <= reach && !(opp.inv > 0)) {
         stop(); me.face = dir; this.counterT = 0;
         if (this.heavyFits(me, opp)) me.press("heavy", true);
@@ -1771,6 +1773,7 @@ export class Bot {
       if (me.en >= 100 && ad < 180 && (opp.records || 0) >= 3) { stop(); me.skill(true); return; }
     }
     if (ranged) {
+      if (me.char.tide) { const w = this.tideWalk(me, opp); if (w) { go(w); return; } }
       if (me.char.tide && me.tidePools.length+me.tideShots.filter(shot=>shot.heavy).length<2 && ad<=380 && aligned && Math.random()<.34) {
         stop(); me.press("heavy",true); return;
       }
@@ -1779,8 +1782,9 @@ export class Bot {
       if (!me.char.tide && ad < 155 && me.ground && !(me.bsCd > 0) && Math.random() < (this.L.confirm ? 0.88 : 0.55)) {
         stop(); me.face = dir; me.press("heavy", true); return;
       }
-      if (ad < minimum && (!this.L.confirm || retreatRoom > 100)) { go(-dir); return; }
-      if (ad < 105 && this.L.confirm && retreatRoom <= 100 && this.dodgeIn(me, dir)) return;
+      const wallSmart = this.L.confirm || me.char.tide; // 潮琳各档都不会一直往墙里退（2026-12-12）
+      if (ad < minimum && (!wallSmart || retreatRoom > 100)) { go(-dir); return; }
+      if (ad < 105 && wallSmart && retreatRoom <= 100 && this.dodgeIn(me, dir)) return;
       if (ad > reach) { go(dir); return; }
       if (this.L.confirm && (!aligned || opp.inv > 0) && ad > 145) { stop(); return; }
       stop(); me.face = dir; me.press("attack", true); this.left = this.L.combo - 1; return;
@@ -1799,6 +1803,23 @@ export class Bot {
     else if (Math.random() < this.L.heavy) me.press("heavy", true);
     else { me.press("attack", true); this.left = this.L.combo - 1; }
     if (!this.L.confirm && Math.random() < 0.08) go(-dir);
+  }
+  // 潮琳：走进水潭传送。回溯回血、线上打到对手、被贴脸时逃开，三种情况才走；返回要走的方向，0 = 不走（2026-12-12）
+  tideWalk(me, opp) {
+    if (me.tideWarpCd > 0 || !me.ground || Math.random() > 0.35 + 0.65 * this.L.iq) return 0;
+    const pools = me.tidePools.filter(p => p.life > 0.4 && Math.abs(p.y - me.y) < 16 && (!me.belt || Math.abs(p.z - me.z) <= 30));
+    if (pools.length < 2) return 0;
+    const near = me.nearestTidePool(pools), exit = me.nearestTidePool(pools.filter(p => p !== near));
+    const gap = Math.abs(near.x - me.x);
+    if (gap > 320) return 0;
+    const hurt = me.tideHurt.reduce((m, h) => (me.anim - h.at <= TIDE.rewindWindow ? Math.max(m, h.dmg) : m), 0);
+    const heal = hurt >= me.max * 0.04 && me.hp < me.max;
+    const lo = Math.min(near.x, exit.x), hi = Math.max(near.x, exit.x);
+    const line = opp.x > lo + 20 && opp.x < hi - 20 && Math.abs(opp.y - near.y) < 60 && !(opp.inv > 0);
+    const escape = Math.abs(opp.x - me.x) < 200 && Math.abs(opp.x - exit.x) > Math.abs(opp.x - me.x) + 150;
+    if (!heal && !line && !escape) return 0;
+    if (gap <= TIDE.radius) return me.tideGate ? (Math.sign(me.x - near.x) || -me.face) : 0; // 站在水潭上但这次不算：先走出去
+    return Math.sign(near.x - me.x);
   }
   // 重击来不来得及：对手的硬直 / 收招剩下的时间 比我重击出手还长，而且够得着
   heavyFits(me, opp) {
