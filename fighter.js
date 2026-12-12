@@ -1,7 +1,7 @@
 import { sfx } from "./sfx.js?v=1796990870";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796990870";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261212-run-cycle";
-import { skinOf } from "./skins.js?v=20261212-run-cycle";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261212-motion-parity";
+import { skinOf } from "./skins.js?v=20261212-motion-parity";
 import { drawFx } from "./fx.js?v=1796990870";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796990870";
 import { spellById } from "./spells.js?v=1796990870";
@@ -337,6 +337,8 @@ export class Fighter {
     if (!dx && !dy) dx = this.face;
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
+    this.dodgeBack = !!dx && Math.sign(dx) !== this.face;
+    this.dodgeVertical = this.belt ? 0 : Math.sign(dy);
     if (dx && !this.belt) this.face = Math.sign(dx);
     this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
     if (this.belt) { this.vx = dx * 620; this.vz = dy * 520; this.vy = 0; }
@@ -1309,6 +1311,9 @@ export class Fighter {
         this.tideLine ? [this.tideLine.from.x,this.tideLine.from.y-this.y,this.tideLine.to.x,this.tideLine.to.y-this.y,this.tideLine.life] : null,
         this.tideCastFace,
       ] : null,
+      db: this.st === "dodge" && this.dodgeBack ? 1 : 0,
+      dv: this.st === "dodge" ? this.dodgeVertical || 0 : 0,
+      emp: this.char.stone ? (this.empT > 0 ? 1 : this.st === "attack" && this.empOn ? 2 : 0) : 0,
       ua: this.ultAt != null && this.anim - this.ultAt <= 2.1 ? +(this.anim - this.ultAt).toFixed(3) : null,
       gd: this.ground ? 1 : 0, hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, bn: this.burnT > 0 ? 1 : 0, ct: this.constT > 0 ? +this.constT.toFixed(1) : 0, sb: Math.round(this.stoneB || 0), lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
       sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, ly: layerCount(this), scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
@@ -1317,6 +1322,9 @@ export class Fighter {
     const lastTideShift = this.tideShift;
     this.tx = s.x; this.ty = s.y; this.face = s.f;
     this.ultAt = s.ua == null ? null : this.anim - s.ua;
+    this.dodgeBack = !!s.db;
+    this.dodgeVertical = s.dv || 0;
+    this.illustratedEmpower = s.emp || 0;
     if (s.gd != null) this.ground = !!s.gd;
     if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
     if (this.char.tide) {
@@ -1523,7 +1531,7 @@ export class Fighter {
     const BOW = this.char.weapon === "bow";
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     drawRig(ctx, { st: this.st === "hover" ? "aim" : this.st, t: this.st === "hover" ? Math.min(1, this.t) : this.t, anim: this.anim, vx: this.vx * f, vz: this.vz, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
-      char: this.char, tideBack: this.tideCastFace!=null && this.tideCastFace!==f, tideShift: this.tideShift, tideDash: this.tideDash, tideLand: this.tideLand, skillPending: this.skillPending, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
+      char: this.char, tideBack: this.tideCastFace!=null && this.tideCastFace!==f, tideShift: this.tideShift, tideDash: this.tideDash, tideLand: this.tideLand, skillPending: this.skillPending, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, dodgeBack: this.dodgeBack, dodgeVertical: this.dodgeVertical, empowered: this.remote ? this.illustratedEmpower === 2 : this.empOn, empowering: this.remote ? this.illustratedEmpower === 1 : this.empT > 0, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
     }
     ctx.restore(); ctx.globalAlpha = 1;

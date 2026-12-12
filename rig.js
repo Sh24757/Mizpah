@@ -1,4 +1,4 @@
-import { drawIllustrated } from "./illustrated.js?v=20261212-run-cycle";
+import { drawIllustrated } from "./illustrated.js?v=20261212-motion-parity";
 import { drawTideIllustrated } from "./tide-illustrated.js?v=20261212-run-cycle";
 import { drawCostumeLayer } from "./costumes.js?v=20261211-chaolin";
 // 角色骨架动画：竞技场和闯关共用。
@@ -7,7 +7,7 @@ import { drawCostumeLayer } from "./costumes.js?v=20261211-chaolin";
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
 import { drawHelmet } from "./moves.js?v=1796990870";
 import { artOf, animOf, preloadAnim } from "./art.js?v=1796990870";
-import { skinOf } from "./skins.js?v=20261212-run-cycle";
+import { skinOf } from "./skins.js?v=20261212-motion-parity";
 import { drawSlash } from "./fx.js?v=1796990870";
 
 const PI = Math.PI, D = PI / 2;

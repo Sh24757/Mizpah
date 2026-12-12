@@ -6,10 +6,10 @@ import { shakeMul } from "./settings.js?v=20261211-tideview";
 import { REWARDS } from "./characters.js?v=20261212-tideoneguide";
 import { sfx } from "./sfx.js?v=1796990870";
 import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1796990870";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=20261212-run-cycle";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=20261212-motion-parity";
 import { holdAttack } from "./controls.js?v=20261211-tideview";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261212-run-cycle";
-import { skinOf } from "./skins.js?v=20261212-run-cycle";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261212-motion-parity";
+import { skinOf } from "./skins.js?v=20261212-motion-parity";
 import { drawFx } from "./fx.js?v=1796990870";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796990870";
 import { weiyuanBoss } from "./boss-weiyuan.js?v=1796990870";
@@ -439,6 +439,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (!dx && !dy) dx = P.face;
     const l = Math.hypot(dx, dy); dx /= l; dy /= l;
     [dx, dy] = snap8(dx, dy); // 吸附到 8 个方向
+    P.dodgeBack = !!dx && Math.sign(dx) !== P.face;
+    P.dodgeVertical = Math.sign(dy);
     if (dx) P.face = Math.sign(dx);
     P.act = (P.act || 0) + 1; P.st = "dodge"; P.t = 0; P.inv = 0.3; P.dodgeCd = 0.4; P.perfectWin = 0.16; P.dodgeHit = new Set(); P.enDone = false; sfx.dash();
     P.vx = dx * 620; P.vy = dy * 600; P.dashUp = dy < -0.2; P.dashPose = dashPose(dx, dy, P.face); P.ghostT = 0;
@@ -1135,7 +1137,7 @@ export function createGame(canvas, char, hooks = {}) {
     const BOW = char.weapon === "bow";
     let aimA = null; if (P.st === "aim" && BOW) { const [dx, dy] = aimVec(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     drawRig(ctx, { st: P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
-      char, jumps: P.jumps, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, glow: P.en >= 100, ult: ultAge,
+      char, jumps: P.jumps, quick: P.st === "skill" && !!P.quickWave, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, dodgeBack: P.dodgeBack, dodgeVertical: P.dodgeVertical, glow: P.en >= 100, ult: ultAge,
       lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2 }, C, P.rig || (P.rig = {}));
     }
     ctx.restore(); ctx.globalAlpha = 1;

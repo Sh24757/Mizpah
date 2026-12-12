@@ -1,3 +1,4 @@
+import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=20261212-motion-parity";
 import { drawIllustratedRun } from "./illustrated-run.js?v=20261212-run-cycle";
 import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=20261212-run-cycle";
 
@@ -8,6 +9,13 @@ export const ILLUSTRATED_LOOKS = {
   ximeng: "苔绿猎装、木弓和背箭袋",
   xiancai: "紫灰兜帽、面罩、匕首和随身笔记",
   yanxin: "岩片肩甲、赭色腰布和宽刃石剑"
+};
+
+const AIR_ATTACK_LEAN = {
+  lenie: .15, weijie: .045, selians: .13, ximeng: .025, xiancai: .07, yanxin: .1
+};
+const DODGE_TRAIL_SPACING = {
+  lenie: 9, weijie: 12, selians: 7, ximeng: 14, xiancai: 17, yanxin: 7
 };
 
 const textures = new Map();
@@ -24,6 +32,7 @@ export function loadIllustrated(id) {
     textures.set(id, { image, ready });
     const version = id === "weijie" ? 2 : 1;
     image.src = new URL(`./art/illustrated/${id}.webp?v=${version}`, import.meta.url).href;
+    preloadIllustratedMotion(id);
   }
   return textures.get(id).ready;
 }
@@ -112,44 +121,63 @@ function tripleImpact(ctx, x, y, s) {
 
 export function drawIllustrated(ctx, s, p, colors, rig) {
   const id = s.char.id;
-  const key = spriteAt(s);
-  if ((key === "runNear" || key === "runFar") && s.st === "run" && drawIllustratedRun(ctx, s, rig)) return true;
+  const airAttack = s.st === "attack" && s.move === "air";
+  const pose = spriteAt(s);
+  const key = airAttack && !s.ground && pose === "idle"
+    ? (s.vy < -110 ? "runNear" : "runFar") : pose;
+  const motion = illustratedMotion(s, key, rig);
+  const detail = illustratedMotionFrame(id, motion);
+  if (!detail && (key === "runNear" || key === "runFar") && s.st === "run" && drawIllustratedRun(ctx, s, rig)) return true;
   loadIllustrated(id);
-  const img = textures.get(id)?.image;
+  const img = detail?.image || textures.get(id)?.image;
   if (!img?.complete || !img.naturalWidth) return false;
-  const [sx, sy, w, h, ax, tipY] = ILLUSTRATED_SPRITES[id][key];
-  const x = -ax / 2, y = -h / 2;
+  const [sx, sy, w, h, ax, tipY, drop = 0] = detail?.frame || ILLUSTRATED_SPRITES[id][key];
+  const x = -ax / 2, y = -h / 2 + drop;
   const t = s.t || 0;
   const st = s.st;
   const bow = s.char.weapon === "bow";
-  const draw = () => ctx.drawImage(img, sx, sy, w, h, x, y, w / 2, h / 2);
+  const dodgeVertical = s.dodgeVertical ?? (Math.abs(s.vy) > 130 ? Math.sign(s.vy) : 0);
+  const draw = () => {
+    ctx.save();
+    if (detail && motion === "dashBack" && s.dodgeBack && !s.belt) ctx.scale(-1, 1);
+    ctx.drawImage(img, sx, sy, w, h, x, y, w / 2, h / 2);
+    ctx.restore();
+  };
   ctx.save();
   ctx.imageSmoothingEnabled = true;
-  if (st === "dodge") {
+  if (st === "dodge" && (!detail || ["dashGo", "dashBack", "dodgeUp", "dodgeDown"].includes(motion))) {
     const back = s.vx < -20 ? 1 : -1;
+    const spacing = DODGE_TRAIL_SPACING[id] || 13;
     ctx.save();
     for (let i = 2; i > 0; i--) {
       ctx.save(); ctx.globalAlpha *= .13 / i;
-      ctx.translate(Math.abs(s.vy) > 150 ? 0 : i * back * 13, Math.abs(s.vy) > 150 ? i * Math.sign(-s.vy) * 12 : 0);
+      ctx.translate(dodgeVertical ? 0 : i * back * spacing, -i * dodgeVertical * 12);
       draw(); ctx.restore();
     }
     ctx.restore();
   }
   if (bow && s.lookBack) ctx.scale(-1, 1);
-  const tilt = st === "run" && s.vx < -20 ? -.13
+  // The hand-painted strike already includes a full-body pose. Keep it upright
+  // instead of applying the procedural air-attack spin to the entire image.
+  const airLean = airAttack && s.M && !s.ground
+    ? (AIR_ATTACK_LEAN[id] ?? .16) * Math.sin(Math.PI * clamp(t / Math.max(.01, s.M.t))) : 0;
+  const dashAngle = st === "dodge" ? dodgeVertical * .56 : 0;
+  const tilt = detail ? airLean
+    : airAttack ? airLean : dashAngle || (st === "run" && s.vx < -20 ? -.13
     : st === "hurt" || st === "stun" ? p.lean
-    : p.rot || (st === "plunge" ? .24 : 0);
-  if (st === "ko" || st === "dead") {
+    : p.rot || (st === "plunge" ? .24 : 0));
+  if (!detail && (st === "ko" || st === "dead")) {
     const k = clamp(t / .25);
     ctx.translate(0, -10 * k); ctx.rotate(-1.45 * k); ctx.translate(0, 5 * k);
   } else if (tilt) {
     ctx.translate(0, -35); ctx.rotate(tilt); ctx.translate(0, 35);
   }
-  const bob = st === "idle" && key === "idle" ? (Math.sin(s.anim * 4) + 1) * .009
-    : st === "run" ? -Math.abs(Math.cos(s.anim * 15)) * .024 : 0;
-  ctx.scale(1, (st === "land" ? 1 - .13 * (1 - clamp(t / .22)) : 1) + bob);
+  const bob = !detail && st === "idle" && key === "idle" ? (Math.sin(s.anim * 4) + 1) * .009
+    : !detail && st === "run" ? -Math.abs(Math.cos(s.anim * 15)) * .024 : 0;
+  ctx.scale(1, (!detail && st === "land" ? 1 - .13 * (1 - clamp(t / .22)) : 1) + bob);
   draw();
-  if (st === "attack" && s.M && key === "strike" && !bow) {
+  const striking = detail ? ["altStrike", "airStrike", "heavyStrike"].includes(motion) : key === "strike";
+  if (st === "attack" && s.M && striking && !bow) {
     const tx = x + w / 2 - 2, ty = y + tipY / 2;
     if (s.M.multi && s.M.noLunge && s.M.hits) tripleImpact(ctx, tx, ty, s);
     else {
@@ -163,7 +191,7 @@ export function drawIllustrated(ctx, s, p, colors, rig) {
         ctx.beginPath(); ctx.moveTo(tx - 12, ty + 1); ctx.lineTo(tx + 17, ty - 1); ctx.stroke();
         ctx.restore();
       } else swingLight(ctx, tx, ty, life, color, ty > -18);
-      if (id === "yanxin" && s.ground && s.move === "heavy" && life > 0) {
+      if (id === "yanxin" && s.ground && (s.move === "heavy" || s.empowered) && life > 0) {
         const radius = 8 + 27 * (1 - life);
         ctx.save();
         ctx.globalAlpha *= life;
