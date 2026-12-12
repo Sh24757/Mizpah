@@ -854,8 +854,16 @@ export class Fighter {
       ctx.strokeStyle="#dcfff8";ctx.lineWidth=3;ctx.setLineDash([9,5]);ctx.stroke();
       ctx.setLineDash([]);
       if (remainingPool) {
-        ctx.beginPath();ctx.arc(origin.x,originY,4,0,2*Math.PI);
-        ctx.fillStyle="#dcfff8";ctx.fill();
+        ctx.save();
+        ctx.beginPath();ctx.arc(origin.x,originY,6,0,2*Math.PI);
+        ctx.fillStyle="#a4f4ed";ctx.fill();
+        ctx.strokeStyle="#12364a";ctx.lineWidth=2;ctx.stroke();
+        ctx.font="bold 13px system-ui";ctx.textAlign="center";
+        ctx.strokeStyle="#122339";ctx.lineWidth=4;
+        const labelY=originY-(Math.abs(exit.x-origin.x)<95 ? 35 : 13);
+        ctx.strokeText("已有水潭",origin.x,labelY);
+        ctx.fillStyle="#a4f4ed";ctx.fillText("已有水潭",origin.x,labelY);
+        ctx.restore();
       }
     }
     ctx.font="bold 13px system-ui"; ctx.textAlign="center";
@@ -863,8 +871,8 @@ export class Fighter {
       ctx.save(); this.clipTideWater(ctx,exit);
       ctx.beginPath();ctx.ellipse(exit.x,exit.y,60,13,0,0,2*Math.PI);ctx.stroke();
       ctx.restore();
-      ctx.strokeStyle="#122339";ctx.lineWidth=4;ctx.strokeText("▼ 水潭落点",exit.x,exit.y-23);
-      ctx.fillStyle="#efffff";ctx.fillText("▼ 水潭落点",exit.x,exit.y-23);
+      ctx.strokeStyle="#122339";ctx.lineWidth=4;ctx.strokeText("▼ 预计落点",exit.x,exit.y-23);
+      ctx.fillStyle="#efffff";ctx.fillText("▼ 预计落点",exit.x,exit.y-23);
     }
     ctx.restore();
   }
