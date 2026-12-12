@@ -60,7 +60,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
-    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideGuide = false; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
+    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
@@ -601,7 +601,7 @@ export class Fighter {
       this.world.ground = this.belt.base.ground + this.z - this.belt.D/2;
     }
     Object.assign(this,{x:pool.x,y:pool.y,vx:0,vy:0,ground:true,st:"idle",t:0,move:null,M:null,
-      jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36,tideAim:null,tideCursor:null,tideGuide:false,tideGate:1});
+      jumps:0,airDash:false,airLeap:false,lungeT:0,dropT:0,queued:false,buf:null,tideShift:.36,tideAim:null,tideCursor:null,tideGate:1});
     this.fx.burst(this.x,this.y-14,this.C.glow,18,195);
     return true;
   }
@@ -650,17 +650,15 @@ export class Fighter {
     if (!Array.isArray(input)) {
       this.tideCursor = null;
       this.tideAim = null;
-      this.tideGuide = false;
+     
       return;
     }
-    if (input[0] || input[1]) this.tideGuide = true;
     const bounds=this.tideCastBounds(view);
     if (!this.tideCursor) {
       const start=this.tideSurface([this.x+this.face*145,this.belt ? this.y : this.world.ground],undefined,bounds);
       this.tideCursor=start ? {x:start.x,y:start.y} : {x:this.x,y:this.y};
     }
     const cursor=this.tideCursor, world=this.world;
-    cursor.view=view;
     const top=this.belt ? this.belt.base.ground-this.belt.D/2
       : world.ground-Math.max(0,...world.plats.map(p=>p.h),...(world.solids || []).map(p=>p.h));
     const bottom=this.belt ? this.belt.base.ground+this.belt.D/2 : world.ground;
@@ -820,60 +818,18 @@ export class Fighter {
   }
 
   drawTidePreview(ctx) {
-    if (!this.tideCursor || this.ko) return;
-    const exit = this.tideAim;
+    if (!this.tideAim || this.ko) return;
+    const firstPool = this.tidePools.find(pool => pool.life > 0);
+    const origin = firstPool || this;
     ctx.save();
-    ctx.globalAlpha=1;
-    if (this.tideGuide) {
-      const {left,right,top,bottom}=this.tideCastBounds(this.tideCursor.view);
-      if (right>left) {
-        const center=(left+right)/2;
-        const y=clamp((this.belt ? this.y : this.world.ground)-34,top+30,bottom-30);
-        ctx.save();
-        ctx.beginPath();ctx.ellipse(center,y,(right-left)/2,29,0,0,2*Math.PI);
-        ctx.fillStyle="rgba(81,220,237,.19)";ctx.fill();
-        ctx.strokeStyle="#1b314b";ctx.lineWidth=7;ctx.stroke();
-        ctx.strokeStyle="#aafafa";ctx.lineWidth=3.5;ctx.setLineDash([10,5]);ctx.stroke();ctx.setLineDash([]);
-        for (const edge of [left,right]) {
-          ctx.beginPath();ctx.moveTo(edge,y-22);ctx.lineTo(edge,y+22);
-          ctx.strokeStyle="#132439";ctx.lineWidth=6;ctx.stroke();
-          ctx.strokeStyle="#baffff";ctx.lineWidth=3;ctx.stroke();
-        }
-        ctx.font="bold 15px system-ui";ctx.textAlign="center";
-        ctx.strokeStyle="#14243b";ctx.lineWidth=5;ctx.strokeText("水潭施法范围",center,y-38);
-        ctx.fillStyle="#efffff";ctx.fillText("水潭施法范围",center,y-38);
-        ctx.restore();
-      }
-    }
-    if (exit) {
-      const remainingPool = this.tidePools.findLast(pool => pool.life > 0);
-      const origin = remainingPool || this;
-      const originY = origin.y-(remainingPool ? 19 : 35);
-      ctx.beginPath();ctx.moveTo(origin.x,originY);ctx.lineTo(exit.x,exit.y-19);
-      ctx.strokeStyle="#12364a";ctx.lineWidth=6;ctx.stroke();
-      ctx.strokeStyle="#dcfff8";ctx.lineWidth=3;ctx.setLineDash([9,5]);ctx.stroke();
-      ctx.setLineDash([]);
-      if (remainingPool) {
-        ctx.save();
-        ctx.beginPath();ctx.arc(origin.x,originY,6,0,2*Math.PI);
-        ctx.fillStyle="#a4f4ed";ctx.fill();
-        ctx.strokeStyle="#12364a";ctx.lineWidth=2;ctx.stroke();
-        ctx.font="bold 13px system-ui";ctx.textAlign="center";
-        ctx.strokeStyle="#122339";ctx.lineWidth=4;
-        const labelY=originY-(Math.abs(exit.x-origin.x)<95 ? 35 : 13);
-        ctx.strokeText("已有水潭",origin.x,labelY);
-        ctx.fillStyle="#a4f4ed";ctx.fillText("已有水潭",origin.x,labelY);
-        ctx.restore();
-      }
-    }
-    ctx.font="bold 13px system-ui"; ctx.textAlign="center";
-    if (exit) {
-      ctx.save(); this.clipTideWater(ctx,exit);
-      ctx.beginPath();ctx.ellipse(exit.x,exit.y,60,13,0,0,2*Math.PI);ctx.stroke();
-      ctx.restore();
-      ctx.strokeStyle="#122339";ctx.lineWidth=4;ctx.strokeText("▼ 预计落点",exit.x,exit.y-23);
-      ctx.fillStyle="#efffff";ctx.fillText("▼ 预计落点",exit.x,exit.y-23);
-    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#dcfff8";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([9,5]);
+    ctx.beginPath();
+    ctx.moveTo(origin.x,origin.y-(firstPool ? 1 : 35));
+    ctx.lineTo(this.tideAim.x,this.tideAim.y);
+    ctx.stroke();
     ctx.restore();
   }
 
