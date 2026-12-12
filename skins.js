@@ -5,7 +5,7 @@ import { OPTIMIZED_LOOKS } from "./costumes.js?v=20261211-chaolin";
 import { ART, ANIM } from "./art.js?v=1796990870";
 import { pixelOn, animNew } from "./pixel.js?v=1796990870";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=20261212-illustrated";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=20261212-run-cycle";
 
 export const SKIN_INFO = {
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },

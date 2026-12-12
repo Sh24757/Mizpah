@@ -1,4 +1,5 @@
-import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=20261212-illustrated";
+import { drawIllustratedRun } from "./illustrated-run.js?v=20261212-run-cycle";
+import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=20261212-run-cycle";
 
 export const ILLUSTRATED_LOOKS = {
   lenie: "蓝底金边短外套、皮革挎包和蓝宝石长剑",
@@ -21,7 +22,8 @@ export function loadIllustrated(id) {
       image.onerror = () => resolve(null);
     });
     textures.set(id, { image, ready });
-    image.src = new URL(`./art/illustrated/${id}.webp?v=1`, import.meta.url).href;
+    const version = id === "weijie" ? 2 : 1;
+    image.src = new URL(`./art/illustrated/${id}.webp?v=${version}`, import.meta.url).href;
   }
   return textures.get(id).ready;
 }
@@ -108,12 +110,13 @@ function tripleImpact(ctx, x, y, s) {
   ctx.restore();
 }
 
-export function drawIllustrated(ctx, s, p, colors) {
+export function drawIllustrated(ctx, s, p, colors, rig) {
   const id = s.char.id;
+  const key = spriteAt(s);
+  if ((key === "runNear" || key === "runFar") && s.st === "run" && drawIllustratedRun(ctx, s, rig)) return true;
   loadIllustrated(id);
   const img = textures.get(id)?.image;
   if (!img?.complete || !img.naturalWidth) return false;
-  const key = spriteAt(s);
   const [sx, sy, w, h, ax, tipY] = ILLUSTRATED_SPRITES[id][key];
   const x = -ax / 2, y = -h / 2;
   const t = s.t || 0;

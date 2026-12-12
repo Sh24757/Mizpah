@@ -1,3 +1,4 @@
+import { drawIllustratedRun } from "./illustrated-run.js?v=20261212-run-cycle";
 import { tideFrames } from "./tide-frames.js?v=20261211-chaolin";
 
 const images = new Map();
@@ -74,8 +75,9 @@ function waterSlash(ctx, progress, rising) {
   ctx.restore();
 }
 
-export function drawTideIllustrated(ctx,s) {
+export function drawTideIllustrated(ctx,s,rig) {
   const [mode,index] = frame(s);
+  if (mode === "run" && drawIllustratedRun(ctx, s, rig)) return true;
   const stretch = mode === "dodge" && index === 0 ? 1 + Math.sin(s.anim*4)*.012 : 1;
   if (s.st === "dodge" && texture(mode,index)) {
     const vertical = !s.belt && s.tideDash;

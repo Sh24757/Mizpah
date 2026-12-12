@@ -1,11 +1,11 @@
-import { loadIllustrated } from "./illustrated.js?v=20261212-illustrated";
+import { loadIllustrated } from "./illustrated.js?v=20261212-run-cycle";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
 import { h } from "./util.js?v=1796990870";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=20261212-tideoneguide";
-import { Fighter } from "./fighter.js?v=20261212-illustrated";
-import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=20261212-illustrated";
+import { Fighter } from "./fighter.js?v=20261212-run-cycle";
+import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=20261212-run-cycle";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -23,19 +23,29 @@ function makePreview(canvas, size) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const world = { ground: H - 24, width: W, plats: [] };
   const fx = { parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0, burst() {}, text() {}, slash(x, y, face, col) { this.parts.push({ x, y, face, col, life: 0.16 }); } };
-  let f = null, raf = 0, last = 0, t = 0, step = 0;
-  const set = (c) => { f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx }); f.name = ""; f.inv = 0; step = 0; t = 0; };
+  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false;
+  const set = (c) => {
+    f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
+    f.name = ""; f.inv = 0; step = 0; t = 0;
+    showRun = ["illustrated", "tideIllustrated"].includes(skinOf(c));
+  };
   const scale = Math.min(1.8, H / 120);
   function loop(ts) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; t += dt;
     if (!f) return;
-    // 示范：站一会 → 三连斩 → 冲刺 → 站
+    // 手绘皮肤先示范跑步，再接各角色原有的出招展示。
     if (t > 1.2 && step === 0) { f.press("attack", true); step = 1; }
     if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; }
     if (t > 2.6 && step >= 3 && step < 9) { f.face = -f.face; step = 9; }
     if (t > 3.6) { t = 0; step = 0; f.x = W / 2; }
+    if (showRun) {
+      const running = t >= .32 && t < 1.05;
+      f.input.right = running && f.face > 0;
+      f.input.left = running && f.face < 0;
+    }
     f.update(dt, []);
+    if (showRun && f.st === "run") f.x = W / 2;
     f.x = Math.max(W * 0.3, Math.min(W * 0.7, f.x));
     for (const q of fx.parts) q.life -= dt; fx.parts = fx.parts.filter((q) => q.life > 0);
     ctx.clearRect(0, 0, W, H);
