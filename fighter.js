@@ -60,7 +60,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
-    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideGuide = false; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
+    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideGuide = false; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
@@ -304,6 +304,7 @@ export class Fighter {
     if (ad > reach * 0.85 && ad < 230 && Math.abs(T.y - this.y) < 120) { this.lungeT = 0.14; this.lungeV = this.face * Math.min(ad - reach * 0.7, 150) / 0.14; } // 往前冲一小步贴上去
   }
   attack() {
+    if (this.char.tide && this.anim < this.tideBasicReadyAt) return;
     if (this.st === "burrow") { this.emerge(); return; } // 闲材：在地下按攻击 = 钻出来
     if (this.swift && this.st === "plunge") { this.buf = "attack"; return; } // 下砸途中按的键先记着，落地马上出
     if (this.st === "attack") { this.queued = true; return; }
@@ -718,7 +719,7 @@ export class Fighter {
   }
 
   fireTide(heavy=false,point=null,view) {
-    if (heavy && this.tideCastCd>0) return;
+    if (heavy ? this.tideCastCd>0 : this.anim < this.tideBasicReadyAt) return;
     const target=this.nearFoe(900);
     let dir=Math.sign((target?.x ?? this.x)-this.x) || this.face;
     const x=clamp(this.x+clamp(target ? target.x-this.x : dir*240,-TIDE.range,TIDE.range),20,this.world.width-20);
@@ -727,6 +728,10 @@ export class Fighter {
     const impact=heavy ? this.tideSurface(point ? [point.x,point.y] : [x,target?.y ?? this.world.ground],undefined,bounds) : {x,y:aimY,z:target?.z ?? this.z ?? 0};
     if (!impact) return;
     if (heavy) this.tideCastCd=.34;
+    else {
+      this.tideBasicReadyAt = this.anim + 1;
+      this.queued = false;
+    }
     dir=Math.sign(impact.x-this.x) || dir;
     if (!heavy) this.tideCastFace=dir;
     else if (!this.belt) this.face=dir;

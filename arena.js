@@ -1,10 +1,10 @@
 import { keyAction } from "./keybinds.js?v=1796990870";
 import { shakeMul } from "./settings.js?v=20261211-tidereach";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=20261212-tidefive";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=20261212-tiderecovery";
 import { drawFx } from "./fx.js?v=1796990870";
 import { drawGhost } from "./moves.js?v=1796990870";
-import { CHARACTERS } from "./characters.js?v=20261211-tidecounter";
+import { CHARACTERS } from "./characters.js?v=20261212-tiderecovery";
 import { spellById, randomSpell } from "./spells.js?v=1796990870";
 import { holdAttack } from "./controls.js?v=20261211-tidereach";
 
