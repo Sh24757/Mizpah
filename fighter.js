@@ -610,7 +610,7 @@ export class Fighter {
     const standing = this.ground && this.nearestTidePool(this.tidePools.filter(pool =>
       Math.abs(pool.x-this.x)<=TIDE.radius && Math.abs(pool.y-this.y)<=16 &&
       (!this.belt || Math.abs(pool.z-this.z)<=30)));
-    if (this.belt && !standing) this.tideGate=0;
+    if (this.ground && !standing) this.tideGate=0;
     if (!standing || this.tideGate || this.ko) return;
     const exit = this.nearestTidePool(this.tidePools.filter(pool => pool !== standing));
     if (exit) this.warpTide(exit,targets);
@@ -846,9 +846,17 @@ export class Fighter {
       }
     }
     if (exit) {
-      ctx.strokeStyle="#c8fff5"; ctx.lineWidth=2.5; ctx.setLineDash([7,6]);
-      ctx.beginPath(); ctx.moveTo(this.x,this.y-35); ctx.lineTo(exit.x,exit.y-21); ctx.stroke();
+      const remainingPool = this.tidePools.findLast(pool => pool.life > 0);
+      const origin = remainingPool || this;
+      const originY = origin.y-(remainingPool ? 19 : 35);
+      ctx.beginPath();ctx.moveTo(origin.x,originY);ctx.lineTo(exit.x,exit.y-19);
+      ctx.strokeStyle="#12364a";ctx.lineWidth=6;ctx.stroke();
+      ctx.strokeStyle="#dcfff8";ctx.lineWidth=3;ctx.setLineDash([9,5]);ctx.stroke();
       ctx.setLineDash([]);
+      if (remainingPool) {
+        ctx.beginPath();ctx.arc(origin.x,originY,4,0,2*Math.PI);
+        ctx.fillStyle="#dcfff8";ctx.fill();
+      }
     }
     ctx.font="bold 13px system-ui"; ctx.textAlign="center";
     if (exit) {
