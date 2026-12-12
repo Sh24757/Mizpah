@@ -1,5 +1,5 @@
-import { drawIllustratedRun } from "./illustrated-run.js?v=20261212-run-cycle";
-import { tideFrames } from "./tide-frames.js?v=20261211-chaolin";
+import { drawIllustratedRun } from "./illustrated-run.js?v=1797103229";
+import { tideFrames } from "./tide-frames.js?v=1797103229";
 
 const images = new Map();
 const clamp = (n) => Math.max(0, Math.min(1, n));

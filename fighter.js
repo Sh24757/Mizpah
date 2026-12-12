@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1796990870";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1796990870";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261212-motion-parity";
-import { skinOf } from "./skins.js?v=20261212-motion-parity";
-import { drawFx } from "./fx.js?v=1796990870";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1796990870";
-import { spellById } from "./spells.js?v=1796990870";
+import { sfx } from "./sfx.js?v=1797103229";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797103229";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797103229";
+import { skinOf } from "./skins.js?v=1797103229";
+import { drawFx } from "./fx.js?v=1797103229";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797103229";
+import { spellById } from "./spells.js?v=1797103229";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -16,7 +16,7 @@ export const MOVES = {
   heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
   dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
 };
-const TIDE = { lineDamage: 20, poolRange: 420, range: 520, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
+const TIDE = { heavyCd: 1.5, warpCd: 2, lineDamage: 20, poolRange: 420, range: 520, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -31,7 +31,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1796990870";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797103229";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -60,7 +60,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
-    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
+    this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideWarpCd = 0; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
@@ -614,6 +614,7 @@ export class Fighter {
       (!this.belt || Math.abs(pool.z-this.z)<=30)));
     if (this.ground && !standing) this.tideGate=0;
     if (!standing || this.tideGate || this.ko) return;
+    if (this.tideWarpCd > 0) { this.tideGate = 1; return; } // 传送冷却中踩进水潭不传送，要走出去再进来（2026-12-12）
     const exit = this.nearestTidePool(this.tidePools.filter(pool => pool !== standing));
     if (exit) this.warpTide(exit,targets);
   }
@@ -621,6 +622,7 @@ export class Fighter {
   warpTide(exit,targets) {
     const standing = this.tidePools.find(pool => pool !== exit && pool.life > 0);
     if (!this.shiftTide(exit,targets) || !standing) return;
+    this.tideWarpCd = TIDE.warpCd;
     this.tideLine = { from:standing, to:exit, life:.32 };
     const lane = Boolean(this.belt);
     const dx = exit.x - standing.x, dz = lane ? exit.z - standing.z : 0;
@@ -719,7 +721,11 @@ export class Fighter {
   }
 
   fireTide(heavy=false,point=null,view) {
-    if (heavy ? this.tideCastCd>0 : this.anim < this.tideBasicReadyAt) return;
+    if (heavy && this.tideCastCd>0) { // 水潭重击冷却中：本机玩家提示还要等多久
+      if (!this.bot && !this.remote && !(this._tideCdTip > this.anim)) { this._tideCdTip = this.anim + .5; this.fx.text(this.x, this.y - 118, `水潭冷却 ${this.tideCastCd.toFixed(1)}`, "#b4f9e6"); }
+      return;
+    }
+    if (!heavy && this.anim < this.tideBasicReadyAt) return;
     const target=this.nearFoe(900);
     let dir=Math.sign((target?.x ?? this.x)-this.x) || this.face;
     const x=clamp(this.x+clamp(target ? target.x-this.x : dir*240,-TIDE.range,TIDE.range),20,this.world.width-20);
@@ -727,7 +733,7 @@ export class Fighter {
     const bounds=heavy ? this.tideCastBounds(view) : null;
     const impact=heavy ? this.tideSurface(point ? [point.x,point.y] : [x,target?.y ?? this.world.ground],undefined,bounds) : {x,y:aimY,z:target?.z ?? this.z ?? 0};
     if (!impact) return;
-    if (heavy) this.tideCastCd=.34;
+    if (heavy) this.tideCastCd=TIDE.heavyCd;
     else {
       this.tideBasicReadyAt = this.anim + 1;
       this.queued = false;
@@ -748,6 +754,7 @@ export class Fighter {
   updateTide(dt, targets) {
     if (this.ko) this.steerTideAim(null);
     this.tideCastCd = Math.max(0,this.tideCastCd-dt);
+    this.tideWarpCd = Math.max(0,this.tideWarpCd-dt);
     this.tideShift = Math.max(0,this.tideShift-dt);
     if (this.tideLine && (this.tideLine.life-=dt)<=0) this.tideLine=null;
     this.tidePools = this.tidePools.filter(pool => (pool.life-=dt)>0);
@@ -1015,8 +1022,14 @@ export class Fighter {
         for(const shot of this.tideShots) shot.t=Math.min(shot.duration,shot.t+dt);
         if (this.tideFlow && (this.tideFlow.t+=dt)>=.42) this.tideFlow=null;
       }
-      const k = Math.min(1, dt * 14);
+      const k = Math.min(1, dt * 14), ox = this.x, oy = this.y;
       this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k;
+      if (!this.char.tide && dt > 0) { // 联机对手 / 回放：快照里没有速度，按位置变化估一个，手绘皮肤的跑步快慢、跳跃姿势才对（2026-12-12）
+        const mx = this.x - ox, my = this.y - oy, far = Math.abs(mx) > 40 || Math.abs(my) > 40; // 换回合、传送这种瞬移不算速度
+        const kv = Math.min(1, dt * 12);
+        this.vx = far ? 0 : clamp(this.vx + (mx / dt - this.vx) * kv, -1500, 1500);
+        this.vy = far || this.ground ? 0 : clamp(this.vy + (my / dt - this.vy) * kv, -1600, 1600);
+      }
       for (const w of this.waves) { const sp = w.arrow ? 950 : 900; w.x += (w.dx ?? w.dir) * sp * dt; w.y += (w.dy || 0) * sp * dt; }
       return;
     }
