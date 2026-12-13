@@ -21,6 +21,35 @@ const DODGE_TRAIL_SPACING = {
 const textures = new Map();
 const clamp = (n) => Math.max(0, Math.min(1, n));
 
+// One atlas shared by previews, local fighters and replays. Fall back to
+// the original poses while the sheet loads or if the request fails.
+let seliansCombo;
+function preloadCombo() {
+  if (seliansCombo || typeof Image === "undefined") return;
+  seliansCombo = new Image();
+  seliansCombo.src = new URL("./art/illustrated/selians-combo.webp?v=1", import.meta.url).href;
+}
+
+function drawSeliansCombo(ctx, s) {
+  preloadCombo();
+  if (!seliansCombo?.complete || seliansCombo.naturalWidth !== 2560) return false;
+  // Anchor each contact to the actual move clock, including slow motion.
+  const [first, second, third] = s.M.hits;
+  const t = s.t || 0;
+  const frame = t < first ? 9 * clamp(t / first)
+    : t < second ? 9 + 12 * (t - first) / (second - first)
+    : t < third ? 21 + 12 * (t - second) / (third - second)
+    : 33 + 19 * clamp((t - third) / (s.M.t - third));
+  const i = Math.floor(frame + 1e-6);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  // Source cell represents 390 x 332 art units, feet at (160, 306).
+  ctx.drawImage(seliansCombo, i % 8 * 320, Math.floor(i / 8) * 272,
+    320, 272, -80, -153, 195, 166);
+  ctx.restore();
+  return true;
+}
+
 export function loadIllustrated(id) {
   if (!ILLUSTRATED_SPRITES[id] || typeof Image === "undefined") return Promise.resolve(null);
   if (!textures.has(id)) {
@@ -33,6 +62,7 @@ export function loadIllustrated(id) {
     const version = id === "weijie" ? 2 : 1;
     image.src = new URL(`./art/illustrated/${id}.webp?v=${version}`, import.meta.url).href;
     preloadIllustratedMotion(id);
+    if (id === "selians") preloadCombo();
   }
   return textures.get(id).ready;
 }
@@ -121,6 +151,8 @@ function tripleImpact(ctx, x, y, s) {
 
 export function drawIllustrated(ctx, s, p, colors, rig) {
   const id = s.char.id;
+  if (id === "selians" && s.st === "attack" && s.move === "heavy" &&
+      s.M?.multi && s.M.hits?.length === 3 && drawSeliansCombo(ctx, s)) return true;
   const airAttack = s.st === "attack" && s.move === "air";
   const pose = spriteAt(s);
   const key = airAttack && !s.ground && pose === "idle"
