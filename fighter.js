@@ -1,7 +1,7 @@
 import { sfx } from "./sfx.js?v=1797128972";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797128972";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=20261213-selians1";
-import { skinOf } from "./skins.js?v=20261213-selians1";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=knight-rebuild1";
+import { skinOf } from "./skins.js?v=knight-rebuild1";
 import { drawFx } from "./fx.js?v=1797128972";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797128972";
 import { spellById } from "./spells.js?v=1797128972";

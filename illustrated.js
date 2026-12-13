@@ -1,3 +1,4 @@
+import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=knight-rebuild1";
 import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797128972";
 import { drawIllustratedRun } from "./illustrated-run.js?v=1797128972";
 import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797128972";
@@ -62,7 +63,7 @@ export function loadIllustrated(id) {
     const version = id === "weijie" ? 2 : 1;
     image.src = new URL(`./art/illustrated/${id}.webp?v=${version}`, import.meta.url).href;
     preloadIllustratedMotion(id);
-    if (id === "selians") preloadCombo();
+    if (id === "selians") { preloadCombo(); loadSeliansMotion(); }
   }
   return textures.get(id).ready;
 }
@@ -153,6 +154,7 @@ export function drawIllustrated(ctx, s, p, colors, rig) {
   const id = s.char.id;
   if (id === "selians" && s.st === "attack" && s.move === "heavy" &&
       s.M?.multi && s.M.hits?.length === 3 && drawSeliansCombo(ctx, s)) return true;
+  if (id === "selians" && drawSeliansMotion(ctx, s, rig)) return true;
   const airAttack = s.st === "attack" && s.move === "air";
   const pose = spriteAt(s);
   const key = airAttack && !s.ground && pose === "idle"
