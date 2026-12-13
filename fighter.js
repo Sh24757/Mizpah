@@ -1,7 +1,7 @@
 import { sfx } from "./sfx.js?v=1797186314";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186314";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186314";
-import { skinOf } from "./skins.js?v=1797186314";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=cast-motion1";
+import { skinOf } from "./skins.js?v=cast-motion1";
 import { drawFx } from "./fx.js?v=1797186314";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186314";
 import { spellById } from "./spells.js?v=1797186314";
@@ -83,6 +83,7 @@ export class Fighter {
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
+    this.poolVisual = this.waveVisual = null;
     this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideWarpCd = 0; this.tideHurt = []; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null; this.tideUltPool = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.wind = 0; this.windHold = 0; this.chaseCd = 0; this.rideT = 0; this.windTrail = []; this.carryT = 0; this.windSlow = 0; this.passing = null; // 藤希：风势、追云冷却、乘风、风痕；被追云顶着跑
@@ -690,6 +691,7 @@ export class Fighter {
     if (this.st !== "hover") return; const [dx, dy] = this.hoverDir();
     this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + dy * 30, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), ctl: true, z: null });
     this.fx.shake = Math.max(this.fx.shake, 7); this.fx.burst(this.x + dx * 40, this.y - 50 + dy * 40, this.C.glow, 14, 260); if (!this.remote) sfx.swing(true);
+    this.waveVisual = {at:this.anim,dx,dy};
     this.st = "jump"; this.t = 0; this.vx = -dx * 120; this.vy = -dy * 120; // 放出去那一下轻轻往反方向一顿
   }
   aimDir() {
@@ -921,7 +923,7 @@ export class Fighter {
     const bounds=heavy ? this.tideCastBounds(view) : null;
     const impact=heavy ? this.tideSurface(point ? [point.x,point.y] : [x,target?.y ?? this.world.ground],undefined,bounds) : {x,y:aimY,z:target?.z ?? this.z ?? 0};
     if (!impact) return;
-    if (heavy) this.tideCastCd=TIDE.heavyCd;
+    if (heavy) { this.tideCastCd=TIDE.heavyCd; this.poolVisual={at:this.anim,dir}; }
     else {
       this.tideBasicReadyAt = this.anim + 1;
       this.queued = false;
@@ -1570,6 +1572,8 @@ export class Fighter {
       this.tideLand = land ? {at:this.anim-land[0],strike:land[1]} : null;
       this.tidePools = pools.map(([x,y,z,life]) => ({x,y:s.y+y,z,life}));
       this.tideShots = shots.map(([x,y,ox,oy,t,duration,heavy,dir]) => ({x,y:s.y+y,ox,oy:s.y+oy,t,duration,heavy,dir}));
+      const poolShot=this.tideShots.find(q=>q.heavy);
+      if(poolShot)this.poolVisual={at:this.anim-poolShot.t,dir:poolShot.dir};
       this.tideShift=shift;this.tideCastFace=castFace ?? null;
       this.tideLine=line ? {from:{x:line[0],y:s.y+line[1]},to:{x:line[2],y:s.y+line[3]},life:line[4]} : null;
       this.tideFlow = flow ? {x:flow[0],y:s.y+flow[1],dir:flow[2],t:flow[3],depth:flow[4]} : null;
@@ -1779,6 +1783,10 @@ export class Fighter {
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     const chaseSt = this.st === "chase" ? (this.t < (this.chaseT || 0.3) ? "dodge" : "idle") : null; // 藤希追云：画成冲刺的样子
     drawRig(ctx, { face: f, st: chaseSt || (this.st === "hover" ? "aim" : this.st), t: this.st === "hover" ? Math.min(1, this.t) : this.t, cloud: onCloud, anim: this.anim, vx: this.vx * f, vz: this.vz, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
+      chasing: this.st==="chase", chaseT:this.chaseT,
+      poolAge: this.poolVisual ? this.anim-this.poolVisual.at : -1, poolBack:this.poolVisual?.dir===-f,
+      waveAge: this.waveVisual ? this.anim-this.waveVisual.at : -1, waveBack:this.waveVisual?.dx*f<0,
+      waveAngle: this.waveVisual ? Math.atan2(this.waveVisual.dy,Math.abs(this.waveVisual.dx))*180/Math.PI : 0,
       char: this.char, tideBack: this.tideCastFace!=null && this.tideCastFace!==f, tideShift: this.tideShift, tideDash: this.tideDash, tideLand: this.tideLand, skillPending: this.skillPending, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, dodgeBack: this.dodgeBack, dodgeVertical: this.dodgeVertical, empowered: this.remote ? this.illustratedEmpower === 2 : this.empOn, empowering: this.remote ? this.illustratedEmpower === 1 : this.empT > 0, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
     }

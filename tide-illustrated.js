@@ -1,3 +1,4 @@
+import {drawEnsemble} from "./ensemble.js";
 import { drawIllustratedRun } from "./illustrated-run.js?v=1797186314";
 import { tideFrames } from "./tide-frames.js?v=1797186314";
 
@@ -76,6 +77,7 @@ function waterSlash(ctx, progress, rising) {
 }
 
 export function drawTideIllustrated(ctx,s,rig) {
+  if (drawEnsemble(ctx,s,texture("dodge",0),rig)) return true;
   const [mode,index] = frame(s);
   if (mode === "run" && drawIllustratedRun(ctx, s, rig)) return true;
   const stretch = mode === "dodge" && index === 0 ? 1 + Math.sin(s.anim*4)*.012 : 1;

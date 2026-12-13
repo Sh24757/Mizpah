@@ -6,10 +6,10 @@ import { shakeMul } from "./settings.js?v=1797186314";
 import { REWARDS } from "./characters.js?v=1797186314";
 import { sfx } from "./sfx.js?v=1797186314";
 import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797186314";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797186314";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=cast-motion1";
 import { holdAttack } from "./controls.js?v=1797186314";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186314";
-import { skinOf } from "./skins.js?v=1797186314";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=cast-motion1";
+import { skinOf } from "./skins.js?v=cast-motion1";
 import { drawFx } from "./fx.js?v=1797186314";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186314";
 import { weiyuanBoss } from "./boss-weiyuan.js?v=1797186314";
@@ -224,6 +224,7 @@ export function createGame(canvas, char, hooks = {}) {
     const P = p(); if (!P || P.st !== "hover") return; const [dx, dy] = hoverDir();
     S.waves.push({ x: P.x + dx * 30, y: P.y - 50 + dy * 30, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), ctl: true });
     S.shake = Math.max(S.shake, 7); burst(P.x + dx * 40, P.y - 50 + dy * 40, C.glow, 14, 260); sfx.swing(true);
+    P.waveVisual={at:P.anim,dx,dy};
     P.st = "jump"; P.t = 0; P.vx = -dx * 120; P.vy = -dy * 120;
   }
   // 出刀方向：拖了攻击键 = 朝拖的方向（手动）；没拖 = 自动朝最近的敌人，够不着就往前冲一小步（自动）
@@ -1137,6 +1138,8 @@ export function createGame(canvas, char, hooks = {}) {
     const BOW = char.weapon === "bow";
     let aimA = null; if (P.st === "aim" && BOW) { const [dx, dy] = aimVec(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     drawRig(ctx, { face: f, st: P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
+      waveAge:P.waveVisual ? P.anim-P.waveVisual.at : -1, waveBack:P.waveVisual?.dx*f<0,
+      waveAngle:P.waveVisual ? Math.atan2(P.waveVisual.dy,Math.abs(P.waveVisual.dx))*180/Math.PI : 0,
       char, jumps: P.jumps, quick: P.st === "skill" && !!P.quickWave, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, dodgeBack: P.dodgeBack, dodgeVertical: P.dodgeVertical, glow: P.en >= 100, ult: ultAge,
       lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2 }, C, P.rig || (P.rig = {}));
     }

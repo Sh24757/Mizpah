@@ -1,9 +1,11 @@
+import {drawEnsemble} from "./ensemble.js";
 import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1797186314";
 import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797186314";
 import { drawIllustratedRun } from "./illustrated-run.js?v=1797186314";
 import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797186314";
 
 export const ILLUSTRATED_LOOKS = {
+  tengxi: "叶饰发髻、绿披风和藤杖，满风势时踩云滑行",
   lenie: "蓝底金边短外套、皮革挎包和蓝宝石长剑",
   weijie: "蓝灰风衣、长围巾和细剑，一次出剑闪出三段冷光",
   selians: "全罩铁盔、暗红破披风和双手重剑",
@@ -155,6 +157,10 @@ export function drawIllustrated(ctx, s, p, colors, rig) {
   if (id === "selians" && s.st === "attack" && s.move === "heavy" &&
       s.M?.multi && s.M.hits?.length === 3 && drawSeliansCombo(ctx, s)) return true;
   if (id === "selians" && drawSeliansMotion(ctx, s, rig)) return true;
+  if (id !== "selians") {
+    loadIllustrated(id);
+    if (drawEnsemble(ctx,s,textures.get(id)?.image,rig)) return true;
+  }
   const airAttack = s.st === "attack" && s.move === "air";
   const pose = spriteAt(s);
   const key = airAttack && !s.ground && pose === "idle"
