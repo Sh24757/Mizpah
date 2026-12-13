@@ -1,6 +1,6 @@
-import {drawBody,drawJump} from './illustrated-jump.js?v=cast-refresh2'
-import {drawAction,poses,colors} from './illustrated-action.js?v=cast-refresh2'
-import {stride} from './tengxi-stride.js?v=cast-refresh2'
+import {drawBody,drawJump} from './illustrated-jump.js?v=full-cast3'
+import {drawAction,poses,colors} from './illustrated-action.js?v=full-cast3'
+import {stride} from './tengxi-stride.js?v=full-cast3'
 
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
@@ -15,6 +15,7 @@ const casts={
  xiancai:[.54,.22,[28,26,14,32,-33,6,11,-40],[-7,6,12,41,-61,-59,-50,-74]],
  yanxin:[2,.24,[-8,5,12,46,-49,-69,-16,-34],[20,24,22,53,-28,14,32,-32]],
  chaolin:[.39,.09,[-9,12,7,36,-72,-68,20,-22],[24,16,14,66,-49,-4,-56,-41]],
+ chenluo:[.48,.14,[-12,9,7,24,-60,-83,19,-38],[19,13,18,60,-48,-8,-12,-24]],
  tengxi:[.56,.21,[22,25,8,31,-15,6,-30,-29],[-5,6,13,43,-85,-66,-52,-40]]
 }
 function ring(g,color,r,y,alpha){
@@ -38,6 +39,7 @@ function locomotion(s,rig,rest){
   return {p,legs,flow:.16}
  }
  const {pose:p,legs}=stride(.25+.5*((phase+.5)%1),rest)
+ if(id==='chenluo')p.splice(0,8,(s.fear?26:12)+bounce*2,p[1],0,35+wave*14,-25+wave*8,-49+wave*14,-6-wave*5,-24-bounce*3)
  if(id==='lenie')p.splice(0,6,20+bounce*2,p[1],0,34+wave*5,-15+bounce*4,-48+wave*7)
  if(id==='weijie')p.splice(0,6,16+bounce*2,p[1],0,39+wave*12,-22+wave*8,-22+wave*8)
  if(id==='ximeng')p.splice(0,6,14+bounce*2,p[1],0,47+wave*8,-28+wave*3,9+wave*5)
@@ -48,7 +50,7 @@ function locomotion(s,rig,rest){
 }
 export function drawEnsemble(g,s,img,rig){
  const {st,char:{id},anim=0,t=0,vy=0,ult,ground}=s
- if(!poses[id]||(!img?.naturalWidth&&id!=='tengxi'))return false
+ if(!poses[id]||(!img?.naturalWidth&&id!=='tengxi'&&id!=='chenluo'))return false
  const [rest,ready,hit]=poses[id],color=colors[id],bow=id==='ximeng',water=id==='chaolin'
  const [duration,contact,prep,release]=casts[id]
  const mobile=['run','idle','jump'].includes(st)
@@ -62,7 +64,7 @@ export function drawEnsemble(g,s,img,rig){
  if(st==='dead'||st==='ko'){
   if(rig&&!airborne)rig.fallenAt??=anim
   const v=airborne?0:smooth((rig&&s.anim!=null?anim-rig.fallenAt:t)/.42)
-  g.translate(0,-13*v);g.rotate((-1.57*v)||(vy*.00045-.52))
+  g.translate(0,-13*v);g.rotate(airborne?vy*.00045-.52:-1.57*v)
   return draw(mix(rest,[10,16,4,39,-21,-50,-14,-18],v))
  }
  if(st==='hurt'||st==='stun'){
@@ -84,6 +86,29 @@ export function drawEnsemble(g,s,img,rig){
   const plunge=st==='plunge',h=plunge?smooth(t/.13):1-smooth((t-.1)/.3)
   const angle=bow?24:water||id==='tengxi'?68:id==='xiancai'?59:87
   return draw(mix(rest,[plunge?13:32,plunge?6:32,19,42,plunge?-23:-30,angle,-39,-48],h),{flow:plunge?1:h*.5,feet:plunge?[28,36]:[0,0]})
+ }
+ if(id==='chenluo'&&mobile){
+  const m=st==='run'?locomotion(s,rig,rest):null
+  if(s.sightAge>=0&&s.sightAge<.3){
+   const k=Math.sin(Math.PI*Math.sqrt(s.sightAge/.3))
+   ring(g,color,12+18*k,-68,k)
+   return draw(mix(m?.p||rest,[-29,16,19,23,-27,-72,6,-32],k),{legs:m?.legs,flow:k})
+  }
+  const age=s.copyAge,kind=s.copyPose
+  const contact=kind==='oath'?s.oathContact:.105,D=kind==='stone'?1.4:contact+.35
+  if(age>=0&&age<D){
+   const shapes={
+    read:[-7,3,3,36,-50,-33,31,-40],seal:[32,31,21,36,-22,80,-24,-30],
+    life:[-14,2,6,35,-79,-85,6,-35],burn:[12,19,16,57,-36,7,-41,-36],
+    stone:[8,28,12,29,-37,-78,13,-30],oath:[27,22,23,58,-26,33,-31,-28],
+    bow:[-17,14,21,65,-33,-3,-7,-33],tide:[24,12,16,60,-56,4,-34,-29],
+    wind:[-6,4,10,42,-72,-54,-48,-45]
+   }
+   const k=smooth(age/contact),out=smooth((age-contact)/(D-contact))
+   const windup=kind==='oath'?[-11,7,10,24,-92,-109,10,-29]:prep
+   ring(g,color,12+out*42,-8-(kind==='read'?45*k:0),1-out)
+   return draw(mix(mix(windup,shapes[kind]||release,k),m?.p||rest,out),{legs:m?.legs,flow:1-out})
+  }
  }
  if(st==='aim'||st==='hover'||s.pend&&mobile){
   const v=smooth(t/.18),p=mix(rest,prep,v)
@@ -114,10 +139,19 @@ export function drawEnsemble(g,s,img,rig){
   if(s.waveBack)g.scale(-1,1)
   return draw(mix([22,8,11,62,-44,s.waveAngle||0,0,0],rest,s.waveAge/.2),{flow:1})
  }
- if(st==='attack'||st==='dodge')return drawAction(g,s,img)
+ if(st==='attack'||st==='dodge'){
+  const moving=st==='attack'&&!airborne&&!cloud&&Math.abs(s.vx)>42&&!s.M?.grab&&s.move!=='heavy'
+  return drawAction(g,s,img,moving?locomotion(s,rig,rest):null)
+ }
  if(cloud)return draw([15+Math.sin(anim*5)*2,10,7,44,-20,-23,-47,-33],{feet:[0,0],flow:.85})
  if(airborne)return drawJump(g,s,img)
- if(st!=='run'&&rig?.landT>0)return drawJump(g,s,img,1-rig.landT/.14)
+ if(st!=='run'&&rig?.landT>0){
+  const settle=Math.sin(Math.PI*clamp(1-rig.landT/.14)**.72)
+  const p=rest.slice()
+  p[0]+=id==='xiancai'?27:14;p[1]+=id==='yanxin'?26:water?10:17
+  p[2]+=8;p[4]+=9;p[5]+=16;p[6]-=13
+  return draw(mix(rest,p,settle),{flow:.15+.5*settle})
+ }
  if(st==='run'){
   const m=locomotion(s,rig,rest)
   if(rig?.landT>0)m.p[1]+=10*clamp(rig.landT/.14)

@@ -1,9 +1,10 @@
-import { drawBody } from './illustrated-jump.js?v=cast-refresh2'
+import { drawBody } from './illustrated-jump.js?v=full-cast3'
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const rad=Math.PI/180
 // Local pose coordinates: lean, compression, stride, grip x/y, heading, off hand x/y.
 export const poses={
+ chenluo:[[3,0,0,36,-25,-62,-6,-19],[-8,11,6,24,-58,-96,7,-27],[18,12,17,61,-45,9,-16,-22],[26,23,16,22,-36,-63,9,-24]],
  tengxi:[[6,0,0,39,-18,-64,-17,-6],[15,16,7,27,-49,-80,-38,-24],[23,12,18,66,-42,-8,-57,-35],[37,22,26,45,-23,-9,-45,-36]],
  lenie:[[5,0,0,44,-26,-62,0,0],[-13,14,10,32,-76,-117,0,0],[24,17,23,60,-40,12,0,0],[41,32,29,25,-12,12,0,0]],
  weijie:[[3,0,0,45,-24,-25,-18,-5],[-10,10,12,23,-30,-15,-45,-32],[17,11,30,70,-44,-5,-58,-48],[27,20,31,49,-16,-15,-59,-44]],
@@ -12,22 +13,23 @@ export const poses={
  yanxin:[[6,0,0,43,-11,19,-22,-4],[-16,18,12,30,-81,-113,-29,-29],[22,19,20,54,-37,10,28,-18],[22,26,23,38,-32,4,38,-14]],
  chaolin:[[2,0,0,40,-23,-71,-23,-6],[-14,10,8,25,-65,-89,29,-29],[13,9,16,66,-40,-9,-44,-29],[-15,12,15,40,-43,-78,49,-47]]
 }
-export const colors={tengxi:'#adffa5',lenie:'#ffc557',weijie:'#9addff',ximeng:'#daf48d',xiancai:'#df99ff',yanxin:'#ffad48',chaolin:'#65ffed'}
-export function drawAction(g,s,img){
+export const colors={chenluo:'#ffe091',tengxi:'#adffa5',lenie:'#ffc557',weijie:'#9addff',ximeng:'#daf48d',xiancai:'#df99ff',yanxin:'#ffad48',chaolin:'#65ffed'}
+export function drawAction(g,s,img,motion=null){
  const id=s.char.id
- if(!poses[id]||(!img?.naturalWidth&&id!=="tengxi"))return false
+ if(!poses[id]||(!img?.naturalWidth&&id!=="tengxi"&&id!=="chenluo"))return false
  const dash=s.st==='dodge',heavy=s.move==='heavy'||s.empowered
  if(!dash&&(s.st!=='attack'||!s.M))return false
  const vertical=dash?(s.tideDash||s.dodgeVertical||0):0
  const air=s.ground===false
  const [rest,ready,hit,evade]=poses[id],bow=id==='ximeng',water=id==='chaolin',stone=id==='yanxin',wind=id==='weijie',knife=id==='xiancai'
- const T=dash?.32:s.M.t||.34,t=s.t||0,hits=dash?[.14]:s.M.hits||[s.M.a0||.08],first=hits[0],last=hits.at(-1)
- const down=smooth(t/(first*.56)),strike=smooth((t-first*.56)/(first*.44))
+ const T=dash?.32:s.M.t||.34,t=s.t||0,hits=dash?[.14]:s.M.hits||[s.M.a0??.08],first=hits[0],last=hits.at(-1)
+ // A dash can connect on the first simulation tick, without a windup.
+ const down=first<=0?1:smooth(t/(first*.56)),strike=first<=0?1:smooth((t-first*.56)/(first*.44))
  const recover=smooth((t-last-(T-last)*.17)/((T-last)*.83))
  const mix=(a,b,f)=>a.map((x,i)=>x+(b[i]-x)*f)
  let end=hit.slice(),prep=ready.slice()
  if(!dash){
- if(wind&&!heavy){const phase=Math.max(0,Math.min(2,(t-first)/.06))
+ if(wind&&!heavy){const phase=Math.max(0,Math.min(2,(t-first)/Math.max(.001,(hits[1]??first+.06)-first)))
  end[3]-=20*Math.sin(phase*Math.PI)**2;end[5]+=15*Math.sin((phase-.5)*Math.PI);end[4]+=7*Math.cos(phase*Math.PI)}
  if(heavy&&!bow&&!water){prep[4]=-88;prep[5]=-124;end[1]+=7;end[5]=stone?14:knife?4:19;end[0]+=knife?0:4;if(knife)end[4]=-65}
  else if(s.move==='l2'&&!bow&&!water&&!wind){prep[5]=18;prep[4]=-15;end[5]=-50;end[4]=-53}
@@ -36,8 +38,19 @@ export function drawAction(g,s,img){
  if(bow&&heavy)end[0]=-12
  if(water&&heavy){prep[4]=-91;end[5]=20;end[4]=-25}
  }
+ const grab=!dash&&s.M.grab
+ if(grab){
+  prep=[-12,12,8,31,-28,-58,-12,-27]
+  end=[27,19,21,18,-11,22,65,-61]
+  if(T>.6)end=mix(end,[38,30,24,20,-6,30,48,-18],smooth((t-.30)/.19))
+  else end=mix(end,[-8,9,10,26,-23,-49,7,-33],smooth((t-.2)/.15))
+ }
+ if(motion&&!dash){
+  prep[1]+=motion.p[1]*.42;end[1]+=motion.p[1]*.42
+ }
+ const base=motion?.p||rest
  const back=dash&&!vertical&&(s.dodgeBack||s.vx< -20)
- const p=dash?mix(rest,back?[-20,20,24,40,-32,-49,33,-19]:evade,smooth(t/.115)*(1-smooth((t-.19)/.13))):mix(mix(mix(rest,prep,down),end,strike),rest,recover)
+ const p=dash?mix(rest,back?[-20,20,24,40,-32,-49,33,-19]:evade,smooth(t/.115)*(1-smooth((t-.19)/.13))):mix(mix(mix(base,prep,down),end,strike),base,grab&&T>.6?smooth((t-.49)/(T-.49)):recover)
  let feet=air?[19,29]:[0,0]
  const step=Math.sin(Math.PI*clamp(t/T))
  if(vertical){
@@ -45,7 +58,8 @@ export function drawAction(g,s,img){
   const v=mix(rest,up?[-9,4,8,44,-65,-59,-26,-5]:[35,12,16,43,-9,27,-42,-52],step)
   p.splice(0,8,...v);feet=up?[38*step,13*step]:[10*step,29*step]
  }else if(!dash){
-  if(s.move==='dash'){p[0]+=16*step;p[1]+=12*step}
+  if(s.move==='dash'){p[0]+=16*step;p[1]+=12*step;p[3]+=6*step;feet=[0,16*step]}
+  if(air){feet=[13+17*step,27-14*step];p[2]-=7*step}
   if(s.move==='air'){p[0]+=7*step;if(!bow&&!water)p[5]+=21*step}
   if(s.move==='l3'&&!bow){p[1]+=9*step;p[5]+=17*step}
   if(bow){
@@ -64,7 +78,7 @@ export function drawAction(g,s,img){
  }
  const color=colors[id],draw=(alpha,dx)=>{
  g.save();g.globalAlpha*=alpha;g.translate(vertical?0:dx,vertical?-vertical*Math.abs(dx):0)
- drawBody(g,s,img,false,{p,feet,flow:Math.sin(Math.PI*Math.min(1,t/T)),pull:bow&&!dash?down*(1-smooth((t-first)/.035)):0})
+ drawBody(g,s,img,false,{p,feet,legs:motion?.legs,flow:Math.sin(Math.PI*Math.min(1,t/T)),pull:bow&&!dash?down*(1-smooth((t-first)/.035)):0})
  g.restore()}
  g.save()
  if(!dash&&(s.tideBack||bow&&s.lookBack))g.scale(-1,1)
@@ -76,12 +90,17 @@ export function drawAction(g,s,img){
  if(u<0||u>1)continue
  g.save();g.globalAlpha*=1-u;g.shadowColor=color;g.shadowBlur=7;g.strokeStyle=color;g.fillStyle=color;g.lineCap='round'
  const a=p[0]*rad,x=p[3]*Math.cos(a)-p[4]*Math.sin(a),y=-(stone?76:water?74:knife?72:id==='weijie'?78:77)+p[1]+p[3]*Math.sin(a)+p[4]*Math.cos(a)
- if(water||bow||dash){
+ if(grab){
+  g.translate(p[6]*Math.cos(a)-p[7]*Math.sin(a),-75+p[1]+p[6]*Math.sin(a)+p[7]*Math.cos(a))
+  g.rotate(u*1.6);g.lineWidth=3
+  const r=10+18*u;g.strokeRect(-r,-r,2*r,2*r)
+  for(let j=0;j<6;j++){g.rotate(Math.PI/3);g.fillRect(r+6,-2,5,5)}
+ }else if(water||bow||dash){
  g.translate(dash?-35:x+30,dash?-42:y);if(back)g.scale(-1,1);if(vertical)g.rotate(vertical*Math.PI/2);if(bow&&!dash)g.rotate(p[5]*rad)
  for(let j=-1;j<=1;j++){g.lineWidth=j?2:4;g.beginPath();g.moveTo(-30-62*u,j*12);g.quadraticCurveTo(18,j*8,48+25*u,j*4);g.stroke()}
  }else{
  g.translate(x,y);g.rotate(p[5]*rad)
- const R=id==="tengxi"?64:knife?39:stone?86:98,dir=s.move==='l2'&&!wind?-1:1
+ const R=id==="chenluo"?54:id==="tengxi"?64:knife?39:stone?86:98,dir=s.move==='l2'&&!wind?-1:1
  g.scale(1,dir)
  if(wind){g.beginPath();g.moveTo(-12,0);g.lineTo(R,-5);g.lineTo(R+(heavy?57:32),0);g.lineTo(R,4);g.fill()}
  else{const sweep=(heavy?2.05:1.32)*(1-u*.55);g.beginPath();g.arc(0,0,R,-sweep,0);g.quadraticCurveTo(R-17,-R*sweep*.39,R*Math.cos(sweep),-R*Math.sin(sweep));g.fill();g.strokeStyle='#fffbe8';g.lineWidth=2;g.beginPath();g.arc(0,0,R,-sweep,0);g.stroke()}

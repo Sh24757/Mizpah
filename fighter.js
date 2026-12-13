@@ -1,7 +1,7 @@
 import { sfx } from "./sfx.js?v=1797194593";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797194593";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=cast-refresh2";
-import { skinOf } from "./skins.js?v=cast-refresh2";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=full-cast3";
+import { skinOf } from "./skins.js?v=full-cast3";
 import { drawFx } from "./fx.js?v=1797194593";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797194593";
 import { spellById } from "./spells.js?v=1797194593";
@@ -566,12 +566,14 @@ export class Fighter {
       for (const f of this._targets || []) { if (f.ko) continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; T = f; } }
       if (!T) return;
       if (!this.copyKind(T.char)) { if (!this.remote && !this.bot) this.fx.text(this.x, this.y - 125, "看不透：对面也是尘洛", "#bfb59a"); return; } // 能量不扣
+      this.copyVisual = {at:this.anim, kind:"read"};
       this.copyChar = T.char; this.copyName = T.char.skill.name; this.copyT = A.copyT;
       this.fx.text(this.x, this.y - 130, `复刻 · ${T.char.skill.name}`, this.C.glow, true);
       this.fx.parts.push({ ring: true, x: T.x, y: T.y - 45, life: 0.45, col: this.C.glow, R: 70 }, { ring: true, x: this.x, y: this.y - 45, life: 0.35, col: this.C.glow, R: 90 });
       return;
     }
     const C = this.copyChar, kind = this.copyKind(C), tg = (this._targets || []).filter((f) => !f.ko);
+    this.copyVisual = {at:this.anim, kind};
     this.copyChar = null; this.copyT = 0; this.en = Math.max(0, this.en - 100);
     this.fx.flash = 0.18; this.fx.shake = Math.max(this.fx.shake || 0, 7); sfx.skill && sfx.skill();
     this.fx.text(this.x, this.y - 130, `${C.skill.name}（复刻）`, this.C.glow, true);
@@ -1689,6 +1691,8 @@ export class Fighter {
       db: this.st === "dodge" && this.dodgeBack ? 1 : 0,
       dv: this.st === "dodge" ? this.dodgeVertical || 0 : 0,
       emp: this.char.stone ? (this.empT > 0 ? 1 : this.st === "attack" && this.empOn ? 2 : 0) : 0,
+      ...(this.char.analyze && this.copyVisual && this.anim-this.copyVisual.at<1.4
+        ? {cv:[this.copyVisual.kind, +(this.anim-this.copyVisual.at).toFixed(3)]} : {}),
       ua: this.ultAt != null && this.anim - this.ultAt <= 2.1 ? +(this.anim - this.ultAt).toFixed(3) : null,
       gd: this.ground ? 1 : 0, hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, bn: this.burnT > 0 ? 1 : 0, ct: this.constT > 0 ? +this.constT.toFixed(1) : 0, sb: Math.round(this.stoneB || 0), lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
       sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, ly: layerCount(this), scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
@@ -1696,6 +1700,7 @@ export class Fighter {
   load(s) {
     const lastTideShift = this.tideShift;
     this.tx = s.x; this.ty = s.y; this.face = s.f;
+    if (this.char.analyze) this.copyVisual = s.cv ? {kind:s.cv[0],at:this.anim-s.cv[1]} : null;
     this.ultAt = s.ua == null ? null : this.anim - s.ua;
     this.dodgeBack = !!s.db;
     this.dodgeVertical = s.dv || 0;
@@ -1920,6 +1925,9 @@ export class Fighter {
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     const chaseSt = this.st === "chase" ? (this.t < (this.chaseT || 0.3) ? "dodge" : "idle") : null; // 藤希追云：画成冲刺的样子
     drawRig(ctx, { face: f, st: chaseSt || (this.st === "hover" ? "aim" : this.st), t: this.st === "hover" ? Math.min(1, this.t) : this.t, cloud: onCloud, anim: this.anim, vx: this.vx * f, vz: this.vz, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
+      ...(this.char.analyze ? {fear:this.fear(), sightAge:this.char.analyze.sightCd-this.sightCd,
+        copyT:this.copyT, stealT:this.stealT, copyAge:this.copyVisual?this.anim-this.copyVisual.at:-1,
+        copyPose:this.copyVisual?.kind, oathContact:OATH_IMPACT_AT} : {}),
       chasing: this.st==="chase", chaseT:this.chaseT,
       poolAge: this.poolVisual ? this.anim-this.poolVisual.at : -1, poolBack:this.poolVisual?.dir===-f,
       waveAge: this.waveVisual ? this.anim-this.waveVisual.at : -1, waveBack:this.waveVisual?.dx*f<0,

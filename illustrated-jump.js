@@ -1,6 +1,7 @@
 // Head crop, hip height, lean, tucked feet, hand travel and cloth palette.
 // Positions are in double-resolution sprite units, relative to the feet.
 const styles={
+ chenluo:[[0,0,1,1,0],75,10,-33,32,15,21,37,-31,-55,'#ae8549','#543943','#ffe297'],
  tengxi:[[0,0,1,1,0],76,25,-40,28,21,14,43,-22,-65,'#539359','#285438','#bbe982'],
  lenie:[[18,22,65,46,37],78,17,-44,34,23,21,48,-25,-57,'#26456c','#172e50','#e8b869'],
  weijie:[[68,0,83,47,51],78,9,-48,41,17,11,56,-30,-25,'#51577c','#303451','#858db5'],
@@ -15,8 +16,9 @@ export function drawJump(g,s,img,landing=false){
 }
 export function drawBody(g,s,img,landing,action){
  const id=s.char.id,style=styles[id]
- if(!style||(!img?.naturalWidth&&id!=="tengxi"))return false
+ if(!style||(!img?.naturalWidth&&id!=="tengxi"&&id!=="chenluo"))return false
  const [head,H,lean,bx,by,fx,fy,hx,hy,angle,coat,dark,trim]=style
+ const scholar=id==='chenluo'
  const rock=id==='yanxin',water=id==='chaolin',rogue=id==='xiancai',bow=id==='ximeng',wind=id==='weijie',boy=id==='lenie'
  const speed=s.char.stats?.jump||520,two=s.jumps>=2
  const t=action||landing>0?1:limit(.5+.5*(s.vy||0)/(two?s.char.stats?.airJump||speed*.85:speed))
@@ -78,7 +80,14 @@ export function drawBody(g,s,img,landing,action){
  line(skin,15,0,-48,1,-61)
  g.save();g.translate(0,-54);g.rotate(-a*.74)
  const [ix,iy,w,h,ax]=head,r=water?.42:1
- if(id==='tengxi'){
+ if(scholar){
+  dot('#edc8a6',3,-23,22)
+  poly('#2b2330',-20,-5,-31,-16,-24,-20,-33,-29,-23,-30,-27,-40,-11,-46,-15,-52,11,-47,26,-39,30,-27,18,-32,6,-17,5,-30,-7,-8,-10,-20)
+  poly('#574042',-25,-33,-11,-44,10,-42,-4,-39,-14,-32)
+  line('#2e1c29',4,17,-23,17,-17)
+  line(trim,2,-21,-21,6,-23);dot(trim,16,-20,8);dot('#634843',16,-20,6);line('#fff5cc',2,17,-24,19,-22)
+  poly(trim,-20,-25,-14,-20,-20,-15,-26,-20)
+ }else if(id==='tengxi'){
  dot('#402b27',-20,-40,15);dot('#efc49e',3,-22,23);line('#291e20',4,18,-24,18,-17)
  poly('#412b21',-21,-7,-32,-21,-24,-39,-9,-51,14,-47,29,-31,11,-37,2,-20,1,-31,-9,-10,-10,-21)
  poly('#89553a',-20,-35,-7,-46,10,-44,-4,-41)
@@ -87,14 +96,26 @@ export function drawBody(g,s,img,landing,action){
  g.restore()
  poly(rock?'#d5aa77':coat,-19,-56,9,-52,22,-37,0,-42,-33,-29)
  g.save();g.translate(X,Y);g.rotate(P?P[5]*Math.PI/180-a:((rock?angle-27*(1-lift)-32*load-36*sink:angle+load*16)-drive*(bow?6:water?12:23)+drag*(water?-22:rock?7:boy?-18:13)+sink*9)*Math.PI/180-a*.62)
- if(bow){g.strokeStyle='#b97d43';g.lineWidth=6;g.beginPath();g.moveTo(-14,-57);g.quadraticCurveTo(22,0,-14,57);g.stroke();const n=-14-48*(action?.pull||0);line('#d9be91',1.2,-14,-57,n,0);line('#d9be91',1.2,n,0,-14,57);if(action?.pull>.1)line('#fff0c6',3,n,0,n+93,0)}
+ if(scholar){
+  line('#352436',7,-16,0,35,0);line(trim,4,23,0,30,0)
+  poly(trim,30,0,43,-10,56,0,43,10);poly(dark,36,0,43,-6,50,0,43,6);dot('#fff9ce',43,0,3)
+ }else if(bow){g.strokeStyle='#b97d43';g.lineWidth=6;g.beginPath();g.moveTo(-14,-57);g.quadraticCurveTo(22,0,-14,57);g.stroke();const n=-14-48*(action?.pull||0);line('#d9be91',1.2,-14,-57,n,0);line('#d9be91',1.2,n,0,-14,57);if(action?.pull>.1)line('#fff0c6',3,n,0,n+93,0)}
  else if(id==='tengxi'){line(boot,7,-28,0,39,0);line(trim,4,18,-3,33,3);poly(trim,32,0,48,-13,67,-8,52,3);line(dark,2,34,0,59,-7)}
  else if(water){line(boot,7,-48,0,30,0);g.beginPath();g.arc(41,0,11,.7,5.58);g.strokeStyle=trim;g.lineWidth=7;g.stroke()}
  else {const W=rock?12:wind?2:6,L=rogue?40:rock?85:98
  line(boot,6,-18,0,15,0);poly(rock?'#9e8275':'#bec1d5',13,-W,L-11,-W,L,0,L-14,W,13,W);poly('#f2e6cc',13,-W,L-11,-W,L,0,13,0);line(rock?'#c69f79':'#dcaa51',5,13,-W-6,13,W+6);if(boy)dot('#4994ba',13,0,4)}
  g.restore()
  if(P&&boy)arm(X-15*Math.cos(P[5]*Math.PI/180-a),Y-15*Math.sin(P[5]*Math.PI/180-a),true)
- else if(P)arm(P[6],P[7],true)
+ else if(scholar){
+  const grab=s.st==='attack'&&s.M?.grab
+  const bx=grab?-17:P?P[6]:-4,by=grab?-20:P?P[7]:-24
+  g.save();g.translate(bx,by);g.rotate(-.27)
+  poly(trim,-14,-24,14,-24,14,10,-14,10);poly('#553039',-12,-22,12,-22,12,8,-12,8)
+  line('#fff1c9',3,-10,-22,10,-22);poly(trim,0,-18,7,-9,0,0,-7,-9)
+  if(s.copyT>0||s.stealT>0)dot('#fffbd1',0,-9,4+Math.sin(s.anim*9))
+  g.restore()
+  arm(P?P[6]:bx,P?P[7]:by,true)
+ }else if(P)arm(P[6],P[7],true)
  else if(boy)arm(X-10,Y+9,true)
  else if(bow)arm(14+9*lift,-31-11*lift,true)
  else arm(-20+drive*(rock?25:rogue?-10:38)-(rogue?45:wind?38:rock?10:24)*lift,-2-drive*(rogue?18:rock?33:42)-((rogue?31:wind?23:water?18:12)*lift)+sink*5,true)

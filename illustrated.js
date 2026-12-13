@@ -1,10 +1,11 @@
-import {drawEnsemble} from "./ensemble.js?v=cast-refresh2";
+import {drawEnsemble} from "./ensemble.js?v=full-cast3";
 import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1797194593";
 import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797194593";
 import { drawIllustratedRun } from "./illustrated-run.js?v=1797194593";
 import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797194593";
 
 export const ILLUSTRATED_LOOKS = {
+  chenluo: "沙金斗篷、金边书和菱晶短杖，拆解时伸手摄取金光",
   tengxi: "叶饰发髻、绿披风和藤杖，满风势时踩云滑行",
   lenie: "蓝底金边短外套、皮革挎包和蓝宝石长剑",
   weijie: "蓝灰风衣、长围巾和细剑，一次出剑闪出三段冷光",

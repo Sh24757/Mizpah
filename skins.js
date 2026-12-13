@@ -5,7 +5,7 @@ import { OPTIMIZED_LOOKS } from "./costumes.js?v=1797194593";
 import { ART, ANIM } from "./art.js?v=1797194593";
 import { pixelOn, animNew } from "./pixel.js?v=1797194593";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=cast-refresh2";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=full-cast3";
 
 export const SKIN_INFO = {
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
