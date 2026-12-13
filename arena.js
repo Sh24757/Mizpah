@@ -1,12 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1797194593";
-import { shakeMul } from "./settings.js?v=1797194593";
+import { keyAction } from "./keybinds.js?v=1797204623";
+import { shakeMul } from "./settings.js?v=1797204623";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=crown1";
-import { drawFx } from "./fx.js?v=1797194593";
-import { drawGhost } from "./moves.js?v=1797194593";
-import { CHARACTERS } from "./characters.js?v=1797194593";
-import { spellById, randomSpell } from "./spells.js?v=1797194593";
-import { holdAttack } from "./controls.js?v=1797194593";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797204623";
+import { drawFx } from "./fx.js?v=1797204623";
+import { drawGhost } from "./moves.js?v=1797204623";
+import { CHARACTERS } from "./characters.js?v=1797204623";
+import { spellById, randomSpell } from "./spells.js?v=1797204623";
+import { holdAttack } from "./controls.js?v=1797204623";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -29,6 +29,14 @@ export function createArena(canvas, o) {
   const WIDE = (!!o.wide || TRAIN) && !CINE, CAM = CINE || WIDE; // 训练场也一样：离木桩远了镜头拉远，两个都看得到
   const BELT = !!o.belt, BD = 250; // 前后深度加大，走位空间更多 // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
   let cineX = 0, cineZ = 1, cineT = 0, cineF = null, camReady = false, shiftY = 0;
+  /* 死亡特写（2026-12-13）：有人被打倒 → 镜头快速拉近到倒下的人，旁边站着的人和背景压暗，只亮着倒下的人，上下黑边；
+     倒地动画放完（倒地阶段 2.2 秒）才出局间准备 / 结果，这段时间暂停键和手机按键藏起来，不能退出。
+     dc.f = 倒下的人，dc.on = 还在特写，dc.k = 拉近的程度 0～1（按真实时间走：慢动作里也照样“迅速”拉近） */
+  const dc = { f: null, on: false, k: 0, t: 0 };
+  const DC_IN = 0.35, DC_OUT = 0.5, DC_DARK = 0.72, DC_RP = 2.8; // 拉近用时、拉回用时、压暗程度、回放里特写多久（录像里慢动作已经算在时间里）
+  function deathCam(f) { if (TRAIN || !f) return; dc.f = f; dc.on = true; dc.t = 0; o.onDeathCam && o.onDeathCam(true); }
+  function deathCamEnd() { if (!dc.on) return; dc.on = false; o.onDeathCam && o.onDeathCam(false); }
+  function deathCamStep(rdt) { dc.k = dc.on ? Math.min(1, dc.k + rdt / DC_IN) : Math.max(0, dc.k - rdt / DC_OUT); if (!dc.on && dc.k <= 0) dc.f = null; }
   const BIG_CD = 10; // 大字播报的冷却（秒）
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
@@ -200,7 +208,8 @@ export function createArena(canvas, o) {
     else over = R.mine >= 2 || R.theirs >= 2;
     R.msg = over ? (iWon ? "胜！" : "败") : TEAM ? (iWon ? "击倒！" : "倒下了") : (iWon ? "胜！" : "败");
     o.onRound && o.onRound({ ...R });
-    if (over) { R.over = true; setTimeout(() => alive && endMatch({ win: iWon }), 1800); }
+    if (over) { R.over = true; R.win = iWon; } /* 结果等倒地特写放完（倒地阶段结束）再出，见 update 的 "ko" */
+    deathCam(iWon ? opp : me);
   }
   // 比赛结束（打完 / 投降 / 退出）：停止录像，告诉页面结果、双方用的角色和录像
   const idsOf = (L) => L.map((m) => m.char.id);
@@ -209,14 +218,16 @@ export function createArena(canvas, o) {
     const th = TEAM.theirs ? idsOf(TEAM.theirs) : (opp.teamIds || []).map((s) => String(s).split(":")[0]).filter(Boolean);
     return { me: idsOf(TEAM.mine), opp: th.length ? th : [opp.char.id] };
   }
+  let matchDone = false;
   function endMatch(res) {
+    if (matchDone) return; matchDone = true;
     if (rec) rec.stop = true;
     o.onMatchEnd && o.onMatchEnd({ ...res, mine: R.mine, theirs: R.theirs, heroes: heroes(), replay: replayData() });
   }
   // 投降 / 退出：直接判负；联机把结果发给对面，对面判胜。iWon = 对面投降 / 退出了
   function quit(how, iWon) {
     if (R.over || RP || o.mode === "train") return null;
-    R.over = true; R.phase = "ko"; R.timer = 99; R.sub = "";
+    R.over = true; R.phase = "ko"; R.timer = 99; R.sub = ""; deathCamEnd();
     R.msg = iWon ? (how === "exit" || how === "left" ? "对手退出" : "对手投降") : how === "exit" ? "退出" : "投降";
     o.onPrep && o.onPrep(false);
     let sent = null;
@@ -286,6 +297,7 @@ export function createArena(canvas, o) {
     rpT = Math.max(0, Math.min(rpEnd, t)); rpDone = rpT >= rpEnd;
     let i = 0; while (i + 1 < RF.length && RF[i + 1][0] <= rpT) i++;
     fx.parts = []; fx.texts = []; rpI = i; rpApply(i, true);
+    deathCamEnd(); dc.k = 0; dc.f = null; for (const f of [me, opp]) f._dcWas = f.ko; /* 拖进度条：特写取消，拖到躺着的地方不重新放 */
   }
 
   // ---------- 联机 ----------
@@ -316,7 +328,12 @@ export function createArena(canvas, o) {
 
   // ---------- 循环 ----------
   function update(dt) {
-    if (RP) { rpStep(dt); me.update(dt, [opp]); opp.update(dt, [me]); camUpdate(dt); fxUpdate(dt); return; }
+    if (RP) {
+      rpStep(dt); me.update(dt, [opp]); opp.update(dt, [me]);
+      for (const f of [me, opp]) { if (f.ko && !f._dcWas) deathCam(f); f._dcWas = f.ko; } /* 回放：看到有人倒下也放特写 */
+      if (dc.on && (dc.t += dt) >= DC_RP) deathCamEnd();
+      camUpdate(dt); fxUpdate(dt); return;
+    }
     if (R.phase === "vs") { /* 匹配成功界面停完：报第 1 回合（三人组报谁对谁） */
       R.timer -= dt; if (R.timer <= 0) { R.phase = "intro"; R.timer = 1.6; R.msg = TEAM ? `${me.char.name} 对 ${opp.char.name}` : `第 ${R.round} 回合`; }
     }
@@ -347,6 +364,8 @@ export function createArena(canvas, o) {
       else if (opp.ko && o.mode === "bot") endRound(true);
     } else if (R.phase === "ko") {
       R.timer -= dt;
+      if (R.timer <= 0) deathCamEnd();
+      if (R.timer <= 0 && R.over) endMatch({ win: !!R.win });
       if (R.timer <= 0 && !R.over) { R.phase = "prep"; R.timer = PREP; R.sub = String(PREP); o.onPrep && o.onPrep(true); } /* 倒地放完：倒数 3 秒；这 3 秒里输的人一直躺在原地（停在倒地最后一帧），赢的人站着，先不换人 */
     } else if (R.phase === "prep") {
       R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
@@ -358,7 +377,7 @@ export function createArena(canvas, o) {
   function camUpdate(dt) {
     if (TRAIN && !CINE) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }
     if (CAM) {
-      if (CINE && !TRAIN) for (const f of [me, opp]) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写（忍斗训练场不拉近、不慢放，看得清技能打到哪）
+      if (CINE && !TRAIN && !dc.on) for (const f of [me, opp]) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写（忍斗训练场不拉近、不慢放，看得清技能打到哪）
       cineT -= dt;
       let tx, tz;
       if (cineT > 0 && cineF) { tx = cineF.x; tz = 1.75; }
@@ -397,6 +416,12 @@ export function createArena(canvas, o) {
       }
     }
     ctx.save();
+    if (dc.f && dc.k > 0) { /* 死亡特写：在原来的镜头外面再套一层，把倒下的人（身子中间）放大移到屏幕中间偏下；拉近的倍数按对数走，看着是匀速推进 */
+      const f = dc.f, e = 1 - Math.pow(1 - dc.k, 3), bz = CAM ? cineZ : 1, wx = f.x, wy = f.y - 28;
+      const px = CAM ? W / 2 + (wx - cineX) * bz : wx - cam, py = CAM ? world.ground + (wy - world.ground) * bz : wy;
+      const DZ = Math.max(bz, 1.35, Math.min(2.3, W * 0.55 / 130, H * 0.45 / 90)), m = Math.pow(DZ / bz, e); // 最后的放大倍数：竖屏约 1.6，横屏约 1.8
+      ctx.translate(px + (W / 2 - px) * e, py + (H * 0.6 - py) * e); ctx.scale(m, m); ctx.translate(-px, -py);
+    }
     if (CAM) { ctx.translate(W / 2, world.ground); ctx.scale(cineZ, cineZ); ctx.translate(-cineX, -world.ground); } // 以下按场地坐标画
     else ctx.translate(-cam, 0);
     const WW = world.width;
@@ -498,8 +523,9 @@ export function createArena(canvas, o) {
     drawBG(); // 里面已经 translate(-cam)，下面的角色、特效都按场地坐标画
     if (me.char.tide) me.drawTide(ctx);
     if (opp.char.tide) opp.drawTide(ctx);
-    if (BELT && opp.z < me.z) { opp.draw(ctx); me.draw(ctx); } else if (BELT) { me.draw(ctx); opp.draw(ctx); } // 靠后的先画
-    else { opp.draw(ctx); me.draw(ctx); }
+    const D0 = dc.f && dc.k > 0.001 ? dc.f : null, dr = (f) => { if (f !== D0) f.draw(ctx); }; // 死亡特写：倒下的人最后单独画在压暗层上面
+    if (BELT && opp.z < me.z) { dr(opp); dr(me); } else if (BELT) { dr(me); dr(opp); } // 靠后的先画
+    else { dr(opp); dr(me); }
     for (const q of fx.parts) {
       if (q.ghost) { drawGhost(ctx, q.x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
       else if (q.spark && drawFx(ctx, "spark", q.x, q.y, 80 * (1.25 - 0.45 * (q.life / 0.12)), (q.rot ??= Math.random() * 6.28), q.life / 0.12, q.col && q.col !== "#fff" ? q.col : "#ffd27a")) { /* 命中爆光贴图 */ }
@@ -545,12 +571,26 @@ export function createArena(canvas, o) {
     }
     ctx.globalAlpha = 1;
     if (me.char.tide) me.drawTidePreview(ctx);
+    if (D0) { /* 死亡特写：整个画面（背景、站着的人、特效）盖一层暗色，倒下的人脚下一圈暖光，再把倒下的人画在最上面 */
+      const e = dc.k * dc.k * (3 - 2 * dc.k), dpr = canvas.width / W || 1;
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = `rgba(6,4,14,${(DC_DARK * e).toFixed(3)})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+      const g = ctx.createRadialGradient(D0.x, D0.y - 18, 4, D0.x, D0.y - 18, 130);
+      g.addColorStop(0, `rgba(255,214,170,${(0.2 * e).toFixed(3)})`); g.addColorStop(1, "rgba(255,214,170,0)");
+      ctx.fillStyle = g; ctx.fillRect(D0.x - 140, D0.y - 150, 280, 200);
+      ctx.globalAlpha = 1; D0.draw(ctx); ctx.globalAlpha = 1;
+    }
     ctx.restore(); ctx.restore();
     if (fx.flash > 0) { ctx.fillStyle = `rgba(220,240,255,${fx.flash})`; ctx.fillRect(0, 0, W, H); }
     const bw = Math.min(260, W * 0.4);
     const L = meLeft ? me : opp, Rt = meLeft ? opp : me;
+    const lb = dc.f ? dc.k * dc.k * (3 - 2 * dc.k) : 0; // 死亡特写：上下黑边，血条淡出
+    if (lb > 0) { const bh = Math.round(H * 0.085 * lb); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh); }
+    ctx.globalAlpha = 1 - lb;
+    if (lb < 0.99) {
     bar(12, 12, bw, L.hp, L.max, L.en, L.name, false, meLeft ? R.mine : R.theirs, L.enMax);
     if (o.mode !== "train" || o.trainOpp === "shadow") bar(W - 12 - bw, 12, bw, Rt.hp, Rt.max, Rt.en, Rt.name, true, meLeft ? R.theirs : R.mine, Rt.enMax);
+    }
+    ctx.globalAlpha = 1;
     if (R.phase === "vs" && !RP) { drawVs(); return; }
     if (R.msg && o.mode !== "train") {
       ctx.textAlign = "center"; ctx.font = "bold 40px 'Songti SC','Noto Serif SC',serif";
@@ -613,6 +653,7 @@ export function createArena(canvas, o) {
     if (!paused) recTick(rdt);
     fx.flash = Math.max(0, fx.flash - 1.8 * rdt); fx.shake = Math.max(0, fx.shake - 36 * rdt); shiftY *= Math.pow(0.85, rdt * 60); /* 按时间减，不按帧减：120Hz 的手机上震屏、闪白不会短一半（60 帧时和原来一样） */
     if (dt > 0 && !paused) update(dt);
+    if (!paused) deathCamStep(rdt);
     // 画面出错也不能卡死：每帧先把画布状态复位，出错就跳过这一帧
     const dpr = canvas.width / W || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none"; ctx.setLineDash([]); ctx.shadowBlur = 0;
     try { draw(); } catch (e) { if (ctx.reset) ctx.reset(); if (!loop.warned) { loop.warned = true; console.error("arena draw", e); } }
@@ -676,7 +717,8 @@ export function createArena(canvas, o) {
     setPaused(v) { paused = v; me.input.left = me.input.right = false; },
     setSpeed(k) { speed = k; },
     setOppIdle(v) { oppIdle = v; if (v && opp && opp.input) for (const k in opp.input) if (typeof opp.input[k] === "boolean") opp.input[k] = false; },
-    rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; R.sub = ""; recStart(); resetRound(true); startVs(); },
+    rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; R.sub = ""; matchDone = false; deathCamEnd(); dc.k = 0; dc.f = null; recStart(); resetRound(true); startVs(); },
+    deathCam: () => dc.on, // 死亡特写还在放：页面这时不开暂停菜单（不能退出）
     surrender(how = "surrender") { // 投降 / 退出：返回一个 Promise，联机时等结果发出去（最多 1.5 秒）再离开
       const p = quit(how, false);
       return Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, p ? 1500 : 0))]);
@@ -687,6 +729,6 @@ export function createArena(canvas, o) {
     setTrainOpp() {},
     spellCd: () => me.spellCd || 0,
     skillPct: () => (me ? (me.en / (me.char.tide ? Math.max(100,me.en) : me.enMax || 100)) * 100 : 0), // 电脑按键说明里显示大招好没好
-    destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", releaseAll); document.removeEventListener("visibilitychange", onVis); ro.disconnect(); }
+    destroy() { alive = false; cancelAnimationFrame(raf); deathCamEnd(); removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", releaseAll); document.removeEventListener("visibilitychange", onVis); ro.disconnect(); }
   };
 }

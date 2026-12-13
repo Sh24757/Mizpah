@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797194593";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797194593";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=crown1";
-import { skinOf } from "./skins.js?v=crown1";
-import { drawFx } from "./fx.js?v=1797194593";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797194593";
-import { spellById } from "./spells.js?v=1797194593";
+import { sfx } from "./sfx.js?v=1797204623";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797204623";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797204623";
+import { skinOf } from "./skins.js?v=1797204623";
+import { drawFx } from "./fx.js?v=1797204623";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797204623";
+import { spellById } from "./spells.js?v=1797204623";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -53,7 +53,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797194593";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797204623";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_CD = 5; // 西蒙跳步射击（重击）：5 秒一次，冷却中按住就当普通射箭（2026-12-13，让他靠普攻）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
@@ -127,7 +127,7 @@ export class Fighter {
         return;
       }
     }
-    this.st = "ko"; this.fx.slow = 1; this.fx.shake = Math.max(this.fx.shake || 0, 12);
+    this.st = "ko"; this.t = 0; this.fx.slow = 1; this.fx.shake = Math.max(this.fx.shake || 0, 12); /* t 从 0 算：倒地动画每次都从头播（以前接着挨打的时间，有时直接跳到躺平） */
   }
   busy() { return this.st === "hover" || this.st === "burrow" || this.st === "emerge" || this.st === "hurt" || this.st === "stun" || this.st === "dodge" || this.st === "skill" || this.st === "ko" || this.st === "aim" || this.st === "plunge" || this.st === "chase" || (this.st === "land" && !this.swift); } // 灵动型落地可以直接取消
   // 下砸门槛：二段跳之后，或者离脚下地面 / 平台够高
@@ -1861,7 +1861,7 @@ export class Fighter {
     let sy = 1;
     if (this.st === "dodge") { const d = this.dashPose || dashPose(this.face, 0, this.face); lean = d.lean; legA = d.legA; armA = d.armA; sy = d.sy; }
     if (this.st === "hurt") lean = -0.3;
-    if (this.st === "ko") { ctx.rotate(-1.4); ctx.translate(-30, 10); }
+    if (this.st === "ko") { const k = clamp(this.t / 0.4, 0, 1), e = k * (2 - k); ctx.rotate(-1.4 * e); ctx.translate(-30 * e, 10 * e); } /* 经典皮肤：0.4 秒倒下去 */
     if (this.st === "attack" && MOVES[this.move]) {
       const M = this.M || this.mv(this.move), k = clamp(this.t / M.a1, 0, 1);
       const MS = M.multi && !M.noLunge; // 未结的多段普攻：动作还是一刀，只是伤害分三下

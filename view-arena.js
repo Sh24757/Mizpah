@@ -1,24 +1,24 @@
-import { keyAction } from "./keybinds.js?v=1797194593";
-import { settingsCard } from "./settings.js?v=1797194593";
+import { keyAction } from "./keybinds.js?v=1797204623";
+import { settingsCard } from "./settings.js?v=1797204623";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=crown1";
-import { BOT_LEVELS } from "./fighter.js?v=crown1";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797194593";
-import { h, toast } from "./util.js?v=1797194593";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797194593";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797194593";
-import { skinToggle, speedToggle } from "./skins.js?v=crown1";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797194593";
-import { sfxToggle } from "./sfx.js?v=1797194593";
-import { charButton } from "./charselect.js?v=crown1";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797194593";
+import { createArena } from "./arena.js?v=1797204623";
+import { BOT_LEVELS } from "./fighter.js?v=1797204623";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797204623";
+import { h, toast } from "./util.js?v=1797204623";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797204623";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797204623";
+import { skinToggle, speedToggle } from "./skins.js?v=1797204623";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797204623";
+import { sfxToggle } from "./sfx.js?v=1797204623";
+import { charButton } from "./charselect.js?v=1797204623";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797204623";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797194593"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=crown1";
-import { fmtTime } from "./util.js?v=1797194593";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797204623"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1797204623";
+import { fmtTime } from "./util.js?v=1797204623";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。人机、忍斗、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -160,6 +160,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   let arenaSpeed = 1; /* 站长慢放 */
   function pauseMenu() {
     if (overlay.hidden === false) return;
+    if (arena && arena.deathCam && arena.deathCam()) return; /* 死亡特写还在放：放完才能暂停 / 退出（切到后台时画面本来就停着，回来接着放） */
     const canPause = mode !== "pvp" && mode !== "join";
     if (canPause && arena && arena.setPaused) arena.setPaused(true);
     show(canPause ? "暂停" : "菜单", canPause ? [] : ["好友对战不能暂停，对手还在动。"], [
@@ -174,7 +175,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     overlay.replaceChildren(h("h2", { text: title }), ...lines.map((t) => h("p", { text: t })), h("div", { class: "ov-btns" }, buttons));
     overlay.hidden = false;
   };
-  const base = { myName, bottomSpace: touch() ? 170 : 0 };
+  const onDeathCam = (v) => { fs.classList.toggle("death-cam", !!v); }; /* 死亡特写：暂停键、手机按键先藏起来 */
+  const base = { myName, bottomSpace: touch() ? 170 : 0, onDeathCam };
   let oppChar = char;
 
   // ---------- 长夜乱斗（俯视） ----------

@@ -1,15 +1,15 @@
-import { drawKing } from "./king.js?v=crown1";
-import { drawIllustrated } from "./illustrated.js?v=crown1";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=crown1";
-import { drawCostumeLayer } from "./costumes.js?v=crown1";
+import { drawKing } from "./king.js?v=1797204623";
+import { drawIllustrated } from "./illustrated.js?v=1797204623";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797204623";
+import { drawCostumeLayer } from "./costumes.js?v=1797204623";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797194593";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797194593";
-import { skinOf } from "./skins.js?v=crown1";
-import { drawSlash } from "./fx.js?v=1797194593";
+import { drawHelmet } from "./moves.js?v=1797204623";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797204623";
+import { skinOf } from "./skins.js?v=1797204623";
+import { drawSlash } from "./fx.js?v=1797204623";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -135,8 +135,11 @@ export function poseOf(s, rig) {
       P.lean = w * 0.14; P.head = 0.35 + w * 0.1; P.y = 3; P.fa1 = D + 0.3; P.fa2 = D + 0.4; P.ba1 = D + 0.3; P.ba2 = D + 0.4; P.wpn = D + 0.6;
       break;
     }
-    case "ko": case "dead": {
-      P.rot = -1.45; P.y = 6; P.fa1 = PI - 0.3; P.ba1 = PI + 0.2; P.fa2 = PI; P.ba2 = PI + 0.3; P.fl1 = D + 0.2; P.bl1 = D - 0.1; P.fl2 = D + 0.2; P.bl2 = D; P.wpn = PI - 0.2; P.head = -0.2;
+    case "ko": case "dead": { /* 倒地：从站着往后倒下去（0.45 秒，落地轻轻弹一下），不再一下子变成躺着；没有倒地帧的角色也有死亡动画 */
+      const k = s.st === "dead" ? 1 : clamp(t / 0.45, 0, 1), e = k < 1 ? k * k * (3 - 2 * k) : 1, bounce = k >= 1 ? 0 : Math.sin(clamp((t - 0.3) / 0.15, 0, 1) * PI) * 0.06;
+      const L = { y: 6, fa1: PI - 0.3, ba1: PI + 0.2, fa2: PI, ba2: PI + 0.3, fl1: D + 0.2, bl1: D - 0.1, fl2: D + 0.2, bl2: D, wpn: PI - 0.2, head: -0.2 };
+      for (const q in L) P[q] += (L[q] - P[q]) * e;
+      P.rot = -1.45 * e + bounce;
       break;
     }
     case "land": {
@@ -682,7 +685,7 @@ function drawAnim(ctx, s, P, ch, rig, C) {
   const m = A.m, u = m.u;
   /* 逐帧皮肤不再叠代码刀光：代码刀光按骨架角度画，对不上手绘帧里的剑（空中攻击借的是空翻帧，刀光会飘在旁边）。等 GPT 画好带特效的 #14 空中攻击再换上 */
   ctx.save(); ctx.imageSmoothingEnabled = true;
-  if ((s.st === "ko" || s.st === "dead") && act === "hurt") { ctx.translate(0, -20); ctx.rotate(P.rot || -1.45); ctx.translate(0, 20); } // 没有倒地帧时：整张受伤帧放倒
+  if ((s.st === "ko" || s.st === "dead") && act === "hurt") { const k = s.st === "dead" ? 1 : clamp(t / 0.4, 0, 1); ctx.translate(0, -20); ctx.rotate(-1.45 * k * (2 - k)); ctx.translate(0, 20); } // 没有倒地帧时：整张受伤帧慢慢放倒（0.4 秒）
   else if (s.st === "aim" && act !== "charge") ctx.translate(0, Math.sin(an * 8) * 1.5); // 悬停时轻轻上下浮
   ctx.drawImage(A.img, i * m.fw, 0, m.fw, m.fh, -m.ax * u, -m.by * u + 1, m.fw * u, m.fh * u);
   ctx.restore(); void act;

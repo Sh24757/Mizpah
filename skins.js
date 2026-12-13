@@ -1,11 +1,11 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 最早的经典版（旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=crown1";
-import { ART, ANIM } from "./art.js?v=1797194593";
-import { pixelOn, animNew } from "./pixel.js?v=1797194593";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1797204623";
+import { ART, ANIM } from "./art.js?v=1797204623";
+import { pixelOn, animNew } from "./pixel.js?v=1797204623";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=crown1";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1797204623";
 
 export const SKIN_INFO = {
   king: { name: "王", tag: "西蒙专属", desc: () => "金冠、太阳纹王袍与黄金长弓。蓄力时王徽亮起，松手射出重箭。" },

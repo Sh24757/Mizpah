@@ -686,6 +686,9 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 /* 竞技场：局间准备的投降 / 退出（倒计时数字下面） */
 .prep-bar { position: absolute; left: 50%; top: calc(35% + 100px); transform: translateX(-50%); display: flex; gap: 12px; z-index: 4; }
 .prep-bar .btn { min-width: 88px; background: rgba(10,8,22,.7); }
+/* 死亡特写（arena.js 的 dc）：放的时候暂停键、顶栏、手机按键淡出，不能点（放完才能退出） */
+.fs-game > .pause-btn, .fs-game > .fs-top, .fs-game > .prep-bar { transition: opacity .25s; }
+.fs-game.death-cam > :not(canvas):not(.overlay) { opacity: 0 !important; pointer-events: none !important; transition: opacity .25s; }
 /* 战绩 */
 .rec-list { display: grid; gap: 10px; }
 .rec-card { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; color: var(--text); }
