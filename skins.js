@@ -1,13 +1,14 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 最早的经典版（旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=leaf-gold1";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=crown1";
 import { ART, ANIM } from "./art.js?v=1797194593";
 import { pixelOn, animNew } from "./pixel.js?v=1797194593";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=leaf-gold1";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=crown1";
 
 export const SKIN_INFO = {
+  king: { name: "王", tag: "西蒙专属", desc: () => "金冠、太阳纹王袍与黄金长弓。蓄力时王徽亮起，松手射出重箭。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
   optimized: { name: "优化版", tag: "专属造型", desc: (c) => `${c.name}的专属优化版：${OPTIMIZED_LOOKS[c.id]}。衣服、头饰随身体动作，保留现有出招节奏。` },
@@ -25,6 +26,7 @@ export function updateSkinAccess(user) {
 export function skinsFor(c) {
   if (c?.tide) return ["tideIllustrated", "optimized", "pixel", "smooth", "classic"];
   const choices = [];
+  if (c?.id === "ximeng") choices.push("king");
   if (c && canUseFrameSkin && ANIM[c.id]) choices.push("anim");
   if (c && ART[c.id + "3d"]) choices.push("art3d");
   if (c && ART[c.id]) choices.push("art");

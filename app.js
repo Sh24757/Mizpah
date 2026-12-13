@@ -1,11 +1,11 @@
-import { updateSkinAccess } from "./skins.js?v=leaf-gold1";
+import { updateSkinAccess } from "./skins.js?v=crown1";
 import { initKeybinds } from "./keybinds.js?v=1797194593";
 import { startBackend, ROOMS } from "./backend.js?v=1797194593";
 import { SITE_NAME } from "./firebase-config.js?v=1797194593";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797194593";
 import { viewLore, viewEra } from "./view-lore.js?v=1797194593";
-import { viewGame } from "./view-game.js?v=leaf-gold1";
-import { viewArena } from "./view-arena.js?v=leaf-gold1";
+import { viewGame } from "./view-game.js?v=crown1";
+import { viewArena } from "./view-arena.js?v=crown1";
 import { viewMinis } from "./view-minis.js?v=1797194593";
 
 const $view = document.getElementById("view");

@@ -1,7 +1,7 @@
 import { sfx } from "./sfx.js?v=1797194593";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797194593";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=leaf-gold1";
-import { skinOf } from "./skins.js?v=leaf-gold1";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=crown1";
+import { skinOf } from "./skins.js?v=crown1";
 import { drawFx } from "./fx.js?v=1797194593";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797194593";
 import { spellById } from "./spells.js?v=1797194593";
@@ -731,7 +731,7 @@ export class Fighter {
     if ((S.id === "si" || S.id === "nu") && this.spellVec && Math.abs(this.spellVec[0]) > 0.3) this.face = Math.sign(this.spellVec[0]); // 拖了方向：墙 / 地缝朝那边
     if (S.id === "xi") { // 喜·游：瞬移，不改当前动作（出招、大招照放）
       const [dx, dy] = this.spellDir(), ox = this.x, oy = this.y;
-      if (!["anim", "tideIllustrated", "illustrated"].includes(skinOf(this.char))) fx.parts.push({ ghost: true, x: ox, y: oy, vx: 0, vy: 0, face: this.face, pose: dashPose(dx, dy, this.face), life: 0.35, col: S.col });
+      if (!["anim", "tideIllustrated", "illustrated", "king"].includes(skinOf(this.char))) fx.parts.push({ ghost: true, x: ox, y: oy, vx: 0, vy: 0, face: this.face, pose: dashPose(dx, dy, this.face), life: 0.35, col: S.col });
       fx.burst(ox, oy - 45, S.col, 12, 200);
       this.x = clamp(this.x + dx * 190, 20, this.world.width - 20);
       if (this.belt) {
@@ -1605,7 +1605,7 @@ export class Fighter {
     if (!this.ground && this.st !== "dodge" && this.st !== "aim" && this.st !== "plunge" && this.st !== "hover") this.vy += 1500 * dt;
     this._targets = targets;
     if (this.st === "dodge") {
-      this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; if (!["anim", "tideIllustrated", "illustrated"].includes(skinOf(this.char))) /* 逐帧皮肤不留代码小人残影 */ this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
+      this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; if (!["anim", "tideIllustrated", "illustrated", "king"].includes(skinOf(this.char))) /* 逐帧皮肤不留代码小人残影 */ this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
       if (Math.random() < 0.8) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(10, 70), vx: -this.vx * 0.2, vy: -this.vy * 0.2, life: 0.22, col: this.C.glow, r: 3 });
     }
     const px = this.x;
@@ -1745,11 +1745,12 @@ export class Fighter {
     for (const w of this.waves) {
       if (w.arrow) { // 西蒙的箭（大招是发光的重箭）
         const L = w.big ? 64 : 34;
+        const royal = skinOf(this.char) === "king";
         ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(w.dy || 0, w.dx || w.dir)); ctx.lineCap = "round";
-        if (w.big) { ctx.shadowColor = C.glow; ctx.shadowBlur = 22; }
-        ctx.strokeStyle = w.big ? "#f4ffe6" : "#d9c9a3"; ctx.lineWidth = w.big ? 5 : 2.5; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, 0); ctx.stroke();
-        ctx.fillStyle = w.big ? "#ffffff" : "#e8e2d4"; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -5); ctx.lineTo(-6, 5); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = C.glow; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, -5); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, 5); ctx.stroke();
+        if (w.big) { ctx.shadowColor = royal ? "#ffc036" : C.glow; ctx.shadowBlur = 22; }
+        ctx.strokeStyle = royal ? "#ffcc49" : w.big ? "#f4ffe6" : "#d9c9a3"; ctx.lineWidth = w.big ? 5 : 2.5; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, 0); ctx.stroke();
+        ctx.fillStyle = royal ? "#fff0a3" : w.big ? "#ffffff" : "#e8e2d4"; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -5); ctx.lineTo(-6, 5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = royal ? "#ffc036" : C.glow; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, -5); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, 5); ctx.stroke();
         ctx.restore(); continue;
       }
       if (w.blade) { // 恐·备的飞刃：转着飞
