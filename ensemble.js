@@ -1,6 +1,6 @@
-import {drawBody,drawJump} from './illustrated-jump.js?v=full-cast3'
-import {drawAction,poses,colors} from './illustrated-action.js?v=full-cast3'
-import {stride} from './tengxi-stride.js?v=full-cast3'
+import {drawBody,drawJump} from './illustrated-jump.js?v=arm-swing4'
+import {drawAction,poses,colors} from './illustrated-action.js?v=arm-swing4'
+import {stride} from './tengxi-stride.js?v=arm-swing4'
 
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
@@ -41,11 +41,15 @@ function locomotion(s,rig,rest){
  const {pose:p,legs}=stride(.25+.5*((phase+.5)%1),rest)
  if(id==='chenluo')p.splice(0,8,(s.fear?26:12)+bounce*2,p[1],0,35+wave*14,-25+wave*8,-49+wave*14,-6-wave*5,-24-bounce*3)
  if(id==='lenie')p.splice(0,6,20+bounce*2,p[1],0,34+wave*5,-15+bounce*4,-48+wave*7)
- if(id==='weijie')p.splice(0,6,16+bounce*2,p[1],0,39+wave*12,-22+wave*8,-22+wave*8)
- if(id==='ximeng')p.splice(0,6,14+bounce*2,p[1],0,47+wave*8,-28+wave*3,9+wave*5)
- if(id==='xiancai')p.splice(0,6,36+bounce*2,p[1]+5,0,28+wave*21,-23+wave*9,12+wave*10)
- if(id==='yanxin')p.splice(0,6,17+bounce*3,p[1]+4,0,39+wave*6,-23+wave*3,9+wave*6)
- if(id==='chaolin')p.splice(0,6,12+bounce*2,p[1],0,34+wave*9,-21+wave*5,-58+wave*9)
+ // Keep the free hand near the hip. At slower speeds shorten the swing
+ // without changing the foot cycle or the angle used for aiming.
+ const w=wave*Math.max(.28,Math.min(1,speed/(s.char.stats?.speed||210)))
+ if(id==='weijie')p.splice(0,8,16+bounce*2,p[1],0,37+w*8,-18+w*4,-19+w*5,-13-23*w,-14+5*w)
+ if(id==='ximeng')p.splice(0,8,12+bounce*2,p[1],0,43+w*4,-21+w*2,6+w*3,-9-17*w,-14+4*w)
+ if(id==='xiancai')p.splice(0,8,32+bounce*2,p[1]+5,0,26+w*12,-15+w*5,9+w*6,-18-25*w,-16+6*w)
+ if(id==='yanxin')p.splice(0,8,17+bounce*3,p[1]+4,0,37+w*4,-17+w*2,8+w*3,-15-15*w,-12+3*w)
+ if(id==='chaolin')p.splice(0,8,12+bounce*2,p[1],0,33+w*6,-16+w*3,-58+w*5,-10-19*w,-12+4*w)
+ if(id==='tengxi')p.splice(0,8,22+bounce*2,p[1],0,34+w*9,-15+w*4,-20+w*5,-14-22*w,-13+5*w)
  return {p,legs,flow:.78+.15*wave}
 }
 export function drawEnsemble(g,s,img,rig){

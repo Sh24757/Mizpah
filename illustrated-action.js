@@ -1,4 +1,4 @@
-import { drawBody } from './illustrated-jump.js?v=full-cast3'
+import { drawBody } from './illustrated-jump.js?v=arm-swing4'
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const rad=Math.PI/180
