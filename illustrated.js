@@ -1,4 +1,4 @@
-import {drawEnsemble} from "./ensemble.js?v=1797194593";
+import {drawEnsemble} from "./ensemble.js?v=cast-refresh2";
 import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1797194593";
 import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797194593";
 import { drawIllustratedRun } from "./illustrated-run.js?v=1797194593";

@@ -1,5 +1,5 @@
-import { drawIllustrated } from "./illustrated.js?v=1797194593";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1797194593";
+import { drawIllustrated } from "./illustrated.js?v=cast-refresh2";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=cast-refresh2";
 import { drawCostumeLayer } from "./costumes.js?v=1797194593";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
@@ -7,7 +7,7 @@ import { drawCostumeLayer } from "./costumes.js?v=1797194593";
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
 import { drawHelmet } from "./moves.js?v=1797194593";
 import { artOf, animOf, preloadAnim } from "./art.js?v=1797194593";
-import { skinOf } from "./skins.js?v=1797194593";
+import { skinOf } from "./skins.js?v=cast-refresh2";
 import { drawSlash } from "./fx.js?v=1797194593";
 
 const PI = Math.PI, D = PI / 2;
