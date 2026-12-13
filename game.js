@@ -6,10 +6,10 @@ import { shakeMul } from "./settings.js?v=1797128972";
 import { REWARDS } from "./characters.js?v=1797128972";
 import { sfx } from "./sfx.js?v=1797128972";
 import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797128972";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=knight-rebuild1";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=knight-hands2";
 import { holdAttack } from "./controls.js?v=1797128972";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=knight-rebuild1";
-import { skinOf } from "./skins.js?v=knight-rebuild1";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=knight-hands2";
+import { skinOf } from "./skins.js?v=knight-hands2";
 import { drawFx } from "./fx.js?v=1797128972";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797128972";
 import { weiyuanBoss } from "./boss-weiyuan.js?v=1797128972";
@@ -1136,7 +1136,7 @@ export function createGame(canvas, char, hooks = {}) {
     // 骨架动画（rig.js，和竞技场共用）
     const BOW = char.weapon === "bow";
     let aimA = null; if (P.st === "aim" && BOW) { const [dx, dy] = aimVec(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
-    drawRig(ctx, { st: P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
+    drawRig(ctx, { face: f, st: P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
       char, jumps: P.jumps, quick: P.st === "skill" && !!P.quickWave, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, dodgeBack: P.dodgeBack, dodgeVertical: P.dodgeVertical, glow: P.en >= 100, ult: ultAge,
       lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2 }, C, P.rig || (P.rig = {}));
     }

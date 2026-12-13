@@ -1,23 +1,23 @@
 import { keyAction } from "./keybinds.js?v=1797128972";
 import { settingsCard } from "./settings.js?v=1797128972";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=knight-rebuild1";
-import { BOT_LEVELS } from "./fighter.js?v=knight-rebuild1";
+import { createArena } from "./arena.js?v=knight-hands2";
+import { BOT_LEVELS } from "./fighter.js?v=knight-hands2";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=1797128972";
 import { h, toast } from "./util.js?v=1797128972";
 import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797128972";
 import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797128972";
-import { skinToggle, speedToggle } from "./skins.js?v=knight-rebuild1";
+import { skinToggle, speedToggle } from "./skins.js?v=knight-hands2";
 import { pixelToggle, animToggle } from "./pixel.js?v=1797128972";
 import { sfxToggle } from "./sfx.js?v=1797128972";
-import { charButton } from "./charselect.js?v=knight-rebuild1";
+import { charButton } from "./charselect.js?v=knight-hands2";
 import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797128972";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
 import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797128972"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=knight-rebuild1";
+import { portrait } from "./charselect.js?v=knight-hands2";
 import { fmtTime } from "./util.js?v=1797128972";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),

@@ -1,13 +1,13 @@
 import { keyAction } from "./keybinds.js?v=1797128972";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=knight-rebuild1";
+import { createGame } from "./game.js?v=knight-hands2";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=1797128972";
 import { h, toast } from "./util.js?v=1797128972";
 import { touchControls, schemeToggle } from "./controls.js?v=1797128972";
-import { skinToggle, speedToggle } from "./skins.js?v=knight-rebuild1";
+import { skinToggle, speedToggle } from "./skins.js?v=knight-hands2";
 import { pixelToggle, animToggle } from "./pixel.js?v=1797128972";
 import { sfxToggle } from "./sfx.js?v=1797128972";
-import { charButton, openCharSelect } from "./charselect.js?v=knight-rebuild1";
+import { charButton, openCharSelect } from "./charselect.js?v=knight-hands2";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜是长夜之影，第 10 夜是伪源。通关多给 50 源晶。" },

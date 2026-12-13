@@ -1,4 +1,4 @@
-import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=knight-rebuild1";
+import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=knight-hands2";
 import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797128972";
 import { drawIllustratedRun } from "./illustrated-run.js?v=1797128972";
 import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797128972";
