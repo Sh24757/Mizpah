@@ -1,12 +1,12 @@
-import { keyAction } from "./keybinds.js?v=1797186314";
-import { shakeMul } from "./settings.js?v=1797186314";
+import { keyAction } from "./keybinds.js?v=1797194593";
+import { shakeMul } from "./settings.js?v=1797194593";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=cast-motion1";
-import { drawFx } from "./fx.js?v=1797186314";
-import { drawGhost } from "./moves.js?v=1797186314";
-import { CHARACTERS } from "./characters.js?v=1797186314";
-import { spellById, randomSpell } from "./spells.js?v=1797186314";
-import { holdAttack } from "./controls.js?v=1797186314";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797194593";
+import { drawFx } from "./fx.js?v=1797194593";
+import { drawGhost } from "./moves.js?v=1797194593";
+import { CHARACTERS } from "./characters.js?v=1797194593";
+import { spellById, randomSpell } from "./spells.js?v=1797194593";
+import { holdAttack } from "./controls.js?v=1797194593";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -298,6 +298,7 @@ export function createArena(canvas, o) {
       if (e.k === "hit" && R.phase === "fight") {
         const hit = me.receive(e.info);
         if (e.tideCharge && e.r === R.round && hit === "hit") o.conn.sendEvent({k:"tideHit",r:R.round,charge:e.tideCharge});
+        if (e.info && e.info.grab && me.weakNew) { me.weakNew = false; o.conn.sendEvent({ k: "grabHit", r: R.round }); } /* 被尘洛拆解抓中：告诉对面，他那边加偷伤 */
       } else if (e.k === "tideHit" && me.char.tide && !me.ko && e.r === R.round && R.phase === "fight") {
         if (e.charge === "line") me.gainEn(me.char.energy.line);
         if (e.charge === "basic") me.gainEn(me.enFor(false));
@@ -306,6 +307,7 @@ export function createArena(canvas, o) {
           [e.x,e.height,e.z].every(Number.isFinite)) {
         me.clearTidePools(e.x,world.ground-e.height,e.z);
       }
+      else if (e.k === "grabHit" && e.r === R.round && R.phase === "fight" && me.char.analyze && !me.ko) me.gainSteal();
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }
       else if (e.k === "surrender") { quit(e.how || "surrender", true); } /* 对面投降 / 退出：我赢 */

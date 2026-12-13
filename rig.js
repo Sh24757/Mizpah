@@ -1,14 +1,14 @@
-import { drawIllustrated } from "./illustrated.js?v=cast-motion1";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=cast-motion1";
-import { drawCostumeLayer } from "./costumes.js?v=1797186314";
+import { drawIllustrated } from "./illustrated.js?v=1797194593";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797194593";
+import { drawCostumeLayer } from "./costumes.js?v=1797194593";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797186314";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797186314";
-import { skinOf } from "./skins.js?v=cast-motion1";
-import { drawSlash } from "./fx.js?v=1797186314";
+import { drawHelmet } from "./moves.js?v=1797194593";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797194593";
+import { skinOf } from "./skins.js?v=1797194593";
+import { drawSlash } from "./fx.js?v=1797194593";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -306,6 +306,13 @@ export function drawRig(ctx, s, C, rig) {
   const baA = P.ba1 + P.lean, baB = P.ba2 + P.lean;
   const [be, bh] = limb(shoB, baA, baB, UPPER, FORE); line([shoB, be, bh], C.cloakDark, 5);
   if (dagger) drawBlade(ctx, bh, baB + 2.6, 22, C, false); // 闲材：后手反握第二把短刀
+  if (ch.analyze) { // 尘洛：后手托着神阶书（金边，书页里有一点光）
+    ctx.save(); ctx.translate(bh[0], bh[1]); ctx.rotate(P.lean * 0.5 - 0.15);
+    ctx.fillStyle = "#5a3e22"; ctx.fillRect(-7, -9, 14, 11); ctx.fillStyle = "#efe2bd"; ctx.fillRect(-6, -8, 12, 3);
+    ctx.strokeStyle = C.blade; ctx.lineWidth = 1.2; ctx.strokeRect(-7, -9, 14, 11); ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 2); ctx.stroke();
+    if (s.glow) { ctx.globalAlpha = 0.55; ctx.fillStyle = C.glow; ctx.beginPath(); ctx.arc(0, -10, 5, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
   // 斗篷（往后飘）
   const cl = P.cloak + P.lean * 0.5, tail = [shoB[0] + Math.cos(cl) * 34, shoB[1] + Math.sin(cl) * 34], mid = [shoB[0] + Math.cos(cl - 0.35) * 18 - 4, shoB[1] + Math.sin(cl - 0.35) * 18];
   ctx.fillStyle = C.cloakDark; ctx.beginPath(); ctx.moveTo(sho[0] - 1, sho[1]); ctx.quadraticCurveTo(mid[0], mid[1], tail[0], tail[1]); ctx.lineTo(tail[0] + 7, tail[1] - 2); ctx.quadraticCurveTo(mid[0] + 9, mid[1] + 6, rot([3, HIP + 4])[0], rot([3, HIP + 4])[1]); ctx.closePath(); ctx.fill();
@@ -343,6 +350,13 @@ export function drawRig(ctx, s, C, rig) {
     ctx.stroke();
     ctx.fillStyle = C.blade; ctx.save(); ctx.translate(tip[0], tip[1]); ctx.rotate(a + 0.5); ctx.beginPath(); ctx.ellipse(5, 0, 7, 3.2, 0, 0, 7); ctx.fill(); ctx.restore();
     if (s.glow) { ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = C.glow; ctx.beginPath(); ctx.arc(tip[0], tip[1], 4.5, 0, 7); ctx.fill(); ctx.restore(); }
+  }
+  else if (ch.analyze) { // 尘洛的短杖：深色木杖，杖头一颗金色菱形
+    const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, L = bladeLen;
+    const tip = [fh[0] + ux * L, fh[1] + uy * L];
+    line([[fh[0] - ux * 8, fh[1] - uy * 8], tip], "#4a3626", 3.6);
+    ctx.fillStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = s.glow ? 12 : 4; ctx.beginPath();
+    ctx.moveTo(tip[0] + ux * 9, tip[1] + uy * 9); ctx.lineTo(tip[0] + px * 4, tip[1] + py * 4); ctx.lineTo(tip[0] - ux * 3, tip[1] - uy * 3); ctx.lineTo(tip[0] - px * 4, tip[1] - py * 4); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
   }
   else if (ch.tide) {
     const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a);

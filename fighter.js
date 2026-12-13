@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797186314";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186314";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=cast-motion1";
-import { skinOf } from "./skins.js?v=cast-motion1";
-import { drawFx } from "./fx.js?v=1797186314";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186314";
-import { spellById } from "./spells.js?v=1797186314";
+import { sfx } from "./sfx.js?v=1797194593";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797194593";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797194593";
+import { skinOf } from "./skins.js?v=1797194593";
+import { drawFx } from "./fx.js?v=1797194593";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797194593";
+import { spellById } from "./spells.js?v=1797194593";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -53,7 +53,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797186314";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797194593";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_CD = 5; // 西蒙跳步射击（重击）：5 秒一次，冷却中按住就当普通射箭（2026-12-13，让他靠普攻）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
@@ -87,6 +87,7 @@ export class Fighter {
     this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideWarpCd = 0; this.tideHurt = []; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null; this.tideUltPool = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.wind = 0; this.windHold = 0; this.chaseCd = 0; this.rideT = 0; this.windTrail = []; this.carryT = 0; this.windSlow = 0; this.passing = null; // 藤希：风势、追云冷却、乘风、风痕；被追云顶着跑
+    this.sightCd = 0; this.grabCd = 0; this.stealT = 0; this.weakT = 0; this.weakNew = false; this.copyChar = null; this.copyT = 0; this.copyBuffT = 0; this.copyDmgMul = 1; this.copySpdMul = 1; this.copyTrail = false; this.trailSlow = 0; this.copyStrikeT = 0; this.copyLifeUsed = false; this.spareHp = 0; this.constShield = 0; /* 尘洛：看透冷却、拆解冷却、偷伤 / 被拆解、复刻 */
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
   get ko() { return this.st === "ko"; }
@@ -98,15 +99,21 @@ export class Fighter {
   stoneAdd(v) { if (!this.char.stone) return; this.stoneB = Math.min(100, (this.stoneB || 0) + v); this.stoneIdle = 3; } // 岩心被动条：打人、挨打都涨，3 秒没交手开始慢慢掉
   stoneDr() { return this.char.stone ? 0.2 * (this.stoneB || 0) / 100 : 0; } // 被动条满 = 减伤 20%
   enFor(heavy) { const E = this.char.energy; return E ? (heavy ? E.heavy : E.hit) : (heavy ? 12 : 7); }
-  get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * this.windMul("dmg"); }   // 未结强化：伤害 ×1.5；藤希风势：最多 +50%
-  get spdV() { return this.ST.speed * (this.buffT > 0 ? 1.25 : 1) * this.windMul("spd") * (1 - (this.windSlow || 0)); } // 未结强化：移速 ×1.25；藤希风势：最多 +50%；踩在藤希的风痕上：慢 30%
+  get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * this.windMul("dmg") * this.anaMul("dmg"); }   // 未结强化：伤害 ×1.5；藤希风势：最多 +50%
+  get spdV() { return this.ST.speed * (this.buffT > 0 ? 1.25 : 1) * this.windMul("spd") * this.anaMul("spd") * (1 - (this.windSlow || 0)); } // 未结强化：移速 ×1.25；藤希风势：最多 +50%；踩在藤希的风痕上：慢 30%
   windCloud() { return !!this.char.wind && !this.ko && ((this.wind || 0) >= 99.5 || this.rideT > 0) && !["hurt", "stun", "dodge", "chase"].includes(this.st); } // 藤希：风势满了脚下踩着云，跳起来云也跟着（挨打、闪避、冲刺时不画）
+  fear() { const A = this.char.analyze; return !!A && !this.ko && this.hp > 0 && this.hp < this.max * A.fear; } // 尘洛·怕死：血量低于 30%
+  anaMul(k) { // 尘洛拆解：偷伤 +30% / 被拆解 -30%；怕死：快、伤害低；复刻来的强化
+    const A = this.char.analyze, f = this.fear();
+    if (k === "dmg") return (this.stealT > 0 ? 1 + ((A && A.steal) || 0.3) : 1) * (this.weakT > 0 ? 0.7 : 1) * (f ? A.fearDmg : 1) * (this.copyBuffT > 0 ? this.copyDmgMul || 1 : 1);
+    return (f ? A.fearSpd : 1) * (this.copyBuffT > 0 ? this.copySpdMul || 1 : 1);
+  }
   windMul(k) { const W = this.char.wind; return W ? 1 + W[k] * (this.wind || 0) / 100 : 1; } // 藤希：风势 0～100 对应的倍数
   // 血归零：有第二条命就原地满血站起来，否则倒下
   down() {
     if (this.spareLife) {
-      this.spareLife = false; this.hp = this.max; this.inv = 1.5; this.st = "hurt"; this.t = 0;
-      this.fx.text(this.x, this.y - 130, "未结", this.C.glow, true); this.fx.flash = 0.25; this.fx.burst(this.x, this.y - 45, this.C.glow, 24, 260); sfx.heal();
+      this.spareLife = false; this.hp = Math.max(1, Math.round(this.max * (this.spareHp || 1))); this.inv = 1.5; this.st = "hurt"; this.t = 0;
+      this.fx.text(this.x, this.y - 130, this.spareHp ? "复刻 · 未结" : "未结", this.C.glow, true); this.spareHp = 0; /* 尘洛复刻的第二条命：只回 70% */ this.fx.flash = 0.25; this.fx.burst(this.x, this.y - 45, this.C.glow, 24, 260); sfx.heal();
       return;
     }
     if (this.char.tide && !this.tideRevived) {
@@ -190,6 +197,7 @@ export class Fighter {
       if (this.char.autoWave && !this.ground && !this.belt && (!this.busy() || this.st === "attack")) { // 乐尼：空中按住重击 = 悬停蓄力（最多 3 秒），拿摇杆瞄方向，松手放带控制的新月斩
         this.act = (this.act || 0) + 1; this.st = "hover"; this.t = 0; this.move = null; this.vx = 0; this.vy = 0; this.fx.burst(this.x, this.y - 50, this.C.glow, 8, 120); return;
       }
+      if (this.char.analyze && this.grabCd > 0) { if (!this.bot && !(this._grabTip > this.anim)) { this._grabTip = this.anim + 0.6; this.fx.text(this.x, this.y - 118, `拆解 ${this.grabCd.toFixed(1)}`, "#f2dc8a"); } return; } // 尘洛：拆解冷却 3 秒
       if (!this.busy() && (this.ground || this.char.style === "ranged") && !(this.st === "attack" && this.move === "heavy")) this.start("heavy"); // 西蒙：走路、跳在空中也能跳步射击
     }
     else if (a === "jump") this.jump();
@@ -225,6 +233,7 @@ export class Fighter {
       M = { ...M, t: M.a1 + (this.empOn ? S.empRec : S.rec) };
     }
     this.M = M;
+    if (M.grab) { this.grabCd = this.char.analyze.grabCd; this.vx = this.face * 260; } // 尘洛：拆解往前一抓
     if (this.char.tide) this.tideCastFace = Math.sign((this.nearFoe(900)?.x ?? this.x)-this.x) || this.face;
     else if (M.shoot && !this.belt) { const T = this.nearFoe(); if (T) this.face = Math.sign(T.x - this.x) || this.face; } // 西蒙：出手先转向最近的对手
     this.passing = null;
@@ -336,8 +345,9 @@ export class Fighter {
   windSlowFrom(targets) {
     let v = 0;
     for (const T of targets) {
-      if (!T.char || !T.char.wind || !T.windTrail || !T.windTrail.length) continue;
-      for (const p of T.windTrail) if (Math.abs(this.x - p.x) < 26 && (this.belt ? Math.abs((this.z || 0) - p.z) < 22 : this.ground && Math.abs(this.y - p.y) < 8)) { v = Math.max(v, T.char.wind.slow); break; }
+      const sl = T.char && T.char.wind ? T.char.wind.slow : T.trailSlow || 0; // 尘洛复刻的乘风：风痕慢 21%
+      if (!sl || !T.windTrail || !T.windTrail.length) continue;
+      for (const p of T.windTrail) if (Math.abs(this.x - p.x) < 26 && (this.belt ? Math.abs((this.z || 0) - p.z) < 22 : this.ground && Math.abs(this.y - p.y) < 8)) { v = Math.max(v, sl); break; }
     }
     this.windSlow = v;
   }
@@ -405,6 +415,7 @@ export class Fighter {
     if (this.char.tide) {
       return { t:.34, a0:.10, a1:.23, rx:0, ry:0, step:0, shoot:true, dmg:.25 };
     }
+    if (this.char.analyze && name === "heavy") return { t: 0.86, a0: 0.16, a1: 0.3, rx: 86, ry: 80, dmg: 1.2, kb: 90, up: 90, step: 0, cc: true, grab: true }; // 尘洛·拆解：一抓，抓空后摇很长
     if (this.char.style === "ranged") { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
       const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.58, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.58, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 1.17, kb: 120, up: 0 }, // 2026-12-13 普攻 +30%（跳射改成 5 秒一次后靠普攻）
         air: { t: 0.36, a0: 0.08, dmg: 0.65, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.65, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 0.9, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.52, kb: 0, up: 0 };
@@ -464,7 +475,7 @@ export class Fighter {
     this.dodgeBack = !!dx && Math.sign(dx) !== this.face;
     this.dodgeVertical = this.belt ? 0 : Math.sign(dy);
     if (dx && !this.belt) this.face = Math.sign(dx);
-    this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = 0.4; this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
+    this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = this.fear() ? this.char.analyze.fearDodge : 0.4; this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
     if (this.belt) { this.vx = dx * 620; this.vz = dy * 520; this.vy = 0; }
     else { this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false; }
     this.dashPose = dashPose(dx, dy, this.face);
@@ -497,10 +508,125 @@ export class Fighter {
     this.inv = 0.5; this.subCd = 8; this.hitT = 0; this.jumps = Math.min(this.jumps, 1); this.airDash = false;
     this.fx.burst(this.x, this.y - 45, "#e9e4d6", 18, 220); this.fx.text(this.x, this.y - 125, "替身术", "#f3e9cc", true); sfx.dash();
   }
+  // ---------- 尘洛（解析）----------
+  // 看透：自动闪开这一下，算一次完美闪避（回能量；玩家还有慢动作），之后冷却 3 秒
+  seeThrough(info) {
+    const A = this.char.analyze;
+    this.sightCd = A.sightCd; this.inv = Math.max(this.inv, 0.25);
+    this.gainEn(this.bot ? 15 : 30); if (!this.bot) this.fx.slow = 0.5; // 和完美闪避一样：人机不慢放、能量减半
+    this.fx.text(this.x, this.y - 110, "看透 · 完美闪避", this.C.glow, true);
+    this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: dashPose(-(info.dir || this.face), 0, this.face), life: 0.3, col: this.C.glow });
+    this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.3, col: this.C.glow, R: 60 });
+    return "perfect";
+  }
+  // 拆解抓中：5 秒伤害 +30%（对面 -30%）
+  gainSteal() {
+    if (!this.char.analyze) return;
+    this.stealT = this.char.analyze.stealT;
+    if (!this.remote) { this.fx.text(this.x, this.y - 130, "拆解 · 偷来三成伤害", this.C.glow, true); this.fx.burst(this.x, this.y - 50, this.C.glow, 12, 180); }
+  }
+  // 复刻的对手大招属于哪一类
+  copyKind(C) {
+    if (!C || C.analyze) return null;
+    if (C.tide) return "tide"; if (C.wind) return "wind"; if (C.sealSkill) return "seal"; if (C.lifeSkill) return "life";
+    if (C.burnSkill) return "burn"; if (C.stone) return "stone"; if (C.bowSkill || C.style === "ranged") return "bow";
+    if (C.style === "heavy") return "oath"; return "wave";
+  }
+  analyzeTick(dt, targets) {
+    this.sightCd = Math.max(0, (this.sightCd || 0) - dt); this.grabCd = Math.max(0, (this.grabCd || 0) - dt);
+    if (this.copyT > 0) { // 复刻来的大招：8 秒内不放就作废（这次大招的能量也没了）
+      this.copyT -= dt;
+      if (this.copyT <= 0) { this.copyT = 0; this.copyChar = null; this.en = Math.max(0, this.en - 100); this.fx.text(this.x, this.y - 120, "复刻作废", "#bfb59a"); }
+    }
+    if (this.copyBuffT > 0) {
+      this.copyBuffT -= dt;
+      if (this.copyTrail) { // 复刻的乘风：跑过的地上留风痕
+        this.trailT = (this.trailT || 0) - dt;
+        const go = (this.input.left || this.input.right || this.st === "dodge") && this.ground;
+        if (go && this.trailT <= 0) { this.trailT = 0.05; this.windTrail.push({ x: this.x, y: this.y, z: this.z || 0, life: 1.6 }); }
+      }
+      if (this.copyBuffT <= 0) { this.copyBuffT = 0; this.copyTrail = false; this.fx.text(this.x, this.y - 120, "复刻结束", "#d8cfa8"); }
+    }
+    if (this.windTrail.length) { for (const p of this.windTrail) p.life -= dt; this.windTrail = this.windTrail.filter((p) => p.life > 0); }
+    if (!this.windTrail.length && !(this.copyBuffT > 0)) this.trailSlow = 0;
+    if (this.copyStrikeT > 0 && (this.copyStrikeT -= dt) <= 0) { // 复刻的塞连斯大招：落下的那一剑
+      this.copyStrikeT = 0; this.fx.shake = Math.max(this.fx.shake || 0, 6); this.fx.slash(this.x, this.y - 50, this.face, this.C.glow);
+      for (const T of targets) {
+        const b = T.hurtbox(), front = (T.x - this.x) * this.face, dy = this.dzY(T);
+        if (T.ko || front < -5 || front > 130 || !this.zOk(T, 46) || b.y1 - dy < this.y - 90 || b.y0 - dy > this.y + 8) continue;
+        this.hit(T, { dmg: Math.round(this.atkV * 2 * this.char.analyze.copyPow), dir: this.face, kb: 0, cc: false, heavy: true, spell: true });
+      }
+    }
+  }
+  // 复刻：第一次按 = 看透对手的大招存下来；8 秒内再按 = 放出 70% 的尘洛版本
+  analyzeUlt() {
+    const A = this.char.analyze, p = A.copyPow;
+    if (!this.copyChar) {
+      let T = null, bd = 1e9;
+      for (const f of this._targets || []) { if (f.ko) continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; T = f; } }
+      if (!T) return;
+      if (!this.copyKind(T.char)) { if (!this.remote && !this.bot) this.fx.text(this.x, this.y - 125, "看不透：对面也是尘洛", "#bfb59a"); return; } // 能量不扣
+      this.copyChar = T.char; this.copyName = T.char.skill.name; this.copyT = A.copyT;
+      this.fx.text(this.x, this.y - 130, `复刻 · ${T.char.skill.name}`, this.C.glow, true);
+      this.fx.parts.push({ ring: true, x: T.x, y: T.y - 45, life: 0.45, col: this.C.glow, R: 70 }, { ring: true, x: this.x, y: this.y - 45, life: 0.35, col: this.C.glow, R: 90 });
+      return;
+    }
+    const C = this.copyChar, kind = this.copyKind(C), tg = (this._targets || []).filter((f) => !f.ko);
+    this.copyChar = null; this.copyT = 0; this.en = Math.max(0, this.en - 100);
+    this.fx.flash = 0.18; this.fx.shake = Math.max(this.fx.shake || 0, 7); sfx.skill && sfx.skill();
+    this.fx.text(this.x, this.y - 130, `${C.skill.name}（复刻）`, this.C.glow, true);
+    const T = this.nearFoe(1400) || tg[0], dir = T ? Math.sign(T.x - this.x) || this.face : this.face;
+    if (!this.belt) this.face = dir;
+    if (kind === "seal") { // 乐尼·破魔：封 4.2 秒，近的吃一下
+      this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.45, col: this.C.glow, R: 170 });
+      for (const f of tg) {
+        const near = Math.abs(f.x - this.x) < 170 && Math.abs(f.y - this.dzY(f) - this.y) < 140 && this.zOk(f, 170);
+        this.hit(f, near ? { dmg: Math.round(this.atkV * p), kb: 160 * p, up: 160 * p, dir: Math.sign(f.x - this.x) || this.face, heavy: false, cc: true, seal: 6 * p }
+                         : { dmg: 0, kb: 0, up: 0, dir: this.face, heavy: false, cc: false, seal: 6 * p, sealOnly: true });
+      }
+    } else if (kind === "life") { // 未结：每回合一次第二条命（站起来 70% 血）；用过之后是 3 秒强化
+      if (!this.copyLifeUsed) { this.copyLifeUsed = true; this.spareLife = true; this.spareHp = p; this.fx.text(this.x, this.y - 112, "第二条命（70%）", this.C.glow, true); }
+      else { this.copyBuffT = 3; this.copyDmgMul = 1 + 0.5 * p; this.copySpdMul = 1 + 0.25 * p; this.copyTrail = false; }
+      this.fx.burst(this.x, this.y - 45, this.C.glow, 20, 220);
+    } else if (kind === "burn") { // 闲材·焚卷：烧掉闲材写在自己身上的蜡烛，蜡烛越多越疼、给的盾越多
+      const n = Math.min(5, this.records || 0); this.records = 0;
+      this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.5, col: "#ff9a5c", R: 200 });
+      for (const f of tg) if (Math.abs(f.x - this.x) < 200 && Math.abs(f.y - this.dzY(f) - this.y) < 150 && this.zOk(f, 200))
+        this.hit(f, { dmg: Math.round(this.atkV * (1.2 + 0.9 * n) * p), kb: 220 * p, up: 220 * p, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true, stun: n >= 5 ? 0.7 : 0, spell: true, burn: [4, this.atkV * (0.25 + 0.07 * n) * p] });
+      this.decisiveT = 3 * p; this.armorT = Math.max(this.armorT || 0, 3 * p);
+      if (n > 0) { const sh = Math.round(this.max * 0.1 * p * n); setBase(this, sh, 5, true); this.fx.text(this.x, this.y - 112, `护盾 ${sh}`, "#e9f2ff", true); }
+    } else if (kind === "stone") { // 岩心·恒定：1.4 秒不可选中，结束给 3.5% 护盾
+      this.constT = 2 * p; this.constShield = 0.05 * p; this.vx = 0;
+      this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: "#c9b48a", R: 110 });
+    } else if (kind === "oath") { // 塞连斯：1.75 秒霸体，片刻后往前落一剑
+      this.armorT = Math.max(this.armorT || 0, 2.5 * p); this.copyStrikeT = OATH_IMPACT_AT;
+    } else if (kind === "bow") { // 西蒙·放不下的一箭：追着人飞、闪避躲不掉；身边的人被震开，自己往后退
+      const hm = T || null, [dx, dy] = this.belt && hm ? this.beltAim(hm) : [dir, 0];
+      this.waves.push({ arrow: true, big: true, pierce: true, x: this.x + dx * 30, y: this.y - 52 + dy * 30, dx, dy, dir, dist: 0, hit: new Set(), z: this.belt ? this.z + dy * 30 : null,
+        spd: 1450, range: this.world.width * 1.2, r: 66, dmg: Math.round(this.atkV * 2.75 * p), kb: 680 * p, up: 300 * p, cc: true, heavy: true, noEn: true, sure: true, home: hm });
+      for (const f of tg) { const b = f.hurtbox(), cx = (b.x0 + b.x1) / 2; if (Math.abs(cx - this.x) < 140 && Math.abs(b.y1 - this.dzY(f) - this.y) < 110 && this.zOk(f, 110)) this.hit(f, { dmg: Math.round(this.atkV * p), kb: 620 * p, up: 260 * p, dir: Math.sign(cx - this.x) || dir, heavy: true, cc: true }); }
+      this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: this.C.glow, R: 140 });
+      this.vx = -dir * 700; if (!this.belt && this.ground) { this.vy = -200; this.ground = false; }
+    } else if (kind === "tide") { // 潮琳·开渠：往前推一道浪（不留水潭）
+      for (const f of tg) {
+        const along = (f.x - this.x) * dir, box = f.hurtbox(), ay = this.y + this.dzY(f);
+        if (along < 0 || along > 275 || !this.zOk(f, 52) || (!this.belt && Math.abs(this.dzY(f)) > 52) || box.y1 < ay - 67 || box.y0 > ay + 20) continue;
+        this.hit(f, { dmg: Math.round(this.atkV * 1.5 * p), dir, kb: 410 * p, up: 45, spell: true });
+      }
+      for (let i = 0; i < 14; i++) this.fx.parts.push({ x: this.x + dir * (20 + i * 19), y: this.y - rand(4, 40), vx: dir * rand(120, 260), vy: -rand(40, 140), life: 0.45, col: i % 2 ? "#7fe5cf" : "#b2e2bd", r: 4 });
+    } else if (kind === "wind") { // 藤希·乘风：3.5 秒更快更疼，跑过的地上留风痕（踩上慢 21%）
+      this.copyBuffT = 5 * p; this.copyDmgMul = 1 + 0.5 * p; this.copySpdMul = 1 + 0.5 * p; this.copyTrail = true; this.trailSlow = 0.3 * p;
+      this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: "#bff0a8", R: 120 });
+    } else { // 没见过的大招：原地震一圈
+      this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: this.C.glow, R: 160 });
+      for (const f of tg) if (Math.abs(f.x - this.x) < 160 && Math.abs(f.y - this.dzY(f) - this.y) < 130 && this.zOk(f, 160)) this.hit(f, { dmg: Math.round(this.atkV * 2 * p), kb: 400, up: 220, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true, spell: true });
+    }
+  }
   // 大招：按下停住瞄准（最多 1.5 秒），松手放出。人机直接放（auto = true）
   skill(auto) {
     if (this.en < 100 || this.busy() || this.st === "aim" || this.oathPending) return;
     if (this.sealT > 0) { if (!this.remote) this.fx.text(this.x, this.y - 120, `被破魔 ${this.sealT.toFixed(1)}`, "#c9a6ff"); return; } // 被乐尼破魔：6 秒内不能放大招
+    if (this.char.analyze) { if (!auto) { this.skillPending = true; return; } this.analyzeUlt(); return; } // 尘洛·复刻：松手才放
     if (this.char.tide) {
       if (!auto) { this.skillPending = true; return; }
       const [dx, dz] = this.aimDir();
@@ -1140,11 +1266,12 @@ export class Fighter {
   armored() { return this.armorT > 0 || (!this.swift && this.st === "attack" && this.move !== "heavy" && (this.char.stone || this.t <= ((this.M && this.M.a1) || 0.3))); } /* 岩心例外：后摇也霸体 */ /* 重剑普攻：只有出招到挥完剑那一段霸体，后摇没有 */
   receive(info) {
     if (this.ko) return "ko";
-    if (this.constT > 0) { this.stoneAdd(this.char.stone.take); if (!(this._ctxT > 0)) { this._ctxT = 0.4; this.fx.text(this.x, this.y - 118, "不可选中", "#d8c79a"); } return "immune"; } // 岩心恒定：什么都打不到（对面出招照样攒大招）
+    if (this.constT > 0) { this.stoneAdd(this.char.stone ? this.char.stone.take : 0); if (!(this._ctxT > 0)) { this._ctxT = 0.4; this.fx.text(this.x, this.y - 118, "不可选中", "#d8c79a"); } return "immune"; } // 岩心恒定：什么都打不到（对面出招照样攒大招）
     if (info.seal && this.armored()) { this.fx.text(this.x, this.y - 125, "霸体", "#ffd9a0"); if (info.sealOnly) return "immune"; info = { ...info, seal: 0 }; } // 霸体不被破魔
     if (this.st === "burrow" && this.t > 0.12) return "dodged"; // 闲材在地下：什么都打不到
     if (info.seal && this.ccImm > 0) { this.fx.text(this.x, this.y - 125, "免疫", "#b7c3ff"); if (info.sealOnly) return "immune"; info = { ...info, seal: 0 }; } // 哀·终期间不被破魔
     if (info.seal) { this.sealT = Math.max(this.sealT || 0, info.seal); this.fx.text(this.x, this.y - 125, "被破魔", "#c9a6ff", true); if (info.sealOnly) return "sealed"; } // 破魔躲不掉
+    if (this.char.analyze && !info.seal && !info.sure && !(this.inv > 0) && !(this.sightCd > 0) && (info.dmg > 0 || info.cc)) return this.seeThrough(info); // 尘洛·看透：自动闪开这一下（破魔、必中的箭躲不掉）
     const brk = info.sure && this.st === "dodge"; // 西蒙大招：闪避躲不掉，闪到一半直接被打断
     if (brk) this.fx.text(this.x, this.y - 125, "闪避被打断", "#ffb3b3", true);
     if (this.inv > 0 && !(info.sure && (this.st === "dodge" || this.inv < 0.5))) {
@@ -1172,6 +1299,10 @@ export class Fighter {
       if (want <= this.barrier) { a = Math.max(1, Math.round(want)); left = 0; } else { a = this.barrier; left = Math.max(0, Math.round(want - this.barrier)); }
       absorb(this, a); info = { ...info, dmg: left };
       this.fx.text(this.x - 18, this.y - 100, "盾 -" + Math.round(a), "#e9f2ff"); if (this.barrier <= 0) { this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); }
+    }
+    if (info.grab) { // 尘洛拆解：被抓中 5 秒攻击 -30%（霸体、免控不吃）
+      if (this.armored() || this.ccImm > 0) this.fx.text(this.x, this.y - 125, "霸体", "#ffd9a0");
+      else { this.weakT = info.grab; this.weakNew = true; this.fx.text(this.x, this.y - 125, "被拆解 · 攻击 -30%", "#f2dc8a", true); }
     }
     this.flashT = 0.12; this.jolt = 0.12; this.joltDir = info.dir || 1; sfx.hit(info.heavy);
     this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
@@ -1253,9 +1384,11 @@ export class Fighter {
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
     this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); tickShield(this, dt); this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt); this.kbCd = Math.max(0, (this.kbCd || 0) - dt); this.burrowCd = Math.max(0, (this.burrowCd || 0) - dt); this.decisiveT = Math.max(0, (this.decisiveT || 0) - dt);
     for (const w of this.walls) w.t -= dt; this.walls = this.walls.filter((w) => w.t > 0);
+    this.stealT = Math.max(0, (this.stealT || 0) - dt); this.weakT = Math.max(0, (this.weakT || 0) - dt);
+    if (this.char.analyze) this.analyzeTick(dt, targets);
     if (this.belt) this.beltMove(dt);
     if (this.empT > 0) this.empT -= dt; if (this.empCd > 0) this.empCd -= dt; /* 强化冷却 1 秒 */ // 岩心的强化：2 秒没用掉就没了
-    if (this.constT > 0) { this.constT -= dt; this._ctxT = (this._ctxT || 0) - dt; if (this.constT <= 0) { this.constT = 0; if (!this.remote) { this.gainBarrier(this.char.stone.shield); this.fx.text(this.x, this.y - 120, "恒定结束 · 护盾", "#e9f2ff"); } } }
+    if (this.constT > 0) { this.constT -= dt; this._ctxT = (this._ctxT || 0) - dt; if (this.constT <= 0) { this.constT = 0; if (!this.remote) { this.gainBarrier(this.char.stone ? this.char.stone.shield : this.constShield || 0); this.fx.text(this.x, this.y - 120, "恒定结束 · 护盾", "#e9f2ff"); } } }
     if (this.char.stone && this.constT > 0) { this.stoneB = 100; this.stoneIdle = 3; } // 恒定期间被动条一直满，结束后 3 秒才开始掉（2026-12-12）
     if (this.char.stone) { this.stoneIdle = (this.stoneIdle || 0) - dt; if (this.stoneIdle <= 0 && this.stoneB > 0) this.stoneB = Math.max(0, this.stoneB - 12 * dt); }
     const held = this.constT > 0 ? 0 : (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0); /* 恒定中不能移动 */
@@ -1306,7 +1439,8 @@ export class Fighter {
           const b = f.hurtbox();
           if (b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1 && this.zOk(f)) {
             this.hitSet.add(f); if (this.segHits) this.segHits.add(M.multi ? this.hitIdx : 0);
-            const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false, seg: !!M.noLunge }; // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
+            const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false, seg: !!M.noLunge };
+            if (M.grab) info.grab = this.char.analyze.stealT; // 尘洛拆解：对手 5 秒攻击 -30% // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
             if (!this.enDone) { // 一次出招只算一次（多段也是）
               this.enDone = true; this.gainEn(this.enFor(this.move === "heavy")); /* 闲材的蜡烛在 hit() 里统一点 */
               if (this.char.autoWave && /^(l[1-3]|air|dash)$/.test(this.move)) { // 乐尼：普攻要打中才算数，打中两下存一发新月斩
@@ -1316,6 +1450,7 @@ export class Fighter {
             }
             if (this.char.stone && this.empOn && !this.empHit) { this.empHit = true; this.en = Math.max(this.en, Math.min(this.enMax, 100)); if (!this.remote) this.fx.text(this.x, this.y - 140, "大招刷新", "#e8d8a8", true); } // 岩心：强化普攻打中 → 大招直接好了
             this.hit(f, info);
+            if (M.grab) { if (f.weakNew) { f.weakNew = false; this.gainSteal(); } this.M = { ...M, t: Math.min(M.t, this.t + 0.28) }; } // 抓中了：后摇变短（联机时偷伤由对面回传）
           }
         }
       }
@@ -1549,7 +1684,8 @@ export class Fighter {
         this.tideLine ? [this.tideLine.from.x,this.tideLine.from.y-this.y,this.tideLine.to.x,this.tideLine.to.y-this.y,this.tideLine.life] : null,
         this.tideCastFace,
       ] : null,
-      wd: this.char.wind ? [Math.round(this.wind || 0), +(this.rideT || 0).toFixed(1), this.windTrail.map((p) => [Math.round(p.x), Math.round(p.y), Math.round(p.z), +p.life.toFixed(2)]), this.st === "chase" ? +(this.chaseT || 0).toFixed(2) : 0] : null, ws: this.windSlow ? 1 : 0, // 藤希：风势、乘风剩余、风痕、追云时长；踩在风痕上
+      wd: this.char.wind ? [Math.round(this.wind || 0), +(this.rideT || 0).toFixed(1), this.windTrail.map((p) => [Math.round(p.x), Math.round(p.y), Math.round(p.z), +p.life.toFixed(2)]), this.st === "chase" ? +(this.chaseT || 0).toFixed(2) : 0] : null, ws: this.windSlow ? 1 : 0, wk: this.weakT > 0 ? +this.weakT.toFixed(1) : 0, // 藤希：风势、乘风剩余、风痕、追云时长；踩在风痕上
+      an: this.char.analyze ? [+(this.sightCd || 0).toFixed(1), +(this.stealT || 0).toFixed(1), this.copyT > 0 ? this.copyName || "" : "", +(this.copyT || 0).toFixed(1), +(this.copyBuffT || 0).toFixed(1), +(this.trailSlow || 0).toFixed(2), this.windTrail.map((p) => [Math.round(p.x), Math.round(p.y), Math.round(p.z), +p.life.toFixed(2)])] : null, /* 尘洛：看透冷却、偷伤、复刻中的大招、复刻强化、风痕 */
       db: this.st === "dodge" && this.dodgeBack ? 1 : 0,
       dv: this.st === "dodge" ? this.dodgeVertical || 0 : 0,
       emp: this.char.stone ? (this.empT > 0 ? 1 : this.st === "attack" && this.empOn ? 2 : 0) : 0,
@@ -1580,7 +1716,8 @@ export class Fighter {
       if (shift && (!lastTideShift || shift > lastTideShift+.15)) { this.x=s.x; this.y=s.y; }
     }
     if (this.char.wind) { const [wd = 0, rd = 0, tr = [], ct = 0] = s.wd || []; this.wind = wd; this.rideT = rd; this.windTrail = tr.map(([x, y, z, life]) => ({ x, y, z, life })); this.chaseT = ct; }
-    this.windSlow = s.ws ? 0.3 : 0;
+    this.windSlow = s.ws ? 0.3 : 0; this.weakT = s.wk || 0;
+    if (this.char.analyze) { const [sc = 0, stl = 0, cn = "", ct = 0, cb = 0, ts = 0, tr = []] = s.an || []; this.sightCd = sc; this.stealT = stl; this.copyName = cn; this.copyT = cn ? ct : 0; this.copyBuffT = cb; this.trailSlow = ts; this.windTrail = tr.map(([x, y, z, life]) => ({ x, y, z, life })); }
     this.constT = s.ct || 0; this.stoneB = s.sb || 0; this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0; this.subCd = s.sc || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy, b]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: b === 1, arrow: b === 2 || b === 3, big: b === 3 }));
     this.barrier = s.bar || 0; this.barrierT = this.barrier ? 1 : 0; this.layers = []; this.lyN = s.ly || 0;
@@ -1833,12 +1970,19 @@ export class Fighter {
         if (this.stunT > 0) tags.push(["眩晕", "#ffe36e"]);
         if (this.windSlow > 0) tags.push(["减速", "#bff0a8"]);
         if (this.rideT > 0) tags.push([`乘风 ${this.rideT.toFixed(1)}`, "#bff0a8"]);
+        if (this.weakT > 0) tags.push([`被拆解 ${this.weakT.toFixed(1)}`, "#d8b46a"]);
+        if (this.char.analyze) { /* 尘洛：看透好没好、偷伤、怕死、复刻的强化 */
+          tags.push(this.sightCd > 0 ? [`看透 ${this.sightCd.toFixed(1)}`, "rgba(220,210,180,0.7)"] : ["看透", "#f2dc8a"]);
+          if (this.stealT > 0) tags.push([`偷伤 ${this.stealT.toFixed(1)}`, "#f2dc8a"]);
+          if (this.fear()) tags.push(["怕死", "#ffb3b3"]);
+          if (this.copyBuffT > 0) tags.push([`复刻 ${this.copyBuffT.toFixed(1)}`, "#c8ecff"]);
+        }
         ctx.font = "bold 10px system-ui,sans-serif"; ctx.textAlign = "right"; ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.lineWidth = 3;
         tags.forEach(([t, c], i) => { const ty = hy + 7 + (i + (this.grudgeT > 0 ? 1 : 0)) * 12; ctx.fillStyle = c; ctx.strokeText(t, bx - 4, ty); ctx.fillText(t, bx - 4, ty); });
       }
       if (this.char.stone) { ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy + 23, bw + 2, 5); ctx.fillStyle = "#c9a96a"; ctx.fillRect(bx, hy + 24, bw * (this.stoneB || 0) / 100, 3); } // 岩心被动条
       if (this.char.wind) { const wv = this.wind || 0; ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy + 23, bw + 2, 5); ctx.fillStyle = wv >= 100 ? "#e9ffe0" : wv >= this.char.wind.pass ? "#bff0a8" : "#7fbf6a"; ctx.fillRect(bx, hy + 24, bw * wv / 100, 3); ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(bx + bw * this.char.wind.pass / 100 - 0.5, hy + 23, 1, 5); } // 藤希风势条（中间一道线 = 过半，第三下能穿身）
-      const txt = "大招 " + parts.join("  ");
+      const txt = this.copyT > 0 ? `复刻：${this.copyName || ""} ${this.copyT.toFixed(1)}` : "大招 " + parts.join("  "); /* 尘洛：复刻到手，8 秒内再按放出 */
       ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 3;
       ctx.fillStyle = ready ? "#c8ecff" : "rgba(190,215,240,0.85)"; ctx.strokeText(txt, x, hy + 19); ctx.fillText(txt, x, hy + 19);
       ctx.restore();
@@ -1985,6 +2129,7 @@ export class Bot {
       stop();
       return;
     }
+    if (me.char.analyze && me.copyT > 0 && !(me.sealT > 0) && !me.busy() && (me.copyT < 1.2 || this.copyFits(me, opp, ad))) { stop(); me.face = dir; me.skill(true); return; } // 尘洛：复刻到手，挑时机放（快过期就直接放）
     const smart = this.L.confirm || Math.random() < this.L.iq;
     if (smart && me.en >= 100 && !(me.sealT > 0) && !me.busy()) { const u = this.wantUlt(me, opp, ad); if (u) { stop(); me.face = dir; me.skill(true); return; } if (u === false) { /* 时机不对：先攒着 */ } }
     else if (me.en >= 100 && !(me.sealT > 0) && ad < (me.char.burnSkill ? 170 : 420) && (!me.char.burnSkill || (opp.records || 0) >= 3) && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
@@ -2081,7 +2226,7 @@ export class Bot {
   }
   // 重击来不来得及：对手的硬直 / 收招剩下的时间 比我重击出手还长，而且够得着
   heavyFits(me, opp) {
-    if (me.char.burrow || me.char.wind || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko) return false;
+    if (me.char.burrow || me.char.wind || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko || (me.char.analyze && me.grabCd > 0)) return false;
     const H = me.mv("heavy"), d = Math.abs(opp.x - me.x);
     if (d > H.rx + (H.step || 0) * 0.6 + 10 || Math.abs(opp.y - me.y) > 90 || (me.belt && !me.zOk(opp, 30))) return false;
     if (opp.st === "stun") return true;
@@ -2097,6 +2242,7 @@ export class Bot {
     const C = me.char, low = me.hp / me.max, dy = Math.abs(opp.y - me.y);
     const OM = opp.st === "attack" ? (opp.M || opp.mv(opp.move)) : null;
     const open = opp.st === "stun" || opp.st === "hurt" || opp.st === "land" || (OM && opp.t > OM.a1) || opp.st === "aim";
+    if (C.analyze) return me.copyT > 0 ? this.copyFits(me, opp, ad) : !!me.copyKind(opp.char); // 尘洛·复刻：先复刻下来，再挑时机放
     if (C.sealSkill) { // 乐尼·破魔：对手大招快满了就封掉；贴脸又抓到破绽就顺便震一下
       if (opp.en >= 75) return true;
       return ad < 160 && dy < 120 && open && me.zOk(opp, 60);
@@ -2119,6 +2265,20 @@ export class Bot {
       return opp.st === "dodge" || (ad < 170 && (opp.threatening(190, me) || low < 0.45)) || (kill && ad < 900) || (open && ad < 600);
     }
     return ad < 420 && dy < 80 && (open || Math.random() < 0.5);
+  }
+  // 尘洛：复刻来的大招什么时候放
+  copyFits(me, opp, ad) {
+    if (opp.ko || opp.st === "burrow") return false;
+    const k = me.copyKind(me.copyChar), dy = Math.abs(opp.y - me.y);
+    if (k === "seal") return opp.en >= 60 || (ad < 160 && dy < 120);
+    if (k === "life") return !me.copyLifeUsed || (ad < 140 && dy < 90);
+    if (k === "burn") return ad < 185 && dy < 140 && !(opp.inv > 0);
+    if (k === "stone") return opp.threatening(170, me) || opp.st === "aim" || (opp.st === "skill" && ad < 300) || me.hp < me.max * 0.3;
+    if (k === "oath") return ad < 125 && dy < 80 && !(opp.inv > 0);
+    if (k === "bow") return dy < 220 && ad < 900;
+    if (k === "tide") return ad <= 260 && dy < 60 && !(opp.inv > 0);
+    if (k === "wind") return ad < 500;
+    return ad < 150 && dy < 100;
   }
   // 人机用六生相：看情况放，放出去了返回 true
   trySpell(me, opp, ad, dir) {

@@ -1,8 +1,8 @@
-import {drawEnsemble} from "./ensemble.js";
-import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1797186314";
-import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797186314";
-import { drawIllustratedRun } from "./illustrated-run.js?v=1797186314";
-import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797186314";
+import {drawEnsemble} from "./ensemble.js?v=1797194593";
+import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1797194593";
+import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797194593";
+import { drawIllustratedRun } from "./illustrated-run.js?v=1797194593";
+import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797194593";
 
 export const ILLUSTRATED_LOOKS = {
   tengxi: "叶饰发髻、绿披风和藤杖，满风势时踩云滑行",
