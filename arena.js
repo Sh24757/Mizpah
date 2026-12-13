@@ -1,7 +1,7 @@
 import { keyAction } from "./keybinds.js?v=1797204623";
 import { shakeMul } from "./settings.js?v=1797204623";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797204623";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=crown2";
 import { drawFx } from "./fx.js?v=1797204623";
 import { drawGhost } from "./moves.js?v=1797204623";
 import { CHARACTERS } from "./characters.js?v=1797204623";

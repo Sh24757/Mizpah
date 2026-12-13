@@ -4,7 +4,7 @@ import { loadIllustrated } from "./illustrated.js?v=1797204623";
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
 import { h } from "./util.js?v=1797204623";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=1797204623";
-import { Fighter } from "./fighter.js?v=1797204623";
+import { Fighter } from "./fighter.js?v=crown2";
 import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=1797204623";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）

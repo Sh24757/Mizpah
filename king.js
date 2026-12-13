@@ -1,5 +1,56 @@
 // 西蒙·王。每页 6×5，原点统一在格内 (90,165)。
 const pages = [];
+// Match the scale of each source sheet without stretching individual body parts.
+// The whole sprite scales around its fixed ground anchor.
+const scaleBySheet = [1.025, .95, .96, .965, .96, 1.015, 1, 1.02];
+export const kingScale = frame => scaleBySheet[Math.floor(frame / 12)];
+
+// Palette offsets from the median colours of the eight source sheets.
+// Each row covers cape, gold, ivory, skin, hair and leather respectively.
+const palette = [
+  [[-2,-3,-1],[1,-1,-2],[3,0,0],[1,3,3],[4,1,2],[-6,-6,0]],
+  [[3,3,2],[-1,0,3],[-3,-4,-4],[-1,-2,-3],[-2,1,-1],[9,5,1]],
+  [[-1,-2,-3],[0,4,-1],[-5,-2,-2],[-1,-1,-4],[-6,0,-2],[1,3,1]],
+  [[3,3,2],[1,2,-2],[0,5,7],[-1,2,4],[-4,-2,0],[5,1,-2]],
+  [[-2,-3,-2],[2,0,-4],[2,1,1],[0,-4,-4],[-3,-5,-1],[-9,-6,-2]],
+  [[-4,-3,-2],[-3,-6,-7],[1,-3,-1],[0,-1,0],[-5,-7,-3],[-10,-8,-3]],
+  [[-2,-2,-2],[0,-1,1],[0,2,2],[1,1,-1],[-6,-2,-2],[-3,-2,-1]],
+  [[-3,-21,6],[15,12,-3],[7,-9,-6],[2,0,0],[17,9,3],[9,2,1]]
+];
+
+// Apply once at texture load. Blend near colour boundaries to preserve edge shading.
+function preparePage(image, index) {
+  if (typeof document === "undefined") return image;
+  const canvas = document.createElement("canvas");
+  canvas.width=image.naturalWidth;
+  canvas.height=image.naturalHeight;
+  const g=canvas.getContext("2d");
+  if (!g) return image;
+  g.drawImage(image,0,0);
+  const pixels=g.getImageData(0,0,canvas.width,canvas.height);
+  const d=pixels.data;
+  for(let j=0;j<d.length;j+=4){
+    if(!d[j+3]) continue;
+    const r=d[j], green=d[j+1], b=d[j+2];
+    const y=Math.floor(j/4/canvas.width);
+    const frame=index*30+Math.floor(y/180)*6+Math.floor(j/4%canvas.width/180);
+    const row=palette[Math.floor(frame/12)];
+    const leaf=clamp((green-r+4)/17)*clamp((green-b+3)/10);
+    const warm=clamp((r-green+4)/20);
+    const bright=clamp((r-121)/57);
+    const gold=clamp((green-b-46)/26);
+    const skin=clamp((r-green-26)/14);
+    const upper=clamp((99-y%180)/40);
+    for(let k=0;k<3;k++){
+      const brown=upper*row[4][k]+(1-upper)*row[5][k];
+      const pale=skin*row[3][k]+(1-skin)*row[2][k];
+      const light=gold*row[1][k]+(1-gold)*pale;
+      d[j+k]+=leaf*row[0][k]+warm*(bright*light+(1-bright)*brown);
+    }
+  }
+  g.putImageData(pixels,0,0);
+  return canvas;
+}
 const clamp = x => Math.min(1, Math.max(0, x));
 const at = (ids, u) => ids[Math.min(ids.length-1, Math.floor(clamp(u)*ids.length))];
 const idle = time => at([84,85,88,86,87,86,88,89], time%2.4/2.4);
@@ -63,15 +114,18 @@ export function drawKing(g,s,rig={}) {
   if (!pages.length && typeof Image!=="undefined") {
     for(let j=0;j<3;j++){
       const page=new Image();
+      page.onload=()=>{ pages[j]=preparePage(page,j); };
       page.src=new URL("./art/king-"+j+".webp?v=crown1",import.meta.url).href;
       pages.push(page);
     }
   }
   const frame=kingFrame(s,rig), page=pages[Math.floor(frame/30)];
-  if (!page?.complete || !page.naturalWidth) return false;
+  if (!page || !(page.naturalWidth || page.width)) return false;
   const {st,t=0,anim=0}=s;
   const sprite=()=>g.drawImage(page,frame%6*180,Math.floor(frame%30/6)*180,180,180,-54,-99,108,108);
   g.save();
+  const scale=kingScale(frame);
+  g.scale(scale,scale);
   if (s.lookBack) g.scale(-1,1);
   g.fillStyle=g.strokeStyle="#ffdc7e";
   if (st==="aim"||st==="skill"&&t<.36) {

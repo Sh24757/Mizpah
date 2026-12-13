@@ -4,8 +4,8 @@ import { startBackend, ROOMS } from "./backend.js?v=1797204623";
 import { SITE_NAME } from "./firebase-config.js?v=1797204623";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797204623";
 import { viewLore, viewEra } from "./view-lore.js?v=1797204623";
-import { viewGame } from "./view-game.js?v=1797204623";
-import { viewArena } from "./view-arena.js?v=1797204623";
+import { viewGame } from "./view-game.js?v=crown2";
+import { viewArena } from "./view-arena.js?v=crown2";
 import { viewMinis } from "./view-minis.js?v=1797204623";
 
 const $view = document.getElementById("view");

@@ -1,6 +1,6 @@
 import { sfx } from "./sfx.js?v=1797204623";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797204623";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797204623";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=crown2";
 import { skinOf } from "./skins.js?v=1797204623";
 import { drawFx } from "./fx.js?v=1797204623";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797204623";

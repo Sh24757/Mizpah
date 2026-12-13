@@ -1,4 +1,4 @@
-import { drawKing } from "./king.js?v=1797204623";
+import { drawKing } from "./king.js?v=crown2";
 import { drawIllustrated } from "./illustrated.js?v=1797204623";
 import { drawTideIllustrated } from "./tide-illustrated.js?v=1797204623";
 import { drawCostumeLayer } from "./costumes.js?v=1797204623";
