@@ -1,14 +1,14 @@
-import { drawIllustrated } from "./illustrated.js?v=1797128173";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1797128173";
-import { drawCostumeLayer } from "./costumes.js?v=1797128173";
+import { drawIllustrated } from "./illustrated.js?v=1797128972";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797128972";
+import { drawCostumeLayer } from "./costumes.js?v=1797128972";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797128173";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797128173";
-import { skinOf } from "./skins.js?v=1797128173";
-import { drawSlash } from "./fx.js?v=1797128173";
+import { drawHelmet } from "./moves.js?v=1797128972";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797128972";
+import { skinOf } from "./skins.js?v=1797128972";
+import { drawSlash } from "./fx.js?v=1797128972";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -209,8 +209,8 @@ export function poseOf(s, rig) {
   }
   if (s.cloud) { // 藤希踩云：站到云上，压低身子像冲浪一样滑
     P.y -= 8;
-    if (s.st === "run" || s.st === "idle") {
-      const b = Math.sin(an * 5), mv = s.st === "run";
+    if (s.st === "run" || s.st === "idle" || s.st === "jump") { // 跳起来也站在云上
+      const b = s.ground ? Math.sin(an * 5) : 0, mv = s.st !== "idle";
       P.fl1 = D - 0.85; P.fl2 = D + 0.55; P.bl1 = D + 0.75; P.bl2 = D + 0.3; P.y += 4 + b;
       P.lean = mv ? 0.32 : 0.12; P.head = mv ? -0.12 : 0;
       P.fa1 = mv ? -0.15 : 0.4; P.fa2 = mv ? -0.35 : -0.2; P.ba1 = mv ? PI - 0.35 : D + 0.6; P.ba2 = mv ? PI - 0.15 : D + 0.3;

@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797128173";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797128173";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797128173";
-import { skinOf } from "./skins.js?v=1797128173";
-import { drawFx } from "./fx.js?v=1797128173";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797128173";
-import { spellById } from "./spells.js?v=1797128173";
+import { sfx } from "./sfx.js?v=1797128972";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797128972";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797128972";
+import { skinOf } from "./skins.js?v=1797128972";
+import { drawFx } from "./fx.js?v=1797128972";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797128972";
+import { spellById } from "./spells.js?v=1797128972";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -53,7 +53,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797128173";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797128972";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -98,7 +98,7 @@ export class Fighter {
   enFor(heavy) { const E = this.char.energy; return E ? (heavy ? E.heavy : E.hit) : (heavy ? 12 : 7); }
   get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * this.windMul("dmg"); }   // 未结强化：伤害 ×1.5；藤希风势：最多 +50%
   get spdV() { return this.ST.speed * (this.buffT > 0 ? 1.25 : 1) * this.windMul("spd") * (1 - (this.windSlow || 0)); } // 未结强化：移速 ×1.25；藤希风势：最多 +50%；踩在藤希的风痕上：慢 30%
-  windCloud() { return !!this.char.wind && !this.ko && ((this.wind || 0) >= 99.5 || this.rideT > 0) && this.ground && !["hurt", "stun", "dodge", "chase"].includes(this.st); } // 藤希：风势满了脚下踩着云（挨打、闪避、冲刺时不画）
+  windCloud() { return !!this.char.wind && !this.ko && ((this.wind || 0) >= 99.5 || this.rideT > 0) && !["hurt", "stun", "dodge", "chase"].includes(this.st); } // 藤希：风势满了脚下踩着云，跳起来云也跟着（挨打、闪避、冲刺时不画）
   windMul(k) { const W = this.char.wind; return W ? 1 + W[k] * (this.wind || 0) / 100 : 1; } // 藤希：风势 0～100 对应的倍数
   // 血归零：有第二条命就原地满血站起来，否则倒下
   down() {
