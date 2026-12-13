@@ -1,7 +1,7 @@
-import { SELIANS_FRAMES } from './selians-frames.js?v=knight-hands2';
+import { SELIANS_FRAMES } from './selians-frames.js?v=knight-jump3';
 const sheets=[];
 const clamp=x=>Math.max(0,Math.min(1,x));
-export function loadSeliansMotion(){if(sheets.length||typeof Image==='undefined')return;for(let i=1;i<=4;i++){let img=new Image();sheets[i]=img;img.src=new URL(`./art/illustrated/selians-flow${i}.webp?v=hands2`,import.meta.url).href}}
+export function loadSeliansMotion(){if(sheets.length||typeof Image==='undefined')return;for(let i=1;i<=4;i++){let img=new Image();sheets[i]=img;img.src=new URL(`./art/illustrated/selians-flow${i}.webp?v=jump3`,import.meta.url).href}}
 function motion(s,rig){let {st,move,M,t=0,anim=0,ground,vy=0,ult}=s;
 if(st!=='ko'&&st!=='dead'&&rig)delete rig.knightFall;
 if(st==='ko'||st==='dead'){if(ground===false)return ['launch',.42+.3*clamp(vy/460)];if(rig)rig.knightFall??=anim;return ['ko',(rig&&s.anim!=null?anim-rig.knightFall:t)/.47]}
