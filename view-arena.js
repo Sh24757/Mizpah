@@ -1,24 +1,24 @@
-import { keyAction } from "./keybinds.js?v=1797118113";
-import { settingsCard } from "./settings.js?v=1797118113";
+import { keyAction } from "./keybinds.js?v=1797126084";
+import { settingsCard } from "./settings.js?v=1797126084";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1797118113";
-import { BOT_LEVELS } from "./fighter.js?v=1797118113";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797118113";
-import { h, toast } from "./util.js?v=1797118113";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797118113";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797118113";
-import { skinToggle, speedToggle } from "./skins.js?v=1797118113";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797118113";
-import { sfxToggle } from "./sfx.js?v=1797118113";
-import { charButton } from "./charselect.js?v=1797118113";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797118113";
+import { createArena } from "./arena.js?v=1797126084";
+import { BOT_LEVELS } from "./fighter.js?v=1797126084";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797126084";
+import { h, toast } from "./util.js?v=1797126084";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797126084";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797126084";
+import { skinToggle, speedToggle } from "./skins.js?v=1797126084";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797126084";
+import { sfxToggle } from "./sfx.js?v=1797126084";
+import { charButton } from "./charselect.js?v=1797126084";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797126084";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797118113"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1797118113";
-import { fmtTime } from "./util.js?v=1797118113";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797126084"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1797126084";
+import { fmtTime } from "./util.js?v=1797126084";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。人机、忍斗、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));

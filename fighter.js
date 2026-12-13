@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797118113";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797118113";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797118113";
-import { skinOf } from "./skins.js?v=1797118113";
-import { drawFx } from "./fx.js?v=1797118113";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797118113";
-import { spellById } from "./spells.js?v=1797118113";
+import { sfx } from "./sfx.js?v=1797126084";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797126084";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797126084";
+import { skinOf } from "./skins.js?v=1797126084";
+import { drawFx } from "./fx.js?v=1797126084";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797126084";
+import { spellById } from "./spells.js?v=1797126084";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -16,7 +16,7 @@ export const MOVES = {
   heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
   dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
 };
-const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
+const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -31,7 +31,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797118113";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797126084";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -629,8 +629,8 @@ export class Fighter {
 
   checkTideGate(targets) {
     const standing = this.ground && this.nearestTidePool(this.tidePools.filter(pool =>
-      Math.abs(pool.x-this.x)<=TIDE.radius && Math.abs(pool.y-this.y)<=16 &&
-      (!this.belt || Math.abs(pool.z-this.z)<=30)));
+      (this.belt ? Math.abs(pool.x-this.x)<=TIDE.beltRadius && Math.abs(pool.z-this.z)<=TIDE.beltDepth // 忍斗：前后深度会改变脚下高度，只看 x 和 z，范围放大（2026-12-13）
+        : Math.abs(pool.x-this.x)<=TIDE.radius && Math.abs(pool.y-this.y)<=16)));
     if (this.ground && !standing) this.tideGate=0;
     if (!standing || this.tideGate || this.ko) return;
     if (this.tideWarpCd > 0) { this.tideGate = 1; return; } // 传送冷却中踩进水潭不传送，要走出去再进来（2026-12-12）
@@ -657,7 +657,7 @@ export class Fighter {
       if (target.ko) continue;
       const tx = target.x-standing.x, tz = lane ? target.z-standing.z : 0;
       const along = (tx*dx+tz*dz)/length2;
-      if (along < 0 || along > 1 || Math.hypot(tx-along*dx,tz-along*dz) > 27) continue;
+      if (along < 0 || along > 1 || Math.hypot(tx-along*dx,tz-along*dz) > (lane ? TIDE.beltLine : 27)) continue; // 忍斗连线判定宽一些（2026-12-13）
       const lineY = standing.y+(exit.y-standing.y)*along-19;
       const box = target.hurtbox();
       if (lineY < box.y0-8 || lineY > box.y1+8) continue;
@@ -873,7 +873,7 @@ export class Fighter {
   clipTideWater(ctx,point) {
     const [left,right]=this.tideWaterEdges(point);
     ctx.beginPath();
-    ctx.rect(left,point.y-40,right-left,80);
+    ctx.rect(left,point.y-60,right-left,120); // 忍斗水潭画得更高，裁剪框也放大
     ctx.clip();
   }
 
@@ -918,7 +918,7 @@ export class Fighter {
     ctx.strokeStyle = "#dcfff8"; ctx.lineWidth = 3; ctx.setLineDash([9,5]);
     ctx.beginPath(); ctx.moveTo(this.x, this.y - 19); ctx.lineTo(land.x, land.y - 19); ctx.stroke();
     ctx.setLineDash([6,4]); ctx.globalAlpha = .8;
-    ctx.beginPath(); ctx.ellipse(land.x, land.y - 1, TIDE.radius, 10, 0, 0, 2 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(land.x, land.y - 1, this.belt ? TIDE.beltRadius : TIDE.radius, this.belt ? TIDE.beltDepth : 10, 0, 0, 2 * Math.PI); ctx.stroke();
     ctx.restore();
   }
 
@@ -928,7 +928,7 @@ export class Fighter {
       ctx.globalAlpha = Math.min(.88,pool.life);
       ctx.fillStyle = "#2e9e9d"; ctx.strokeStyle = "#b4f9e6"; ctx.lineWidth = 2;
       ctx.save(); this.clipTideWater(ctx,pool);
-      ctx.beginPath(); ctx.ellipse(pool.x,pool.y-1,TIDE.radius,10,0,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(pool.x,pool.y-1,this.belt?TIDE.beltRadius:TIDE.radius,this.belt?TIDE.beltDepth:10,0,0,2*Math.PI); ctx.fill(); ctx.stroke(); // 忍斗：画出来的水潭 = 能踩进去传送的范围
       ctx.restore();
       ctx.fillStyle = "#defdf6"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center";
       ctx.fillText(String(index+1),pool.x,pool.y-5);
@@ -1873,7 +1873,7 @@ export class Bot {
   // 潮琳：走进水潭传送。回溯回血、线上打到对手、被贴脸时逃开，三种情况才走；返回要走的方向，0 = 不走（2026-12-12）
   tideWalk(me, opp) {
     if (me.tideWarpCd > 0 || !me.ground || Math.random() > 0.35 + 0.65 * this.L.iq) return 0;
-    const pools = me.tidePools.filter(p => p.life > 0.4 && Math.abs(p.y - me.y) < 16 && (!me.belt || Math.abs(p.z - me.z) <= 30));
+    const pools = me.tidePools.filter(p => p.life > 0.4 && (me.belt ? Math.abs(p.z - me.z) <= TIDE.beltDepth : Math.abs(p.y - me.y) < 16));
     if (pools.length < 2) return 0;
     const near = me.nearestTidePool(pools), exit = me.nearestTidePool(pools.filter(p => p !== near));
     const gap = Math.abs(near.x - me.x);
@@ -1884,7 +1884,7 @@ export class Bot {
     const line = opp.x > lo + 20 && opp.x < hi - 20 && Math.abs(opp.y - near.y) < 60 && !(opp.inv > 0);
     const escape = Math.abs(opp.x - me.x) < 200 && Math.abs(opp.x - exit.x) > Math.abs(opp.x - me.x) + 150;
     if (!heal && !line && !escape) return 0;
-    if (gap <= TIDE.radius) return me.tideGate ? (Math.sign(me.x - near.x) || -me.face) : 0; // 站在水潭上但这次不算：先走出去
+    if (gap <= (me.belt ? TIDE.beltRadius : TIDE.radius)) return me.tideGate ? (Math.sign(me.x - near.x) || -me.face) : 0; // 站在水潭上但这次不算：先走出去
     return Math.sign(near.x - me.x);
   }
   // 重击来不来得及：对手的硬直 / 收招剩下的时间 比我重击出手还长，而且够得着
