@@ -1,19 +1,19 @@
-import { keyAction } from "./keybinds.js?v=1797186220";
-import { shakeMul } from "./settings.js?v=1797186220";
+import { keyAction } from "./keybinds.js?v=1797186314";
+import { shakeMul } from "./settings.js?v=1797186314";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797186220";
-import { sfx } from "./sfx.js?v=1797186220";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797186220";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797186220";
-import { holdAttack } from "./controls.js?v=1797186220";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186220";
-import { skinOf } from "./skins.js?v=1797186220";
-import { drawFx } from "./fx.js?v=1797186220";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186220";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797186220";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186220";
+import { REWARDS } from "./characters.js?v=1797186314";
+import { sfx } from "./sfx.js?v=1797186314";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797186314";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797186314";
+import { holdAttack } from "./controls.js?v=1797186314";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186314";
+import { skinOf } from "./skins.js?v=1797186314";
+import { drawFx } from "./fx.js?v=1797186314";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186314";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797186314";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186314";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -62,8 +62,8 @@ export function createGame(canvas, char, hooks = {}) {
   const RANGED = char.style === "ranged";
   function mv(name) {
     if (RANGED) { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
-      const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.6, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.6, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 1.2, kb: 160, up: 0 },
-        air: { t: 0.36, a0: 0.08, dmg: 0.6, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.6, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 1.1, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.6, kb: 0, up: 0 };
+      const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.78, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.78, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 1.56, kb: 160, up: 0 }, // 2026-12-13 普攻 +30%
+        air: { t: 0.36, a0: 0.08, dmg: 0.78, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.78, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 1.1, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.78, kb: 0, up: 0 };
       return { cc: false, ...A, a1: A.a0 + 0.05, rx: 0, ry: 0, step: 0, shoot: true };
     }
     const B = MOVES[name], k = (MM.t || 1) * (S && S.p.decisiveT > 0 ? 0.7 : 1); // 闲材果断：出刀快 30%

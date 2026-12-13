@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797186220";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186220";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186220";
-import { skinOf } from "./skins.js?v=1797186220";
-import { drawFx } from "./fx.js?v=1797186220";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186220";
-import { spellById } from "./spells.js?v=1797186220";
+import { sfx } from "./sfx.js?v=1797186314";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186314";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186314";
+import { skinOf } from "./skins.js?v=1797186314";
+import { drawFx } from "./fx.js?v=1797186314";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186314";
+import { spellById } from "./spells.js?v=1797186314";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -53,7 +53,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797186220";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797186314";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_CD = 5; // 西蒙跳步射击（重击）：5 秒一次，冷却中按住就当普通射箭（2026-12-13，让他靠普攻）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
@@ -405,8 +405,8 @@ export class Fighter {
       return { t:.34, a0:.10, a1:.23, rx:0, ry:0, step:0, shoot:true, dmg:.25 };
     }
     if (this.char.style === "ranged") { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
-      const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.45, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.45, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 0.9, kb: 120, up: 0 }, // 普攻每秒伤害约近战的一半（远程不能太超标）
-        air: { t: 0.36, a0: 0.08, dmg: 0.5, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.5, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 0.9, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.4, kb: 0, up: 0 };
+      const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.58, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.58, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 1.17, kb: 120, up: 0 }, // 2026-12-13 普攻 +30%（跳射改成 5 秒一次后靠普攻）
+        air: { t: 0.36, a0: 0.08, dmg: 0.65, kb: 0, up: 0 }, dash: { t: 0.3, a0: 0.04, dmg: 0.65, kb: 0, up: 0 }, heavy: { t: 0.5, a0: 0.12, dmg: 0.9, kb: 260, up: 180, cc: true, backstep: true } }[name] || { t: 0.36, a0: 0.1, dmg: 0.52, kb: 0, up: 0 };
       return { cc: false, ...A, a1: A.a0 + 0.05, rx: 0, ry: 0, step: 0, shoot: true };
     }
     const R = { ...B, t: B.t * k + (sw ? 0 : 0.24) + (name !== "heavy" ? (this.char.recover || 0) * (this.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
