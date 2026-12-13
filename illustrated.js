@@ -1,7 +1,7 @@
-import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1797186189";
-import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797186189";
-import { drawIllustratedRun } from "./illustrated-run.js?v=1797186189";
-import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797186189";
+import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1797186220";
+import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797186220";
+import { drawIllustratedRun } from "./illustrated-run.js?v=1797186220";
+import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797186220";
 
 export const ILLUSTRATED_LOOKS = {
   lenie: "蓝底金边短外套、皮革挎包和蓝宝石长剑",

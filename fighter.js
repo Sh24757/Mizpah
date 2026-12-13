@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797186189";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186189";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186189";
-import { skinOf } from "./skins.js?v=1797186189";
-import { drawFx } from "./fx.js?v=1797186189";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186189";
-import { spellById } from "./spells.js?v=1797186189";
+import { sfx } from "./sfx.js?v=1797186220";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186220";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186220";
+import { skinOf } from "./skins.js?v=1797186220";
+import { drawFx } from "./fx.js?v=1797186220";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186220";
+import { spellById } from "./spells.js?v=1797186220";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -53,7 +53,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797186189";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797186220";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_CD = 5; // 西蒙跳步射击（重击）：5 秒一次，冷却中按住就当普通射箭（2026-12-13，让他靠普攻）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
@@ -1267,7 +1267,7 @@ export class Fighter {
       if (!(this.empT > 0) && !(this.empCd > 0)) this.start("heavy");
       if (this.empT > 0) this.attack();
     }
-    if (this.char.style === "ranged" && this.heavyHeld && !this.bot && !this.remote && (this.st === "idle" || this.st === "run" || this.st === "jump")) this.start("heavy"); // 西蒙按住重击：一直跳步射击（中途跳了也接着射）
+    if (this.char.style === "ranged" && this.heavyHeld && !this.bot && !this.remote && (this.st === "idle" || this.st === "run" || this.st === "jump")) { if (this.bsCd > 0) this.attack(); else this.start("heavy"); } // 西蒙按住重击：跳步射击 5 秒一次，冷却中一直普通射箭（中途跳了也接着射）
     if (this.heavyGap > 0) { // 塞连斯三连砍之间的空档
       this.heavyGap -= dt;
       if (this.heavyGap <= 0) { this.heavyGap = 0; if (this.heavyHeld && this.ground && (this.st === "idle" || this.st === "run")) this.start("heavy"); }
