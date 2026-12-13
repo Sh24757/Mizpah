@@ -1,19 +1,19 @@
-import { keyAction } from "./keybinds.js?v=1797128972";
-import { shakeMul } from "./settings.js?v=1797128972";
+import { keyAction } from "./keybinds.js?v=1797186189";
+import { shakeMul } from "./settings.js?v=1797186189";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797128972";
-import { sfx } from "./sfx.js?v=1797128972";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797128972";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD } from "./fighter.js?v=knight-jump3";
-import { holdAttack } from "./controls.js?v=1797128972";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=knight-jump3";
-import { skinOf } from "./skins.js?v=knight-jump3";
-import { drawFx } from "./fx.js?v=1797128972";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797128972";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797128972";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797128972";
+import { REWARDS } from "./characters.js?v=1797186189";
+import { sfx } from "./sfx.js?v=1797186189";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797186189";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797186189";
+import { holdAttack } from "./controls.js?v=1797186189";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186189";
+import { skinOf } from "./skins.js?v=1797186189";
+import { drawFx } from "./fx.js?v=1797186189";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186189";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797186189";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186189";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -253,11 +253,11 @@ export function createGame(canvas, char, hooks = {}) {
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
     P.shot = false; P.recDone = false; P.heavyWaved = false;
     if (M.shoot) { const T = nearFoe(); if (T) P.face = Math.sign(T.x - P.x) || P.face; }
-    if (M.backstep) { // 西蒙跳步射击：没有冷却，按住会一直射；位移 = 按的方向 / 手动瞄的反方向 / 地上往后、空中往上
+    if (M.backstep) { // 西蒙跳步射击：5 秒一次；位移 = 按的方向 / 手动瞄的反方向 / 地上往后、空中往上
       const D = Math.hypot(input.ax || 0, input.ay || 0) >= 0.4 ? [input.ax, input.ay] : [(input.right ? 1 : 0) - (input.left ? 1 : 0), (input.down ? 1 : 0) - (input.up ? 1 : 0)], J = ST.jump;
       const hd = Math.abs(D[0]) >= 0.4 ? Math.sign(D[0]) : 0, vu = D[1] <= -0.4 ? Math.min(1, -D[1]) : 0, has = hd || vu, m = manualAim();
       const up = has ? vu : m ? Math.max(0, m[1]) : (P.ground ? 0 : 1); // 往上推 = 往上跳；拖着瞄 = 往瞄的反方向；都没有：地上往后、空中往上
-      P.bsCd = 0; P.vx = has ? hd * 560 : m ? -m[0] * 560 : (P.ground ? -P.face * 560 : 0);
+      P.bsCd = BS_CD; P.vx = has ? hd * 560 : m ? -m[0] * 560 : (P.ground ? -P.face * 560 : 0);
       if (P.ground) P.vy = -(300 + up * (J - 300));
       else if (!P.airLeap) { P.airLeap = true; P.jumps = Math.min(P.jumps, 1); P.vy = Math.min(P.vy, -(300 + up * (J * 0.85 - 300))); } // 空中第一次跳步：往上弹、还回一次空中跳
       else if (P.vy > 0) P.vy = 0; // 同一次空中再跳步：不往上弹、停一下下落；正在往上跳不打断
@@ -310,7 +310,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function doHeavy() {
     const P = p();
-    if (RANGED && P.bsCd > 0) { doAttack(); return; } // 后跳射击 3 秒冷却，冷却中就当普通射箭
+    if (RANGED && P.bsCd > 0) { doAttack(); return; } // 跳步射击 5 秒冷却，冷却中就当普通射箭
     if (char.burrow) { // 闲材：重击 = 遁地
       if (P.st === "burrow") { emerge(); return; }
       if (P.burrowCd > 0) { text(P.x, P.y - 120, `遁地 ${P.burrowCd.toFixed(1)}`, "#d8d2e6"); return; }

@@ -1,11 +1,11 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 最早的经典版（旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1797128972";
-import { ART, ANIM } from "./art.js?v=1797128972";
-import { pixelOn, animNew } from "./pixel.js?v=1797128972";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1797186189";
+import { ART, ANIM } from "./art.js?v=1797186189";
+import { pixelOn, animNew } from "./pixel.js?v=1797186189";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=knight-jump3";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1797186189";
 
 export const SKIN_INFO = {
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },

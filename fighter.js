@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797128972";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797128972";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=knight-jump3";
-import { skinOf } from "./skins.js?v=knight-jump3";
-import { drawFx } from "./fx.js?v=1797128972";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797128972";
-import { spellById } from "./spells.js?v=1797128972";
+import { sfx } from "./sfx.js?v=1797186189";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797186189";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797186189";
+import { skinOf } from "./skins.js?v=1797186189";
+import { drawFx } from "./fx.js?v=1797186189";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797186189";
+import { spellById } from "./spells.js?v=1797186189";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -53,8 +53,9 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797128972";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797186189";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
+export const BS_CD = 5; // 西蒙跳步射击（重击）：5 秒一次，冷却中按住就当普通射箭（2026-12-13，让他靠普攻）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
 export const HEAVY_GAP = 0.14; // 塞连斯按住重击：每三下之间停这么久（秒），给对手留出跳、闪、放招的机会
@@ -178,7 +179,7 @@ export class Fighter {
         if (!this.busy()) this.fireTide(true,null,down?.view);
         return;
       }
-      if (this.char.style === "ranged" && this.bsCd > 0) { this.attack(); return; } /* 现在没有冷却，这句留着以后要加冷却时用 */ // 西蒙：后跳射击 3 秒冷却，冷却中按住就当普通射箭
+      if (this.char.style === "ranged" && this.bsCd > 0) { if (!this.bot && !this.remote && !(this._bsCdTip > this.anim)) { this._bsCdTip = this.anim + .6; this.fx.text(this.x, this.y - 118, `跳射 ${this.bsCd.toFixed(1)}`, "#d8e8c8"); } this.attack(); return; } // 西蒙：跳步射击 5 秒冷却，冷却中按住就当普通射箭
       if (this.char.burrow) { // 闲材：重击 = 遁地
         if (this.st === "burrow") { this.emerge(); return; }
         if (this.burrowCd > 0) { if (!this.bot) this.fx.text(this.x, this.y - 120, `遁地 ${this.burrowCd.toFixed(1)}`, "#d8d2e6"); return; }
@@ -230,12 +231,12 @@ export class Fighter {
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
     if (this.char.wind && name === "l3" && (this.wind || 0) >= this.char.wind.pass) this.windPass(); // 藤希：风势过半，第三下从对手身边穿过去
     this.shot = false;
-    if (M.backstep) { // 西蒙跳步射击：没有冷却，按住会一直射
+    if (M.backstep) { // 西蒙跳步射击：5 秒一次
       // 位移方向：按着左右 → 往那边；拖着手动瞄 → 往瞄的反方向（往下射就往上跳）；都没有 → 地上往后、空中往上
       const I = this.input, D = Math.hypot(I.ax || 0, I.ay || 0) >= 0.4 ? [I.ax, I.ay] : [(I.right ? 1 : 0) - (I.left ? 1 : 0), (I.down ? 1 : 0) - (I.up ? 1 : 0)];
       const hd = Math.abs(D[0]) >= 0.4 ? Math.sign(D[0]) : 0, vu = D[1] <= -0.4 ? Math.min(1, -D[1]) : 0, has = hd || vu, m = this.manualAim();
       const up = has ? vu : m ? Math.max(0, m[1]) : (this.ground ? 0 : 1); // 摇杆 / 方向键往上推 = 往上跳；拖着瞄 = 往瞄的反方向；都没有：地上往后、空中往上
-      this.bsCd = 0; this.vx = has ? hd * 560 : m ? -m[0] * 560 : (this.ground ? -this.face * 560 : 0);
+      this.bsCd = BS_CD; this.vx = has ? hd * 560 : m ? -m[0] * 560 : (this.ground ? -this.face * 560 : 0);
       if (!this.belt) {
         const J = this.ST.jump;
         if (this.ground) this.vy = -(300 + up * (J - 300));
