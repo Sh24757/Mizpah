@@ -1,10 +1,10 @@
-import { sfx } from "./sfx.js?v=1797126084";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797126084";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797126084";
-import { skinOf } from "./skins.js?v=1797126084";
-import { drawFx } from "./fx.js?v=1797126084";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797126084";
-import { spellById } from "./spells.js?v=1797126084";
+import { sfx } from "./sfx.js?v=1797128173";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797128173";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797128173";
+import { skinOf } from "./skins.js?v=1797128173";
+import { drawFx } from "./fx.js?v=1797128173";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797128173";
+import { spellById } from "./spells.js?v=1797128173";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -31,7 +31,29 @@ function drawCandles(ctx, n, x0, y0, t) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797126084";
+// 藤希：脚下的云（风势满 / 乘风时踩着跑）
+function drawCloud(ctx, x, y, t, glow) {
+  ctx.save();
+  const bob = Math.sin(t * 6) * 1.5, puffs = [[-22, 1, 11], [-9, -3, 13], [6, -4, 13], [20, 0, 11], [0, 3, 16]];
+  ctx.shadowColor = glow; ctx.shadowBlur = 14; ctx.fillStyle = "rgba(240,250,236,0.92)";
+  ctx.beginPath(); for (const [dx, dy, r] of puffs) { ctx.moveTo(x + dx + r, y + dy + bob); ctx.ellipse(x + dx, y + dy + bob, r, r * 0.62, 0, 0, 7); } ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = "rgba(191,240,168,0.55)";
+  ctx.beginPath(); ctx.ellipse(x, y + 5 + bob, 26, 4, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+// 藤希乘风时跑过的风痕：地上一道一道淡绿色的风
+function drawWindTrail(ctx, pts, anim) {
+  ctx.save(); ctx.lineCap = "round";
+  for (const p of pts) {
+    const a = Math.min(1, p.life / 0.6) * 0.55;
+    ctx.globalAlpha = a; ctx.strokeStyle = "#bff0a8"; ctx.lineWidth = 3;
+    const w = Math.sin(anim * 9 + p.x * 0.05) * 3;
+    ctx.beginPath(); ctx.moveTo(p.x - 14, p.y - 2 + w * 0.3); ctx.quadraticCurveTo(p.x, p.y - 7 + w, p.x + 14, p.y - 2 - w * 0.3); ctx.stroke();
+    ctx.globalAlpha = a * 0.5; ctx.fillStyle = "#e9ffe0"; ctx.beginPath(); ctx.ellipse(p.x, p.y, 15, 3, 0, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797128173";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -62,6 +84,7 @@ export class Fighter {
       spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
     this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideWarpCd = 0; this.tideHurt = []; this.tideBasicReadyAt = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null; this.tideUltPool = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
+    this.wind = 0; this.windHold = 0; this.chaseCd = 0; this.rideT = 0; this.windTrail = []; this.carryT = 0; this.windSlow = 0; this.passing = null; // 藤希：风势、追云冷却、乘风、风痕；被追云顶着跑
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
   get ko() { return this.st === "ko"; }
@@ -73,8 +96,10 @@ export class Fighter {
   stoneAdd(v) { if (!this.char.stone) return; this.stoneB = Math.min(100, (this.stoneB || 0) + v); this.stoneIdle = 3; } // 岩心被动条：打人、挨打都涨，3 秒没交手开始慢慢掉
   stoneDr() { return this.char.stone ? 0.2 * (this.stoneB || 0) / 100 : 0; } // 被动条满 = 减伤 20%
   enFor(heavy) { const E = this.char.energy; return E ? (heavy ? E.heavy : E.hit) : (heavy ? 12 : 7); }
-  get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1); }   // 未结强化：伤害 ×1.5
-  get spdV() { return this.ST.speed * (this.buffT > 0 ? 1.25 : 1); } // 未结强化：移速 ×1.25
+  get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * this.windMul("dmg"); }   // 未结强化：伤害 ×1.5；藤希风势：最多 +50%
+  get spdV() { return this.ST.speed * (this.buffT > 0 ? 1.25 : 1) * this.windMul("spd") * (1 - (this.windSlow || 0)); } // 未结强化：移速 ×1.25；藤希风势：最多 +50%；踩在藤希的风痕上：慢 30%
+  windCloud() { return !!this.char.wind && !this.ko && ((this.wind || 0) >= 99.5 || this.rideT > 0) && this.ground && !["hurt", "stun", "dodge", "chase"].includes(this.st); } // 藤希：风势满了脚下踩着云（挨打、闪避、冲刺时不画）
+  windMul(k) { const W = this.char.wind; return W ? 1 + W[k] * (this.wind || 0) / 100 : 1; } // 藤希：风势 0～100 对应的倍数
   // 血归零：有第二条命就原地满血站起来，否则倒下
   down() {
     if (this.spareLife) {
@@ -95,7 +120,7 @@ export class Fighter {
     }
     this.st = "ko"; this.fx.slow = 1; this.fx.shake = Math.max(this.fx.shake || 0, 12);
   }
-  busy() { return this.st === "hover" || this.st === "burrow" || this.st === "emerge" || this.st === "hurt" || this.st === "stun" || this.st === "dodge" || this.st === "skill" || this.st === "ko" || this.st === "aim" || this.st === "plunge" || (this.st === "land" && !this.swift); } // 灵动型落地可以直接取消
+  busy() { return this.st === "hover" || this.st === "burrow" || this.st === "emerge" || this.st === "hurt" || this.st === "stun" || this.st === "dodge" || this.st === "skill" || this.st === "ko" || this.st === "aim" || this.st === "plunge" || this.st === "chase" || (this.st === "land" && !this.swift); } // 灵动型落地可以直接取消
   // 下砸门槛：二段跳之后，或者离脚下地面 / 平台够高
   canPlunge() {
     const W = this.world;
@@ -148,6 +173,7 @@ export class Fighter {
     if (!down || this.remote || this.ko) return;
     if (a === "attack") this.attack();
     else if (a === "heavy") {
+      if (this.char.wind) { this.chase(); return; } // 藤希：重击 = 追云
       if (this.char.tide) {
         if (!this.busy()) this.fireTide(true,null,down?.view);
         return;
@@ -199,8 +225,10 @@ export class Fighter {
     this.M = M;
     if (this.char.tide) this.tideCastFace = Math.sign((this.nearFoe(900)?.x ?? this.x)-this.x) || this.face;
     else if (M.shoot && !this.belt) { const T = this.nearFoe(); if (T) this.face = Math.sign(T.x - this.x) || this.face; } // 西蒙：出手先转向最近的对手
+    this.passing = null;
     this.act = (this.act || 0) + 1; this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set();
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
+    if (this.char.wind && name === "l3" && (this.wind || 0) >= this.char.wind.pass) this.windPass(); // 藤希：风势过半，第三下从对手身边穿过去
     this.shot = false;
     if (M.backstep) { // 西蒙跳步射击：没有冷却，按住会一直射
       // 位移方向：按着左右 → 往那边；拖着手动瞄 → 往瞄的反方向（往下射就往上跳）；都没有 → 地上往后、空中往上
@@ -217,6 +245,99 @@ export class Fighter {
       }
     }
 
+  }
+  // ---------- 藤希 ----------
+  // 掠击第三下：冲过对手身边，落在他背后（打中判定改成身子前后都算）
+  windPass() {
+    const T = this.nearFoe(170);
+    if (!T || !this.zOk(T, 40) || Math.abs(T.y - this.dzY(T) - this.y) > 90) return;
+    const d = (T.x - this.x) * this.face;
+    if (d < -10 || d > 150) return;
+    const room = this.face > 0 ? this.world.width - 20 - this.x : this.x - 20, go = Math.min(d + 55, room);
+    if (go < d + 20) return; // 对手贴着墙：穿不过去，照常打
+    this.lungeT = 0.16; this.lungeV = this.face * go / 0.16; this.passing = T;
+    if (!this.remote) this.fx.burst(this.x, this.y - 40, this.C.glow, 6, 160);
+  }
+  // 追云：花掉全部风势往前冲，风势越多冲得越远、越疼；撞上的第一个人被顶着一起跑
+  chase() {
+    const W = this.char.wind;
+    if (this.ko || (this.busy() && this.st !== "chase") || this.st === "chase" || (!this.ground && !this.belt)) return;
+    if (this.st === "attack") { const M = this.M || this.mv(this.move); if (this.t < M.a1) return; } // 普攻挥完才能接追云
+    if (this.chaseCd > 0) { if (!this.bot && !this.remote) this.fx.text(this.x, this.y - 120, `追云 ${this.chaseCd.toFixed(1)}`, "#d8f0c8"); return; }
+    const ride = this.rideT > 0, k = (ride ? 100 : this.wind || 0) / 100, dist = W.chaseMin + (W.chaseMax - W.chaseMin) * k;
+    let dx = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0), dz = 0;
+    if (this.belt) { // 忍斗：直接朝对手冲（左右 + 前后）
+      const T = this.nearFoe(900);
+      if (T) { dx = T.x - this.x; dz = (T.z || 0) - (this.z || 0); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (Math.abs(dx) < 0.25) dx = 0.25 * (Math.sign(dx) || this.face); }
+      else { dx = this.face; }
+      const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    } else if (!dx) { const T = this.nearFoe(600); dx = T && Math.abs(T.x - this.x) > 4 ? Math.sign(T.x - this.x) : this.face; }
+    if (Math.abs(dx) > 0.01) this.face = Math.sign(dx);
+    this.chaseVx = dx * W.chaseSpd; this.chaseVz = dz * W.chaseSpd; this.chaseT = dist / W.chaseSpd;
+    this.chaseDmg = Math.round(this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * (W.chaseMul[0] + (W.chaseMul[1] - W.chaseMul[0]) * k) * 2); // 满风势 = 2.5 倍
+    this.chaseCd = ride ? W.rideCd : W.chaseCd;
+    if (!ride) this.wind = 0;
+    this.act = (this.act || 0) + 1; this.st = "chase"; this.t = 0; this.move = null; this.queued = false; this.hitSet = new Set(); this.chaseHit = null; this.lungeT = 0;
+    this.dashPose = dashPose(Math.sign(dx) || this.face, 0, this.face); this.ghostT = 0;
+    if (!this.remote) { this.fx.burst(this.x, this.y - 20, this.C.glow, 10 + Math.round(12 * k), 240); this.fx.shake = Math.max(this.fx.shake || 0, 2 + 3 * k); sfx.dash(); }
+  }
+  updateChase(dt, targets) {
+    const W = this.char.wind, run = this.t < this.chaseT;
+    if (run) {
+      this.vx = this.chaseVx; if (this.belt) this.vz = this.chaseVz;
+      const dir = Math.sign(this.chaseVx) || this.face;
+      if (this.chaseHit && ((dir > 0 && this.x > this.world.width - 62) || (dir < 0 && this.x < 62))) { this.t = this.chaseT; this.vx = 0; } // 顶着人到了场边：自己停在墙前，对手撞上去
+      if (!this.chaseHit) for (const f of targets) {
+        if (f.ko || this.hitSet.has(f)) continue;
+        const b = f.hurtbox(), front = ((b.x0 + b.x1) / 2 - this.x) * dir;
+        if (front > -18 && front < 40 && b.y1 - this.dzY(f) > this.y - 100 && b.y0 - this.dzY(f) < this.y + 10 && this.zOk(f, 34)) {
+          this.hitSet.add(f); this.gainEn(this.enFor(true)); this.windHold = W.hold;
+          const left = Math.max(0.12, this.chaseT - this.t + 0.08);
+          const r = this.hit(f, { dmg: this.chaseDmg, kb: 0, up: 40, dir, heavy: true, cc: true, carry: [dir * W.chaseSpd, +left.toFixed(2), Math.round(this.ST.atk * W.wallDmg * 2), W.wallStun] });
+          if (r !== "dodged" && r !== "perfect" && r !== "immune" && r !== "blocked") this.chaseHit = f;
+          if (!this.remote) { this.fx.slash(this.x, this.y - 50, this.face, this.C.glow); this.fx.shake = Math.max(this.fx.shake || 0, 6); }
+          break;
+        }
+      }
+      this.ghostT -= dt;
+      if (this.ghostT <= 0) { this.ghostT = 0.035; if (skinOf(this.char) !== "classic") this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
+      if (Math.random() < 0.9) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(5, 60), vx: -this.vx * 0.25, vy: rand(-20, 20), life: 0.25, col: Math.random() < 0.5 ? this.C.glow : "#ffffff", r: 2.5 });
+    } else {
+      this.vx *= Math.pow(0.002, dt); if (this.belt) this.vz = 0;
+      if (this.t > this.chaseT + 0.2) { this.st = this.ground ? "idle" : "jump"; this.chaseHit = null; }
+    }
+  }
+  // 被追云顶到场边：撞墙，再受一次伤害并眩晕
+  wallSlam() {
+    const dir = Math.sign(this.carryV) || 1; this.carryT = 0; this.vx = 0; this.inv = 0;
+    this.receive({ dmg: this.carryWall || 0, kb: 0, up: 0, dir, heavy: true, cc: false, stun: this.carryStun || 0.6 });
+    this.fx.shake = Math.max(this.fx.shake || 0, 10); this.fx.burst(this.x + dir * 14, this.y - 45, "#d8f0c8", 18, 260);
+    this.fx.text(this.x, this.y - 135, "撞墙", "#d8f0c8", true);
+  }
+  // 风势：跑起来涨，站着不动掉，挨打掉得更快；打中人后 1 秒不掉。乘风期间一直满，跑过的地方留下风痕
+  windTick(dt, moving) {
+    const W = this.char.wind;
+    this.chaseCd = Math.max(0, (this.chaseCd || 0) - dt); this.windHold = Math.max(0, (this.windHold || 0) - dt);
+    const go = this.st === "dodge" || ((moving || (this.belt && this._zd)) && ["idle", "run", "jump", "attack"].includes(this.st));
+    if (this.rideT > 0) {
+      this.rideT = Math.max(0, this.rideT - dt); this.wind = 100;
+      this.trailT = (this.trailT || 0) - dt;
+      if (this.ground && (go || this.st === "chase") && this.trailT <= 0) { this.trailT = 0.05; this.windTrail.push({ x: this.x, y: this.y, z: this.z || 0, life: W.trailLife }); }
+      if (this.rideT <= 0 && !this.remote) this.fx.text(this.x, this.y - 120, "乘风结束", "#d8f0c8");
+    } else if (go) this.wind = Math.min(100, (this.wind || 0) + W.gain * dt);
+    else if (this.st === "hurt" || this.st === "stun") this.wind = Math.max(0, (this.wind || 0) - W.hurtDecay * dt);
+    else if (this.st !== "chase" && !(this.windHold > 0)) this.wind = Math.max(0, (this.wind || 0) - W.decay * dt);
+    for (const p of this.windTrail) p.life -= dt;
+    if (this.windTrail.length) this.windTrail = this.windTrail.filter((p) => p.life > 0);
+  }
+  // 对手站在藤希的风痕上：慢 30%
+  windSlowFrom(targets) {
+    let v = 0;
+    for (const T of targets) {
+      if (!T.char || !T.char.wind || !T.windTrail || !T.windTrail.length) continue;
+      for (const p of T.windTrail) if (Math.abs(this.x - p.x) < 26 && (this.belt ? Math.abs((this.z || 0) - p.z) < 22 : this.ground && Math.abs(this.y - p.y) < 8)) { v = Math.max(v, T.char.wind.slow); break; }
+    }
+    this.windSlow = v;
   }
   // 闲材：从地下钻出来，顺手把身边的人顶飞
   emerge() {
@@ -355,7 +476,9 @@ export class Fighter {
     if (!zd && Math.abs(I.ay || 0) > 0.3) zd = Math.max(-1, Math.min(1, I.ay * 1.3));
     if (this.st === "dodge") { this.vz *= Math.pow(0.02, dt); }
     else if (this.st === "idle" || this.st === "run" || this.st === "burrow" || (this.st === "attack" && this.swift)) { this.vz = zd * this.spdV * 0.62; if (zd && this.ground && this.st === "idle") this.st = "run"; }
+    else if (this.st === "chase") { /* 藤希追云：照冲刺方向往里 / 往外 */ }
     else this.vz = 0;
+    this._zd = zd;
     this.z = Math.max(0, Math.min(B.D, this.z + ((this.vz || 0) + (this.tidePushZ || 0)) * dt));
     this.world.width = B.base.width;
     this.world.ground = B.base.ground + this.z - B.D / 2;
@@ -397,7 +520,12 @@ export class Fighter {
       }
       return;
     }
-    if (!auto && (this.char.sealSkill || this.char.lifeSkill || this.char.burnSkill || !this.swift)) { this.skillPending = true; return; } // 按下先记着，松手再放
+    if (!auto && (this.char.sealSkill || this.char.lifeSkill || this.char.burnSkill || this.char.wind || !this.swift)) { this.skillPending = true; return; }
+    if (this.char.wind) { // 藤希·乘风：5 秒风势锁满，追云不花风势、冷却很短，跑过的地方留下风痕
+      this.en -= 100; this.ultAt = this.anim; this.rideT = this.char.wind.ride; this.wind = 100; this.chaseCd = 0; this.fx.flash = 0.15; this.fx.shake = 6;
+      this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: this.C.glow, R: 120 });
+      this.fx.burst(this.x, this.y - 10, "#ffffff", 18, 260); return;
+    } // 按下先记着，松手再放
     if (this.char.sealSkill) { // 乐尼：破魔——对手 6 秒内不能放大招，离得近的再吃一下小控制
       this.en -= 100; this.fx.flash = 0.2; this.fx.shake = 8; this.ultAt = this.anim; /* 逐帧动画：放破魔的画面（只管画，不影响判定） */
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true);
@@ -972,6 +1100,7 @@ export class Fighter {
     const shielded = info.dmg > 0 && (t.barrier > 0 || t.shieldT > 0);
     const result = (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
     if (this.char.stone && info.dmg > 0) this.stoneAdd(this.char.stone.deal);
+    if (this.char.wind && info.dmg > 0) this.windHold = this.char.wind.hold; // 藤希：打中人后 1 秒风势不掉
     // 闲材：只要打出伤害就点一根蜡烛（普攻、闪撞、钻出来、下砸都算；六生相和大招不算）。同一个动作对同一个人只点一根
     if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !(t.armored && t.armored()) && !(t._recBy === this && t._recAct === this.act)) { t._recBy = this; t._recAct = this.act; t.records = Math.min(this.char.recorder, (t.records || 0) + 1); }
     if (this.remote) return result;
@@ -1053,8 +1182,10 @@ export class Fighter {
     }
     const hp0 = this.hp; this.hp = Math.max(0, this.hp - info.dmg); this.noteTideHurt(hp0);
     this.gainEn(4);
-    this.st = "hurt"; this.t = 0; this.move = null; this.inv = info.seg ? 0 : 0.12;
+    this.st = "hurt"; this.t = 0; this.move = null; this.inv = info.seg ? 0 : 0.12; this.carryT = 0;
     this.vx = info.dir * info.kb * 0.8; this.vy = -(info.up ? info.up : 140); this.ground = false;
+    if (info.carry) { [this.carryV, this.carryT, this.carryWall, this.carryStun] = info.carry; this.vx = this.carryV; } // 被藤希追云顶着一起跑
+    if (this.char.wind) this.wind = Math.max(0, (this.wind || 0) - this.char.wind.hitLoss); // 藤希被打退：风势掉一截
     if (this.belt && info.pushz) this.tidePushZ = info.pushz;
     this.fx.burst(this.x, this.y - 45, "#ff8a9a", info.heavy ? 16 : 8, 220);
     this.fx.text(this.x + rand(-8, 8), this.y - 92, String(info.dmg), info.heavy ? "#ffb347" : "#fff", info.heavy);
@@ -1127,6 +1258,8 @@ export class Fighter {
     const held = this.constT > 0 ? 0 : (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0); /* 恒定中不能移动 */
     this.input.stepT = (this.input.stepT || 0) - dt;
     const moving = held || (this.input.stepT > 0 && !(this.constT > 0) ? this.input.stepDir : 0);
+    this.windSlowFrom(targets);
+    if (this.char.wind) this.windTick(dt, moving);
     const spd = this.spdV * (held ? (this.input.walk ?? 1) : 1);
     // 岩心：长按时自动完成蓄力和挥剑，等整段收招结束才接下一刀。
     if (this.char.stone && this.isMe && this.heavyHeld && this.ground && (this.st === "idle" || this.st === "run")) {
@@ -1146,7 +1279,7 @@ export class Fighter {
       const M = this.M || this.mv(this.move);
       if (this.move === "dash") this.vx *= Math.pow(0.08, dt);
       else if (M.backstep) this.vx *= Math.pow(0.12, dt); // 后跳：顺着惯性往后滑
-      else if (this.swift) { if (moving) { this.vx = moving * spd * (M.shoot ? 0.55 : 0.85); if (!this.belt && !this.faceLock) this.face = moving; } else this.vx *= Math.pow(0.002, dt); } // 忍斗：边退边打，刀还是往前
+      else if (this.swift) { if (moving) { this.vx = moving * spd * (M.shoot ? 0.55 : this.char.wind ? 1 : 0.85); if (!this.belt && !this.faceLock) this.face = moving; } else this.vx *= Math.pow(0.002, dt); } // 忍斗：边退边打，刀还是往前
       else { this.vx *= Math.pow(0.0005, dt); if (moving && this.t > M.t * 0.75 && !this.faceLock) this.face = moving; }
       let active = this.t >= M.a0 && this.t <= M.a1;
       if (M.multi) {
@@ -1161,7 +1294,8 @@ export class Fighter {
       }
       if (active && !M.shoot) {
         const back = this.swift ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
-        const x0 = this.face > 0 ? this.x - back : this.x - M.rx, x1 = this.face > 0 ? this.x + M.rx : this.x + back;
+        const pass = this.passing && this.move === "l3"; // 藤希穿身而过的第三下：身前身后都算
+        const x0 = pass ? this.x - 50 : this.face > 0 ? this.x - back : this.x - M.rx, x1 = pass ? this.x + 50 : this.face > 0 ? this.x + M.rx : this.x + back;
         const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);
         if (!this.slashed) { this.slashed = true; if (!this.remote && !this.bot) sfx.swing(this.move === "heavy"); this.fx.slash(this.x, this.y - M.ry * 0.55, this.face, this.move === "heavy" ? "#ffe08a" : this.C.glow); }
         for (const f of targets) {
@@ -1186,7 +1320,8 @@ export class Fighter {
         if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield, 5, true); // 塞连斯：重击三下全中 → 叠一层护盾（每层各自 5 秒）
         if (this.move === "heavy" && M.multi && this.heavyHeld) this.heavyGap = HEAVY_GAP;
         this.hitIdx = -1;
-        const next = this.swift && (!M.shoot || this.char.tide) ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 西蒙：三连射 // 乐尼：第三下会被存着的重击换掉
+        if (this.passing) { const P = this.passing; this.passing = null; if (!this.belt && !P.ko && Math.abs(P.x - this.x) > 4) this.face = Math.sign(P.x - this.x); } // 穿过去之后回头对着对手
+        const next = this.swift && (!M.shoot || this.char.tide) && !this.char.chain3 ? { l1: "l2", l2: "l1" }[this.move] : { l1: "l2", l2: "l3" }[this.move]; // 西蒙：三连射 // 乐尼：第三下会被存着的重击换掉
         if (this.queued && next && this.ground) this.start(next);
         else { this.st = this.ground ? "idle" : "jump"; this.move = null; }
       }
@@ -1268,14 +1403,19 @@ export class Fighter {
     } else if (this.st === "stun") { // 怒·崩的眩晕：动不了
       this.vx *= Math.pow(0.02, dt);
       if (this.t > this.stunT) { this.st = this.ground ? "idle" : "jump"; this.stunT = 0; }
+    } else if (this.st === "chase") { // 藤希追云
+      this.updateChase(dt, targets);
     } else if (this.st === "hurt") {
-      this.vx *= Math.pow(0.1, dt);
-      if (this.t > 0.38 && this.ground) this.st = "idle";
+      if (this.carryT > 0) { // 被追云顶着一起跑，顶到场边就撞墙
+        this.carryT -= dt; this.vx = this.carryV;
+        if (this.carryV > 0 ? this.x >= W.width - 21 : this.x <= 21) this.wallSlam();
+      } else this.vx *= Math.pow(0.1, dt);
+      if (this.t > 0.38 && this.ground && !(this.carryT > 0)) this.st = "idle";
     } else if (this.st === "ko") {
       this.vx *= Math.pow(0.05, dt);
     }
     // 忍斗（平面模式）：永远面朝对手，往后走也是倒退着走，方便边退边打
-    if (this.belt && this.st !== "ko" && this.st !== "aim" && this.st !== "skill" && this.st !== "attack") { // 出招中不转身：对手闪到身后就是躲开了
+    if (this.belt && this.st !== "ko" && this.st !== "aim" && this.st !== "skill" && this.st !== "attack" && this.st !== "chase") { // 出招中不转身：对手闪到身后就是躲开了
       const T = targets.find((f) => !f.ko);
       if (T && Math.abs(T.x - this.x) > 4) this.face = Math.sign(T.x - this.x);
     }
@@ -1387,6 +1527,7 @@ export class Fighter {
   // 出招前摇：给人机判断要不要闪
   threatening(range = 130, other) {
     if (this.st === "skill") return true;
+    if (this.st === "chase") return this.t < (this.chaseT || 0.3) && Math.abs(this.x - other.x) < range + 220 && Math.sign(other.x - this.x) === (Math.sign(this.chaseVx) || this.face); // 藤希追云冲过来
     if (this.st !== "attack") return false;
     const M = this.M || this.mv(this.move);
     return this.t < M.a1 && Math.abs(this.x - other.x) < range && Math.sign(other.x - this.x) === this.face;
@@ -1405,6 +1546,7 @@ export class Fighter {
         this.tideLine ? [this.tideLine.from.x,this.tideLine.from.y-this.y,this.tideLine.to.x,this.tideLine.to.y-this.y,this.tideLine.life] : null,
         this.tideCastFace,
       ] : null,
+      wd: this.char.wind ? [Math.round(this.wind || 0), +(this.rideT || 0).toFixed(1), this.windTrail.map((p) => [Math.round(p.x), Math.round(p.y), Math.round(p.z), +p.life.toFixed(2)]), this.st === "chase" ? +(this.chaseT || 0).toFixed(2) : 0] : null, ws: this.windSlow ? 1 : 0, // 藤希：风势、乘风剩余、风痕、追云时长；踩在风痕上
       db: this.st === "dodge" && this.dodgeBack ? 1 : 0,
       dv: this.st === "dodge" ? this.dodgeVertical || 0 : 0,
       emp: this.char.stone ? (this.empT > 0 ? 1 : this.st === "attack" && this.empOn ? 2 : 0) : 0,
@@ -1432,6 +1574,8 @@ export class Fighter {
       this.tideFlow = flow ? {x:flow[0],y:s.y+flow[1],dir:flow[2],t:flow[3],depth:flow[4]} : null;
       if (shift && (!lastTideShift || shift > lastTideShift+.15)) { this.x=s.x; this.y=s.y; }
     }
+    if (this.char.wind) { const [wd = 0, rd = 0, tr = [], ct = 0] = s.wd || []; this.wind = wd; this.rideT = rd; this.windTrail = tr.map(([x, y, z, life]) => ({ x, y, z, life })); this.chaseT = ct; }
+    this.windSlow = s.ws ? 0.3 : 0;
     this.constT = s.ct || 0; this.stoneB = s.sb || 0; this.hp = s.hp; this.max = s.mx; this.en = s.en; this.inv = s.inv ? 0.1 : 0; this.armorT = s.ar || 0; this.hReady = s.hr || 0; this.lc = s.lc || 0; this.sealT = s.sl || 0; this.subCd = s.sc || 0;
     this.waves = (s.w || []).map(([x, y, dx, dy, b]) => ({ x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: b === 1, arrow: b === 2 || b === 3, big: b === 3 }));
     this.barrier = s.bar || 0; this.barrierT = this.barrier ? 1 : 0; this.layers = []; this.lyN = s.ly || 0;
@@ -1444,6 +1588,7 @@ export class Fighter {
   // ---------- 绘制 ----------
   draw(ctx) {
     const C = this.C, x = this.x, y = this.y, f = this.face, G = this.world.ground;
+    if (this.windTrail && this.windTrail.length) drawWindTrail(ctx, this.windTrail, this.anim); // 藤希乘风的风痕
     for (const wl of this.walls) { // 思·构的墙
       ctx.save(); ctx.globalAlpha = Math.min(1, wl.t * 3) * 0.85; ctx.shadowColor = "#9fe7ff"; ctx.shadowBlur = 16;
       ctx.fillStyle = "rgba(159,231,255,0.35)"; ctx.strokeStyle = "#cff4ff"; ctx.lineWidth = 2;
@@ -1536,6 +1681,13 @@ export class Fighter {
       ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = this.isMe ? "rgba(243,210,122,0.85)" : "rgba(255,110,120,0.6)"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, G + 2, 27, 7, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
+    const onCloud = this.windCloud();
+    if (this.char.wind && !this.ko && (this.wind || 0) > 55 && Math.abs(this.vx || 0) > 120) { // 藤希风势高：身后几道风线
+      ctx.save(); ctx.strokeStyle = C.glow; ctx.lineCap = "round"; ctx.lineWidth = 2; const k = (this.wind - 55) / 45, dir = Math.sign(this.vx);
+      for (let i = 0; i < 3; i++) { const yy = y - 18 - i * 20 - (onCloud ? 8 : 0), x0 = x - dir * (22 + i * 7 + ((this.anim * 260 + i * 37) % 26)); ctx.globalAlpha = 0.25 + 0.45 * k; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 - dir * (16 + 22 * k), yy); ctx.stroke(); }
+      ctx.restore();
+    }
+    if (onCloud) drawCloud(ctx, x, y - 3, this.anim, C.glow); // 风势满：踩着云跑
     const realCtx = ctx, po = skinOf(this.char) === "pixel" ? pixBegin(this, x, y, 300, 300, 70, true) : null; if (po) ctx = po.ctx; // 像素风：身体先画到小画布上（有立绘的角色不走像素）
     const jx = this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0; // 挨打往后一抖
     // 闲材遁地：往下沉进地里（地面以下的部分不画），完全下去后只剩一个会走的土包
@@ -1624,7 +1776,8 @@ export class Fighter {
     // 骨架动画（rig.js）：起手、出手带刀光、收招；跑步手脚交替；斗篷和头发跟着飘
     const BOW = this.char.weapon === "bow";
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
-    drawRig(ctx, { st: this.st === "hover" ? "aim" : this.st, t: this.st === "hover" ? Math.min(1, this.t) : this.t, anim: this.anim, vx: this.vx * f, vz: this.vz, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
+    const chaseSt = this.st === "chase" ? (this.t < (this.chaseT || 0.3) ? "dodge" : "idle") : null; // 藤希追云：画成冲刺的样子
+    drawRig(ctx, { st: chaseSt || (this.st === "hover" ? "aim" : this.st), t: this.st === "hover" ? Math.min(1, this.t) : this.t, cloud: onCloud, anim: this.anim, vx: this.vx * f, vz: this.vz, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
       char: this.char, tideBack: this.tideCastFace!=null && this.tideCastFace!==f, tideShift: this.tideShift, tideDash: this.tideDash, tideLand: this.tideLand, skillPending: this.skillPending, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, dodgeBack: this.dodgeBack, dodgeVertical: this.dodgeVertical, empowered: this.remote ? this.illustratedEmpower === 2 : this.empOn, empowering: this.remote ? this.illustratedEmpower === 1 : this.empT > 0, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
     }
@@ -1669,10 +1822,13 @@ export class Fighter {
         if (this.barrier > 0) tags.push(["护盾", "#f2f6ff"]);
         if (this.burnT > 0) tags.push(["灼烧", "#ff9a5c"]);
         if (this.stunT > 0) tags.push(["眩晕", "#ffe36e"]);
+        if (this.windSlow > 0) tags.push(["减速", "#bff0a8"]);
+        if (this.rideT > 0) tags.push([`乘风 ${this.rideT.toFixed(1)}`, "#bff0a8"]);
         ctx.font = "bold 10px system-ui,sans-serif"; ctx.textAlign = "right"; ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.lineWidth = 3;
         tags.forEach(([t, c], i) => { const ty = hy + 7 + (i + (this.grudgeT > 0 ? 1 : 0)) * 12; ctx.fillStyle = c; ctx.strokeText(t, bx - 4, ty); ctx.fillText(t, bx - 4, ty); });
       }
       if (this.char.stone) { ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy + 23, bw + 2, 5); ctx.fillStyle = "#c9a96a"; ctx.fillRect(bx, hy + 24, bw * (this.stoneB || 0) / 100, 3); } // 岩心被动条
+      if (this.char.wind) { const wv = this.wind || 0; ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy + 23, bw + 2, 5); ctx.fillStyle = wv >= 100 ? "#e9ffe0" : wv >= this.char.wind.pass ? "#bff0a8" : "#7fbf6a"; ctx.fillRect(bx, hy + 24, bw * wv / 100, 3); ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(bx + bw * this.char.wind.pass / 100 - 0.5, hy + 23, 1, 5); } // 藤希风势条（中间一道线 = 过半，第三下能穿身）
       const txt = "大招 " + parts.join("  ");
       ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 3;
       ctx.fillStyle = ready ? "#c8ecff" : "rgba(190,215,240,0.85)"; ctx.strokeText(txt, x, hy + 19); ctx.fillText(txt, x, hy + 19);
@@ -1733,6 +1889,7 @@ export class Bot {
     this.loopRolled = false;
     this.counterT = 0;
     this.lastDefendedAct = null;
+    this.runDir = 0;
   }
   dodgeIn(me, dir) {
     if (me.dodgeCd > 0 || me.constT > 0 || (!me.ground && me.airDash)) return false;
@@ -1800,7 +1957,7 @@ export class Bot {
     const move = opp.st === "attack" ? (opp.M || opp.mv(opp.move)) : null;
     const danger = aligned && (move
       ? move.rx > 0 && opp.threatening(move.rx + 30, me) && opp.t + 0.17 >= move.a0
-      : opp.st === "skill" && ad < 175);
+      : (opp.st === "skill" && ad < 175) || (opp.st === "chase" && opp.threatening(150, me))); // 藤希追云冲过来也要闪
     if (danger && this.lastDefendedAct !== opp.act && me.dodgeCd <= 0) {
       this.lastDefendedAct = opp.act;
       const roomBehind = dir > 0 ? me.x - 20 : me.world.width - 20 - me.x;
@@ -1814,6 +1971,7 @@ export class Bot {
       if (me.hitT > 0 && me.hitT < 0.45 && !me._subRolled) { me._subRolled = true; if (me.subCd <= 0 && Math.random() < (this.L.sub || 0)) { me.dodge(); return; } }
       if (me.hitT <= 0) me._subRolled = false;
     }
+    if (me.char.wind && me.st === "attack" && !this.training) { if (this.runDir) go(this.runDir); return; } // 藤希：边跑边砍，不停下
     if (!this.training && (me.busy() || me.st === "attack") && me.st !== "burrow") {
       stop();
       return;
@@ -1834,6 +1992,7 @@ export class Bot {
       if (!(me.burrowCd > 0) && me.ground && !me.busy() && (me.hp < me.max * 0.45 || (opp.threatening(150, me) && me.dodgeCd > 0) || (ad > 260 && Math.random() < 0.25))) { stop(); me.press("heavy", true); return; }
       if (me.en >= 100 && ad < 180 && (opp.records || 0) >= 3) { stop(); me.skill(true); return; }
     }
+    if (me.char.wind && this.windThink(me, opp, ad, dir, go, stop)) return;
     if (ranged) {
       if (me.char.tide && me.tideUltPool && !me.busy() && me.st !== "attack") { // 开渠后：对手正好在自己和水潭之间，就闪过去用连线打他
         const p = me.tideUltPool.pool;
@@ -1870,6 +2029,30 @@ export class Bot {
     else { me.press("attack", true); this.left = this.L.combo - 1; }
     if (!this.L.confirm && Math.random() < 0.08) go(-dir);
   }
+  // 藤希：先跑起来攒风势，风势够了或者对手靠墙就追云；近身照常普攻（边打边跟着跑）
+  windThink(me, opp, ad, dir, go, stop) {
+    const W = me.char.wind, ride = me.rideT > 0, w = ride ? 100 : (me.wind || 0);
+    const reach = W.chaseMin + (W.chaseMax - W.chaseMin) * w / 100;
+    const wallGap = dir > 0 ? me.world.width - 20 - opp.x : opp.x - 20; // 对手身后离墙多远
+    const zAl = !me.belt || me.zOk(opp, 26), dy = Math.abs(opp.y - me.y - me.dzY(opp));
+    const OM = opp.st === "attack" ? (opp.M || opp.mv(opp.move)) : null;
+    const open = opp.st === "stun" || opp.st === "hurt" || opp.st === "land" || opp.st === "aim" || opp.st === "skill" || (OM && opp.t > OM.a1) || (opp.dodgeCd > 0.15 && opp.st !== "dodge"); // 对手躲不开的时候
+    const smart = Math.random() < (this.L.iq || 0);
+    const want = (open && w >= 30) || (!smart && ((w >= 60 && ad < 150) || (w >= 35 && ad < 220 && wallGap < reach - ad + 30) || w >= 70)); // 聪明的人机只在对手躲不开、贴脸或者能顶墙时追云；笨的看到风势够了就冲
+    if (me.chaseCd <= 0 && !me.busy() && zAl && dy < 70 && !(opp.inv > 0) && opp.st !== "burrow" && ad > 30 && ad < reach - 15 && want && Math.random() < 0.5 + 0.5 * (this.L.iq || 0)) {
+      if (me.st === "attack") { const M = me.M || me.mv(me.move); if (me.t < M.a1) return true; }
+      stop(); me.face = dir; me.press("heavy", true); return true;
+    }
+    if (me.busy()) return false;
+    // 来回穿：朝对手跑过去，够得着就边跑边砍，穿过去跑开一段再掉头（一直在跑，风势不掉）
+    const room = (d) => d > 0 ? me.world.width - 20 - me.x : me.x - 20;
+    if (!this.runDir) this.runDir = dir;
+    if (this.runDir !== dir && (ad > 230 + 60 * (1 - w / 100) || room(this.runDir) < 70)) this.runDir = dir; // 跑过头了：掉头
+    if (this.runDir === dir && room(dir) < 40 && ad > 200) this.runDir = -dir;
+    go(this.runDir);
+    if (me.st !== "attack" && this.runDir === dir && ad <= this.meleeReach(me) + 10 && !(this.L.confirm && opp.inv > 0)) { me.press("attack", true); this.left = this.L.combo - 1; this.finish = false; }
+    return true;
+  }
   // 潮琳：走进水潭传送。回溯回血、线上打到对手、被贴脸时逃开，三种情况才走；返回要走的方向，0 = 不走（2026-12-12）
   tideWalk(me, opp) {
     if (me.tideWarpCd > 0 || !me.ground || Math.random() > 0.35 + 0.65 * this.L.iq) return 0;
@@ -1889,7 +2072,7 @@ export class Bot {
   }
   // 重击来不来得及：对手的硬直 / 收招剩下的时间 比我重击出手还长，而且够得着
   heavyFits(me, opp) {
-    if (me.char.burrow || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko) return false;
+    if (me.char.burrow || me.char.wind || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko) return false;
     const H = me.mv("heavy"), d = Math.abs(opp.x - me.x);
     if (d > H.rx + (H.step || 0) * 0.6 + 10 || Math.abs(opp.y - me.y) > 90 || (me.belt && !me.zOk(opp, 30))) return false;
     if (opp.st === "stun") return true;
@@ -1921,6 +2104,7 @@ export class Bot {
       return ad < 150 && (opp.threatening(170, me) || opp.en >= 100 || low < 0.5 || open);
     }
     if (C.tide) return ad <= TIDE.ultRange && dy < 85;
+    if (C.wind) return (me.wind || 0) >= 85 && ad < 450 && dy < 80; // 藤希·乘风：先跑满再开
     if (C.style === "ranged") { // 西蒙·放不下的一箭：闪避躲不掉——专打正在闪的人；被贴脸时用来震开逃命；能收人头就收
       const kill = opp.hp + (opp.barrier || 0) <= me.atkV * 2.8;
       return opp.st === "dodge" || (ad < 170 && (opp.threatening(190, me) || low < 0.45)) || (kill && ad < 900) || (open && ad < 600);

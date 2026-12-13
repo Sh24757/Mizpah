@@ -1,14 +1,14 @@
-import { drawIllustrated } from "./illustrated.js?v=1797126084";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1797126084";
-import { drawCostumeLayer } from "./costumes.js?v=1797126084";
+import { drawIllustrated } from "./illustrated.js?v=1797128173";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797128173";
+import { drawCostumeLayer } from "./costumes.js?v=1797128173";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797126084";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797126084";
-import { skinOf } from "./skins.js?v=1797126084";
-import { drawSlash } from "./fx.js?v=1797126084";
+import { drawHelmet } from "./moves.js?v=1797128173";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797128173";
+import { skinOf } from "./skins.js?v=1797128173";
+import { drawSlash } from "./fx.js?v=1797128173";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -207,6 +207,16 @@ export function poseOf(s, rig) {
     P.fa2 = lerp(P.fa2, -0.5, w);
     P.wpn = lerp(P.wpn, -1.5, w);
   }
+  if (s.cloud) { // 藤希踩云：站到云上，压低身子像冲浪一样滑
+    P.y -= 8;
+    if (s.st === "run" || s.st === "idle") {
+      const b = Math.sin(an * 5), mv = s.st === "run";
+      P.fl1 = D - 0.85; P.fl2 = D + 0.55; P.bl1 = D + 0.75; P.bl2 = D + 0.3; P.y += 4 + b;
+      P.lean = mv ? 0.32 : 0.12; P.head = mv ? -0.12 : 0;
+      P.fa1 = mv ? -0.15 : 0.4; P.fa2 = mv ? -0.35 : -0.2; P.ba1 = mv ? PI - 0.35 : D + 0.6; P.ba2 = mv ? PI - 0.15 : D + 0.3;
+      P.wpn = mv ? 2.8 : -0.6 + b * 0.04;
+    }
+  }
   const cast = skinOf(ch) === "art3d" ? null : ultimatePose(ch, s.st, s.ult, s.ground);
   if (cast) {
     const w = cast.weight;
@@ -324,6 +334,16 @@ export function drawRig(ctx, s, C, rig) {
   const [fe, fh] = limb(sho, faA, faB, UPPER, FORE);
   if (P.smear && !P.bow) drawSmear(ctx, sho, P.smear, P.lean, UPPER + FORE * 0.6 + bladeLen, C, knight);
   if (P.bow) drawBow(ctx, fh, P.bow, P.lean, bh, C, s);
+  else if (ch.wind) { // 藤希的藤杖：短木杖缠着藤，杖头一片叶子
+    const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, L = bladeLen;
+    const tip = [fh[0] + ux * L, fh[1] + uy * L];
+    line([[fh[0] - ux * 10, fh[1] - uy * 10], tip], "#7a5a3a", 4);
+    ctx.strokeStyle = "#5fa05a"; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (let i = 0; i <= 12; i++) { const k = -10 + (L + 10) * i / 12, w = Math.sin(i * 1.6) * 2.6; const qx = fh[0] + ux * k + px * w, qy = fh[1] + uy * k + py * w; if (i) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy); }
+    ctx.stroke();
+    ctx.fillStyle = C.blade; ctx.save(); ctx.translate(tip[0], tip[1]); ctx.rotate(a + 0.5); ctx.beginPath(); ctx.ellipse(5, 0, 7, 3.2, 0, 0, 7); ctx.fill(); ctx.restore();
+    if (s.glow) { ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = C.glow; ctx.beginPath(); ctx.arc(tip[0], tip[1], 4.5, 0, 7); ctx.fill(); ctx.restore(); }
+  }
   else if (ch.tide) {
     const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a);
     const tip = [fh[0] + ux * 24, fh[1] + uy * 24];
