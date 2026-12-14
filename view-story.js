@@ -1,13 +1,13 @@
 /* 《剧情模式》页面：章节列表 → 一幕一幕地看（开场黑屏写年份 → 对话 → 横版关卡 → 对话）。
    剧本和关卡都是数据：story-data.js（剧本）、story-levels.js（关卡）、story-scenes.js（背景和小人）。
    进度存在这台设备上（localStorage 的 msj_story）：看完第几幕，下一幕才打开；站长全部能看。 */
-import { keyAction } from "./keybinds.js?v=1797213443";
-import { createGame } from "./game.js?v=1797213443";
-import { h } from "./util.js?v=1797213443";
-import { touchControls } from "./controls.js?v=1797213443";
-import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797213443";
-import { drawScene } from "./story-scenes.js?v=1797213443";
-import { LEVELS, storyHero } from "./story-levels.js?v=1797213443";
+import { keyAction } from "./keybinds.js?v=1797214437";
+import { createGame } from "./game.js?v=1797214437";
+import { h } from "./util.js?v=1797214437";
+import { touchControls } from "./controls.js?v=1797214437";
+import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797214437";
+import { drawScene } from "./story-scenes.js?v=1797214437";
+import { LEVELS, storyHero } from "./story-levels.js?v=1797214437";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };
@@ -131,7 +131,7 @@ export function viewStory({ api, $view, setCleanup }) {
       } else {
         const def = CAST[ln.who] || { name: ln.who };
         V.who = ln.who; box.classList.remove("note"); nameEl.hidden = false;
-        nameEl.replaceChildren(h("b", { text: def.name }), ln.mood ? h("i", { text: `（${ln.mood}）` }) : null);
+        nameEl.replaceChildren(...[h("b", { text: def.name }), ln.mood ? h("i", { text: `（${ln.mood}）` }) : null].filter(Boolean)); /* replaceChildren 会把 null 当成文字 "null" 显示，先去掉 */
         setText(ln.text); R.log.push({ who: def.name, mood: ln.mood, text: ln.text });
       }
     }
@@ -152,7 +152,7 @@ export function viewStory({ api, $view, setCleanup }) {
       canvas.hidden = true;
       card.classList.toggle("fire", !!sc.fire);
       lines = sc.lines || []; li = 0;
-      card.replaceChildren(sc.title ? h("div", { class: "sc-title", text: sc.title }) : null, ...lines.map((t, i) => h("p", { text: t, style: `animation-delay:${(sc.title ? 0.7 : 0.2) + i * 1.1}s` })));
+      card.replaceChildren(...[sc.title ? h("div", { class: "sc-title", text: sc.title }) : null].filter(Boolean), ...lines.map((t, i) => h("p", { text: t, style: `animation-delay:${(sc.title ? 0.7 : 0.2) + i * 1.1}s` })));
       card.hidden = false; card.classList.remove("all"); void card.offsetWidth;
       if (sc.title) R.log.push({ note: sc.title });
       for (const t of lines) R.log.push({ note: t });
