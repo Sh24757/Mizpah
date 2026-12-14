@@ -1,11 +1,11 @@
-import { sfx } from "./sfx.js?v=1797218146";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797218146";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797218146";
-import { skinOf } from "./skins.js?v=1797218146";
-import { drawFx } from "./fx.js?v=1797218146";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797218146";
-import { spellById } from "./spells.js?v=1797218146";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797218146";
+import { sfx } from "./sfx.js?v=1797218397";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797218397";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797218397";
+import { skinOf } from "./skins.js?v=1797218397";
+import { drawFx } from "./fx.js?v=1797218397";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797218397";
+import { spellById } from "./spells.js?v=1797218397";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797218397";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -54,7 +54,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797218146";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797218397";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -192,7 +192,7 @@ export class Fighter {
     if (a === "attack") this.attack();
     else if (a === "heavy") {
       if (this.char.wind) { this.chase(); return; } // 藤希：重击 = 追云
-      if (this.char.king) { kingCommand(this); return; } // 凯里：重击 = 号令（手下冲过去）
+      if (this.char.king) { kingCommand(this); return; } // 凯里：重击 = 号令（手下闪回身边）
       if (this.char.tide) {
         if (!this.busy()) this.fireTide(true,null,down?.view);
         return;
@@ -2220,10 +2220,11 @@ export class Bot {
     else { me.press("attack", true); this.left = this.L.combo - 1; }
     if (!this.L.confirm && Math.random() < 0.08) go(-dir);
   }
-  // 凯里：有手下、对手在号令够得着的地方就号令；没手下时照常普攻攒人心
+  // 凯里：手下离得远、对手贴上来（或者血少）就号令把手下叫回身边护驾；没手下时照常普攻攒人心
   kingThink(me, opp, ad, dir, aligned, stop, go) {
-    const n = kingLoyal(me).length;
-    if (me.cmdCd <= 0 && n >= 1 && ad < 420 && aligned && !(opp.inv > 0) && opp.st !== "burrow" && Math.random() < 0.35 + 0.5 * (this.L.iq || 0)) { stop(); me.face = dir; me.press("heavy", true); return true; }
+    const L = kingLoyal(me), n = L.length, away = L.filter((m) => Math.abs(m.x - me.x) > 150 || (me.belt && Math.abs(m.z - (me.z || 0)) > 50)).length;
+    const danger = ad < 200 || opp.threatening(240, me) || me.hp < me.max * 0.4 && ad < 320;
+    if (me.cmdCd <= 0 && away >= 1 && danger && opp.st !== "burrow" && Math.random() < 0.35 + 0.5 * (this.L.iq || 0)) { stop(); me.face = dir; me.press("heavy", true); return true; }
     if (n >= 2 && Math.random() < 0.4 + 0.5 * (this.L.iq || 0)) { // 手下够多：站在手下后面，让手下去打（被贴脸、对手在出招就往后退）
       const room = dir > 0 ? me.x - 30 : me.world.width - 30 - me.x;
       if (ad < 170 && room > 90 && !me.busy() && me.st !== "attack" && opp.threatening(170, me)) { go(-dir); return true; }

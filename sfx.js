@@ -176,7 +176,7 @@ export const sfx = {
   skill: ev((id, kind) => ult(kind || vo(id).el, id)), /* 大招 */
   copy: ev((kind) => { for (let i = 0; i < 4; i++) tn({ at: i * 0.04, dur: 0.04, f: [740, 1480, 988, 1976][i], type: "square", lp: 3000, vol: 0.03 }); ult(kind || "dust", "chenluo"); }), /* 尘洛放复刻来的大招 */
   summon: ev(() => { if (throttle("summon", 120)) return; notes([784, 1175], { dur: 0.16, vol: 0.04, step: 0.06 }); nz({ dur: 0.25, f: 4000, type: "highpass", vol: 0.04, a: 0.05 }); }), /* 凯里叫来一个分灵 */
-  command: ev(() => { tn({ dur: 0.22, f: 330, f1: 494, type: "sawtooth", lp: 1500, vol: 0.07 }); nz({ dur: 0.3, f: 1200, f1: 2600, q: 0.7, vol: 0.1, a: 0.02 }); }), /* 凯里号令：手下冲锋 */
+  command: ev(() => { tn({ dur: 0.22, f: 330, f1: 494, type: "sawtooth", lp: 1500, vol: 0.07 }); nz({ dur: 0.3, f: 1200, f1: 2600, q: 0.7, vol: 0.1, a: 0.02 }); }), /* 凯里号令：手下闪回身边 */
   read: ev(() => { notes([1200, 1600, 2000], { dur: 0.06, vol: 0.04, step: 0.07 }); nz({ dur: 0.25, f: 3200, q: 2, vol: 0.04, a: 0.05 }); }), /* 尘洛记下对手的大招 */
   aim: ev(() => { tn({ dur: 0.5, f: 90, f1: 150, type: "sawtooth", lp: 600, vol: 0.05, a: 0.08 }); nz({ dur: 0.4, f: 1200, q: 3, vol: 0.03, a: 0.2 }); }), /* 西蒙拉满弓 */
   empower: ev(() => { tn({ dur: 0.28, f: 110, f1: 220, type: "sawtooth", lp: 700, vol: 0.09 }); nz({ dur: 0.12, f: 600, type: "lowpass", vol: 0.14 }); }), /* 岩心强化 */

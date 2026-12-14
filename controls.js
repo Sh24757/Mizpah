@@ -1,8 +1,8 @@
-import { keysFor, keyName } from "./keybinds.js?v=1797218146";
-import { stickSens, cancelRange } from "./settings.js?v=1797218146";
+import { keysFor, keyName } from "./keybinds.js?v=1797218397";
+import { stickSens, cancelRange } from "./settings.js?v=1797218397";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1797218146";
+import { h } from "./util.js?v=1797218397";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -54,7 +54,7 @@ function heavyName(c) {
   if (c.wind) return "追云（花掉风势往前冲，顶人撞墙）";
   if (c.style === "heavy") return "三连砍（按住一直砍）";
   if (c.autoWave) return "重击 + 新月斩（空中按住 = 悬停瞄准）";
-  if (c.king) return "号令（手下冲向你拖的方向）";
+  if (c.king) return "号令（手下闪回身边）";
   if (c.analyze) return "拆解（往前一抓，抓中偷三成伤害）";
   return "重击";
 }
