@@ -10,7 +10,6 @@ const attacks={
 
 export function forestFrame(s,rig) {
   const {st,t=0,anim=0,vy=0,ground=true,M}=s;
-  if(st!=="run") delete rig.forestTime;
   if(st==="ko" || st==="dead"){
     if(!ground){delete rig.forestFall;return vy<0?57:58;}
     rig.forestFall??=anim;
@@ -46,15 +45,7 @@ export function forestFrame(s,rig) {
     return sample(extra?[8,11,12,50,55,13,14]:[9,10,11,12,13,14],.5+.5*vy/speed);
   }
   if(rig.landT>0)return rig.landT>.07?15:8;
-  if(st==="run"){
-    const speed=Math.hypot(s.vx||0,s.vz||0)||215;
-    const dt=Math.max(0,Math.min(.1,anim-(rig.forestTime??anim)));
-    rig.forestTime=anim;
-    rig.forestStep=((rig.forestStep||0)+dt*speed/(s.cloud?162:94))%1;
-    if(s.cloud)return 64+Math.floor(rig.forestStep*8);
-    const i=Math.floor(rig.forestStep*12);
-    return 16+(s.vx< -20?11-i:i);
-  }
+  // 地面移动与待机共用同一段悬浮动画，起停和转向时相位连续。
   return sample([0,1,2,1,3,4,5,6,7,0],anim%2.1/2.1);
 }
 
@@ -121,7 +112,7 @@ export function drawForestChild(g,s,rig={}){
   if(!atlas?.naturalWidth)return false;
   const id=forestFrame(s,rig),time=s.anim||0;
   const hover=id<8 || (id>=48&&id<=51);
-  const target=id>=64?[5,6,8,10,11,10,8,6][id-64]:s.cloud?7+Math.sin(time*3):hover?12+2*Math.sin(time*3):0;
+  const target=s.cloud?7+Math.sin(time*3):hover?12+2*Math.sin(time*3):0;
   const dt=Math.max(0,Math.min(.12,time-(rig.floatTime??time)));
   rig.floatTime=time;
   const previous=rig.floatHeight??target;

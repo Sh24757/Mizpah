@@ -1,7 +1,7 @@
 import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=kingOnly1";
 import { sfx } from "./sfx.js?v=1797219565";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797219565";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=step2";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=glide1";
 import { skinOf } from "./skins.js?v=1797219565";
 import { drawFx } from "./fx.js?v=1797219565";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797219565";
