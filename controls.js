@@ -1,8 +1,8 @@
-import { keysFor, keyName } from "./keybinds.js?v=1797204623";
-import { stickSens, cancelRange } from "./settings.js?v=1797204623";
+import { keysFor, keyName } from "./keybinds.js?v=1797209774";
+import { stickSens, cancelRange } from "./settings.js?v=1797209774";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1797204623";
+import { h } from "./util.js?v=1797209774";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -64,7 +64,8 @@ export function keyLegend(opts = {}) {
   ] : [
     [[...K("left"), ...K("right")], "左右走"], [K("jump"), "跳（空中再按 = 二段跳）"], [K("down"), "下平台 / 空中下砸"],
   ];
-  rows.push(
+  if (opts.unarmed) rows.push([K("dodge"), "冲刺（按着方向就往那边冲）"]); /* 剧情关卡里只有走、跳、冲刺（unarmed） */
+  else rows.push(
     [K("attack"), opts.char?.tide ? "轻点发射水弹 · 长按选择水潭落点" : opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
     [K("heavy"), heavyName(opts.char) + "（或按住攻击键）"],
     [K("dodge"), "闪避（按着方向就往那边冲）"],
@@ -374,9 +375,9 @@ export function touchControls(press, opts = {}) {
     }, 120);
   }
   return h("div", { class: "ctrl-wrap" }, keyLegend(opts), h("div", { class: "pad4" }, left,
-    h("div", { class: "p4-right" },
-      aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), opts.ranged ? rangedAtk() : meleeAtk(), spellBtn),
-    h("div", { class: "p4-tip", text: opts.char?.tide ? "点攻发射水弹 · 长按并滑动移动落点 · 松手发射" : opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
+    h("div", { class: "p4-right" + (opts.unarmed ? " unarmed" : "") },
+      ...(opts.unarmed ? [btn("跳", "jump", "p4-at"), aimBtn("冲", "p4-dg", "dodge")] : [aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), opts.ranged ? rangedAtk() : meleeAtk(), spellBtn])),
+    h("div", { class: "p4-tip", text: opts.tip ? opts.tip : opts.char?.tide ? "点攻发射水弹 · 长按并滑动移动落点 · 松手发射" : opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
       : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" })));
 }
 

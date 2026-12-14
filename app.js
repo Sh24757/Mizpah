@@ -1,12 +1,13 @@
-import { updateSkinAccess } from "./skins.js?v=leaf1";
-import { initKeybinds } from "./keybinds.js?v=1797204623";
-import { startBackend, ROOMS } from "./backend.js?v=1797204623";
-import { SITE_NAME } from "./firebase-config.js?v=1797204623";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797204623";
-import { viewLore, viewEra } from "./view-lore.js?v=1797204623";
-import { viewGame } from "./view-game.js?v=leaf1";
-import { viewArena } from "./view-arena.js?v=leaf1";
-import { viewMinis } from "./view-minis.js?v=1797204623";
+import { updateSkinAccess } from "./skins.js?v=1797209774";
+import { initKeybinds } from "./keybinds.js?v=1797209774";
+import { startBackend, ROOMS } from "./backend.js?v=1797209774";
+import { SITE_NAME } from "./firebase-config.js?v=1797209774";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797209774";
+import { viewLore, viewEra } from "./view-lore.js?v=1797209774";
+import { viewGame } from "./view-game.js?v=1797209774";
+import { viewStory } from "./view-story.js?v=1797209774";
+import { viewArena } from "./view-arena.js?v=1797209774";
+import { viewMinis } from "./view-minis.js?v=1797209774";
 
 const $view = document.getElementById("view");
 let api;
@@ -61,6 +62,7 @@ const ICONS = {
   arena: '<svg viewBox="0 0 48 48"><path d="M8 8l18 18M40 8 22 26" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M14 30l-6 6 4 4 6-6M34 30l6 6-4 4-6-6" fill="currentColor"/></svg>',
   lore: '<svg viewBox="0 0 48 48"><path d="M6 10c7-2 13-1 18 3 5-4 11-5 18-3v28c-7-2-13-1-18 3-5-4-11-5-18-3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 13v28" stroke="currentColor" stroke-width="2.5"/></svg>',
   mini: '<svg viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="22" rx="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 21v8M11 25h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="23" r="2.5" fill="currentColor"/><circle cx="36" cy="28" r="2.5" fill="currentColor"/></svg>',
+  story: '<svg viewBox="0 0 48 48"><path d="M12 6h22a4 4 0 0 1 4 4v30H16a4 4 0 0 1-4-4z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M12 36a4 4 0 0 1 4-4h22" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M19 13h12M19 19h12M19 25h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
   chat: '<svg viewBox="0 0 48 48"><path d="M8 10h32v22H20l-9 7v-7H8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="21" r="2.4" fill="currentColor"/><circle cx="24" cy="21" r="2.4" fill="currentColor"/><circle cx="31" cy="21" r="2.4" fill="currentColor"/></svg>'
 };
 function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = ICONS[k]; return s; }
@@ -90,6 +92,7 @@ function viewHome() {
       strip),
     h("div", { class: "home-grid" },
       tile("game", "#game", "不死长夜", "横版动作肉鸽。连斩、闪避、大招，打怪攒源晶。", [["开始冒险", "#game"]]),
+      tile("story", "#story", "剧情", "跟着一个人走过他的年代。现在能看：西蒙 · 第一、二幕。", [["开始看", "#story"]]),
       tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["训练场", "#arena-train"], ["人机", "#arena-bot"], ["好友对战", "#arena-pvp"], ["长夜乱斗", "#arena-brawl"]]),
       tile("lore", "#lore", "百科", "按时代排好的世界观设定。", [["全部时代", "#lore"], ["原初生命", "#era-primal"], ["不死长夜", "#era-night"], ["第二纪元", "#era-era2"]]),
       tile("mini", "#mini", "小游戏", "随手玩一局。", [["全部", "#mini"]]),
@@ -210,7 +213,7 @@ function viewChat() {
 }
 
 // ---------- 路由 ----------
-const routes = { "": viewHome, home: viewHome, lore: () => viewLore(ctx()), game: () => viewGame(ctx()), chat: viewChat, login: viewLogin };
+const routes = { "": viewHome, home: viewHome, lore: () => viewLore(ctx()), game: () => viewGame(ctx()), story: () => viewStory(ctx()), chat: viewChat, login: viewLogin };
 function route() {
   cleanup && cleanup(); cleanup = null;
   document.querySelectorAll(".modal-back").forEach((m) => m.remove());

@@ -1,17 +1,17 @@
-import { drawForestChild } from "./forest-child.js?v=leaf1";
-import { drawSourceKing } from "./source-king.js?v=rock1";
-import { drawKing } from "./king.js?v=crown2";
-import { drawIllustrated } from "./illustrated.js?v=1797204623";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1797204623";
-import { drawCostumeLayer } from "./costumes.js?v=1797204623";
+import { drawForestChild } from "./forest-child.js?v=1797209774";
+import { drawSourceKing } from "./source-king.js?v=1797209774";
+import { drawKing } from "./king.js?v=1797209774";
+import { drawIllustrated } from "./illustrated.js?v=1797209774";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797209774";
+import { drawCostumeLayer } from "./costumes.js?v=1797209774";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797204623";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797204623";
-import { skinOf } from "./skins.js?v=leaf1";
-import { drawSlash } from "./fx.js?v=1797204623";
+import { drawHelmet } from "./moves.js?v=1797209774";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797209774";
+import { skinOf } from "./skins.js?v=1797209774";
+import { drawSlash } from "./fx.js?v=1797209774";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -331,7 +331,14 @@ export function drawRig(ctx, s, C, rig) {
   // 身体
   const t1 = rot([-10, HIP + 2]), t2 = rot([-8, SHO]), t3 = rot([10, SHO]), t4 = rot([11, HIP + 2]);
   ctx.fillStyle = C.cloak; ctx.beginPath(); ctx.moveTo(t1[0], t1[1]); ctx.lineTo(t2[0], t2[1]); ctx.lineTo(t3[0], t3[1]); ctx.lineTo(t4[0], t4[1]); ctx.closePath(); ctx.fill();
-  const b1 = rot([-10, HIP - 6]), b2 = rot([11, HIP - 6]); line([b1, b2], "#c9a24c", 4); // 腰带
+  const b1 = rot([-10, HIP - 6]), b2 = rot([11, HIP - 6]); line([b1, b2], ch.belt || "#c9a24c", 4); // 腰带
+  if (ch.patched) { /* 百衲衣：身上一块块颜色不一样的补丁，针脚是浅色短线 */
+    for (const [px, py, pw, ph, col] of ch.patched) {
+      const q = [rot([px, py]), rot([px + pw, py]), rot([px + pw, py + ph]), rot([px, py + ph])];
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(240,225,190,0.55)"; ctx.lineWidth = 0.8; ctx.setLineDash([1.5, 2]); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
   costume("torso");
   // 头（跟着上半身倾斜，再加一点自己的歪头）
   ctx.save(); ctx.translate(neck[0], neck[1]); ctx.rotate(P.lean + P.head); ctx.translate(-2, -(SHO - 4));
@@ -373,7 +380,7 @@ export function drawRig(ctx, s, C, rig) {
     line([[fh[0] - ux * 13, fh[1] - uy * 13], tip], "#886448", 4.4);
     ctx.strokeStyle = C.blade; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(tip[0], tip[1], 4.4, a + 0.65, a + 2 * PI - 0.65); ctx.stroke();
-  } else drawBlade(ctx, fh, P.wpn + P.lean, bladeLen, C, knight, s.glow);
+  } else if (!ch.unarmed) drawBlade(ctx, fh, P.wpn + P.lean, bladeLen, C, knight, s.glow); /* unarmed：剧情里没拿武器的人（小时候的西蒙、工人） */
   line([sho, fe, fh], C.cloak, 6);
   ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(fh[0], fh[1], 2.6, 0, 7); ctx.fill(); // 手
   ctx.restore();
@@ -490,6 +497,7 @@ function flair(P, s, rig, knight) {
   const ph3 = (a0, a1, T) => t < a0 ? [0, easeOut(clamp(t / Math.max(0.01, a0), 0, 1))] : t < a1 ? [1, easeIn(clamp((t - a0) / Math.max(0.01, a1 - a0), 0, 1))] : [2, easeIO(clamp((t - a1) / Math.max(0.01, T - a1), 0, 1))];
   // 忍斗：站着照旧举剑对着对手；往前冲 = 忍者跑，往后退 = 低架势滑步
   if (s.belt && s.st === "idle") return;
+  if ((s.char || {}).unarmed && s.st === "idle") return; /* 剧情里没拿武器的人：站着就是普通站姿，不摆架势 */
   const fwd = (s.vx || 0) > 20, back = (s.vx || 0) < -20;
   if (s.st === "run" && back) { // 后退：不转身，压低架势一步一步滑
     const ph = an * 10, sn = Math.sin(ph);

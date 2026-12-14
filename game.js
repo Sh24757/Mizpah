@@ -1,23 +1,24 @@
-import { keyAction } from "./keybinds.js?v=1797204623";
-import { shakeMul } from "./settings.js?v=1797204623";
+import { keyAction } from "./keybinds.js?v=1797209774";
+import { shakeMul } from "./settings.js?v=1797209774";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797204623";
-import { sfx } from "./sfx.js?v=1797204623";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797204623";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=leaf1";
-import { holdAttack } from "./controls.js?v=1797204623";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=leaf1";
-import { skinOf } from "./skins.js?v=leaf1";
-import { drawFx } from "./fx.js?v=1797204623";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797204623";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797204623";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797204623";
+import { REWARDS } from "./characters.js?v=1797209774";
+import { sfx } from "./sfx.js?v=1797209774";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797209774";
+import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797209774";
+import { holdAttack } from "./controls.js?v=1797209774";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797209774";
+import { skinOf } from "./skins.js?v=1797209774";
+import { drawFx } from "./fx.js?v=1797209774";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797209774";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797209774";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797209774";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
   const MODE = hooks.mode || "normal";
+  const LV = hooks.level || null; /* 剧情模式的一段关卡（story-levels.js）：固定地图、没有夜和怪，过关条件和机关都由关卡自己管 */
   const HARD = MODE === "hard" ? { hp: 1.45, dmg: 1.35, gem: 2 } : { hp: 1, dmg: 1, gem: 1 };
   const LAST_NIGHT = MODE === "endless" ? Infinity : 10; // "weiyuan"：直接打伪源（算第 10 夜）
   let ctx = canvas.getContext("2d"); // let：像素风时会临时换成小画布
@@ -94,7 +95,7 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const bs = hooks.bottomSpace ? (H < 500 ? 110 : hooks.bottomSpace) : 0; // 横屏时按键区矮一点
     GROUND = H - Math.max(70, H * 0.2, bs);
-    WORLD = Math.max(1400, W * 2);
+    WORLD = LV ? LV.length : Math.max(1400, W * 2);
     if (S) { S.p.x = clamp(S.p.x, 30, WORLD - 30); if (S.p.ground) S.p.y = GROUND; }
   }
 
@@ -108,6 +109,11 @@ export function createGame(canvas, char, hooks = {}) {
       shake: 0, stop: 0, slow: 0, banner: 0, time: 0, cam: WORLD / 2 - W / 2, over: false, flash: 0,
       mods: { atk: 1, speed: 1, steal: 0, energy: 1, crit: 0, ember: 0, fourth: false, shield: 0, gem: 1 }, picks: [], plats: []
     };
+    if (LV) { /* 剧情关卡：地图、起点由关卡给，不出夜、不出怪 */
+      S.p.x = LV.startX; S.plats = LV.plats.map((pl) => ({ ...pl })); S.cam = clamp(S.p.x - W / 2, 0, WORLD - W);
+      LV.init && LV.init(env());
+      return;
+    }
     // 平台：h 是离地高度（单跳够得到 90，二段跳够得到 170）
     let x = 140, prevH = 0;
     while (x < WORLD - 220) {
@@ -210,6 +216,31 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function text(x, y, t, col = "#ffe08a", big) { S.texts.push({ x, y, t, col, life: 1, big }); }
 
+  // ---------------- 剧情关卡（hooks.level）的接口 ----------------
+  /* 关卡模块拿到的工具：状态、尺寸、伤害、飘字、过关 / 失败。每次调用都是同一个对象，取值都是当下的 */
+  const ENV = {
+    get S() { return S; }, get P() { return S.p; }, get W() { return W; }, get H() { return H; }, get GROUND() { return GROUND; }, get WORLD() { return WORLD; },
+    get cam() { return S.cam; }, get input() { return input; },
+    hurt: (dmg, fromX) => hurtPlayer(dmg, fromX), text: (...a) => text(...a), burst: (...a) => burst(...a), rand, clamp,
+    shake: (v) => { S.shake = Math.max(S.shake, v); }, win: () => lvEnd(true), fail: (why) => lvEnd(false, why)
+  };
+  function env() { return ENV; }
+  function lvEnd(won, why) {
+    if (S.lvDone) return;
+    S.lvDone = true; S.over = true;
+    if (won) { S.p.vx = 0; if (S.p.st === "run") S.p.st = "idle"; }
+    setTimeout(() => hooks.onLevelEnd && hooks.onLevelEnd({ won, why }), won ? 700 : 1000);
+  }
+  function drawLvHUD() {
+    const P = p(), pad = 12, bw = Math.min(180, W * 0.38);
+    if (!LV.noHp) {
+      ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(pad, pad, bw, 10);
+      ctx.fillStyle = P.hp / P.max < 0.3 ? "#ff5c6c" : "#ff8a9a"; ctx.fillRect(pad, pad, bw * Math.max(0, P.hp) / P.max, 10);
+      ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#cfc9e6"; ctx.fillText(char.name, pad, pad + 26);
+    }
+    LV.hud && LV.hud(ctx, ENV);
+  }
+
   // ---------------- 玩家操作 ----------------
   const p = () => S.p;
   function canAct() { const P = p(); return !S.over && P.st !== "hover" && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && P.st !== "burrow" && P.st !== "emerge" && (P.st !== "land" || SWIFT); } // 灵动型落地可以直接取消
@@ -290,7 +321,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   function doAttack() {
     const P = p();
-    if (S.over) return;
+    if (S.over || (LV && LV.unarmed)) return; /* 剧情：小时候的西蒙还没有弓 */
     if (P.st === "burrow") { emerge(); return; }
     if (SWIFT && P.st === "plunge") { P.buf = "attack"; return; } // 下砸途中按的键先记着，落地马上出
     if (P.st === "attack") { P.queued = true; return; }
@@ -311,6 +342,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
   function doHeavy() {
     const P = p();
+    if (LV && LV.unarmed) return;
     if (RANGED && P.bsCd > 0) { doAttack(); return; } // 跳步射击 5 秒冷却，冷却中就当普通射箭
     if (char.burrow) { // 闲材：重击 = 遁地
       if (P.st === "burrow") { emerge(); return; }
@@ -328,6 +360,7 @@ export function createGame(canvas, char, hooks = {}) {
   // 大招：按下 → 角色停住（空中也停），世界几乎静止，拖动瞄准；松手放出。最多瞄 3 秒
   function doSkill() {
     const P = p();
+    if (LV && LV.unarmed) return;
     if (S.over || P.en < 100 || P.oathPending || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "burrow" || P.st === "emerge") return;
     if (char.burnSkill) { // 闲材：焚卷——烧光敌人身上的蜡烛，蜡烛换护盾，重置遁地，果断 3 秒
       P.en -= 100; P.ultAt = P.anim; S.flash = 0.3; S.shake = 10; sfx.skill();
@@ -470,6 +503,7 @@ export function createGame(canvas, char, hooks = {}) {
       P.hp -= dmg; P.inv = 0.3; P.regen = 0; S.shake = 5;
       burst(P.x, P.y - 40, "#ff6b7a", 8, 200); text(P.x, P.y - 90, "-" + dmg, "#ff7a8a");
       if (P.hp <= 0 && P.spareLife) revive(); else if (P.hp <= 0) { P.hp = 0; P.st = "dead"; S.over = true; S.slow = 0.8;
+        if (LV) { lvEnd(false, LV.deathText || "倒下了"); return; }
         setTimeout(() => hooks.onGameOver && hooks.onGameOver({ score: S.score, night: S.night, crystals: S.crystals, best: S.best }), 1200); }
       return;
     }
@@ -481,6 +515,7 @@ export function createGame(canvas, char, hooks = {}) {
     burst(P.x, P.y - 40, "#ff6b7a", 14, 240);
     text(P.x, P.y - 90, "-" + dmg, "#ff7a8a");
     if (P.hp <= 0 && P.spareLife) revive(); else if (P.hp <= 0) { P.hp = 0; P.st = "dead"; S.over = true; S.slow = 0.8;
+      if (LV) { lvEnd(false, LV.deathText || "倒下了"); return; }
       setTimeout(() => hooks.onGameOver && hooks.onGameOver({ score: S.score, night: S.night, crystals: S.crystals, best: S.best }), 1200); }
   }
 
@@ -762,7 +797,8 @@ export function createGame(canvas, char, hooks = {}) {
     S.arrows = S.arrows.filter((a) => a.dist < a.range);
 
     // 出怪
-    if (S.toSpawn > 0) {
+    if (LV) { LV.update(dt, env()); } /* 剧情关卡：机关、士兵、过关判定 */
+    else if (S.toSpawn > 0) {
       S.spawnT -= dt;
       const alive = S.foes.filter((f) => f.st !== "dead").length;
       if (S.spawnT <= 0 && alive < 4 + Math.floor(S.night / 2)) { spawn(pickType()); S.toSpawn--; S.spawnT = Math.max(0.5, 1.6 - S.night * 0.08); }
@@ -949,6 +985,10 @@ export function createGame(canvas, char, hooks = {}) {
   const trees = Array.from({ length: 18 }, (_, i) => ({ x: i * 190 + rand(-50, 50), h: rand(60, 130), lean: rand(-0.2, 0.2) }));
 
   function drawBG() {
+    if (LV && LV.drawBG) LV.drawBG(ctx, env()); else drawSky();
+    drawPlats();
+  }
+  function drawSky() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, "#0d0b1d"); g.addColorStop(0.55, "#221c45"); g.addColorStop(1, "#2e2650");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -989,10 +1029,13 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.fillStyle = "#3d3560"; ctx.fillRect(0, GROUND, W, 2);
     ctx.fillStyle = "#231e3a";
     for (let i = -1; i < W / 60 + 2; i++) { const x = i * 60 - (S.cam % 60); ctx.fillRect(x, GROUND + 14, 30, 2); }
+  }
+  function drawPlats() {
     // 平台
     for (const pl of S.plats) {
       const x = pl.x - S.cam, y = GROUND - pl.h;
       if (x > W || x + pl.w < 0) continue;
+      if (LV && LV.drawPlat && LV.drawPlat(ctx, pl, x, y, env())) continue; /* 剧情关卡自己画（断柱、脚手架） */
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x + 6, y + 14, pl.w - 12, 8);
       ctx.fillStyle = "#3a3360"; ctx.fillRect(x, y, pl.w, 12);
       ctx.fillStyle = "#5a4f8a"; ctx.fillRect(x, y, pl.w, 3);
@@ -1062,7 +1105,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
     const sinkClip = sink > 0;
     if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
-    ctx.save(); ctx.translate(x, y + sink * 96); ctx.scale(f, 1);
+    ctx.save(); ctx.translate(x, y + sink * 96); ctx.scale(f * (char.scale || 1), char.scale || 1); /* char.scale：剧情里 12 岁的西蒙画小一点 */
     if (P.hitFlash > 0) ctx.filter = "brightness(2.2)";
     const ultAge = P.ultAt == null ? null : P.anim - P.ultAt;
     if (char.id === "selians" && skinOf(char) !== "art3d") drawOathImpact(ctx, ultAge);
@@ -1307,6 +1350,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
 
   function drawHUD() {
+    if (LV) return drawLvHUD();
     const P = p(), pad = 12;
     const bw = Math.min(220, W * 0.42);
     // 生命
@@ -1361,9 +1405,11 @@ export function createGame(canvas, char, hooks = {}) {
     WY.drawUnder(ctx, S.cam, S.time); // 伪源：连接花的丝、肉浪、分裂花
     for (const f of S.foes) drawFoe(f);
     drawPlayer();
+    if (LV && LV.drawFront) LV.drawFront(ctx, env()); /* 剧情关卡：落石、士兵、挡在人前面的石料 */
     drawFX();
     drawAim();
     ctx.restore();
+    if (LV && LV.drawOver) LV.drawOver(ctx, env()); /* 剧情关卡：夜色、火把光 */
     WY.drawOver(ctx, S.cam, S.time, W, H); // 伪源的长夜
     if (S.flash > 0) { ctx.fillStyle = `rgba(220,240,255,${S.flash})`; ctx.fillRect(0, 0, W, H); }
     if (S.slow > 0) { ctx.fillStyle = "rgba(120,200,255,0.06)"; ctx.fillRect(0, 0, W, H); }
