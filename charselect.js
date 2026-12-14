@@ -1,11 +1,12 @@
-import { loadIllustrated } from "./illustrated.js?v=1797214437";
+import { loadIllustrated } from "./illustrated.js?v=1797214486";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h } from "./util.js?v=1797214437";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797214437";
-import { Fighter } from "./fighter.js?v=1797214437";
-import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=1797214437";
+import { h } from "./util.js?v=1797214486";
+import { sfx } from "./sfx.js?v=1797214486";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797214486";
+import { Fighter } from "./fighter.js?v=1797214486";
+import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=1797214486";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -111,7 +112,7 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : "",
       sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : "",
       note ? h("p", { class: "muted", style: "margin:6px 0 0;font-size:12px", text: note }) : "");
-    list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (has(c) ? "" : " locked"), onclick: () => { sel = c; draw(); } },
+    list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (has(c) ? "" : " locked"), "data-sfx": "none", onclick: () => { sel = c; draw(); sfx.pick(c.id); /* 每个角色自己的三个音 */ } },
       portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: blocked && blocked(c) ? "未开放" : has(c) ? (c.style === "heavy" ? "重剑" : (c.style === "ranged" || c.tide) ? "远程" : c.burrow ? "刺客" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
       h("div", { class: "cs-tile soon" }, h("span", { class: "cs-q", text: "?" }), h("span", { class: "cs-name", text: "敬请期待" })));
     const why = blocked && blocked(sel);

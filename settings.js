@@ -1,9 +1,9 @@
-import { keybindPanel } from "./keybinds.js?v=1797214437";
+import { keybindPanel } from "./keybinds.js?v=1797214486";
 // 玩家设置（存在这台设备上）：手感、画风、动作
-import { h } from "./util.js?v=1797214437";
-import { schemeToggle } from "./controls.js?v=1797214437";
-import { sfx } from "./sfx.js?v=1797214437";
-import { pixelOn, setPixel, animNew } from "./pixel.js?v=1797214437";
+import { h } from "./util.js?v=1797214486";
+import { schemeToggle } from "./controls.js?v=1797214486";
+import { sfx } from "./sfx.js?v=1797214486";
+import { pixelOn, setPixel, animNew } from "./pixel.js?v=1797214486";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
@@ -37,6 +37,7 @@ export function settingsCard() {
     slider("震屏", "msj_shake", 0, 1.5, 0.1, shakeMul(), (v) => (v === 0 ? "关" : Math.round(v * 100) + "%")),
     seg("怪物画风", [["px", "像素"], ["smooth", "平滑"]], pixelOn() ? "px" : "smooth", (id) => setPixel(id === "px")), /* 角色的样子在选角色界面「皮肤」里换 */
     seg("音效", [["on", "开"], ["off", "关"]], sfx.on ? "on" : "off", (id) => sfx.set(id === "on")),
+    slider("音量", "msj_sfx_vol", 0, 1, 0.05, sfx.vol, (v) => (v === 0 ? "静音" : Math.round(v * 100) + "%"), (v) => { sfx.setVol(v); sfx.tap(); }), /* 音效的大小（网站按钮和打斗一起） */
     (() => { const panel = h("div", { hidden: true }); const b = h("button", { class: "btn small ghost", onclick: () => { panel.hidden = !panel.hidden; if (!panel.hidden) panel.replaceChildren(keybindPanel()); b.textContent = panel.hidden ? "改电脑键位 ›" : "收起键位"; } }, "改电脑键位 ›");
       return h("div", { class: "set-row", style: "flex-direction:column;align-items:stretch" }, b, panel); })(),
     h("p", { class: "muted", style: "margin:4px 0 0;font-size:12px", text: "改完直接生效（摇杆、按键和取消键在下一局开始时用新的）。取消键：按住大招 / 闪 / 六生相时，屏幕右上角会出现一个「取消」，手指拖到它上面再松手才不放；别的地方怎么拖都只是选方向。打的时候点 ❚❚ 暂停也能改画风和动作。" }));

@@ -4,6 +4,8 @@
 // 跳：跳在空中时地面的挥砍和大招都打不到你，还能越过墙；空中按攻击 = 落地重砸
 // 手机：左摇杆移动；右边“攻”“大招”点一下自动瞄准最近的敌人，拖动可以自己瞄，松手出手；“冲”冲刺
 
+import { sfx } from "./sfx.js?v=1797214486";
+
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -108,8 +110,8 @@ export function createBrawl(canvas, o) {
   // ---------- 动作 ----------
   function attack(u, ang) {
     if (u.dead || u.ammo < 1) return false;
-    if (u.z > KIT.jump.air) { if (u.slam) return false; u.ammo -= 1; u.slam = true; u.vz = Math.min(u.vz, -300); return true; } // 空中：往下砸
-    u.ammo -= 1; u.swingT = 0.18; u.swingA = ang; u.face = ang; u.revealT = 1;
+    if (u.z > KIT.jump.air) { if (u.slam) return false; u.ammo -= 1; u.slam = true; u.vz = Math.min(u.vz, -300); snd(u)?.swing(true); return true; } // 空中：往下砸
+    u.ammo -= 1; u.swingT = 0.18; u.swingA = ang; u.face = ang; u.revealT = 1; snd(u)?.swing(false);
     for (const v of S.units) {
       if (v === u || v.dead) continue;
       if (v.z > KIT.jump.air) { if (dist(u, v) < KIT.atk.range + R) S.texts.push({ x: v.x, y: v.y - v.z - 40, t: "跳开了", life: 0.6, col: "#9fe7ff" }); continue; }
@@ -125,17 +127,17 @@ export function createBrawl(canvas, o) {
     if (u.dead || u.sup < KIT.sup.charge) return false;
     u.sup = 0; u.face = ang; u.revealT = 1.5;
     S.shots.push({ x: u.x, y: u.y, dx: Math.cos(ang), dy: Math.sin(ang), owner: u, d: 0, hit: new Set(), col: u.col.glow });
-    S.shake = Math.max(S.shake, 5);
+    S.shake = Math.max(S.shake, 5); snd(u)?.shoot(null, "big");
     return true;
   }
   function jump(u) {
     if (u.dead || u.z > 0 || u.jumpCd > 0) return;
-    u.vz = KIT.jump.v; u.jumpCd = KIT.jump.cd;
+    u.vz = KIT.jump.v; u.jumpCd = KIT.jump.cd; snd(u)?.jump(null, false);
     burst(u.x, u.y, "#cfc6e6", 6, 90);
   }
   function land(u) {
     if (u.slam) {
-      u.slam = false; S.shake = Math.max(S.shake, u.me ? 9 : 4);
+      u.slam = false; S.shake = Math.max(S.shake, u.me ? 9 : 4); snd(u)?.land(true);
       burst(u.x, u.y, "#ffe08a", 26, 300);
       S.parts.push({ ring: true, x: u.x, y: u.y, vx: 0, vy: 0, life: 0.35, col: "#ffe08a", r: 0 });
       for (const v of S.units) if (v !== u && !v.dead && v.z <= KIT.jump.air && dist(u, v) < KIT.slam.r + R)
@@ -145,7 +147,7 @@ export function createBrawl(canvas, o) {
   }
   function dash(u, ang) {
     if (u.dead || u.dashCd > 0) return;
-    u.dashCd = KIT.dash.cd; u.dashT = KIT.dash.time; u.dashV = [Math.cos(ang), Math.sin(ang)];
+    u.dashCd = KIT.dash.cd; u.dashT = KIT.dash.time; u.dashV = [Math.cos(ang), Math.sin(ang)]; snd(u)?.dash();
     burst(u.x, u.y, u.col.glow, 8, 120);
   }
   function damage(v, dmg, src, ang, kb) {
@@ -156,7 +158,8 @@ export function createBrawl(canvas, o) {
     if (src) { src.sup = Math.min(KIT.sup.charge, src.sup + 1); }
     S.texts.push({ x: v.x, y: v.y - 40, t: String(dmg), life: 0.9, col: src && src.me ? "#fff" : v.me ? "#ff8a9a" : "#d8d0ee" });
     burst(v.x, v.y, "#ff8a9a", 8, 180);
-    if (v.me) S.shake = Math.max(S.shake, 6);
+    if (v.me) { S.shake = Math.max(S.shake, 6); sfx.hurt(); }
+    if (src) snd(v)?.hit(dmg > KIT.atk.dmg * 1.2);
     if (v.ai && Math.random() < L.dodge) v.ai.dodgeNow = true;
     if (v.hp <= 0) die(v, src);
   }
@@ -165,17 +168,25 @@ export function createBrawl(canvas, o) {
     const left = S.units.filter((u) => !u.dead).length;
     v.place = left + 1;
     if (src) src.kills++;
-    burst(v.x, v.y, v.col.glow, 30, 260);
+    burst(v.x, v.y, v.col.glow, 30, 260); snd(v)?.ko();
     S.texts.push({ x: v.x, y: v.y - 60, t: src ? `${src.name} 击倒了 ${v.name}` : `${v.name} 被长夜吞没`, life: 1.6, col: "#ffe08a", big: true });
     if (v.me) end(v.place);
     else if (left === 1 && !me().dead) end(1);
   }
   function end(place) {
     if (S.over) return; S.over = true;
+    setTimeout(() => alive && (place === 1 ? sfx.win() : sfx.lose()), 500);
     const reward = L.reward[Math.min(place - 1, L.reward.length - 1)] || 0;
     setTimeout(() => alive && o.hooks && o.hooks.onEnd && o.hooks.onEnd({ rank: place, total: S.units.length, kills: me().kills, reward: place <= 4 ? reward : 0 }), 1400);
   }
   const me = () => S.units[0];
+  /* 声音：自己的动作原音量，别人的越远越小，太远（或看不见的草丛里）就不出声 */
+  function snd(u) {
+    if (!u || u.me) return sfx.gain(1);
+    const m = me(); if (!m) return null;
+    const k = clamp(1 - dist(u, m) / 900, 0, 1) * 0.7;
+    return k < 0.06 || (u.inBush && !(u.revealT > 0)) ? null : sfx.gain(k);
+  }
 
   function burst(x, y, col, n = 10, sp = 200) {
     for (let i = 0; i < n; i++) { const a = rand(0, 7), v = rand(sp * 0.3, sp); S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.25, 0.6), col, r: rand(2, 4) }); }

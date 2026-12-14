@@ -1,51 +1,316 @@
-// 简单音效：用浏览器自己合成，不需要声音文件。暂停菜单里可以关。
-let ctx = null, on = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } })();
-const last = {};
+// 音效：全部用浏览器自己合成（Web Audio），不需要声音文件，也没有版权问题。
+// 设置里能开关、调音量（msj_sfx / msj_sfx_vol），暂停菜单里也能开关。
+// 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
+// 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
+let ctx = null, master = null, nbuf = null, armed = false;
+let on = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } })();
+let vol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } })();
+let scale = 1;        /* 这一下的音量倍数（对面角色的声音小一点），每次放完复位 */
+let hushUntil = 0;    /* 回放拖进度条时静一下，免得一堆声音同时响 */
+let voices = 0;       /* 同时在响的声音个数：太多就不再加（手机上省电，也不会糊成一片） */
+const MAX_VOICES = 32, last = {};
 
 function ac() {
-  if (!on) return null;
-  if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return null; } }
-  if (ctx.state === "suspended") ctx.resume().catch(() => {});
-  return ctx;
+  if (!on || !armed) return null;
+  if (!ctx) {
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return null; }
+    const comp = ctx.createDynamicsCompressor(); /* 压一下峰值：同时很多声音也不会炸耳朵 */
+    comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.18;
+    master = ctx.createGain(); master.gain.value = vol * 0.9;
+    master.connect(comp); comp.connect(ctx.destination);
+  }
+  if (ctx.state === "suspended" && !document.hidden) ctx.resume().catch(() => {});
+  return ctx.state === "closed" ? null : ctx;
 }
-// 手机要先碰一下屏幕才能出声
-addEventListener("pointerdown", () => { if (on) ac(); }, { passive: true });
+// 手机要先碰一下屏幕才能出声：碰的那一下里建好声音通道，再放一个听不见的空声音（iPhone 要这样才算解锁）
+function arm() {
+  armed = true; const a = ac(); if (!a) return;
+  try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); } catch (_) {}
+}
+if (typeof addEventListener === "function") {
+  for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, () => { if (on) arm(); }, { passive: true, capture: true });
+}
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => {
+  if (!ctx) return;
+  if (document.hidden) ctx.suspend().catch(() => {}); else if (on) ctx.resume().catch(() => {});
+});
 
-function noise(dur, freq, q, vol, type = "bandpass") {
-  const a = ac(); if (!a) return;
-  const n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const src = a.createBufferSource(); src.buffer = buf;
-  const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-  const g = a.createGain(); g.gain.value = vol;
-  src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+const rnd = (a, b) => a + Math.random() * (b - a);
+const V = (v) => Math.max(0.0002, v * scale);
+function noiseBuf(a) {
+  if (nbuf) return nbuf;
+  const n = Math.floor(a.sampleRate * 1.5); nbuf = a.createBuffer(1, n, a.sampleRate);
+  const d = nbuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return nbuf;
 }
-function tone(f0, f1, dur, vol, type = "triangle") {
-  const a = ac(); if (!a) return;
-  const o = a.createOscillator(), g = a.createGain(); o.type = type;
-  o.frequency.setValueAtTime(f0, a.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), a.currentTime + dur);
-  g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
-  o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + dur);
+function env(p, t, att, peak, dur) {
+  p.setValueAtTime(0.0001, t); p.exponentialRampToValueAtTime(peak, t + Math.max(0.001, att)); p.exponentialRampToValueAtTime(0.0001, t + Math.max(att + 0.01, dur));
 }
+function track(node, end, a) { /* 记个数；onended 偶尔不来（有的浏览器在后台不发），定时器兜底，免得计数卡满以后一直没声 */
+  voices++; let done = false; const fin = () => { if (!done) { done = true; voices--; } };
+  node.onended = fin; node.stop(end); setTimeout(fin, (end - a.currentTime) * 1000 + 800);
+}
+// 噪声：{ at 延后几秒, dur 长度, f 滤波频率, f1 结束频率, q, type 滤波类型, vol 音量, a 起音时间 }
+function nz(o) {
+  const a = ac(); if (!a || voices >= MAX_VOICES) return;
+  const t = a.currentTime + (o.at || 0), dur = o.dur;
+  const src = a.createBufferSource(); src.buffer = noiseBuf(a); src.loop = true;
+  const f = a.createBiquadFilter(); f.type = o.type || "bandpass"; f.Q.value = o.q ?? 1;
+  f.frequency.setValueAtTime(o.f, t); if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + dur);
+  const g = a.createGain(); env(g.gain, t, o.a ?? 0.004, V(o.vol), dur);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t, Math.random() * 1.4); track(src, t + dur + 0.05, a);
+}
+// 音调：{ at, dur, f 起始频率, f1 结束频率, type 波形, vol, a 起音, lp 低通（让锯齿波柔和）, vib [快慢, 深浅] }
+function tn(o) {
+  const a = ac(); if (!a || voices >= MAX_VOICES) return;
+  const t = a.currentTime + (o.at || 0), dur = o.dur;
+  const osc = a.createOscillator(); osc.type = o.type || "sine";
+  osc.frequency.setValueAtTime(o.f, t); if (o.f1 && o.f1 !== o.f) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t + (o.glide || dur));
+  const g = a.createGain(); env(g.gain, t, o.a ?? 0.004, V(o.vol), dur);
+  let out = osc;
+  if (o.lp) { const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; osc.connect(f); out = f; }
+  if (o.vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + dur + 0.05); }
+  out.connect(g); g.connect(master);
+  osc.start(t); track(osc, t + dur + 0.05, a);
+}
+// 金属的“铮”：几个不成倍数的泛音一起衰减（刀鸣、钟、盾）
+function ring(f, dur, vol, at = 0) {
+  tn({ at, dur, f, vol, type: "sine", a: 0.002 });
+  tn({ at, dur: dur * 0.6, f: f * 2.76, vol: vol * 0.5, type: "sine", a: 0.002 });
+  tn({ at, dur: dur * 0.35, f: f * 5.4, vol: vol * 0.25, type: "sine", a: 0.002 });
+}
+const notes = (list, o) => list.forEach((f, i) => tn({ ...o, f, at: (o.at || 0) + i * (o.step || 0.08) }));
 const throttle = (k, ms) => { const now = performance.now(); if (last[k] && now - last[k] < ms) return true; last[k] = now; return false; };
+const hushed = () => performance.now() < hushUntil;
+
+// ---------- 角色声线 ----------
+// sw：挥刀风声的中心频率（越低越沉）；q：风声尖不尖；ring：刀鸣（0 = 没有）；tint / pitch / motif：选角色和倒地时那几个音；el：元素
+const VOICE = {
+  lenie:   { sw: 2600, q: 1.1, ring: 2350, rv: 0.035, tint: "sine",     pitch: 880, el: "seal",  motif: [1, 1.5, 2] },               /* 乐尼：清亮的刀鸣，破魔是钟声 */
+  weijie:  { sw: 1900, q: 0.9, ring: 1480, rv: 0.02,  tint: "triangle", pitch: 659, el: "life",  motif: [1, 1.26, 1.5] },            /* 未结：带一点幽幽的回音，大招是心跳 */
+  selians: { sw: 650,  q: 0.7, ring: 520,  rv: 0.04,  tint: "sawtooth", pitch: 196, el: "oath",  motif: [1, 1.5, 1], heavy: true },  /* 塞连斯：重剑破风、铠甲声，大招是低沉的誓言钟 */
+  ximeng:  { sw: 2200, q: 1.4, ring: 0,               tint: "triangle", pitch: 440, el: "bow",   motif: [1, 1.33, 1.78] },           /* 西蒙：弓弦“嘣”、箭啸 */
+  xiancai: { sw: 3200, q: 1.6, ring: 3100, rv: 0.015, tint: "square",   pitch: 988, el: "burn",  motif: [1, 0.94, 1.19] },           /* 闲材：短、快、像翻纸；焚卷是火 */
+  yanxin:  { sw: 420,  q: 0.6, ring: 0,               tint: "sawtooth", pitch: 110, el: "stone", motif: [1, 1, 1.5], heavy: true },  /* 岩心：石头摩擦、闷响 */
+  chaolin: { sw: 1300, q: 0.8, ring: 0,               tint: "sine",     pitch: 523, el: "tide",  motif: [1, 1.19, 1.5] },            /* 潮琳：水泡、浪 */
+  tengxi:  { sw: 1700, q: 0.5, ring: 0,               tint: "sine",     pitch: 587, el: "wind",  motif: [1, 1.12, 1.5] },            /* 藤希：风、像笛子 */
+  chenluo: { sw: 2800, q: 1.2, ring: 0,               tint: "square",   pitch: 740, el: "dust",  motif: [1, 1.41, 1.06] }            /* 尘洛：细碎的沙粒声、像在“读取” */
+};
+const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", motif: [1, 1.25, 1.5] };
+const vo = (id) => VOICE[id] || DEF;
+
+// 元素的小尾巴：挥刀、闪避时叠在风声上面，很轻
+function tail(el, k = 1) {
+  if (el === "tide") tn({ dur: 0.08, f: 380, f1: 900, vol: 0.04 * k });
+  else if (el === "wind") nz({ dur: 0.22, f: 3600, type: "highpass", q: 0.4, vol: 0.05 * k, a: 0.04 });
+  else if (el === "burn") nz({ dur: 0.035, f: 5200, type: "highpass", vol: 0.06 * k });
+  else if (el === "dust") for (let i = 0; i < 3; i++) tn({ at: rnd(0, 0.08), dur: 0.012, f: rnd(2200, 3600), type: "square", vol: 0.012 * k });
+  else if (el === "life") tn({ dur: 0.14, f: 660, f1: 990, vol: 0.025 * k, a: 0.02 });
+  else if (el === "stone") nz({ dur: 0.09, f: 700, type: "lowpass", vol: 0.12 * k });
+}
+
+// 大招：每种元素一段（尘洛复刻别人时，用被复刻的那种）
+function ult(el, id) {
+  const P = vo(id).pitch;
+  if (el === "seal") { ring(660, 1.3, 0.1); tn({ dur: 0.6, f: 1320, f1: 330, vol: 0.05 }); nz({ dur: 0.5, f: 1200, f1: 300, q: 0.8, vol: 0.12 }); }
+  else if (el === "life") { tn({ dur: 0.14, f: 75, f1: 50, vol: 0.28 }); tn({ at: 0.2, dur: 0.14, f: 75, f1: 50, vol: 0.22 }); notes([523, 659, 784, 1047], { at: 0.3, dur: 0.3, type: "triangle", vol: 0.045, step: 0.06 }); }
+  else if (el === "oath") { tn({ dur: 1.0, f: 98, type: "sawtooth", lp: 500, vol: 0.12, a: 0.06 }); tn({ dur: 1.0, f: 147, type: "sawtooth", lp: 500, vol: 0.08, a: 0.06 }); ring(392, 1.1, 0.08, 0.05); nz({ dur: 0.3, f: 400, type: "lowpass", vol: 0.15 }); }
+  else if (el === "bow") { tn({ dur: 0.5, f: 90, f1: 150, type: "sawtooth", lp: 700, vol: 0.06, a: 0.1 }); ring(880, 0.4, 0.03); }
+  else if (el === "burn") { nz({ dur: 0.9, f: 300, f1: 1600, type: "lowpass", vol: 0.32, a: 0.12 }); tn({ dur: 0.6, f: 110, f1: 55, type: "sawtooth", lp: 600, vol: 0.08 }); for (let i = 0; i < 9; i++) nz({ at: rnd(0.05, 0.75), dur: 0.015, f: 4200, type: "highpass", vol: 0.07 }); }
+  else if (el === "stone") { nz({ dur: 1.0, f: 140, type: "lowpass", vol: 0.32, a: 0.05 }); tn({ dur: 1.0, f: 55, vol: 0.2, a: 0.03 }); nz({ dur: 0.08, f: 2000, q: 2, vol: 0.16 }); ring(220, 0.8, 0.04, 0.05); }
+  else if (el === "tide") { nz({ dur: 0.8, f: 400, f1: 2200, q: 0.7, vol: 0.26, a: 0.22 }); for (let i = 0; i < 5; i++) tn({ at: rnd(0.1, 0.6), dur: 0.07, f: rnd(250, 400), f1: rnd(900, 1400), vol: 0.035 }); }
+  else if (el === "wind") { nz({ dur: 0.9, f: 500, f1: 3000, q: 0.6, vol: 0.22, a: 0.3 }); tn({ at: 0.1, dur: 0.55, f: 784, f1: 1175, vol: 0.045, a: 0.08, vib: [6, 12] }); }
+  else if (el === "dust") { for (let i = 0; i < 6; i++) tn({ at: i * 0.05, dur: 0.05, f: [740, 988, 1109, 1480][(Math.random() * 4) | 0], type: "square", lp: 3000, vol: 0.03 }); nz({ dur: 0.4, f: 3000, q: 1.5, vol: 0.07 }); }
+  else if (el === "wave") { nz({ dur: 0.35, f: 1500, f1: 600, vol: 0.18, a: 0.02 }); ring(P * 2, 0.5, 0.04); }
+  else { tn({ dur: 0.35, f: 220, f1: 880, type: "sawtooth", lp: 2000, vol: 0.12 }); nz({ dur: 0.3, f: 1500, q: 0.5, vol: 0.18 }); }
+}
+
+// 每个声音放完把音量倍数复位；打斗声音在回放拖进度条后的一小会儿里不放
+const ev = (fn) => function (...a) { try { if (!hushed()) fn(...a); } finally { scale = 1; } };
+const ui = (fn) => function (...a) { try { fn(...a); } finally { scale = 1; } };
 
 export const sfx = {
   get on() { return on; },
-  set(v) { on = v; try { localStorage.setItem("msj_sfx", v ? "on" : "off"); } catch (_) {} },
-  swing(heavy) { if (throttle("sw", 60)) return; noise(heavy ? 0.22 : 0.12, heavy ? 900 : 1800, 0.8, heavy ? 0.25 : 0.16, "bandpass"); },
-  hit(heavy) { if (throttle("hit", 40)) return; noise(0.08, heavy ? 500 : 1100, 1.2, heavy ? 0.5 : 0.35, "lowpass"); tone(heavy ? 180 : 320, 60, heavy ? 0.16 : 0.09, heavy ? 0.35 : 0.22, "square"); },
-  dash() { if (throttle("dash", 80)) return; noise(0.18, 2400, 0.6, 0.12, "highpass"); },
-  heal() { if (throttle("heal", 150)) return; tone(660, 990, 0.12, 0.06, "sine"); },
-  skill() { tone(220, 880, 0.35, 0.18, "sawtooth"); noise(0.3, 1500, 0.5, 0.2); },
-  hurt() { if (throttle("hurt", 80)) return; tone(220, 90, 0.14, 0.25, "square"); }
+  set(v) { on = v; try { localStorage.setItem("msj_sfx", v ? "on" : "off"); } catch (_) {} if (v) arm(); else if (ctx) ctx.suspend().catch(() => {}); },
+  get vol() { return vol; },
+  setVol(v) { vol = Math.max(0, Math.min(1, v)); try { localStorage.setItem("msj_sfx_vol", String(vol)); } catch (_) {} if (master) master.gain.value = vol * 0.9; },
+  from(f) { scale = f && (f.isMe || f.me) ? 1 : 0.7; return sfx; }, /* 谁发出的声音：对面的角色小一点，例：sfx.from(this).swing(...) */
+  gain(k) { scale = k; return sfx; },
+  hush(sec) { hushUntil = performance.now() + sec * 1000; },
+
+  // ---------- 打斗 ----------
+  swing: ev((heavy, id) => {
+    if (throttle("sw", 55)) return; const v = vo(id);
+    nz({ dur: heavy ? 0.24 : 0.13, f: v.sw * (heavy ? 0.6 : 1) * rnd(0.92, 1.08), f1: v.sw * (heavy ? 0.35 : 0.6), q: v.q, vol: heavy ? 0.26 : 0.17, a: heavy ? 0.03 : 0.012 });
+    if (v.ring) ring(v.ring * rnd(0.97, 1.03) * (heavy ? 0.8 : 1), heavy ? 0.3 : 0.18, v.rv * (heavy ? 1.3 : 1), 0.02);
+    if (v.heavy) tn({ dur: 0.18, f: heavy ? 110 : 150, f1: 55, vol: heavy ? 0.14 : 0.07 });
+    tail(v.el, heavy ? 1.3 : 1);
+  }),
+  hit: ev((heavy, id) => { /* id = 挨打的人：铠甲、石头身体听起来不一样 */
+    if (throttle("hit", 40)) return;
+    nz({ dur: 0.08, f: heavy ? 520 : 1100, q: 1.2, type: "lowpass", vol: heavy ? 0.42 : 0.3, a: 0.002 });
+    tn({ dur: heavy ? 0.16 : 0.09, f: heavy ? 180 : 320, f1: 60, type: "square", lp: 1800, vol: heavy ? 0.26 : 0.16 });
+    if (heavy) tn({ dur: 0.22, f: 85, f1: 40, vol: 0.18 });
+    if (id === "selians") ring(900, 0.16, 0.035); else if (id === "yanxin") nz({ dur: 0.05, f: 2500, q: 2, vol: 0.1 });
+  }),
+  hurt: ev(() => { if (throttle("hurt", 80)) return; tn({ dur: 0.14, f: 220, f1: 90, type: "square", lp: 1500, vol: 0.22 }); nz({ dur: 0.07, f: 900, type: "lowpass", vol: 0.25, a: 0.002 }); }),
+  dash: ev((id) => { if (throttle("dash", 80)) return; nz({ dur: 0.18, f: 2400, q: 0.6, type: "highpass", vol: 0.12 }); tail(vo(id).el, 0.8); }),
+  dodge: ev((id) => { if (throttle("dodge", 90)) return; nz({ dur: 0.17, f: 900, f1: 3200, q: 0.9, vol: 0.13, a: 0.03 }); tail(vo(id).el, 0.9); }),
+  perfect: ev(() => { tn({ dur: 0.3, f: 1319, vol: 0.06 }); tn({ at: 0.05, dur: 0.35, f: 1976, vol: 0.05 }); nz({ dur: 0.3, f: 6000, type: "highpass", vol: 0.04, a: 0.05 }); }),
+  jump: ev((id, air) => { if (throttle("jump", 90)) return; tn({ dur: 0.09, f: air ? 360 : 260, f1: air ? 720 : 520, vol: 0.045 }); nz({ dur: 0.07, f: 1800, type: "highpass", vol: 0.05 }); if (vo(id).el === "wind") tail("wind", 0.6); }),
+  land: ev((hard) => {
+    if (hard) { tn({ dur: 0.28, f: 120, f1: 42, vol: 0.3 }); nz({ dur: 0.22, f: 800, type: "lowpass", vol: 0.32, a: 0.003 }); }
+    else { if (throttle("land", 150)) return; nz({ dur: 0.06, f: 380, type: "lowpass", vol: 0.12, a: 0.003 }); }
+  }),
+  ko: ev((id) => { /* 倒地：先一声“叹”，0.3 秒后身体落地的闷响 */
+    const v = vo(id);
+    tn({ dur: 0.55, f: v.pitch, f1: v.pitch / 2, type: v.tint, lp: 1500, vol: 0.05, a: 0.02 });
+    nz({ at: 0.3, dur: 0.28, f: 300, type: "lowpass", vol: 0.32, a: 0.004 }); tn({ at: 0.3, dur: 0.32, f: 95, f1: 40, vol: 0.24 });
+  }),
+  heal: ev(() => { if (throttle("heal", 150)) return; tn({ dur: 0.12, f: 660, f1: 990, vol: 0.05 }); }),
+  revive: ev(() => { tn({ dur: 0.14, f: 75, f1: 50, vol: 0.25 }); notes([392, 523, 659, 784, 1047], { at: 0.12, dur: 0.35, type: "triangle", vol: 0.05, step: 0.07 }); }),
+  skill: ev((id, kind) => ult(kind || vo(id).el, id)), /* 大招 */
+  copy: ev((kind) => { for (let i = 0; i < 4; i++) tn({ at: i * 0.04, dur: 0.04, f: [740, 1480, 988, 1976][i], type: "square", lp: 3000, vol: 0.03 }); ult(kind || "dust", "chenluo"); }), /* 尘洛放复刻来的大招 */
+  read: ev(() => { notes([1200, 1600, 2000], { dur: 0.06, vol: 0.04, step: 0.07 }); nz({ dur: 0.25, f: 3200, q: 2, vol: 0.04, a: 0.05 }); }), /* 尘洛记下对手的大招 */
+  aim: ev(() => { tn({ dur: 0.5, f: 90, f1: 150, type: "sawtooth", lp: 600, vol: 0.05, a: 0.08 }); nz({ dur: 0.4, f: 1200, q: 3, vol: 0.03, a: 0.2 }); }), /* 西蒙拉满弓 */
+  empower: ev(() => { tn({ dur: 0.28, f: 110, f1: 220, type: "sawtooth", lp: 700, vol: 0.09 }); nz({ dur: 0.12, f: 600, type: "lowpass", vol: 0.14 }); }), /* 岩心强化 */
+  burrow: ev(() => { nz({ dur: 0.32, f: 600, f1: 180, type: "lowpass", vol: 0.2 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0, 0.25), dur: 0.02, f: 1500, q: 2, vol: 0.06 }); }),
+  emerge: ev(() => { nz({ dur: 0.22, f: 200, f1: 900, type: "lowpass", vol: 0.3 }); tn({ dur: 0.18, f: 160, f1: 60, vol: 0.2 }); }),
+  // 飞出去的东西：arrow 箭、big 西蒙大招的箭、blade 恐·备的飞刃、wave 乐尼的新月斩、water 潮琳的水弹、pool 潮琳的水潭
+  shoot: ev((id, kind) => {
+    if (kind === "arrow") { if (throttle("arrow", 50)) return; tn({ dur: 0.12, f: 330, f1: 170, type: "triangle", vol: 0.09 }); tn({ dur: 0.07, f: 700, f1: 300, vol: 0.03 }); nz({ dur: 0.16, f: 3000, f1: 1500, q: 1, vol: 0.06, a: 0.01 }); }
+    else if (kind === "big") { tn({ dur: 0.3, f: 220, f1: 100, type: "triangle", vol: 0.16 }); nz({ dur: 0.45, f: 800, f1: 260, vol: 0.22, a: 0.005 }); tn({ dur: 0.35, f: 90, f1: 42, vol: 0.22 }); nz({ dur: 0.5, f: 4000, f1: 1500, q: 0.8, vol: 0.07, a: 0.03 }); }
+    else if (kind === "blade") { nz({ dur: 0.28, f: 2200, f1: 1400, q: 2, vol: 0.1, a: 0.02 }); ring(1800, 0.15, 0.025); }
+    else if (kind === "water") { if (throttle("water", 50)) return; tn({ dur: 0.09, f: 260, f1: 900, vol: 0.09 }); nz({ dur: 0.1, f: 1400, q: 1.2, vol: 0.07 }); }
+    else if (kind === "pool") { nz({ dur: 0.35, f: 2000, f1: 380, type: "lowpass", vol: 0.22 }); tn({ dur: 0.14, f: 180, f1: 600, vol: 0.09 }); tn({ at: 0.12, dur: 0.1, f: 300, f1: 1000, vol: 0.05 }); }
+    else { if (throttle("wave", 60)) return; nz({ dur: 0.3, f: 1500, f1: 700, q: 1, vol: 0.15, a: 0.02 }); const v = vo(id); if (v.ring) tn({ dur: 0.22, f: v.ring * 0.56, f1: v.ring * 0.37, vol: 0.035 }); }
+  }),
+  spell: ev((sid, sub) => { /* 六生相；sub：恐·备是出盾（shield）还是飞刃 */
+    if (sid === "xi") { tn({ dur: 0.12, f: 600, f1: 1800, vol: 0.06 }); nz({ dur: 0.12, f: 3000, type: "highpass", vol: 0.09 }); }
+    else if (sid === "si") { nz({ dur: 0.1, f: 400, type: "lowpass", vol: 0.16 }); tn({ dur: 0.3, f: 262, type: "triangle", vol: 0.06 }); ring(523, 0.6, 0.05, 0.02); }
+    else if (sid === "ai") notes([1047, 784, 659], { dur: 0.35, vol: 0.045, step: 0.07 });
+    else if (sid === "nu") { tn({ dur: 0.35, f: 80, f1: 40, vol: 0.28 }); nz({ dur: 0.35, f: 900, f1: 200, type: "lowpass", vol: 0.32 }); nz({ dur: 0.06, f: 2500, q: 2, vol: 0.14 }); }
+    else if (sid === "kong") { if (sub === "shield") { ring(880, 0.45, 0.05); tn({ dur: 0.2, f: 440, vol: 0.05 }); } }
+    else if (sid === "jing") { tn({ dur: 0.25, f: 523, f1: 784, vol: 0.05 }); tn({ at: 0.08, dur: 0.3, f: 784, f1: 1047, vol: 0.045 }); nz({ dur: 0.4, f: 6000, type: "highpass", vol: 0.03, a: 0.08 }); }
+  }),
+  block: ev(() => { ring(1400, 0.25, 0.06); nz({ dur: 0.05, f: 3000, q: 1.5, vol: 0.15 }); }),
+  shieldBreak: ev(() => { for (let i = 0; i < 4; i++) ring(rnd(2000, 3800), 0.12, 0.02, i * 0.015); nz({ dur: 0.2, f: 4000, type: "highpass", vol: 0.1 }); }),
+  deathCam: ev(() => { /* 死亡特写：一声低沉的“咚”，然后两下心跳 */
+    tn({ dur: 1.0, f: 60, f1: 38, vol: 0.22, a: 0.01 }); nz({ dur: 1.1, f: 220, f1: 70, type: "lowpass", vol: 0.2, a: 0.01 }); nz({ dur: 0.7, f: 5000, f1: 2000, type: "highpass", vol: 0.03, a: 0.3 });
+    tn({ at: 0.75, dur: 0.12, f: 70, f1: 50, vol: 0.18 }); tn({ at: 0.98, dur: 0.12, f: 70, f1: 50, vol: 0.13 });
+  }),
+
+  // ---------- 回合播报 ----------
+  vs: ev(() => { if (throttle("ann", 600)) return; tn({ dur: 0.7, f: 110, type: "sawtooth", lp: 700, vol: 0.07, a: 0.02 }); tn({ dur: 0.7, f: 165, type: "sawtooth", lp: 700, vol: 0.05, a: 0.02 }); ring(440, 0.9, 0.04); nz({ dur: 0.5, f: 800, vol: 0.08, a: 0.01 }); }),
+  round: ev(() => { if (throttle("ann", 600)) return; ring(196, 1.4, 0.11); tn({ dur: 1.2, f: 98, vol: 0.08 }); }),
+  go: ev(() => { if (throttle("ann", 600)) return; tn({ dur: 0.08, f: 523, type: "square", lp: 2500, vol: 0.05 }); tn({ at: 0.07, dur: 0.16, f: 784, type: "square", lp: 2500, vol: 0.06 }); nz({ at: 0.07, dur: 0.18, f: 2500, type: "highpass", vol: 0.06 }); }),
+  count: ev(() => tn({ dur: 0.07, f: 880, vol: 0.05 })),
+  win: ev(() => { if (throttle("ann", 600)) return; notes([523, 659, 784], { dur: 0.25, type: "triangle", vol: 0.06, step: 0.1 }); tn({ at: 0.32, dur: 0.6, f: 1047, type: "triangle", vol: 0.07 }); tn({ at: 0.32, dur: 0.6, f: 523, type: "triangle", vol: 0.04 }); }),
+  lose: ev(() => { if (throttle("ann", 600)) return; notes([392, 330], { dur: 0.35, type: "triangle", vol: 0.05, step: 0.16 }); tn({ at: 0.32, dur: 0.7, f: 262, type: "triangle", vol: 0.055 }); tn({ at: 0.32, dur: 0.7, f: 131, vol: 0.05 }); }),
+  roundWin: ev(() => { if (throttle("ann", 600)) return; notes([659, 988], { dur: 0.22, type: "triangle", vol: 0.05, step: 0.09 }); }),
+  roundLose: ev(() => { if (throttle("ann", 600)) return; notes([330, 247], { dur: 0.28, type: "triangle", vol: 0.045, step: 0.12 }); }),
+
+  // ---------- 闯关（不死长夜）/ 剧情 ----------
+  foeDie: ev((big) => { if (!big && throttle("foe", 60)) return; nz({ dur: big ? 0.8 : 0.25, f: 1200, f1: 250, type: "lowpass", vol: big ? 0.3 : 0.14 }); tn({ dur: big ? 0.7 : 0.2, f: 200, f1: 60, vol: big ? 0.2 : 0.09 }); }),
+  coin: ev(() => { if (throttle("coin", 80)) return; tn({ dur: 0.06, f: 1568, vol: 0.03 }); tn({ at: 0.05, dur: 0.12, f: 2093, vol: 0.03 }); }),
+  night: ev(() => { ring(147, 1.6, 0.1); nz({ dur: 1.4, f: 300, f1: 900, q: 0.5, vol: 0.06, a: 0.5 }); }),
+  rumble: ev((d) => { const dur = Math.min(4, +d || 1); nz({ dur, f: 120, type: "lowpass", vol: 0.28, a: 0.08 }); tn({ dur, f: 48, vol: 0.14, a: 0.1 }); }),
+  crack: ev(() => { nz({ dur: 0.07, f: 2200, q: 2, vol: 0.2 }); nz({ at: 0.03, dur: 0.3, f: 500, type: "lowpass", vol: 0.25 }); }),
+  flash: ev(() => { nz({ dur: 0.5, f: 2000, f1: 6000, type: "highpass", vol: 0.07, a: 0.05 }); ring(1047, 0.6, 0.03); }),
+
+  // ---------- 网站 ----------
+  click: ui(() => { if (throttle("click", 40)) return; tn({ dur: 0.04, f: 1250, f1: 900, vol: 0.035 }); nz({ dur: 0.015, f: 5000, type: "highpass", vol: 0.025 }); }),
+  tap: ui(() => { if (throttle("click", 40)) return; tn({ dur: 0.035, f: 700, type: "triangle", vol: 0.04 }); }), /* 开关、分段选项 */
+  back: ui(() => { if (throttle("click", 40)) return; tn({ dur: 0.07, f: 900, f1: 560, vol: 0.035 }); }),
+  page: ui(() => { if (throttle("page", 120)) return; nz({ dur: 0.18, f: 900, f1: 2400, q: 0.8, vol: 0.05, a: 0.05 }); }),
+  confirm: ui(() => { if (throttle("click", 40)) return; tn({ dur: 0.09, f: 660, vol: 0.045 }); tn({ at: 0.06, dur: 0.16, f: 990, vol: 0.045 }); }),
+  pick: ui((id) => { /* 选角色：每个角色三个音的小动机，用自己的音色 */
+    const v = vo(id), P = v.pitch < 200 ? v.pitch * 2 : v.pitch, buzzy = v.tint === "sawtooth" || v.tint === "square";
+    notes(v.motif.map((m) => P * m), { dur: 0.18, type: v.tint, lp: 2200, vol: buzzy ? 0.035 : 0.05, step: 0.07 }); tail(v.el, 0.6);
+  }),
+  type: ui(() => { if (throttle("type", 55)) return; tn({ dur: 0.015, f: rnd(1300, 1500), type: "square", lp: 2500, vol: 0.012 }); }), /* 剧情对话打字 */
+  bless: ui(() => notes([784, 988, 1175, 1568], { dur: 0.3, vol: 0.04, step: 0.06 }))
 };
+
+// ---------- 根据角色状态变化自动出声 ----------
+// 竞技场每帧在 update 之后调：mode = "local"（本机的人 / 人机 / 木桩）| "net"（联机对手，位置来自网络）| "replay"（回放）
+// 本机的人挥刀、挨打、六生相在 fighter.js 里当场出声；这里补的是闪避、跳、落地、大招、飞出去的东西、倒地等，
+// 以及联机对手 / 回放里原来没有声音的动作。联机里挨打的声音由挨打的那一边放（打人的那边在 arena.js 里放），这里不重复。
+const MEM = new WeakMap();
+/* 联机对手 / 回放：一招里有好几刀（塞连斯按住重击三连砍），按快照里这招做了多久数到第几刀 */
+function multiHits(f) {
+  if (f.st !== "attack" || f.netT == null || typeof f.mv !== "function") return 0;
+  try { const M = f.mv(f.move); return M && M.multi && !M.noLunge && M.hits ? M.hits.filter((h0) => f.netT >= h0).length : 0; } catch (_) { return 0; }
+}
+const shotKind = (w) => (w.blade ? "blade" : w.arrow ? (w.big ? "big" : "arrow") : "wave");
+export function watchFighter(f, mode = "local") {
+  const R = mode !== "local", id = f.char && f.char.id;
+  const now = {
+    id, st: f.st, move: f.move, gd: !!f.ground, jumps: f.jumps | 0, vy: f.vy || 0, hp: f.hp, scd: f.spellCd || 0,
+    ult: f.ultAt == null ? null : f.anim - f.ultAt,
+    cv: f.copyVisual ? { k: f.copyVisual.kind, age: f.anim - f.copyVisual.at } : null,
+    nt: f.netT, hk: R ? multiHits(f) : 0, wl: (f.waves || []).length, ts: (f.tideShots || []).length, emp: R ? f.illustratedEmpower === 1 : f.empT > 0, perf: !!f.perfected
+  };
+  const p = MEM.get(f); MEM.set(f, now);
+  if (!R) { /* 本机：新飞出去的东西各响一次（做个记号，不会重复） */
+    for (const w of f.waves || []) if (!w._s) { w._s = 1; if (p && p.id === id) sfx.from(f).shoot(id, shotKind(w)); }
+    for (const q of f.tideShots || []) if (!q._s) { q._s = 1; if (p && p.id === id) sfx.from(f).shoot(id, q.heavy ? "pool" : "water"); }
+  }
+  if (!p || p.id !== id || hushed()) return; /* 第一帧、换了角色（三人组）、刚拖过进度条：只记下来不出声 */
+  const S = () => sfx.from(f), st = now.st, ps = p.st;
+  if (st !== ps) {
+    if (st === "dodge") S().dodge(id);
+    else if (st === "ko") S().ko(id);
+    else if (st === "burrow") S().burrow();
+    else if (st === "aim") S().aim();
+    else if (st === "plunge") S().swing(true, id);
+    else if (st === "land" && ps === "plunge") S().land(true);
+    else if (R && st === "emerge") S().emerge();
+    else if (R && st === "chase") S().dash(id);
+  }
+  if (R && st === "attack" && (ps !== "attack" || now.move !== p.move || (now.nt != null && p.nt != null && now.nt < p.nt - 0.05)) && !(f.char.style === "ranged" || f.char.tide)) S().swing(now.move === "heavy", id); /* 联机对手 / 回放：出招那一下放挥刀声（射箭、水弹看飞出去的东西） */
+  if (R && st === "attack" && ps === "attack" && now.move === p.move && now.hk > Math.max(1, p.hk)) S().swing(now.move === "heavy", id); /* 连着的第二、第三刀 */
+  if (!R) { if (now.jumps > p.jumps && !now.gd) S().jump(id, now.jumps > 1); }
+  else if (p.gd && !now.gd && st === "jump") S().jump(id, false);
+  if (!R && !p.gd && now.gd && st !== "land" && p.vy > 520) S().land(false);
+  if (now.ult != null && now.ult < 0.45 && (p.ult == null || now.ult < p.ult - 0.05)) S().skill(id);
+  if (now.cv && now.cv.age < 0.45 && (!p.cv || now.cv.k !== p.cv.k || now.cv.age < p.cv.age - 0.05)) { if (now.cv.k === "read") S().read(); else S().copy(now.cv.k); }
+  if (R && now.scd > p.scd + 0.5 && f.spell) S().spell(f.spell, f.shieldT > 0 ? "shield" : "");
+  if (R) {
+    if (now.wl > p.wl) { const w = f.waves[f.waves.length - 1]; if (w) S().shoot(id, shotKind(w)); }
+    if (now.ts > p.ts) { const q = f.tideShots[f.tideShots.length - 1]; S().shoot(id, q && q.heavy ? "pool" : "water"); }
+  }
+  if (now.emp && !p.emp) S().empower();
+  if (!R && now.perf && !p.perf) sfx.perfect();
+  if (mode === "replay" && now.hp < p.hp - Math.max(1, (f.max || 100) * 0.02) && st !== "ko") sfx.hit(p.hp - now.hp > (f.max || 100) * 0.07, id); /* 回放：掉了一截血就当挨了一下 */
+}
+
+// ---------- 网站按钮 ----------
+// 点按钮、换页面都有一声很轻的反馈。游戏里的触屏按键（摇杆、攻、闪……）不出这个声音。
+// 想让某个按钮出别的声音：加 data-sfx="confirm" / "back" / "tap" / "none"（不出声）。
+export function installUiSounds() {
+  if (typeof document === "undefined") return;
+  document.addEventListener("click", (e) => {
+    const t = e.target && e.target.closest && e.target.closest("button, a[href], [role=button], input[type=checkbox], input[type=radio], summary");
+    if (!t || t.disabled || t.closest(".ctrl-wrap, .pad4, .js-zone, .dp-zone, [data-sfx=none]")) return;
+    const k = t.dataset && t.dataset.sfx;
+    if (k && typeof sfx[k] === "function") return sfx[k]();
+    if (t.tagName === "A" && (t.getAttribute("href") || "").startsWith("#")) return; /* 换页面的链接：hashchange 那边放翻页声 */
+    const txt = (t.textContent || "").trim();
+    if (/^←|返回|关闭|取消|^[×✕]$/.test(txt)) return sfx.back();
+    if (t.closest(".seg") || t.type === "checkbox" || t.type === "radio") return sfx.tap();
+    if (t.classList.contains("solid") || t.classList.contains("primary")) return sfx.confirm();
+    sfx.click();
+  }, true);
+  addEventListener("hashchange", () => sfx.page());
+}
 
 // 暂停菜单里的开关
 export function sfxToggle(h) {
-  const b = h("button", { class: "btn small ghost" });
+  const b = h("button", { class: "btn small ghost", "data-sfx": "none" });
   const draw = () => (b.textContent = sfx.on ? "音效：开" : "音效：关");
-  b.addEventListener("click", () => { sfx.set(!sfx.on); draw(); });
+  b.addEventListener("click", () => { sfx.set(!sfx.on); draw(); if (sfx.on) sfx.tap(); });
   draw();
   return b;
 }
-

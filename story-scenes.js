@@ -1,7 +1,7 @@
 /* 剧情模式的画面：对话场景的背景（全用代码画）、人物小人、石料堆。
    背景的名字（bg）在 story-data.js 里用：temple 神殿内 / temple-gate 神殿门外 / site-day 工地白天 / shed-night 工棚夜里 / site-night 工地夜里 / site-dawn 工地天亮。
    加新背景：在 BGS 里加一个同名函数就行。 */
-import { drawRig } from "./rig.js?v=1797214437";
+import { drawRig } from "./rig.js?v=1797214486";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 固定的伪随机：同一个种子每帧画出来一样，不会闪 */

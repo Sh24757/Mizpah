@@ -1,13 +1,14 @@
-import { updateSkinAccess } from "./skins.js?v=1797214437";
-import { initKeybinds } from "./keybinds.js?v=1797214437";
-import { startBackend, ROOMS } from "./backend.js?v=1797214437";
-import { SITE_NAME } from "./firebase-config.js?v=1797214437";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797214437";
-import { viewLore, viewEra } from "./view-lore.js?v=1797214437";
-import { viewGame } from "./view-game.js?v=1797214437";
-import { viewStory } from "./view-story.js?v=1797214437";
-import { viewArena } from "./view-arena.js?v=1797214437";
-import { viewMinis } from "./view-minis.js?v=1797214437";
+import { updateSkinAccess } from "./skins.js?v=1797214486";
+import { initKeybinds } from "./keybinds.js?v=1797214486";
+import { startBackend, ROOMS } from "./backend.js?v=1797214486";
+import { SITE_NAME } from "./firebase-config.js?v=1797214486";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797214486";
+import { viewLore, viewEra } from "./view-lore.js?v=1797214486";
+import { viewGame } from "./view-game.js?v=1797214486";
+import { viewStory } from "./view-story.js?v=1797214486";
+import { viewArena } from "./view-arena.js?v=1797214486";
+import { viewMinis } from "./view-minis.js?v=1797214486";
+import { installUiSounds } from "./sfx.js?v=1797214486";
 
 const $view = document.getElementById("view");
 let api;
@@ -276,6 +277,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   document.addEventListener("contextmenu", (e) => { if (inGameEl(e.target)) e.preventDefault(); });
   document.addEventListener("pointerdown", (e) => { if (inGameEl(e.target)) { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } }, true);
   window.addEventListener("hashchange", route);
+  installUiSounds(); /* 网站按钮、换页面的轻声反馈（sfx.js） */
   booted = true;
   renderWho();
   route();

@@ -1,12 +1,13 @@
-import { keyAction } from "./keybinds.js?v=1797214437";
-import { shakeMul } from "./settings.js?v=1797214437";
+import { keyAction } from "./keybinds.js?v=1797214486";
+import { shakeMul } from "./settings.js?v=1797214486";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797214437";
-import { drawFx } from "./fx.js?v=1797214437";
-import { drawGhost } from "./moves.js?v=1797214437";
-import { CHARACTERS } from "./characters.js?v=1797214437";
-import { spellById, randomSpell } from "./spells.js?v=1797214437";
-import { holdAttack } from "./controls.js?v=1797214437";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797214486";
+import { drawFx } from "./fx.js?v=1797214486";
+import { drawGhost } from "./moves.js?v=1797214486";
+import { CHARACTERS } from "./characters.js?v=1797214486";
+import { spellById, randomSpell } from "./spells.js?v=1797214486";
+import { holdAttack } from "./controls.js?v=1797214486";
+import { sfx, watchFighter } from "./sfx.js?v=1797214486";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -34,7 +35,7 @@ export function createArena(canvas, o) {
      dc.f = 倒下的人，dc.on = 还在特写，dc.k = 拉近的程度 0～1（按真实时间走：慢动作里也照样“迅速”拉近） */
   const dc = { f: null, on: false, k: 0, t: 0 };
   const DC_IN = 0.35, DC_OUT = 0.5, DC_DARK = 0.72, DC_RP = 2.8; // 拉近用时、拉回用时、压暗程度、回放里特写多久（录像里慢动作已经算在时间里）
-  function deathCam(f) { if (TRAIN || !f) return; dc.f = f; dc.on = true; dc.t = 0; o.onDeathCam && o.onDeathCam(true); }
+  function deathCam(f) { if (TRAIN || !f) return; dc.f = f; dc.on = true; dc.t = 0; o.onDeathCam && o.onDeathCam(true); sfx.deathCam(); }
   function deathCamEnd() { if (!dc.on) return; dc.on = false; o.onDeathCam && o.onDeathCam(false); }
   function deathCamStep(rdt) { dc.k = dc.on ? Math.min(1, dc.k + rdt / DC_IN) : Math.max(0, dc.k - rdt / DC_OUT); if (!dc.on && dc.k <= 0) dc.f = null; }
   const BIG_CD = 10; // 大字播报的冷却（秒）
@@ -145,7 +146,7 @@ export function createArena(canvas, o) {
   me.onHit = (t, info) => {
     if (o.mode === "pvp") {
       o.conn.sendEvent({ k:"hit",info,...(info.tideCharge ? {tideCharge:info.tideCharge,r:R.round} : {}) });
-      fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; return;
+      fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; sfx.hit(info.heavy, t.char.id); /* 联机：对面挨打在对面那边算，这边先放打中的声音（对面快照里的挨打不再放，不会重复） */ return;
     }
     const r = t.receive(info);
     if (r === "hit" && o.mode === "train") {
@@ -229,6 +230,7 @@ export function createArena(canvas, o) {
     if (R.over || RP || o.mode === "train") return null;
     R.over = true; R.phase = "ko"; R.timer = 99; R.sub = ""; deathCamEnd();
     R.msg = iWon ? (how === "exit" || how === "left" ? "对手退出" : "对手投降") : how === "exit" ? "退出" : "投降";
+    announce();
     o.onPrep && o.onPrep(false);
     let sent = null;
     if (!iWon && o.mode === "pvp") { try { sent = o.conn.sendEvent({ k: "surrender", how, r: R.round }); } catch (_) {} }
@@ -298,6 +300,7 @@ export function createArena(canvas, o) {
     let i = 0; while (i + 1 < RF.length && RF[i + 1][0] <= rpT) i++;
     fx.parts = []; fx.texts = []; rpI = i; rpApply(i, true);
     deathCamEnd(); dc.k = 0; dc.f = null; for (const f of [me, opp]) f._dcWas = f.ko; /* 拖进度条：特写取消，拖到躺着的地方不重新放 */
+    sfx.hush(0.3); /* 拖进度条：一下跳过去的动作不出声 */
   }
 
   // ---------- 联机 ----------
@@ -329,10 +332,10 @@ export function createArena(canvas, o) {
   // ---------- 循环 ----------
   function update(dt) {
     if (RP) {
-      rpStep(dt); me.update(dt, [opp]); opp.update(dt, [me]);
+      rpStep(dt); me.update(dt, [opp]); opp.update(dt, [me]); watchFighter(me, "replay"); watchFighter(opp, "replay");
       for (const f of [me, opp]) { if (f.ko && !f._dcWas) deathCam(f); f._dcWas = f.ko; } /* 回放：看到有人倒下也放特写 */
       if (dc.on && (dc.t += dt) >= DC_RP) deathCamEnd();
-      camUpdate(dt); fxUpdate(dt); return;
+      camUpdate(dt); fxUpdate(dt); announce(); return;
     }
     if (R.phase === "vs") { /* 匹配成功界面停完：报第 1 回合（三人组报谁对谁） */
       R.timer -= dt; if (R.timer <= 0) { R.phase = "intro"; R.timer = 1.6; R.msg = TEAM ? `${me.char.name} 对 ${opp.char.name}` : `第 ${R.round} 回合`; }
@@ -348,6 +351,7 @@ export function createArena(canvas, o) {
     if (bot && fighting && !oppIdle) bot.think(dt, opp, me); /* 训练场：陪练可以设成不动，站着给你看 */
     me.update(dt, [opp]);
     opp.update(dt, [me]);
+    watchFighter(me); watchFighter(opp, opp.remote ? "net" : "local"); /* 声音：闪避、跳、大招、倒地…（联机对手按快照的变化放） */
     if (TRAIN && o.trainOpp !== "shadow") { // 木桩 3 秒没挨打、又不在中间，就传回中间
       dummyIdle += dt;
       if (dummyIdle > 3 && (Math.abs(opp.x - world.home) > 30 || !opp.ground)) {
@@ -372,7 +376,25 @@ export function createArena(canvas, o) {
       if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 3 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
     }
     if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
-    fxUpdate(dt);
+    fxUpdate(dt); announce();
+  }
+  // 回合播报的声音：看大字 / 倒计时的变化（回放里大字也是录下来的，一样能响）
+  const ann = { msg: "", sub: "", phase: "" };
+  function announce() { /* 播报的声音：跟着屏幕上的大字走（回放里没有阶段，只看字） */
+    if (R.phase !== ann.phase) { if (R.phase === "vs") sfx.vs(); else if (R.phase === "intro") sfx.round(); }
+    if (R.msg !== ann.msg && R.msg && R.phase !== "vs") {
+      const m = R.msg, end = RP ? rpT > rpEnd - 6 : R.over; /* 回放：最后几秒的胜负才算整场的 */
+      if (m === "开始！") sfx.go();
+      else if (RP && (/^第 \d+ 回合$/.test(m) || / 对 /.test(m))) sfx.round();
+      else if (m === "胜！") end ? sfx.win() : sfx.roundWin();
+      else if (m === "败") end ? sfx.lose() : sfx.roundLose();
+      else if (m === "击倒！") sfx.roundWin();
+      else if (m === "倒下了") sfx.roundLose();
+      else if (/^对手(投降|退出)$/.test(m)) sfx.win();
+      else if (m === "投降" || m === "退出") sfx.lose();
+    }
+    if (R.sub !== ann.sub && /^\d$/.test(R.sub || "")) sfx.count();
+    ann.msg = R.msg; ann.sub = R.sub; ann.phase = R.phase;
   }
   function camUpdate(dt) {
     if (TRAIN && !CINE) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }

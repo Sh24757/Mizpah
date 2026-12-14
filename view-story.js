@@ -1,13 +1,14 @@
 /* 《剧情模式》页面：章节列表 → 一幕一幕地看（开场黑屏写年份 → 对话 → 横版关卡 → 对话）。
    剧本和关卡都是数据：story-data.js（剧本）、story-levels.js（关卡）、story-scenes.js（背景和小人）。
    进度存在这台设备上（localStorage 的 msj_story）：看完第几幕，下一幕才打开；站长全部能看。 */
-import { keyAction } from "./keybinds.js?v=1797214437";
-import { createGame } from "./game.js?v=1797214437";
-import { h } from "./util.js?v=1797214437";
-import { touchControls } from "./controls.js?v=1797214437";
-import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797214437";
-import { drawScene } from "./story-scenes.js?v=1797214437";
-import { LEVELS, storyHero } from "./story-levels.js?v=1797214437";
+import { keyAction } from "./keybinds.js?v=1797214486";
+import { sfx } from "./sfx.js?v=1797214486";
+import { createGame } from "./game.js?v=1797214486";
+import { h } from "./util.js?v=1797214486";
+import { touchControls } from "./controls.js?v=1797214486";
+import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797214486";
+import { drawScene } from "./story-scenes.js?v=1797214486";
+import { LEVELS, storyHero } from "./story-levels.js?v=1797214486";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };
@@ -97,8 +98,10 @@ export function viewStory({ api, $view, setCleanup }) {
     function setText(s) { full = s; shown = 0; typing = true; textEl.textContent = ""; moreEl.hidden = true; }
     function typeTick(dt) {
       if (!typing) return;
+      const was = Math.floor(shown);
       shown = Math.min(full.length, shown + dt * 34);
       textEl.textContent = full.slice(0, Math.floor(shown));
+      if (Math.floor(shown) > was && /[^\s，。、！？…—“”「」：；,.!?]/.test(full[Math.floor(shown) - 1] || "")) sfx.type(); /* 打字的轻声 */
       if (shown >= full.length) { typing = false; moreEl.hidden = false; kick(); }
     }
     function finishType() { typing = false; shown = full.length; textEl.textContent = full; moreEl.hidden = false; }
@@ -112,12 +115,12 @@ export function viewStory({ api, $view, setCleanup }) {
       if (!name) return;
       const fx = V.fx;
       for (const f of String(name).split(/\s+/)) {
-        if (f === "shake") fx.shakeT = 0.5;
-        else if (f === "quake") fx.quake = true;
+        if (f === "shake") { fx.shakeT = 0.5; sfx.rumble(0.5); }
+        else if (f === "quake") { fx.quake = true; sfx.rumble(1.6); }
         else if (f === "calm") fx.quake = false;
-        else if (f === "crack") { fx.crackT = 0; fx.shakeT = 0.6; }
-        else if (f === "collapse") { fx.collapseT = 0; fx.quake = true; setTimeout(() => { V.fx.quake = false; }, 2600); }
-        else if (f === "flash") fx.flashT = 1;
+        else if (f === "crack") { fx.crackT = 0; fx.shakeT = 0.6; sfx.crack(); }
+        else if (f === "collapse") { fx.collapseT = 0; fx.quake = true; setTimeout(() => { V.fx.quake = false; }, 2600); sfx.crack(); sfx.rumble(2.6); }
+        else if (f === "flash") { fx.flashT = 1; sfx.flash(); }
       }
     }
     function setCast(cast) { V.cast = cast.map((c) => ({ ...c })); V.rigs = cast.map(() => ({})); }
