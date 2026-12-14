@@ -1,4 +1,4 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=bow1";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=kingOnly1";
 import { sfx } from "./sfx.js?v=1797219565";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797219565";
 import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=step2";
@@ -417,7 +417,7 @@ export class Fighter {
     this.shotA = Math.atan2(dy, dx * this.face); // 相对身体的方向：超过 90 度就是往身后射
     this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z + dy * 24 : null, spd: ARROW_SPD, range: 760, r: 40,
       dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: this.belt ? 0 : ARROW_G, /* 忍斗没有高低，箭不往下掉 */ gy: this.world.ground, home: this.autoTarget || null }); // 自动瞄准的箭会追踪；普通箭能用闪避躲开
-    if (this.char.id==="ximeng") arrowBurst(this,this.waves.at(-1),this.x+dx*24,this.y-52+dy*24,true);
+    if (skinOf(this.char)==="king") arrowBurst(this,this.waves.at(-1),this.x+dx*24,this.y-52+dy*24,true);
     /* 射箭的声音：sfx.js 的 watchFighter 看到新箭就放 */
   }
   mv(name) {
@@ -1514,7 +1514,7 @@ export class Fighter {
           this.shotA = Math.atan2(dy, dx * this.face);
           this.waves.push({ arrow: true, big: true, pierce: true, x: this.x + dx * 30, y: this.y - 52 + dy * 30, dx, dy, dir, dist: 0, hit: new Set(), z: this.belt ? this.z + dy * 30 : null,
             spd: 1000 + 900 * c, range: W.width * 1.2, r: 66, dmg: Math.round(this.atkV * (2 + 1.5 * c)), kb: 680, up: 300, cc: true, heavy: true, noEn: true, sure: true, home: hm }); // 伤害不高，主要是把人打飞
-          arrowBurst(this,this.waves.at(-1),this.x,this.y-52,true);
+          if (skinOf(this.char)==="king") arrowBurst(this,this.waves.at(-1),this.x,this.y-52,true);
           for (const f of targets) { // 射出那一下的冲击：身边的人被震开（保命）
             if (f.ko) continue; const b = f.hurtbox(), cx = (b.x0 + b.x1) / 2;
             if (Math.abs(cx - this.x) < 140 && Math.abs(b.y1 - this.dzY(f) - this.y) < 110 && this.zOk(f, 110)) this.hit(f, { dmg: Math.round(this.atkV), kb: 620, up: 260, dir: Math.sign(cx - this.x) || dir, heavy: true, cc: true });
@@ -1612,7 +1612,7 @@ export class Fighter {
         if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - (w.z != null && f.belt ? f.z - w.z : 0) - w.y) < (w.r || 80) && (w.z == null || !f.belt || Math.abs(f.z - w.z) <= 55)) {
           w.hit.add(f);
           if (w.arrow) { // 西蒙的箭：普通箭打中一个就没了，大招的重箭贯穿
-            if (this.char.id==="ximeng") arrowBurst(this,w,(b.x0+b.x1)/2,(b.y0+b.y1)/2);
+            if (skinOf(this.char)==="king") arrowBurst(this,w,(b.x0+b.x1)/2,(b.y0+b.y1)/2);
             if (!w.noEn && !f.minion) this.gainEn(this.enFor(w.heavyEn));
             if (w.bsKb && this.kbCd > 0) this.hit(f, { dmg: w.dmg, kb: 0, up: 0, dir: w.dir, heavy: false, cc: false }); // 跳步射击的击退 5 秒一次，冷却中只打伤害
             else { if (w.bsKb) this.kbCd = BS_KB_CD; this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, cc: w.cc, sure: w.sure }); }
@@ -1775,17 +1775,17 @@ export class Fighter {
       ctx.fillRect(wl.x - wl.w / 2, wl.y - wl.h, wl.w, wl.h); ctx.strokeRect(wl.x - wl.w / 2, wl.y - wl.h, wl.w, wl.h);
       ctx.beginPath(); for (let k = 1; k < 4; k++) { ctx.moveTo(wl.x - wl.w / 2, wl.y - wl.h * k / 4); ctx.lineTo(wl.x + wl.w / 2, wl.y - wl.h * k / 4); } ctx.stroke(); ctx.restore();
     }
-    if (this.char.id==="ximeng") drawBowFx(ctx,this);
+    const kingFx = this.char.id==="ximeng" && skinOf(this.char)==="king";
+    if (kingFx) drawBowFx(ctx,this);
     for (const w of this.waves) {
-      if (w.arrow && this.char.id==="ximeng") { drawArrow(ctx,w,this.anim); continue; }
+      if (w.arrow && kingFx) { drawArrow(ctx,w,this.anim); continue; }
       if (w.arrow) { // 西蒙的箭（大招是发光的重箭）
         const L = w.big ? 64 : 34;
-        const royal = skinOf(this.char) === "king";
         ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(w.dy || 0, w.dx || w.dir)); ctx.lineCap = "round";
-        if (w.big) { ctx.shadowColor = royal ? "#ffc036" : C.glow; ctx.shadowBlur = 22; }
-        ctx.strokeStyle = royal ? "#ffcc49" : w.big ? "#f4ffe6" : "#d9c9a3"; ctx.lineWidth = w.big ? 5 : 2.5; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, 0); ctx.stroke();
-        ctx.fillStyle = royal ? "#fff0a3" : w.big ? "#ffffff" : "#e8e2d4"; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -5); ctx.lineTo(-6, 5); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = royal ? "#ffc036" : C.glow; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, -5); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, 5); ctx.stroke();
+        if (w.big) { ctx.shadowColor = C.glow; ctx.shadowBlur = 22; }
+        ctx.strokeStyle = w.big ? "#f4ffe6" : "#d9c9a3"; ctx.lineWidth = w.big ? 5 : 2.5; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, 0); ctx.stroke();
+        ctx.fillStyle = w.big ? "#ffffff" : "#e8e2d4"; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -5); ctx.lineTo(-6, 5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = C.glow; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, -5); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, 5); ctx.stroke();
         ctx.restore(); continue;
       }
       if (w.blade) { // 恐·备的飞刃：转着飞
@@ -1974,7 +1974,7 @@ export class Fighter {
     ctx.restore(); ctx.globalAlpha = 1;
     if (sinkClip) ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
-    if (this.char.grudge) drawGrudge(ctx,this);
+    if (kingFx) drawGrudge(ctx,this);
     if (this.st === "hover" && !this.remote) { // 乐尼空中蓄力：方向线 + 剩余时间
       const [dx, dy] = this.hoverDir(), k = Math.min(1, this.t / HOVER_MAX); ctx.save(); ctx.strokeStyle = C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
       ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 170, y - 50 + dy * 170); ctx.stroke(); ctx.setLineDash([]);

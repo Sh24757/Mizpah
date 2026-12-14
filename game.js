@@ -1,4 +1,4 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=bow1";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=kingOnly1";
 import { keyAction } from "./keybinds.js?v=1797219565";
 import { shakeMul } from "./settings.js?v=1797219565";
 // 《不死长夜》横版格斗
@@ -7,7 +7,7 @@ import { shakeMul } from "./settings.js?v=1797219565";
 import { REWARDS } from "./characters.js?v=balance15";
 import { sfx } from "./sfx.js?v=1797219565";
 import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797219565";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=bow1";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=kingOnly1";
 import { holdAttack } from "./controls.js?v=1797219565";
 import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=step2";
 import { skinOf } from "./skins.js?v=1797219565";
@@ -311,7 +311,7 @@ export function createGame(canvas, char, hooks = {}) {
     const g = P.grudgeT > 0 ? 1.2 : 1; // 记仇：挨打后 4 秒伤害 +20%
     S.arrows.push({ x: P.x + v[0] * 24, y: P.y - 52 + v[1] * 24, dx: v[0], dy: v[1], spd: 950, dist: 0, range: 800, r: 16, home,
       dmg: ATK() * M.dmg * 2 * g, kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: P.move === "heavy" || P.move === "l3", hit: new Set() });
-    arrowBurst(P,S.arrows.at(-1),P.x+v[0]*24,P.y-52+v[1]*24,true);
+    if (skinOf(char)==="king") arrowBurst(P,S.arrows.at(-1),P.x+v[0]*24,P.y-52+v[1]*24,true);
     sfx.shoot(char.id, "arrow");
   }
   // 闲材：从地下钻出来
@@ -701,7 +701,7 @@ export function createGame(canvas, char, hooks = {}) {
         const usedDrag = S.aimVecUsed;
         S.arrows.push({ big: true, pierce: true, x: P.x + dx * 30, y: P.y - 52 + dy * 30, dx, dy, spd: 1000 + 900 * c, dist: 0, range: W * 1.4, r: 40, home: usedDrag ? null : nearFoe(1400),
           dmg: ATK() * (2.5 + 2 * c), kb: 680, up: 300, cc: true, heavy: true, hit: new Set(), noEn: true });
-        arrowBurst(P,S.arrows.at(-1),P.x,P.y-52,true);
+        if (skinOf(char)==="king") arrowBurst(P,S.arrows.at(-1),P.x,P.y-52,true);
         for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < 140 && Math.abs(f.y - P.y) < 110) { const e = P.enDone; P.enDone = true; hitFoe(f, ATK(), 620, 260, Math.sign(f.x - P.x) || dir, true); P.enDone = e; }
         S.parts.push({ ring: true, x: P.x, y: P.y - 40, vx: 0, vy: 0, g: 0, life: 0.35, col: C.glow });
         P.vx = -dir * (620 + 320 * c); if (P.ground) { P.vy = -240; P.ground = false; } S.shake = 6 + 6 * c; sfx.hit(true);
@@ -792,7 +792,7 @@ export function createGame(canvas, char, hooks = {}) {
       for (const f of S.foes) {
         if (f.st === "dead" || a.hit.has(f)) continue;
         if (Math.abs(f.x - a.x) < f.w / 2 + a.r && a.y > f.y - f.h - a.r && a.y < f.y + a.r) {
-          arrowBurst(P,a,f.x,f.y-f.h/2);
+          if (skinOf(char)==="king") arrowBurst(P,a,f.x,f.y-f.h/2);
           a.hit.add(f); const e = P.enDone; P.enDone = !!a.noEn; const kbOk = !a.bsKb || !(P.kbCd > 0); if (a.bsKb && kbOk) P.kbCd = BS_KB_CD; /* 跳步射击击退 5 秒一次 */ hitFoe(f, a.dmg, kbOk ? a.kb : 0, kbOk ? a.up : 0, a.dx >= 0 ? 1 : -1, a.heavy && kbOk, !a.cc || !kbOk); P.enDone = e;
           if (!a.pierce) { a.dist = 1e9; break; }
         }
@@ -1194,9 +1194,20 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.restore(); ctx.globalAlpha = 1;
     if (sinkClip) ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
-    if (char.grudge) drawGrudge(ctx,P,S.cam,char);
-    if (char.bowSkill) drawBowFx(ctx,P,S.cam,char);
-    for (const a of S.arrows) drawArrow(ctx,a,P.anim,S.cam);
+    if (char.bowSkill && skinOf(char)==="king") {
+      drawGrudge(ctx,P,S.cam,char);
+      drawBowFx(ctx,P,S.cam,char);
+      for (const a of S.arrows) drawArrow(ctx,a,P.anim,S.cam);
+      return;
+    }
+    // 西蒙的箭
+    for (const a of S.arrows) {
+      const L = a.big ? 64 : 34; ctx.save(); ctx.translate(a.x - S.cam, a.y); ctx.rotate(Math.atan2(a.dy, a.dx)); ctx.lineCap = "round";
+      if (a.big) { ctx.shadowColor = C.glow; ctx.shadowBlur = 22; }
+      ctx.strokeStyle = a.big ? "#f4ffe6" : "#d9c9a3"; ctx.lineWidth = a.big ? 5 : 2.5; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, 0); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -5); ctx.lineTo(-6, 5); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = C.glow; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, -5); ctx.moveTo(-L, 0); ctx.lineTo(-L - 8, 5); ctx.stroke(); ctx.restore();
+    }
   }
 
   function drawFoe(f) {
