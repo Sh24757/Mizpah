@@ -1,3 +1,4 @@
+import { mountYouling } from "./youling.js?v=1";
 import { updateSkinAccess } from "./skins.js?v=1797219565";
 import { initKeybinds } from "./keybinds.js?v=1797219565";
 import { startBackend, ROOMS } from "./backend.js?v=1797219565";
@@ -11,6 +12,7 @@ import { viewMinis } from "./view-minis.js?v=1797219565";
 import { installUiSounds } from "./sfx.js?v=1797219565";
 
 const $view = document.getElementById("view");
+const showGuide = mountYouling();
 let api;
 let cleanup = null; // 离开页面时要做的清理
 const ctx = () => ({ api, $view, setCleanup: (fn) => (cleanup = fn) });
@@ -241,6 +243,7 @@ function route() {
   cleanup && cleanup(); cleanup = null;
   document.querySelectorAll(".modal-back").forEach((m) => m.remove());
   const r = location.hash.replace(/^#\/?/, "");
+  showGuide(r,api.user);
   const top = r.startsWith("era-") ? "lore" : r.split("-")[0];
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === top));
   $view.replaceChildren();
