@@ -1,17 +1,17 @@
-import { drawForestChild } from "./forest-child.js?v=1797214639";
-import { drawSourceKing } from "./source-king.js?v=1797214639";
-import { drawKing } from "./king.js?v=1797214639";
-import { drawIllustrated } from "./illustrated.js?v=1797214639";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1797214639";
-import { drawCostumeLayer } from "./costumes.js?v=1797214639";
+import { drawForestChild } from "./forest-child.js?v=1797216296";
+import { drawSourceKing } from "./source-king.js?v=1797216296";
+import { drawKing } from "./king.js?v=1797216296";
+import { drawIllustrated } from "./illustrated.js?v=1797216296";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797216296";
+import { drawCostumeLayer } from "./costumes.js?v=1797216296";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797214639";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797214639";
-import { skinOf } from "./skins.js?v=1797214639";
-import { drawSlash } from "./fx.js?v=1797214639";
+import { drawHelmet } from "./moves.js?v=1797216296";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797216296";
+import { skinOf } from "./skins.js?v=1797216296";
+import { drawSlash } from "./fx.js?v=1797216296";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -353,6 +353,11 @@ export function drawRig(ctx, s, C, rig) {
       ctx.fillStyle = "#cbbfa6"; ctx.beginPath(); ctx.ellipse(5, HEAD, 8, 10, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(1, HEAD + 4, 10, 2);
       ctx.fillStyle = "#1b1830"; ctx.fillRect(4, HEAD - 3, 4, 2); ctx.fillRect(10, HEAD - 3, 2, 2);
+    }
+    if (ch.king) { /* 凯里：尖耳朵 + 小金冠 */
+      ctx.fillStyle = skinCol; ctx.beginPath(); ctx.moveTo(-3, HEAD - 2); ctx.lineTo(-15, HEAD - 12); ctx.lineTo(-4, HEAD + 3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#e8c45a"; ctx.beginPath(); ctx.moveTo(-7, HEAD - 13); ctx.lineTo(-7, HEAD - 20); ctx.lineTo(-3, HEAD - 16); ctx.lineTo(1, HEAD - 22); ctx.lineTo(5, HEAD - 16); ctx.lineTo(9, HEAD - 20); ctx.lineTo(9, HEAD - 13); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#bfe8c8"; ctx.fillRect(0, HEAD - 16, 2.5, 2.5);
     }
   }
   if (optimized) drawCostumeLayer(ctx, ch.id, "head");

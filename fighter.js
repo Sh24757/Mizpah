@@ -1,10 +1,11 @@
-import { sfx } from "./sfx.js?v=1797214639";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797214639";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797214639";
-import { skinOf } from "./skins.js?v=1797214639";
-import { drawFx } from "./fx.js?v=1797214639";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797214639";
-import { spellById } from "./spells.js?v=1797214639";
+import { sfx } from "./sfx.js?v=1797216296";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797216296";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797216296";
+import { skinOf } from "./skins.js?v=1797216296";
+import { drawFx } from "./fx.js?v=1797216296";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797216296";
+import { spellById } from "./spells.js?v=1797216296";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797216296";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -53,7 +54,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797214639";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797216296";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const BS_CD = 5; // 西蒙跳步射击（重击）：5 秒一次，冷却中按住就当普通射箭（2026-12-13，让他靠普攻）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
@@ -88,6 +89,7 @@ export class Fighter {
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
     this.wind = 0; this.windHold = 0; this.chaseCd = 0; this.rideT = 0; this.windTrail = []; this.carryT = 0; this.windSlow = 0; this.passing = null; // 藤希：风势、追云冷却、乘风、风痕；被追云顶着跑
     this.sightCd = 0; this.grabCd = 0; this.stealT = 0; this.weakT = 0; this.weakNew = false; this.copyChar = null; this.copyT = 0; this.copyBuffT = 0; this.copyDmgMul = 1; this.copySpdMul = 1; this.copyTrail = false; this.trailSlow = 0; this.copyStrikeT = 0; this.copyLifeUsed = false; this.spareHp = 0; this.constShield = 0; /* 尘洛：看透冷却、拆解冷却、偷伤 / 被拆解、复刻 */
+    for (const m of this.minions || []) m.owner = null; this.minions = []; this.heart = 0; this.cmdCd = 0; this.kingT = 0; this.turnArmed = true; this.copyKingMul = 1; /* 凯里：分灵手下、人心、号令冷却、称王、倒戈（每回合一次） */
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
   get ko() { return this.st === "ko"; }
@@ -183,6 +185,7 @@ export class Fighter {
     if (a === "attack") this.attack();
     else if (a === "heavy") {
       if (this.char.wind) { this.chase(); return; } // 藤希：重击 = 追云
+      if (this.char.king) { kingCommand(this); return; } // 凯里：重击 = 号令（手下冲过去）
       if (this.char.tide) {
         if (!this.busy()) this.fireTide(true,null,down?.view);
         return;
@@ -302,10 +305,10 @@ export class Fighter {
         if (f.ko || this.hitSet.has(f)) continue;
         const b = f.hurtbox(), front = ((b.x0 + b.x1) / 2 - this.x) * dir;
         if (front > -18 && front < 40 && b.y1 - this.dzY(f) > this.y - 100 && b.y0 - this.dzY(f) < this.y + 10 && this.zOk(f, 34)) {
-          this.hitSet.add(f); this.gainEn(this.enFor(true)); this.windHold = W.hold;
+          this.hitSet.add(f); if (!f.minion) this.gainEn(this.enFor(true)); this.windHold = W.hold;
           const left = Math.max(0.12, this.chaseT - this.t + 0.08);
           const r = this.hit(f, { dmg: this.chaseDmg, kb: 0, up: 40, dir, heavy: true, cc: true, carry: [dir * W.chaseSpd, +left.toFixed(2), Math.round(this.ST.atk * W.wallDmg * 2), W.wallStun] });
-          if (r !== "dodged" && r !== "perfect" && r !== "immune" && r !== "blocked") this.chaseHit = f;
+          if (r !== "dodged" && r !== "perfect" && r !== "immune" && r !== "blocked" && !f.minion) this.chaseHit = f; /* 撞到凯里的分灵：打一下，不顶着走 */
           if (!this.remote) { this.fx.slash(this.x, this.y - 50, this.face, this.C.glow); this.fx.shake = Math.max(this.fx.shake || 0, 6); }
           break;
         }
@@ -415,6 +418,7 @@ export class Fighter {
     if (this.char.tide) {
       return { t:.34, a0:.10, a1:.23, rx:0, ry:0, step:0, shoot:true, dmg:.25 };
     }
+    if (this.char.king && name === "heavy") return { t: 0.32, a0: 0.08, a1: 0.12, rx: 0, ry: 0, dmg: 0, kb: 0, up: 0, step: 0, cc: false, cmd: true }; // 凯里·号令：只是抬手发令，伤害在手下身上
     if (this.char.analyze && name === "heavy") return { t: 0.86, a0: 0.16, a1: 0.3, rx: 86, ry: 80, dmg: 1.2, kb: 90, up: 90, step: 0, cc: true, grab: true }; // 尘洛·拆解：一抓，抓空后摇很长
     if (this.char.style === "ranged") { // 西蒙：三连射（第三箭更重），重击 = 后跳射击
       const A = { l1: { t: 0.36, a0: 0.1, dmg: 0.58, kb: 0, up: 0 }, l2: { t: 0.36, a0: 0.1, dmg: 0.58, kb: 0, up: 0 }, l3: { t: 0.48, a0: 0.15, dmg: 1.17, kb: 120, up: 0 }, // 2026-12-13 普攻 +30%（跳射改成 5 秒一次后靠普攻）
@@ -528,6 +532,7 @@ export class Fighter {
   // 复刻的对手大招属于哪一类
   copyKind(C) {
     if (!C || C.analyze) return null;
+    if (C.king) return "king"; /* 凯里·称王：叫来 2 个临时手下 */
     if (C.tide) return "tide"; if (C.wind) return "wind"; if (C.sealSkill) return "seal"; if (C.lifeSkill) return "life";
     if (C.burnSkill) return "burn"; if (C.stone) return "stone"; if (C.bowSkill || C.style === "ranged") return "bow";
     if (C.style === "heavy") return "oath"; return "wave";
@@ -616,6 +621,8 @@ export class Fighter {
         this.hit(f, { dmg: Math.round(this.atkV * 1.5 * p), dir, kb: 410 * p, up: 45, spell: true });
       }
       for (let i = 0; i < 14; i++) this.fx.parts.push({ x: this.x + dir * (20 + i * 19), y: this.y - rand(4, 40), vx: dir * rand(120, 260), vy: -rand(40, 140), life: 0.45, col: i % 2 ? "#7fe5cf" : "#b2e2bd", r: 4 });
+    } else if (kind === "king") { // 凯里·称王：叫来 2 个临时手下（4.2 秒后散掉），这段时间不会倒、伤害 ×1.7
+      copyCrown(this, p); this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.45, col: "#ffe08a", R: 120 });
     } else if (kind === "wind") { // 藤希·乘风：3.5 秒更快更疼，跑过的地上留风痕（踩上慢 21%）
       this.copyBuffT = 5 * p; this.copyDmgMul = 1 + 0.5 * p; this.copySpdMul = 1 + 0.5 * p; this.copyTrail = true; this.trailSlow = 0.3 * p;
       this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: "#bff0a8", R: 120 });
@@ -650,7 +657,8 @@ export class Fighter {
       }
       return;
     }
-    if (!auto && (this.char.sealSkill || this.char.lifeSkill || this.char.burnSkill || this.char.wind || !this.swift)) { this.skillPending = true; return; }
+    if (!auto && (this.char.sealSkill || this.char.lifeSkill || this.char.burnSkill || this.char.wind || this.char.king || !this.swift)) { this.skillPending = true; return; }
+    if (this.char.king) { kingCrown(this); return; } // 凯里·称王：补满 3 个手下，6 秒不会倒、伤害翻倍
     if (this.char.wind) { // 藤希·乘风：5 秒风势锁满，追云不花风势、冷却很短，跑过的地方留下风痕
       this.en -= 100; this.ultAt = this.anim; this.rideT = this.char.wind.ride; this.wind = 100; this.chaseCd = 0; this.fx.flash = 0.15; this.fx.shake = 6;
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: this.C.glow, R: 120 });
@@ -1094,7 +1102,7 @@ export class Fighter {
             Math.max(previous.y,current.y)>=box.y0-7 && Math.min(previous.y,current.y)<=box.y1+7;
         });
         if (!hit) return shot.t<shot.duration;
-        if(this.hit(hit,{dmg:shot.dmg,dir:shot.dir,kb:0,cc:false,tideCharge:"basic"})==="hit") this.gainEn(this.enFor(false));
+        if(this.hit(hit,{dmg:shot.dmg,dir:shot.dir,kb:0,cc:false,tideCharge:"basic"})==="hit" && !hit.minion) this.gainEn(this.enFor(false));
         return false;
       }
       if (shot.t<shot.duration) return true;
@@ -1360,6 +1368,7 @@ export class Fighter {
         }
       } else this.ultAt = null;
     }
+    if (this.char.king || (this.minions && this.minions.length)) kingTick(this, dt, targets); // 凯里的分灵（尘洛复刻称王也有）
     if (this.remote) { // 联机对手：平滑移到网络给的位置
       if (this.char.tide) {
         this.tideShift=Math.max(0,this.tideShift-dt);
@@ -1428,7 +1437,7 @@ export class Fighter {
         this.shot = true; const d = this.belt ? this.face : this.face;
         this.waves.push({ x: this.x + d * 30, y: this.y - 50, dx: d, dy: 0, dir: d, dist: 0, hit: this.hitSet, ctl: true, z: this.belt ? this.z : null }); this.fx.shake = Math.max(this.fx.shake, 6);
       }
-      if (active && !M.shoot) {
+      if (active && !M.shoot && !M.cmd) {
         const back = this.swift ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
         const pass = this.passing && this.move === "l3"; // 藤希穿身而过的第三下：身前身后都算
         const x0 = pass ? this.x - 50 : this.face > 0 ? this.x - back : this.x - M.rx, x1 = pass ? this.x + 50 : this.face > 0 ? this.x + M.rx : this.x + back;
@@ -1441,8 +1450,9 @@ export class Fighter {
             this.hitSet.add(f); if (this.segHits) this.segHits.add(M.multi ? this.hitIdx : 0);
             const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false, seg: !!M.noLunge };
             if (M.grab) info.grab = this.char.analyze.stealT; // 尘洛拆解：对手 5 秒攻击 -30% // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
-            if (!this.enDone) { // 一次出招只算一次（多段也是）
+            if (!this.enDone && !f.minion) { // 一次出招只算一次（多段也是）；打凯里的分灵手下不攒能量
               this.enDone = true; this.gainEn(this.enFor(this.move === "heavy")); /* 闲材的蜡烛在 hit() 里统一点 */
+              if (this.char.king) gainHeart(this); // 凯里：普攻打中攒人心
               if (this.char.autoWave && /^(l[1-3]|air|dash)$/.test(this.move)) { // 乐尼：普攻要打中才算数，打中两下存一发新月斩
                 this.lc = (this.lc || 0) + 1;
                 if (this.lc >= 2) { this.lc = 0; this.hReady = 5; if (!this.remote) this.fx.text(this.x, this.y - 120, "破魔斩就绪", "#ffe08a"); }
@@ -1469,7 +1479,7 @@ export class Fighter {
           if (f.ko || this.dodgeHit.has(f)) continue;
           const b = f.hurtbox();
           if (b.x1 > this.x - 46 && b.x0 < this.x + 46 && b.y1 > this.y - 110 && b.y0 < this.y + 20 && this.zOk(f, 50)) {
-            this.dodgeHit.add(f); this.gainEn(this.enFor(false));
+            this.dodgeHit.add(f); if (!f.minion) this.gainEn(this.enFor(false));
             this.dashAtk = true; this.hit(f, { dmg: Math.round(this.atkV * MOVES.l1.dmg * 1.5 * 2), kb: 0, up: 0, dir: this.face, heavy: false, cc: false });
             this.fx.slash(this.x, this.y - 50, this.face, this.C.glow);
           }
@@ -1520,7 +1530,7 @@ export class Fighter {
       if (this.sinkHit && this.t > 0.02 && this.t < 0.18) for (const f of targets) { // 钻下去那一下也刮一刀（点一根蜡烛）
         if (f.ko || this.sinkHit.has(f)) continue; const b = f.hurtbox();
         if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 72 && b.y1 > this.y - 110 && b.y0 < this.y + 4 && this.zOk(f, 50)) {
-          this.sinkHit.add(f); this.gainEn(this.enFor(false));
+          this.sinkHit.add(f); if (!f.minion) this.gainEn(this.enFor(false));
           this.hit(f, { dmg: Math.round(this.atkV * MOVES.l1.dmg * 2), kb: 60, up: 0, dir: Math.sign(f.x - this.x) || this.face, heavy: false, cc: false });
         }
       }
@@ -1533,7 +1543,7 @@ export class Fighter {
       if (this.t > 0.06 && this.t < 0.2) for (const f of targets) {
         if (f.ko || this.hitSet.has(f)) continue; const b = f.hurtbox();
         if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 85 && b.y1 > this.y - 120 && b.y0 < this.y + 4 && this.zOk(f, 60)) {
-          this.hitSet.add(f); this.gainEn(this.enFor(true));
+          this.hitSet.add(f); if (!f.minion) this.gainEn(this.enFor(true));
           this.hit(f, { dmg: Math.round(this.atkV * 1.6 * 2), kb: 120, up: 420, dir: Math.sign(f.x - this.x) || this.face, heavy: true, cc: true });
         }
       }
@@ -1584,13 +1594,13 @@ export class Fighter {
         if (Math.hypot((b.x0 + b.x1) / 2 - w.x, (b.y0 + b.y1) / 2 - (w.z != null && f.belt ? f.z - w.z : 0) - w.y) < (w.r || 80) && (w.z == null || !f.belt || Math.abs(f.z - w.z) <= 55)) {
           w.hit.add(f);
           if (w.arrow) { // 西蒙的箭：普通箭打中一个就没了，大招的重箭贯穿
-            if (!w.noEn) this.gainEn(this.enFor(w.heavyEn));
+            if (!w.noEn && !f.minion) this.gainEn(this.enFor(w.heavyEn));
             if (w.bsKb && this.kbCd > 0) this.hit(f, { dmg: w.dmg, kb: 0, up: 0, dir: w.dir, heavy: false, cc: false }); // 跳步射击的击退 5 秒一次，冷却中只打伤害
             else { if (w.bsKb) this.kbCd = BS_KB_CD; this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, cc: w.cc, sure: w.sure }); }
             if (!w.pierce) w.dist = 1e9; continue;
           }
           if (w.blade) { this.hit(f, { dmg: Math.round(this.atkV * 2.5), kb: 140, up: 120, dir: w.dir, heavy: false, spell: true }); w.dist = 1e9; continue; } // 恐·备的飞刃：打中一个就没了
-          if (w.noCC || w.ctl) this.gainEn(this.enFor(!!w.ctl)); // 普攻第三刀 / 重击放的新月斩打中也攒能量（大招的不攒）
+          if ((w.noCC || w.ctl) && !f.minion) this.gainEn(this.enFor(!!w.ctl)); // 普攻第三刀 / 重击放的新月斩打中也攒能量（大招的不攒）
           if (w.ctl) { this.hit(f, { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 380, up: 280, dir: w.dir, heavy: true, cc: true }); continue; } // 重击的新月斩：有控制
           this.hit(f, w.noCC ? { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 0, up: 0, dir: w.dir, heavy: true, cc: false } // 第三刀的新月斩：倍率看 char.waveMul
                              : { dmg: Math.round(this.atkV * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
@@ -1693,7 +1703,7 @@ export class Fighter {
         ? {cv:[this.copyVisual.kind, +(this.anim-this.copyVisual.at).toFixed(3)]} : {}),
       ua: this.ultAt != null && this.anim - this.ultAt <= 2.1 ? +(this.anim - this.ultAt).toFixed(3) : null,
       gd: this.ground ? 1 : 0, hp: this.hp, mx: this.max, en: Math.round(this.en), inv: this.inv > 0 ? 1 : 0, ar: this.armorT > 0 ? +this.armorT.toFixed(1) : 0, hr: this.hReady > 0 ? +this.hReady.toFixed(1) : 0, bn: this.burnT > 0 ? 1 : 0, ct: this.constT > 0 ? +this.constT.toFixed(1) : 0, sb: Math.round(this.stoneB || 0), lc: this.lc || 0, sl: this.sealT > 0 ? +this.sealT.toFixed(1) : 0, sc: this.subCd > 0 ? +this.subCd.toFixed(1) : 0, w: this.waves.map((w) => [Math.round(w.x), Math.round(w.y), +w.dx.toFixed(2), +w.dy.toFixed(2), w.blade ? 1 : w.big ? 3 : w.arrow ? 2 : 0]),
-      sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, bar: this.barrier > 0 ? Math.round(this.barrier) : 0, ly: layerCount(this), scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
+      sp: this.spell || null, z: this.belt ? Math.round(this.z) : null, rc: this.records || 0, tm: this.teamIds || null, ti: this.teamIdx ?? null, mn: snapMinions(this), bar: this.barrier > 0 ? Math.round(this.barrier) : 0, ly: layerCount(this), scd: +this.spellCd.toFixed(1), sh: this.shieldT > 0 ? 1 : 0, dr: this.drT > 0 ? +this.drT.toFixed(1) : 0, wl: this.walls.map((w) => [Math.round(w.x), Math.round(w.y), +w.t.toFixed(2), Math.round(w.z || 0)]) };
   }
   load(s) {
     const lastTideShift = this.tideShift;
@@ -1728,12 +1738,14 @@ export class Fighter {
     this.teamIds = s.tm || null; this.teamIdx = s.ti ?? null; this.records = s.rc || 0;
     this.spell = s.sp || null; this.spellCd = s.scd || 0; this.shieldT = s.sh ? 1 : 0; this.drT = s.dr || 0;
     this.walls = (s.wl || []).map(([x, y, t, z]) => ({ x, y, t, z, h: 120, w: 18 }));
+    if (s.mn !== undefined) loadMinions(this, s.mn, s.y); // 凯里的分灵：位置、倒戈、称王
   }
 
   // ---------- 绘制 ----------
   draw(ctx) {
     const C = this.C, x = this.x, y = this.y, f = this.face, G = this.world.ground;
     if (this.windTrail && this.windTrail.length) drawWindTrail(ctx, this.windTrail, this.anim); // 藤希乘风的风痕
+    if (this.minions && this.minions.length) drawMinions(ctx, this); // 凯里的分灵手下（画在自己后面）
     for (const wl of this.walls) { // 思·构的墙
       ctx.save(); ctx.globalAlpha = Math.min(1, wl.t * 3) * 0.85; ctx.shadowColor = "#9fe7ff"; ctx.shadowBlur = 16;
       ctx.fillStyle = "rgba(159,231,255,0.35)"; ctx.strokeStyle = "#cff4ff"; ctx.lineWidth = 2;
@@ -1978,6 +1990,8 @@ export class Fighter {
         if (this.windSlow > 0) tags.push(["减速", "#bff0a8"]);
         if (this.rideT > 0) tags.push([`乘风 ${this.rideT.toFixed(1)}`, "#bff0a8"]);
         if (this.weakT > 0) tags.push([`被拆解 ${this.weakT.toFixed(1)}`, "#d8b46a"]);
+        if (this.kingT > 0) tags.push([`称王 ${this.kingT.toFixed(1)}`, "#ffe08a"]);
+        if (this.char.king && this.cmdCd > 0) tags.push([`号令 ${this.cmdCd.toFixed(1)}`, "rgba(220,235,220,0.7)"]);
         if (this.char.analyze) { /* 尘洛：看透好没好、偷伤、怕死、复刻的强化 */
           tags.push(this.sightCd > 0 ? [`看透 ${this.sightCd.toFixed(1)}`, "rgba(220,210,180,0.7)"] : ["看透", "#f2dc8a"]);
           if (this.stealT > 0) tags.push([`偷伤 ${this.stealT.toFixed(1)}`, "#f2dc8a"]);
@@ -1988,6 +2002,7 @@ export class Fighter {
         tags.forEach(([t, c], i) => { const ty = hy + 7 + (i + (this.grudgeT > 0 ? 1 : 0)) * 12; ctx.fillStyle = c; ctx.strokeText(t, bx - 4, ty); ctx.fillText(t, bx - 4, ty); });
       }
       if (this.char.stone) { ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy + 23, bw + 2, 5); ctx.fillStyle = "#c9a96a"; ctx.fillRect(bx, hy + 24, bw * (this.stoneB || 0) / 100, 3); } // 岩心被动条
+      if (this.char.king) { const n = kingLoyal(this).length, hv = n >= ((this.char.king && this.char.king.max) || KING_DEF.max) ? 100 : this.heart || 0; ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy + 23, bw + 2, 5); ctx.fillStyle = hv >= 100 ? "#e9ffe0" : "#9fd8b0"; ctx.fillRect(bx, hy + 24, bw * hv / 100, 3); for (let i = 0; i < 3; i++) { ctx.fillStyle = i < n ? this.C.glow : "rgba(255,255,255,0.25)"; ctx.fillRect(bx + bw + 4 + i * 6, hy + 23, 4, 5); } } // 凯里：人心条（满了叫一个手下）+ 右边三个小格 = 现在几个手下
       if (this.char.wind) { const wv = this.wind || 0; ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy + 23, bw + 2, 5); ctx.fillStyle = wv >= 100 ? "#e9ffe0" : wv >= this.char.wind.pass ? "#bff0a8" : "#7fbf6a"; ctx.fillRect(bx, hy + 24, bw * wv / 100, 3); ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(bx + bw * this.char.wind.pass / 100 - 0.5, hy + 23, 1, 5); } // 藤希风势条（中间一道线 = 过半，第三下能穿身）
       const txt = this.copyT > 0 ? `复刻：${this.copyName || ""} ${this.copyT.toFixed(1)}` : "大招 " + parts.join("  "); /* 尘洛：复刻到手，8 秒内再按放出 */
       ctx.font = "bold 11px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 3;
@@ -2154,6 +2169,8 @@ export class Bot {
       if (me.en >= 100 && ad < 180 && (opp.records || 0) >= 3) { stop(); me.skill(true); return; }
     }
     if (me.char.wind && this.windThink(me, opp, ad, dir, go, stop)) return;
+    if (me.char.king && this.kingThink(me, opp, ad, dir, aligned, stop, go)) return;
+    if (!this.training && this.minionThink(me, opp, ad, reach, stop)) return;
     if (ranged) {
       if (me.char.tide && me.tideUltPool && !me.busy() && me.st !== "attack") { // 开渠后：对手正好在自己和水潭之间，就闪过去用连线打他
         const p = me.tideUltPool.pool;
@@ -2189,6 +2206,24 @@ export class Bot {
     else if (Math.random() < this.L.heavy) me.press("heavy", true);
     else { me.press("attack", true); this.left = this.L.combo - 1; }
     if (!this.L.confirm && Math.random() < 0.08) go(-dir);
+  }
+  // 凯里：有手下、对手在号令够得着的地方就号令；没手下时照常普攻攒人心
+  kingThink(me, opp, ad, dir, aligned, stop, go) {
+    const n = kingLoyal(me).length;
+    if (me.cmdCd <= 0 && n >= 1 && ad < 420 && aligned && !(opp.inv > 0) && opp.st !== "burrow" && Math.random() < 0.35 + 0.5 * (this.L.iq || 0)) { stop(); me.face = dir; me.press("heavy", true); return true; }
+    if (n >= 2 && Math.random() < 0.4 + 0.5 * (this.L.iq || 0)) { // 手下够多：站在手下后面，让手下去打（被贴脸、对手在出招就往后退）
+      const room = dir > 0 ? me.x - 30 : me.world.width - 30 - me.x;
+      if (ad < 170 && room > 90 && !me.busy() && me.st !== "attack" && opp.threatening(170, me)) { go(-dir); return true; }
+    }
+    return false;
+  }
+  // 对面是凯里：手下挡在前面、离得比本人近，就先砍手下（聪明的更常这么做）
+  minionThink(me, opp, ad, reach, stop) {
+    const list = (opp.minions || []).filter((m) => !m.ko && !m.traitor && !m.safe() && (!me.belt || Math.abs(m.z - (me.z || 0)) < 26) && Math.abs(m.y - me.y) < 80);
+    if (!list.length || me.char.style === "ranged" || me.char.tide) return false;
+    const m = list.reduce((a, b) => (Math.abs(b.x - me.x) < Math.abs(a.x - me.x) ? b : a)), md = Math.abs(m.x - me.x);
+    if (md > reach || (ad <= reach && Math.random() < 0.6) || Math.random() > 0.3 + 0.5 * (this.L.iq || 0)) return false;
+    stop(); me.face = Math.sign(m.x - me.x) || me.face; me.press("attack", true); this.left = this.L.combo - 1; this.finish = false; return true;
   }
   // 藤希：先跑起来攒风势，风势够了或者对手靠墙就追云；近身照常普攻（边打边跟着跑）
   windThink(me, opp, ad, dir, go, stop) {
@@ -2233,7 +2268,7 @@ export class Bot {
   }
   // 重击来不来得及：对手的硬直 / 收招剩下的时间 比我重击出手还长，而且够得着
   heavyFits(me, opp) {
-    if (me.char.burrow || me.char.wind || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko || (me.char.analyze && me.grabCd > 0)) return false;
+    if (me.char.burrow || me.char.wind || me.char.king || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko || (me.char.analyze && me.grabCd > 0)) return false;
     const H = me.mv("heavy"), d = Math.abs(opp.x - me.x);
     if (d > H.rx + (H.step || 0) * 0.6 + 10 || Math.abs(opp.y - me.y) > 90 || (me.belt && !me.zOk(opp, 30))) return false;
     if (opp.st === "stun") return true;
@@ -2266,6 +2301,7 @@ export class Bot {
       return ad < 150 && (opp.threatening(170, me) || opp.en >= 100 || low < 0.5 || open);
     }
     if (C.tide) return ad <= TIDE.ultRange && dy < 85;
+    if (C.king) return dy < 120 && ((kingLoyal(me).length < 2 && ad < 520) || ad < 250 || low < 0.35); // 凯里·称王：手下少了或者贴脸就开
     if (C.wind) return (me.wind || 0) >= 85 && ad < 450 && dy < 80; // 藤希·乘风：先跑满再开
     if (C.style === "ranged") { // 西蒙·放不下的一箭：闪避躲不掉——专打正在闪的人；被贴脸时用来震开逃命；能收人头就收
       const kill = opp.hp + (opp.barrier || 0) <= me.atkV * 2.8;
@@ -2285,6 +2321,7 @@ export class Bot {
     if (k === "bow") return dy < 220 && ad < 900;
     if (k === "tide") return ad <= 260 && dy < 60 && !(opp.inv > 0);
     if (k === "wind") return ad < 500;
+    if (k === "king") return ad < 450 && dy < 120;
     return ad < 150 && dy < 100;
   }
   // 人机用六生相：看情况放，放出去了返回 true

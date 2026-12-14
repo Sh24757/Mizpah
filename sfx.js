@@ -95,7 +95,8 @@ const VOICE = {
   yanxin:  { sw: 420,  q: 0.6, ring: 0,               tint: "sawtooth", pitch: 110, el: "stone", motif: [1, 1, 1.5], heavy: true },  /* 岩心：石头摩擦、闷响 */
   chaolin: { sw: 1300, q: 0.8, ring: 0,               tint: "sine",     pitch: 523, el: "tide",  motif: [1, 1.19, 1.5] },            /* 潮琳：水泡、浪 */
   tengxi:  { sw: 1700, q: 0.5, ring: 0,               tint: "sine",     pitch: 587, el: "wind",  motif: [1, 1.12, 1.5] },            /* 藤希：风、像笛子 */
-  chenluo: { sw: 2800, q: 1.2, ring: 0,               tint: "square",   pitch: 740, el: "dust",  motif: [1, 1.41, 1.06] }            /* 尘洛：细碎的沙粒声、像在“读取” */
+  chenluo: { sw: 2800, q: 1.2, ring: 0,               tint: "square",   pitch: 740, el: "dust",  motif: [1, 1.41, 1.06] },           /* 尘洛：细碎的沙粒声、像在“读取” */
+  kairi:   { sw: 2000, q: 1.0, ring: 1760, rv: 0.02,  tint: "triangle", pitch: 587, el: "crown", motif: [1, 1.5, 1.33] }            /* 凯里：轻的刀鸣，像精灵的铃 */
 };
 const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", motif: [1, 1.25, 1.5] };
 const vo = (id) => VOICE[id] || DEF;
@@ -108,6 +109,7 @@ function tail(el, k = 1) {
   else if (el === "dust") for (let i = 0; i < 3; i++) tn({ at: rnd(0, 0.08), dur: 0.012, f: rnd(2200, 3600), type: "square", vol: 0.012 * k });
   else if (el === "life") tn({ dur: 0.14, f: 660, f1: 990, vol: 0.025 * k, a: 0.02 });
   else if (el === "stone") nz({ dur: 0.09, f: 700, type: "lowpass", vol: 0.12 * k });
+  else if (el === "crown") tn({ dur: 0.1, f: 1568, f1: 1760, vol: 0.02 * k, a: 0.01 });
 }
 
 // 大招：每种元素一段（尘洛复刻别人时，用被复刻的那种）
@@ -122,6 +124,7 @@ function ult(el, id) {
   else if (el === "tide") { nz({ dur: 0.8, f: 400, f1: 2200, q: 0.7, vol: 0.26, a: 0.22 }); for (let i = 0; i < 5; i++) tn({ at: rnd(0.1, 0.6), dur: 0.07, f: rnd(250, 400), f1: rnd(900, 1400), vol: 0.035 }); }
   else if (el === "wind") { nz({ dur: 0.9, f: 500, f1: 3000, q: 0.6, vol: 0.22, a: 0.3 }); tn({ at: 0.1, dur: 0.55, f: 784, f1: 1175, vol: 0.045, a: 0.08, vib: [6, 12] }); }
   else if (el === "dust") { for (let i = 0; i < 6; i++) tn({ at: i * 0.05, dur: 0.05, f: [740, 988, 1109, 1480][(Math.random() * 4) | 0], type: "square", lp: 3000, vol: 0.03 }); nz({ dur: 0.4, f: 3000, q: 1.5, vol: 0.07 }); }
+  else if (el === "crown") { notes([392, 523, 659, 784], { dur: 0.32, type: "sawtooth", lp: 1400, vol: 0.05, step: 0.09 }); tn({ at: 0.36, dur: 0.8, f: 1047, type: "triangle", vol: 0.06 }); ring(784, 1.0, 0.05, 0.36); }
   else if (el === "wave") { nz({ dur: 0.35, f: 1500, f1: 600, vol: 0.18, a: 0.02 }); ring(P * 2, 0.5, 0.04); }
   else { tn({ dur: 0.35, f: 220, f1: 880, type: "sawtooth", lp: 2000, vol: 0.12 }); nz({ dur: 0.3, f: 1500, q: 0.5, vol: 0.18 }); }
 }
@@ -172,6 +175,8 @@ export const sfx = {
   revive: ev(() => { tn({ dur: 0.14, f: 75, f1: 50, vol: 0.25 }); notes([392, 523, 659, 784, 1047], { at: 0.12, dur: 0.35, type: "triangle", vol: 0.05, step: 0.07 }); }),
   skill: ev((id, kind) => ult(kind || vo(id).el, id)), /* 大招 */
   copy: ev((kind) => { for (let i = 0; i < 4; i++) tn({ at: i * 0.04, dur: 0.04, f: [740, 1480, 988, 1976][i], type: "square", lp: 3000, vol: 0.03 }); ult(kind || "dust", "chenluo"); }), /* 尘洛放复刻来的大招 */
+  summon: ev(() => { if (throttle("summon", 120)) return; notes([784, 1175], { dur: 0.16, vol: 0.04, step: 0.06 }); nz({ dur: 0.25, f: 4000, type: "highpass", vol: 0.04, a: 0.05 }); }), /* 凯里叫来一个分灵 */
+  command: ev(() => { tn({ dur: 0.22, f: 330, f1: 494, type: "sawtooth", lp: 1500, vol: 0.07 }); nz({ dur: 0.3, f: 1200, f1: 2600, q: 0.7, vol: 0.1, a: 0.02 }); }), /* 凯里号令：手下冲锋 */
   read: ev(() => { notes([1200, 1600, 2000], { dur: 0.06, vol: 0.04, step: 0.07 }); nz({ dur: 0.25, f: 3200, q: 2, vol: 0.04, a: 0.05 }); }), /* 尘洛记下对手的大招 */
   aim: ev(() => { tn({ dur: 0.5, f: 90, f1: 150, type: "sawtooth", lp: 600, vol: 0.05, a: 0.08 }); nz({ dur: 0.4, f: 1200, q: 3, vol: 0.03, a: 0.2 }); }), /* 西蒙拉满弓 */
   empower: ev(() => { tn({ dur: 0.28, f: 110, f1: 220, type: "sawtooth", lp: 700, vol: 0.09 }); nz({ dur: 0.12, f: 600, type: "lowpass", vol: 0.14 }); }), /* 岩心强化 */

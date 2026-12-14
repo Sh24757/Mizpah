@@ -1,13 +1,14 @@
-import { keyAction } from "./keybinds.js?v=1797214639";
-import { shakeMul } from "./settings.js?v=1797214639";
+import { keyAction } from "./keybinds.js?v=1797216296";
+import { shakeMul } from "./settings.js?v=1797216296";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797214639";
-import { drawFx } from "./fx.js?v=1797214639";
-import { drawGhost } from "./moves.js?v=1797214639";
-import { CHARACTERS } from "./characters.js?v=1797214639";
-import { spellById, randomSpell } from "./spells.js?v=1797214639";
-import { holdAttack } from "./controls.js?v=1797214639";
-import { sfx, watchFighter } from "./sfx.js?v=1797214639";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797216296";
+import { foesFor } from "./kairi.js?v=1797216296";
+import { drawFx } from "./fx.js?v=1797216296";
+import { drawGhost } from "./moves.js?v=1797216296";
+import { CHARACTERS } from "./characters.js?v=1797216296";
+import { spellById, randomSpell } from "./spells.js?v=1797216296";
+import { holdAttack } from "./controls.js?v=1797216296";
+import { sfx, watchFighter } from "./sfx.js?v=1797216296";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -144,6 +145,11 @@ export function createArena(canvas, o) {
 
   // 训练场统计；联机时把打中对手的信息发过去
   me.onHit = (t, info) => {
+    if (t.minion && t.owner === me) return t.receive(info); /* 凯里：自己倒戈的手下，在自己这边算 */
+    if (t.minion && o.mode === "pvp") { /* 联机：打到对面凯里的手下，告诉对面是哪一个，由对面算 */
+      o.conn.sendEvent({ k: "mhit", id: t.id, info, r: R.round });
+      fx.burst(t.x, t.y - 30, "#ff8a9a", 5, 160); sfx.hit(false, "kairi"); return "hit";
+    }
     if (o.mode === "pvp") {
       o.conn.sendEvent({ k:"hit",info,...(info.tideCharge ? {tideCharge:info.tideCharge,r:R.round} : {}) });
       fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; sfx.hit(info.heavy, t.char.id); /* 联机：对面挨打在对面那边算，这边先放打中的声音（对面快照里的挨打不再放，不会重复） */ return;
@@ -322,6 +328,7 @@ export function createArena(canvas, o) {
           [e.x,e.height,e.z].every(Number.isFinite)) {
         me.clearTidePools(e.x,world.ground-e.height,e.z);
       }
+      else if (e.k === "mhit" && e.r === R.round && R.phase === "fight") { const m = (me.minions || []).find((q) => q.id === e.id && !q.ko); if (m && e.info) m.receive(e.info); } /* 对面打到了我的分灵手下 */
       else if (e.k === "grabHit" && e.r === R.round && R.phase === "fight" && me.char.analyze && !me.ko) me.gainSteal();
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }
@@ -332,7 +339,7 @@ export function createArena(canvas, o) {
   // ---------- 循环 ----------
   function update(dt) {
     if (RP) {
-      rpStep(dt); me.update(dt, [opp]); opp.update(dt, [me]); watchFighter(me, "replay"); watchFighter(opp, "replay");
+      rpStep(dt); me.update(dt, foesFor(me, opp)); opp.update(dt, foesFor(opp, me)); watchFighter(me, "replay"); watchFighter(opp, "replay");
       for (const f of [me, opp]) { if (f.ko && !f._dcWas) deathCam(f); f._dcWas = f.ko; } /* 回放：看到有人倒下也放特写 */
       if (dc.on && (dc.t += dt) >= DC_RP) deathCamEnd();
       camUpdate(dt); fxUpdate(dt); announce(); return;
@@ -349,8 +356,8 @@ export function createArena(canvas, o) {
     if (o.infSkill && me.st !== "aim" && me.st !== "skill") me.en = me.enMax; // 训练场：无限技能
     if (o.infSkill) { me.spellCd = 0; me.burrowCd = 0; me.bsCd = 0; } // 无限大招：六生相、闲材遁地、西蒙后跳射击也都没有冷却
     if (bot && fighting && !oppIdle) bot.think(dt, opp, me); /* 训练场：陪练可以设成不动，站着给你看 */
-    me.update(dt, [opp]);
-    opp.update(dt, [me]);
+    me.update(dt, foesFor(me, opp)); /* 目标：对手 + 对手的分灵手下 + 自己倒戈的手下（凯里） */
+    opp.update(dt, foesFor(opp, me));
     watchFighter(me); watchFighter(opp, opp.remote ? "net" : "local"); /* 声音：闪避、跳、大招、倒地…（联机对手按快照的变化放） */
     if (TRAIN && o.trainOpp !== "shadow") { // 木桩 3 秒没挨打、又不在中间，就传回中间
       dummyIdle += dt;
