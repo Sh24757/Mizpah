@@ -1,7 +1,8 @@
 /* 剧情模式的画面：对话场景的背景（全用代码画）、人物小人、石料堆。
-   背景的名字（bg）在 story-data.js 里用：temple 神殿内 / temple-gate 神殿门外 / site-day 工地白天 / shed-night 工棚夜里 / site-night 工地夜里 / site-dawn 工地天亮。
+   背景的名字（bg）在 story-data.js 里用：camp-dusk 工棚区傍晚 / temple 神殿内 / temple-gate 神殿门外 / temple-crowd 神殿门外站满人 / home-night 家里夜里 /
+   site-day 工地白天 / site-dusk 工地傍晚 / shed-night 工棚夜里 / site-night 工地夜里 / site-dawn 工地天亮。
    加新背景：在 BGS 里加一个同名函数就行。 */
-import { drawRig } from "./rig.js?v=1797214486";
+import { drawRig } from "./rig.js?v=1797214639";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 固定的伪随机：同一个种子每帧画出来一样，不会闪 */
@@ -93,7 +94,84 @@ function blocks(ctx, W, gy, list, a, b) {
   for (const [fx, w, hgt] of list) { const x = fx * W; ctx.fillStyle = a; ctx.fillRect(x, gy - hgt, w, hgt); ctx.fillStyle = b; ctx.fillRect(x, gy - hgt, w, 3); }
 }
 
+/* 远处整座第一代大神殿的影子（工棚区那一幕看得见） */
+function templeFar(ctx, W, gy, col, edge) {
+  const tw = Math.min(W * 0.66, 540), tx = W * 0.64, base = gy - 26;
+  ctx.fillStyle = col;
+  ctx.fillRect(tx - tw / 2, base - 110, tw, 110);
+  ctx.beginPath(); ctx.moveTo(tx - tw * 0.56, base - 110); ctx.lineTo(tx, base - 190); ctx.lineTo(tx + tw * 0.56, base - 110); ctx.fill();
+  ctx.fillStyle = edge;
+  for (let i = 0; i < 7; i++) ctx.fillRect(tx - tw / 2 + 16 + i * (tw - 32) / 6 - 6, base - 100, 12, 100);
+  ctx.strokeStyle = edge; ctx.lineWidth = 1.5; /* 屋顶上还搭着脚手架 */
+  for (let i = 0; i < 5; i++) { const x = tx - tw * 0.2 + i * tw * 0.1; ctx.beginPath(); ctx.moveTo(x, base - 150 - Math.abs(i - 2) * -10); ctx.lineTo(x, base - 230); ctx.stroke(); }
+  for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.moveTo(tx - tw * 0.22, base - 175 - j * 22); ctx.lineTo(tx + tw * 0.22, base - 175 - j * 22); ctx.stroke(); }
+}
+/* 工人住的棚屋 */
+function shack(ctx, x, gy, w, hgt, wall, roof) {
+  ctx.fillStyle = wall; ctx.fillRect(x, gy - hgt, w, hgt);
+  ctx.fillStyle = "rgba(0,0,0,0.18)"; for (let i = 8; i < w; i += 12) ctx.fillRect(x + i, gy - hgt, 2, hgt);
+  ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(x - 8, gy - hgt); ctx.lineTo(x + w / 2, gy - hgt - hgt * 0.45); ctx.lineTo(x + w + 8, gy - hgt); ctx.fill();
+  ctx.fillStyle = "#1a120c"; ctx.fillRect(x + w * 0.36, gy - hgt * 0.62, w * 0.24, hgt * 0.62);
+}
+/* 人群的剪影 + 火把（神殿门外那一幕） */
+function crowd(ctx, W, gy, t) {
+  for (let i = 0; i < 22; i++) {
+    const x = W * (0.52 + hash(i + 40) * 0.5), hh = 34 + hash(i + 60) * 14, y = gy - 34 - hash(i + 2) * 6;
+    ctx.fillStyle = i % 3 ? "#0e0d15" : "#14121c";
+    ctx.beginPath(); ctx.arc(x, y - hh, 7, 0, 7); ctx.fill(); ctx.fillRect(x - 8, y - hh + 5, 16, hh);
+  }
+  for (const [fx, k] of [[0.56, 0], [0.74, 1], [0.97, 2]]) torch(ctx, W * fx, gy - 120, t + k, 0.9);
+}
+
 const BGS = {
+  "camp-dusk"(ctx, W, H, gy, t) {
+    sky(ctx, W, H, "#3c2f4a", "#c9785a", "#e9a86e");
+    ctx.fillStyle = "rgba(255,214,150,0.9)"; ctx.beginPath(); ctx.arc(W * 0.16, gy - 70, 26, 0, 7); ctx.fill();
+    templeFar(ctx, W, gy, "#4a3440", "#3a2834");
+    /* 棚屋一排，挤在神殿脚下 */
+    const list = [[0.0, 90, 64], [0.14, 76, 54], [0.3, 100, 70], [0.5, 84, 58], [0.66, 96, 66], [0.84, 88, 60]];
+    for (const [fx, w, hh] of list) shack(ctx, fx * W, gy, w, hh, "#6b4e3a", "#4a3226");
+    /* 炊烟 */
+    for (let i = 0; i < 4; i++) { const x = W * (0.2 + i * 0.22), y = gy - 110 - ((t * 10 + i * 30) % 90); ctx.fillStyle = "rgba(220,200,190,0.18)"; ctx.beginPath(); ctx.arc(x + Math.sin(t + i) * 8, y, 16 + ((t * 10 + i * 30) % 90) * 0.2, 0, 7); ctx.fill(); }
+    /* 晾衣绳，会晃 */
+    const sw = Math.sin(t * 1.6) * 3;
+    ctx.strokeStyle = "#3a2a20"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(W * 0.6, gy - 92); ctx.quadraticCurveTo(W * 0.75, gy - 80 + sw, W * 0.9, gy - 92); ctx.stroke();
+    for (let i = 0; i < 4; i++) { const x = W * (0.64 + i * 0.065); ctx.fillStyle = ["#8a7a62", "#6a7a8a", "#9a6a5a", "#7a8a6a"][i]; ctx.fillRect(x, gy - 88 + sw * 0.7, 14, 20); }
+    ground(ctx, W, H, gy, "#6a5240", "#4a3a2c");
+    /* 木桩，上面插着两根竹箭 */
+    ctx.fillStyle = "#4a3424"; ctx.fillRect(W * 0.07, gy - 54, 12, 54); ctx.fillStyle = "#c9b08a"; ctx.fillRect(W * 0.07 - 2, gy - 44, 16, 3);
+    ctx.strokeStyle = "#d8c49a"; ctx.lineWidth = 1.5; for (const dy of [-38, -24]) { ctx.beginPath(); ctx.moveTo(W * 0.07 + 12, gy + dy); ctx.lineTo(W * 0.07 + 30, gy + dy - 3); ctx.stroke(); }
+  },
+  "temple-crowd"(ctx, W, H, gy, t, fx) {
+    BGS["temple-gate"](ctx, W, H, gy, t, fx);
+    crowd(ctx, W, gy, t);
+  },
+  "home-night"(ctx, W, H, gy, t) {
+    sky(ctx, W, H, "#140e0a", "#1e1610", "#261b12");
+    ctx.fillStyle = "#2e2117"; for (let x = 0; x < W; x += 30) ctx.fillRect(x, 0, 27, gy);
+    ctx.fillStyle = "#1b130d"; ctx.fillRect(0, H * 0.08, W, 12);
+    /* 门：右边，关着 */
+    const dx = W * 0.86; ctx.fillStyle = "#3a2a1c"; ctx.fillRect(dx, gy - 150, 70, 150); ctx.fillStyle = "#24190f"; ctx.fillRect(dx + 4, gy - 146, 62, 146);
+    ctx.fillStyle = "#5a4430"; ctx.fillRect(dx - 6, gy - 86, 82, 7);
+    /* 墙上一扇小窗，透进月光 */
+    ctx.fillStyle = "#0c1020"; ctx.fillRect(W * 0.12, gy - 170, 56, 40); ctx.fillStyle = "rgba(170,190,240,0.25)"; ctx.fillRect(W * 0.12 + 4, gy - 166, 22, 32); ctx.fillRect(W * 0.12 + 30, gy - 166, 22, 32);
+    ground(ctx, W, H, gy, "#21170f", "#3c2c1e");
+    /* 草席、矮桌、油灯 */
+    ctx.fillStyle = "#5a4a30"; ctx.fillRect(W * 0.04, gy - 6, W * 0.22, 6);
+    const lx = W * 0.5; ctx.fillStyle = "#3e2c1c"; ctx.fillRect(lx - 34, gy - 22, 68, 6); ctx.fillRect(lx - 30, gy - 16, 5, 16); ctx.fillRect(lx + 25, gy - 16, 5, 16);
+    const f = 0.85 + 0.15 * Math.sin(t * 9) + 0.06 * Math.sin(t * 21);
+    const g = ctx.createRadialGradient(lx, gy - 32, 2, lx, gy - 32, Math.max(W, H) * 0.42 * f); g.addColorStop(0, "rgba(255,190,110,0.4)"); g.addColorStop(1, "rgba(255,150,60,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#6a5030"; ctx.fillRect(lx - 6, gy - 28, 12, 6); ctx.fillStyle = "#ffcf7a"; ctx.beginPath(); ctx.ellipse(lx, gy - 33, 2.5, 5 * f, 0, 0, 7); ctx.fill();
+  },
+  "site-dusk"(ctx, W, H, gy, t) {
+    sky(ctx, W, H, "#5a4a66", "#d08a62", "#e2a874");
+    ctx.fillStyle = "rgba(255,200,140,0.85)"; ctx.beginPath(); ctx.arc(W * 0.86, gy - 60, 26, 0, 7); ctx.fill();
+    siteBack(ctx, W, gy, "#8a6a5a", "#4e3a2e");
+    ground(ctx, W, H, gy, "#8a6e54", "#5e4a38");
+    blocks(ctx, W, gy, [[0.02, 70, 34], [0.9, 60, 30]], "#9e8668", "#c2a684");
+    dust(ctx, W, gy, t, 14, "rgba(150,110,80,0.35)", 8);
+  },
   temple(ctx, W, H, gy, t, fx) {
     sky(ctx, W, H, "#0c0906", "#1d140e", "#2a1d14");
     /* 远处的柱子 */

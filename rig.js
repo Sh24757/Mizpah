@@ -1,17 +1,17 @@
-import { drawForestChild } from "./forest-child.js?v=1797214486";
-import { drawSourceKing } from "./source-king.js?v=1797214486";
-import { drawKing } from "./king.js?v=1797214486";
-import { drawIllustrated } from "./illustrated.js?v=1797214486";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1797214486";
-import { drawCostumeLayer } from "./costumes.js?v=1797214486";
+import { drawForestChild } from "./forest-child.js?v=1797214639";
+import { drawSourceKing } from "./source-king.js?v=1797214639";
+import { drawKing } from "./king.js?v=1797214639";
+import { drawIllustrated } from "./illustrated.js?v=1797214639";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797214639";
+import { drawCostumeLayer } from "./costumes.js?v=1797214639";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797214486";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797214486";
-import { skinOf } from "./skins.js?v=1797214486";
-import { drawSlash } from "./fx.js?v=1797214486";
+import { drawHelmet } from "./moves.js?v=1797214639";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797214639";
+import { skinOf } from "./skins.js?v=1797214639";
+import { drawSlash } from "./fx.js?v=1797214639";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -349,6 +349,11 @@ export function drawRig(ctx, s, C, rig) {
     ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(2, HEAD - 1, 11, 0, 7); ctx.fill();
     ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, HEAD - 5, 11.5, PI * 0.95, PI * 2.1); ctx.fill();
     ctx.fillStyle = "#1b1830"; ctx.fillRect(s.lookBack ? -10 : 7, HEAD - 3, 3, 3);
+    if (ch.mask) { /* 剧情里的面具工人：一张简单的旧面具，只露两道眼缝 */
+      ctx.fillStyle = "#cbbfa6"; ctx.beginPath(); ctx.ellipse(5, HEAD, 8, 10, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(1, HEAD + 4, 10, 2);
+      ctx.fillStyle = "#1b1830"; ctx.fillRect(4, HEAD - 3, 4, 2); ctx.fillRect(10, HEAD - 3, 2, 2);
+    }
   }
   if (optimized) drawCostumeLayer(ctx, ch.id, "head");
   ctx.restore();
