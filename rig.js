@@ -1,4 +1,4 @@
-import { drawForestChild } from "./forest-child.js?v=glide1";
+import { drawForestChild } from "./forest-child.js?v=glide2";
 import { drawSourceKing } from "./source-king.js?v=1797219565";
 import { drawKing } from "./king.js?v=1797219565";
 import { drawIllustrated } from "./illustrated.js?v=1797219565";

@@ -1,7 +1,7 @@
 import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=kingOnly1";
 import { sfx } from "./sfx.js?v=1797219565";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797219565";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=glide1";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=glide2";
 import { skinOf } from "./skins.js?v=1797219565";
 import { drawFx } from "./fx.js?v=1797219565";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797219565";
@@ -1960,7 +1960,7 @@ export class Fighter {
     const BOW = this.char.weapon === "bow";
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     const chaseSt = this.st === "chase" ? (this.t < (this.chaseT || 0.3) ? "dodge" : "idle") : null; // 藤希追云：画成冲刺的样子
-    drawRig(ctx, { face: f, st: chaseSt || (this.st === "hover" ? "aim" : this.st), t: this.st === "hover" ? Math.min(1, this.t) : this.t, cloud: onCloud, anim: this.anim, vx: this.vx * f, vz: this.vz, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
+    drawRig(ctx, { face: f, st: chaseSt || (this.st === "hover" ? "aim" : this.st), t: this.st === "hover" ? Math.min(1, this.t) : this.t, cloud: onCloud, worldX: this.x, worldY: this.y, anim: this.anim, vx: this.vx * f, vz: this.vz, vy: this.vy, ground: this.ground, move: this.move, M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
       ...(this.char.analyze ? {fear:this.fear(), sightAge:this.char.analyze.sightCd-this.sightCd,
         copyT:this.copyT, stealT:this.stealT, copyAge:this.copyVisual?this.anim-this.copyVisual.at:-1,
         copyPose:this.copyVisual?.kind, oathContact:OATH_IMPACT_AT} : {}),

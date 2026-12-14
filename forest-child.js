@@ -40,8 +40,11 @@ export function forestFrame(s,rig) {
   const age=s.ult??(5-(s.rideT||0));
   if(s.rideT>0 && age>=0 && age<.48)return sample([48,49,50,51,50,12],age/.48);
   if(!ground||st==="jump"){
+    // 起跳先提膝，再伸腿，二段跳也随向上速度重新起势。
     const extra=s.jumps>=2;
     const speed=extra?s.char.stats.airJump||460:s.char.stats.jump;
+    if(vy < -.79*speed)return 20;
+    if(vy < -.57*speed)return 19;
     return sample(extra?[8,11,12,50,55,13,14]:[9,10,11,12,13,14],.5+.5*vy/speed);
   }
   if(rig.landT>0)return rig.landT>.07?15:8;
@@ -111,10 +114,18 @@ export function drawForestChild(g,s,rig={}){
   }
   if(!atlas?.naturalWidth)return false;
   const id=forestFrame(s,rig),time=s.anim||0;
-  const hover=id<8 || (id>=48&&id<=51);
-  const target=s.cloud?7+Math.sin(time*3):hover?12+2*Math.sin(time*3):0;
+  const strike=s.st==="attack" && !s.chasing;
+  const hover=id<8 || (id>=48&&id<=51) || strike;
+  const step=(s.st==="jump" || s.ground===false) && (id===19 || id===20);
+
   const dt=Math.max(0,Math.min(.12,time-(rig.floatTime??time)));
   rig.floatTime=time;
+  // 步频与朝向无关，移动、停下与出招之间平滑过渡。
+  const moving=s.st==="run" || strike;
+  const prevMix=rig.bobMix??Number(moving);
+  const blend=rig.bobMix=prevMix+(Number(moving)-prevMix)*Math.min(1,dt*9);
+  const sway=Math.sin(time*3)*(1-blend)+Math.sin(time*6)*blend;
+  const target=step?10:s.cloud?7+(1+.9*blend)*sway:hover?(strike?10:12)+2*sway:0;
   const previous=rig.floatHeight??target;
   const lift=rig.floatHeight=previous+Math.max(-dt*120,Math.min(dt*90,target-previous));
   const sprite=()=>g.drawImage(atlas,id%8*256,(id>>3)*256,256,256,-64,-108-lift,128,128);
@@ -126,10 +137,26 @@ export function drawForestChild(g,s,rig={}){
       sprite();g.restore();
     }
   }
-  if(s.cloud)meadow(g,time,false);
+  const flowers=s.cloud && s.ground!==false && s.st!=="jump";
+  // 起跳时花草留在原地，短暂压低后淡出。
+  if(s.ground!==false && s.st!=="jump"){
+    rig.takeoff=flowers && Number.isFinite(s.worldX) ? {x:s.worldX,y:s.worldY,time} : null;
+  }else if(rig.takeoff){
+    const {x,y,time:at}=rig.takeoff;
+    const u=(time-at)/.28;
+    if(u>=0 && u<1 && Number.isFinite(s.worldX)){
+      g.save();
+      g.translate((x-s.worldX)*s.face,y-s.worldY);
+      g.globalAlpha*=1-u*u;
+      g.scale(1,1-.5*u);
+      meadow(g,time,false);meadow(g,time,true);
+      g.restore();
+    }else rig.takeoff=null;
+  }
+  if(flowers)meadow(g,time,false);
   sprite();
-  if(s.cloud)meadow(g,time,true);
-  else if(hover)garland(g,time);
+  if(flowers)meadow(g,time,true);
+  else if(hover && s.ground!==false)garland(g,time);
   g.restore();
   return true;
 }
