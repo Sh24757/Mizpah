@@ -4,9 +4,9 @@ import { startBackend, ROOMS } from "./backend.js?v=1797219565";
 import { SITE_NAME } from "./firebase-config.js?v=1797219565";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797219565";
 import { viewLore, viewEra } from "./view-lore.js?v=1797219565";
-import { viewGame } from "./view-game.js?v=balance15";
-import { viewStory } from "./view-story.js?v=balance15";
-import { viewArena } from "./view-arena.js?v=balance15";
+import { viewGame } from "./view-game.js?v=bow1";
+import { viewStory } from "./view-story.js?v=bow1";
+import { viewArena } from "./view-arena.js?v=bow1";
 import { viewMinis } from "./view-minis.js?v=1797219565";
 import { installUiSounds } from "./sfx.js?v=1797219565";
 

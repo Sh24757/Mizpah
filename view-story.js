@@ -3,7 +3,7 @@
    进度存在这台设备上（localStorage 的 msj_story）：看完第几幕，下一幕才打开；站长全部能看。 */
 import { keyAction } from "./keybinds.js?v=1797219565";
 import { sfx } from "./sfx.js?v=1797219565";
-import { createGame } from "./game.js?v=balance15";
+import { createGame } from "./game.js?v=bow1";
 import { h } from "./util.js?v=1797219565";
 import { touchControls } from "./controls.js?v=1797219565";
 import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797219565";

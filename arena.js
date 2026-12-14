@@ -1,7 +1,7 @@
 import { keyAction } from "./keybinds.js?v=1797219565";
 import { shakeMul } from "./settings.js?v=1797219565";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=balance15";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=bow1";
 import { foesFor } from "./kairi.js?v=1797219565";
 import { drawFx } from "./fx.js?v=1797219565";
 import { drawGhost } from "./moves.js?v=1797219565";
@@ -279,7 +279,7 @@ export function createArena(canvas, o) {
   let rpT = 0, rpI = -1, rpDone = false;
   function rpSnap(f, arr, isOpp, jump) {
     const s = {}, dy = world.ground - RP.head.ground; RK.forEach((k, i) => { s[k] = arr[i]; });
-    s.y += dy; if (s.w) s.w = s.w.map((w) => [w[0], w[1] + dy, w[2], w[3], w[4]]); if (s.wl) s.wl = s.wl.map((w) => [w[0], w[1] + dy, w[2], w[3]]); /* 录的时候屏幕高度不一样：地面对齐 */
+    s.y += dy; if (s.w) s.w = s.w.map(([x,y,...rest]) => [x,y+dy,...rest]); if (s.afx) s.afx = s.afx.map(([x,y,...rest]) => [x,y+dy,...rest]); if (s.wl) s.wl = s.wl.map((w) => [w[0], w[1] + dy, w[2], w[3]]); /* 录的时候屏幕高度不一样：地面对齐 */
     if (s.c && s.c !== f.char.id) { const c = CHARACTERS.find((x) => x.id === s.c); if (c) f.setChar(c, isOpp ? oppCol(c) : undefined); }
     if (jump) f.st = null; /* 拖进度条：动作从录下来的时间接着放，位置直接跳过去 */
     f.load(s);
