@@ -152,10 +152,10 @@ export const CHARACTERS = [
     energy: { hit: 100 / 8, heavy: 25, max: 100 },
     noAutoHeavy: true, noDodgeHit: true, bladeLen: 30,
     chain3: true,     // 普攻三连（别的灵动型只有两下来回）
-    wind: { gain: 40, decay: 30, hurtDecay: 60, hitLoss: 20, hold: 1, spd: 0.5, dmg: 0.5, pass: 50, chaseCd: 3, chaseSpd: 900, chaseMin: 120, chaseMax: 440, chaseMul: [1, 2.5], wallDmg: 0.8, wallStun: 0.6, ride: 5, rideCd: 0.5, slow: 0.3, trailLife: 1.6 },
+    wind: { gain: 40, decay: 30, hurtDecay: 60, hitLoss: 20, hold: 1, spd: 0.5, dmg: 0.5, pass: 50, chaseCd: 3, chaseSpd: 900, chaseMin: 120, chaseMax: 440, chaseDamage: 20, wallDmg: 0.8, wallStun: 0.6, ride: 5, rideCd: 0.5, slow: 0.3, trailLife: 1.6 },
     skill: { name: "乘风", desc: "5 秒内风势一直是满的，追云不花风势、冷却只有 0.5 秒；跑过的地上留下一道风痕，对手踩在上面移速慢 30%。普攻打中 8 下攒满一次（追云打中算 2 下）。" },
-    passive: { name: "延续", desc: "头顶有一条风势条：跑起来就涨（大约 2.5 秒涨满），站着不动、挨打都会掉。风势越满跑得越快、打得越疼，满了移速 +50%（全场最快）、伤害 +50%。打中人之后 1 秒内风势不掉，边跑边打不会断。风势满的时候脚下踩着一朵云。" },
-    styleDesc: "速度型：血少，站着不动就慢。普攻「掠击」三连，边跑边打不减速；风势过半时第三下会从对手身边穿过去，换到对手背后。重击「追云」：花掉全部风势往前冲，风势越多冲得越远、伤害越高（满了 2.5 倍），撞上的第一个人会被顶着一起跑，顶到场边撞墙会眩晕 0.6 秒并再受一次伤害；冷却 3 秒。忍斗里前后左右走都能攒风势，追云直接冲向对手。"
+    passive: { name: "延续", desc: "头顶有一条风势条：跑起来就涨（大约 2.5 秒涨满），站着不动、挨打都会掉。风势越满跑得越快、打得越疼，满了移速 +50%（全场最快）、伤害 +50%（追云和下砸除外）。打中人之后 1 秒内风势不掉，边跑边打不会断。风势满的时候脚下踩着一朵云。" },
+    styleDesc: "速度型：血少，站着不动就慢。普攻「掠击」三连，边跑边打不减速；风势过半时第三下会从对手身边穿过去，换到对手背后。重击「追云」：花掉全部风势往前冲，冲撞伤害固定为 20，风势越多冲得越远，撞上的第一个人会被顶着一起跑，顶到场边撞墙会眩晕 0.6 秒并再受一次伤害；冷却 3 秒。忍斗里前后左右走都能攒风势，追云直接冲向对手。"
   },
   {
     id: "chenluo", name: "尘洛", initial: "尘", title: "六子 · 解析", era: "原初生命时代",

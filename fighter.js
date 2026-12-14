@@ -9,6 +9,7 @@ import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingT
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
+export const PLUNGE_DAMAGE = 15;
 export const MOVES = {
   l1: { t: 0.26, a0: 0.07, a1: 0.15, rx: 74, ry: 70, dmg: 0.8, kb: 120, up: 0, step: 60 },
   l2: { t: 0.26, a0: 0.07, a1: 0.15, rx: 74, ry: 70, dmg: 0.8, kb: 120, up: 0, step: 60 },
@@ -296,7 +297,7 @@ export class Fighter {
     } else if (!dx) { const T = this.nearFoe(600); dx = T && Math.abs(T.x - this.x) > 4 ? Math.sign(T.x - this.x) : this.face; }
     if (Math.abs(dx) > 0.01) this.face = Math.sign(dx);
     this.chaseVx = dx * W.chaseSpd; this.chaseVz = dz * W.chaseSpd; this.chaseT = dist / W.chaseSpd;
-    this.chaseDmg = Math.round(this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * (W.chaseMul[0] + (W.chaseMul[1] - W.chaseMul[0]) * k) * 2); // 满风势 = 2.5 倍
+    this.chaseDmg = W.chaseDamage;
     this.chaseCd = ride ? W.rideCd : W.chaseCd;
     if (!ride) this.wind = 0;
     this.act = (this.act || 0) + 1; this.st = "chase"; this.t = 0; this.move = null; this.queued = false; this.hitSet = new Set(); this.chaseHit = null; this.lungeT = 0;
@@ -1666,7 +1667,7 @@ export class Fighter {
         this.fx.parts.push({ring:true,tide:true,x:this.x+(strike?35*this.face:0),y,life:0.38,col:"#8bf4df",R:strike?126:49});
       }
       this.jumps = 0; this.airDash = false; this.airLeap = false; if (this.st === "jump") this.st = "idle";
-      if (this.st === "plunge") { // 下砸落地：和重击一样的伤害
+      if (this.st === "plunge") { // 下砸落地：全角色统一伤害
         this.st = "land"; this.t = 0; this.vx = 0; this.fx.shake = 9; this.fx.burst(this.x, y, this.char.tide ? this.C.glow : "#ffe08a", 22, 300); // 落地后摇 0.4 秒
         for (const f of this._targets || []) {
           if (f.ko) continue;
@@ -1676,7 +1677,7 @@ export class Fighter {
           }
           const b = f.hurtbox();
           if (Math.abs((b.x0 + b.x1) / 2 - this.x) < 120 && Math.abs(b.y1 - y) < 90)
-            this.hit(f, { dmg: Math.round(this.atkV * MOVES.heavy.dmg * 2), kb: 320, up: 300, dir: Math.sign((b.x0 + b.x1) / 2 - this.x) || 1, heavy: true });
+            this.hit(f, { dmg: PLUNGE_DAMAGE, kb: 320, up: 300, dir: Math.sign((b.x0 + b.x1) / 2 - this.x) || 1, heavy: true });
         }
       }
     }
@@ -2078,6 +2079,7 @@ export class Bot {
     this.counterT = 0;
     this.lastDefendedAct = null;
     this.runDir = 0;
+    this.portalEntry = null; this.portalUntil = 0;
   }
   dodgeIn(me, dir) {
     if (me.dodgeCd > 0 || me.constT > 0 || (!me.ground && me.airDash)) return false;
@@ -2138,6 +2140,13 @@ export class Bot {
       return Math.sign(dx) === Math.sign(w.dx || w.dir) && Math.abs(dx) < (this.L.confirm ? 220 : 145) &&
         Math.abs(me.y - 45 - w.y) < 62 && (!me.belt || w.z == null || Math.abs(w.z - me.z) < 40);
     });
+    // 岩心可以用恒定保护强化后的长收招，也可以挡住即将到达的攻击。
+    if (me.char.stone && me.en >= 100 && !(me.constT > 0 || me.sealT > 0) && !me.busy() &&
+        (projectile || (aligned && ad < 120 && (opp.threatening(150, me) ||
+         (me.st === "attack" && me.empHit && me.t >= me.M.a1)))) &&
+        Math.random() < .45 + .55 * this.L.iq) {
+      me.skill(true); return;
+    }
     if (projectile && Math.random() < this.L.dodge * 0.7 && this.dodgeIn(me, ranged ? -dir : dir)) {
       this.counterT = this.L.counter || 0;
       return;
@@ -2159,6 +2168,9 @@ export class Bot {
       if (me.hitT > 0 && me.hitT < 0.45 && !me._subRolled) { me._subRolled = true; if (me.subCd <= 0 && Math.random() < (this.L.sub || 0)) { me.dodge(); return; } }
       if (me.hitT <= 0) me._subRolled = false;
     }
+    // 出招命中窗口结束后可接追云，不必等整套连击结束。
+    if (me.char.wind && me.st === "attack" && me.t >= me.M.a1 &&
+        this.tryChase(me, opp, ad, dir, stop)) return;
     if (me.char.wind && me.st === "attack" && !this.training) { if (this.runDir) go(this.runDir); return; } // 藤希：边跑边砍，不停下
     if (!this.training && (me.busy() || me.st === "attack") && me.st !== "burrow") {
       stop();
@@ -2166,8 +2178,10 @@ export class Bot {
     }
     if (me.char.analyze && me.copyT > 0 && !(me.sealT > 0) && !me.busy() && (me.copyT < 1.2 || this.copyFits(me, opp, ad))) { stop(); me.face = dir; me.skill(true); return; } // 尘洛：复刻到手，挑时机放（快过期就直接放）
     const smart = this.L.confirm || Math.random() < this.L.iq;
-    if (smart && me.en >= 100 && !(me.sealT > 0) && !me.busy()) { const u = this.wantUlt(me, opp, ad); if (u) { stop(); me.face = dir; me.skill(true); return; } if (u === false) { /* 时机不对：先攒着 */ } }
-    else if (me.en >= 100 && !(me.sealT > 0) && ad < (me.char.burnSkill ? 170 : 420) && (!me.char.burnSkill || (opp.records || 0) >= 3) && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
+    if (!me.char.stone && smart && me.en >= 100 && !(me.sealT > 0) && !me.busy()) { const u = this.wantUlt(me, opp, ad); if (u) { stop(); me.face = dir; me.skill(true); return; } if (u === false) { /* 时机不对：先攒着 */ } }
+    else if (!me.char.stone && me.en >= 100 && !(me.sealT > 0) && ad < (me.char.burnSkill ? 170 : 420) && (!me.char.burnSkill || (opp.records || 0) >= 3) && Math.abs(opp.y - me.y) < 80 && Math.random() < this.L.skill) { stop(); me.face = dir; me.skill(true); return; }
+    if (me.char.tide && !me.busy() && me.st !== "attack" && !(me.tideUltPool?.until >= me.anim) &&
+        this.tideRoute(me, opp, ad, dir, go, stop)) return;
     if (me.belt) { // 平面模式：先对齐前后位置
       const dz = (opp.z || 0) - (me.z || 0);
       me.input.up = dz < -12; me.input.down = dz > 12;
@@ -2181,17 +2195,28 @@ export class Bot {
       if (!(me.burrowCd > 0) && me.ground && !me.busy() && (me.hp < me.max * 0.45 || (opp.threatening(150, me) && me.dodgeCd > 0) || (ad > 260 && Math.random() < 0.25))) { stop(); me.press("heavy", true); return; }
       if (me.en >= 100 && ad < 180 && (opp.records || 0) >= 3) { stop(); me.skill(true); return; }
     }
+    if (me.char.stone && me.ground && !me.busy() && me.st !== "attack" && aligned) {
+      if (ad <= reach && !(opp.inv > 0 || opp.constT > 0) && !["burrow","dodge"].includes(opp.st)) {
+        stop(); me.face = dir;
+        if (me.en >= 100 && !(me.constT > 0 || me.sealT > 0)) me.skill(true);
+        if (!(me.empT > 0 || me.empCd > 0) && Math.random() < .55 + .45*this.L.iq) {
+          me.press("heavy",true); me.press("heavy",false);
+        }
+        me.press("attack",true); this.left = 0; this.finish = false;
+        return;
+      }
+      if (me.constT > 0) { stop(); return; }
+      if (ad > reach && ad < 230 && !(me.empCd > 0 || me.empT > 0) && Math.random()<this.L.iq) {
+        me.press("heavy",true); me.press("heavy",false);
+      }
+    }
     if (me.char.wind && this.windThink(me, opp, ad, dir, go, stop)) return;
     if (me.char.king && this.kingThink(me, opp, ad, dir, aligned, stop, go)) return;
     if (!this.training && this.minionThink(me, opp, ad, reach, stop)) return;
     if (ranged) {
-      if (me.char.tide && me.tideUltPool && !me.busy() && me.st !== "attack") { // 开渠后：对手正好在自己和水潭之间，就闪过去用连线打他
+      if (me.char.tide && me.tideUltPool?.until >= me.anim && !me.busy() && me.st !== "attack") { // 开渠后：对手正好在自己和水潭之间，就闪过去用连线打他
         const p = me.tideUltPool.pool;
         if ((opp.x - me.x) * (p.x - opp.x) > 0 && Math.abs(opp.y - me.y) < 60) { stop(); me.press("dodge", true); return; }
-      }
-      if (me.char.tide) { const w = this.tideWalk(me, opp); if (w) { go(w); return; } }
-      if (me.char.tide && me.tidePools.length+me.tideShots.filter(shot=>shot.heavy).length<2 && ad<=380 && aligned && Math.random()<.34) {
-        stop(); me.press("heavy",true); return;
       }
       const retreatRoom = dir > 0 ? me.x - 20 : me.world.width - 20 - me.x;
       const minimum = this.L.confirm ? 205 : 235;
@@ -2239,20 +2264,26 @@ export class Bot {
     if (md > reach || (ad <= reach && Math.random() < 0.6) || Math.random() > 0.3 + 0.5 * (this.L.iq || 0)) return false;
     stop(); me.face = Math.sign(m.x - me.x) || me.face; me.press("attack", true); this.left = this.L.combo - 1; this.finish = false; return true;
   }
-  // 藤希：先跑起来攒风势，风势够了或者对手靠墙就追云；近身照常普攻（边打边跟着跑）
+  tryChase(me, opp, ad, dir, stop) {
+    if (me.chaseCd > 0 || me.busy() || (!me.ground && !me.belt) ||
+        opp.inv > 0 || opp.constT > 0 || ["dodge","burrow"].includes(opp.st)) return false;
+    const W = me.char.wind, ride = me.rideT > 0, w = ride ? 100 : me.wind || 0;
+    const reach = W.chaseMin + (W.chaseMax-W.chaseMin)*w/100;
+    const gap = Math.hypot(ad, me.belt ? opp.z-me.z : 0);
+    if (Math.abs(opp.y-me.y-me.dzY(opp)) >= 70 || gap > reach-8) return false;
+    const wall = dir>0 ? me.world.width-20-opp.x : opp.x-20;
+    const open = ["stun","hurt","land","aim","skill"].includes(opp.st) ||
+      (opp.st==="attack" && opp.t>(opp.M||opp.mv(opp.move)).a1);
+    const priority = ride || w>=70 || wall+gap<reach+20 || opp.hp<=W.chaseDamage;
+    if (!priority && !open && gap>95 && w<40) return false;
+    if (!priority && Math.random()>.4+.55*this.L.iq) return false;
+    stop(); me.face=dir; me.press("heavy",true); me.press("heavy",false);
+    if (me.st!=="chase") return false;
+    this.runDir=dir; this.left=0; return true;
+  }
   windThink(me, opp, ad, dir, go, stop) {
-    const W = me.char.wind, ride = me.rideT > 0, w = ride ? 100 : (me.wind || 0);
-    const reach = W.chaseMin + (W.chaseMax - W.chaseMin) * w / 100;
-    const wallGap = dir > 0 ? me.world.width - 20 - opp.x : opp.x - 20; // 对手身后离墙多远
-    const zAl = !me.belt || me.zOk(opp, 26), dy = Math.abs(opp.y - me.y - me.dzY(opp));
-    const OM = opp.st === "attack" ? (opp.M || opp.mv(opp.move)) : null;
-    const open = opp.st === "stun" || opp.st === "hurt" || opp.st === "land" || opp.st === "aim" || opp.st === "skill" || (OM && opp.t > OM.a1) || (opp.dodgeCd > 0.15 && opp.st !== "dodge"); // 对手躲不开的时候
-    const smart = Math.random() < (this.L.iq || 0);
-    const want = (open && w >= 30) || (!smart && ((w >= 60 && ad < 150) || (w >= 35 && ad < 220 && wallGap < reach - ad + 30) || w >= 70)); // 聪明的人机只在对手躲不开、贴脸或者能顶墙时追云；笨的看到风势够了就冲
-    if (me.chaseCd <= 0 && !me.busy() && zAl && dy < 70 && !(opp.inv > 0) && opp.st !== "burrow" && ad > 30 && ad < reach - 15 && want && Math.random() < 0.5 + 0.5 * (this.L.iq || 0)) {
-      if (me.st === "attack") { const M = me.M || me.mv(me.move); if (me.t < M.a1) return true; }
-      stop(); me.face = dir; me.press("heavy", true); return true;
-    }
+    if (this.tryChase(me,opp,ad,dir,stop)) return true;
+    const w=me.wind||0;
     if (me.busy()) return false;
     // 来回穿：朝对手跑过去，够得着就边跑边砍，穿过去跑开一段再掉头（一直在跑，风势不掉）
     const room = (d) => d > 0 ? me.world.width - 20 - me.x : me.x - 20;
@@ -2263,26 +2294,57 @@ export class Bot {
     if (me.st !== "attack" && this.runDir === dir && ad <= this.meleeReach(me) + 10 && !(this.L.confirm && opp.inv > 0)) { me.press("attack", true); this.left = this.L.combo - 1; this.finish = false; }
     return true;
   }
-  // 潮琳：走进水潭传送。回溯回血、线上打到对手、被贴脸时逃开，三种情况才走；返回要走的方向，0 = 不走（2026-12-12）
-  tideWalk(me, opp) {
-    if (me.tideWarpCd > 0 || !me.ground || Math.random() > 0.35 + 0.65 * this.L.iq) return 0;
-    const pools = me.tidePools.filter(p => p.life > 0.4 && (me.belt ? Math.abs(p.z - me.z) <= TIDE.beltDepth : Math.abs(p.y - me.y) < 16));
-    if (pools.length < 2) return 0;
-    const near = me.nearestTidePool(pools), exit = me.nearestTidePool(pools.filter(p => p !== near));
-    const gap = Math.abs(near.x - me.x);
-    if (gap > 320) return 0;
-    const hurt = me.tideHurt.reduce((m, h) => (me.anim - h.at <= TIDE.rewindWindow ? Math.max(m, h.dmg) : m), 0);
-    const heal = hurt >= me.max * 0.04 && me.hp < me.max;
-    const lo = Math.min(near.x, exit.x), hi = Math.max(near.x, exit.x);
-    const line = opp.x > lo + 20 && opp.x < hi - 20 && Math.abs(opp.y - near.y) < 60 && !(opp.inv > 0);
-    const escape = Math.abs(opp.x - me.x) < 200 && Math.abs(opp.x - exit.x) > Math.abs(opp.x - me.x) + 150;
-    if (!heal && !line && !escape) return 0;
-    if (gap <= (me.belt ? TIDE.beltRadius : TIDE.radius)) return me.tideGate ? (Math.sign(me.x - near.x) || -me.face) : 0; // 站在水潭上但这次不算：先走出去
-    return Math.sign(near.x - me.x);
+  // 先在对手身后放出口，再在自己脚边布入口。只通过正常踩潭触发传送。
+  tideRoute(me, opp, ad, dir, go, stop) {
+    if (!me.ground || me.tideShift>0) return false;
+    const pools=me.tidePools.filter(p=>p.life>.35);
+    const cast=!(me.tideCastCd>0) && !me.tideShots.some(s=>s.heavy);
+    const radius=me.belt?TIDE.beltRadius:TIDE.radius;
+    if (pools.length<2) {
+      this.portalEntry=null;
+      if (!cast || ad>TIDE.poolRange || !me.zOk(opp,60) || Math.abs(opp.y-me.y)>95) return false;
+      const first=pools[0];
+      const near=first && Math.abs(first.x-me.x)<radius*2;
+      let x=!first || near ? opp.x+dir*78 : me.x;
+      if (near && Math.abs(x-first.x)<radius*2) x=me.x-dir*230;
+      const point=me.tideSurface([x,x===me.x?me.y:opp.y],undefined,me.tideCastBounds());
+      if (!point || (first && Math.abs(point.x-first.x)<radius*1.5)) return false;
+      stop(); me.fireTide(true,point); return true;
+    }
+    if (me.tideWarpCd>0) return false;
+    const hurt=me.tideHurt.some(h=>me.anim-h.at<=TIDE.rewindWindow && h.dmg>0) && me.hp<me.max;
+    const line=(opp.x-pools[0].x)*(opp.x-pools[1].x)<=0 && me.zOk(opp,55) && Math.abs(opp.y-me.y)<85;
+    const distance=p=>Math.hypot(me.x-p.x,me.belt?me.z-p.z:0);
+    let entry=this.portalEntry;
+    if (!pools.includes(entry) || me.anim>=this.portalUntil) {
+      entry=pools.filter(p=> {
+        const exit=pools.find(q=>q!==p);
+        const escape=ad<190 && Math.abs(exit.x-opp.x)>ad+65;
+        return (me.belt || Math.abs(p.y-me.y)<=16) && distance(p)<340 &&
+          (escape || line || hurt || (ad>350 && Math.abs(exit.x-opp.x)<ad-120));
+      }).sort((a,b)=>distance(a)-distance(b))[0];
+      this.portalEntry=entry; this.portalUntil=me.anim+1.6;
+    }
+    if (!entry) {
+      // 对方离开两潭之间时，重铺最旧的水潭。
+      if (cast && !line && ad<350 && Math.abs(opp.x-pools[1].x)>100 && me.zOk(opp,55)) {
+        me.fireTide(true,{x:opp.x+Math.sign(opp.x-pools[1].x)*75,y:opp.y}); return true;
+      }
+      return false;
+    }
+    const dx=entry.x-me.x, dz=me.belt?entry.z-me.z:0;
+    if (me.belt) { me.input.up=dz<-12; me.input.down=dz>12; }
+    if (Math.abs(dx)<=radius && Math.abs(dz)<=TIDE.beltDepth) {
+      if (me.tideGate) {
+        const away=Math.sign(-dx)||-dir;
+        go(entry.x+away*(radius+12)<20 || entry.x+away*(radius+12)>me.world.width-20 ? -away : away);
+      } else stop();
+    } else if (Math.abs(dx)>radius*.5) go(Math.sign(dx));
+    else stop();
+    return true;
   }
-  // 重击来不来得及：对手的硬直 / 收招剩下的时间 比我重击出手还长，而且够得着
   heavyFits(me, opp) {
-    if (me.char.burrow || me.char.wind || me.char.king || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko || (me.char.analyze && me.grabCd > 0)) return false;
+    if (me.char.stone || me.char.burrow || me.char.wind || me.char.king || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko || (me.char.analyze && me.grabCd > 0)) return false;
     const H = me.mv("heavy"), d = Math.abs(opp.x - me.x);
     if (d > H.rx + (H.step || 0) * 0.6 + 10 || Math.abs(opp.y - me.y) > 90 || (me.belt && !me.zOk(opp, 30))) return false;
     if (opp.st === "stun") return true;

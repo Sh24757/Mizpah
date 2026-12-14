@@ -3,10 +3,10 @@ import { shakeMul } from "./settings.js?v=1797219565";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797219565";
+import { REWARDS } from "./characters.js?v=balance15";
 import { sfx } from "./sfx.js?v=1797219565";
 import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797219565";
-import { HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=step2";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=balance15";
 import { holdAttack } from "./controls.js?v=1797219565";
 import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=step2";
 import { skinOf } from "./skins.js?v=1797219565";
@@ -429,7 +429,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.flash = 0.25; S.slow = 0.15; sfx.skill(char.id);
     text(P.x, P.y - 130, (char.pveSkillName || char.skill.name), C.glow, true);
   }
-  // 空中往下拉：快速下砸，落地造成重击伤害
+  // 空中往下拉：快速下砸，落地造成统一下砸伤害
   function doPlunge() {
     const P = p();
     if (S.over || P.ground || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "plunge" || P.st === "land") return;
@@ -444,7 +444,7 @@ export function createGame(canvas, char, hooks = {}) {
     burst(P.x, P.y, "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
     S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ffe08a" });
     for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < 120 && Math.abs(f.y - P.y) < 90)
-      { hitFoe(f, ATK() * MOVES.heavy.dmg * 2, 320, 300, Math.sign(f.x - P.x) || 1, true); healOnHit(); }
+      { hitFoe(f, PLUNGE_DAMAGE, 320, 300, Math.sign(f.x - P.x) || 1, true, false, false, true); healOnHit(); }
   }
   function doJump() {
     const P = p();
@@ -527,12 +527,12 @@ export function createGame(canvas, char, hooks = {}) {
     S.flash = 0.3; S.slow = 0.4; sfx.revive();
     text(P.x, P.y - 130, "未结", C.glow, true); burst(P.x, P.y - 40, C.glow, 28, 280, 0);
   }
-  function hitFoe(f, dmg, kb, up, dir, heavy, noCC, noRec) {
+  function hitFoe(f, dmg, kb, up, dir, heavy, noCC, noRec, fixed = false) {
     if (f.st === "dead") return;
     if (f.kind === "weiyuan" && WY.blockHit(f)) return; // 伪源不朽的时候砍不动（拿着分裂花的那一刀除外）
     { const P = p(); if (char.recorder && dmg > 0 && !noRec && f._recAct !== P.act) { f._recAct = P.act; f.records = Math.min(char.recorder, (f.records || 0) + 1); } } // 闲材：打出伤害就点蜡烛（大招不算），同一个动作对同一个敌人只点一根
-    const crit = Math.random() < 0.12 + S.mods.crit;
-    dmg = Math.round(dmg * (crit ? 1.6 : 1) * rand(0.9, 1.1));
+    const crit = !fixed && Math.random() < 0.12 + S.mods.crit;
+    if (!fixed) dmg = Math.round(dmg * (crit ? 1.6 : 1) * rand(0.9, 1.1));
     f.hp -= dmg; f.hitT = 0.12; f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy);
     if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; } // 闲材：灼烧
     S.score += dmg; S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
