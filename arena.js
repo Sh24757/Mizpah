@@ -1,3 +1,4 @@
+import { vista, paving } from "./vistas.js?v=night1";
 import { keyAction } from "./keybinds.js?v=1797219565";
 import { shakeMul } from "./settings.js?v=1797219565";
 // 竞技场：训练场 / 人机 / 好友对战
@@ -436,16 +437,9 @@ export function createArena(canvas, o) {
   }
 
   function drawBG() {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#160f22"); g.addColorStop(0.6, "#2a1c3a"); g.addColorStop(1, "#3a2442");
-    ctx.fillStyle = g; ctx.fillRect(-60, -60, W + 120, H + 120);
-    if (CINE) { // 远景：慢慢移动的山影，造出纵深
-      ctx.fillStyle = "#1b1229";
-      for (let i = -1; i < 9; i++) {
-        const x = i * W * 0.22 - ((cineX * 0.25) % (W * 0.22)), hgt = 70 + ((i * 53) % 5) * 22;
-        ctx.beginPath(); ctx.moveTo(x - W * 0.16, world.ground - 30); ctx.lineTo(x, world.ground - 30 - hgt * 1.6); ctx.lineTo(x + W * 0.16, world.ground - 30); ctx.fill();
-      }
-    }
+    const sceneTime=performance.now()/1000;
+    const backLine=world.ground-(BELT?BD/2+4:0);
+    vista(ctx,W,H,backLine,BELT?1:0,sceneTime,CAM?cineX:cam);
     ctx.save();
     if (dc.f && dc.k > 0) { /* 死亡特写：在原来的镜头外面再套一层，把倒下的人（身子中间）放大移到屏幕中间偏下；拉近的倍数按对数走，看着是匀速推进 */
       const f = dc.f, e = 1 - Math.pow(1 - dc.k, 3), bz = CAM ? cineZ : 1, wx = f.x, wy = f.y - 28;
@@ -456,39 +450,12 @@ export function createArena(canvas, o) {
     if (CAM) { ctx.translate(W / 2, world.ground); ctx.scale(cineZ, cineZ); ctx.translate(-cineX, -world.ground); } // 以下按场地坐标画
     else ctx.translate(-cam, 0);
     const WW = world.width;
-    // 远处的观众席拱门
-    ctx.fillStyle = "#1e1530";
-    const nA = Math.round(8 * WW / W);
-    for (let i = 0; i <= nA; i++) {
-      const x = (i / nA) * WW, w = W / 10;
-      ctx.beginPath(); ctx.moveTo(x - w / 2, world.ground - 40); ctx.lineTo(x - w / 2, world.ground - 150); ctx.arc(x, world.ground - 150, w / 2, Math.PI, 0); ctx.lineTo(x + w / 2, world.ground - 40); ctx.fill();
+    paving(ctx,-W,WW+W,backLine,BELT?BD+8:H*2,BELT?1:0,sceneTime);
+    if(BELT){
+      ctx.fillStyle="#e8a193";ctx.fillRect(-W,backLine+BD+6,WW+2*W,2);
+      ctx.strokeStyle="#d6c6a52b";ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(WW/2,world.ground,104,58,0,0,Math.PI*2);ctx.stroke();
     }
-    ctx.fillStyle = "#130d20"; ctx.fillRect(0, world.ground - 40, WW, 40);
-    // 火盆
-    for (const x of [WW * 0.04 * W / WW, WW - W * 0.04]) {
-      ctx.fillStyle = "#3a2a1a"; ctx.fillRect(x - 6, world.ground - 60, 12, 60);
-      const fl = 6 + Math.sin(performance.now() / 90 + x) * 3;
-      const fg = ctx.createRadialGradient(x, world.ground - 70, 2, x, world.ground - 70, 40);
-      fg.addColorStop(0, "rgba(255,190,90,0.9)"); fg.addColorStop(1, "rgba(255,120,40,0)");
-      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, world.ground - 70 - fl, 40, 0, 7); ctx.fill();
-    }
-    // 地面
-    ctx.fillStyle = "#3b2b3e"; ctx.fillRect(-W, world.ground, WW + 2 * W, H * 2);
-    ctx.fillStyle = "#6a4f63"; ctx.fillRect(0, world.ground, WW, 3);
-    if (BELT) { // 能走的那条地带：从 ground - BD/2 到 ground + BD/2
-      const top = world.ground - BD / 2 - 4, bot = world.ground + BD / 2 + 4;
-      ctx.fillStyle = "#3b2b3e"; ctx.fillRect(-W, top - 40, WW + 2 * W, 40);
-      ctx.fillStyle = "#4a3650"; ctx.fillRect(-W, top, WW + 2 * W, bot - top);
-      ctx.fillStyle = "#6a4f63"; ctx.fillRect(-W, top, WW + 2 * W, 3); ctx.fillRect(-W, bot, WW + 2 * W, 3);
-      ctx.strokeStyle = "#3a2a40"; ctx.lineWidth = 2; ctx.beginPath();
-      for (let x = 0; x <= WW; x += 72) { ctx.moveTo(x, top); ctx.lineTo(x + (x - cineX) * 0.25, bot); }
-      ctx.stroke();
-    } else     if (CINE) { // 地面透视线：往镜头方向张开，像 2.5D 的地板
-      ctx.strokeStyle = "#2f2232"; ctx.lineWidth = 2; ctx.beginPath();
-      for (let x = 0; x <= WW; x += 64) { ctx.moveTo(x, world.ground + 3); ctx.lineTo(x + (x - cineX) * 0.7, world.ground + 300); }
-      for (const k of [0.12, 0.3, 0.55]) { ctx.moveTo(-W, world.ground + 300 * k); ctx.lineTo(WW + W, world.ground + 300 * k); }
-      ctx.stroke();
-    } else { ctx.fillStyle = "#2f2232"; for (let x = 0; x < WW; x += 48) ctx.fillRect(x, world.ground + 3, 2, H); }
     if (TRAIN) { ctx.fillStyle = "rgba(243,210,122,0.35)"; ctx.fillRect(world.home - 1, world.ground + 3, 2, 14); } // 中线记号
     // 实心障碍物
     for (const s of world.solids) {

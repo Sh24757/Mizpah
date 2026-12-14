@@ -1,3 +1,5 @@
+import { vista, paving } from "./vistas.js?v=night1";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=night1";
 import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=kingOnly1";
 import { keyAction } from "./keybinds.js?v=1797219565";
 import { shakeMul } from "./settings.js?v=1797219565";
@@ -47,6 +49,9 @@ export function createGame(canvas, char, hooks = {}) {
 
   // ---------------- 赐福（每清一夜三选一，一局内叠加） ----------------
   const BLESSINGS = [
+    { id: "spire", name: "高塔之眼", desc: "站在高处命中低处目标时，暴击率 +35%", once:true, apply:m=>m.spire=true },
+    { id: "echo", name: "震地回响", desc: "下砸的范围扩大到 180，命中时回复 15 能量", once:true, apply:m=>m.echo=true },
+    { id: "harvest", name: "拾光", desc: "拾取屋顶补给时，额外获得一层护盾", once:true, apply:m=>m.harvest=true },
     { id: "atk", name: "锋刃", desc: "攻击 +20%", apply: (m) => (m.atk += 0.2) },
     { id: "hp", name: "坚骨", desc: "最大生命 +25，并回满", apply: (m, P) => { P.max += 25; P.hp = P.max; } },
     { id: "steal", name: "饮夜", desc: "每次命中回复 1 点生命", apply: (m) => (m.steal += 1) },
@@ -89,6 +94,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   // ---------------- 尺寸 ----------------
   function resize() {
+    const oldGround=GROUND, oldWidth=WORLD;
     const r = canvas.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = Math.max(320, r.width); H = Math.max(300, r.height);
@@ -97,7 +103,22 @@ export function createGame(canvas, char, hooks = {}) {
     const bs = hooks.bottomSpace ? (H < 500 ? 110 : hooks.bottomSpace) : 0; // 横屏时按键区矮一点
     GROUND = H - Math.max(70, H * 0.2, bs);
     WORLD = LV ? LV.length : Math.max(1400, W * 2);
-    if (S) { S.p.x = clamp(S.p.x, 30, WORLD - 30); if (S.p.ground) S.p.y = GROUND; }
+    if(S && LV){S.p.x=clamp(S.p.x,30,WORLD-30);if(S.p.ground)S.p.y=GROUND}
+    if(S && !LV && (oldGround!==GROUND || oldWidth!==WORLD)){
+      const ratio=WORLD/oldWidth;
+      buildRoad();
+      for(const e of [S.p,...S.foes]){
+        e.x=clamp(e.x*ratio,24,WORLD-24);
+        e.y+=GROUND-oldGround;
+        if(e.y<GROUND && !e.fly){e.ground=false;e.y=Math.max(96,e.y)}
+      }
+      S.cam=clamp(S.p.x-W/2,0,WORLD-W);
+    }
+  }
+  function buildRoad(){
+    S.plats=road(WORLD,GROUND,S.seed+S.night*104729,S.boss);
+    for(const pl of S.plats)if(S.collected.has(pl.prize))pl.prize=null;
+
   }
 
   // ---------------- 开局 ----------------
@@ -115,13 +136,7 @@ export function createGame(canvas, char, hooks = {}) {
       LV.init && LV.init(env());
       return;
     }
-    // 平台：h 是离地高度（单跳够得到 90，二段跳够得到 170）
-    let x = 140, prevH = 0;
-    while (x < WORLD - 220) {
-      const w = rand(150, 240), hgt = prevH === 90 && Math.random() < 0.5 ? 170 : 90;
-      S.plats.push({ x, w, h: hgt }); prevH = hgt;
-      x += w + (hgt === 170 ? rand(60, 120) : rand(140, 280));
-    }
+    S.seed=Math.floor(Math.random()*2147483647);
     nextNight();
   }
 
@@ -154,13 +169,21 @@ export function createGame(canvas, char, hooks = {}) {
     const n = S.night;
     S.boss = n % 5 === 0;
     S.bossKind = S.boss && (MODE === "weiyuan" || n % 10 === 0) ? "weiyuan" : "shadow"; // 第 5 夜长夜之影，第 10 夜伪源
-    S.toSpawn = S.bossKind === "weiyuan" ? 0 : S.boss ? 2 + Math.floor(n / 2) : 3 + n * 2; // 伪源自己会叫宴客
+    S.district=S.boss?1:(S.seed+n)%3;
+    S.collected=new Set();
+    buildRoad();
+    S.queue=wave(n,MODE==="weiyuan");
+    S.toSpawn=S.queue.length;
+    S.guardWave=S.bossKind==="weiyuan" && S.toSpawn>0;
+    S.shots=[];
+    S.orbs=[];
     S.spawnT = 1.4; S.banner = 2.2;
     S.bossPending = S.boss;
   }
 
   // ---------------- 敌人 ----------------
   const FOES = {
+    ...additions,
     walker: { w: 34, h: 70, hp: 34, sp: 55, dmg: 9, range: 56, wind: 0.6, atk: 0.25, rec: 0.6, col: "#5f7d6b", armor: 0 },
     runner: { w: 28, h: 60, hp: 20, sp: 130, dmg: 7, range: 160, wind: 0.45, atk: 0.35, rec: 0.7, col: "#8aa08d", armor: 0 },
     brute:  { w: 54, h: 96, hp: 110, sp: 38, dmg: 18, range: 130, wind: 0.95, atk: 0.2, rec: 1.0, col: "#3f574b", armor: 30 },
@@ -172,7 +195,8 @@ export function createGame(canvas, char, hooks = {}) {
   function spawn(type, at) {
     const n = S.night, B = FOES[type];
     const side = Math.random() < 0.5 ? -1 : 1;
-    const x = at != null ? at : clamp(S.p.x + side * (W * 0.6 + rand(0, 160)), 40, WORLD - 40);
+    let x = at ?? clamp(S.p.x + side * (W * 0.6 + rand(0, 160)), 40, WORLD - 40);
+    if(at==null && Math.abs(x-S.p.x)<185)x=clamp(S.p.x-side*Math.max(250,W*.6),40,WORLD-40);
     const scale = (1 + (n - 1) * 0.08) * HARD.hp;
     const f = {
       type, x, y: B.fly ? GROUND - rand(140, 220) : GROUND, vx: 0, vy: 0, face: -side,
@@ -195,14 +219,6 @@ export function createGame(canvas, char, hooks = {}) {
     if (S.bossKind !== "weiyuan") return spawn("boss");
     const side = S.p.x < WORLD / 2 ? 1 : -1;
     WY.spawn(clamp(S.p.x + side * Math.min(560, W * 0.55), 120, WORLD - 120));
-  }
-
-  function pickType() {
-    const n = S.night, r = Math.random();
-    if (n >= 3 && r < 0.16) return "brute";
-    if (n >= 2 && r < 0.36) return "crow";
-    if (n >= 2 && r < 0.6) return "runner";
-    return "walker";
   }
 
   // ---------------- 特效 ----------------
@@ -445,8 +461,15 @@ export function createGame(canvas, char, hooks = {}) {
     P.st = "land"; P.t = 0; P.vx = 0; S.shake = 10; sfx.land(true); S.stop = SWIFT ? 0 : 0.06; // 落地顿帧：灵动型不顿，免得手感发黏
     burst(P.x, P.y, "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
     S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ffe08a" });
-    for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < 120 && Math.abs(f.y - P.y) < 90)
-      { hitFoe(f, PLUNGE_DAMAGE, 320, 300, Math.sign(f.x - P.x) || 1, true, false, false, true); healOnHit(); }
+    const radius=S.mods.echo?180:120;
+    let hit=false;
+    for (const f of S.foes) if (f.st !== "dead" && Math.abs(f.x - P.x) < radius && Math.abs(f.y - P.y) < 90){
+      const hp=f.hp;
+      hitFoe(f, PLUNGE_DAMAGE, 320, 300, Math.sign(f.x - P.x) || 1, true, false, false, true);
+      if(f.hp<hp)hit=true;
+      healOnHit();
+    }
+    if(S.mods.echo && hit)gainEn(15);
   }
   function doJump() {
     const P = p();
@@ -533,7 +556,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (f.st === "dead") return;
     if (f.kind === "weiyuan" && WY.blockHit(f)) return; // 伪源不朽的时候砍不动（拿着分裂花的那一刀除外）
     { const P = p(); if (char.recorder && dmg > 0 && !noRec && f._recAct !== P.act) { f._recAct = P.act; f.records = Math.min(char.recorder, (f.records || 0) + 1); } } // 闲材：打出伤害就点蜡烛（大招不算），同一个动作对同一个敌人只点一根
-    const crit = !fixed && Math.random() < 0.12 + S.mods.crit;
+    const high=S.mods.spire && p().ground && f.y-p().y>40;
+    const crit = !fixed && Math.random() < 0.12 + S.mods.crit + (high ? .35 : 0);
     if (!fixed) dmg = Math.round(dmg * (crit ? 1.6 : 1) * rand(0.9, 1.1));
     f.hp -= dmg; f.hitT = 0.12; f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy);
     if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; } // 闲材：灼烧
@@ -563,7 +587,7 @@ export function createGame(canvas, char, hooks = {}) {
     f.st = "dead"; f.t = 0; sfx.foeDie(f.type === "boss" || f.kind === "weiyuan"); sfx.coin();
     if (f.kind === "weiyuan") WY.onDeath(f);
     if (f.type === "feast") text(f.x, f.y - 70, "连接断了", "#f6e6ff");
-    const gem = GEM(REWARDS[f.type] || 1);
+    const gem = GEM(REWARDS[f.type] || (additions[f.type] ? (f.h>90?6:2) : 1));
     S.crystals += gem; S.score += f.type === "boss" ? 500 : 30;
     text(f.x, f.y - f.h - 34, "+" + gem + "◆", "#9fe7ff");
     burst(f.x, f.y - f.h / 2, f.type === "boss" ? "#b59cff" : "#9fbfa8", f.type === "boss" ? 50 : 18, 300);
@@ -762,8 +786,10 @@ export function createGame(canvas, char, hooks = {}) {
       P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: C.glow, r: 3 });
     }
+    const oldX=P.x;
     if (P.lungeT > 0) { P.lungeT -= dt; if (P.st === "attack") P.x += P.lungeV * dt; else P.lungeT = 0; } // 自动出刀的小冲步
     P.x = clamp(P.x + P.vx * dt, 24, WORLD - 24);
+    if(!LV)obstacle(P,oldX,S.plats,GROUND,false);
     const prevY = P.y;
     P.y += P.vy * dt;
     if (P.y < 96) { P.y = 96; if (P.vy < 0) P.vy = 0; } // 天花板：不让人飞出画面
@@ -801,16 +827,31 @@ export function createGame(canvas, char, hooks = {}) {
     }
     S.arrows = S.arrows.filter((a) => a.dist < a.range);
 
+    if(!LV && P.ground)for(const pl of S.plats){
+      if(!pl.prize || Math.abs(P.x-pl.x-pl.w/2)>27 || Math.abs(P.y-GROUND+pl.h)>2)continue;
+      const heal=pl.prize==="heal";
+      if(heal?P.hp>=P.max:P.en>=EN_MAX)continue;
+      if(heal)P.hp=Math.min(P.max,P.hp+20);else gainEn(30);
+      text(P.x,P.y-100,heal?"生命恢复":"能量恢复",heal?"#90ffc1":"#ffe38f");
+      burst(P.x,P.y-18,heal?"#90ffc1":"#ffe38f",12,120);
+      if(S.mods.harvest){P.shield++;text(P.x,P.y-123,"拾光 · 护盾 +1","#ffe38f")}
+      S.collected.add(pl.prize);
+      for(const other of S.plats)if(S.collected.has(other.prize))other.prize=null;
+    }
+
     // 出怪
     if (LV) { LV.update(dt, env()); } /* 剧情关卡：机关、士兵、过关判定 */
     else if (S.toSpawn > 0) {
       S.spawnT -= dt;
       const alive = S.foes.filter((f) => f.st !== "dead").length;
-      if (S.spawnT <= 0 && alive < 4 + Math.floor(S.night / 2)) { spawn(pickType()); S.toSpawn--; S.spawnT = Math.max(0.5, 1.6 - S.night * 0.08); }
+      if (S.spawnT <= 0 && alive < Math.min(10,5 + Math.floor(S.night / 2))) { spawn(S.queue[S.queue.length-S.toSpawn]); S.toSpawn--; S.spawnT = Math.max(0.5, 1.6 - S.night * 0.08); }
     } else if (!S.foes.some((f) => f.st !== "dead") && !S.over && S.banner <= 0 && !S.bossPending && !S.choosing) {
       if (S.night >= LAST_NIGHT) win(); else offerBlessing();
     }
-    if (S.bossPending && S.banner < 1) { S.bossPending = false; spawnBoss(); }
+    if(S.guardWave && !S.toSpawn && !S.foes.some(f=>f.st!=="dead")){
+      S.guardWave=false; S.banner=2.3;
+    }
+    if (S.bossPending && !S.guardWave && S.banner < 1) { S.bossPending = false; spawnBoss(); }
 
     // 敌人 AI
     for (const f of S.foes) updateFoe(f, dt);
@@ -819,6 +860,9 @@ export function createGame(canvas, char, hooks = {}) {
     // 弹
     for (const s of S.shots) {
       s.x += s.vx * dt; s.y += s.vy * dt; s.vy += (s.g || 0) * dt; s.life -= dt;
+      if(s.magic && S.plats.some(pl=>pl.kind==="wall" && s.x>=pl.x && s.x<=pl.x+pl.w && s.y>GROUND-pl.h)){
+        s.life=0;burst(s.x,s.y,"#b8a4ff",5,70);continue;
+      }
       if (Math.abs(s.x - P.x) < 18 && s.y > P.y - 75 && s.y < P.y + 5) { s.life = 0; hurtPlayer(s.dmg, s.x); }
       if (s.y > GROUND) { s.life = 0; burst(s.x, GROUND, s.flesh ? "#d6c194" : "#8a6cff", 5, 100); }
       if (s.flesh && s.vy > 0) for (const pl of S.plats) if (s.x > pl.x && s.x < pl.x + pl.w && Math.abs(s.y - (GROUND - pl.h)) < 10) { s.life = 0; burst(s.x, s.y, "#d6c194", 6, 100); } // 肉块砸在平台上
@@ -869,28 +913,36 @@ export function createGame(canvas, char, hooks = {}) {
     } else if (f.st === "walk") {
       f.face = Math.sign(dx) || f.face;
       if (f.fly) {
-        const ty = GROUND - 170 + Math.sin(f.wob * 2) * 20;
+        const ty = Math.max(60,GROUND - 170) + Math.sin(f.wob * 2) * 20;
         f.vx = f.face * f.sp * (adx > 120 ? 1 : -0.3); f.vy = (ty - f.y) * 2;
         if (adx < f.range && f.t > 1.2) { f.st = "wind"; f.t = 0; }
       } else {
         f.vx = adx > f.range * 0.8 ? f.face * f.sp : 0;
-        if (f.ground && P.y < f.y - 60 && adx < 170 && f.type !== "brute" && Math.random() < dt * 1.2) { f.vy = -660; f.ground = false; f.vx = f.face * f.sp * 1.5; }
-        if (adx < f.range && Math.abs(P.y - f.y) < 90 && f.t > 0.4) { f.st = "wind"; f.t = 0; f.vx = 0; }
+        if (f.ground && P.y < f.y - 60 && adx < 170 && f.type !== "brute" && f.type !== "tidecaller" && Math.random() < dt * 1.2) { f.vy = -660; f.ground = false; f.vx = f.face * f.sp * 1.5; }
+        if (f.ground && f.y<P.y-89 && adx<f.range){
+          const ledge=S.plats.find(pl=>Math.abs(f.y-GROUND+pl.h)<2 && f.x>=pl.x-6 && f.x<=pl.x+pl.w+6);
+          if(ledge)f.vx=(f.x<ledge.x+ledge.w/2?-1:1)*f.sp;
+        }
+        if (adx < f.range && (f.type==="tidecaller" || Math.abs(P.y - f.y) < 90) && f.t > 0.4) { f.st = "wind"; f.t = 0; f.vx = 0; }
       }
     } else if (f.st === "wind") {
       f.vx *= 0.8; if (f.fly) f.vy = -30;
       if (f.t > f.wind) {
         f.st = "atk"; f.t = 0;
+        if(f.type==="wisp"||f.type==="tidecaller")cast(f,P,S.shots);
+        if(f.type==="spider"){f.vy=-315;f.vx=f.face*Math.min(370,adx*2.45);f.ground=false}
+        if(f.type==="sentinel"){S.shake=6;burst(f.x,f.y,"#fbb769",18,210)}
         if (f.type === "runner") f.vx = f.face * 520;
         if (f.type === "crow") { const a = Math.atan2(P.y - 40 - f.y, P.x - f.x); f.vx = Math.cos(a) * 460; f.vy = Math.sin(a) * 460; }
-        if (f.type === "brute") { S.shake = 8; burst(f.x + f.face * 60, GROUND, "#8c85a8", 18, 260); }
+        if (f.type === "brute") { S.shake = 8; burst(f.x + f.face * 60, f.y, "#8c85a8", 18, 260); }
       }
     } else if (f.st === "atk") {
       // 判定
       let hx0, hx1, hy0 = f.y - f.h, hy1 = f.y;
-      if (f.type === "walker") { hx0 = f.face > 0 ? f.x : f.x - 60; hx1 = hx0 + 60; }
+      if(f.type==="sentinel"){hx0=f.x-112;hx1=f.x+112;hy0=f.y-33}
+      else if (f.type === "walker") { hx0 = f.face > 0 ? f.x : f.x - 60; hx1 = hx0 + 60; }
       else if (f.type === "runner") { hx0 = f.x - 20; hx1 = f.x + 20; f.vx *= Math.pow(0.1, dt); }
-      else if (f.type === "brute") { hx0 = f.face > 0 ? f.x : f.x - 140; hx1 = hx0 + 140; hy0 = GROUND - 40; hy1 = GROUND; }
+      else if (f.type === "brute") { hx0 = f.face > 0 ? f.x : f.x - 140; hx1 = hx0 + 140; hy0 = f.y - 40; hy1 = f.y; }
       else { hx0 = f.x - 18; hx1 = f.x + 18; hy0 = f.y - 15; hy1 = f.y + 15; }
       if (!f.didHit && P.x + 14 > hx0 && P.x - 14 < hx1 && P.y > hy0 && P.y - 70 < hy1) {
         if (P.inv <= 0) f.didHit = true;
@@ -915,12 +967,14 @@ export function createGame(canvas, char, hooks = {}) {
       f.y = clamp(f.y + f.vy * dt, 40, GROUND - 10);
       if (f.st === "hurt") f.vy += 400 * dt;
     }
+    const oldX=f.x;
     f.x = clamp(f.x + f.vx * dt, 20, WORLD - 20);
     // 互相别叠在一起
     for (const g of S.foes) if (g !== f && g.st !== "dead" && !g.fly && !f.fly) {
       const d = f.x - g.x, m = (f.w + g.w) * 0.4;
       if (Math.abs(d) < m) f.x += Math.sign(d || 1) * (m - Math.abs(d)) * 0.5;
     }
+    if(!LV && !f.fly)obstacle(f,oldX,S.plats,GROUND,true);
   }
 
   // 长夜之影：三种招式轮流用
@@ -990,7 +1044,12 @@ export function createGame(canvas, char, hooks = {}) {
   const trees = Array.from({ length: 18 }, (_, i) => ({ x: i * 190 + rand(-50, 50), h: rand(60, 130), lean: rand(-0.2, 0.2) }));
 
   function drawBG() {
-    if (LV && LV.drawBG) LV.drawBG(ctx, env()); else drawSky();
+    if(!LV){
+      vista(ctx,W,H,GROUND,2+S.district,S.time,S.cam);
+      ctx.save();ctx.translate(-S.cam,0);
+      paving(ctx,-60,WORLD+60,GROUND,H-GROUND+60,2+S.district,S.time);
+      ctx.restore();
+    }else if (LV.drawBG) LV.drawBG(ctx, env()); else drawSky();
     drawPlats();
   }
   function drawSky() {
@@ -1040,6 +1099,7 @@ export function createGame(canvas, char, hooks = {}) {
     for (const pl of S.plats) {
       const x = pl.x - S.cam, y = GROUND - pl.h;
       if (x > W || x + pl.w < 0) continue;
+      if(!LV){drawRoad(ctx,pl,x,y,S.time);continue}
       if (LV && LV.drawPlat && LV.drawPlat(ctx, pl, x, y, env())) continue; /* 剧情关卡自己画（断柱、脚手架） */
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x + 6, y + 14, pl.w - 12, 8);
       ctx.fillStyle = "#3a3360"; ctx.fillRect(x, y, pl.w, 12);
@@ -1231,6 +1291,7 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.rotate(sway);
     if (f.kind === "weiyuan") WY.drawBody(ctx, f, S.time);
     else if (f.type === "feast") WY.drawFeast(ctx, f, S.time);
+    else if (additions[f.type]) drawNewFoe(ctx,f,body);
     else if (f.type === "crow") {
       const flap = Math.sin(S.time * 18) * 12;
       ctx.fillStyle = body;
@@ -1281,6 +1342,9 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); }
     // 预警
+    if(warn && f.type==="sentinel"){
+      ctx.fillStyle="#ff81484d";ctx.fillRect(x-112,y-5,224,5);
+    }
     if (warn && !dead) { ctx.fillStyle = "#ff6b6b"; ctx.font = "bold 22px system-ui"; ctx.textAlign = "center"; ctx.fillText("!", x, y - f.h - 22); }
     // 血条
     if (!dead && f.type !== "boss" && f.hp < f.maxHp) {
@@ -1404,7 +1468,10 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.globalAlpha = Math.min(1, S.banner);
       ctx.textAlign = "center"; ctx.fillStyle = "#f3d27a"; ctx.font = "bold 34px 'Songti SC','Noto Serif SC',serif";
       ctx.fillText(MODE === "weiyuan" ? "伪源" : LAST_NIGHT < Infinity ? `第 ${S.night} / ${LAST_NIGHT} 夜` : `第 ${S.night} 夜`, W / 2, H * 0.32);
-      if (S.boss) { ctx.font = "16px 'Songti SC',serif"; ctx.fillStyle = S.bossKind === "weiyuan" ? "#f3e2a8" : "#c8b4ff"; ctx.fillText(S.bossKind === "weiyuan" ? (MODE === "weiyuan" ? "有存在、无灵的假源" : "伪源将至") : "长夜之影将至", W / 2, H * 0.32 + 28); }
+      if(!LV && (!S.boss || S.guardWave)){
+        ctx.font="bold 15px system-ui";ctx.fillStyle="#faedcc";
+        ctx.fillText(S.guardWave?"清除守卫 · 迎战伪源":districts[S.district]+"  ·  登高拾取生命与能量",W/2,H*.32+29);
+      }else if (S.boss) { ctx.font = "16px 'Songti SC',serif"; ctx.fillStyle = S.bossKind === "weiyuan" ? "#f3e2a8" : "#c8b4ff"; ctx.fillText(S.bossKind === "weiyuan" ? (MODE === "weiyuan" ? "有存在、无灵的假源" : "伪源将至") : "长夜之影将至", W / 2, H * 0.32 + 28); }
       ctx.globalAlpha = 1;
     }
   }
@@ -1472,7 +1539,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (action === "heavy") input.heavyHeld = down;
     if (action === "heavy" && !down) { hoverFire(); return; }
     if (!down) return;
-    if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { P.dropT = 0.25; P.ground = false; } else if (!P.ground) doPlunge(); return; }
+    if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { if(!LV && S.plats.some(pl=>pl.kind==="wall" && Math.abs(P.y-GROUND+pl.h)<2 && P.x>=pl.x-6 && P.x<=pl.x+pl.w+6))return; P.dropT = 0.25; P.ground = false; } else if (!P.ground) doPlunge(); return; }
     ({ attack: doAttack, heavy: doHeavy, skill: doSkill, jump: doJump, dodge: doDodge })[action]?.();
   }
   const onKey = (down) => (e) => {

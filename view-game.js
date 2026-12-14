@@ -1,6 +1,6 @@
 import { keyAction } from "./keybinds.js?v=1797219565";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=glide2";
+import { createGame } from "./game.js?v=night1";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=balance15";
 import { h, toast } from "./util.js?v=1797219565";
 import { touchControls, schemeToggle } from "./controls.js?v=1797219565";
@@ -10,7 +10,7 @@ import { sfxToggle } from "./sfx.js?v=1797219565";
 import { charButton, openCharSelect } from "./charselect.js?v=glide2";
 
 const MODES = [
-  { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜是长夜之影，第 10 夜是伪源。通关多给 50 源晶。" },
+  { id: "normal", name: "十夜", tag: "推荐", desc: "跳过断墙，沿浮阶登上屋顶，拾取生命或能量。每夜改换路线、三选一赐福。第 5 夜迎战长夜之影，第 10 夜清除守卫后挑战伪源。通关多给 50 源晶。" },
   { id: "weiyuan", name: "伪源", tag: "Boss", desc: "直接挑战长夜的源头。先砍断连着它的宴肉，它才停止续生；打掉一半血它会变成不朽，去拿分裂花，拿着花砍它，才能把不朽分出去。" },
   { id: "endless", name: "无尽长夜", tag: "", desc: "没有尽头，一夜比一夜难，看你能撑到第几夜。适合冲排行榜。" },
   { id: "hard", name: "困难", tag: "源晶 ×2", desc: "十夜通关，但敌人更硬、下手更重。拿到的源晶翻倍。" }
