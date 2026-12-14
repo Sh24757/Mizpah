@@ -539,6 +539,8 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 button.me-cr { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
 .home-grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr;
   grid-template-areas: "game game" "story story" "arena arena" "lore lore" "mini chat"; }
+
+.home-grid.public-grid {grid-template-areas: "game game" "arena arena" "lore lore" "mini chat";}
 .tile { position: relative; display: flex; flex-direction: column; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; cursor: pointer; overflow: hidden; transition: border-color .2s, transform .15s; min-width: 0; }
 .tile:hover, .tile:active { border-color: var(--gold2); }
 .tile:active { transform: scale(.985); }
@@ -567,6 +569,7 @@ button.me-cr { background: none; border: 0; font: inherit; cursor: pointer; padd
 /* 宽屏 / 横过来：三列，标题栏在上 */
 @media (min-width: 760px) {
   .home-grid { grid-template-columns: 1.3fr 1fr 1fr; grid-template-areas: "game story story" "game arena lore" "game mini chat"; }
+  .home-grid.public-grid { grid-template-columns: 1.3fr 1fr 1fr; grid-template-areas: "game arena lore" "game mini chat"; }
   .tile-game { justify-content: center; }
 }
 /* 手机横屏（矮）：左边标题，右边格子，一屏放下 */
@@ -579,6 +582,7 @@ button.me-cr { background: none; border: 0; font: inherit; cursor: pointer; padd
   .home-titles p { font-size: 12px; }
   .home-me { width: 100%; padding: 6px 10px; }
   .home-grid { grid-template-columns: 1.2fr 1fr 1fr; grid-template-areas: "game story story" "game arena lore" "game mini chat"; gap: 10px; }
+  .home-grid.public-grid { grid-template-columns: 1.2fr 1fr 1fr; grid-template-areas: "game arena lore" "game mini chat"; gap: 10px; }
   .tile { padding: 10px 12px; gap: 8px; }
   .tile p { display: none; }
   .tile-game p { display: block; }

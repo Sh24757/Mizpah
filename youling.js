@@ -31,7 +31,7 @@ export function answer(input,state={turn:0}){
   if(/好友|朋友.*(玩|对战|打|联机)|房间|联机|匹配/.test(q))return say("在好友对战里开房，把六位房间号或链接发给朋友。让对方加入同一个房间，别两个人都开房……那就各等各的了。",play,"friends");
   if(/皮肤|换装/.test(q))return say("进选角界面，选中角色再点「皮肤」。记得先预览，喜欢再用源晶解锁。游客只能用经典皮肤。",["怎么赚源晶？","怎么练招？"],"train");
   if(/源晶|赚钱|攒钱/.test(q))return say("先登录，免得白忙一场。打《不死长夜》可以攒源晶，赢人机对战也能拿。",["怎么通关？","人机对战","换皮肤"],"game");
-  if(/剧情|看故事/.test(q))return say("登录后去「剧情」，从西蒙的第一幕开始。后面的事……还是你自己看吧。",["怎么登录？","西蒙怎么玩"],"story");
+  if(/剧情|看故事/.test(q))return say("从首页进入「剧情」，从西蒙的第一幕开始。后面的事……还是你自己看吧。",["怎么登录？","西蒙怎么玩"],"story");
   if(/百科|世界观|年表/.test(q))return say("登录后打开百科，可以沿着时代往下读。我会从「宇宙之前」读起。那时还挺安静的。",more,"lore");
   if(/战绩|回放/.test(q))return say("竞技场的「战绩」里可以看最近的比赛。回放存在打那一局的设备上，换手机可找不到。",play,"records");
   if(/注册|登录|登陆|账号/.test(q))return say("去登录页选登录或注册。密码留给登录框，别发到聊天里。",home,"login");
@@ -163,8 +163,10 @@ export function mountYouling(){
   field.oninput=()=>send.disabled=!field.value.trim();
   form.onsubmit=e=>{e.preventDefault();ask(field.value);field.value="";send.disabled=true};
   root.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")toggle(false)});
-  document.addEventListener("pointerdown",e=>{if(!panel.hidden&&!root.contains(e.target))toggle(false)});
-  return (route,user)=>{
+  const outside=e=>{if(!panel.hidden&&!root.contains(e.target))toggle(false)};
+  document.addEventListener("pointerdown",outside);
+  const show=(route,user)=>{
+    if(!user?.isAdmin){show.destroy();return;}
     if(!panel.hidden)toggle(false);
     page=route.startsWith("era-")?"lore":route||"home";
     root.hidden=!["home","game","arena","mini","lore","story"].includes(page);
@@ -172,4 +174,11 @@ export function mountYouling(){
     else suggest(tips[page]?.[1]||home);
     uid=user?.uid;
   };
+  show.destroy=()=>{
+    document.removeEventListener("pointerdown",outside);
+    window.visualViewport?.removeEventListener("resize",fit);
+    window.visualViewport?.removeEventListener("scroll",fit);
+    root.remove();
+  };
+  return show;
 }

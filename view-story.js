@@ -17,6 +17,7 @@ const playable = (act) => !!(act.scenes && act.scenes.length && !act.locked);
 
 export function viewStory({ api, $view, setCleanup }) {
   const isAdmin = () => !!(api.user && api.user.isAdmin);
+  if (!isAdmin()) return;
   let run = null; /* 正在看的那一幕 */
   const wrap = h("div", { class: "story-page" }); $view.append(wrap);
 

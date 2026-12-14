@@ -1,4 +1,3 @@
-import { mountYouling } from "./youling.js?v=1";
 import { updateSkinAccess } from "./skins.js?v=1797219565";
 import { initKeybinds } from "./keybinds.js?v=1797219565";
 import { startBackend, ROOMS } from "./backend.js?v=1797219565";
@@ -6,13 +5,28 @@ import { SITE_NAME } from "./firebase-config.js?v=1797219565";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797219565";
 import { viewLore, viewEra } from "./view-lore.js?v=1797219565";
 import { viewGame } from "./view-game.js?v=glide2";
-import { viewStory } from "./view-story.js?v=glide2";
 import { viewArena } from "./view-arena.js?v=glide2";
 import { viewMinis } from "./view-minis.js?v=1797219565";
 import { installUiSounds } from "./sfx.js?v=1797219565";
 
 const $view = document.getElementById("view");
-const showGuide = mountYouling();
+const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
+let guide, guideVersion = 0, routeVersion = 0;
+async function syncAdmin(r) {
+  const version = ++guideVersion;
+  document.querySelector('.nav [data-r="story"]').hidden = !adminAccess();
+  if (!adminAccess()) {
+    guide?.destroy();
+    guide = null;
+    return;
+  }
+  if (!guide) {
+    const { mountYouling } = await import("./youling.js?v=admin1");
+    if (version !== guideVersion || !adminAccess()) return;
+    guide = mountYouling();
+  }
+  guide(r, api.user);
+}
 let api;
 let cleanup = null; // 离开页面时要做的清理
 const ctx = () => ({ api, $view, setCleanup: (fn) => (cleanup = fn) });
@@ -115,9 +129,9 @@ function viewHome() {
         h("h1", { text: SITE_NAME }),
         h("p", { text: "古精灵的两个纪元、七位情灵、诸神与凡人交织的历史。" })),
       strip),
-    h("div", { class: "home-grid" },
+    h("div", { class: adminAccess() ? "home-grid" : "home-grid public-grid" },
       tile("game", "#game", "不死长夜", "横版动作肉鸽。连斩、闪避、大招，打怪攒源晶。", [["开始冒险", "#game"]]),
-      tile("story", "#story", "剧情", "跟着一个人走过他的年代。现在能看：西蒙 · 第一、二幕。", [["开始看", "#story"]]),
+      adminAccess() && tile("story", "#story", "剧情", "跟着一个人走过他的年代。现在能看：西蒙 · 第一、二幕。", [["开始看", "#story"]]),
       tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["训练场", "#arena-train"], ["人机", "#arena-bot"], ["好友对战", "#arena-pvp"], ["长夜乱斗", "#arena-brawl"]]),
       tile("lore", "#lore", "百科", "按时代排好的世界观设定。", [["全部时代", "#lore"], ["原初生命", "#era-primal"], ["不死长夜", "#era-night"], ["第二纪元", "#era-era2"]]),
       tile("mini", "#mini", "小游戏", "随手玩一局。", [["全部", "#mini"]]),
@@ -238,18 +252,26 @@ function viewChat() {
 }
 
 // ---------- 路由 ----------
-const routes = { "": viewHome, home: viewHome, lore: () => viewLore(ctx()), game: () => viewGame(ctx()), story: () => viewStory(ctx()), chat: viewChat, login: viewLogin };
-function route() {
+const routes = { "": viewHome, home: viewHome, lore: () => viewLore(ctx()), game: () => viewGame(ctx()), chat: viewChat, login: viewLogin };
+async function route() {
+  const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
   document.querySelectorAll(".modal-back").forEach((m) => m.remove());
   const r = location.hash.replace(/^#\/?/, "");
-  showGuide(r,api.user);
+  syncAdmin(r).catch(console.error);
   const top = r.startsWith("era-") ? "lore" : r.split("-")[0];
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === top));
   $view.replaceChildren();
   try {
   if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
-  else if ((r === "story" || r.startsWith("story-")) && !api.user) $view.append(needLogin("#" + r, "看剧情")); /* 剧情也要登录才能看 */
+  else if (top === "story") {
+    if (!adminAccess()) viewHome();
+    else {
+      const { viewStory } = await import("./view-story.js?v=admin1");
+      if (version !== routeVersion || !adminAccess()) return;
+      viewStory(ctx());
+    }
+  }
   else if (r.startsWith("era-")) viewEra(ctx(), r.slice(4));
   else if (r === "arena" || r.startsWith("arena-")) viewArena(ctx(), r.slice(6));
   else if (r === "mini" || r.startsWith("mini-")) viewMinis(ctx(), r.slice(5));
@@ -288,13 +310,19 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   api.ready.then((r) => { document.getElementById("demo-bar").hidden = r.mode !== "demo"; });
   const slow = setTimeout(() => toast("账号服务还没连上，登录和聊天要等一下；一直不行就刷新试试"), 15000);
   api.ready.then(() => clearTimeout(slow));
-  let lastUid;
+  let lastUid, lastAdmin;
   let booted = false;
   api.onAuth((u) => {
     updateSkinAccess(u, api);
     if (booted) renderWho();
     const uid = u ? u.uid : null;
-    if (uid !== lastUid) { lastUid = uid; const r = location.hash.replace(/^#\/?/, ""); if (booted && (r === "" || r === "home" || r.startsWith("chat") || r === "lore" || r.startsWith("era-"))) route(); }
+    if (uid !== lastUid || lastAdmin !== adminAccess()) {
+      lastUid = uid; lastAdmin = adminAccess();
+      if (!booted) return;
+      const r = location.hash.replace(/^#\/?/, "");
+      if (!r || r === "home" || r.startsWith("chat") || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-")) route();
+      else syncAdmin(r).catch(console.error);
+    }
   });
   // 游戏里长按不要选中文字、不要弹出系统菜单（iOS 有时不认 CSS，这里再拦一次）
   const inGameEl = (t) => t && t.closest && t.closest(".fs-game, .stage");
