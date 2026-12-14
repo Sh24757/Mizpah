@@ -1,11 +1,11 @@
-import { sfx } from "./sfx.js?v=1797216671";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797216671";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797216671";
-import { skinOf } from "./skins.js?v=1797216671";
-import { drawFx } from "./fx.js?v=1797216671";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797216671";
-import { spellById } from "./spells.js?v=1797216671";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797216671";
+import { sfx } from "./sfx.js?v=1797217543";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797217543";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797217543";
+import { skinOf } from "./skins.js?v=1797217543";
+import { drawFx } from "./fx.js?v=1797217543";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797217543";
+import { spellById } from "./spells.js?v=1797217543";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797217543";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -17,7 +17,7 @@ export const MOVES = {
   heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
   dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
 };
-const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, beltWarpCd: 1, beltShotMul: 1.3, beltShotZ: 72, beltEnMul: 1.3, life: 8, reviveHp: 0.2, ultRange: 275 };
+const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, beltWarpCd: 1, beltShotMul: 1.15, beltShotZ: 72, beltEnMul: 1.3, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -54,7 +54,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797216671";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797217543";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
 export const BS_CD = 5; // 西蒙跳步射击（重击）：5 秒一次，冷却中按住就当普通射箭（2026-12-13，让他靠普攻）
@@ -1071,7 +1071,7 @@ export class Fighter {
     if (!heavy) this.tideCastFace=dir;
     else if (!this.belt) this.face=dir;
     const duration=clamp(Math.hypot(impact.x-this.x,impact.y-this.y+42)/1400,.15,.57);
-    this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,bounds,dmg:Math.round(this.atkV*(heavy ? 1.9 : this.mv("l1").dmg*2*(this.belt ? TIDE.beltShotMul : 1)))}); // 忍斗：水弹伤害 +30%（2026-12-14） /* 水弹 / 水潭的声音：watchFighter 看到新的就放 */
+    this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,bounds,dmg:Math.round(this.atkV*(heavy ? 1.9 : this.mv("l1").dmg*2*(this.belt ? TIDE.beltShotMul : 1)))}); // 忍斗：水弹伤害 +15%（2026-12-14，老哥从 +30% 改回） /* 水弹 / 水潭的声音：watchFighter 看到新的就放 */
   }
 
   tideShotPoint(shot,t) {
