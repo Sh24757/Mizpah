@@ -154,8 +154,37 @@ async function makeFirebase() {
     },
     async deleteMessage(room, id) { await F.deleteDoc(F.doc(db, "rooms", room, "messages", id)); },
 
+    watchLoreMail(next, fail) {
+      const u = user;
+      const ref = u.isAdmin ? F.collection(db, "loreMail") : F.doc(db, "loreMail", u.uid);
+      return F.onSnapshot(ref, {includeMetadataChanges:true}, snap => {
+        if (snap.metadata.hasPendingWrites) return;
+        if (snap.metadata.fromCache) { next(null); return; }
+        const docs = u.isAdmin ? snap.docs : snap.exists() ? [snap] : [];
+        next(docs.map(d=>({...d.data(), uid:d.id})));
+      }, fail);
+    },
+    async requestLore() {
+      const u=user;
+      await F.setDoc(F.doc(db,"loreMail",u.uid),{
+        name:u.name,num:u.num,status:"pending",at:F.serverTimestamp()
+      });
+    },
+    async decideLore(uid,status) {
+      if(!user?.isAdmin) throw new Error("仅站长可审批");
+      await F.updateDoc(F.doc(db,"loreMail",uid),{status,at:F.serverTimestamp()});
+    },
+    async loreBook() {
+      const doc=await F.getDocFromServer(F.doc(db,"loreBase","book"));
+      return doc.exists()?JSON.parse(doc.data().json):null;
+    },
+    async importBook(json) {
+      if(!user?.isAdmin) throw new Error("仅站长可初始化");
+      await F.setDoc(F.doc(db,"loreBase","book"),{json});
+    },
+
     async loreOverrides() {
-      const snap = await F.getDocs(F.collection(db, "lore"));
+      const snap = await F.getDocsFromServer(F.collection(db, "lore"));
       const out = {};
       snap.forEach((d) => { out[d.id] = d.data(); });
       return out;

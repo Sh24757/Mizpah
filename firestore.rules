@@ -44,9 +44,39 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 世界观：谁都能看，只有站长能改
+    // 百科权限和站内信。申请记录与可自行编辑的玩家存档分开。
+    function mayReadLore() {
+      return isAdmin() || (signedIn() &&
+        get(/databases/$(database)/documents/loreMail/$(request.auth.uid)).data.status == 'approved');
+    }
+    match /loreMail/{uid} {
+      function applicant() {
+        return signedIn() && request.auth.uid == uid;
+      }
+      function validApplication() {
+        let d = request.resource.data;
+        return applicant() && d.keys().hasOnly(['num', 'name', 'status', 'at'])
+          && d.status == 'pending' && d.at == request.time
+          && d.num.matches('[0-9]{8}') && request.auth.token.email == d.num + '@mizpah.app'
+          && d.name == get(/databases/$(database)/documents/users/$(uid)).data.name;
+      }
+      allow get: if applicant() || isAdmin();
+      allow list: if isAdmin();
+      allow create: if validApplication();
+      allow update: if (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','at'])
+          && request.resource.data.at == request.time
+          && ((resource.data.status == 'pending' && request.resource.data.status in ['approved','denied'])
+            || (resource.data.status == 'approved' && request.resource.data.status == 'revoked')))
+        || (applicant() && resource.data.status in ['denied','revoked']
+          && request.time >= resource.data.at + duration.value(24, 'h') && validApplication());
+    }
+    match /loreBase/{id} {
+      allow get: if mayReadLore();
+      allow create: if isAdmin() && id == 'book' && request.resource.data.json is string;
+    }
     match /lore/{id} {
-      allow read: if true;
+      allow read: if mayReadLore();
       allow write: if isAdmin();
     }
 

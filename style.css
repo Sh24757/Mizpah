@@ -771,3 +771,11 @@ a.rec-card:hover { border-color: var(--gold2); }
 .story-log b { color: var(--gold); margin-right: 6px; } .story-log i { color: var(--muted); font-style: normal; margin-right: 4px; }
 .story-log .lg-note { color: var(--muted); font-style: italic; }
 @media (orientation: landscape) and (max-height: 520px) { .story-dlg { min-height: 92px; padding: 10px 16px 18px; } .sd-text { font-size: 15px; } .story-card p { font-size: 16px; } }
+
+#lore-post {position:relative;white-space:nowrap;padding:7px 5px;color:var(--gold)}
+#lore-post.has-mail::after {content:"";position:absolute;top:2px;right:-1px;width:9px;height:9px;background:#ff5669;border-radius:50%;box-shadow:0 0 0 2px var(--bg)}
+.lore-inbox,.lore-letter {max-width:640px;margin:16px auto;overflow-wrap:anywhere}
+.lore-letter h3 {color:var(--gold);margin:0 0 9px}
+.lore-letter input {max-width:100%;display:block;margin-bottom:12px}
+.lore-letter .btn {display:inline-flex;margin:4px 6px 4px 0}
+@media(max-width:460px){.who .name{max-width:4em}.who{gap:4px}}

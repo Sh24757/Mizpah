@@ -1,9 +1,9 @@
 import { updateSkinAccess } from "./skins.js?v=1797219565";
 import { initKeybinds } from "./keybinds.js?v=1797219565";
-import { startBackend, ROOMS } from "./backend.js?v=1797219565";
+import { startBackend, ROOMS } from "./backend.js?v=mail1";
 import { SITE_NAME } from "./firebase-config.js?v=1797219565";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797219565";
-import { viewLore, viewEra } from "./view-lore.js?v=1797219565";
+import { createMailbox } from "./lore-mail.js?v=mail1";
 import { viewGame } from "./view-game.js?v=night1";
 import { viewArena } from "./view-arena.js?v=night1";
 import { viewMinis } from "./view-minis.js?v=1797219565";
@@ -21,13 +21,13 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=admin1");
+    const { mountYouling } = await import("./youling.js?v=mail1");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling();
   }
   guide(r, api.user);
 }
-let api;
+let api, mailbox;
 let cleanup = null; // 离开页面时要做的清理
 const ctx = () => ({ api, $view, setCleanup: (fn) => (cleanup = fn) });
 
@@ -37,6 +37,8 @@ function renderWho() {
   box.replaceChildren();
   const u = api.user;
   if (u) {
+    box.append(h("a",{id:"lore-post",href:"#mail",title:"站内邮箱"},"✉ 邮箱"));
+    mailbox.badge();
     box.append(h("button", { class: "name-btn", onclick: showAccount }, h("span", { class: "name", text: u.name }), u.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
   } else {
     box.append(h("a", { class: "btn small", href: "#login" }, "登录 / 注册"));
@@ -133,7 +135,7 @@ function viewHome() {
       tile("game", "#game", "不死长夜", "横版动作肉鸽。连斩、闪避、大招，打怪攒源晶。", [["开始冒险", "#game"]]),
       adminAccess() && tile("story", "#story", "剧情", "跟着一个人走过他的年代。现在能看：西蒙 · 第一、二幕。", [["开始看", "#story"]]),
       tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["训练场", "#arena-train"], ["人机", "#arena-bot"], ["好友对战", "#arena-pvp"], ["长夜乱斗", "#arena-brawl"]]),
-      tile("lore", "#lore", "百科", "按时代排好的世界观设定。", [["全部时代", "#lore"], ["原初生命", "#era-primal"], ["不死长夜", "#era-night"], ["第二纪元", "#era-era2"]]),
+      tile("lore", "#lore", "百科", "登录后向站长申请，获批后查看。", [["全部时代", "#lore"], ["原初生命", "#era-primal"], ["不死长夜", "#era-night"], ["第二纪元", "#era-era2"]]),
       tile("mini", "#mini", "小游戏", "随手玩一局。", [["全部", "#mini"]]),
       tile("chat", "#chat", "聊天", "酒馆闲聊、设定讨论。", [["进入聊天", "#chat"]])),
     h("footer", { class: "foot", text: `${SITE_NAME} · 弥斯迦世界观 · 原创设定，转载请注明` })));
@@ -252,7 +254,7 @@ function viewChat() {
 }
 
 // ---------- 路由 ----------
-const routes = { "": viewHome, home: viewHome, lore: () => viewLore(ctx()), game: () => viewGame(ctx()), chat: viewChat, login: viewLogin };
+const routes = { "": viewHome, home: viewHome, game: () => viewGame(ctx()), chat: viewChat, login: viewLogin };
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
@@ -272,7 +274,12 @@ async function route() {
       viewStory(ctx());
     }
   }
-  else if (r.startsWith("era-")) viewEra(ctx(), r.slice(4));
+  else if (r==="mail") $view.append(api.user ? mailbox.inbox() : needLogin("#mail","查看站内邮箱"));
+  else if (r==="lore" || r.startsWith("era-")) {
+    const host=h("div");
+    $view.append(host);
+    await mailbox.open(host,r==="lore"?null:r.slice(4));
+  }
   else if (r === "arena" || r.startsWith("arena-")) viewArena(ctx(), r.slice(6));
   else if (r === "mini" || r.startsWith("mini-")) viewMinis(ctx(), r.slice(5));
   else (routes[r] || viewHome)();
@@ -312,7 +319,12 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   api.ready.then(() => clearTimeout(slow));
   let lastUid, lastAdmin;
   let booted = false;
+  mailbox=createMailbox(api,changed=>{
+    const r=location.hash.replace(/^#\/?/, "");
+    if(booted && (r==="mail" || ((r==="lore"||r.startsWith("era-")) && (changed||!mailbox.allowed()))))route();
+  });
   api.onAuth((u) => {
+    mailbox.listen();
     updateSkinAccess(u, api);
     if (booted) renderWho();
     const uid = u ? u.uid : null;
@@ -320,7 +332,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
       lastUid = uid; lastAdmin = adminAccess();
       if (!booted) return;
       const r = location.hash.replace(/^#\/?/, "");
-      if (!r || r === "home" || r.startsWith("chat") || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-")) route();
+      if (!r || r === "home" || r.startsWith("chat") || r === "mail" || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-")) route();
       else syncAdmin(r).catch(console.error);
     }
   });

@@ -1,7 +1,10 @@
 // 百科：按时代排的时间线 + 不按时间的设定
-import { ERAS, EVENTS, TOPICS, LORE } from "./lore-data.js?v=1797219565";
+
 import { h, toast, modal } from "./util.js?v=1797219565";
 
+// 每次打开单独持有数据，退出或撤权后不向其他账号复用。
+export async function openBook(context,book,eraId) {
+const {ERAS,EVENTS,TOPICS,LORE}=book;
 const state = { tab: "eras", spoilers: false, revealed: new Set(), openEntry: new Set() };
 let overrides = null;
 
@@ -24,7 +27,7 @@ function buyBtn(api, id, redraw, label = "解锁") {
 
 async function loadOverrides(api) {
   if (overrides) return overrides;
-  try { overrides = await api.loreOverrides(); } catch (e) { console.warn(e); overrides = {}; }
+  overrides = await api.loreOverrides();
   return overrides;
 }
 
@@ -61,7 +64,7 @@ function spoilerToggle(redraw) {
 }
 
 // ---------- 时代列表 ----------
-export async function viewLore({ api, $view, setCleanup }) {
+async function viewLore({ api, $view, setCleanup }) {
   const wrap = h("div"); $view.append(wrap);
   wrap.append(h("p", { class: "empty", text: "加载中…" }));
   await loadOverrides(api); await loadMe(api);
@@ -138,8 +141,7 @@ export async function viewLore({ api, $view, setCleanup }) {
   }
 
   draw();
-  const off = api.onAuth(() => loadMe(api).then(draw));
-  setCleanup(() => off());
+
 }
 
 function delBtn(onSure) {
@@ -151,7 +153,7 @@ function delBtn(onSure) {
 }
 
 // ---------- 单个时代的时间线 ----------
-export async function viewEra({ api, $view, setCleanup }, eraId) {
+async function viewEra({ api, $view, setCleanup }, eraId) {
   const era = ERAS.find((e) => e.id === eraId);
   if (!era) { location.hash = "#lore"; return; }
   const wrap = h("div"); $view.append(wrap);
@@ -227,7 +229,9 @@ export async function viewEra({ api, $view, setCleanup }, eraId) {
   }
 
   draw();
-  const off = api.onAuth(() => loadMe(api).then(draw));
-  setCleanup(() => off());
+
 }
 
+
+return eraId ? viewEra(context,eraId) : viewLore(context);
+}
