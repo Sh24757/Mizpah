@@ -8,6 +8,7 @@ import { pixelOn, animNew } from "./pixel.js?v=1797204623";
 import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1797204623";
 
 export const SKIN_INFO = {
+  sourceKing: { name: "源王", tag: "岩心专属", desc: () => "浮石环绕金冠，熔金沿着岩甲流动。发动恒定时，岩石合拢成晶壳。" },
   king: { name: "王", tag: "西蒙专属", desc: () => "金冠、太阳纹王袍与黄金长弓。蓄力时王徽亮起，松手射出重箭。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
@@ -26,6 +27,7 @@ export function updateSkinAccess(user) {
 export function skinsFor(c) {
   if (c?.tide) return ["tideIllustrated", "optimized", "pixel", "smooth", "classic"];
   const choices = [];
+  if (c?.id === "yanxin") choices.push("sourceKing");
   if (c?.id === "ximeng") choices.push("king");
   if (c && canUseFrameSkin && ANIM[c.id]) choices.push("anim");
   if (c && ART[c.id + "3d"]) choices.push("art3d");

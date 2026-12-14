@@ -1,3 +1,4 @@
+import { drawSourceKing } from "./source-king.js?v=rock1";
 import { drawKing } from "./king.js?v=crown2";
 import { drawIllustrated } from "./illustrated.js?v=1797204623";
 import { drawTideIllustrated } from "./tide-illustrated.js?v=1797204623";
@@ -8,7 +9,7 @@ import { drawCostumeLayer } from "./costumes.js?v=1797204623";
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
 import { drawHelmet } from "./moves.js?v=1797204623";
 import { artOf, animOf, preloadAnim } from "./art.js?v=1797204623";
-import { skinOf } from "./skins.js?v=1797204623";
+import { skinOf } from "./skins.js?v=rock1";
 import { drawSlash } from "./fx.js?v=1797204623";
 
 const PI = Math.PI, D = PI / 2;
@@ -280,6 +281,7 @@ function swing(P, t, a0, a1, T, A0, A1, heavy, mv) {
 export function drawRig(ctx, s, C, rig) {
   const P = poseOf(s, rig), ch = s.char || {}, knight = ch.look === "knight";
   const sk = skinOf(ch);
+  if (sk === "sourceKing" && drawSourceKing(ctx,s,rig)) return;
   if (sk === "king" && drawKing(ctx,s,rig)) return;
   if (s.st !== "run" && rig) rig.illustratedRun = undefined;
   if (sk === "illustrated" && drawIllustrated(ctx, s, P, C, rig)) return;
