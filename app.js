@@ -1,13 +1,13 @@
-import { updateSkinAccess } from "./skins.js?v=1797210434";
-import { initKeybinds } from "./keybinds.js?v=1797210434";
-import { startBackend, ROOMS } from "./backend.js?v=1797210434";
-import { SITE_NAME } from "./firebase-config.js?v=1797210434";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797210434";
-import { viewLore, viewEra } from "./view-lore.js?v=1797210434";
-import { viewGame } from "./view-game.js?v=1797210434";
-import { viewStory } from "./view-story.js?v=1797210434";
-import { viewArena } from "./view-arena.js?v=1797210434";
-import { viewMinis } from "./view-minis.js?v=1797210434";
+import { updateSkinAccess } from "./skins.js?v=1797213443";
+import { initKeybinds } from "./keybinds.js?v=1797213443";
+import { startBackend, ROOMS } from "./backend.js?v=1797213443";
+import { SITE_NAME } from "./firebase-config.js?v=1797213443";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797213443";
+import { viewLore, viewEra } from "./view-lore.js?v=1797213443";
+import { viewGame } from "./view-game.js?v=1797213443";
+import { viewStory } from "./view-story.js?v=1797213443";
+import { viewArena } from "./view-arena.js?v=1797213443";
+import { viewMinis } from "./view-minis.js?v=1797213443";
 
 const $view = document.getElementById("view");
 let api;
@@ -223,6 +223,7 @@ function route() {
   $view.replaceChildren();
   try {
   if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
+  else if ((r === "story" || r.startsWith("story-")) && !api.user) $view.append(needLogin("#" + r, "看剧情")); /* 剧情也要登录才能看 */
   else if (r.startsWith("era-")) viewEra(ctx(), r.slice(4));
   else if (r === "arena" || r.startsWith("arena-")) viewArena(ctx(), r.slice(6));
   else if (r === "mini" || r.startsWith("mini-")) viewMinis(ctx(), r.slice(5));
