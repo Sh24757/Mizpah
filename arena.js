@@ -356,7 +356,7 @@ export function createArena(canvas, o) {
     const fighting = R.phase === "fight" || o.mode === "train";
     if (!fighting) { me.input.left = me.input.right = false; }
     if (o.infSkill && me.st !== "aim" && me.st !== "skill") me.en = me.enMax; // 训练场：无限技能
-    if (o.infSkill) { me.spellCd = 0; me.burrowCd = 0; me.bsCd = 0; } // 无限大招：六生相、闲材遁地、西蒙后跳射击也都没有冷却
+    if (o.infSkill) { me.spellCd = 0; me.burrowCd = 0; } // 无限大招保留西蒙跳步位移和击退各自的 5 秒冷却
     if (bot && fighting && !oppIdle) bot.think(dt, opp, me); /* 训练场：陪练可以设成不动，站着给你看 */
     me.update(dt, foesFor(me, opp)); /* 目标：对手 + 对手的分灵手下 + 自己倒戈的手下（凯里） */
     opp.update(dt, foesFor(opp, me));

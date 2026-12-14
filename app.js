@@ -6,7 +6,7 @@ import { h, toast, fmtTime, modal } from "./util.js?v=1797219565";
 import { viewLore, viewEra } from "./view-lore.js?v=1797219565";
 import { viewGame } from "./view-game.js?v=kingOnly1";
 import { viewStory } from "./view-story.js?v=kingOnly1";
-import { viewArena } from "./view-arena.js?v=kingOnly1";
+import { viewArena } from "./view-arena.js?v=stepCd5";
 import { viewMinis } from "./view-minis.js?v=1797219565";
 import { installUiSounds } from "./sfx.js?v=1797219565";
 
