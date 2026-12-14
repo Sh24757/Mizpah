@@ -1,11 +1,11 @@
-import { sfx } from "./sfx.js?v=1797216296";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797216296";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797216296";
-import { skinOf } from "./skins.js?v=1797216296";
-import { drawFx } from "./fx.js?v=1797216296";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797216296";
-import { spellById } from "./spells.js?v=1797216296";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797216296";
+import { sfx } from "./sfx.js?v=1797216671";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797216671";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797216671";
+import { skinOf } from "./skins.js?v=1797216671";
+import { drawFx } from "./fx.js?v=1797216671";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797216671";
+import { spellById } from "./spells.js?v=1797216671";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797216671";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -17,7 +17,7 @@ export const MOVES = {
   heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
   dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
 };
-const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, life: 8, reviveHp: 0.2, ultRange: 275 };
+const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, beltWarpCd: 1, beltShotMul: 1.3, beltShotZ: 72, beltEnMul: 1.3, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -54,8 +54,9 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797216296";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797216671";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
+export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
 export const BS_CD = 5; // 西蒙跳步射击（重击）：5 秒一次，冷却中按住就当普通射箭（2026-12-13，让他靠普攻）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
 export const HOVER_MAX = 3; // 乐尼空中按住重击：最多悬停 3 秒，到时间自动放
@@ -97,12 +98,12 @@ export class Fighter {
   zOk(f, tol = 48) { return !this.belt || !f.belt || Math.abs(f.z - this.z) <= tol; } // 平面模式：前后差太多就打不到
   // 大招能量：每个角色攒法不同（char.energy：hit = 普攻打中一次给多少，heavy = 重击打中一次给多少，max = 上限，200 就是能存两个）
   get enMax() { return (this.char.energy && this.char.energy.max) || 100; }
-  gainEn(v) { let e = Math.min(this.enMax, this.en + v); if (Math.abs(e - Math.round(e)) < 0.01) e = Math.round(e); this.en = e; } // 100/9 加 9 次要正好是 100，不能差一点点
+  gainEn(v) { if (this.belt && this.char.tide) v *= TIDE.beltEnMul; /* 忍斗：潮琳攒大招快 30%（2026-12-14） */ let e = Math.min(this.enMax, this.en + v); if (Math.abs(e - Math.round(e)) < 0.01) e = Math.round(e); this.en = e; } // 100/9 加 9 次要正好是 100，不能差一点点
   stoneAdd(v) { if (!this.char.stone) return; this.stoneB = Math.min(100, (this.stoneB || 0) + v); this.stoneIdle = 3; } // 岩心被动条：打人、挨打都涨，3 秒没交手开始慢慢掉
   stoneDr() { return this.char.stone ? 0.2 * (this.stoneB || 0) / 100 : 0; } // 被动条满 = 减伤 20%
   enFor(heavy) { const E = this.char.energy; return E ? (heavy ? E.heavy : E.hit) : (heavy ? 12 : 7); }
   get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * this.windMul("dmg") * this.anaMul("dmg"); }   // 未结强化：伤害 ×1.5；藤希风势：最多 +50%
-  get spdV() { return this.ST.speed * (this.buffT > 0 ? 1.25 : 1) * this.windMul("spd") * this.anaMul("spd") * (1 - (this.windSlow || 0)); } // 未结强化：移速 ×1.25；藤希风势：最多 +50%；踩在藤希的风痕上：慢 30%
+  get spdV() { return this.ST.speed * (this.buffT > 0 ? 1.25 : 1) * this.windMul("spd") * this.anaMul("spd") * (1 - (this.windSlow || 0)) * (this.belt && !this.swift ? 1.1 : 1); } // 忍斗：坦克（塞连斯、岩心）跑快 10%（2026-12-14） // 未结强化：移速 ×1.25；藤希风势：最多 +50%；踩在藤希的风痕上：慢 30%
   windCloud() { return !!this.char.wind && !this.ko && ((this.wind || 0) >= 99.5 || this.rideT > 0) && !["hurt", "stun", "dodge", "chase"].includes(this.st); } // 藤希：风势满了脚下踩着云，跳起来云也跟着（挨打、闪避、冲刺时不画）
   fear() { const A = this.char.analyze; return !!A && !this.ko && this.hp > 0 && this.hp < this.max * A.fear; } // 尘洛·怕死：血量低于 30%
   anaMul(k) { // 尘洛拆解：偷伤 +30% / 被拆解 -30%；怕死：快、伤害低；复刻来的强化
@@ -493,6 +494,9 @@ export class Fighter {
     if (!zd && Math.abs(I.ay || 0) > 0.3) zd = Math.max(-1, Math.min(1, I.ay * 1.3));
     if (this.st === "dodge") { this.vz *= Math.pow(0.02, dt); }
     else if (this.st === "idle" || this.st === "run" || this.st === "burrow" || (this.st === "attack" && this.swift)) { this.vz = zd * this.spdV * 0.62; if (zd && this.ground && this.st === "idle") this.st = "run"; }
+    else if (this.st === "attack" && !this.swift && !this.remote && this.M && this.t <= (this.M.a1 || 0.3) + 0.05) { // 忍斗：坦克出招时往对手那条线上挪一点（2026-12-14）
+      const T = this.nearFoe(260); this.vz = T && !T.minion ? clamp((T.z - this.z) * 8, -TANK_NUDGE, TANK_NUDGE) : 0;
+    }
     else if (this.st === "chase") { /* 藤希追云：照冲刺方向往里 / 往外 */ }
     else this.vz = 0;
     this._zd = zd;
@@ -899,7 +903,7 @@ export class Fighter {
         : Math.abs(pool.x-this.x)<=TIDE.radius && Math.abs(pool.y-this.y)<=16)));
     if (this.ground && !standing) this.tideGate=0;
     if (!standing || this.tideGate || this.ko) return;
-    if (this.tideWarpCd > 0) { this.tideGate = 1; return; } // 传送冷却中踩进水潭不传送，要走出去再进来（2026-12-12）
+    if (this.tideWarpCd > 0) { if (!this.belt) this.tideGate = 1; return; } // 传送冷却中踩进水潭不传送，要走出去再进来（2026-12-12）；忍斗：站在水潭里等冷却好了直接传（2026-12-14）
     const exit = this.nearestTidePool(this.tidePools.filter(pool => pool !== standing));
     if (exit) this.warpTide(exit,targets);
   }
@@ -907,7 +911,7 @@ export class Fighter {
   warpTide(exit,targets) {
     const standing = this.tidePools.find(pool => pool !== exit && pool.life > 0);
     if (!this.shiftTide(exit,targets) || !standing) return;
-    this.tideWarpCd = TIDE.warpCd;
+    this.tideWarpCd = this.belt ? TIDE.beltWarpCd : TIDE.warpCd; // 忍斗：传送冷却 2→1 秒（2026-12-14）
     this.tideRewind();
     this.tideStrikeLine(standing, exit, targets);
   }
@@ -960,7 +964,7 @@ export class Fighter {
     this.tideUltPool = null;
     const from = { x: this.x, y: this.y, z: this.z ?? 0 };
     if (!this.shiftTide(u.pool, targets)) return false;
-    this.tideWarpCd = TIDE.warpCd;
+    this.tideWarpCd = this.belt ? TIDE.beltWarpCd : TIDE.warpCd;
     this.tideRewind();
     this.tideStrikeLine(from, u.pool, targets);
     this.fx.text(this.x, this.y - 112, "穿潮", this.C.glow, true);
@@ -1067,7 +1071,7 @@ export class Fighter {
     if (!heavy) this.tideCastFace=dir;
     else if (!this.belt) this.face=dir;
     const duration=clamp(Math.hypot(impact.x-this.x,impact.y-this.y+42)/1400,.15,.57);
-    this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,bounds,dmg:Math.round(this.atkV*(heavy ? 1.9 : this.mv("l1").dmg*2))}); /* 水弹 / 水潭的声音：watchFighter 看到新的就放 */
+    this.tideShots.push({...impact,ox:this.x+dir*15,oy:this.y-42,t:0,duration,heavy,dir,bounds,dmg:Math.round(this.atkV*(heavy ? 1.9 : this.mv("l1").dmg*2*(this.belt ? TIDE.beltShotMul : 1)))}); // 忍斗：水弹伤害 +30%（2026-12-14） /* 水弹 / 水潭的声音：watchFighter 看到新的就放 */
   }
 
   tideShotPoint(shot,t) {
@@ -1096,8 +1100,9 @@ export class Fighter {
       if (!shot.heavy) {
         const current=this.tideShotPoint(shot,shot.t);
         const hit=targets.find(enemy=>{
-          if (enemy.ko || (this.belt && Math.abs(enemy.z-shot.z)>52)) return false;
+          if (enemy.ko || (this.belt && Math.abs(enemy.z-shot.z)>TIDE.beltShotZ)) return false;
           const box=enemy.hurtbox();
+          if (this.belt) return Math.max(previous.x,current.x)>=box.x0-14 && Math.min(previous.x,current.x)<=box.x1+14; // 忍斗：只看左右和前后（前后 52→72），对手一偏也能打中（2026-12-14）
           return Math.max(previous.x,current.x)>=box.x0-8 && Math.min(previous.x,current.x)<=box.x1+8 &&
             Math.max(previous.y,current.y)>=box.y0-7 && Math.min(previous.y,current.y)<=box.y1+7;
         });
@@ -1446,7 +1451,8 @@ export class Fighter {
         for (const f of targets) {
           if (f.ko || this.hitSet.has(f)) continue;
           const b = f.hurtbox();
-          if (b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1 && this.zOk(f)) {
+          const tank = this.belt && !this.swift, dzy = tank ? this.dzY(f) : 0; // 忍斗：坦克的普攻、重击前后判定加宽一倍（48→96），不再被前后高度差卡住（2026-12-14）
+          if (b.x1 > x0 && b.x0 < x1 && b.y1 - dzy > y0 && b.y0 - dzy < y1 && this.zOk(f, tank ? TANK_Z : 48)) {
             this.hitSet.add(f); if (this.segHits) this.segHits.add(M.multi ? this.hitIdx : 0);
             const info = { dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3", cc: M.cc !== false, seg: !!M.noLunge };
             if (M.grab) info.grab = this.char.analyze.stealT; // 尘洛拆解：对手 5 秒攻击 -30% // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
