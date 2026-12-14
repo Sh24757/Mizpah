@@ -1,14 +1,14 @@
-import { updateSkinAccess } from "./skins.js?v=1797218397";
-import { initKeybinds } from "./keybinds.js?v=1797218397";
-import { startBackend, ROOMS } from "./backend.js?v=1797218397";
-import { SITE_NAME } from "./firebase-config.js?v=1797218397";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797218397";
-import { viewLore, viewEra } from "./view-lore.js?v=1797218397";
-import { viewGame } from "./view-game.js?v=1797218397";
-import { viewStory } from "./view-story.js?v=1797218397";
-import { viewArena } from "./view-arena.js?v=1797218397";
-import { viewMinis } from "./view-minis.js?v=1797218397";
-import { installUiSounds } from "./sfx.js?v=1797218397";
+import { updateSkinAccess } from "./skins.js?v=1797219565";
+import { initKeybinds } from "./keybinds.js?v=1797219565";
+import { startBackend, ROOMS } from "./backend.js?v=1797219565";
+import { SITE_NAME } from "./firebase-config.js?v=1797219565";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797219565";
+import { viewLore, viewEra } from "./view-lore.js?v=1797219565";
+import { viewGame } from "./view-game.js?v=1797219565";
+import { viewStory } from "./view-story.js?v=1797219565";
+import { viewArena } from "./view-arena.js?v=1797219565";
+import { viewMinis } from "./view-minis.js?v=1797219565";
+import { installUiSounds } from "./sfx.js?v=1797219565";
 
 const $view = document.getElementById("view");
 let api;
@@ -34,11 +34,32 @@ function showAccount() {
       h("div", {}, h("span", { text: "名字" }), h("b", { text: u.name }), h("button", { class: "linkish", style: "margin-left:8px", onclick: () => { close(); renameDialog(); } }, "改名字")),
       h("div", {}, h("span", { text: "数字账号" }), h("b", { class: "num", text: u.num || "—" })),
       h("div", {}, h("span", { text: "邮箱" }), h("b", { text: u.email || "没填" })),
-      u.isAdmin ? h("div", {}, h("span", { text: "身份" }), h("b", { text: "站长" })) : null),
+      u.isAdmin ? h("div", {}, h("span", { text: "身份" }), h("b", { text: "站长" })) : null,
+      u.isAdmin ? h("div", {}, h("span", { text: "源晶" }), h("button", { class: "linkish", onclick: () => { close(); crystalDialog(); } }, "改我的源晶")) : null),
     h("p", { class: "auth-hint", text: "数字账号、名字、邮箱都能用来登录，密码每次都要填。" }),
     h("div", { class: "row" },
       h("button", { class: "btn ghost", onclick: async () => { await api.signOut(); close(); toast("已退出"); } }, "退出登录"),
       h("button", { class: "btn", onclick: () => close() }, "关闭")));
+}
+
+/* 站长专用：直接改自己的源晶数量 */
+async function crystalDialog(onDone) {
+  const u = api.user; if (!u || !u.isAdmin) return;
+  let p = null; try { p = await api.getPlayer(); } catch (_) {}
+  const now = (p && Number.isInteger(p.crystals)) ? p.crystals : 0;
+  const inp = h("input", { type: "number", inputmode: "numeric", min: "0", max: "99999999", step: "1", value: String(now) });
+  const err = h("p", { class: "auth-hint", style: "color:#ff8a9a" });
+  const ok = h("button", { class: "btn solid" }, "保存");
+  const close = modal(h("h3", { text: "改我的源晶" }), h("p", { class: "auth-hint", text: `现在有 ◆ ${now}。填一个新的数（0～99999999），只改你自己的。` }), inp, err,
+    h("div", { class: "row" }, h("button", { class: "btn ghost", onclick: () => close() }, "取消"), ok));
+  ok.addEventListener("click", async () => {
+    const n = Number(inp.value);
+    if (!Number.isInteger(n) || n < 0 || n > 99999999) { err.textContent = "要填 0～99999999 的整数"; return; }
+    ok.disabled = true; err.textContent = "";
+    try { const q = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }; await api.savePlayer({ ...q, crystals: n }); close(); toast(`源晶改成 ${n} 了`); onDone && onDone(n); }
+    catch (e) { err.textContent = api.errText(e); ok.disabled = false; }
+  });
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
 }
 
 function renameDialog() {
@@ -78,8 +99,9 @@ function viewHome() {
   const strip = h("div", { class: "home-me" });
   if (api.user) {
     strip.append(h("button", { class: "me-btn", onclick: showAccount }, h("b", { text: api.user.name }), api.user.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
-    const cr = h("span", { class: "me-cr", text: "◆ …" }); strip.append(cr);
-    api.getPlayer().then((p) => { cr.textContent = `◆ ${(p && p.crystals) || 0} 源晶`; }).catch(() => cr.remove());
+    const cr = h(api.user.isAdmin ? "button" : "span", { class: "me-cr", text: "◆ …", title: api.user.isAdmin ? "站长：点一下改源晶" : null }); strip.append(cr);
+    if (api.user.isAdmin) cr.onclick = () => crystalDialog((n) => { cr.textContent = `◆ ${n} 源晶 ✎`; });
+    api.getPlayer().then((p) => { cr.textContent = `◆ ${(p && p.crystals) || 0} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }).catch(() => cr.remove());
   } else {
     strip.append(h("span", { class: "muted", text: "还没登录" }), h("a", { class: "btn small solid", href: "#login" }, "登录 / 注册"));
   }
@@ -266,7 +288,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   let lastUid;
   let booted = false;
   api.onAuth((u) => {
-    updateSkinAccess(u);
+    updateSkinAccess(u, api);
     if (booted) renderWho();
     const uid = u ? u.uid : null;
     if (uid !== lastUid) { lastUid = uid; const r = location.hash.replace(/^#\/?/, ""); if (booted && (r === "" || r === "home" || r.startsWith("chat") || r === "lore" || r.startsWith("era-"))) route(); }

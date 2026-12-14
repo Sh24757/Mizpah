@@ -1,11 +1,11 @@
-import { sfx } from "./sfx.js?v=1797218397";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797218397";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797218397";
-import { skinOf } from "./skins.js?v=1797218397";
-import { drawFx } from "./fx.js?v=1797218397";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797218397";
-import { spellById } from "./spells.js?v=1797218397";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797218397";
+import { sfx } from "./sfx.js?v=1797219565";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797219565";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797219565";
+import { skinOf } from "./skins.js?v=1797219565";
+import { drawFx } from "./fx.js?v=1797219565";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797219565";
+import { spellById } from "./spells.js?v=1797219565";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797219565";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -54,7 +54,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797218397";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797219565";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度

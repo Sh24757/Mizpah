@@ -1,11 +1,11 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 最早的经典版（旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1797218397";
-import { ART, ANIM } from "./art.js?v=1797218397";
-import { pixelOn, animNew } from "./pixel.js?v=1797218397";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1797219565";
+import { ART, ANIM } from "./art.js?v=1797219565";
+import { pixelOn, animNew } from "./pixel.js?v=1797219565";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1797218397";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1797219565";
 
 export const SKIN_INFO = {
   forestChild: { name: "森林之子", tag: "藤希专属", desc: () => "白花别在发间，枝叶随风舒展。乘风时，脚下的花环随云升起。" },
@@ -20,31 +20,56 @@ export const SKIN_INFO = {
   classic: { name: "经典", tag: "初版", desc: (c) => `网站刚做出来时${c.name}的样子：简单的小人加旧版动作，怀旧用。` }
 };
 
-let canUseFrameSkin = false;
-export function updateSkinAccess(user) {
+/* 皮肤价格（源晶）：经典免费；其他按品质定价，用源晶永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
+   游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
+export const SKIN_PRICE = { forestChild: 10000, sourceKing: 10000, king: 10000, tideIllustrated: 6000, illustrated: 6000, optimized: 4000, pixel: 2000, smooth: 1000, classic: 0 };
+let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
+export function updateSkinAccess(user, a) {
+  if (a) api = a;
   canUseFrameSkin = user?.isAdmin === true;
+  signedIn = !!user;
+  if (!user) { ownedSkins = new Set(); ownedHeroes = new Set(); return; }
+  if (api) api.getPlayer().then((p) => { if (api.user && api.user.uid === user.uid) loadSkinSave(p); }).catch(() => {});
+}
+/* 读账号存档：已解锁的皮肤；每个角色上次用的皮肤（换设备 / 退出再登录也还是这个） */
+export function loadSkinSave(p) {
+  ownedSkins = new Set(Array.isArray(p && p.skins) ? p.skins : []);
+  ownedHeroes = new Set(Array.isArray(p && p.owned) ? p.owned : []);
+  const sel = (p && p.skinSel) || {};
+  for (const id in sel) { try { localStorage.setItem("msj_skin_" + id, sel[id]); } catch (_) {} }
 }
 
-export function skinsFor(c) {
+/* 这个角色有哪些皮肤（不管解没解锁）。all = 联机对面 / 预览用：逐帧动画也算 */
+export function allSkinsFor(c, all) {
   if (c?.tide) return ["tideIllustrated", "optimized", "pixel", "smooth", "classic"];
   const choices = [];
   if (c?.id === "tengxi") choices.push("forestChild");
   if (c?.id === "yanxin") choices.push("sourceKing");
   if (c?.id === "ximeng") choices.push("king");
-  if (c && canUseFrameSkin && ANIM[c.id]) choices.push("anim");
+  if (c && (canUseFrameSkin || all) && ANIM[c.id]) choices.push("anim");
   if (c && ART[c.id + "3d"]) choices.push("art3d");
   if (c && ART[c.id]) choices.push("art");
   if (c && ILLUSTRATED_LOOKS[c.id]) choices.push("illustrated");
   if (c && OPTIMIZED_LOOKS[c.id]) choices.push("optimized");
-  return choices.concat("pixel", "smooth", "classic");
+  return choices.concat("pixel", "smooth", "classic").filter((k) => SKIN_INFO[k]);
 }
+export function skinOwned(c, k) {
+  if (canUseFrameSkin || k === "classic") return true; /* 站长：全部皮肤，以后新加的也有 */
+  if (!signedIn || !c) return false;
+  return ownedSkins.has(c.id + ":" + k);
+}
+/* 现在能用的皮肤（已解锁的） */
+export function skinsFor(c) { return allSkinsFor(c).filter((k) => skinOwned(c, k)); }
+export const skinPrice = (k) => SKIN_PRICE[k] ?? 10000;
+export const isGuest = () => !signedIn;
 
 export function skinOf(c) {
-  if (!c) return "pixel";
+  if (!c) return "classic";
+  if (c._skin && allSkinsFor(c, true).includes(c._skin)) return c._skin; // 皮肤预览、联机对面的皮肤
   const choices = skinsFor(c);
-  if (choices.includes(c._skin)) return c._skin; // 皮肤预览
   let v = null; try { v = localStorage.getItem("msj_skin_" + c.id); } catch (_) {}
   if (choices.includes(v)) return v;
+  if (!canUseFrameSkin) return "classic"; /* 没选过（或选的那款没解锁）：经典 */
   if (c.tide) return "tideIllustrated";
   if (choices.includes("anim")) return "anim";
   if (choices.includes("art3d")) return "art3d";
@@ -55,6 +80,54 @@ export function skinOf(c) {
 export function setSkin(c, k) {
   if (!c || !skinsFor(c).includes(k)) return;
   try { localStorage.setItem("msj_skin_" + c.id, k); } catch (_) {}
+  if (api && api.user) { /* 存进账号：退出再进、换设备都还是这款 */
+    pendingSel[c.id] = k; clearTimeout(saveT);
+    saveT = setTimeout(async () => {
+      const add = pendingSel; pendingSel = {};
+      try {
+        const p = await api.getPlayer(); if (!p) return;
+        const sel = { ...(p.skinSel || {}), ...add };
+        await api.savePlayer({ ...p, skinSel: sel });
+      } catch (_) {}
+    }, 500);
+  }
+}
+/* 英雄：price 0 的（乐尼、未结、塞连斯）人人都有；其他用源晶解锁（记在存档 player.owned，闯关和竞技场共用）。
+   站长自动拥有现在和以后的所有英雄、所有皮肤（不按清单，新加的也算）。 */
+export function heroOwned(c) {
+  if (!c) return false;
+  if (canUseFrameSkin || !c.price) return true;
+  return signedIn && ownedHeroes.has(c.id);
+}
+/* 直接拿一份存档判断（存档刚读回来、还没 loadSkinSave 时用） */
+export function noteHeroes(list) { if (signedIn && Array.isArray(list)) ownedHeroes = new Set(list); }
+export const heroOwnedIn = (p, c, admin) => !!c && (admin || !c.price || (Array.isArray(p && p.owned) && p.owned.includes(c.id)));
+export async function buyHero(c) {
+  if (!api || !api.user) return "登录后才能解锁英雄";
+  if (heroOwned(c)) return null;
+  const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] };
+  const have = Number.isInteger(p.crystals) ? p.crystals : 0;
+  if (have < c.price) return `源晶不够，还差 ${c.price - have}`;
+  const np = { ...p, crystals: have - c.price, owned: [...new Set([...(Array.isArray(p.owned) ? p.owned : ["lenie"]), c.id])] };
+  await api.savePlayer(np);
+  ownedHeroes = new Set(np.owned);
+  return null;
+}
+
+/* 用源晶解锁一款皮肤。返回 null = 成功，否则返回一句为什么不行 */
+export async function buySkin(c, k) {
+  if (!api || !api.user) return "登录后才能解锁皮肤";
+  if (skinOwned(c, k)) return null;
+  if (k === "anim" || !allSkinsFor(c).includes(k)) return "这款不能买";
+  const price = skinPrice(k);
+  const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] };
+  const have = Number.isInteger(p.crystals) ? p.crystals : 0;
+  if (have < price) return `源晶不够，还差 ${price - have}`;
+  const key = c.id + ":" + k;
+  const np = { ...p, crystals: have - price, skins: [...new Set([...(Array.isArray(p.skins) ? p.skins : []), key])] };
+  await api.savePlayer(np);
+  ownedSkins.add(key);
+  return null;
 }
 
 // 暂停菜单里：点一下换下一个皮肤

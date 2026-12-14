@@ -1,12 +1,12 @@
-import { loadIllustrated } from "./illustrated.js?v=1797218397";
+import { loadIllustrated } from "./illustrated.js?v=1797219565";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h } from "./util.js?v=1797218397";
-import { sfx } from "./sfx.js?v=1797218397";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797218397";
-import { Fighter } from "./fighter.js?v=1797218397";
-import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=1797218397";
+import { h, toast } from "./util.js?v=1797219565";
+import { sfx } from "./sfx.js?v=1797219565";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797219565";
+import { Fighter } from "./fighter.js?v=1797219565";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinPrice, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1797219565";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -81,9 +81,12 @@ export function portrait(c, cls = "cs-face") {
 }
 
 // blocked(c)：返回一句话就表示这个模式里不能选（比如闯关还没做好的角色），按钮上显示这句话
-export function openCharSelect({ title = "选择角色", current, owned, onPick, onCancel, blocked, note }) {
+/* owned：不给 = 谁都能选（电脑、陪练）；"mine" / 数组 / null = 我自己用的，没解锁的英雄要先用源晶买（站长全部都有） */
+export function openCharSelect({ title = "选择角色", current, owned, onPick, onCancel, blocked, note, onBought }) {
   let sel = CHARACTERS.find((c) => c.id === current) || CHARACTERS[0];
-  const has = (c) => (c.price === 0 || !owned || owned.includes(c.id)) && !(blocked && blocked(c));
+  const own = (c) => owned === undefined || heroOwned(c) || owned === null || (Array.isArray(owned) && owned.includes(c.id));
+  const has = (c) => own(c) && !(blocked && blocked(c));
+  let sure = null, busy = false; /* 买英雄：点两次确认 */
   const previewCv = h("canvas", { class: "cs-preview" });
   const info = h("div", { class: "cs-info" });
   const list = h("div", { class: "cs-list" });
@@ -106,26 +109,36 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       h("h3", { text: sel.name }),
       h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: sel.desc })),
       h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200, `${sel.stats.hp}`), bar("普攻", dmg, 40, hitInfo.label), bar("速度", sel.stats.speed, 300)),
-      h("button", { class: "skin-btn", onclick: () => openSkins(sel, draw) }, h("span", { text: "皮肤" }), h("b", { text: SKIN_INFO[skinOf(sel)].name }), h("i", { text: `${skinsFor(sel).length} 款 ›` })),
+      h("button", { class: "skin-btn", onclick: () => openSkins(sel, draw) }, h("span", { text: "皮肤" }), h("b", { text: SKIN_INFO[skinOf(sel)].name }), h("i", { text: `${skinsFor(sel).length}/${allSkinsFor(sel).length} 款 ›` })),
       h("p", { class: "muted", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${sel.stats.hp} → ${Math.round(sel.stats.hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
       h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
       sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : "",
       sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : "",
       note ? h("p", { class: "muted", style: "margin:6px 0 0;font-size:12px", text: note }) : "");
-    list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (has(c) ? "" : " locked"), "data-sfx": "none", onclick: () => { sel = c; draw(); sfx.pick(c.id); /* 每个角色自己的三个音 */ } },
-      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: blocked && blocked(c) ? "未开放" : has(c) ? (c.style === "heavy" ? "重剑" : (c.style === "ranged" || c.tide) ? "远程" : c.burrow ? "刺客" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
+    list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (own(c) ? "" : " locked"), "data-sfx": "none", onclick: () => { sel = c; draw(); sfx.pick(c.id); /* 每个角色自己的三个音 */ } },
+      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: blocked && blocked(c) ? "未开放" : own(c) ? (c.style === "heavy" ? "重剑" : (c.style === "ranged" || c.tide) ? "远程" : c.burrow ? "刺客" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
       h("div", { class: "cs-tile soon" }, h("span", { class: "cs-q", text: "?" }), h("span", { class: "cs-name", text: "敬请期待" })));
     const why = blocked && blocked(sel);
-    okBtn.disabled = !has(sel); okBtn.textContent = why || (has(sel) ? `选 ${sel.name}` : "还没解锁");
+    okBtn.disabled = !!why || busy || (!own(sel) && isGuest());
+    okBtn.textContent = why || (has(sel) ? `选 ${sel.name}` : isGuest() ? `登录后才能解锁（${CURRENCY.icon}${sel.price}）` : busy ? "解锁中…" : sure === sel ? `确定花 ${CURRENCY.icon}${sel.price}？再点一次` : `用 ${CURRENCY.icon}${sel.price} 解锁`);
   }
-  okBtn.addEventListener("click", () => { if (!has(sel)) return; close(false); onPick && onPick(sel); });
+  okBtn.addEventListener("click", async () => {
+    if (has(sel)) { close(false); onPick && onPick(sel); return; }
+    if (busy || (blocked && blocked(sel)) || isGuest()) return;
+    if (sure !== sel) { sure = sel; draw(); return; }
+    const c = sel; busy = true; draw();
+    let why = null; try { why = await buyHero(c); } catch (_) { why = "没存上，再试一次"; }
+    busy = false; sure = null;
+    if (why) toast(why); else { toast(`解锁了 ${c.name}`); try { onBought && await onBought(c); } catch (_) {} }
+    if (root.isConnected) draw();
+  });
   function close(cancel) { pv.stop(); root.remove(); if (cancel && onCancel) onCancel(); }
   draw();
   return { close: () => close(true) };
 }
 
 export function charButton(label, char, onPick, opts = {}) {
-  return h("button", { class: "char-btn", onclick: () => openCharSelect({ title: opts.title || (label.endsWith("角色") ? `选择${label}` : `选择${label}的角色`), current: char.id, owned: opts.owned, blocked: opts.blocked, note: opts.note, onPick }) },
+  return h("button", { class: "char-btn", onclick: () => openCharSelect({ title: opts.title || (label.endsWith("角色") ? `选择${label}` : `选择${label}的角色`), current: char.id, owned: opts.owned, blocked: opts.blocked, note: opts.note, onBought: opts.onBought, onPick }) },
     h("span", { class: "muted", text: label }), portrait(char), h("b", { text: char.name }), h("span", { class: "cs-arrow", text: "›" }));
 }
 
@@ -138,26 +151,40 @@ function openSkins(c, onDone) {
   const root = h("div", { class: "sk-root" },
     h("div", { class: "cs-head" }, h("button", { class: "linkish", onclick: () => close() }, "← 返回"), h("h2", { text: `${c.name} · 皮肤` }), h("span")),
     grid);
-  for (const k of skinsFor(c)) {
+  for (const k of allSkinsFor(c)) { /* 没解锁的也列出来，标上价格 */
     const cv = h("canvas", { class: "sk-cv" });
-    const card = h("button", { class: "sk-card" + (k === cur ? " on" : ""), onclick: () => pop(k) },
-      cv, h("div", { class: "sk-name" }, h("b", { text: SKIN_INFO[k].name }), h("span", { class: "sk-tag", text: SKIN_INFO[k].tag })),
-      k === cur ? h("span", { class: "sk-using", text: "使用中" }) : null);
+    const own = skinOwned(c, k);
+    const card = h("button", { class: "sk-card" + (k === cur ? " on" : "") + (own ? "" : " locked"), onclick: () => pop(k) },
+      cv, h("div", { class: "sk-name" }, h("b", { text: SKIN_INFO[k].name }), h("span", { class: "sk-tag", text: own ? SKIN_INFO[k].tag : `${CURRENCY.icon}${skinPrice(k)}` })),
+      k === cur ? h("span", { class: "sk-using", text: "使用中" }) : !own ? h("span", { class: "sk-using sk-lock", text: "未解锁" }) : null);
     grid.append(card);
     const pv = makePreview(cv, { w: 150, h: 130 }); pv.set({ ...c, _skin: k }); pvs.push(pv);
   }
   document.body.append(root);
   function pop(k) {
     const cv = h("canvas", { class: "sk-cv big" });
-    const using = k === skinOf(c);
+    const using = k === skinOf(c), own = skinOwned(c, k), price = skinPrice(k);
+    let sure = false, busy = false;
+    /* 没解锁：游客只能用经典；登录的玩家用源晶解锁（点两次确认），解锁了直接换上 */
+    const act = h("button", { class: "btn solid", disabled: using || (!own && isGuest()) }, using ? "使用中" : own ? "使用这个皮肤" : isGuest() ? "登录后才能解锁" : `用 ${CURRENCY.icon}${price} 解锁`);
+    act.onclick = async () => {
+      if (own) { setSkin(c, k); pv.stop(); box.remove(); close(); return; }
+      if (busy) return;
+      if (!sure) { sure = true; act.textContent = `确定花 ${CURRENCY.icon}${price}？再点一次`; return; }
+      busy = true; act.disabled = true; act.textContent = "解锁中…";
+      let why = null; try { why = await buySkin(c, k); } catch (e) { why = "没存上，再试一次"; }
+      if (why) { toast(why); busy = false; sure = false; act.disabled = false; act.textContent = `用 ${CURRENCY.icon}${price} 解锁`; return; }
+      toast(`解锁了 ${SKIN_INFO[k].name}`); setSkin(c, k); pv.stop(); box.remove(); close();
+    };
     const box = h("div", { class: "sk-pop" },
       h("div", { class: "sk-pop-card" },
         cv,
         h("h3", { text: `${SKIN_INFO[k].name} · ${c.name}` }),
         h("p", { text: SKIN_INFO[k].desc(c) }),
+        !own ? h("p", { class: "muted", style: "font-size:13px", text: isGuest() ? "游客只能用经典皮肤。登录后可以用源晶解锁其他皮肤。" : `解锁要 ${CURRENCY.icon}${price} 源晶，解锁后永久能用，换设备也在。` }) : null,
         h("div", { class: "sk-pop-btns" },
           h("button", { class: "btn ghost", onclick: () => { pv.stop(); box.remove(); } }, "返回"),
-          h("button", { class: "btn solid", disabled: using, onclick: () => { setSkin(c, k); pv.stop(); box.remove(); close(); } }, using ? "使用中" : "使用这个皮肤"))));
+          act)));
     root.append(box);
     const pv = makePreview(cv, { w: 240, h: 190 }); pv.set({ ...c, _skin: k });
     box.addEventListener("click", (e) => { if (e.target === box) { pv.stop(); box.remove(); } });

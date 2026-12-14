@@ -1,13 +1,13 @@
-import { keyAction } from "./keybinds.js?v=1797218397";
+import { keyAction } from "./keybinds.js?v=1797219565";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1797218397";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797218397";
-import { h, toast } from "./util.js?v=1797218397";
-import { touchControls, schemeToggle } from "./controls.js?v=1797218397";
-import { skinToggle, speedToggle } from "./skins.js?v=1797218397";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797218397";
-import { sfxToggle } from "./sfx.js?v=1797218397";
-import { charButton, openCharSelect } from "./charselect.js?v=1797218397";
+import { createGame } from "./game.js?v=1797219565";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797219565";
+import { h, toast } from "./util.js?v=1797219565";
+import { touchControls, schemeToggle } from "./controls.js?v=1797219565";
+import { skinToggle, speedToggle } from "./skins.js?v=1797219565";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797219565";
+import { sfxToggle } from "./sfx.js?v=1797219565";
+import { charButton, openCharSelect } from "./charselect.js?v=1797219565";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "撑过十夜就算通关。第 5 夜是长夜之影，第 10 夜是伪源。通关多给 50 源晶。" },
@@ -89,17 +89,17 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
           h("span", { class: "muted", text: m.desc })))),
       h("div", { style: "margin-top:14px" }, charButton("出战角色", c, async (nc) => {
         state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
-        if (player) { player = { ...player, selected: nc.id }; try { await api.savePlayer(player); } catch (_) {} }
+        if (player) { try { const q = (await api.getPlayer()) || player; player = { ...q, selected: nc.id }; await api.savePlayer(player); } catch (_) {} } /* 先重新读存档：别把在选角色 / 皮肤界面刚买的东西盖掉 */
         draw();
-      }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE })));
+      }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer })));
   }
   // 闯关还没做好的角色（西蒙的弓箭、闲材的遁地）：能看介绍，但不能选
   const storyBlocked = (c) => (c.arenaOnly ? "闯关还没开放" : null);
   const STORY_NOTE = null;
   function pickChar() {
-    openCharSelect({ title: "选择出战角色", current: char().id, owned: ownedList(), blocked: storyBlocked, note: STORY_NOTE, onPick: async (nc) => {
+    openCharSelect({ title: "选择出战角色", current: char().id, owned: ownedList(), blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer, onPick: async (nc) => {
       state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
-      if (player) { player = { ...player, selected: nc.id }; try { await api.savePlayer(player); } catch (_) {} }
+      if (player) { try { const q = (await api.getPlayer()) || player; player = { ...q, selected: nc.id }; await api.savePlayer(player); } catch (_) {} } /* 先重新读存档：别把在选角色 / 皮肤界面刚买的东西盖掉 */
       toast(`${nc.name} 出战`); draw();
     } });
   }
@@ -148,7 +148,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         const lines = [won ? `熬过了全部 ${night} 夜！${score} 分` : `撑到第 ${night} 夜，${score} 分，最高 ${best} 连击`, `获得 ${CURRENCY.icon} ${crystals} ${CURRENCY.name}`];
         if (api.user) {
           try {
-            player = player || { crystals: 0, owned: ["lenie"] };
+            player = (await api.getPlayer()) || player || { crystals: 0, owned: ["lenie"] }; /* 重新读：打的时候可能在别处花过源晶、买过东西 */
             player = { ...player, crystals: (player.crystals || 0) + crystals, selected: state.selected, ...(won ? { cleared: true } : {}) };
             await api.savePlayer(player); loadPlayer();
             if (score > 0 && await api.submitScore(score, night)) lines.push("新纪录！已记入排行榜");

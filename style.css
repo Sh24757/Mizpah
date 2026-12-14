@@ -536,6 +536,7 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .home-me .btn { margin-left: auto; }
 .me-btn { background: none; border: 0; color: var(--text); font: inherit; display: flex; gap: 6px; align-items: center; padding: 0; cursor: pointer; }
 .me-cr { margin-left: auto; color: var(--gold); font-weight: 600; }
+button.me-cr { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
 .home-grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr;
   grid-template-areas: "game game" "story story" "arena arena" "lore lore" "mini chat"; }
 .tile { position: relative; display: flex; flex-direction: column; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; cursor: pointer; overflow: hidden; transition: border-color .2s, transform .15s; min-width: 0; }
@@ -670,6 +671,8 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .sk-name { display: flex; gap: 6px; align-items: baseline; } .sk-name b { font-size: 16px; color: var(--gold); }
 .sk-tag { font-size: 11px; color: var(--violet); }
 .sk-using { position: absolute; top: 8px; right: 8px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #1a1530; font-weight: 700; }
+.sk-using.sk-lock { background: rgba(0,0,0,.55); color: #e9e4d6; font-weight: 600; }
+.sk-card.locked .sk-cv { opacity: .55; filter: grayscale(.4); }
 .sk-pop { position: fixed; inset: 0; z-index: 140; background: rgba(5,4,12,.72); display: grid; place-items: center; padding: 16px; }
 .sk-pop-card { width: min(360px, 100%); max-height: 100%; overflow-y: auto; background: #1b1933; border: 1px solid var(--gold2, #8a7340); border-radius: 18px; padding: 16px; display: grid; justify-items: center; gap: 8px; }
 .sk-pop-card h3 { margin: 4px 0 0; font-family: var(--serif); color: var(--gold); }

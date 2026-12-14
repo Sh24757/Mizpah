@@ -1,30 +1,34 @@
-import { keyAction } from "./keybinds.js?v=1797218397";
-import { settingsCard } from "./settings.js?v=1797218397";
+import { keyAction } from "./keybinds.js?v=1797219565";
+import { settingsCard } from "./settings.js?v=1797219565";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1797218397";
-import { BOT_LEVELS } from "./fighter.js?v=1797218397";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797218397";
-import { h, toast } from "./util.js?v=1797218397";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797218397";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797218397";
-import { skinToggle, speedToggle } from "./skins.js?v=1797218397";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797218397";
-import { sfxToggle } from "./sfx.js?v=1797218397";
-import { charButton } from "./charselect.js?v=1797218397";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797218397";
+import { createArena } from "./arena.js?v=1797219565";
+import { BOT_LEVELS } from "./fighter.js?v=1797219565";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797219565";
+import { h, toast } from "./util.js?v=1797219565";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797219565";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797219565";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797219565";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797219565";
+import { sfxToggle } from "./sfx.js?v=1797219565";
+import { charButton } from "./charselect.js?v=1797219565";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797219565";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797218397"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1797218397";
-import { fmtTime } from "./util.js?v=1797218397";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797219565"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1797219565";
+import { fmtTime } from "./util.js?v=1797219565";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。人机、忍斗、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
 
 // 选角色：按钮显示当前角色，点了跳进选择角色界面
 const charSeg = (label, cur, onPick) => charButton(label, CHARACTERS.find((c) => c.id === cur) || CHARACTERS[0], onPick);
+/* 我自己用的角色：没解锁的英雄要先买（选角色界面里点解锁）；电脑、陪练用 charSeg，随便选 */
+const mySeg = (label, cur, onPick) => charButton(label, CHARACTERS.find((c) => c.id === cur) || CHARACTERS[0], onPick, { owned: "mine" });
+const ownOr = (id) => { const c = CHARACTERS.find((x) => x.id === id) || CHARACTERS[0]; return heroOwned(c) ? c : CHARACTERS[0]; };
+const fixTeam = (t) => { for (const x of t) if (!heroOwned(CHARACTERS.find((c) => c.id === x.id))) x.id = CHARACTERS[0].id; return t; };
 // 六生相：选一个带进场（存在这台设备上）。compact = 全屏顶栏里用，不显示说明
 const spellPick = (onPick, compact) => {
   const box = h("div", { class: "spell-pick" });
@@ -38,17 +42,30 @@ const spellPick = (onPick, compact) => {
 };
 // 一个位置的六生相（三人组里每个角色各带一个）：只显示一排单字
 const slotSpell = (cur, onPick) => h("div", { class: "seg slot-spell" }, SPELLS.map((x) => h("button", { class: x.id === cur ? "on" : "", title: x.name, onclick: () => onPick(x.id) }, x.ch)));
-const loadTeam = (first) => { try { const t = JSON.parse(localStorage.getItem("msj_team") || "null"); if (Array.isArray(t) && t.length === 3) return t; } catch (_) {} return [{ id: first, spell: getSpell() }, { id: "ximeng", spell: "xi" }, { id: "selians", spell: "jing" }]; };
+const loadTeam = (first) => { try { const t = JSON.parse(localStorage.getItem("msj_team") || "null"); if (Array.isArray(t) && t.length === 3) return t; } catch (_) {} return [{ id: first, spell: getSpell() }, { id: "weijie", spell: "xi" }, { id: "selians", spell: "jing" }]; };
 const saveTeam = (t) => { try { localStorage.setItem("msj_team", JSON.stringify(t)); } catch (_) {} };
-const saveMyChar = (id) => { try { localStorage.setItem("msj_char", id); } catch (_) {} };
+let arenaApi = null;
+/* 记住我的角色：本机 + 账号存档（以前只存本机，登录的人下次进来会被账号里旧的角色盖回去） */
+const saveMyChar = (id) => {
+  try { localStorage.setItem("msj_char", id); } catch (_) {}
+  const api = arenaApi; if (api && api.user) api.getPlayer().then((p) => p && p.selected !== id && api.savePlayer({ ...p, selected: id })).catch(() => {});
+};
+/* 站长：三人组人机的电脑阵容（存在这台设备上） */
+const loadBotTeam = () => { try { const t = JSON.parse(localStorage.getItem("msj_botteam") || "null"); if (Array.isArray(t) && t.length === 3 && t.every((x) => x && CHARACTERS.some((c) => c.id === x.id))) return t; } catch (_) {} return [{ id: "selians", spell: "jing" }, { id: "ximeng", spell: "xi" }, { id: "lenie", spell: "ai" }]; };
+const saveBotTeam = (t) => { try { localStorage.setItem("msj_botteam", JSON.stringify(t)); } catch (_) {} };
 
 async function myChar(api) {
   let id = (() => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } })();
-  try { const p = api.user ? await Promise.race([api.getPlayer(), new Promise((r) => setTimeout(() => r(null), 2500))]) : null; if (p && p.selected) id = p.selected; } catch (_) {} /* 存档 2.5 秒读不到就先用本机的，别让页面卡住 */
-  return CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
+  let p = null;
+  try { p = api.user ? await Promise.race([api.getPlayer(), new Promise((r) => setTimeout(() => r(null), 2500))]) : null; if (p && p.selected) id = p.selected; } catch (_) {} /* 存档 2.5 秒读不到就先用本机的，别让页面卡住 */
+  if (p) noteHeroes(p.owned);
+  const c = CHARACTERS.find((x) => x.id === id) || CHARACTERS[0];
+  if (api.user && !p) return c; /* 存档没读到：先照用，开打前再查 */
+  return heroOwnedIn(p, c, !!(api.user && api.user.isAdmin)) ? c : CHARACTERS[0]; /* 没解锁的英雄（游客、还没买的）：换回乐尼 */
 }
 
 export async function viewArena({ api, $view, setCleanup }, sub) {
+  arenaApi = api;
   const [mode, arg] = (sub || "").split("-");
   let arena = null, conn = null;
   let fs = null;
@@ -63,7 +80,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     $view.append(
       h("div", { class: "page-head" }, h("h2", { text: "竞技场" })),
       (() => { const box = h("div", { class: "card", style: "margin-bottom:14px" });
-        const draw = (id) => box.replaceChildren(charSeg("我的角色", id, (c) => { saveMyChar(c.id); if (api.user) api.getPlayer().then((p) => p && api.savePlayer({ ...p, selected: c.id })).catch(() => {}); draw(c.id); }),
+        const draw = (id) => box.replaceChildren(mySeg("我的角色", id, (c) => { saveMyChar(c.id); draw(c.id); }),
           h("p", { class: "muted", style: "margin:8px 0 0;font-size:13px", text: (CHARACTERS.find((c) => c.id === id) || CHARACTERS[0]).styleDesc || "" }),
           h("div", { style: "margin-top:12px" }, spellPick()));
         draw((() => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } })()); /* 先用本机存的角色马上画出来，不等存档（第一次进来存档读得慢，框是空的） */
@@ -224,6 +241,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const seg = h("div", { class: "seg" }), seg2 = h("div", { class: "seg" });
     const start = () => {
       arena && arena.destroy(); overlay.hidden = true;
+      if (!heroOwned(char)) { char = padChar = CHARACTERS[0]; swapPad(); }
       arena = createArena(canvas, { ...base, char, oppChar, mode: "train", cine: NJT, belt: NJT, trainOpp: opp, oppIdle: still, infSkill: inf, spell: getSpell(), onStats: drawStats, speed: spd });
       drawStats({ combo: 0, best: 0, dps: 0, total: 0 });
       seg.replaceChildren(
@@ -237,7 +255,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     };
     const seg3 = h("div", { class: "fs-segs" });
     const drawSeg3 = () => seg3.replaceChildren(
-      charSeg("我", char.id, (c) => { char = c; padChar = c; saveMyChar(c.id); swapPad(); drawSeg3(); start(); }),
+      mySeg("我", char.id, (c) => { char = c; padChar = c; saveMyChar(c.id); swapPad(); drawSeg3(); start(); }),
       ...(opp === "shadow" ? [charSeg("陪练", oppChar.id, (c) => { oppChar = c; drawSeg3(); start(); })] : []));
     const start0 = start;
     topbar.append(h("div", { class: "fs-segs" }, seg, seg2), ...(api.user && api.user.isAdmin ? [h("div", { class: "fs-segs" }, segSpd)] : []), seg3, h("div", { class: "fs-segs" }, spellPick(() => { swapPad(); start(); }, true)), statBox);
@@ -252,20 +270,30 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const NJ = mode === "ninja";
     let inf = false;
     let tmode = (() => { try { return localStorage.getItem("msj_tmode") || "single"; } catch (_) { return "single"; } })(); // single / kof（一决死战）/ bo3（三局两胜）
-    const team = loadTeam(char.id);
+    const team = fixTeam(loadTeam(char.id));
+    const ADM = !!(api.user && api.user.isAdmin); /* 站长：电脑用什么英雄、带什么六生相自己选 */
+    const botTeam = loadBotTeam();
+    let botSpell = (() => { try { return localStorage.getItem("msj_botspell") || ""; } catch (_) { return ""; } })(); /* 空 = 随机 */
+    const botSpellSeg = () => h("div", { class: "seg slot-spell" },
+      h("button", { class: !botSpell ? "on" : "", title: "随机", onclick: () => { botSpell = ""; try { localStorage.removeItem("msj_botspell"); } catch (_) {} pick(); } }, "随"),
+      SPELLS.map((x) => h("button", { class: x.id === botSpell ? "on" : "", title: x.name, onclick: () => { botSpell = x.id; try { localStorage.setItem("msj_botspell", x.id); } catch (_) {} pick(); } }, x.ch)));
     const TM = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
     const TD = { single: "一个角色，三局两胜。", kof: "各选三个角色，每个带自己的六生相。输的换下一个，大招充能接着用；赢的人不换人、血也不回，一直打到一方三个都倒下。",
       bo3: "各选三个角色，每个带自己的六生相。每回合血量回满，大招充能接着用；赢的不换人，输的换下一个（到第三个就一直用第三个）。先赢两回合的胜。" };
     const pick = () => show(NJ ? "忍斗" : "人机对战", [NJ ? "没有跳跃：上下是往里、往外走，要和对手前后对齐才打得到。闪避能往八个方向冲。" : "选模式、角色和难度。", TD[tmode], inf ? "无限大招是练习模式，赢了不给源晶。" : ""], [
       h("div", { class: "seg" }, Object.entries(TM).map(([k, n]) => h("button", { class: tmode === k ? "on" : "", onclick: () => { tmode = k; try { localStorage.setItem("msj_tmode", k); } catch (_) {} pick(); } }, n))),
       ...(tmode === "single" ? [
-        charSeg("我", char.id, (c) => { char = c; padChar = c; padSpell = null; saveMyChar(c.id); swapPad(); pick(); }),
+        mySeg("我", char.id, (c) => { char = c; padChar = c; padSpell = null; saveMyChar(c.id); swapPad(); pick(); }),
         charSeg("电脑", oppChar.id, (c) => { oppChar = c; pick(); }),
+        ADM ? h("div", { class: "team-row" }, h("span", { class: "muted", style: "font-size:13px", text: "电脑的六生相（站长）" }), botSpellSeg()) : null,
         spellPick(() => { padSpell = null; swapPad(); })]
       : [h("div", { class: "team-pick" }, team.map((t, i) => h("div", { class: "team-row" },
-          charSeg(`第 ${i + 1} 位`, t.id, (c) => { team[i].id = c.id; saveTeam(team); pick(); }),
+          mySeg(`第 ${i + 1} 位`, t.id, (c) => { team[i].id = c.id; saveTeam(team); pick(); }),
           slotSpell(t.spell, (sp) => { team[i].spell = sp; saveTeam(team); pick(); })))),
-        h("p", { class: "muted", style: "margin:0;font-size:13px", text: "电脑会随机选三个角色和六生相。" })]),
+        ADM ? h("p", { class: "muted", style: "margin:0;font-size:13px", text: "电脑的阵容（站长自己选）：" }) : h("p", { class: "muted", style: "margin:0;font-size:13px", text: "电脑会随机选三个角色和六生相。" }),
+        ADM ? h("div", { class: "team-pick" }, botTeam.map((t, i) => h("div", { class: "team-row" },
+          charSeg(`电脑 ${i + 1}`, t.id, (c) => { botTeam[i].id = c.id; saveBotTeam(botTeam); pick(); }),
+          slotSpell(t.spell, (sp) => { botTeam[i].spell = sp; saveBotTeam(botTeam); pick(); })))) : null]),
       h("div", { class: "seg" },
         h("button", { class: !inf ? "on" : "", onclick: () => { inf = false; pick(); } }, "正常攒大招"),
         h("button", { class: inf ? "on" : "", onclick: () => { inf = true; pick(); } }, "无限技能")),
@@ -280,14 +308,16 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       h("a", { class: "btn ghost", href: "#arena" }, "退出")]); // 点错进来了：直接退回竞技场
     const go = (level) => {
       arena && arena.destroy(); overlay.hidden = true;
+      char = ownOr(char.id); /* 没解锁的英雄上不了场 */
       let teamOpt = null;
       if (tmode !== "single") {
         const ids = CHARACTERS.map((c) => c.id).sort(() => Math.random() - 0.5).slice(0, 3);
-        teamOpt = { mode: tmode, mine: team.map((t) => ({ char: CHARACTERS.find((c) => c.id === t.id) || CHARACTERS[0], spell: t.spell })),
-          theirs: ids.map((id) => ({ char: CHARACTERS.find((c) => c.id === id), spell: randomSpell() })) };
+        teamOpt = { mode: tmode, mine: team.map((t) => ({ char: ownOr(t.id), spell: t.spell })),
+          theirs: ADM ? botTeam.map((t) => ({ char: CHARACTERS.find((c) => c.id === t.id) || CHARACTERS[0], spell: t.spell || randomSpell() }))
+            : ids.map((id) => ({ char: CHARACTERS.find((c) => c.id === id), spell: randomSpell() })) };
         padChar = teamOpt.mine[0].char; padSpell = teamOpt.mine[0].spell; swapPad();
       } else { padChar = char; padSpell = null; swapPad(); }
-      arena = createArena(canvas, { ...base, char, oppChar, mode: "bot", speed: arenaSpeed, onPrep, cine: NJ, belt: NJ, wide: !NJ, level, infSkill: inf, spell: getSpell(), team: teamOpt,
+      arena = createArena(canvas, { ...base, char, oppChar, oppSpell: ADM && botSpell ? botSpell : null, mode: "bot", speed: arenaSpeed, onPrep, cine: NJ, belt: NJ, wide: !NJ, level, infSkill: inf, spell: getSpell(), team: teamOpt,
         onSwap: (c, sp) => { padChar = c; padSpell = sp; swapPad(); }, oppName: tmode !== "single" ? `人机·${BOT_LEVELS[level].name}` : `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
         onMatchEnd: async (res) => {
           const { win, mine, theirs } = res;
@@ -317,7 +347,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const pv = (() => { try { return JSON.parse(localStorage.getItem("msj_pvp") || "null") || {}; } catch (_) { return {}; } })();
     let field = pv.field || "pt", ptm = pv.tm || "single";
     const savePv = () => { try { localStorage.setItem("msj_pvp", JSON.stringify({ field, tm: ptm })); } catch (_) {} };
-    const pteam = loadTeam(char.id);
+    const pteam = fixTeam(loadTeam(char.id));
     const cfgNow = () => ({ field, tm: ptm });
     const keyOf = (c) => `${c.field}_${c.tm}`;
     let viaMatch = false, lastRes = null, lastPeer = null; // 匹配来的还是开房间来的；上一场的结果（对面走了以后还要显示）
@@ -327,8 +357,9 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         : [h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"), h("a", { class: "btn", href: "#arena" }, "离开")]);
     const startMatch = (peer) => {
       arena && arena.destroy(); overlay.hidden = true; lastRes = null; lastPeer = peer;
+      char = ownOr(char.id);
       const cfg = conn.cfg || cfgNow(), NJ = cfg.field === "nj", TMm = cfg.tm || "single";
-      const teamOpt = TMm !== "single" ? { mode: TMm, mine: pteam.map((t) => ({ char: CHARACTERS.find((c) => c.id === t.id) || CHARACTERS[0], spell: t.spell })), theirs: null } : null;
+      const teamOpt = TMm !== "single" ? { mode: TMm, mine: pteam.map((t) => ({ char: ownOr(t.id), spell: t.spell })), theirs: null } : null;
       padBelt = NJ; padChar = teamOpt ? teamOpt.mine[0].char : char; padSpell = teamOpt ? teamOpt.mine[0].spell : null; swapPad();
       arena = createArena(canvas, { ...base, char, spell: getSpell(), myName: conn.me.name, mode: "pvp", wide: !NJ, cine: NJ, belt: NJ, team: teamOpt, conn, host: conn.host, oppName: peer.name,
         onSwap: (c, sp) => { padChar = c; padSpell = sp; swapPad(); },
@@ -385,10 +416,10 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       h("div", { class: "seg" }, [["pt", "普通场地"], ["nj", "忍斗"]].map(([k, n]) => h("button", { class: field === k ? "on" : "", onclick: () => { field = k; savePv(); padBelt = k === "nj"; swapPad(); lobby(); } }, n))),
       h("div", { class: "seg" }, Object.entries(TMN).map(([k, n]) => h("button", { class: ptm === k ? "on" : "", onclick: () => { ptm = k; savePv(); lobby(); } }, n))),
       ...(ptm === "single" ? [
-        charSeg("我的角色", char.id, (c) => { char = c; padChar = c; saveMyChar(c.id); swapPad(); lobby(); }),
+        mySeg("我的角色", char.id, (c) => { char = c; padChar = c; saveMyChar(c.id); swapPad(); lobby(); }),
         spellPick(() => swapPad())]
       : [h("div", { class: "team-pick" }, pteam.map((t, i) => h("div", { class: "team-row" },
-          charSeg(`第 ${i + 1} 位`, t.id, (c) => { pteam[i].id = c.id; saveTeam(pteam); lobby(); }),
+          mySeg(`第 ${i + 1} 位`, t.id, (c) => { pteam[i].id = c.id; saveTeam(pteam); lobby(); }),
           slotSpell(t.spell, (sp) => { pteam[i].spell = sp; saveTeam(pteam); lobby(); }))))]),
       h("button", { class: "btn solid", onclick: match }, "匹配（随机对手）"),
       h("button", { class: "btn", onclick: create }, "开一个房间"),

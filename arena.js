@@ -1,14 +1,15 @@
-import { keyAction } from "./keybinds.js?v=1797218397";
-import { shakeMul } from "./settings.js?v=1797218397";
+import { keyAction } from "./keybinds.js?v=1797219565";
+import { shakeMul } from "./settings.js?v=1797219565";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797218397";
-import { foesFor } from "./kairi.js?v=1797218397";
-import { drawFx } from "./fx.js?v=1797218397";
-import { drawGhost } from "./moves.js?v=1797218397";
-import { CHARACTERS } from "./characters.js?v=1797218397";
-import { spellById, randomSpell } from "./spells.js?v=1797218397";
-import { holdAttack } from "./controls.js?v=1797218397";
-import { sfx, watchFighter } from "./sfx.js?v=1797218397";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797219565";
+import { foesFor } from "./kairi.js?v=1797219565";
+import { drawFx } from "./fx.js?v=1797219565";
+import { drawGhost } from "./moves.js?v=1797219565";
+import { CHARACTERS } from "./characters.js?v=1797219565";
+import { skinOf } from "./skins.js?v=1797219565";
+import { spellById, randomSpell } from "./spells.js?v=1797219565";
+import { holdAttack } from "./controls.js?v=1797219565";
+import { sfx, watchFighter } from "./sfx.js?v=1797219565";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -313,6 +314,7 @@ export function createArena(canvas, o) {
   if (o.mode === "pvp") {
     o.conn.onState((s) => {
       if (s.c && s.c !== opp.char.id) { const c = CHARACTERS.find((x) => x.id === s.c); if (c) opp.setChar(c, { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark }); }
+      { const sk = typeof s.sk === "string" ? s.sk : "classic"; if (opp.char._skin !== sk) opp.char = { ...opp.char, _skin: sk }; } /* 对面用的皮肤照对面发来的画（对面解锁了什么就是什么），不用我自己选的 */
       opp.load(s); gotOpp = true;
     });
     o.conn.onEvent((e) => {
@@ -382,7 +384,7 @@ export function createArena(canvas, o) {
       R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
       if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 3 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
     }
-    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState(me.snap()); } }
+    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char) }); } }
     fxUpdate(dt); announce();
   }
   // 回合播报的声音：看大字 / 倒计时的变化（回放里大字也是录下来的，一样能响）
