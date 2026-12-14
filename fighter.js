@@ -1,7 +1,7 @@
 import { sfx } from "./sfx.js?v=1797204623";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797204623";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=rock1";
-import { skinOf } from "./skins.js?v=rock1";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=leaf1";
+import { skinOf } from "./skins.js?v=leaf1";
 import { drawFx } from "./fx.js?v=1797204623";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797204623";
 import { spellById } from "./spells.js?v=1797204623";
@@ -731,7 +731,7 @@ export class Fighter {
     if ((S.id === "si" || S.id === "nu") && this.spellVec && Math.abs(this.spellVec[0]) > 0.3) this.face = Math.sign(this.spellVec[0]); // 拖了方向：墙 / 地缝朝那边
     if (S.id === "xi") { // 喜·游：瞬移，不改当前动作（出招、大招照放）
       const [dx, dy] = this.spellDir(), ox = this.x, oy = this.y;
-      if (!["anim", "tideIllustrated", "illustrated", "king", "sourceKing"].includes(skinOf(this.char))) fx.parts.push({ ghost: true, x: ox, y: oy, vx: 0, vy: 0, face: this.face, pose: dashPose(dx, dy, this.face), life: 0.35, col: S.col });
+      if (!["anim", "tideIllustrated", "illustrated", "king", "sourceKing", "forestChild"].includes(skinOf(this.char))) fx.parts.push({ ghost: true, x: ox, y: oy, vx: 0, vy: 0, face: this.face, pose: dashPose(dx, dy, this.face), life: 0.35, col: S.col });
       fx.burst(ox, oy - 45, S.col, 12, 200);
       this.x = clamp(this.x + dx * 190, 20, this.world.width - 20);
       if (this.belt) {
@@ -1605,7 +1605,7 @@ export class Fighter {
     if (!this.ground && this.st !== "dodge" && this.st !== "aim" && this.st !== "plunge" && this.st !== "hover") this.vy += 1500 * dt;
     this._targets = targets;
     if (this.st === "dodge") {
-      this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; if (!["anim", "tideIllustrated", "illustrated", "king", "sourceKing"].includes(skinOf(this.char))) /* 逐帧皮肤不留代码小人残影 */ this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
+      this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; if (!["anim", "tideIllustrated", "illustrated", "king", "sourceKing", "forestChild"].includes(skinOf(this.char))) /* 逐帧皮肤不留代码小人残影 */ this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
       if (Math.random() < 0.8) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(10, 70), vx: -this.vx * 0.2, vy: -this.vy * 0.2, life: 0.22, col: this.C.glow, r: 3 });
     }
     const px = this.x;
@@ -1929,7 +1929,7 @@ export class Fighter {
       ...(this.char.analyze ? {fear:this.fear(), sightAge:this.char.analyze.sightCd-this.sightCd,
         copyT:this.copyT, stealT:this.stealT, copyAge:this.copyVisual?this.anim-this.copyVisual.at:-1,
         copyPose:this.copyVisual?.kind, oathContact:OATH_IMPACT_AT} : {}),
-      chasing: this.st==="chase", chaseT:this.chaseT,
+      rideT: this.rideT, chasing: this.st==="chase", chaseT:this.chaseT,
       poolAge: this.poolVisual ? this.anim-this.poolVisual.at : -1, poolBack:this.poolVisual?.dir===-f,
       waveAge: this.waveVisual ? this.anim-this.waveVisual.at : -1, waveBack:this.waveVisual?.dx*f<0,
       waveAngle: this.waveVisual ? Math.atan2(this.waveVisual.dy,Math.abs(this.waveVisual.dx))*180/Math.PI : 0,

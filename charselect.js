@@ -4,8 +4,8 @@ import { loadIllustrated } from "./illustrated.js?v=1797204623";
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
 import { h } from "./util.js?v=1797204623";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=1797204623";
-import { Fighter } from "./fighter.js?v=rock1";
-import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=rock1";
+import { Fighter } from "./fighter.js?v=leaf1";
+import { SKIN_INFO, skinsFor, skinOf, setSkin } from "./skins.js?v=leaf1";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -27,7 +27,7 @@ function makePreview(canvas, size) {
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
     f.name = ""; f.inv = 0; step = 0; t = 0;
-    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing"].includes(skinOf(c));
+    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c));
   };
   const scale = Math.min(1.8, H / 120);
   function loop(ts) {
