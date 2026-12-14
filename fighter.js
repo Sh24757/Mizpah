@@ -1,11 +1,11 @@
-import { sfx } from "./sfx.js?v=1797217543";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797217543";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797217543";
-import { skinOf } from "./skins.js?v=1797217543";
-import { drawFx } from "./fx.js?v=1797217543";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797217543";
-import { spellById } from "./spells.js?v=1797217543";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797217543";
+import { sfx } from "./sfx.js?v=1797218146";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797218146";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797218146";
+import { skinOf } from "./skins.js?v=1797218146";
+import { drawFx } from "./fx.js?v=1797218146";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797218146";
+import { spellById } from "./spells.js?v=1797218146";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797218146";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -54,8 +54,9 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797217543";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797218146";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
+export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
 export const BS_CD = 5; // 西蒙跳步射击（重击）：5 秒一次，冷却中按住就当普通射箭（2026-12-13，让他靠普攻）
 export const BS_KB_CD = 5; // 西蒙跳步射击的击退：5 秒才能再击退一次（冷却中只打伤害）
@@ -102,7 +103,11 @@ export class Fighter {
   stoneAdd(v) { if (!this.char.stone) return; this.stoneB = Math.min(100, (this.stoneB || 0) + v); this.stoneIdle = 3; } // 岩心被动条：打人、挨打都涨，3 秒没交手开始慢慢掉
   stoneDr() { return this.char.stone ? 0.2 * (this.stoneB || 0) / 100 : 0; } // 被动条满 = 减伤 20%
   enFor(heavy) { const E = this.char.energy; return E ? (heavy ? E.heavy : E.hit) : (heavy ? 12 : 7); }
-  get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * this.windMul("dmg") * this.anaMul("dmg"); }   // 未结强化：伤害 ×1.5；藤希风势：最多 +50%
+  get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * this.windMul("dmg") * this.anaMul("dmg") * this.tankDmg(); }
+  // 坦克（塞连斯、岩心，2026-12-14）：伤害 ×1.3；岩心血越少伤害越高，血到两成时再 ×1.4。tankLow：满血 0 → 两成血 1
+  tankLow() { return this.swift || !this.max ? 0 : clamp((1 - this.hp / this.max) / (1 - TANK.lowAt), 0, 1); }
+  tankDmg() { return this.swift ? 1 : TANK.dmg * (this.char.stone ? 1 + TANK.stoneLow * this.tankLow() : 1); }
+  hpLocked() { return this.char.id === "selians" && (this.oathLockT > 0 || (this.remote && this.armorT > 0)); } // 塞连斯大招期间锁血   // 未结强化：伤害 ×1.5；藤希风势：最多 +50%
   get spdV() { return this.ST.speed * (this.buffT > 0 ? 1.25 : 1) * this.windMul("spd") * this.anaMul("spd") * (1 - (this.windSlow || 0)) * (this.belt && !this.swift ? 1.1 : 1); } // 忍斗：坦克（塞连斯、岩心）跑快 10%（2026-12-14） // 未结强化：移速 ×1.25；藤希风势：最多 +50%；踩在藤希的风痕上：慢 30%
   windCloud() { return !!this.char.wind && !this.ko && ((this.wind || 0) >= 99.5 || this.rideT > 0) && !["hurt", "stun", "dodge", "chase"].includes(this.st); } // 藤希：风势满了脚下踩着云，跳起来云也跟着（挨打、闪避、冲刺时不画）
   fear() { const A = this.char.analyze; return !!A && !this.ko && this.hp > 0 && this.hp < this.max * A.fear; } // 尘洛·怕死：血量低于 30%
@@ -114,6 +119,7 @@ export class Fighter {
   windMul(k) { const W = this.char.wind; return W ? 1 + W[k] * (this.wind || 0) / 100 : 1; } // 藤希：风势 0～100 对应的倍数
   // 血归零：有第二条命就原地满血站起来，否则倒下
   down() {
+    if (this.hpLocked()) { this.hp = Math.max(1, this.hp); return; } // 塞连斯静默之誓：锁血，血不会掉到 1 以下（2026-12-14）
     if (this.spareLife) {
       this.spareLife = false; this.hp = Math.max(1, Math.round(this.max * (this.spareHp || 1))); this.inv = 1.5; this.st = "hurt"; this.t = 0;
       this.fx.text(this.x, this.y - 130, this.spareHp ? "复刻 · 未结" : "未结", this.C.glow, true); this.spareHp = 0; /* 尘洛复刻的第二条命：只回 70% */ this.fx.flash = 0.25; this.fx.burst(this.x, this.y - 45, this.C.glow, 24, 260); sfx.from(this).revive();
@@ -236,6 +242,7 @@ export class Fighter {
       if (this.empOn) { this.empT = 0; M = { ...M, dmg: M.dmg * S.empDmg, cc: false }; }
       M = { ...M, t: M.a1 + (this.empOn ? S.empRec : S.rec) };
     }
+    if (!this.swift && M.t > M.a1) { const low = this.tankLow(); if (low > 0) M = { ...M, t: M.a1 + (M.t - M.a1) * (1 - TANK.recCut * low) }; } // 坦克：血越少后摇越短，两成血时后摇少一半（2026-12-14）
     this.M = M;
     if (M.grab) { this.grabCd = this.char.analyze.grabCd; this.vx = this.face * 260; } // 尘洛：拆解往前一抓
     if (this.char.tide) this.tideCastFace = Math.sign((this.nearFoe(900)?.x ?? this.x)-this.x) || this.face;
@@ -712,7 +719,7 @@ export class Fighter {
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.4, col: "#c9b48a", R: 110 }); return;
     }
     if (!this.swift) { // 塞连斯：2.5 秒霸体
-      this.en -= 100; this.armorT = 2.5; this.ultAt = this.anim; this.oathPending = this.char.id === "selians"; this.fx.flash = 0.15; this.fx.shake = 6;
+      this.en -= 100; this.armorT = 2.5; this.oathLockT = this.char.id === "selians" ? 2.5 : 0; this.ultAt = this.anim; this.oathPending = this.char.id === "selians"; this.fx.flash = 0.15; this.fx.shake = 6;
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true); return;
     }
     this.st = "aim"; this.t = 0; this.vx = 0; this.vy = 0; this.aimVec = null; this.inv = Math.max(this.inv, 0.2);
@@ -1394,7 +1401,7 @@ export class Fighter {
     }
     this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.tickDot(dt);
-    this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
+    this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.oathLockT = Math.max(0, (this.oathLockT || 0) - dt); this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
     this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); tickShield(this, dt); this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt); this.kbCd = Math.max(0, (this.kbCd || 0) - dt); this.burrowCd = Math.max(0, (this.burrowCd || 0) - dt); this.decisiveT = Math.max(0, (this.decisiveT || 0) - dt);
     for (const w of this.walls) w.t -= dt; this.walls = this.walls.filter((w) => w.t > 0);

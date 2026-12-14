@@ -1,14 +1,14 @@
-import { keyAction } from "./keybinds.js?v=1797217543";
-import { shakeMul } from "./settings.js?v=1797217543";
+import { keyAction } from "./keybinds.js?v=1797218146";
+import { shakeMul } from "./settings.js?v=1797218146";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797217543";
-import { foesFor } from "./kairi.js?v=1797217543";
-import { drawFx } from "./fx.js?v=1797217543";
-import { drawGhost } from "./moves.js?v=1797217543";
-import { CHARACTERS } from "./characters.js?v=1797217543";
-import { spellById, randomSpell } from "./spells.js?v=1797217543";
-import { holdAttack } from "./controls.js?v=1797217543";
-import { sfx, watchFighter } from "./sfx.js?v=1797217543";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797218146";
+import { foesFor } from "./kairi.js?v=1797218146";
+import { drawFx } from "./fx.js?v=1797218146";
+import { drawGhost } from "./moves.js?v=1797218146";
+import { CHARACTERS } from "./characters.js?v=1797218146";
+import { spellById, randomSpell } from "./spells.js?v=1797218146";
+import { holdAttack } from "./controls.js?v=1797218146";
+import { sfx, watchFighter } from "./sfx.js?v=1797218146";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
