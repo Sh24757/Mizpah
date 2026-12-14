@@ -1,4 +1,4 @@
-// 藤希·森林之子。8×8，脚底原点 (128,216)。
+// 藤希·森林之子。8×9，脚底原点 (128,216)。
 let atlas;
 const sample=(ids,u)=>ids[Math.min(ids.length-1,Math.max(0,Math.floor(u*ids.length)))];
 const attacks={
@@ -50,19 +50,53 @@ export function forestFrame(s,rig) {
     const speed=Math.hypot(s.vx||0,s.vz||0)||215;
     const dt=Math.max(0,Math.min(.1,anim-(rig.forestTime??anim)));
     rig.forestTime=anim;
-    rig.forestStep=((rig.forestStep||0)+dt*speed/116)%1;
+    rig.forestStep=((rig.forestStep||0)+dt*speed/(s.cloud?162:94))%1;
+    if(s.cloud)return 64+Math.floor(rig.forestStep*8);
     const i=Math.floor(rig.forestStep*12);
     return 16+(s.vx< -20?11-i:i);
   }
   return sample([0,1,2,1,3,4,5,6,7,0],anim%2.1/2.1);
 }
 
-// 白花和叶片在脚边绕行，满风势时升起。
-function garland(g,time,full){
-  for(let j=0;j<15;j++){
-    const a=time*(full?3:1.5)+j*Math.PI*2/15;
+// 两层叶丛分别绘在脚尖前后，叶片随风偏向身后。
+function meadow(g,time,front){
+  const n=front?16:23;
+  const greens=front?["#488748","#79ae43","#b3d85b"]:["#295d40","#387840","#579635"];
+  for(let i=0;i<n;i++){
+    const u=2*i/(n-1)-1;
+    const wave=Math.sin(time*4+i*1.72);
+    const h=(front?5:9)+2*Math.cos(i*4)+wave;
     g.save();
-    g.translate(Math.cos(a)*(full?29:23),-6+Math.sin(a)*4-(full?7+6*Math.sin(a*2+time):0));
+    g.translate(u*25,-1-2*u*u);
+    g.rotate(u*.82-.25+.13*wave);
+    g.fillStyle=greens[i%3];
+    g.beginPath();g.moveTo(-1,0);
+    g.quadraticCurveTo(-5,-h*.6,1,-h);
+    g.quadraticCurveTo(4,-h*.28,-1,0);g.fill();
+    g.restore();
+  }
+  const flowers=front?[-22,-14,-4,8,19]:[-26,-18,-10,12,24];
+  for(const x of flowers){
+    g.save();
+    g.translate(x+Math.sin(time*3+x), (front?-3:-8)+1.5*Math.sin(x+time*3));
+    g.rotate(x+.25*Math.sin(time*3+x));
+    const r=1.4+.35*Math.cos(x);
+    g.fillStyle=front?"#fff9dd":"#ffecae";
+    g.beginPath();
+    for(let k=0;k<5;k++){
+      g.rotate(Math.PI*2/5);g.beginPath();g.ellipse(r,0,r,.72*r,0,0,Math.PI*2);g.fill();
+    }
+    g.fillStyle="#e99d2e";g.beginPath();g.arc(0,0,r*.7,0,Math.PI*2);g.fill();
+    g.restore();
+  }
+}
+
+// 普通待机保留疏朗花环。
+function garland(g,time){
+  for(let j=0;j<15;j++){
+    const a=time*1.5+j*Math.PI*2/15;
+    g.save();
+    g.translate(Math.cos(a)*23,-6+Math.sin(a)*4);
     g.rotate(a+.5);
     if(j%3===0){
       g.fillStyle="#fff5ce";
@@ -82,12 +116,12 @@ function garland(g,time,full){
 export function drawForestChild(g,s,rig={}){
   if(!atlas && typeof Image!=="undefined"){
     atlas=new Image();
-    atlas.src=new URL("./art/forest-child.webp",import.meta.url).href;
+    atlas.src=new URL("./art/forest-child.webp?v=step1",import.meta.url).href;
   }
   if(!atlas?.naturalWidth)return false;
   const id=forestFrame(s,rig),time=s.anim||0;
   const hover=id<8 || (id>=48&&id<=51);
-  const target=hover?12+2*Math.sin(time*3):s.cloud?5:0;
+  const target=id>=64?[5,6,8,10,11,10,8,6][id-64]:s.cloud?7+Math.sin(time*3):hover?12+2*Math.sin(time*3):0;
   const dt=Math.max(0,Math.min(.12,time-(rig.floatTime??time)));
   rig.floatTime=time;
   const previous=rig.floatHeight??target;
@@ -101,8 +135,10 @@ export function drawForestChild(g,s,rig={}){
       sprite();g.restore();
     }
   }
+  if(s.cloud)meadow(g,time,false);
   sprite();
-  if(hover||s.cloud)garland(g,time,s.cloud);
+  if(s.cloud)meadow(g,time,true);
+  else if(hover)garland(g,time);
   g.restore();
   return true;
 }

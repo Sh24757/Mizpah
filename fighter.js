@@ -1,6 +1,6 @@
 import { sfx } from "./sfx.js?v=1797219565";
 import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797219565";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797219565";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=step2";
 import { skinOf } from "./skins.js?v=1797219565";
 import { drawFx } from "./fx.js?v=1797219565";
 import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797219565";
@@ -1858,7 +1858,7 @@ export class Fighter {
       for (let i = 0; i < 3; i++) { const yy = y - 18 - i * 20 - (onCloud ? 8 : 0), x0 = x - dir * (22 + i * 7 + ((this.anim * 260 + i * 37) % 26)); ctx.globalAlpha = 0.25 + 0.45 * k; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 - dir * (16 + 22 * k), yy); ctx.stroke(); }
       ctx.restore();
     }
-    if (onCloud) drawCloud(ctx, x, y - 3, this.anim, C.glow); // 风势满：踩着云跑
+    if (onCloud && skinOf(this.char) !== "forestChild") drawCloud(ctx, x, y - 3, this.anim, C.glow); // 风势满：踩着云跑
     const realCtx = ctx, po = skinOf(this.char) === "pixel" ? pixBegin(this, x, y, 300, 300, 70, true) : null; if (po) ctx = po.ctx; // 像素风：身体先画到小画布上（有立绘的角色不走像素）
     const jx = this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0; // 挨打往后一抖
     // 闲材遁地：往下沉进地里（地面以下的部分不画），完全下去后只剩一个会走的土包
