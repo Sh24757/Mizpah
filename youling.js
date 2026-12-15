@@ -1,105 +1,386 @@
-import { CHARACTERS } from "./characters.js?v=1797298540";
-import { h } from "./util.js?v=1797298540";
+import { CHARACTERS } from "./characters.js?v=1797300660";
+import { SPELLS } from "./spells.js?v=1797300660";
+import { keysFor, keyName } from "./keybinds.js?v=1797300660";
+import { ACTS, PEOPLE, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1797300660";
+import { h } from "./util.js?v=1797300660";
+
+/* 忧灵：站内向导。不是真的 AI，是一条条规则：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
+   都对不上，就拿每条规则的 ex（例句）跟问题比像不像（字的两两组合重合多少），够像就按那条回答。
+   世界观的事查 youling-kb.js，按玩家的剧情进度决定能说多少。说明见 开发说明.md 的「忧灵」一节。 */
 
 const paths = {
   train:["去2D训练场","arena-train"], bot:["试试2D人机对决","arena-bot"], friends:["好友对战","arena-pvp"],
   game:["不死长夜","game"], lore:["翻开百科","lore"], story:["看西蒙的故事","story"],
-  records:["查看战绩","arena-records"], mini:["挑个小游戏","mini"], login:["登录 / 注册","login"], chat:["进入聊天","chat"]
+  records:["查看战绩","arena-records"], mini:["挑个小游戏","mini"], login:["登录 / 注册","login"], chat:["进入聊天","chat"],
+  arena:["去竞技场","arena"], ninja:["试试2.5D人机对决","arena-ninja"]
 };
 const home = ["第一次来","你是谁？","随便聊聊"];
 const talk = ["你在担心什么？","讲个笑话","今天有点累"];
-const more = ["为什么看不见你？","其他情灵呢？","随便聊聊"];
+const more = ["为什么看不见你？","其他情灵呢？","喜灵是谁？"];
 const play = ["怎么练招？","怎么赚源晶？","怎么和朋友玩？"];
 const tips = {
   arena:["想找个肯站着挨打的对手？我替你问过了，木桩没意见。",play],
-  game:["第一次过长夜？先试「十夜」。第五夜前，记得留意自己的血量。",["怎么通关？","换皮肤","怎么赚源晶？"]],
+  game:["第一次过长夜？先试「十夜」。第五夜前，记得留意自己的血量。",["怎么过第五夜？","换皮肤","怎么赚源晶？"]],
   lore:["数到第六位就停了？……再数数。",more],
-  story:["你读到哪儿了？算了，我忍住，免得说漏了结局。",["剧情从哪看？","西蒙的被动","你是谁？"]],
+  story:["你读到哪儿了？算了，我忍住，免得说漏了结局。",["剧情从哪看？","西蒙是谁？","普利斯是谁？"]],
   mini:["只想歇一小会儿？那就挑个小游戏吧。",talk]
 };
 const intro=["先别急着点开始。我是忧灵，路不熟可以问我。\n……路熟了，也可以来闲聊。",home];
-const nextHero=["他的被动呢？","大招呢？","怎么操作？"];
+const nextHero=["被动呢？","大招呢？","怎么操作？"];
+const loreChips=["西蒙和凯里什么关系？","普利斯是谁？","六子是谁？"];
+
+/* ---------- 私人信息：电话、邮箱、住址、证件号。看到就不用，也不往下处理 ---------- */
+const PRIVATE = [
+  ["邮箱", /[\w.+-]+@[\w-]+(\.[\w-]+)+/g],
+  ["身份证号", /(?<![\d])\d{17}[\dXx](?![\d])|(?<![\d])\d{3}-\d{2}-\d{4}(?![\d])/g],
+  ["电话号码", /(?<![\d])1[3-9]\d{9}(?![\d])|(?<![\d])(\+?\d{1,3}[\s-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?![\d])|(?<![\d])\d{10,}(?![\d])/g],
+  ["住址", /[一-龥A-Za-z]{1,12}(路|街|大道|巷|弄|胡同|村|小区)\s*\d{1,6}\s*(号|弄|栋|幢|单元|室)|\d{1,4}\s*(号楼|栋|单元)\s*\d{0,4}|(?<![\w])\d{1,6}\s+([A-Za-z]+\s+){1,4}(st|street|ave|avenue|rd|road|blvd|lane|ln|dr|drive|way|ct|court|pl|place)\b\.?|(我家住在|我家地址|家庭住址|我住在|住址是|地址是)\S{0,20}\d/gi],
+];
+export function privateKind(text){ for(const [kind,re] of PRIVATE){ re.lastIndex=0; if(re.test(text)) return kind; } return ""; }
+/* 把私人信息换成 ●●●（聊天框里显示用） */
+export function scrub(text){ let t=text; for(const [,re] of PRIVATE){ re.lastIndex=0; t=t.replace(re,"●●●"); } return t; }
+
+/* ---------- 把问题洗一遍 ---------- */
+const SYN = [
+  [/普工|普功|平a|平砍|普通攻击|小技能/g,"普攻"], [/大绝|绝招|必杀技?|终极技能?|奥义|ult/g,"大招"], [/重攻击|蓄力攻击|重劈|强攻/g,"重击"],
+  [/登陆/g,"登录"], [/如何|怎样|咋|怎能/g,"怎么"], [/怎么么/g,"怎么"], [/人物|英雄/g,"角色"], [/机器人对战|电脑对战|打电脑|ai对战|对战电脑/g,"人机"],
+  [/键位|快捷键|改键|按钮设置/g,"按键"], [/多少钱|多少源晶|贵不贵|要钱吗|免费吗|收费/g,"价格"], [/2\.5d|25d|平面对战/g,"忍斗"],
+  [/五夜|5夜/g,"第五夜"], [/第10夜/g,"第十夜"], [/第第/g,"第"], [/闪现/g,"喜游"], [/哪位|哪一个|哪个人/g,"哪个"], [/啥/g,"什么"],
+];
+export function norm(input){
+  let q=String(input||"").toLowerCase().replace(/[\s，。？！?!、,.~～…：:；;“”"'‘’（）()「」《》]/g,"");
+  for(const [re,to] of SYN) q=q.replace(re,to);
+  return q;
+}
+
+/* 两个字两个字地比，看问题跟例句有多像（0~1） */
+const grams=s=>{ const g=new Set(); for(let i=0;i<s.length-1;i++) g.add(s.slice(i,i+2)); if(s.length===1) g.add(s); return g; };
+export function like(a,b){ const A=grams(a),B=grams(b); if(!A.size||!B.size) return 0; let n=0; for(const x of A) if(B.has(x)) n++; return 2*n/(A.size+B.size); }
+
+const heroName = c => c.name.replace("最初的","");
+const pickedHero = () => { try { const id=localStorage.getItem("msj_char"); return CHARACTERS.find(c=>c.id===id)||null; } catch(_) { return null; } };
+const skillKey = () => { const k=keysFor("skill")[0]; return k?keyName(k):"U"; };
+const kind = c => { const s=(c.styleDesc||"").slice(0,6); return /远程/.test(s)?"ranged":/坦克|护卫|重剑/.test(s)?"tank":/灵动|速度|刺客/.test(s)?"swift":"tricky"; };
+const KIND_NAME = { ranged:"远远打", tank:"站得住、挨得起打", swift:"灵活、跑得快", tricky:"有花样" };
+const heroList = k => CHARACTERS.filter(c=>kind(c)===k).map(c=>heroName(c)+(c.price?"":"（不用花源晶）")).join("、");
+
+/* 招式说明：按句号切，免得切在分号上半句话 */
+function styleLines(c,key){
+  const s=(c.styleDesc||"").split(/(?<=。)/).filter(Boolean);
+  if(!s.length) return c.passive.desc;
+  let i=key?s.findIndex(x=>x.includes(key)):0; if(i<0) i=0;
+  let text=s[i];
+  if(s[i+1] && (text+s[i+1]).length<=90) text+=s[i+1];
+  return text;
+}
+
+const LORE_Q = /是谁|是什么人|谁啊|什么人|介绍一下|介绍下|讲讲|说说|聊聊|故事|背景|身世|经历|来历|过去|后来|结局|最后怎么|怎么死|死了|死没死|还活着|生平|性格|干什么的|做过什么|是哪的|哪里人|知道.*吗|了解/;
+const REL_Q = /关系|认识|朋友|熟吗|敌人|仇|恩怨|之间|什么交情|怎么认识|是一伙|哪边|对头/;
+const SKILL_Q = /技能|大招|被动|血量|攻击力|属性|操作|重击|普攻|传送门|怎么玩|伤害|价格|解锁|连招|跳步|位移|冷却|cd|怎么打|强不强|厉害吗|好用/;
+
+function gateLine(n,first){
+  const act=ACTS[n];
+  if(act&&act.open) return first?`等你看完「${act.name}」那一幕，我再跟你说。`:`后面的事，等你看完「${act.name}」那一幕再说。我嘴快，这回忍住了。`;
+  return first?"这段剧情还没讲到，我先不说。":"再往后的事，剧情里还没讲到。我先替你收着，不说。";
+}
+
 export function answer(input,state={turn:0}){
-  const q=input.toLowerCase().replace(/[\s，。？！?!、]/g,"").replaceAll("普工","普攻");
-  const pick=lines=>{ const i=state.turn||0; state.turn=i+1; return lines[i%lines.length]; };
+  const raw=String(input||"");
   const say=(text,chips=home,link)=>({text,chips,link});
-  const hero=CHARACTERS.find(c=>q.includes(c.name.replace("最初的","")) || q.includes(c.id));
+  /* 私人信息：不用、不记，直接劝一句 */
+  const pk=privateKind(raw);
+  if(pk) return say(`等一下，这里面好像有${pk}。\n这种东西别发给我，我不记，也不该看。想问什么，去掉它再说一遍就好。`,home);
+  const q=norm(raw);
+  if(!q) return say("……你是想说点什么，又咽回去了？没关系，想好了再说。",home);
+  const pick=lines=>{ const i=state.turn||0; state.turn=i+1; return lines[i%lines.length]; };
+  const n=state.n=(state.n||0)+1;
+  const prog=state.progress!=null?state.progress:storyProgress();
+  const people=findPeople(q);  /* 「西蒙的爸爸」认成西工，不是西蒙 */
+  const heroes=people.filter(p=>p.hero).map(p=>CHARACTERS.find(c=>c.id===p.id));
+  const hero=heroes[0];
+  const topic=findTopic(q);
   const last=state.topic;
   const pending=state.pending;
-  state.pending="";
-  state.topic="";
-  if(/好友|朋友.*(玩|对战|打|联机)|房间|联机|匹配/.test(q))return say("在好友对战里开房，把六位房间号或链接发给朋友。让对方加入同一个房间，别两个人都开房……那就各等各的了。",play,"friends");
-  if(/皮肤|换装/.test(q))return say("进选角界面，选中角色再点「皮肤」。记得先预览，喜欢再用源晶解锁。游客只能用经典皮肤。",["怎么赚源晶？","怎么练招？"],"train");
-  if(/源晶|赚钱|攒钱/.test(q))return say("先登录，免得白忙一场。打《不死长夜》可以攒源晶，赢人机对决也能拿。",["怎么通关？","2D人机对决","换皮肤"],"game");
-  if(/剧情|看故事/.test(q))return say("从首页进入「剧情」，从西蒙的第一幕开始。后面的事……还是你自己看吧。",["怎么登录？","西蒙怎么玩"],"story");
-  if(/百科|世界观|年表/.test(q))return say("百科要先获得站长批准，站长可以直接打开。我会从「宇宙之前」读起。那时还挺安静的。",more,"lore");
-  if(/战绩|回放/.test(q))return say("竞技场的「战绩」里可以看最近的比赛。回放存在打那一局的设备上，换手机可找不到。",play,"records");
-  if(/注册|登录|登陆|账号/.test(q))return say("去登录页选登录或注册。密码留给登录框，别发到聊天里。",home,"login");
-  if(/聊天室|酒馆|找人聊/.test(q))return say("想找其他玩家？登录以后去聊天频道。这里的话只有本页的我会回应。",home,"chat");
-  if(!hero&&!q.startsWith("你")&&/第一次|萌新|新手|干什么|干嘛|从哪开始|怎么玩$|推荐/.test(q)&&(!state.hero||!q.includes("怎么玩"))){
-    state.hero=null;
-    return say("先去2D训练场，选个顺眼的角色，对着木桩试试普攻和重击。\n想直接冒险也行。或者……你更想听故事？",["去练招","想冒险","看故事"],"train");
-  }
-  if(/训练|练招|木桩|练习/.test(q))return say("竞技场 → 2D训练场。先用木桩看伤害，熟悉以后换成会还手的影子陪练。",["怎么重击？","西蒙怎么玩","藤希怎么玩"],"train");
-  if(/人机|电脑对战/.test(q))return say("竞技场里选「2D人机对决」。第一次可以选简单，给自己一点熟悉招式的时间。",play,"bot");
-  if(last!=="chat"&&/长夜|冒险|通关|闯关/.test(q))return say("去《不死长夜》选「十夜」，撑过第十夜就能通关。第 5 夜有长夜之影，第 10 夜是伪源。",play,"game");
-  if(/小游戏/.test(q))return say("想换换心情？这里可以随手玩一局。",talk,"mini");
-  if(/换个角色|有哪些角色|选谁|角色列表/.test(q)){
-    state.hero=null;
-    return say(CHARACTERS.map(c=>c.name).join("、")+"。想打听谁？",["西蒙","潮琳","岩心"]);
-  }
-  if(/闪避|躲避/.test(q))return say("手机上点闪避键，配合方向移动。先对着影子陪练练时机。别把闪避当成万能的，西蒙的大招就能打断它。",play,"train");
-  if(/传送|水潭/.test(q)&&(!hero||hero.id==="chaolin")){
-    state.hero=CHARACTERS.find(c=>c.id==="chaolin");
-    return say("潮琳要先拖动攻击键，松手放下水潭。放好两处再踩进其中一处，就会从另一处出来。刚传完有冷却，别急着原地踩。",nextHero,"train");
-  }
-  if(/你喜欢谁|你喜欢哪个|你最喜欢/.test(q))return say("喜灵吧。每回他出门我都担心，每回他回来，我又想听他讲一路上的事。",["你在担心什么？","其他情灵呢？"]);
-  if(/赢了|赢啦/.test(q))return say("赢了？那我就把「万一输了怎么安慰你」那张纸收起来了。要不要趁还记得，看看刚才打得最漂亮的那一招？",["怎么看回放？","讲个笑话"],"records");
-  if(/今天怎么样|过得怎么样|你好吗|干什么呢|你在干嘛/.test(q))return say("刚给自己放了半天假。前半段担心没人来问路，后半段担心有人来了找不到我。你呢？",["有点累","还不错","想去练招"]);
-  if(/还不错|挺好|好开心|太棒了|好高兴/.test(q))return say("那就好。今天的清单上，终于有一件可以放心了。",talk);
-  const c=hero || state.hero;
-  if(hero || /技能|大招|被动|血量|攻击力|操作|重击|普攻|传送门|怎么玩|伤害|价格|解锁|连招|跳步|位移/.test(q)){
-    if(!c) {
-      state.pending=q;
-      return say((q.includes("重击")?"一般按住攻击键就能重击，潮琳则要拖动松手。":"每个人的招式都不太一样。")+"你想问谁？打名字就行。",["西蒙","岩心","藤希"]);
-    }
-    state.hero=c;
-    const ask=(hero && q===c.name.replace("最初的","") && pending)||q;
-    const info=(text,chips=nextHero)=>say(c.name+" · "+text,chips,"train");
-    if(/被动/.test(ask))return info(c.passive.name+"\n"+c.passive.desc,["大招呢？","怎么操作？","换个角色"]);
-    if(/大招|技能/.test(ask))return info(c.skill.name+"\n"+c.skill.desc,["被动呢？","怎么操作？","换个角色"]);
-    if(/血量|攻击力|属性/.test(ask))return info("生命 "+c.stats.hp+"，攻击 "+c.stats.atk+"，速度 "+c.stats.speed+"。");
-    if(/解锁|价格/.test(ask))return info(c.price?"解锁需要 "+c.price+" 源晶。":"初始角色，无需购买。");
-    if(c.id==="ximeng"&&/重击|跳步|位移/.test(ask))return info("按住攻击键跳步射击，方向键控制跳跃方向。位移和击退各有 5 秒冷却，冷却中按住会继续普通射击。");
-    const lines=(c.styleDesc||"").split(/(?<=[。；])/);
-    const key=ask.match(/重击|普攻|传送门|连招/)?.[0];
-    if(key||/操作|怎么玩|伤害/.test(ask)){
-      const idx=Math.max(0,lines.findIndex(x=>key&&x.includes(key)));
-      return info(lines.slice(idx,idx+2).join("")||c.passive.desc,["被动呢？","大招呢？","换个角色"]);
-    }
-    return info(c.title+"\n被动是「"+c.passive.name+"」，大招是「"+c.skill.name+"」。想先听哪个？");
-  }
-  if(/其他情灵|七.*灵|六.*灵|还有谁/.test(q))return say("喜、怒、忧、思、哀、恐、惊。世人通常只数出六位。\n……嗯，漏掉的那位正给你报名字呢。",more,"lore");
-  if(/看不见|无形|长什么|哪里|在哪儿/.test(q))return say("造物主最初有了「忧」的时候，连宇宙都还没有。我也就没个形状。\n你看见的那圈光？算是我敲了敲门。",more);
-  if(/你有什么用|你能干|你会什么|帮助|怎么用/.test(q))return say("我能帮你找入口、查角色招式，也能闲聊。试着问「潮琳怎么传送」或「西蒙的被动」，接着问「大招呢」就行。",home);
-  if(/你是谁|你叫|忧灵|介绍自己|是人吗|是ai|机器人/.test(q))return say("我是忧灵，七位情灵之一。\n你刚刚是不是往屏幕背后看了？省省力气，我没有形体。",more);
-  if(/随便聊|闲聊|聊天|无聊|陪我聊/.test(q)){
-    state.topic="chat";return say("好，今天先不谈打赢谁。\n如果明天能空出一整天，你想出去冒险，还是睡到自然醒？",["睡到自然醒","出去走走","你呢？"]);
-  }
-  if(/睡|休息|累|晚安/.test(q))return say("那就歇会儿吧。\n我本来列了七件明天要担心的事，刚刚决定把第一件划掉。",["第一件是什么？","剩下六件呢？"]);
-  if(/第一件|剩下六件/.test(q))return say(q.includes("六")?"我还没想好。先预留六个位置，省得明天临时找纸。":"担心你连休息的时候，都觉得自己应该做点什么。",talk);
-  if(last==="chat"&&/冒险|走|出去|你呢/.test(q))return say("我想跟喜灵出去走走。他总说「就一小趟」，所以我打算带三个月的行李。",["你怎么带行李？","其他情灵呢？"]);
-  if(/行李/.test(q))return say("……问得好。我先把这件事写进担心清单。",talk);
-  if(/担心|烦恼|忧虑|你呢/.test(q))return say("我担心喜灵出门忘了带地图。又担心他带了地图，发现有个地方没去过，走得更远。",["其他情灵呢？","讲个笑话"]);
-  if(/笑话|再来一个|再讲/.test(q)){
-    const n=state.jokes||0;state.jokes=n+1;
-    return say(["七位情灵合影，我负责拍照。后来我站进去了。\n……他们说两张没区别。","有人问我，隐身以后最怕什么。\n我说，点名的时候已经答了三遍「到」。","我问木桩，怎么每次输了都那么平静。\n它说，胜负看淡，主要是走不开。"][n%3],["再来一个","你在担心什么？"]);
-  }
-  if(/输了|打不过|好难|难过|烦|不开心|心情不好/.test(q))return say("听起来今天不太顺。先不用急着赢回来。想聊点别的，还是挑个角色拆开练一招？",["随便聊聊","怎么练招？","讲个笑话"]);
-  if(/你好|嗨|哈[啰喽]|在吗|hello|^hi$|早安/.test(q))return say(pick(["在。刚才没出声，怕你在看剧情。","嗯，听见了。你是来问路，还是特意来找我？","今天想去哪里？我先替你想想哪条路好走。"]),home);
-  if(/谢谢|多谢|再见|拜拜|哈哈/.test(q))return say("嗯。看来这回没白操心。",home);
-  return say("这句我还没听懂。换个说法试试？我熟悉站里的去处和角色招式，也攒了几个笑话。",["有哪些角色？","怎么练招？","讲个笑话"]);
+  const style=state.style;
+  state.pending=""; state.topic=""; state.style="";
+  const ctxHero = state.hero && n-(state.heroAt||0)<=3 ? state.hero : null;
+  const ctxPerson = state.person && n-(state.personAt||0)<=3 ? state.person : null;
+  const more = state.more; state.more=null;
+  const setHero = c => { state.hero=c; state.heroAt=n; };
+  const ctx={q,raw,state,heroes,hero,people,topic,last,pending,prog,n,ctxHero,ctxPerson,more,setHero,say,pick,style};
+
+  for(const r of RULES) if(r.when(ctx)){ const out=r.run(ctx); if(out) return out; }
+  /* 都对不上：找最像的例句 */
+  const near=[];
+  for(const r of RULES){ let s=0; for(const e of (r.ex||[])) s=Math.max(s,like(q,norm(e))); if(s>=0.5) near.push([s,r]); }
+  for(const [,r] of near.sort((x,y)=>y[0]-x[0])){ const out=r.run(ctx); if(out) return out; }
+  if(people.length) return whoIs(ctx,people[0]);
+  if(topic) return aboutTopic(ctx,topic);
+  return say("这句我还没听懂。换个说法试试？我熟悉站里的去处、角色招式和一些人物的事，也攒了几个笑话。",["我该玩谁？","西蒙是谁？","讲个笑话"]);
 }
+
+/* ---------- 世界观 ---------- */
+function whoIs(ctx,p,from=0){
+  const {say,prog,q,state}=ctx;
+  if(p.hero) ctx.setHero(CHARACTERS.find(c=>c.id===p.id));
+  state.person=p; state.personAt=ctx.n;
+  const {ok,hidden}=gate(p.know,prog);
+  const later=!from&&/后来怎么|后来呢|结局|最后怎么|怎么死|死了|死没死|还活着/.test(q);
+  const head=p.name+(p.title?" · "+p.title:"");
+  const chips=p.hero?["被动呢？","大招呢？","有哪些角色？"]:loreChips;
+  if(from){
+    /* 接着往下讲 */
+    const next=ok.slice(from,from+3);
+    if(!next.length) return say(hidden?gateLine(hidden):`${p.name}的事，我知道的就这些了。`,chips,hidden&&ACTS[hidden]?.open?"story":undefined);
+    if(from+3<ok.length){ state.more={p,at:from+3}; return say(next.join("\n"),["后来呢？",...chips.slice(0,2)]); }
+    return say(next.join("\n")+(hidden?"\n"+gateLine(hidden):""),chips,hidden&&ACTS[hidden]?.open?"story":undefined);
+  }
+  if(!ok.length){
+    if(hidden) return say(`${p.name}……这个名字现在提还早。\n${gateLine(hidden,true)}`,chips,ACTS[hidden]?.open?"story":undefined);
+    return say(p.dunno||`${p.name}？我没听说过。也可能是我漏记了……回头再担心一下。`,chips);
+  }
+  const lines=later?ok.slice(-2):ok.slice(0,3);
+  let text=head+"\n"+lines.join("\n");
+  if(!later && ok.length>3){ state.more={p,at:3}; return say(text,["后来呢？",...chips.slice(0,2)]); }
+  if(hidden) text+="\n"+gateLine(hidden);
+  else if(p.dunno && /是谁|来历|哪来|从哪|头盔|名字/.test(q)) text+="\n"+p.dunno;
+  return say(text,chips,hidden&&ACTS[hidden]?.open?"story":undefined);
+}
+function relation(ctx,a,b){
+  const {say,prog}=ctx;
+  if(a.id==="xiling"&&b.id==="xiling") return null;
+  const l=findLink(a,b);
+  if(!l) return say(`${a.name}和${b.name}？我没听说这两位有什么来往。\n要是剧情里有，我会是最后一个知道的……这也挺让人担心的。`,loreChips);
+  const {ok,hidden}=gate(l.know,prog);
+  if(!ok.length) return say(`${a.name}和${b.name}……这两位的事现在说还早。\n${gateLine(hidden,true)}`,loreChips,ACTS[hidden]?.open?"story":undefined);
+  return say(ok.join("\n")+(hidden?"\n"+gateLine(hidden):""),[a.name+"是谁？",b.name+"是谁？","讲个笑话"],hidden&&ACTS[hidden]?.open?"story":undefined);
+}
+function aboutTopic(ctx,t){
+  const {say,prog}=ctx;
+  const {ok,hidden}=gate(t.know,prog);
+  if(!ok.length) return say(`${t.name}……这个现在说还早。\n${gateLine(hidden,true)}`,loreChips,ACTS[hidden]?.open?"story":undefined);
+  let text=t.name+"\n"+ok.slice(0,3).join("\n");
+  if(hidden) text+="\n"+gateLine(hidden); else if(t.dunno) text+="\n"+t.dunno;
+  return say(text,loreChips,hidden&&ACTS[hidden]?.open?"story":undefined);
+}
+
+/* ---------- 角色招式 ---------- */
+function heroAnswer(ctx){
+  const {q,say,hero,ctxHero,pending,state,setHero}=ctx;
+  const follow=/^(那|他|她|它|这个|这角色)/.test(q)||/呢$/.test(q)||q.length<=4;
+  let c=hero, note="";
+  if(!c && follow && ctxHero) c=ctxHero;
+  if(!c && ctxHero && ctx.n-(state.heroAt||0)===1) { c=ctxHero; note="（说的是"+heroName(c)+"吧？想问别人就打名字。）\n"; }
+  if(!c){ const p=pickedHero(); if(p){ c=p; note="你现在选的是"+heroName(p)+"。\n"; } }
+  if(!c){
+    state.pending=q;
+    const lead=q.includes("重击")?"一般按住攻击键就能重击，潮琳则要拖动松手。":/大招/.test(q)?"大招能量攒满就能放：电脑按 "+skillKey()+"，手机点右边的大招键。每个人的大招不一样，":"每个人的招式都不太一样。";
+    return say(lead+"你想问谁？打名字就行。",["西蒙","岩心","藤希"]);
+  }
+  setHero(c); state.person=PEOPLE.find(p=>p.id===c.id)||null; state.personAt=ctx.n;
+  const ask=(hero && q===heroName(c) && pending)||q;
+  const info=(text,chips=nextHero)=>say(note+heroName(c)+" · "+text,chips,"train");
+  if(/被动/.test(ask))return info(c.passive.name+"\n"+c.passive.desc,["大招呢？","怎么操作？","换个角色"]);
+  if(/大招|技能/.test(ask)){
+    const how=/怎么放|怎么用|怎么开|怎么按|放不出/.test(ask)?"\n能量攒满就能放：电脑按 "+skillKey()+"，手机点右边的大招键。":"";
+    return info(c.skill.name+"\n"+c.skill.desc+how,["被动呢？","怎么操作？","换个角色"]);
+  }
+  if(/血量|攻击力|属性/.test(ask))return info("生命 "+c.stats.hp+"，攻击 "+c.stats.atk+"，速度 "+c.stats.speed+"。");
+  if(/解锁|价格|怎么买/.test(ask))return info(c.price?"解锁需要 "+c.price+" 源晶。":"初始角色，无需购买。");
+  if(c.id==="ximeng"&&/重击|跳步|位移/.test(ask))return info("按住攻击键跳步射击，方向键控制跳跃方向。位移和击退各有 5 秒冷却，冷却中按住会继续普通射击。");
+  const key=ask.match(/重击|普攻|传送门|连招|冷却/)?.[0];
+  if(key||/操作|怎么玩|教我|伤害|怎么打|好用|强不强|厉害/.test(ask)) return info(styleLines(c,key),["被动呢？","大招呢？","换个角色"]);
+  /* 问到具体的东西（「高尔德的盾」「凯里的手下」）：在招式说明里找字最对得上的那一句 */
+  const want=[...new Set(ask.replace(heroName(c),""))].filter(ch=>!STOP.includes(ch));
+  if(want.length){
+    const pool=[...(c.styleDesc||"").split(/(?<=。)/),...c.passive.desc.split(/(?<=。)/).map(x=>"被动「"+c.passive.name+"」："+x),...c.skill.desc.split(/(?<=。)/).map(x=>"大招「"+c.skill.name+"」："+x)].filter(Boolean);
+    let best="",hit=0;
+    for(const x of pool){ const k=want.filter(ch=>x.includes(ch)).length; if(k>hit){hit=k;best=x;} }
+    if(hit>=1 && hit>=Math.min(2,want.length)) return info(best,["被动呢？","大招呢？","换个角色"]);
+  }
+  return info(c.title+"\n被动是「"+c.passive.name+"」，大招是「"+c.skill.name+"」。想先听哪个？");
+}
+const YEARS=[[93,"凯里称精灵王，王城叫新分城。"],[182,"尘洛冲二阶失败而死，留下一本神阶书给沙漠金国。"],[399,"不死长夜。吃过宴肉的人一夜之间变成了不死者，长夜笼罩大陆。"]];
+const STOP="的了吗呢啊吧呀么怎什是用玩会能要我你他她它这那个一有没不很太好点就还和跟与在哪谁为想看教给说讲问";
+
+/* ---------- 规则：从上往下，第一条对得上的回答。ex = 例句，问法对不上关键词时用来比像不像 ---------- */
+const R=(id,when,run,ex)=>({id,when,run,ex});
+const RULES=[
+  R("friends",c=>/好友|朋友.*(玩|对战|打|联机|一起)|房间|联机|匹配|开黑|一起玩/.test(c.q)&&!c.people.length,
+    c=>c.say("在好友对战里开房，把六位房间号或链接发给朋友。让对方加入同一个房间，别两个人都开房……那就各等各的了。",play,"friends"),
+    ["怎么和朋友一起玩","怎么跟同学对战","能双人吗"]),
+  R("skin",c=>/皮肤|换装|衣服好看|换外观/.test(c.q)&&!c.topic,
+    c=>c.say("进选角界面，选中角色再点「皮肤」。记得先预览，喜欢再用源晶解锁。游客只能用经典皮肤。",["怎么赚源晶？","怎么练招？"],"train"),
+    ["怎么换皮肤","皮肤在哪换"]),
+  R("coin",c=>/源晶|赚钱|攒钱|怎么赚|没钱了/.test(c.q)&&!/价格|解锁|买/.test(c.q),
+    c=>c.say("先登录，免得白忙一场。打《不死长夜》可以攒源晶，赢人机对决也能拿。",["怎么通关？","2D人机对决","换皮肤"],"game"),
+    ["怎么获得源晶","源晶怎么来","钱从哪来"]),
+  R("more",c=>c.more&&!c.people.length&&/^(那)?(后来|然后|接着|还有|继续|再说|再讲|多说)/.test(c.q),
+    c=>whoIs(c,c.more.p,c.more.at)),
+  R("person-end",c=>!c.people.length&&c.ctxPerson&&/^(那)?(后来|然后|接着|还有|继续)(呢|呐|嘞)?$/.test(c.q),
+    c=>whoIs(c,c.ctxPerson,999)),
+  R("person-follow",c=>!c.people.length&&c.ctxPerson&&/^(那|他|她|它)/.test(c.q)&&(LORE_Q.test(c.q)||/后来呢|然后呢/.test(c.q)),
+    c=>whoIs(c,c.ctxPerson)),
+  R("relation",c=>c.people.length>=2 && !SKILL_Q.test(c.q),
+    c=>c.people.length>=2?relation(c,c.people[0],c.people[1]):null,
+    ["西蒙和凯里什么关系","他们俩认识吗"]),
+  R("me-xiling",c=>/喜灵/.test(c.q)&&/你|忧灵/.test(c.q)&&/关系|认识|喜欢|朋友/.test(c.q),
+    c=>c.say("喜灵啊。每回喜灵出门我都担心，等喜灵回来，我又想听一路上的事。",["你在担心什么？","喜灵是谁？"])),
+  R("who",c=>(c.people.length && (LORE_Q.test(c.q) || (!c.people[0].hero && !SKILL_Q.test(c.q)))) && !/你是谁|你叫/.test(c.q),
+    c=>c.people.length?whoIs(c,c.people[0]):null,
+    ["西蒙是谁","讲讲普利斯","高尔德的故事"]),
+  R("topic",c=>c.topic && !c.people.length && (LORE_Q.test(c.q)||/是什么|什么意思|什么东西|有几|有哪些|几个|为什么|怎么来/.test(c.q)||(c.q.length<=4&&!["changye","weiyuan"].includes(c.topic.id))) && !/怎么打|怎么过|打不过|过不去|难打|怎么去|进不去|入口|在哪/.test(c.q),
+    c=>c.topic?aboutTopic(c,c.topic):null,
+    ["六子是谁","伪源是什么","百衲衣是什么"]),
+  R("year",c=>/(?<!\d)\d{1,3}年/.test(c.q)&&!c.people.length,
+    c=>{
+      const y=+c.q.match(/(?<!\d)(\d{1,3})年/)[1];
+      const fixed=YEARS.find(x=>x[0]===y);
+      if(fixed) return c.say(y+" 年\n"+fixed[1],loreChips);
+      const acts=Object.entries(ACTS).filter(([id,a])=>{ const m=(a.year||"").match(/\d+/g); if(!m||id==="9") return false; const lo=+m[0],hi=+(m[1]||m[0]); return y>=lo&&y<=hi; }).map(([id])=>+id);
+      if(!acts.length) return c.say(y+" 年的事，我这儿没记下来。",loreChips);
+      const xm=PEOPLE.find(p=>p.id==="ximeng");
+      const {ok,hidden}=gate(xm.know.filter(([n])=>acts.includes(n)),c.prog);
+      if(!ok.length) return c.say(y+" 年……那一年的事现在说还早。\n"+gateLine(hidden,true),loreChips,ACTS[hidden]?.open?"story":undefined);
+      return c.say(y+" 年，西蒙的事：\n"+ok.join("\n")+(hidden?"\n"+gateLine(hidden):""),loreChips);
+    },
+    ["135年发生了什么"]),
+  R("keys",c=>/键在哪|按哪个键|哪个键|什么键|键是什么|操作说明|按键说明/.test(c.q),
+    c=>{ const k=a=>{const x=keysFor(a)[0];return x?keyName(x):"";};
+      return c.say(`电脑上：${k("left")} ${k("right")} 走，${k("jump")} 跳，${k("attack")} 攻击（按住或按 ${k("heavy")} 是重击），${k("dodge")} 闪避，${k("skill")} 大招，${k("spell")} 六生相。\n手机上左边摇杆，右边是攻 / 闪 / 大招。键位能在竞技场的「设置」里改。`,play,"arena"); },
+    ["大招键在哪","按哪个键攻击"]),
+  R("webmaster",c=>/站长/.test(c.q)&&/是谁|是什么人|在哪|怎么找|联系/.test(c.q),
+    c=>c.say("站长就是做这个网站的人。百科要站长批准，有事可以去站内邮箱写信。",home)),
+  R("progress",c=>/看到哪|看到第几|读到哪|剧情进度|看到哪了|我的进度/.test(c.q),
+    c=>{ const a=ACTS[c.prog]; return c.say(c.prog?`你看完了「${a?a.name:"第"+c.prog+"幕"}」。我只说到这儿，再往后……你自己去看。`:"你还没开始看呢。从西蒙的第一幕开始吧，我陪你。",["剧情从哪看？","西蒙是谁？"],"story"); },
+    ["我剧情看到哪了"]),
+  R("story",c=>/剧情|看故事|听故事|故事模式|主线/.test(c.q),
+    c=>c.say("从首页进入「剧情」，从西蒙的第一幕开始。后面的事……还是你自己看吧。",["怎么登录？","西蒙是谁？"],"story"),
+    ["剧情在哪","怎么看故事","故事在哪看"]),
+  R("lore",c=>/百科|世界观|设定集/.test(c.q),
+    c=>c.say("百科要先获得站长批准，站长可以直接打开。我会从「宇宙之前」读起。那时还挺安静的。\n想先听我讲几句也行：问我「普利斯是谁」「六子是谁」。",more,"lore"),
+    ["百科在哪","世界观在哪看"]),
+  R("records",c=>/战绩|回放|录像|比赛记录/.test(c.q),
+    c=>c.say("竞技场的「战绩」里可以看最近的比赛。回放存在打那一局的设备上，换手机可找不到。",play,"records"),
+    ["怎么看回放","我的战绩"]),
+  R("login",c=>/注册|登录|账号|密码|忘记密码/.test(c.q),
+    c=>c.say("去登录页选登录或注册。密码留给登录框，别发到聊天里。",home,"login"),
+    ["怎么注册","怎么登录"]),
+  R("chatroom",c=>/聊天室|酒馆|找人聊|聊天频道|和别人聊|其他玩家/.test(c.q),
+    c=>c.say("想找其他玩家？登录以后去聊天频道。这里的话只有本页的我会回应。",home,"chat"),
+    ["聊天室在哪","怎么跟别的玩家说话"]),
+  R("settings",c=>/按键|设置|灵敏度|摇杆|音效|音量|声音|静音|震屏|画风|按钮太小|按钮太大/.test(c.q)&&!/人机|难度/.test(c.q),
+    c=>c.say("竞技场页面下面有个「设置」卡片：摇杆灵敏度、按键大小、震屏、音效、音量都在那儿。\n电脑上点「改电脑键位」就能改键，改完直接生效，登录了换设备也是同一套。",play,"arena"),
+    ["怎么设置按键","怎么改键","在哪调声音","按键太小了"]),
+  R("night5",c=>/第五夜|长夜之影/.test(c.q),
+    c=>c.say((/打不过|过不去|好难|太难|死/.test(c.q)?"卡在第五夜很正常，它本来就是道坎。\n":"")+"第五夜是长夜之影：会放弹、瞬移、召地刺。弹跳过去，地刺冒头前就闪开；它冒「!」的时候闪，是完美闪避。\n前四夜挑赐福时，多拿保命的，吸血、月之盾都行。",["怎么过第十夜？","怎么练招？","讲个笑话"],"game"),
+    ["怎么过第五夜","长夜之影怎么打","第五夜打不过"]),
+  R("night10",c=>/第十夜|伪源|宴肉|分裂花/.test(c.q)&&/怎么|打不过|过不去|难|打不死|砍不动|死/.test(c.q),
+    c=>c.say("第十夜先清守卫，再打伪源。连着它的宴肉会一直给它回血，先砍断。\n血掉到一半它会变得砍不动，这时去拿场上长出来的分裂花，拿到花再砍它一刀，就能接着打。",["怎么过第五夜？","伪源是什么？"],"game"),
+    ["怎么打伪源","伪源砍不动"]),
+  R("comfort",c=>/打不过|输了|又输|老输|一直输|输麻|被虐|被打爆|好难|太难|难过|烦(?!恼)|不开心|心情不好|不想玩了|我.{0,2}菜|好菜|太菜|好气|气死/.test(c.q)&&!/^你/.test(c.q),
+    c=>{
+      if(/人机|电脑/.test(c.q)) return c.say("先别急，打不过人机的不只你一个。\n困难和归弃本来就不好对付，降到简单或普通打几局，找回手感再说。……木桩到现在一局都没赢过，它也没放弃。",["怎么练招？","我该玩谁？","讲个笑话"],"bot");
+      return c.say("听起来今天不太顺。先不用急着赢回来。想聊点别的，还是挑个角色拆开练一招？",["随便聊聊","怎么练招？","讲个笑话"]);
+    },
+    ["我打不过人机","我好菜","又输了"]),
+  R("style",c=>c.style&&/近战|远程|远远|射|坦克|肉|硬|抗揍|灵活|快|速度|刺客|花样|召唤|反制/.test(c.q) || /我喜欢(近战|远程|坦克|肉)|(远程|近战|坦克|刺客|速度)(角色|型)?(有哪些|有谁|推荐|选谁|玩谁)/.test(c.q),
+    c=>{
+      const k=/远程|远远|射/.test(c.q)?"ranged":/坦克|肉|硬|抗揍/.test(c.q)?"tank":/花样|召唤|反制/.test(c.q)?"tricky":"swift";
+      return c.say(`想${KIND_NAME[k]}的话：${heroList(k)}。\n挑一个，我讲讲怎么玩。`,CHARACTERS.filter(x=>kind(x)===k).slice(0,3).map(x=>heroName(x)+"怎么玩"),"train");
+    },
+    ["我喜欢远程","有没有肉一点的"]),
+  R("recommend",c=>!c.hero&&/该玩谁|玩谁|用谁|选谁|买谁|买哪个|换谁|选什么角色|选哪个|玩哪个|用哪个|哪个角色|什么角色好|角色推荐|推荐.*角色|推荐一个|新手.*(玩|选|用)什么|适合新手|哪个好玩|哪个强|谁最强|最强/.test(c.q),
+    c=>{
+      c.state.style="1";
+      if(/最强|哪个强/.test(c.q)) return c.say("没有最强的，只有最熟的。\n不过你要是想先挑个顺手的：近战还是远程？喜欢硬一点，还是灵活一点？",["我喜欢近战","我喜欢远程","肉一点的"]);
+      return c.say("看你喜欢怎么打。\n不花源晶的有乐尼、未结、塞连斯：乐尼灵活，塞连斯一刀顶两刀，未结伤害高但血少。\n想远远打就攒源晶换西蒙或潮琳，想站得住就看岩心、高尔德。",["我喜欢近战","我喜欢远程","肉一点的"],"train");
+    },
+    ["我该玩谁","选什么角色好","新手用哪个"]),
+  R("first",c=>!c.hero&&!c.q.startsWith("你")&&/第一次|萌新|新手|干什么|干嘛|从哪开始|怎么玩$|推荐|刚来|不会玩/.test(c.q)&&!/长夜|十夜|闯关|剧情|人机|忍斗/.test(c.q)&&(!c.ctxHero||!c.q.includes("怎么玩")),
+    c=>{ c.state.hero=null; return c.say("先去2D训练场，选个顺眼的角色，对着木桩试试普攻和重击。\n想直接冒险也行。或者……你更想听故事？",["去练招","想冒险","看故事"],"train"); },
+    ["我是新手","刚来不知道干什么","这游戏怎么玩"]),
+  R("train",c=>/训练|练招|木桩|练习|陪练|练技术|练手/.test(c.q),
+    c=>c.say("竞技场 → 2D训练场。先用木桩看伤害，熟悉以后换成会还手的影子陪练。",["怎么重击？","西蒙怎么玩","藤希怎么玩"],"train"),
+    ["在哪练习","怎么变强"]),
+  R("ninja",c=>/忍斗/.test(c.q),
+    c=>c.say("忍斗就是2.5D：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。\n先去2.5D训练场练走位，再打2.5D人机对决。",play,"ninja"),
+    ["忍斗是什么","2.5D怎么玩"]),
+  R("bot",c=>/人机/.test(c.q),
+    c=>c.say(/难度|简单|普通|困难|归弃/.test(c.q)?"2D人机对决分简单、普通、困难、归弃四档。第一次选简单，赢了再往上走，一档一档来。":"竞技场里选「2D人机对决」。第一次可以选简单，给自己一点熟悉招式的时间。",play,"bot"),
+    ["和电脑打","人机在哪"]),
+  R("game",c=>c.last!=="chat"&&/长夜|十夜|冒险|通关|闯关|打怪/.test(c.q),
+    c=>c.say("去《不死长夜》选「十夜」，撑过第十夜就能通关。第 5 夜有长夜之影，第 10 夜是伪源。",["怎么过第五夜？","怎么赚源晶？","换皮肤"],"game"),
+    ["怎么闯关","想打怪"]),
+  R("mini",c=>/小游戏|玩点别的|别的玩|换个玩法|休闲/.test(c.q),
+    c=>c.say("想换换心情？这里可以随手玩一局。",talk,"mini"),
+    ["有什么别的游戏"]),
+  R("spell",c=>/六生相|召唤师技能|喜游|召唤技能/.test(c.q)||(c.last==="spell"&&/没有你|你的|少了|为什么/.test(c.q)),
+    c=>{
+      c.state.topic="spell";
+      if(/没有你|你的呢|忧|为什么.*六|只有六/.test(c.q)) return c.say("六生相是七情灵各自的技能，可只有六个。\n……数到第六位就停了。我习惯了，真的。",more);
+      return c.say("六生相是七情灵各自的技能，进场前带一个，用完有冷却，电脑上按 O。\n"+SPELLS.map(s=>s.name).join("、")+"。\n……数一数，少了谁？",["为什么没有你的？","其他情灵呢？","怎么练招？"],"arena");
+    },
+    ["六生相是什么","怎么换六生相"]),
+  R("list",c=>/换个角色|有哪些角色|有什么角色|几个角色|选谁好看|角色列表|都有谁|全部角色/.test(c.q),
+    c=>{ c.state.hero=null; return c.say(CHARACTERS.map(x=>x.name).join("、")+"。想打听谁？",["西蒙","潮琳","岩心"]); },
+    ["有哪些角色","一共几个角色"]),
+  R("free",c=>!c.hero&&/价格|解锁/.test(c.q)&&/角色/.test(c.q),
+    c=>{ const free=CHARACTERS.filter(x=>!x.price).map(heroName).join("、"), ps=CHARACTERS.filter(x=>x.price).map(x=>x.price); return c.say(`${free}不用花源晶。其他角色 ${Math.min(...ps)} 到 ${Math.max(...ps)} 源晶。`,["怎么赚源晶？","我该玩谁？"],"train"); },
+    ["角色怎么解锁","角色要钱吗"]),
+  R("dodge",c=>/闪避|躲避|躲不开|完美闪|怎么躲/.test(c.q),
+    c=>c.say("手机上点闪避键，配合方向移动。对手出招的那一瞬间闪，是完美闪避。先对着影子陪练练时机。别把闪避当成万能的，西蒙的大招就能打断它。",play,"train"),
+    ["怎么闪避","怎么躲招"]),
+  R("tide",c=>/传送|水潭/.test(c.q)&&(!c.hero||c.hero.id==="chaolin"),
+    c=>{ c.setHero(CHARACTERS.find(x=>x.id==="chaolin")); return c.say("潮琳要先拖动攻击键，松手放下水潭。放好两处再踩进其中一处，就会从另一处出来。刚传完有冷却，别急着原地踩。",nextHero,"train"); }),
+  R("fav",c=>/你喜欢谁|你喜欢哪个|你最喜欢/.test(c.q),
+    c=>c.say("喜灵吧。每回喜灵出门我都担心，等喜灵回来，我又想听一路上的事。",["你在担心什么？","其他情灵呢？"])),
+  R("win",c=>/赢了|赢啦|我赢|胜利/.test(c.q),
+    c=>c.say("赢了？那我就把「万一输了怎么安慰你」那张纸收起来了。要不要趁还记得，看看刚才打得最漂亮的那一招？",["怎么看回放？","讲个笑话"],"records")),
+  R("howru",c=>/今天怎么样|过得怎么样|你好吗|干什么呢|你在干嘛|你在做什么/.test(c.q),
+    c=>c.say("刚给自己放了半天假。前半段担心没人来问路，后半段担心有人来了找不到我。你呢？",["有点累","还不错","想去练招"]),
+    ["你最近怎么样"]),
+  R("good",c=>/还不错|挺好|好开心|太棒了|好高兴|开心/.test(c.q)&&!/不开心/.test(c.q),
+    c=>c.say("那就好。今天的清单上，终于有一件可以放心了。",talk)),
+  R("hero",c=>c.hero || (SKILL_Q.test(c.q)&&!/你/.test(c.q)) || (c.ctxHero&&/^(那|他|她)?(呢|的)?(被动|大招|技能|操作|血量|攻击力|重击|普攻)/.test(c.q)),
+    heroAnswer,
+    ["怎么放大招","西蒙怎么玩","乐尼的被动"]),
+  R("spirits",c=>/其他情灵|七.*灵|六.*灵|还有谁|情灵/.test(c.q),
+    c=>c.say("喜、怒、忧、思、哀、恐、惊。世人通常只数出六位。\n……嗯，漏掉的那位正给你报名字呢。",more,"lore"),
+    ["情灵有哪些"]),
+  R("unseen",c=>/看不见|无形|长什么|你在哪|哪里|在哪儿|你的样子/.test(c.q),
+    c=>c.say("造物主最初有了「忧」的时候，连宇宙都还没有。我也就没个形状。\n你看见的那圈光？算是我敲了敲门。",more),
+    ["为什么看不见你","你长什么样"]),
+  R("help",c=>/你有什么用|你能干|你会什么|帮助|怎么用你|你能做什么|能问什么/.test(c.q),
+    c=>c.say("我能帮你找入口、查角色招式，也知道一些人物和他们之间的事，也能闲聊。试着问「西蒙的被动」「普利斯是谁」或「西蒙和凯里什么关系」。\n剧情没看到的地方，我不会先说。",home),
+    ["你能帮我干什么"]),
+  R("me",c=>/你是谁|你叫|忧灵|介绍自己|介绍一下你|是人吗|是ai|机器人|真人/.test(c.q),
+    c=>c.say("我是忧灵，七位情灵之一。\n你刚刚是不是往屏幕背后看了？省省力气，我没有形体。",more),
+    ["你是谁","你叫什么名字"]),
+  R("chat",c=>/随便聊|闲聊|聊天|无聊|陪我聊|聊会/.test(c.q),
+    c=>{ c.state.topic="chat"; return c.say("好，今天先不谈打赢谁。\n如果明天能空出一整天，你想出去冒险，还是睡到自然醒？",["睡到自然醒","出去走走","你呢？"]); },
+    ["陪我说说话","好无聊"]),
+  R("rest",c=>/睡|休息|累|晚安|困/.test(c.q),
+    c=>c.say("那就歇会儿吧。\n我本来列了七件明天要担心的事，刚刚决定把第一件划掉。",["第一件是什么？","剩下六件呢？"]),
+    ["我好累","想睡觉"]),
+  R("list7",c=>/第一件|剩下六件/.test(c.q),
+    c=>c.say(c.q.includes("六")?"我还没想好。先预留六个位置，省得明天临时找纸。":"担心你连休息的时候，都觉得自己应该做点什么。",talk)),
+  R("trip",c=>c.last==="chat"&&/冒险|走|出去|你呢/.test(c.q),
+    c=>c.say("我想跟喜灵出去走走。喜灵总说「就一小趟」，所以我打算带三个月的行李。",["你怎么带行李？","其他情灵呢？"])),
+  R("bag",c=>/行李/.test(c.q),
+    c=>c.say("……问得好。我先把这件事写进担心清单。",talk)),
+  R("worry",c=>/担心|烦恼|忧虑|你呢|操心/.test(c.q),
+    c=>c.say("我担心喜灵出门忘了带地图。又担心喜灵带了地图，发现有个地方没去过，走得更远。",["其他情灵呢？","讲个笑话"]),
+    ["你在愁什么"]),
+  R("joke",c=>/笑话|再来一个|再讲|逗我|好笑/.test(c.q),
+    c=>{ const k=c.state.jokes||0;c.state.jokes=k+1;
+      return c.say(["七位情灵合影，我负责拍照。后来我站进去了。\n……大家说两张没区别。","有人问我，隐身以后最怕什么。\n我说，点名的时候已经答了三遍「到」。","我问木桩，怎么每次输了都那么平静。\n它说，胜负看淡，主要是走不开。"][k%3],["再来一个","你在担心什么？"]); },
+    ["说个笑话","讲个好玩的"]),
+  R("hello",c=>/你好|嗨|哈[啰喽]|在吗|hello|^hi$|早安|早上好|晚上好/.test(c.q),
+    c=>c.say(c.pick(["在。刚才没出声，怕你在看剧情。","嗯，听见了。你是来问路，还是特意来找我？","今天想去哪里？我先替你想想哪条路好走。"]),home)),
+  R("bye",c=>/谢谢|多谢|再见|拜拜|哈哈|感谢|好的|知道了/.test(c.q),
+    c=>c.say("嗯。看来这回没白操心。",home)),
+];
 
 export function mountYouling(){
   const el=(tag,cls,text)=>h(tag,{class:cls,text});
@@ -137,7 +418,7 @@ export function mountYouling(){
   }
   function ask(text){
     if(!text.trim())return;
-    line(text,true);
+    line(scrub(text),true);  /* 电话、邮箱这类东西不留在聊天框里 */
     const reply=answer(text,state);
     line(reply.text,false,reply.link);suggest(reply.chips);
   }
