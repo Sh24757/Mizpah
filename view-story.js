@@ -1,14 +1,14 @@
 /* 《剧情模式》页面：章节列表 → 一幕一幕地看（开场黑屏写年份 → 对话 → 横版关卡 → 对话）。
    剧本和关卡都是数据：story-data.js（剧本）、story-levels.js（关卡）、story-scenes.js（背景和小人）。
    进度存在这台设备上（localStorage 的 msj_story）：看完第几幕，下一幕才打开；站长全部能看。 */
-import { keyAction } from "./keybinds.js?v=1797296439";
-import { sfx } from "./sfx.js?v=1797296439";
-import { createGame } from "./game.js?v=1797296439";
-import { h } from "./util.js?v=1797296439";
-import { touchControls } from "./controls.js?v=1797296439";
-import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797296439";
-import { drawScene } from "./story-scenes.js?v=1797296439";
-import { LEVELS, storyHero } from "./story-levels.js?v=1797296439";
+import { keyAction } from "./keybinds.js?v=1797296713";
+import { sfx } from "./sfx.js?v=1797296713";
+import { createGame } from "./game.js?v=1797296713";
+import { h } from "./util.js?v=1797296713";
+import { touchControls } from "./controls.js?v=1797296713";
+import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797296713";
+import { drawScene } from "./story-scenes.js?v=1797296713";
+import { LEVELS, storyHero } from "./story-levels.js?v=1797296713";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };
@@ -193,9 +193,10 @@ export function viewStory({ api, $view, setCleanup }) {
       const make = LEVELS[sc.id]; if (!make) return next();
       V.on = false; tools.hidden = true; tapZone.hidden = true; canvas.hidden = true;
       const lvCanvas = h("canvas", { class: "story-lv" });
-      const hero = storyHero(CAST[sc.hero || "ximengRobe"], sc.hp || 60);
+      const hero = storyHero(CAST[sc.hero || "ximengRobe"], sc.hp || 60, sc.speed);
       R.mem = {};
       const level = make(R.mem);
+      level.hero = hero; /* 关卡里可以改主角的样子（第三幕：西蒙一路长大） */
       const pad = touchControls((a, d) => R.game && R.game.press(a, d), { unarmed: true, char: hero, tip: "摇杆左右走 · 上推或按「跳」跳，空中再跳一次 · 「冲」冲刺" });
       fs.insertBefore(lvCanvas, overlay); fs.insertBefore(pad, overlay);
       R.lvCanvas = lvCanvas; R.pad = pad;

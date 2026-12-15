@@ -29,6 +29,15 @@ export const CAST = {
     colors: { cloak: "#4e4b44", cloakDark: "#35332e", skin: "#d6b48c", hair: "#2a2622", blade: "#e8dcc0", glow: "#ffd27a" } },
   herald: { name: "传令官", unarmed: true, belt: "#c9a24c",
     colors: { cloak: "#7a3c34", cloakDark: "#552822", skin: "#e2c6a0", hair: "#1e1814", blade: "#e8dcc0", glow: "#ffd27a" } },
+  /* 第三幕（长大的那段路）里路过的人 */
+  ximengAdult: { name: "西蒙", look: "kid", weapon: "bow", unarmed: true, belt: "#5a4a36",
+    colors: { cloak: "#3d5a3a", cloakDark: "#273b26", skin: "#e9cfa9", hair: "#3a2c22", blade: "#e8dcc0", glow: "#a8e07a" } },
+  gaoerde: { name: "高尔德", mask: true, guard: {}, scale: 1.08, belt: "#3a3026",
+    colors: { cloak: "#6a5a44", cloakDark: "#40362a", skin: "#e6cfae", hair: "#8a7a62", blade: "#d9dde4", glow: "#ffe3a0" } },
+  xiancai: { name: "闲材", unarmed: true, scale: 0.92, belt: "#2e2033",
+    colors: { cloak: "#4a3550", cloakDark: "#2e2033", skin: "#ecd3b3", hair: "#1f1a24", blade: "#d8dde6", glow: "#ff9a5c" } },
+  xiling: { name: "喜灵", unarmed: true, scale: 0.95, belt: "#c98a3a",
+    colors: { cloak: "#d8b45a", cloakDark: "#a8843a", skin: "#f0dcc0", hair: "#e8e2d4", blade: "#e8dcc0", glow: "#fff1a8" } },
   kaili: { name: "凯里", unarmed: true, scale: 0.94, belt: "#e0c070",
     colors: { cloak: "#6a2f3a", cloakDark: "#481e26", skin: "#e8cfae", hair: "#cfc8b8", blade: "#e8dcc0", glow: "#ffd27a" } },
 };
@@ -243,7 +252,14 @@ export const CHAPTERS = [
           { type: "card", lines: ["西工起义，失败身死。", "他的儿子被押往王城新分城。"] },
         ],
       },
-      { id: 3, name: "新分城", year: "136—139年", locked: true },
+      {
+        id: 3, name: "新分城", year: "136—149年",
+        scenes: [
+          { type: "card", title: "第二时代 · 新分城", lines: ["西蒙被押进了王城。", "这一关，是他在这里长大的那些年。"] },
+          { type: "level", id: "ximeng-years", hero: "ximengRobe", speed: 130, intro: "按着往右走。走着走着，西蒙就长大了。" },
+          { type: "card", lines: ["那个被押进王城的孩子，长大了。", "他要回新分城去，找凯里。"] },
+        ],
+      },
       { id: 4, name: "战场", year: "149—153年", locked: true },
       { id: 5, name: "宫殿", year: "158年", locked: true },
       { id: 6, name: "枯荣谷", year: "195年", locked: true },
