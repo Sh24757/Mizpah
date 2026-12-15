@@ -1,13 +1,13 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797296207";
-import { sfx } from "./sfx.js?v=1797296207";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797296207";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797296207";
-import { skinOf } from "./skins.js?v=1797296207";
-import { drawFx } from "./fx.js?v=1797296207";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797296207";
-import { spellById } from "./spells.js?v=1797296207";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf } from "./gaoerde.js?v=1797296207";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797296207";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797296439";
+import { sfx } from "./sfx.js?v=1797296439";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797296439";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797296439";
+import { skinOf } from "./skins.js?v=1797296439";
+import { drawFx } from "./fx.js?v=1797296439";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797296439";
+import { spellById } from "./spells.js?v=1797296439";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf } from "./gaoerde.js?v=1797296439";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797296439";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -58,7 +58,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797296207";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797296439";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -1877,8 +1877,8 @@ export class Fighter {
     if (this.constT > 0) ctx.globalAlpha = 0.55 + 0.15 * Math.sin(this.anim * 8); // 恒定：半透明
     if (this.inv > 0 && !this.noBlink && this.st !== "dodge" && this.st !== "skill" && Math.sin(this.anim * 40) > 0.3) ctx.globalAlpha = 0.5;
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, G + 2, 20, 5, 0, 0, 7); ctx.fill();
-    if (this.isMe || this.isFoe) { // 脚下的圈：自己金色，对手红色
-      ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = this.isMe ? "rgba(243,210,122,0.85)" : "rgba(255,110,120,0.6)"; ctx.lineWidth = 2.5;
+    if (this.isMe || this.isFoe || this.isAlly) { // 脚下的圈：自己金色，对手红色，2 对 2 的队友蓝色
+      ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = this.isMe ? "rgba(243,210,122,0.85)" : this.isAlly ? "rgba(120,200,255,0.75)" : "rgba(255,110,120,0.6)"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, G + 2, 27, 7, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
     const onCloud = this.windCloud();
@@ -2018,7 +2018,7 @@ export class Fighter {
       const bw = 64, bx = x - bw / 2, hy = y - 114, k = Math.max(0, Math.min(1, this.hp / this.max));
       ctx.save();
       ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, hy - 1, bw + 2, 8);
-      ctx.fillStyle = this.isMe ? (k < 0.3 ? "#ff6b6b" : "#7ee08a") : (k < 0.3 ? "#ff4f5e" : "#ff8a9a"); ctx.fillRect(bx, hy, bw * k, 6);
+      ctx.fillStyle = this.isMe || this.isAlly ? (k < 0.3 ? "#ff6b6b" : this.isAlly ? "#7cc8ff" : "#7ee08a") : (k < 0.3 ? "#ff4f5e" : "#ff8a9a"); ctx.fillRect(bx, hy, bw * k, 6);
       if (this.barrier > 0) { const sk = Math.max(0.04, Math.min(1, this.barrier / this.max)), s0 = Math.min(k, 1 - sk); ctx.fillStyle = "#f2f6ff"; ctx.fillRect(bx + bw * s0, hy, bw * sk, 6); const ln = this.remote ? (this.lyN || 0) : layerCount(this); if (ln > 1) { ctx.font = "bold 10px system-ui"; ctx.textAlign = "left"; ctx.fillStyle = "#f2f6ff"; ctx.fillText("盾×" + ln, bx + bw + 4, hy + 7); } } // 护盾：接在血条后面的白色一段
       const n = Math.max(1, Math.round(this.enMax / 100)), parts = [];
       for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(100, this.en - i * 100)); parts.push(`${Math.floor(v + 0.001)}%`); }

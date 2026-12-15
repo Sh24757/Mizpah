@@ -1,25 +1,25 @@
-import {avatar} from "./profile.js?v=1797296207";
-import { keyAction } from "./keybinds.js?v=1797296207";
-import { settingsCard } from "./settings.js?v=1797296207";
+import {avatar} from "./profile.js?v=1797296439";
+import { keyAction } from "./keybinds.js?v=1797296439";
+import { settingsCard } from "./settings.js?v=1797296439";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1797296207";
-import { BOT_LEVELS } from "./fighter.js?v=1797296207";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797296207";
-import { h, toast } from "./util.js?v=1797296207";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797296207";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797296207";
-import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797296207";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797296207";
-import { sfxToggle } from "./sfx.js?v=1797296207";
-import { charButton } from "./charselect.js?v=1797296207";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797296207";
+import { createArena } from "./arena.js?v=1797296439";
+import { BOT_LEVELS } from "./fighter.js?v=1797296439";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797296439";
+import { h, toast } from "./util.js?v=1797296439";
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797296439";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797296439";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797296439";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797296439";
+import { sfxToggle } from "./sfx.js?v=1797296439";
+import { charButton } from "./charselect.js?v=1797296439";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797296439";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797296207"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1797296207";
-import { fmtTime } from "./util.js?v=1797296207";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797296439"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1797296439";
+import { fmtTime } from "./util.js?v=1797296439";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -54,6 +54,9 @@ const saveMyChar = (id) => {
 /* 站长：三人组人机的电脑阵容（存在这台设备上） */
 const loadBotTeam = () => { try { const t = JSON.parse(localStorage.getItem("msj_botteam") || "null"); if (Array.isArray(t) && t.length === 3 && t.every((x) => x && CHARACTERS.some((c) => c.id === x.id))) return t; } catch (_) {} return [{ id: "selians", spell: "jing" }, { id: "ximeng", spell: "xi" }, { id: "lenie", spell: "ai" }]; };
 const saveBotTeam = (t) => { try { localStorage.setItem("msj_botteam", JSON.stringify(t)); } catch (_) {} };
+/* 忍斗 2 对 2：人机队友和第二个对手用谁（存在这台设备上；第一个对手就是单人模式里的“电脑”） */
+const loadDuo = () => { try { const d = JSON.parse(localStorage.getItem("msj_duo") || "null"); if (d && CHARACTERS.some((c) => c.id === d.ally) && CHARACTERS.some((c) => c.id === d.opp2)) return d; } catch (_) {} return { ally: "selians", opp2: "ximeng" }; };
+const saveDuo = (d) => { try { localStorage.setItem("msj_duo", JSON.stringify(d)); } catch (_) {} };
 
 async function myChar(api) {
   let id = (() => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } })();
@@ -92,7 +95,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         card("#arena-train", "2D训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
         card("#arena-bot", "2D人机对决", "和电脑打：单人三局两胜，或者三人组（一决死战 / 三局两胜）。分简单、普通、困难、归弃，赢了有源晶。"),
         card("#arena-ninjatrain", "2.5D训练场", "练习前后走位和对线。和2D训练场一样，可以选木桩或影子陪练，查看伤害统计。"),
-        card("#arena-ninja", "2.5D人机对决", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。永远面朝对手。招式和人机对战一样，也能选三人组。"),
+        card("#arena-ninja", "2.5D人机对决", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。永远面朝对手。招式和人机对战一样，也能选三人组，或带一个人机队友打 2 对 2。"),
         card("#arena-pvp", "匹配 / 好友对战", "点匹配随机找一个正在匹配的玩家；或者开一个房间，把房间号发给朋友一起打。"),
         card("#arena-records", "战绩", "最近 10 场战绩。点真人对手头像查看资料，有本机录像时可点回放、暂停或慢放。")));
     return;
@@ -101,7 +104,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   // ---------- 战绩（最近 10 场） ----------
   const replayHelp="登录后战绩会随账号同步，录像只保存在对战时的浏览器里，最多保留最近 10 场。退出无痕浏览、清除网站数据或浏览器清理存储可能让录像消失。换设备、浏览器或网址也可能读不到原录像。";
   if (mode === "records") {
-    const MODE_N = { bot: "2D人机对决", ninja: "2.5D人机对决", match: "匹配", room: "好友对战" }, TM_N = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
+    const MODE_N = { bot: "2D人机对决", ninja: "2.5D人机对决", match: "匹配", room: "好友对战" }, TM_N = { single: "单人", kof: "一决死战", bo3: "三局两胜", duo: "2 对 2" };
     const HOW_N = { surrender: "你投降", exit: "你退出", "opp-surrender": "对手投降", "opp-exit": "对手退出", "opp-left": "对手退出" };
     const chars = (ids) => (ids || []).map((id) => CHARACTERS.find((c) => c.id === id)).filter(Boolean);
     const faces = (ids) => h("span", { class: "rec-faces" }, chars(ids).map((c) => h("span", { class: "rec-hero" }, portrait(c, "rec-face"), h("small", { text: c.name }))));
@@ -279,12 +282,22 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const botSpellSeg = () => h("div", { class: "seg slot-spell" },
       h("button", { class: !botSpell ? "on" : "", title: "随机", onclick: () => { botSpell = ""; try { localStorage.removeItem("msj_botspell"); } catch (_) {} pick(); } }, "随"),
       SPELLS.map((x) => h("button", { class: x.id === botSpell ? "on" : "", title: x.name, onclick: () => { botSpell = x.id; try { localStorage.setItem("msj_botspell", x.id); } catch (_) {} pick(); } }, x.ch)));
-    const TM = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
-    const TD = { single: "一个角色，三局两胜。", kof: "各选三个角色，每个带自己的六生相。输的换下一个，大招充能接着用；赢的人不换人、血也不回，一直打到一方三个都倒下。",
+    if (tmode === "duo" && !NJ) tmode = "single"; /* 2 对 2 只在 2.5D 里有 */
+    const duo = loadDuo(), byId = (id) => CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
+    const TM = NJ ? { single: "单人", duo: "2 对 2", kof: "一决死战", bo3: "三局两胜" } : { single: "单人", kof: "一决死战", bo3: "三局两胜" };
+    const TD = { duo: "你和一个人机队友，对两个人机。一边两个人都倒下才算输这回合，三局两胜。队友会自己挑人打、残血时来帮你。",
+      single: "一个角色，三局两胜。", kof: "各选三个角色，每个带自己的六生相。输的换下一个，大招充能接着用；赢的人不换人、血也不回，一直打到一方三个都倒下。",
       bo3: "各选三个角色，每个带自己的六生相。每回合血量回满，大招充能接着用；赢的不换人，输的换下一个（到第三个就一直用第三个）。先赢两回合的胜。" };
     const pick = () => show(NJ ? "2.5D人机对决" : "2D人机对决", [NJ ? "没有跳跃：上下是往里、往外走，要和对手前后对齐才打得到。闪避能往八个方向冲。" : "选模式、角色和难度。", TD[tmode], inf ? "无限大招是练习模式，赢了不给源晶。" : ""], [
       h("div", { class: "seg" }, Object.entries(TM).map(([k, n]) => h("button", { class: tmode === k ? "on" : "", onclick: () => { tmode = k; try { localStorage.setItem("msj_tmode", k); } catch (_) {} pick(); } }, n))),
-      ...(tmode === "single" ? [
+      ...(tmode === "duo" ? [
+        mySeg("我", char.id, (c) => { char = c; padChar = c; padSpell = null; saveMyChar(c.id); swapPad(); pick(); }),
+        charSeg("队友", duo.ally, (c) => { duo.ally = c.id; saveDuo(duo); pick(); }),
+        charSeg("对面 1", oppChar.id, (c) => { oppChar = c; pick(); }),
+        charSeg("对面 2", duo.opp2, (c) => { duo.opp2 = c.id; saveDuo(duo); pick(); }),
+        ADM ? h("div", { class: "team-row" }, h("span", { class: "muted", style: "font-size:13px", text: "对面的六生相（站长）" }), botSpellSeg()) : null,
+        spellPick(() => { padSpell = null; swapPad(); })]
+      : tmode === "single" ? [
         mySeg("我", char.id, (c) => { char = c; padChar = c; padSpell = null; saveMyChar(c.id); swapPad(); pick(); }),
         charSeg("电脑", oppChar.id, (c) => { oppChar = c; pick(); }),
         ADM ? h("div", { class: "team-row" }, h("span", { class: "muted", style: "font-size:13px", text: "电脑的六生相（站长）" }), botSpellSeg()) : null,
@@ -311,15 +324,18 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const go = (level) => {
       arena && arena.destroy(); overlay.hidden = true;
       char = ownOr(char.id); /* 没解锁的英雄上不了场 */
-      let teamOpt = null;
-      if (tmode !== "single") {
+      let teamOpt = null, duoOpt = null;
+      if (tmode === "duo") {
+        duoOpt = { ally: { char: byId(duo.ally), spell: randomSpell() }, opp2: { char: byId(duo.opp2), spell: ADM && botSpell ? botSpell : randomSpell() } };
+        padChar = char; padSpell = null; swapPad();
+      } else if (tmode !== "single") {
         const ids = CHARACTERS.map((c) => c.id).sort(() => Math.random() - 0.5).slice(0, 3);
         teamOpt = { mode: tmode, mine: team.map((t) => ({ char: ownOr(t.id), spell: t.spell })),
           theirs: ADM ? botTeam.map((t) => ({ char: CHARACTERS.find((c) => c.id === t.id) || CHARACTERS[0], spell: t.spell || randomSpell() }))
             : ids.map((id) => ({ char: CHARACTERS.find((c) => c.id === id), spell: randomSpell() })) };
         padChar = teamOpt.mine[0].char; padSpell = teamOpt.mine[0].spell; swapPad();
       } else { padChar = char; padSpell = null; swapPad(); }
-      arena = createArena(canvas, { ...base, char, oppChar, oppSpell: ADM && botSpell ? botSpell : null, mode: "bot", speed: arenaSpeed, onPrep, cine: NJ, belt: NJ, wide: !NJ, level, infSkill: inf, spell: getSpell(), team: teamOpt,
+      arena = createArena(canvas, { ...base, char, oppChar, oppSpell: ADM && botSpell ? botSpell : null, mode: "bot", speed: arenaSpeed, onPrep, cine: NJ, belt: NJ, wide: !NJ, level, infSkill: inf, spell: getSpell(), team: teamOpt, duo: duoOpt,
         onSwap: (c, sp) => { padChar = c; padSpell = sp; swapPad(); }, oppName: tmode !== "single" ? `人机·${BOT_LEVELS[level].name}` : `人机·${oppChar.name}·${BOT_LEVELS[level].name}`,
         onMatchEnd: async (res) => {
           const { win, mine, theirs } = res;
