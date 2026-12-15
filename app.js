@@ -23,7 +23,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1797298540");
+    const { mountYouling } = await import("./youling.js?v=local1");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling();
   }

@@ -32,3 +32,8 @@
 body:has(.yl:not([hidden])) #view{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 @media(max-height:450px){.yl-panel header{padding:4px 12px}.yl-log{padding:8px}.yl-choices{padding:2px 8px}.yl form{margin:4px 8px}.yl-panel{height:calc(100dvh - 28px)}}
 .yl [hidden]{display:none!important}
+
+.yl-panel .yl-meter{padding:6px 12px;color:#ffe4a0;background:#16142a;font-size:12px}
+.yl-panel header{gap:6px;padding:10px}
+.yl-panel header button{white-space:nowrap}
+@media(max-width:380px){.yl-panel header .yl-mark{display:none}}

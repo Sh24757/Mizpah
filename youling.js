@@ -115,7 +115,58 @@ export function mountYouling(){
   const close=h("button",{"aria-label":"收起忧灵"},"×");
   const clear=h("button",{class:"yl-clear"},"清空");
   const title=h("div",{},el("b","","忧灵"),el("small","","内置向导 · 对话仅留在本页"));
-  panel.append(h("header",{},mark(),title,clear,close),log,choices,form);
+  const test=h("button",{class:"yl-clear"},"本地 AI");
+  const meter=el("small","yl-meter","");
+  meter.hidden=true;
+  panel.append(h("header",{},mark(),title,test,clear,close),meter,log,choices,form);
+  let worker=null,ready=false,bubble=null,started,first,loadTime,timer;
+  const sec=ms=>(ms/1000).toFixed(1)+"秒";
+  function status(text){meter.hidden=false;meter.textContent=text}
+  function stop(message=""){
+    worker?.terminate();worker=null;ready=false;bubble=null;
+    clear.disabled=false;field.disabled=false;send.disabled=!field.value.trim();
+    clearTimeout(timer);test.textContent="本地 AI";
+    title.lastChild.textContent="内置向导 · 对话仅留在本页";
+    if(message)status(message);else meter.hidden=true;
+  }
+  function fail(){
+    if(bubble&&!bubble.textContent)bubble.textContent="生成中断。";
+    stop("本地测试失败，已恢复内置向导。请检查网络、浏览器支持和可用内存。");
+  }
+  test.onclick=()=>{
+    if(worker){if(bubble&&!bubble.textContent)bubble.textContent="已停止";stop("已停止，恢复内置向导。");return}
+    if(!confirm("本地 AI 测试 · Qwen2.5 0.5B\n首次需下载约 512 MB 模型及运行组件，建议使用 Wi-Fi。可能发热、卡顿或导致页面重载。仅使用开启后的新消息，收起即停止。继续？"))return;
+    try{
+      const w=worker=new Worker(new URL("./yl-worker.js?v=local1",import.meta.url),{type:"module"});
+      started=performance.now();test.textContent="停止";title.lastChild.textContent="本地测试 · 仅供参考";
+      status("加载中… 仍可使用内置向导");
+      timer=setTimeout(fail,600000);
+      w.onerror=()=>{if(w===worker)fail()};
+      w.onmessage=({data:d})=>{
+        if(w!==worker)return;
+        const now=performance.now();
+        if(d.error)return fail();
+        if(d.loaded!=null)status(d.loaded>=512?"正在初始化模型…":"读取模型 "+d.loaded+" / 512 MB");
+        if(d.ready){
+          clearTimeout(timer);ready=true;loadTime=sec(now-started);
+          status("加载 "+loadTime+" · 现在发消息测试速度");
+          suggest(["用两句话介绍自己","讲个关于月亮的笑话"]);
+        }
+        if(d.chunk&&bubble){
+          if(!first){first=now;status("首字 "+sec(now-started)+" · 生成中…")}
+          bubble.textContent+=d.chunk;log.scrollTop=log.scrollHeight;
+        }
+        if(d.done&&bubble){
+          clearTimeout(timer);
+          if(!bubble.textContent)bubble.textContent="没有生成内容，请换个问题。";
+          const speed=(d.count*1000/Math.max(1,now-started)).toFixed(1);
+          status("加载 "+loadTime+" · 首字 "+(first?sec(first-started):"—")+" · 平均 "+speed+" token/s");
+          field.disabled=false;clear.disabled=false;bubble=null;
+        }
+      };
+      w.postMessage({load:true});
+    }catch{fail()}
+  };
   root.append(open,panel);document.body.append(root);
   let state,uid,page;
   function line(text,mine=false,link){
@@ -132,12 +183,17 @@ export function mountYouling(){
     log.scrollTop=log.scrollHeight;
   }
   function reset(){
-    log.replaceChildren();state={turn:0};field.value="";send.disabled=true;
+    worker?.postMessage({reset:true});log.replaceChildren();state={turn:0};field.value="";send.disabled=true;
     const [text,items]=tips[page]||intro;line(text);suggest(items);
   }
   function ask(text){
-    if(!text.trim())return;
+    if(!text.trim()||bubble)return;
     line(text,true);
+    if(ready){
+      line("");bubble=log.lastChild;field.disabled=true;clear.disabled=true;send.disabled=true;
+      suggest([]);first=0;started=performance.now();status("思考中…");timer=setTimeout(fail,180000);
+      worker.postMessage({text});return;
+    }
     const reply=answer(text,state);
     line(reply.text,false,reply.link);suggest(reply.chips);
   }
@@ -156,7 +212,7 @@ export function mountYouling(){
       fit();
       log.scrollTop=log.scrollHeight;
       if(matchMedia("(pointer:fine)").matches)field.focus();else close.focus({preventScroll:true});
-    }else {root.style.bottom="";open.focus({preventScroll:true});}
+    }else {if(worker){if(bubble&&!bubble.textContent)bubble.textContent="已停止";stop()}root.style.bottom="";open.focus({preventScroll:true});}
   }
   clear.onclick=reset;
   open.onclick=()=>toggle(true);close.onclick=()=>toggle(false);
@@ -175,6 +231,7 @@ export function mountYouling(){
     uid=user?.uid;
   };
   show.destroy=()=>{
+    stop();
     document.removeEventListener("pointerdown",outside);
     window.visualViewport?.removeEventListener("resize",fit);
     window.visualViewport?.removeEventListener("scroll",fit);
