@@ -1,14 +1,14 @@
 /* 《剧情模式》页面：章节列表 → 一幕一幕地看（开场黑屏写年份 → 对话 → 横版关卡 → 对话）。
    剧本和关卡都是数据：story-data.js（剧本）、story-levels.js（关卡）、story-scenes.js（背景和小人）。
    进度存在这台设备上（localStorage 的 msj_story）：看完第几幕，下一幕才打开；站长全部能看。 */
-import { keyAction } from "./keybinds.js?v=1797298021";
-import { sfx } from "./sfx.js?v=1797298021";
-import { createGame } from "./game.js?v=1797298021";
-import { h } from "./util.js?v=1797298021";
-import { touchControls } from "./controls.js?v=1797298021";
-import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797298021";
-import { drawScene } from "./story-scenes.js?v=1797298021";
-import { LEVELS, storyHero } from "./story-levels.js?v=1797298021";
+import { keyAction } from "./keybinds.js?v=1797298540";
+import { sfx } from "./sfx.js?v=1797298540";
+import { createGame } from "./game.js?v=1797298540";
+import { h } from "./util.js?v=1797298540";
+import { touchControls } from "./controls.js?v=1797298540";
+import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797298540";
+import { drawScene } from "./story-scenes.js?v=1797298540";
+import { LEVELS, storyHero } from "./story-levels.js?v=1797298540";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };
@@ -196,7 +196,8 @@ export function viewStory({ api, $view, setCleanup }) {
       const hero = storyHero(CAST[sc.hero || "ximengRobe"], sc.hp || 60, sc.speed);
       R.mem = {};
       const level = make(R.mem);
-      level.hero = hero; /* 关卡里可以改主角的样子（第三幕：西蒙一路长大） */
+      level.hero = hero; /* 关卡里可以改主角的样子（尾声：西蒙一路长大） */
+      R.level = level;
       const pad = touchControls((a, d) => R.game && R.game.press(a, d), { unarmed: true, char: hero, tip: "摇杆左右走 · 上推或按「跳」跳，空中再跳一次 · 「冲」冲刺" });
       fs.insertBefore(lvCanvas, overlay); fs.insertBefore(pad, overlay);
       R.lvCanvas = lvCanvas; R.pad = pad;
@@ -241,7 +242,31 @@ export function viewStory({ api, $view, setCleanup }) {
       show("暂停", [`${ch.name} · ${act.label || ACT_NUM[act.id]} · ${act.name}`], [
         h("button", { class: "btn solid", onclick: resume }, "继续"),
         h("button", { class: "btn", onclick: () => startAct(ch, act) }, "重来这一幕"),
+        isAdmin() ? h("button", { class: "btn", onclick: () => showJump() }, "跳转（站长）") : null,
         h("button", { class: "btn ghost", onclick: () => exitRun() }, "退出")]);
+    }
+    /* 站长跳转：跳到这一幕的任何一段；在关卡里还能跳到关卡里的任何位置 */
+    function showJump() {
+      const cut = (t, n = 18) => (t || "").length > n ? t.slice(0, n) + "…" : (t || "");
+      const sceneName = (sc) => sc.type === "card" ? "黑屏：" + cut(sc.title || (sc.lines || [])[0]) : sc.type === "talk" ? "对话：" + cut(((sc.lines || []).find((l) => l.text) || {}).text) : sc.type === "level" ? "关卡：" + cut(sc.intro || sc.id) : sc.type;
+      const resume = () => { overlay.hidden = true; R.paused = false; R.game && R.game.setPaused(false); last = performance.now(); kick(); };
+      const items = [];
+      const L = scene && scene.type === "level" && R.game ? R.level : null;
+      if (L) {
+        items.push(h("p", { class: "lg-note", text: "这一关里跳到：" }));
+        const pts = L.points || [0, 0.25, 0.5, 0.75, 0.92].map((k) => ({ name: Math.round(k * 100) + "%", x: (L.startX || 100) + k * ((L.length || 3000) - (L.startX || 100)) }));
+        for (const pt of pts) items.push(h("button", { class: "btn sj-btn", onclick: () => {
+          if (L.jump) L.jump(pt); else if (L._env) { L._env.P.x = pt.x; L._env.P.vx = 0; }
+          resume();
+        } }, cut(pt.name, 24)));
+        items.push(h("p", { class: "lg-note", text: "跳到这一幕的别的段落：" }));
+      }
+      act.scenes.forEach((sc, i) => items.push(h("button", { class: "btn sj-btn" + (i === R.idx ? " on" : ""), onclick: () => {
+        overlay.hidden = true; R.paused = false; clearTimeout(R.timer); endLevel(); R.idx = i - 1; next();
+      } }, `${i + 1}. ${sceneName(sc)}`)));
+      const list = h("div", { class: "story-log story-jump" }, items);
+      overlay.replaceChildren(h("h2", { text: "跳到哪里" }), list, h("div", { class: "ov-btns" }, h("button", { class: "btn solid", onclick: resume }, "回去")));
+      overlay.hidden = false;
     }
     function showLog() {
       R.paused = true; clearTimeout(R.timer);

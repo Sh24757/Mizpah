@@ -1,5 +1,5 @@
-import {avatar} from "./profile.js?v=1797298021";
-import {h,toast} from "./util.js?v=1797298021";
+import {avatar} from "./profile.js?v=1797298540";
+import {h,toast} from "./util.js?v=1797298540";
 
 const labels={pending:"等待审批",approved:"已同意",denied:"已拒绝",revoked:"已撤销"};
 const day=86400000;
@@ -150,7 +150,7 @@ export function createMailbox(api,redraw){
           },true)));
         return;
       }
-      const {openBook}=await import("./view-lore.js?v=1797298021");
+      const {openBook}=await import("./view-lore.js?v=1797298540");
       if(!active())return;
       view.replaceChildren();
       await openBook({api,$view:view},book,eraId);

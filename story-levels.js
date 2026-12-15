@@ -5,9 +5,9 @@
      unarmed 不能攻击  noHp 不显示血条（被发现就算失败的关）  deathText 倒下时的话
      init(env) 开始时  update(dt, env) 每帧  drawBG / drawPlat / drawFront / drawOver / hud 画东西
    env 里有：S P W H GROUND WORLD cam input  hurt(伤害, 从哪个 x 打来)  text burst shake win() fail(原因) */
-import { drawRig } from "./rig.js?v=1797298021";
-import { CAST } from "./story-data.js?v=1797298021";
-import { drawPile } from "./story-scenes.js?v=1797298021";
+import { drawRig } from "./rig.js?v=1797298540";
+import { CAST } from "./story-data.js?v=1797298540";
+import { drawPile } from "./story-scenes.js?v=1797298540";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -561,7 +561,10 @@ function ximengLife() {
     "「还没缝完……你接着缝吧。」",
     "他闭上了眼睛。",
   ];
-  const ROBE_LINE = 5; /* 第几句（从 0 数）喜灵接过衣服 */
+  const CROWN_LINE = 3; /* 第几句（从 0 数）西蒙把王冠摘下来放在腿上 */
+  const XILING_LINE = 4; /* 喜灵走进来 */
+  const ROBE_LINE = 5; /* 喜灵接过衣服 */
+  const CROWN_X = 4620; /* 走到王位这里戴上王冠 */
   const ENDING = ["西蒙 · 完", "那件衣服到了喜灵手里，还在一直缝下去。"];
   const GAP = 3.8, FIRST = 2.6; /* 每句隔几秒；坐下以后第一句什么时候出来 */
   /* 路边站着的人：until = 西蒙走过这里就不画了 */
@@ -575,13 +578,12 @@ function ximengLife() {
     { id: "laogong", x: 4330 },
     { id: "xiling", x: 5450 },
     { id: "gaoerde", x: 6150 },
-    { id: "xiling", x: CHAIR + 52 }, /* 椅子边上等着他 */
   ];
   /* 长大、变老：x 到哪里换成哪个样子 */
   const KID = CAST.ximengRobe, ADULT = CAST.ximengAdult;
   let t, shown, people, moved, seq, speed0;
   L.init = (env) => {
-    t = 0; shown = []; moved = false; seq = null; speed0 = null;
+    t = 0; shown = []; moved = false; seq = null; speed0 = L.hero && L.hero.stats ? L.hero.stats.speed : null;
     for (const e of EVENTS) e.on = false;
     people = PEOPLE.map((p) => ({ ...p, def: CAST[p.id], rig: {}, anim: Math.random() * 3 }));
     grow(env.P.x);
@@ -598,6 +600,7 @@ function ximengLife() {
     const adult = k2 >= 0.5;
     H.patched = adult || x < 650 ? undefined : KID.patched; /* 神殿塌下来那天才裹上 */
     H.weapon = adult ? "bow" : undefined;
+    H.crown = x >= CROWN_X; /* 登上王位以后一直戴着王冠 */
     const C = adult ? ADULT.colors : x < 650 ? CAST.ximeng.colors : KID.colors;
     Object.assign(H.colors, C);
     if (k3 > 0) H.colors.hair = mixHex(C.hair, "#e2ded6", k3);
@@ -622,24 +625,55 @@ function ximengLife() {
     for (const e of EVENTS) if (!e.on && P.x >= e.x) { e.on = true; shown.push({ text: e.text, t: 0 }); }
     for (const s of shown) s.t += dt;
     if (shown.length > 3) shown.shift();
-    if (P.x >= END) { seq = { t: 0, sx: CHAIR - env.cam }; speed0 = L.hero && L.hero.stats ? L.hero.stats.speed : null; }
+    if (P.x >= END) seq = { t: 0, sx: CHAIR - env.cam };
   };
-  /* 一把旧木椅（原点 = 椅子正下方的地面，面朝右） */
+  /* 一把旧摇椅（原点 = 椅子正下方的地面，面朝右）：底下两根弯的摇杆，高靠背往后斜 */
   function drawChair(ctx) {
-    ctx.fillStyle = "#5a3e28"; ctx.strokeStyle = "#3a2618"; ctx.lineWidth = 1;
-    ctx.fillRect(-15, -52, 4, 52);           /* 后腿连靠背 */
-    ctx.fillRect(10, -14, 3, 14);            /* 前腿 */
-    ctx.fillRect(-15, -16, 30, 4);           /* 坐板 */
-    ctx.fillStyle = "#6a4a30"; ctx.fillRect(-14, -46, 3, 26); ctx.fillRect(-15, -50, 6, 4); /* 靠背横档 */
-    ctx.fillRect(-12, -34, 2, 16); ctx.fillRect(-14, -28, 26, 2); /* 扶手 */
-    ctx.fillRect(10, -28, 3, 14);
+    ctx.strokeStyle = "#4a3220"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-24, -6); ctx.quadraticCurveTo(0, 4, 22, -4); ctx.stroke();   /* 摇杆 */
+    ctx.strokeStyle = "#5a3e28"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-12, -16); ctx.moveTo(11, -2); ctx.lineTo(11, -16); ctx.stroke(); /* 腿 */
+    ctx.beginPath(); ctx.moveTo(-13, -16); ctx.lineTo(14, -16); ctx.stroke();                 /* 坐板 */
+    ctx.beginPath(); ctx.moveTo(-13, -16); ctx.lineTo(-20, -60); ctx.stroke();                 /* 靠背往后斜 */
+    ctx.lineWidth = 2; ctx.strokeStyle = "#6a4a30";
+    for (let i = 1; i <= 3; i++) { const k = i / 4; ctx.beginPath(); ctx.moveTo(-13 - 7 * k + 1, -16 - 44 * k); ctx.lineTo(-13 - 7 * k + 5, -16 - 44 * k + 3); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-15, -32); ctx.quadraticCurveTo(0, -34, 12, -28); ctx.lineTo(12, -16); ctx.stroke(); /* 扶手 */
+    ctx.lineCap = "butt";
+  }
+  function drawCrown(ctx, x, y, s) { /* 王冠（原点 = 王冠底边中间） */
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.fillStyle = "#e8c45a"; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-8, -7); ctx.lineTo(-4, -3); ctx.lineTo(0, -9); ctx.lineTo(4, -3); ctx.lineTo(8, -7); ctx.lineTo(8, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#3d8a5a"; ctx.fillRect(-1.2, -4, 2.5, 2.5);
+    ctx.restore();
   }
   /* 坐着的姿势：大腿往前平放，小腿垂下，手搭在膝盖上；k = 0 站着，1 坐好 */
-  const sitPose = (k, eyes) => {
-    const D = Math.PI / 2;
+  const sitPose = (k, eyes, up) => { /* up：0 手搭在膝盖上，1 举到头顶（摘王冠） */
+    const D = Math.PI / 2, P = sitPose0(k, eyes, D);
+    if (up > 0) { P.fa1 = lerp(P.fa1, -1.15, up); P.fa2 = lerp(P.fa2, -1.75, up); P.ba1 = lerp(P.ba1, -1.3, up); P.ba2 = lerp(P.ba2, -1.9, up); }
+    return P;
+  };
+  const sitPose0 = (k, eyes, D) => {
     return { y: 12 * k, lean: lerp(0, 0.1, k), head: lerp(0, 0.08, k) + (1 - eyes) * 0.22,
       fl1: lerp(D - 0.12, 0.05, k), fl2: lerp(D + 0.02, D, k), bl1: lerp(D + 0.14, 0.18, k), bl2: lerp(D + 0.12, D + 0.05, k),
       fa1: lerp(D - 0.2, D - 0.2, k), fa2: lerp(D - 0.75, 0.45, k), ba1: lerp(D + 0.25, D - 0.1, k), ba2: lerp(D + 0.05, 0.55, k) };
+  };
+  /* 站长跳转：路上每一句、坐上椅子、椅子上的每一句 */
+  L.points = [{ name: "开头", x: L.startX }, ...EVENTS.map((e) => ({ name: e.text, x: e.x })), { name: "走到椅子，坐下", seat: -1 }, ...LAST.map((s, i) => ({ name: "椅子上：" + s, seat: i }))];
+  L.jump = (pt) => {
+    const env = L._env; if (!env) return;
+    const P = env.P; moved = true; P.vx = 0;
+    if (pt.seat == null) {
+      seq = null; if (L.hero && L.hero.stats && speed0 != null) L.hero.stats.speed = speed0;
+      P.x = Math.max(L.startX, pt.x - 12);
+      for (const e of EVENTS) e.on = e.x < P.x;
+      shown = EVENTS.filter((e) => e.on).slice(-2).map((e) => ({ text: e.text, t: 5 }));
+      grow(P.x);
+    } else {
+      P.x = END; grow(END);
+      for (const e of EVENTS) e.on = true;
+      shown = [];
+      seq = { t: pt.seat < 0 ? 0 : Math.max(0, lineAt(pt.seat) - 0.2), sx: env.W / 2 };
+    }
   };
   L.debug = () => ({ EVENTS, LAST, END, shown, hero: L.hero, seq, doneAt: doneAt() }); /* 测试用 */
 
@@ -830,8 +864,8 @@ function ximengLife() {
     const { W, H, GROUND: G } = env, T = seq.t;
     const n = LAST.reduce((c, _, i) => c + (T >= lineAt(i) ? 1 : 0), 0);   /* 已经出了几句 */
     const dk = clamp((T - lineAt(Math.max(0, n - 1))) / 1.2, 0, 1), dark = n ? (n - 1 + dk) / LAST.length : 0; /* 四周暗到哪一步 */
-    const zk = ease(clamp(T / 2, 0, 1)), Z = lerp(1, clamp(Math.min(W, H) / 120, 2.2, 4.2), zk);
-    const cx = lerp(seq.sx, W / 2, zk), cy = lerp(G, H * 0.7, zk);
+    const zk = ease(clamp(T / 2, 0, 1)), Z = lerp(1, clamp(H * 0.5 / 80, 1.8, 3.6), zk);
+    const cx = lerp(seq.sx, W / 2, zk), cy = lerp(G, H * 0.84, zk);
     ctx.save(); ctx.globalAlpha = clamp(T / 0.4, 0, 1);
     /* 天：黄昏，越往后越暗 */
     const sk = ctx.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, mixHex("#2a2a50", "#0a0a18", dark)); sk.addColorStop(0.62, mixHex("#e0a070", "#3a2a30", dark)); sk.addColorStop(1, "#2a2a1e");
@@ -840,18 +874,30 @@ function ximengLife() {
     ctx.translate(cx, cy); ctx.scale(Z, Z);
     ctx.fillStyle = mixHex("#5a5a3a", "#2a2a1e", dark); ctx.beginPath(); ctx.ellipse(0, 40, 260, 44, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-400, 0, 800, 200);
     ctx.fillStyle = "#7a7a4a"; for (let x = -200; x < 200; x += 9) ctx.fillRect(x, -4 - ((x * 7) & 3), 1.2, 4 + ((x * 7) & 3));
+    /* 摇椅轻轻摇，越到后面摇得越慢 */
+    const rock = Math.sin(T * 1.3) * 0.045 * (1 - dark * 0.8);
+    ctx.save(); ctx.translate(0, 0); ctx.rotate(rock);
     drawChair(ctx);
-    /* 喜灵：站在椅子旁边，接过衣服以后身上多了百衲衣 */
-    const xl = CAST.xiling, robe = n > ROBE_LINE;
-    ctx.save(); ctx.translate(52, 0); ctx.scale(-(xl.scale || 1), xl.scale || 1);
-    drawRig(ctx, { face: -1, st: "idle", t: 0, anim: t, vx: 0, vy: 0, ground: true, char: { ...xl, id: "story-xiling", _skin: "smooth", patched: robe ? CAST.ximengRobe.patched : undefined }, belt: false, glow: false }, xl.colors, closeRig.xl);
-    ctx.restore();
-    /* 西蒙：先站着，再坐下；一句一句眼睛闭上 */
+    /* 西蒙：先站着，再坐下；第 4 句慢慢把王冠摘下来放在腿上；一句一句眼睛闭上 */
     const H0 = L.hero || CAST.ximengAdult, sitK = ease(clamp((T - 0.6) / 1.2, 0, 1));
     const eyes = n >= LAST.length ? clamp(1 - (T - lineAt(LAST.length - 1)) / 1.5, 0, 1) : lerp(1, 0.25, dark);
-    ctx.save(); ctx.translate(-2, 0); const sc = H0.scale || 1; ctx.scale(sc, sc);
-    drawRig(ctx, { face: 1, st: "idle", t: 0, anim: t * 0.4, vx: 0, vy: 0, ground: true, char: { ...H0, id: "story-ximeng-old", _skin: "smooth", weapon: undefined, unarmed: true, patched: undefined }, belt: false, glow: false, pose: sitPose(sitK, eyes), eyes }, H0.colors, closeRig.xm);
+    const cT = T - lineAt(CROWN_LINE) - 0.4, ca = clamp(cT / 1.2, 0, 1), cb = clamp((cT - 1.2) / 1.8, 0, 1); /* 举手 → 放下 */
+    const up = cb > 0 ? 1 - ease(cb) : ease(ca), crownOn = H0.crown && cb <= 0;
+    const sc = H0.scale || 1;
+    ctx.save(); ctx.translate(-2, 0); ctx.scale(sc, sc);
+    drawRig(ctx, { face: 1, st: "idle", t: 0, anim: t * 0.4, vx: 0, vy: 0, ground: true, char: { ...H0, id: "story-ximeng-old", _skin: "smooth", weapon: undefined, unarmed: true, patched: undefined, crown: crownOn }, belt: false, glow: false, pose: sitPose(sitK, eyes, up), eyes }, H0.colors, closeRig.xm);
+    if (H0.crown && cb > 0) { const k = ease(cb); drawCrown(ctx, lerp(10, 10, k), lerp(-77, -18, k), 1); } /* 王冠从头上落到腿上 */
     ctx.restore();
+    ctx.restore();
+    /* 喜灵：第 5 句从右边走进来，站在椅子旁边；接过衣服以后身上多了百衲衣；比西蒙先暗下去 */
+    const xIn = clamp((T - lineAt(XILING_LINE) + 0.4) / 1.6, 0, 1), xOut = clamp((T - lineAt(ROBE_LINE + 1) - 1) / (GAP * 1.2), 0, 1);
+    if (xIn > 0 && xOut < 1) {
+      const xl = CAST.xiling, robe = n > ROBE_LINE, xx = lerp(130, 54, ease(xIn));
+      ctx.save(); ctx.globalAlpha *= xIn < 1 ? clamp(xIn * 2, 0, 1) : 1 - xOut;
+      ctx.translate(xx, 0); ctx.scale(-(xl.scale || 1), xl.scale || 1);
+      drawRig(ctx, { face: -1, st: xIn < 1 ? "run" : "idle", t: 0, anim: t, vx: xIn < 1 ? -60 : 0, vy: 0, ground: true, char: { ...xl, id: "story-xiling", _skin: "smooth", patched: robe ? CAST.ximengRobe.patched : undefined }, belt: false, glow: false }, xl.colors, closeRig.xl);
+      ctx.restore();
+    }
     ctx.restore();
     /* 四周变黑：一圈一圈往椅子收 */
     const r1 = Math.max(W, H) * lerp(0.9, 0.12, dark), vg = ctx.createRadialGradient(cx, cy - 30 * Z, r1 * 0.35, cx, cy - 30 * Z, r1);
@@ -871,13 +917,13 @@ function ximengLife() {
       ctx.fillStyle = `rgba(0,0,0,${a * 0.6})`; ctx.fillText(text, W / 2 + 1, y + 1);
       ctx.fillStyle = `rgba(246,236,214,${a})`; ctx.fillText(text, W / 2, y);
     };
-    if (seq) { /* 椅子那段：字在下面，最新的最亮；全黑以后出结束语 */
+    if (seq) { /* 椅子那段：字在上面，最新的最亮；全黑以后出结束语 */
       const T = seq.t, bT = T - blackAt();
       if (bT < 0.8) {
         const on = LAST.map((s, i) => ({ s, i })).filter((o) => T >= lineAt(o.i)), n = on.length, k = bT > 0 ? 1 - bT / 0.8 : 1;
         on.slice(-3).forEach((o, j, arr) => {
           const age = arr.length - 1 - j, a = clamp((T - lineAt(o.i)) / 1, 0, 1) * (age === 0 ? 1 : age === 1 ? 0.4 : 0.15) * k;
-          line(o.s, H * 0.86 + (j - (arr.length - 1)) * (fs + 12), a, age === 0);
+          line(o.s, H * 0.2 + 26 + (j - (arr.length - 1)) * (fs + 12), a, age === 0); /* 放在上面，不挡摇杆 */
         });
         if (!n) return;
       } else {
@@ -902,7 +948,7 @@ function ximengLife() {
 function testable(make) {
   return (mem) => {
     const L = make(mem), init = L.init, upd = L.update;
-    L.init = (env) => { globalThis.__mizpahLevel = L; if (init) init(env); };
+    L.init = (env) => { globalThis.__mizpahLevel = L; L._env = env; if (init) init(env); };
     L.update = (dt, env) => { if (L.skip && !env.S.lvDone) { L.skip = false; env.win(); return; } if (upd) upd(dt, env); };
     return L;
   };
