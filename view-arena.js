@@ -22,7 +22,7 @@ import { portrait } from "./charselect.js?v=glide2";
 import { fmtTime } from "./util.js?v=1797219565";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
-  h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。人机、忍斗、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
+  h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
 
 // 选角色：按钮显示当前角色，点了跳进选择角色界面
 const charSeg = (label, cur, onPick) => charButton(label, CHARACTERS.find((c) => c.id === cur) || CHARACTERS[0], onPick);
@@ -89,10 +89,10 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       settingsCard(),
       h("div", { class: "mini-list" },
         card("#arena-brawl", "长夜乱斗（俯视）", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
-        card("#arena-train", "训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
-        card("#arena-bot", "人机对战", "和电脑打：单人三局两胜，或者三人组（一决死战 / 三局两胜）。分简单、普通、困难、归弃，赢了有源晶。"),
-        card("#arena-ninjatrain", "忍斗训练场", "忍斗的平面走位版训练场：木桩、影子陪练、伤害统计都和训练场一样。"),
-        card("#arena-ninja", "忍斗（测试）", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。永远面朝对手。招式和人机对战一样，也能选三人组。"),
+        card("#arena-train", "2D训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
+        card("#arena-bot", "2D人机对决", "和电脑打：单人三局两胜，或者三人组（一决死战 / 三局两胜）。分简单、普通、困难、归弃，赢了有源晶。"),
+        card("#arena-ninjatrain", "2.5D训练场", "练习前后走位和对线。和2D训练场一样，可以选木桩或影子陪练，查看伤害统计。"),
+        card("#arena-ninja", "2.5D人机对决", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。永远面朝对手。招式和人机对战一样，也能选三人组。"),
         card("#arena-pvp", "匹配 / 好友对战", "点匹配随机找一个正在匹配的玩家；或者开一个房间，把房间号发给朋友一起打。"),
         card("#arena-records", "战绩", "最近 10 场战绩。点真人对手头像查看资料，有本机录像时可点回放、暂停或慢放。")));
     return;
@@ -101,12 +101,12 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   // ---------- 战绩（最近 10 场） ----------
   const replayHelp="登录后战绩会随账号同步，录像只保存在对战时的浏览器里，最多保留最近 10 场。退出无痕浏览、清除网站数据或浏览器清理存储可能让录像消失。换设备、浏览器或网址也可能读不到原录像。";
   if (mode === "records") {
-    const MODE_N = { bot: "人机", ninja: "忍斗", match: "匹配", room: "好友对战" }, TM_N = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
+    const MODE_N = { bot: "2D人机对决", ninja: "2.5D人机对决", match: "匹配", room: "好友对战" }, TM_N = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
     const HOW_N = { surrender: "你投降", exit: "你退出", "opp-surrender": "对手投降", "opp-exit": "对手退出", "opp-left": "对手退出" };
     const chars = (ids) => (ids || []).map((id) => CHARACTERS.find((c) => c.id === id)).filter(Boolean);
     const faces = (ids) => h("span", { class: "rec-faces" }, chars(ids).map((c) => h("span", { class: "rec-hero" }, portrait(c, "rec-face"), h("small", { text: c.name }))));
     const recCard = (r, can) => {
-      const modeT = [MODE_N[r.mode] || r.mode, r.level, TM_N[r.tm], r.field === "nj" && (r.mode === "match" || r.mode === "room") ? "忍斗场地" : null, r.inf ? "无限技能" : null].filter(Boolean).join(" · ");
+      const modeT = [MODE_N[r.mode] || r.mode, r.level, TM_N[r.tm], r.field === "nj" && (r.mode === "match" || r.mode === "room") ? "2.5D场地" : null, r.inf ? "无限技能" : null].filter(Boolean).join(" · ");
       const sub = [(r.score || [0, 0]).join(" : "), r.oppName ? `对手 ${r.oppName}` : null, HOW_N[r.how], fmtTime(r.t)].filter(Boolean).join(" · ");
       return h("div", { class: "rec-card " + (r.win ? "win" : "lose") },
         h("span", { class: "rec-res", text: r.win ? "胜" : "败" }),
@@ -117,7 +117,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     $view.append(...head("战绩", "最近 10 场，新的在上面。训练场和长夜乱斗不记。"),h("details",{class:"card replay-help"},h("summary",{},"为什么战绩还在，回放却消失了？"),h("p",{},replayHelp)), box);
     const [list, have] = await Promise.all([listRecords(api), replayIds(api)]);
     box.replaceChildren(...(list.length ? list.map((r) => recCard(r, have.has(r.id)))
-      : [h("p", { class: "muted", text: "还没有战绩。打一场人机、忍斗、匹配或好友对战，打完（投降、退出也算）就会记在这里。" })]));
+      : [h("p", { class: "muted", text: "还没有战绩。打一场人机对决、匹配或好友对战，打完（投降、退出也算）就会记在这里。" })]));
     if (list.length && !api.user) box.append(h("p", { class: "muted", style: "font-size:12px", text: "没登录：战绩只存在这台设备上。登录后会存进存档，换设备也看得到（回放只在打那场的设备上）。" }));
     return;
   }
@@ -228,7 +228,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
 
   // ---------- 训练场 ----------
   if (mode === "train" || mode === "ninjatrain") {
-    const NJT = mode === "ninjatrain"; // 忍斗训练场：同一个训练场，换成平面走位 + 忍斗镜头
+    const NJT = mode === "ninjatrain"; // 2.5D训练场：同一个训练场，换成平面走位 + 忍斗镜头
     const statBox = h("div", { class: "train-stats" });
     const drawStats = (s) => statBox.replaceChildren(
       h("div", {}, h("span", { text: "这一段连击" }), h("b", { text: String(s.combo) })),
@@ -262,7 +262,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const start0 = start;
     topbar.append(h("div", { class: "fs-segs" }, seg, seg2), ...(api.user && api.user.isAdmin ? [h("div", { class: "fs-segs" }, segSpd)] : []), seg3, h("div", { class: "fs-segs" }, spellPick(() => { swapPad(); start(); }, true)), statBox);
     drawSeg3(); drawSeg3Ref = drawSeg3; void start0;
-    $view.append(...head(NJT ? "忍斗训练场" : "训练场", NJT ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。在这里不会死。" : "在这里不会死，随便练。"), keysHelp());
+    $view.append(...head(NJT ? "2.5D训练场" : "2D训练场", NJT ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。在这里不会死。" : "在这里不会死，随便练。"), keysHelp());
     requestAnimationFrame(start);
     return;
   }
@@ -282,7 +282,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const TM = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
     const TD = { single: "一个角色，三局两胜。", kof: "各选三个角色，每个带自己的六生相。输的换下一个，大招充能接着用；赢的人不换人、血也不回，一直打到一方三个都倒下。",
       bo3: "各选三个角色，每个带自己的六生相。每回合血量回满，大招充能接着用；赢的不换人，输的换下一个（到第三个就一直用第三个）。先赢两回合的胜。" };
-    const pick = () => show(NJ ? "忍斗" : "人机对战", [NJ ? "没有跳跃：上下是往里、往外走，要和对手前后对齐才打得到。闪避能往八个方向冲。" : "选模式、角色和难度。", TD[tmode], inf ? "无限大招是练习模式，赢了不给源晶。" : ""], [
+    const pick = () => show(NJ ? "2.5D人机对决" : "2D人机对决", [NJ ? "没有跳跃：上下是往里、往外走，要和对手前后对齐才打得到。闪避能往八个方向冲。" : "选模式、角色和难度。", TD[tmode], inf ? "无限大招是练习模式，赢了不给源晶。" : ""], [
       h("div", { class: "seg" }, Object.entries(TM).map(([k, n]) => h("button", { class: tmode === k ? "on" : "", onclick: () => { tmode = k; try { localStorage.setItem("msj_tmode", k); } catch (_) {} pick(); } }, n))),
       ...(tmode === "single" ? [
         mySeg("我", char.id, (c) => { char = c; padChar = c; padSpell = null; saveMyChar(c.id); swapPad(); pick(); }),
@@ -306,7 +306,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         h("ul", { style: "margin:8px 0;padding-left:20px;line-height:1.5" },
           Object.values(BOT_LEVELS).map((L) => h("li", {}, h("strong", {}, L.name + "　"), L.description))),
         h("p", { style: "margin:6px 0" }, "四档都更主动，也会先检查闪避能不能用。血量、伤害和源晶奖励照旧。")),
-      NJ ? h("a", { class: "btn ghost", href: "#arena-ninjatrain" }, "去忍斗训练场") : null,
+      NJ ? h("a", { class: "btn ghost", href: "#arena-ninjatrain" }, "去2.5D训练场") : null,
       h("a", { class: "btn ghost", href: "#arena" }, "退出")]); // 点错进来了：直接退回竞技场
     const go = (level) => {
       arena && arena.destroy(); overlay.hidden = true;
@@ -337,7 +337,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
           show(win ? "胜利" : res.how === "surrender" ? "投降" : "落败", lines, [h("button", { class: "btn solid", onclick: () => go(level) }, "再来一局"), h("button", { class: "btn", onclick: pick }, "换难度"), h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
         } });
     };
-    $view.append(...head(NJ ? "忍斗" : "人机对战", NJ ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。" : ""), keysHelp());
+    $view.append(...head(NJ ? "2.5D人机对决" : "2D人机对决", NJ ? "平面走位：W / S（摇杆上下）是往里、往外走，没有跳跃。" : ""), keysHelp());
     requestAnimationFrame(pick);
     return;
   }
@@ -415,7 +415,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const input = h("input", { class: "code-input", inputmode: "numeric", maxlength: "6", placeholder: "输入 6 位房间号" });
     const TMN = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
     const lobby = () => show("匹配 / 好友对战", [`你会以「${myName}」的名字进场。匹配只会配到同样场地、同样模式的人；开房间的话，朋友进来照你的设置打。`], [
-      h("div", { class: "seg" }, [["pt", "普通场地"], ["nj", "忍斗"]].map(([k, n]) => h("button", { class: field === k ? "on" : "", onclick: () => { field = k; savePv(); padBelt = k === "nj"; swapPad(); lobby(); } }, n))),
+      h("div", { class: "seg" }, [["pt", "2D场地"], ["nj", "2.5D场地"]].map(([k, n]) => h("button", { class: field === k ? "on" : "", onclick: () => { field = k; savePv(); padBelt = k === "nj"; swapPad(); lobby(); } }, n))),
       h("div", { class: "seg" }, Object.entries(TMN).map(([k, n]) => h("button", { class: ptm === k ? "on" : "", onclick: () => { ptm = k; savePv(); lobby(); } }, n))),
       ...(ptm === "single" ? [
         mySeg("我的角色", char.id, (c) => { char = c; padChar = c; saveMyChar(c.id); swapPad(); lobby(); }),

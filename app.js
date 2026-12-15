@@ -7,7 +7,7 @@ import { SITE_NAME } from "./firebase-config.js?v=1797219565";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797219565";
 import { createMailbox } from "./lore-mail.js?v=friends2";
 import { viewGame } from "./view-game.js?v=friends2";
-import { viewArena } from "./view-arena.js?v=friends2";
+import { viewArena } from "./view-arena.js?v=arenaNames1";
 import { viewMinis } from "./view-minis.js?v=1797219565";
 import { installUiSounds } from "./sfx.js?v=1797219565";
 
@@ -23,7 +23,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=mail1");
+    const { mountYouling } = await import("./youling.js?v=arenaNames1");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling();
   }
@@ -138,7 +138,7 @@ function viewHome() {
     h("div", { class: adminAccess() ? "home-grid" : "home-grid public-grid" },
       tile("game", "#game", "不死长夜", "横版动作肉鸽。连斩、闪避、大招，打怪攒源晶。", [["开始冒险", "#game"]]),
       adminAccess() && tile("story", "#story", "剧情", "跟着一个人走过他的年代。现在能看：西蒙 · 第一、二幕。", [["开始看", "#story"]]),
-      tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["训练场", "#arena-train"], ["人机", "#arena-bot"], ["好友对战", "#arena-pvp"], ["长夜乱斗", "#arena-brawl"]]),
+      tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["2D训练场", "#arena-train"], ["2D人机对决", "#arena-bot"], ["好友对战", "#arena-pvp"], ["长夜乱斗", "#arena-brawl"]]),
       tile("lore", "#lore", "百科", "登录后向站长申请，获批后查看。", [["全部时代", "#lore"], ["原初生命", "#era-primal"], ["不死长夜", "#era-night"], ["第二纪元", "#era-era2"]]),
       tile("mini", "#mini", "小游戏", "随手玩一局。", [["全部", "#mini"]]),
       tile("chat", "#chat", "聊天", "酒馆闲聊、设定讨论。", [["进入聊天", "#chat"]])),

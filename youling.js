@@ -2,7 +2,7 @@ import { CHARACTERS } from "./characters.js?v=balance15";
 import { h } from "./util.js?v=1797219565";
 
 const paths = {
-  train:["去训练场","arena-train"], bot:["试试人机","arena-bot"], friends:["好友对战","arena-pvp"],
+  train:["去2D训练场","arena-train"], bot:["试试2D人机对决","arena-bot"], friends:["好友对战","arena-pvp"],
   game:["不死长夜","game"], lore:["翻开百科","lore"], story:["看西蒙的故事","story"],
   records:["查看战绩","arena-records"], mini:["挑个小游戏","mini"], login:["登录 / 注册","login"], chat:["进入聊天","chat"]
 };
@@ -30,7 +30,7 @@ export function answer(input,state={turn:0}){
   state.topic="";
   if(/好友|朋友.*(玩|对战|打|联机)|房间|联机|匹配/.test(q))return say("在好友对战里开房，把六位房间号或链接发给朋友。让对方加入同一个房间，别两个人都开房……那就各等各的了。",play,"friends");
   if(/皮肤|换装/.test(q))return say("进选角界面，选中角色再点「皮肤」。记得先预览，喜欢再用源晶解锁。游客只能用经典皮肤。",["怎么赚源晶？","怎么练招？"],"train");
-  if(/源晶|赚钱|攒钱/.test(q))return say("先登录，免得白忙一场。打《不死长夜》可以攒源晶，赢人机对战也能拿。",["怎么通关？","人机对战","换皮肤"],"game");
+  if(/源晶|赚钱|攒钱/.test(q))return say("先登录，免得白忙一场。打《不死长夜》可以攒源晶，赢人机对决也能拿。",["怎么通关？","2D人机对决","换皮肤"],"game");
   if(/剧情|看故事/.test(q))return say("从首页进入「剧情」，从西蒙的第一幕开始。后面的事……还是你自己看吧。",["怎么登录？","西蒙怎么玩"],"story");
   if(/百科|世界观|年表/.test(q))return say("百科要先获得站长批准，站长可以直接打开。我会从「宇宙之前」读起。那时还挺安静的。",more,"lore");
   if(/战绩|回放/.test(q))return say("竞技场的「战绩」里可以看最近的比赛。回放存在打那一局的设备上，换手机可找不到。",play,"records");
@@ -38,10 +38,10 @@ export function answer(input,state={turn:0}){
   if(/聊天室|酒馆|找人聊/.test(q))return say("想找其他玩家？登录以后去聊天频道。这里的话只有本页的我会回应。",home,"chat");
   if(!hero&&!q.startsWith("你")&&/第一次|萌新|新手|干什么|干嘛|从哪开始|怎么玩$|推荐/.test(q)&&(!state.hero||!q.includes("怎么玩"))){
     state.hero=null;
-    return say("先去训练场，选个顺眼的角色，对着木桩试试普攻和重击。\n想直接冒险也行。或者……你更想听故事？",["去练招","想冒险","看故事"],"train");
+    return say("先去2D训练场，选个顺眼的角色，对着木桩试试普攻和重击。\n想直接冒险也行。或者……你更想听故事？",["去练招","想冒险","看故事"],"train");
   }
-  if(/训练|练招|木桩|练习/.test(q))return say("竞技场 → 训练场。先用木桩看伤害，熟悉以后换成会还手的影子陪练。",["怎么重击？","西蒙怎么玩","藤希怎么玩"],"train");
-  if(/人机|电脑对战/.test(q))return say("竞技场里选「人机对战」。第一次可以选简单，给自己一点熟悉招式的时间。",play,"bot");
+  if(/训练|练招|木桩|练习/.test(q))return say("竞技场 → 2D训练场。先用木桩看伤害，熟悉以后换成会还手的影子陪练。",["怎么重击？","西蒙怎么玩","藤希怎么玩"],"train");
+  if(/人机|电脑对战/.test(q))return say("竞技场里选「2D人机对决」。第一次可以选简单，给自己一点熟悉招式的时间。",play,"bot");
   if(last!=="chat"&&/长夜|冒险|通关|闯关/.test(q))return say("去《不死长夜》选「十夜」，撑过第十夜就能通关。第 5 夜有长夜之影，第 10 夜是伪源。",play,"game");
   if(/小游戏/.test(q))return say("想换换心情？这里可以随手玩一局。",talk,"mini");
   if(/换个角色|有哪些角色|选谁|角色列表/.test(q)){
