@@ -1,12 +1,13 @@
-import {avatar} from "./profile.js?v=post2";
+import {friendsPage,chatPage,watchFriends,friendBadge} from "./friends.js?v=social1";
+import {avatar} from "./profile.js?v=social1";
 import { updateSkinAccess } from "./skins.js?v=1797219565";
 import { initKeybinds } from "./keybinds.js?v=1797219565";
-import { startBackend, ROOMS } from "./backend.js?v=post2";
+import { startBackend, ROOMS } from "./backend.js?v=social1";
 import { SITE_NAME } from "./firebase-config.js?v=1797219565";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797219565";
-import { createMailbox } from "./lore-mail.js?v=post2";
-import { viewGame } from "./view-game.js?v=post2";
-import { viewArena } from "./view-arena.js?v=post2";
+import { createMailbox } from "./lore-mail.js?v=social1";
+import { viewGame } from "./view-game.js?v=social1";
+import { viewArena } from "./view-arena.js?v=social1";
 import { viewMinis } from "./view-minis.js?v=1797219565";
 import { installUiSounds } from "./sfx.js?v=1797219565";
 
@@ -58,6 +59,7 @@ function showAccount() {
       u.isAdmin ? h("div", {}, h("span", { text: "源晶" }), h("button", { class: "linkish", onclick: () => { close(); crystalDialog(); } }, "改我的源晶")) : null),
     h("p", { class: "auth-hint", text: "数字账号、名字、邮箱都能用来登录，密码每次都要填。" }),
     h("div", { class: "row" },
+      api.mode==="firebase"?h("a",{class:"btn",href:"#friends"},"我的好友"):null,
       h("button", { class: "btn ghost", onclick: async () => { await api.signOut(); close(); toast("已退出"); } }, "退出登录"),
       h("button", { class: "btn", onclick: () => close() }, "关闭")));
 }
@@ -207,6 +209,7 @@ function needLogin(where, what = "聊天") {
 let currentRoom = "tavern";
 function viewChat() {
   if (!api.user) { $view.append(needLogin("#chat")); return; }
+  if(api.mode==="firebase"){$view.append(h("a",{class:"btn small",href:"#friends"},"我的好友 · 申请与私聊"));friendBadge()}
   let unsub = null;
   const msgs = h("div", { class: "msgs" });
   const input = h("input", { maxlength: "500", placeholder: "说点什么…", enterkeyhint: "send" });
@@ -277,6 +280,11 @@ async function route() {
       viewStory(ctx());
     }
   }
+  else if(r==="friends"||r.startsWith("dm-")){
+    if(!api.user)$view.append(needLogin("#friends","使用好友功能"));
+    else if(api.mode!=="firebase")$view.append("好友功能需要连接正式账号。");
+    else cleanup=r==="friends"?friendsPage(api,$view):chatPage(api,$view,r.slice(3));
+  }
   else if (r==="mail") $view.append(api.user ? mailbox.inbox() : needLogin("#mail","查看站内邮箱"));
   else if (r==="lore" || r.startsWith("era-")) {
     const host=h("div");
@@ -328,6 +336,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   });
   api.onAuth((u) => {
     if(u)api.syncProfile?.().catch(()=>{});
+    watchFriends(api);
     mailbox.listen();
     updateSkinAccess(u, api);
     if (booted) renderWho();
@@ -336,7 +345,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
       lastUid = uid; lastAdmin = adminAccess();
       if (!booted) return;
       const r = location.hash.replace(/^#\/?/, "");
-      if (!r || r === "home" || r.startsWith("chat") || r === "mail" || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-")) route();
+      if (!r || r === "home" || r.startsWith("chat") || r==="friends" || r.startsWith("dm-") || r === "mail" || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-")) route();
       else syncAdmin(r).catch(console.error);
     }
   });

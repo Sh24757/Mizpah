@@ -10,6 +10,7 @@ export function publicStats(p={}){
   }
   return {owned:ids(p.owned),skins:ids(p.skins),crystals:p.crystals||0,streak};
 }
+const originBalance=Symbol("balance");
 const FB_VER = "10.12.2";
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
 
@@ -163,6 +164,51 @@ async function makeFirebase() {
     },
     async deleteMessage(room, id) { await F.deleteDoc(F.doc(db, "rooms", room, "messages", id)); },
 
+    watchPairs(next,fail){
+      const q=F.query(F.collection(db,"pairs"),F.where("members","array-contains",user.uid));
+      return F.onSnapshot(q,s=>next(s.docs.map(d=>({...d.data(),id:d.id}))),fail);
+    },
+    async invite(uid){
+      const from=user.uid;
+      if(from===uid)throw Error("不能添加自己");
+      const members=[from,uid].sort();
+      await F.setDoc(F.doc(db,"pairs",members.join("_")),{members,from,state:"pending",at:F.serverTimestamp()});
+    },
+    async respond(id,accept){
+      const ref=F.doc(db,"pairs",id);
+      if(accept)return F.updateDoc(ref,{state:"friends",at:F.serverTimestamp()});
+      return F.deleteDoc(ref);
+    },
+    async identity(uid){
+      const u=(await F.getDoc(F.doc(db,"users",uid))).data();
+      return {name:u?.name||"旅人",num:u?.num||""};
+    },
+    watchChat(id,next,fail){
+      const q=F.query(F.collection(db,"pairs",id,"messages"),F.orderBy("at","desc"),F.limit(80));
+      return F.onSnapshot(q,s=>next(s.docs.map(d=>d.data()).reverse()),fail);
+    },
+    async whisper(id,text){
+      const pair=F.doc(db,"pairs",id),batch=F.writeBatch(db);
+      batch.set(F.doc(F.collection(pair,"messages")),{from:user.uid,text,at:F.serverTimestamp()});
+      batch.update(pair,{last:user.uid,at:F.serverTimestamp()});
+      await batch.commit();
+    },
+    async friendPost(uid,pair,text,amount=0){
+      const from=user.uid;
+      if(uid===from||!Number.isSafeInteger(amount)||amount<0)throw Error("赠送数量无效");
+      const ref=F.doc(F.collection(db,"inboxes",uid,"letters"));
+      const letter={from,pair,at:F.serverTimestamp()};
+      if(!amount)return F.setDoc(ref,{...letter,text});
+      const mine=F.doc(db,"players",from),other=F.doc(db,"players",uid);
+      await F.runTransaction(db,async tx=>{
+        const balance=(await tx.get(mine)).data()?.crystals||0;
+        if(balance<amount)throw Error("源晶不足");
+        tx.update(mine,{crystals:balance-amount,sentGift:{to:uid,id:ref.id}});
+        tx.set(other,{crystals:F.increment(amount),giftId:ref.id},{merge:true});
+        tx.set(ref,{...letter,amount});
+      });
+      this.syncProfile().catch(()=>{});
+    },
     watchLetters(next,fail){
       const ref=F.collection(db,"inboxes",user.uid,"letters");
       return F.onSnapshot(F.query(ref,F.orderBy("at","desc"),F.limit(50)),
@@ -240,14 +286,29 @@ async function makeFirebase() {
 
     async getPlayer() {
       if (!user) return null;
-      const snap = await F.getDoc(F.doc(db, "players", user.uid));
-      return snap.exists() ? snap.data() : { crystals: 0, owned: ["lenie"] };
+      const uid=user.uid;
+      const snap = await F.getDoc(F.doc(db, "players", uid));
+      if(user?.uid!==uid)throw Error("账号已切换");
+      const p=snap.exists()?snap.data():{crystals:0,owned:["lenie"]};
+      delete p.sentGift;delete p.giftId;
+      return {...p,[originBalance]:{uid:user.uid,value:p.crystals}};
     },
     async savePlayer(data) { // 合并存档；键位只有键位设置自己能改（别的地方拿着旧存档保存，不会把新键位盖掉）
       if (!user) return;
       const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys;
       delete d.streak; delete d.records;
-      await F.setDoc(F.doc(db, "players", user.uid), d, { merge: true });
+      const base=d[originBalance],ref=F.doc(db,"players",user.uid);
+      delete d[originBalance];delete d.giftId;delete d.sentGift;
+      if(base&&base.uid!==user.uid)throw Error("账号已切换，请刷新");
+      const delta=base?d.crystals-base.value:0;
+      const balance=await F.runTransaction(db,async tx=>{
+        const current=(await tx.get(ref)).data()?.crystals||0;
+        const next=current+delta;
+        if(!Number.isSafeInteger(next)||next<0)throw Error("余额有变化，请刷新再试");
+        tx.set(ref,{...d,crystals:next},{merge:true});
+        return next;
+      });
+      data[originBalance]={uid:ref.id,value:balance};data.crystals=balance;
       this.syncProfile().catch(()=>{});
     },
     // ---------- 竞技场联机（Realtime Database） ----------

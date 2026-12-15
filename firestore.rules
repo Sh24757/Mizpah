@@ -96,7 +96,72 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 500 && request.resource.data.at == request.time;
     }
-    // 玩家存档（源晶、拥有的角色）：每人只能读写自己的
+    // 双方同意后才能通信。删除关系后，旧聊天不再可读。
+    match /pairs/{id} {
+      function member() { return signedIn() && request.auth.uid in resource.data.members; }
+      allow read, delete: if member();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['members','from','state','at'])
+        && request.resource.data.members is list && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && request.auth.uid in request.resource.data.members
+        && id == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.state == 'pending' && request.resource.data.at == request.time;
+      allow update: if member() && request.resource.data.at == request.time && (
+        (resource.data.state == 'pending' && request.auth.uid != resource.data.from
+          && request.resource.data.state == 'friends'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','at']))
+        || (resource.data.state == 'friends' && request.resource.data.last == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last','at'])));
+      match /messages/{msg} {
+        function participant() {
+          let p = get(/databases/$(database)/documents/pairs/$(id)).data;
+          return signedIn() && p.state == 'friends' && request.auth.uid in p.members;
+        }
+        allow read: if participant();
+        allow create: if participant() && request.resource.data.from == request.auth.uid
+          && request.resource.data.keys().hasOnly(['from','text','at'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500 && request.resource.data.at == request.time;
+      }
+    }
+    function friends(pair, uid) {
+      let p = get(/databases/$(database)/documents/pairs/$(pair)).data;
+      return signedIn() && uid != request.auth.uid && p.state == 'friends'
+        && uid in p.members && request.auth.uid in p.members;
+    }
+    function paid(uid,id,amount) {
+      let me = /databases/$(database)/documents/players/$(request.auth.uid);
+      let after = getAfter(me).data;
+      return amount is int && amount > 0 && after.sentGift.to == uid && after.sentGift.id == id
+        && after.crystals == get(me).data.crystals - amount && after.crystals >= 0;
+    }
+    match /inboxes/{uid}/letters/{id} {
+      function validLetter(d) {
+        return d.from == request.auth.uid && d.at == request.time && friends(d.pair,uid)
+          && ((d.keys().hasOnly(['from','pair','at','text']) && d.text is string
+            && d.text.size() > 0 && d.text.size() <= 500)
+          || (d.keys().hasOnly(['from','pair','at','amount']) && paid(uid,id,d.amount)
+            && getAfter(/databases/$(database)/documents/players/$(uid)).data.giftId == id));
+      }
+      allow create: if signedIn() && validLetter(request.resource.data);
+    }
+    match /players/{uid} {
+      function credit(id,previous) {
+        let path = /databases/$(database)/documents/inboxes/$(uid)/letters/$(id);
+        let d = getAfter(path).data;
+        return !exists(path) && d.at == request.time && d.from == request.auth.uid
+          && friends(d.pair,uid) && paid(uid,id,d.amount)
+          && request.resource.data.crystals == previous + d.amount;
+      }
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['crystals','giftId'])
+        && credit(request.resource.data.giftId,0);
+      allow update: if signedIn() && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crystals','giftId'])
+        && credit(request.resource.data.giftId,resource.data.crystals);
+    }
+    // 玩家存档仅本人可读取。好友只能按上方规则增加源晶。
     // 注意：网页端存档理论上能被懂技术的人改；以后要做抽卡/商城，建议改用 Cloud Functions 发货
     match /players/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

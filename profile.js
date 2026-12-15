@@ -1,3 +1,4 @@
+import {friendPanel} from "./friends.js?v=social1";
 import {h,modal,toast} from "./util.js?v=1797219565";
 import {CHARACTERS} from "./characters.js?v=balance15";
 import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1797219565";
@@ -36,10 +37,11 @@ export async function openProfile(api,uid,name){
     if(api.user?.uid!==viewer)return close();
     if(!account)throw Error();
     name=account.name||name;
-    body.replaceChildren(h("div",{class:"profile-head"},seal(uid,name),h("div",{},
+    body.replaceChildren(...[h("div",{class:"profile-head"},seal(uid,name),h("div",{},
       h("strong",{},name),h("div",{class:"muted"},"账号 · "+account.num))),
+      viewer!==uid&&api.mode==="firebase"&&api.invite?friendPanel(api,uid,name):null,
       api.user.isAdmin&&viewer!==uid&&api.mode==="firebase"?
-        h("button",{class:"btn small",onclick:()=>compose(api,uid,name)},"✉ 写信给玩家"):null);
+        h("button",{class:"btn small",onclick:()=>compose(api,uid,name)},"✉ 以站长身份写信"):null].filter(Boolean));
     if(!stats){body.append(h("p",{class:"muted"},"资料尚未同步，暂时看不到战绩和收藏。"));return}
     const admin=account.num===ADMIN_ID;
     const heroes=CHARACTERS.filter(c=>heroOwnedIn(stats,c,admin));

@@ -1,4 +1,4 @@
-import {avatar} from "./profile.js?v=post2";
+import {avatar} from "./profile.js?v=social1";
 import { keyAction } from "./keybinds.js?v=1797219565";
 import { settingsCard } from "./settings.js?v=1797219565";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
@@ -17,7 +17,7 @@ import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=post2"; /* 战绩、回放 */
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=social1"; /* 战绩、回放 */
 import { portrait } from "./charselect.js?v=glide2";
 import { fmtTime } from "./util.js?v=1797219565";
 const keysHelp = () => h("div", { class: "keys card" },
@@ -94,11 +94,12 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         card("#arena-ninjatrain", "忍斗训练场", "忍斗的平面走位版训练场：木桩、影子陪练、伤害统计都和训练场一样。"),
         card("#arena-ninja", "忍斗（测试）", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。永远面朝对手。招式和人机对战一样，也能选三人组。"),
         card("#arena-pvp", "匹配 / 好友对战", "点匹配随机找一个正在匹配的玩家；或者开一个房间，把房间号发给朋友一起打。"),
-        card("#arena-records", "战绩", "最近 10 场人机、忍斗、匹配和好友对战：输赢、模式、双方的英雄。点一场能看回放，可以暂停、慢放。")));
+        card("#arena-records", "战绩", "最近 10 场战绩。点真人对手头像查看资料，有本机录像时可点回放、暂停或慢放。")));
     return;
   }
 
   // ---------- 战绩（最近 10 场） ----------
+  const replayHelp="登录后战绩会随账号同步，录像只保存在对战时的浏览器里，最多保留最近 10 场。退出无痕浏览、清除网站数据或浏览器清理存储可能让录像消失。换设备、浏览器或网址也可能读不到原录像。";
   if (mode === "records") {
     const MODE_N = { bot: "人机", ninja: "忍斗", match: "匹配", room: "好友对战" }, TM_N = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
     const HOW_N = { surrender: "你投降", exit: "你退出", "opp-surrender": "对手投降", "opp-exit": "对手退出", "opp-left": "对手退出" };
@@ -107,13 +108,13 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const recCard = (r, can) => {
       const modeT = [MODE_N[r.mode] || r.mode, r.level, TM_N[r.tm], r.field === "nj" && (r.mode === "match" || r.mode === "room") ? "忍斗场地" : null, r.inf ? "无限技能" : null].filter(Boolean).join(" · ");
       const sub = [(r.score || [0, 0]).join(" : "), r.oppName ? `对手 ${r.oppName}` : null, HOW_N[r.how], fmtTime(r.t)].filter(Boolean).join(" · ");
-      return h(can ? "a" : "div", { class: "rec-card " + (r.win ? "win" : "lose"), href: can ? "#arena-replay-" + r.id : null },
+      return h("div", { class: "rec-card " + (r.win ? "win" : "lose") },
         h("span", { class: "rec-res", text: r.win ? "胜" : "败" }),
-        h("span", { class: "rec-main" }, avatar(api,r.oppUid,r.oppName), h("b", { text: modeT }), h("span", { class: "rec-vs" }, faces(r.me), h("i", { text: "对" }), faces(r.opp)), h("span", { class: "muted rec-sub", text: sub })),
-        h("span", { class: "rec-go", text: can ? "回放 ›" : "回放在别的设备上" }));
+        h("span", { class: "rec-main" }, h("b", { text: modeT }),r.oppUid?h("div",{class:"row"},avatar(api,r.oppUid,r.oppName),h("small",{},"对手 · "+r.oppName+"　点头像查看")):null, h("span", { class: "rec-vs" }, faces(r.me), h("i", { text: "对" }), faces(r.opp)), h("span", { class: "muted rec-sub", text: sub })),
+        can?h("a",{class:"btn small",href:"#arena-replay-"+r.id},"回放 ›"):h("span",{class:"rec-go"},"本机暂无回放"));
     };
     const box = h("div", { class: "rec-list" }, h("p", { class: "muted", text: "读取中…" }));
-    $view.append(...head("战绩", "最近 10 场，新的在上面。训练场和长夜乱斗不记。"), box);
+    $view.append(...head("战绩", "最近 10 场，新的在上面。训练场和长夜乱斗不记。"),h("details",{class:"card replay-help"},h("summary",{},"为什么战绩还在，回放却消失了？"),h("p",{},replayHelp)), box);
     const [list, have] = await Promise.all([listRecords(api), replayIds(api)]);
     box.replaceChildren(...(list.length ? list.map((r) => recCard(r, have.has(r.id)))
       : [h("p", { class: "muted", text: "还没有战绩。打一场人机、忍斗、匹配或好友对战，打完（投降、退出也算）就会记在这里。" })]));
@@ -125,7 +126,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   if (mode === "replay") {
     const data = await getReplay(api, arg);
     if (!data || !data.frames || !data.frames.length) {
-      $view.append(...head("回放"), h("p", { class: "muted", text: "这场的回放不在这台设备上。回放只存在打这场的手机或电脑上，战绩会跟着账号走。" }), h("a", { class: "btn", href: "#arena-records" }, "← 战绩"));
+      $view.append(...head("回放"), h("p", { class: "muted", text: "本机暂无回放。"+replayHelp }), h("a", { class: "btn", href: "#arena-records" }, "← 战绩"));
       return;
     }
     const H0 = data.head, find = (id) => CHARACTERS.find((c) => c.id === id) || CHARACTERS[0], ci = H0.keys.indexOf("c"), F0 = data.frames[0];

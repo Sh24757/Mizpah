@@ -1,4 +1,4 @@
-import {avatar} from "./profile.js?v=post2";
+import {avatar} from "./profile.js?v=social1";
 import { keyAction } from "./keybinds.js?v=1797219565";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
 import { createGame } from "./game.js?v=night1";

@@ -795,3 +795,10 @@ a.rec-card:hover { border-color: var(--gold2); }
 .modal-back{z-index:150}
 @media(max-width:460px){.who .profile-btn .seal{width:28px;height:28px}.who .name{max-width:3em}.name-btn{padding:4px 6px}}
 .toast{z-index:200}.board li{align-items:center}
+.social-dot::after{content:"";display:inline-block;margin:0 0 7px 4px;background:#ff6774;width:8px;height:8px;border-radius:50%}
+.friend-tools{margin-top:10px;flex-wrap:wrap;gap:8px}
+.private-msgs{height:48vh;flex:none;overflow-y:auto}
+.replay-help{font-size:14px;line-height:1.7;margin-bottom:14px}
+.replay-help summary{color:var(--gold);cursor:pointer}
+.rec-card .btn{flex:none}
+@media(max-width:540px){.rec-card .rec-go{max-width:4em;text-align:center}.rec-card .row{flex-wrap:wrap}}
