@@ -126,14 +126,13 @@ export const CHARACTERS = [
     energy: { hit: 100 / 7, heavy: 25, max: 100 },
     passive: { name: "不动如岩", desc: "头顶有一条被动条：打中敌人、被敌人打，都会涨。条越满减伤越高，满了减伤 20%。3 秒没交手会慢慢掉。" },
     stone: { ult: 2, shield: 0.05, deal: 8, take: 10, emp: 2, empCd: 1, empDmg: 1.6, rec: 0.6, empRec: 2 },
-    arenaOnly: true, // 闯关（不死长夜）还没做他的机制，先只在竞技场
     style: "heavy",
     moveMul: { t: 1.3, dmg: 1.5, rx: 1.15, ry: 1.1, kb: 1.6 },
     styleDesc: "坦克型：血厚、走得慢，普攻慢但沉（每下后摇 0.6 秒），出手到后摇都是霸体（别的重剑只有挥剑那一下霸体）。按住攻击 = 自动强化并挥剑，收招后继续按住就接下一刀，松手停止连发。强化普攻伤害更高、没有控制、后摇 2 秒，打中直接刷新大招。打得越久越硬。伤害 +30%；血越少伤害越高（两成血时再 +40%），后摇越短（两成血时少一半）。忍斗里：前后判定更宽，出招会往对手那条线挪一点，跑快 10%。"
   },
   {
     id: "chaolin", name: "潮琳", initial: "潮", title: "六子 · 引潮者", era: "原初生命时代",
-    price: 5500, arenaOnly: true, tide: true, style: "swift",
+    price: 5500, tide: true, style: "swift",
     desc: "参与治水的六子之一。用玉头潮杖引水、借流改变敌人的站位。",
     stats: { hp: 95, atk: 10, speed: 212, jump: 520, airJump: 610 },
     colors: { cloak: "#47786e", cloakDark: "#284e4b", skin: "#e8ad80", hair: "#203e49", blade: "#b2e2bd", glow: "#7fe5cf" },
@@ -145,7 +144,7 @@ export const CHARACTERS = [
   },
   {
     id: "tengxi", name: "藤希", initial: "藤", title: "六子 · 延续", era: "原初生命时代",
-    price: 6000, arenaOnly: true, style: "swift",
+    price: 6000, style: "swift",
     desc: "六子之一，权柄是「延续」。性子跳脱爱冒险，治水时追着一朵云跑；她通过考验靠的就是跑得快。",
     stats: { hp: 100, atk: 10, speed: 215, jump: 540 },
     colors: { cloak: "#4f8a52", cloakDark: "#2f5a35", skin: "#efd2b0", hair: "#3b2a1e", blade: "#a8d98a", glow: "#bff0a8" },
@@ -159,7 +158,7 @@ export const CHARACTERS = [
   },
   {
     id: "chenluo", name: "尘洛", initial: "尘", title: "六子 · 解析", era: "原初生命时代",
-    price: 6000, arenaOnly: true, style: "swift",
+    price: 6000, style: "swift",
     desc: "六子之一，权柄是「解析」，活着时看上去只是特别聪明。六人里最聪明、最内向，也最怕死；在金宫拿古精灵做实验想弄懂觉醒，182 年冲二阶失败而死，留下一本神阶书给沙漠金国。",
     stats: { hp: 105, atk: 13, speed: 220, jump: 540 },
     colors: { cloak: "#8a7448", cloakDark: "#5a4a2c", skin: "#e6c9a2", hair: "#2a2622", blade: "#d9c27a", glow: "#f2dc8a" },
@@ -172,7 +171,7 @@ export const CHARACTERS = [
   },
   {
     id: "kairi", name: "凯里", initial: "凯", title: "精灵王", era: "第二时代",
-    price: 6000, arenaOnly: true, style: "swift",
+    price: 6000, style: "swift",
     desc: "源死后的第二代分灵。原灵社会排挤分灵，十九岁的他开始聚人，93 年称精灵王，王城名为新分城。后来烧了梅墨写的历史；晚年被身边人倒戈，在王宫里被西蒙一箭射死。",
     stats: { hp: 150, atk: 12, speed: 220, jump: 540 },
     colors: { cloak: "#3d6b4f", cloakDark: "#24402f", skin: "#eed8bc", hair: "#d8c08a", blade: "#e8d48a", glow: "#bfe8c8" },
@@ -185,7 +184,7 @@ export const CHARACTERS = [
   },
   {
     id: "gaoerde", name: "高尔德", initial: "高", title: "看守", era: "第二时代",
-    price: 6000, arenaOnly: true, style: "swift",
+    price: 6000, style: "swift",
     desc: "从金宫里被救出来的人，曾是那里的实验对象。之后拿起长盾和短矛当了看守，挡在别人前面；最后为护西蒙而死。",
     stats: { hp: 170, atk: 12, speed: 205, jump: 500 },
     colors: { cloak: "#6a5a44", cloakDark: "#40362a", skin: "#e6cfae", hair: "#8a7a62", blade: "#d9dde4", glow: "#ffe3a0" },

@@ -1,15 +1,15 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797300660";
-import {avatar} from "./profile.js?v=1797300660";
-import { updateSkinAccess } from "./skins.js?v=1797300660";
-import { initKeybinds } from "./keybinds.js?v=1797300660";
-import { startBackend, ROOMS } from "./backend.js?v=1797300660";
-import { SITE_NAME } from "./firebase-config.js?v=1797300660";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797300660";
-import { createMailbox } from "./lore-mail.js?v=1797300660";
-import { viewGame } from "./view-game.js?v=1797300660";
-import { viewArena } from "./view-arena.js?v=1797300660";
-import { viewMinis } from "./view-minis.js?v=1797300660";
-import { installUiSounds } from "./sfx.js?v=1797300660";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797302035";
+import {avatar} from "./profile.js?v=1797302035";
+import { updateSkinAccess } from "./skins.js?v=1797302035";
+import { initKeybinds } from "./keybinds.js?v=1797302035";
+import { startBackend, ROOMS } from "./backend.js?v=1797302035";
+import { SITE_NAME } from "./firebase-config.js?v=1797302035";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797302035";
+import { createMailbox } from "./lore-mail.js?v=1797302035";
+import { viewGame } from "./view-game.js?v=1797302035";
+import { viewArena } from "./view-arena.js?v=1797302035";
+import { viewMinis } from "./view-minis.js?v=1797302035";
+import { installUiSounds } from "./sfx.js?v=1797302035";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -23,7 +23,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1797300660");
+    const { mountYouling } = await import("./youling.js?v=1797302035");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling();
   }
@@ -274,7 +274,7 @@ async function route() {
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1797300660");
+      const { viewStory } = await import("./view-story.js?v=1797302035");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }

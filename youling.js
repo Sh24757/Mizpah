@@ -1,8 +1,8 @@
-import { CHARACTERS } from "./characters.js?v=1797300660";
-import { SPELLS } from "./spells.js?v=1797300660";
-import { keysFor, keyName } from "./keybinds.js?v=1797300660";
-import { ACTS, PEOPLE, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1797300660";
-import { h } from "./util.js?v=1797300660";
+import { CHARACTERS } from "./characters.js?v=1797302035";
+import { SPELLS } from "./spells.js?v=1797302035";
+import { keysFor, keyName } from "./keybinds.js?v=1797302035";
+import { ACTS, PEOPLE, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1797302035";
+import { h } from "./util.js?v=1797302035";
 
 /* 忧灵：站内向导。不是真的 AI，是一条条规则：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
    都对不上，就拿每条规则的 ex（例句）跟问题比像不像（字的两两组合重合多少），够像就按那条回答。
