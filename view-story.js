@@ -1,14 +1,14 @@
 /* 《剧情模式》页面：章节列表 → 一幕一幕地看（开场黑屏写年份 → 对话 → 横版关卡 → 对话）。
    剧本和关卡都是数据：story-data.js（剧本）、story-levels.js（关卡）、story-scenes.js（背景和小人）。
    进度存在这台设备上（localStorage 的 msj_story）：看完第几幕，下一幕才打开；站长全部能看。 */
-import { keyAction } from "./keybinds.js?v=1797297329";
-import { sfx } from "./sfx.js?v=1797297329";
-import { createGame } from "./game.js?v=1797297329";
-import { h } from "./util.js?v=1797297329";
-import { touchControls } from "./controls.js?v=1797297329";
-import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797297329";
-import { drawScene } from "./story-scenes.js?v=1797297329";
-import { LEVELS, storyHero } from "./story-levels.js?v=1797297329";
+import { keyAction } from "./keybinds.js?v=1797297365";
+import { sfx } from "./sfx.js?v=1797297365";
+import { createGame } from "./game.js?v=1797297365";
+import { h } from "./util.js?v=1797297365";
+import { touchControls } from "./controls.js?v=1797297365";
+import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797297365";
+import { drawScene } from "./story-scenes.js?v=1797297365";
+import { LEVELS, storyHero } from "./story-levels.js?v=1797297365";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };
@@ -39,7 +39,7 @@ export function viewStory({ api, $view, setCleanup }) {
           h("ol", { class: "sc-acts" }, ch.acts.map((act) => {
             const ready = playable(act), open = ready && (isAdmin() || act.id <= done + 1), seen = act.id <= done;
             return h("li", { class: "sc-act" + (open ? " open" : "") + (seen ? " seen" : ""), onclick: open ? () => startAct(ch, act) : null, role: open ? "button" : null, tabindex: open ? "0" : null },
-              h("span", { class: "sa-num", text: ACT_NUM[act.id] || `第${act.id}幕` }),
+              h("span", { class: "sa-num", text: act.label || ACT_NUM[act.id] || `第${act.id}幕` }),
               h("span", { class: "sa-name", text: act.name }),
               h("span", { class: "sa-year", text: act.year }),
               h("span", { class: "sa-state", text: !ready ? "未完待续" : seen ? "重看" : open ? "开始 ›" : "先看完上一幕" }));
@@ -225,7 +225,7 @@ export function viewStory({ api, $view, setCleanup }) {
       if ((prog[ch.id] || 0) < act.id) { prog[ch.id] = act.id; saveProg(prog); }
       const nxt = ch.acts.find((a) => a.id === act.id + 1);
       card.hidden = true; box.hidden = true; V.on = false; tools.hidden = true;
-      show(`${ACT_NUM[act.id]} · ${act.name}`, ["这一幕结束了。"], [
+      show(`${act.label || ACT_NUM[act.id]} · ${act.name}`, [nxt ? "这一幕结束了。" : `${ch.name}的这一章结束了。`], [
         nxt && playable(nxt) ? h("button", { class: "btn solid", onclick: () => startAct(ch, nxt) }, `下一幕：${nxt.name}`) : null,
         nxt && !playable(nxt) ? h("p", { class: "muted", text: `下一幕「${nxt.name}」未完待续。` }) : null,
         h("button", { class: nxt && playable(nxt) ? "btn" : "btn solid", onclick: () => exitRun() }, "返回目录")]);
@@ -238,7 +238,7 @@ export function viewStory({ api, $view, setCleanup }) {
       if (!overlay.hidden) return;
       R.paused = true; clearTimeout(R.timer); R.game && R.game.setPaused(true);
       const resume = () => { overlay.hidden = true; R.paused = false; R.game && R.game.setPaused(false); last = performance.now(); kick(); };
-      show("暂停", [`${ch.name} · ${ACT_NUM[act.id]} · ${act.name}`], [
+      show("暂停", [`${ch.name} · ${act.label || ACT_NUM[act.id]} · ${act.name}`], [
         h("button", { class: "btn solid", onclick: resume }, "继续"),
         h("button", { class: "btn", onclick: () => startAct(ch, act) }, "重来这一幕"),
         h("button", { class: "btn ghost", onclick: () => exitRun() }, "退出")]);

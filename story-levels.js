@@ -5,9 +5,9 @@
      unarmed 不能攻击  noHp 不显示血条（被发现就算失败的关）  deathText 倒下时的话
      init(env) 开始时  update(dt, env) 每帧  drawBG / drawPlat / drawFront / drawOver / hud 画东西
    env 里有：S P W H GROUND WORLD cam input  hurt(伤害, 从哪个 x 打来)  text burst shake win() fail(原因) */
-import { drawRig } from "./rig.js?v=1797297329";
-import { CAST } from "./story-data.js?v=1797297329";
-import { drawPile } from "./story-scenes.js?v=1797297329";
+import { drawRig } from "./rig.js?v=1797297365";
+import { CAST } from "./story-data.js?v=1797297365";
+import { drawPile } from "./story-scenes.js?v=1797297365";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -519,38 +519,51 @@ function siteWater() {
   return L;
 }
 
-/* ================= 第三幕：长大的那些年 =================
-   不会死、没有障碍，按着往右走。身后的场景一段段换（牢房 → 新分城 → 城门 → 荒野 → 营地），
-   西蒙从裹着百衲衣的孩子慢慢长成拿弓的大人；走到某个地方，上面浮出一句当时的事，不写年份。 */
-function ximengYears() {
-  const L = { length: 5800, startX: 120, unarmed: true, noHp: true };
-  const END = 5500;
+/* ================= 尾声：西蒙的一生 =================
+   整章最后一段。不会死、没有障碍，按着往右走。身后的场景一段段换（工地 → 牢房 → 新分城 → 城门 → 战场 → 宫殿 → 枯荣谷 → 宫变那夜 → 最后的黄昏），
+   西蒙从工地上的孩子长成拿弓的大人，再慢慢变老；走到某个地方，上面浮出一句当时的事，不写年份。 */
+function ximengLife() {
+  const L = { length: 7500, startX: 120, unarmed: true, noHp: true };
+  const END = 7180;
   L.plats = [];
   /* 背景分段 [起点, 终点, 名字] */
-  const ZONES = [[0, 1500, "cell"], [1500, 2900, "city"], [2900, 3600, "gate"], [3600, 4700, "wild"], [4700, L.length + 400, "camp"]];
+  const ZONES = [[0, 1100, "site"], [1100, 1800, "cell"], [1800, 2450, "city"], [2450, 2850, "gate"], [2850, 3550, "camp"],
+    [3550, 4600, "palace"], [4600, 5350, "valley"], [5350, 6100, "coup"], [6100, L.length + 400, "dusk"]];
   /* 浮出来的事：x 走到这里就出现。改字只改这里 */
   const EVENTS = [
-    { x: 250, text: "西蒙被关进了王城新分城。" },
-    { x: 700, text: "看守他的，是那个戴面具的人：高尔德。" },
-    { x: 1150, text: "高尔德每天喝的药，是边境的学堂托人送进来的。" },
-    { x: 1650, text: "那一年，森林神殿把闲材送进新分城做质子。" },
-    { x: 2150, text: "他认识了闲材，还有一个怎么也看不透的喜灵。" },
-    { x: 2600, text: "三个人在一起，最后拿主意的总是西蒙。" },
-    { x: 3100, text: "出逃那夜，高尔德装作没看见。" },
-    { x: 3850, text: "那件百衲衣，他收了起来。" },
-    { x: 4250, text: "第二代大神殿，盖在了第一代的废墟上。" },
-    { x: 4850, text: "火焰神殿派人送来物资和消息。" },
-    { x: 5150, text: "救归收治他这边的伤者，给逃出来的人落脚。" },
-    { x: 5420, text: "他要回去，和凯里打这一仗。" },
+    { x: 200, text: "西工的儿子，在大神殿的工地上长大。" },
+    { x: 620, text: "神殿塌下来那天，太子普利斯用百衲衣裹住了他。" },
+    { x: 950, text: "父亲带着工人起义，死在了火光里。" },
+    { x: 1250, text: "他被押进王城新分城，看守是戴面具的高尔德。" },
+    { x: 1950, text: "他认识了闲材，还有一个怎么也看不透的喜灵。" },
+    { x: 2550, text: "出逃那夜，高尔德装作没看见。" },
+    { x: 3000, text: "火焰神殿送来物资，救归收治他这边的伤者。" },
+    { x: 3330, text: "闲材烧掉名册，替他走进了伏击。" },
+    { x: 3750, text: "在新分城的宫殿里，他一箭射死了凯里。" },
+    { x: 4080, text: "西帝国建立。老工头和费尔成了开国大臣。" },
+    { x: 4380, text: "那件百衲衣，他收着，不再穿。" },
+    { x: 4780, text: "远征沙漠金国，在枯荣谷吃了败仗。" },
+    { x: 5100, text: "他求喜灵复活闲材。喜灵做不到，两人吵翻了。" },
+    { x: 5520, text: "他用潮琳的死引烬伊出来，埋伏失败了。" },
+    { x: 5850, text: "那一夜，高尔德护着他死了。" },
+    { x: 6300, text: "喜灵回到他身边，两人用星之书封印了烬伊。" },
+    { x: 6650, text: "最后五年，身边的旧人都不在了，他学会了放手。" },
+    { x: 7000, text: "临终，他把那件衣服交给了喜灵。" },
   ];
-  /* 路边站着的人 */
+  /* 路边站着的人：until = 西蒙走过这里就不画了；robeAt = 西蒙走到这里，这个人身上多了百衲衣 */
   const PEOPLE = [
-    { id: "gaoerde", x: 860, face: -1, until: 1500 },
-    { id: "xiancai", x: 2280, face: -1 },
-    { id: "xiling", x: 2380, face: -1 },
-    { id: "gaoerde", x: 3260, face: -1, away: true }, /* 城门口背过身去 */
+    { id: "xigong", x: 320, until: 1100 },
+    { id: "pulis", x: 760, until: 1100 },
+    { id: "gaoerde", x: 1420, until: 1800 },
+    { id: "xiancai", x: 2080 },
+    { id: "xiling", x: 2180 },
+    { id: "gaoerde", x: 2700, away: true }, /* 城门口背过身去 */
+    { id: "laogong", x: 4200 },
+    { id: "xiling", x: 5000 },
+    { id: "gaoerde", x: 5700 },
+    { id: "xiling", x: 7080, robeAt: 7000 },
   ];
-  /* 长大：x 到哪里换成哪个样子 */
+  /* 长大、变老：x 到哪里换成哪个样子 */
   const KID = CAST.ximengRobe, ADULT = CAST.ximengAdult;
   let t, shown, endT, people, moved;
   L.init = (env) => {
@@ -560,15 +573,19 @@ function ximengYears() {
     grow(env.P.x);
   };
   const lerp = (a, b, k) => a + (b - a) * k;
+  const mixHex = (a, b, k) => "#" + [1, 3, 5].map((i) => Math.round(lerp(parseInt(a.substr(i, 2), 16), parseInt(b.substr(i, 2), 16), k)).toString(16).padStart(2, "0")).join("");
   function grow(x) {
     const H = L.hero; if (!H) return;
-    const k1 = clamp((x - 1200) / 900, 0, 1);   /* 小孩 → 少年 */
-    const k2 = clamp((x - 3650) / 300, 0, 1);   /* 少年 → 大人（脱下百衲衣、拿起弓） */
-    H.scale = lerp(lerp(KID.scale, 0.92, k1), 1, k2);
+    const k1 = clamp((x - 1500) / 800, 0, 1);   /* 小孩 → 少年 */
+    const k2 = clamp((x - 2500) / 250, 0, 1);   /* 少年 → 大人（出逃以后脱下百衲衣、拿起弓） */
+    const k3 = clamp((x - 5300) / 1500, 0, 1);  /* 变老：头发变白，人缩一点 */
+    H.scale = lerp(lerp(lerp(KID.scale, 0.92, k1), 1, k2), 0.95, k3);
     const adult = k2 >= 0.5;
-    H.patched = adult ? undefined : KID.patched;
+    H.patched = adult || x < 650 ? undefined : KID.patched; /* 神殿塌下来那天才裹上 */
     H.weapon = adult ? "bow" : undefined;
-    Object.assign(H.colors, adult ? ADULT.colors : KID.colors);
+    const C = adult ? ADULT.colors : x < 650 ? CAST.ximeng.colors : KID.colors;
+    Object.assign(H.colors, C);
+    if (k3 > 0) H.colors.hair = mixHex(C.hair, "#e2ded6", k3);
   }
   L.update = (dt, env) => {
     const P = env.P;
@@ -580,7 +597,7 @@ function ximengYears() {
     for (const e of EVENTS) if (!e.on && P.x >= e.x) { e.on = true; shown.push({ text: e.text, t: 0 }); }
     for (const s of shown) s.t += dt;
     if (shown.length > 3) shown.shift();
-    if (P.x >= END) { endT += dt; if (endT > 2.8) env.win(); }
+    if (P.x >= END) { endT += dt; if (endT > 3.2) env.win(); }
   };
   L.debug = () => ({ EVENTS, END, shown, hero: L.hero }); /* 测试用 */
 
@@ -638,6 +655,60 @@ function ximengYears() {
       for (let i = 0; i < 40; i++) { const x = x0 + i * 60 - cam * 0.6; if (x < sx0 - 80 || x > sx1 + 20) continue; ctx.beginPath(); ctx.ellipse(x, G, 70, 26 + (i * 13 % 20), 0, Math.PI, 0); ctx.fill(); }
       ctx.fillStyle = "#6a5a40"; ctx.fillRect(sx0, G, sx1 - sx0, H - G);
       ctx.fillStyle = "#8a7a52"; for (let x = x0; x < x1; x += 36) { const px = x - cam; if (px > -10 && px < W + 10) ctx.fillRect(px, G - 6 - (x % 5), 2, 6 + (x % 5)); }
+    } else if (name === "site") { /* 大神殿工地，黄昏：脚手架和半截神殿 */
+      sky("#3b2a4a", "#c9764a", "#5a3826");
+      const fx = 700 - cam * 0.5;
+      ctx.fillStyle = "rgba(50,30,34,0.75)"; ctx.fillRect(fx - 170, G - 220, 340, 220);
+      ctx.beginPath(); ctx.moveTo(fx - 200, G - 220); ctx.lineTo(fx, G - 290); ctx.lineTo(fx + 200, G - 220); ctx.fill();
+      ctx.strokeStyle = "rgba(70,46,32,0.8)"; ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) { const x = fx - 250 + i * 20; ctx.beginPath(); ctx.moveTo(x, G); ctx.lineTo(x, G - 210); ctx.stroke(); }
+      for (let y = G - 40; y > G - 210; y -= 40) { ctx.beginPath(); ctx.moveTo(fx - 252, y); ctx.lineTo(fx - 108, y); ctx.stroke(); }
+      for (let x = x0 + 80; x < x1; x += 240) { const px = x - cam * 0.8; if (px < sx0 - 90 || px > sx1 + 20) continue; ctx.fillStyle = "#4a3326"; ctx.fillRect(px, G - 46, 70, 46); ctx.fillStyle = "#5a3e2c"; ctx.fillRect(px + 8, G - 70, 54, 24); }
+      ctx.fillStyle = "#3a2a20"; ctx.fillRect(sx0, G, sx1 - sx0, H - G);
+    } else if (name === "palace") { /* 宫殿：先是凯里的大殿，后来挂上西帝国的绿旗 */
+      sky("#2a2a3a", "#6a5a6a", "#4a3a38");
+      ctx.fillStyle = "#3a2e34"; ctx.fillRect(sx0, 40, sx1 - sx0, G - 40);
+      for (let x = x0 + 100; x < x1; x += 220) {
+        const px = x - cam; if (px < -60 || px > W + 60) continue;
+        ctx.fillStyle = "#5a4a4a"; ctx.fillRect(px - 16, 40, 32, G - 40); ctx.fillStyle = "#6a5858"; ctx.fillRect(px - 22, G - 14, 44, 14); ctx.fillRect(px - 22, 40, 44, 12);
+        const green = x > 4000; ctx.fillStyle = green ? "#3d5a3a" : "#7a2f34"; ctx.fillRect(px + 40, 70, 40, 110); ctx.fillStyle = "#c9a24c"; ctx.fillRect(px + 52, 110, 16, 16);
+      }
+      const tx = 3800 - cam; /* 王座 */
+      if (tx > -120 && tx < W + 120) { ctx.fillStyle = "#c9a24c"; ctx.fillRect(tx - 30, G - 90, 60, 90); ctx.fillStyle = "#7a2f34"; ctx.fillRect(tx - 22, G - 60, 44, 40); ctx.fillStyle = "#4a3434"; ctx.fillRect(tx - 60, G - 10, 120, 10); }
+      ctx.fillStyle = "#2e2428"; ctx.fillRect(sx0, G, sx1 - sx0, H - G); ctx.fillStyle = "rgba(201,162,76,0.25)"; ctx.fillRect(sx0, G, sx1 - sx0, 3);
+    } else if (name === "valley") { /* 枯荣谷：两边是干裂的山崖 */
+      sky("#c9a46a", "#e2b47a", "#a8784a");
+      const bx = -cam * 0.4;
+      ctx.fillStyle = "rgba(130,84,52,0.8)";
+      for (let i = 0; i < 26; i++) { const x = bx + i * 120; if (x < sx0 - 160 || x > sx1 + 40) continue; const hh = 120 + (i * 53 % 90); ctx.beginPath(); ctx.moveTo(x - 20, G); ctx.lineTo(x + 30, G - hh); ctx.lineTo(x + 90, G - hh + 20); ctx.lineTo(x + 140, G); ctx.fill(); }
+      ctx.strokeStyle = "rgba(60,36,20,0.5)"; ctx.lineWidth = 1;
+      for (let x = x0; x < x1; x += 90) { const px = x - cam; if (px < -20 || px > W + 20) continue; ctx.beginPath(); ctx.moveTo(px, G + 8); ctx.lineTo(px + 14, G + 18); ctx.lineTo(px + 6, G + 30); ctx.stroke(); }
+      ctx.fillStyle = "#8a6038"; ctx.fillRect(sx0, G, sx1 - sx0, H - G);
+      for (let x = x0 + 60; x < x1; x += 300) { const px = x - cam; if (px < -30 || px > W + 30) continue; ctx.fillStyle = "#5a4030"; ctx.fillRect(px - 1, G - 36, 3, 36); ctx.fillRect(px - 10, G - 30, 20, 2); } /* 插在地上的断箭 */
+    } else if (name === "coup") { /* 宫变那夜：宫里起了火 */
+      sky("#08060e", "#2a1218", "#3a1a1a");
+      ctx.fillStyle = "#18121a"; ctx.fillRect(sx0, 60, sx1 - sx0, G - 60);
+      for (let x = x0 + 80; x < x1; x += 200) {
+        const px = x - cam; if (px < -80 || px > W + 80) continue; const f = 0.7 + 0.3 * Math.sin(T * 8 + x);
+        const fg = ctx.createRadialGradient(px, G - 80, 4, px, G - 80, 120); fg.addColorStop(0, "rgba(255,120,50,0.35)"); fg.addColorStop(1, "rgba(255,80,30,0)");
+        ctx.fillStyle = fg; ctx.fillRect(px - 120, G - 200, 240, 200);
+        ctx.fillStyle = "#ff7a2e"; ctx.beginPath(); ctx.ellipse(px, G - 70, 12, 26 * f, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#2a1e22"; ctx.fillRect(px + 60, 60, 26, G - 60);
+      }
+      ctx.fillStyle = "rgba(255,200,140,0.5)";
+      for (let i = 0; i < 24; i++) { const px = sx0 + ((i * 97 + T * 30) % Math.max(1, sx1 - sx0)), py = G - ((i * 53 + T * 60) % G); ctx.fillRect(px, py, 2, 2); }
+      ctx.fillStyle = "#1a1012"; ctx.fillRect(sx0, G, sx1 - sx0, H - G);
+    } else if (name === "dusk") { /* 最后的黄昏：开阔的草地，天慢慢暗下来，出星星 */
+      const k = clamp((env.P.x - 6100) / 1100, 0, 1);
+      sky(k > 0.5 ? "#1a1a34" : "#4a4a7a", "#e0a070", "#7a6a50");
+      ctx.fillStyle = `rgba(10,10,30,${k * 0.45})`; ctx.fillRect(sx0, 0, sx1 - sx0, G);
+      ctx.fillStyle = `rgba(255,250,230,${k})`;
+      for (let i = 0; i < 40; i++) { const px = sx0 + (i * 137 % Math.max(1, sx1 - sx0)), py = 20 + (i * 71 % 140); ctx.fillRect(px, py, 2, 2); }
+      ctx.fillStyle = "rgba(255,210,150,0.8)"; ctx.beginPath(); ctx.arc(sx0 + 300 - (cam - x0) * 0.05, G - 40 + k * 60, 30, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(80,90,60,0.85)";
+      for (let i = 0; i < 40; i++) { const x = x0 + i * 70 - cam * 0.6; if (x < sx0 - 80 || x > sx1 + 20) continue; ctx.beginPath(); ctx.ellipse(x, G, 80, 22 + (i * 17 % 18), 0, Math.PI, 0); ctx.fill(); }
+      ctx.fillStyle = "#5a5a3a"; ctx.fillRect(sx0, G, sx1 - sx0, H - G);
+      ctx.fillStyle = "#7a7a4a"; for (let x = x0; x < x1; x += 28) { const px = x - cam; if (px > -10 && px < W + 10) ctx.fillRect(px, G - 7 - (x % 6), 2, 7 + (x % 6)); }
     } else { /* 营地：帐篷、篝火、旗子 */
       sky("#2a2238", "#a8584a", "#4a3428");
       for (let x = x0 + 120; x < x1; x += 260) {
@@ -677,14 +748,16 @@ function ximengYears() {
       const face = (P.x < p.x ? -1 : 1) * (p.away ? -1 : 1);
       ctx.save(); ctx.translate(x, G);
       ctx.scale(face * (p.def.scale || 1), p.def.scale || 1);
-      drawRig(ctx, { face, st: "idle", t: 0, anim: p.anim, vx: 0, vy: 0, ground: true, char: { ...p.def, id: "story-" + p.id, _skin: "smooth" }, belt: false, glow: false }, p.def.colors, p.rig);
+      const ch = { ...p.def, id: "story-" + p.id, _skin: "smooth" };
+      if (p.robeAt && P.x >= p.robeAt) ch.patched = CAST.ximengRobe.patched; /* 喜灵接过了那件衣服 */
+      drawRig(ctx, { face, st: "idle", t: 0, anim: p.anim, vx: 0, vy: 0, ground: true, char: ch, belt: false, glow: false }, p.def.colors, p.rig);
       ctx.restore();
     }
   };
   L.drawOver = (ctx, env) => { /* 边上暗一点，像回忆 */
     const { W, H } = env, g = ctx.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.75);
     g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.5)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    if (endT > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(endT / 2.8, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
+    if (endT > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(endT / 3.2, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
   };
   L.hud = (ctx, env) => {
     const { W, H } = env;
@@ -717,7 +790,7 @@ export const LEVELS = {
   "temple-escape": testable(templeEscape),
   "site-water": testable(siteWater),
   "site-hide": testable(siteHide),
-  "ximeng-years": testable(ximengYears),
+  "ximeng-life": testable(ximengLife),
 };
 
 /* 关卡里玩家用的角色：十二岁的西蒙，没有弓、不能攻击，只能跑、跳、闪 */

@@ -252,19 +252,21 @@ export const CHAPTERS = [
           { type: "card", lines: ["西工起义，失败身死。", "他的儿子被押往王城新分城。"] },
         ],
       },
-      {
-        id: 3, name: "新分城", year: "136—149年",
-        scenes: [
-          { type: "card", title: "第二时代 · 新分城", lines: ["西蒙被押进了王城。", "这一关，是他在这里长大的那些年。"] },
-          { type: "level", id: "ximeng-years", hero: "ximengRobe", speed: 130, intro: "按着往右走。走着走着，西蒙就长大了。" },
-          { type: "card", lines: ["那个被押进王城的孩子，长大了。", "他要回新分城去，找凯里。"] },
-        ],
-      },
+      { id: 3, name: "新分城", year: "136—139年", locked: true },
       { id: 4, name: "战场", year: "149—153年", locked: true },
       { id: 5, name: "宫殿", year: "158年", locked: true },
       { id: 6, name: "枯荣谷", year: "195年", locked: true },
       { id: 7, name: "宫变", year: "222年", locked: true },
       { id: 8, name: "封印", year: "233—238年", locked: true },
+      /* 尾声：一直放在这一章最后（以后加幕，把它的 id 改成最大的那个） */
+      {
+        id: 9, label: "尾声", name: "一生", year: "约123—238年",
+        scenes: [
+          { type: "card", title: "第二时代 · 西蒙", lines: ["从大神殿工地上的孩子，", "到西帝国的皇帝。"] },
+          { type: "level", id: "ximeng-life", hero: "ximeng", speed: 130, intro: "按着往右走。走着走着，西蒙就长大了，也老了。" },
+          { type: "card", lines: ["西蒙走了。", "那件衣服到了喜灵手里，还在一直缝下去。"] },
+        ],
+      },
     ],
   },
 ];
