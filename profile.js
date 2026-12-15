@@ -1,8 +1,8 @@
-import {friendPanel} from "./friends.js?v=friends2";
-import {h,modal,toast} from "./util.js?v=1797219565";
-import {CHARACTERS} from "./characters.js?v=balance15";
-import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1797219565";
-import {ADMIN_ID} from "./firebase-config.js?v=1797219565";
+import {friendPanel} from "./friends.js?v=1797295590";
+import {h,modal,toast} from "./util.js?v=1797295590";
+import {CHARACTERS} from "./characters.js?v=1797295590";
+import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1797295590";
+import {ADMIN_ID} from "./firebase-config.js?v=1797295590";
 
 function seal(uid,name){
   const hue=Array.from(uid).reduce((n,c)=>(n*31+c.codePointAt(0))%360,0);
