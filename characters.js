@@ -191,10 +191,10 @@ export const CHARACTERS = [
     colors: { cloak: "#6a5a44", cloakDark: "#40362a", skin: "#e6cfae", hair: "#8a7a62", blade: "#d9dde4", glow: "#ffe3a0" },
     energy: { hit: 100 / 8, heavy: 100 / 8, max: 100 },
     resist: 0.05, noAutoHeavy: true, noDodgeHit: true, chain3: true, bladeLen: 46,
-    guard: { blockCut: 0.8, storeMax: 40, blockMax: 3, heavyCd: 1.2, hardPer: 0.04, hardMax: 5, hardT: 3, wallT: 6 }, /* 数值说明见 gaoerde.js 的 GUARD_DEF */
+    guard: { blockCut: 0.8, storeMax: 40, blockMax: 0, heavyCd: 1.2, hardPer: 0.04, hardMax: 5, hardT: 3, wallT: 6 }, /* 数值说明见 gaoerde.js 的 GUARD_DEF */
     skill: { name: "护到最后", desc: "立起一面盾墙 6 秒，正面什么都打不进来（箭、破魔、大招都挡）；盾墙方向放下时就定了，绕到背后能打。6 秒结束往前冲撞一下，把人撞飞。" },
     passive: { name: "金宫幸存者", desc: "每挨一下多一层硬化，每层减伤 4%，最多 5 层；3 秒没挨打全部掉光。" },
-    styleDesc: "护卫型：慢、身子硬。普攻「盾矛」：矛刺两下，第三下盾撞把人推开。重击「举盾」：按住举盾，正面伤害 -80%，挡下的伤害存起来，松手一矛全还回去（最多还 40），冷却 1.2 秒。弱点：背后没有防护，跑得慢。"
+    styleDesc: "护卫型：慢、身子硬。普攻「盾矛」：矛刺两下，第三下盾撞把人推开。重击「举盾」：一直按住就一直举盾（举着不能出招），正面伤害 -80%，挡下的伤害存起来，松手一矛全还回去（最多还 40），冷却 1.2 秒。弱点：背后没有防护，跑得慢。"
   },
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];

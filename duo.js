@@ -81,6 +81,54 @@ export class DuoBrain {
       Math.sign(m.x - T.x) === side && Math.abs(m.x - T.x) <= far + 10 && Math.abs(m.x - T.x) < 170);
   }
 
+  // 躲盾墙：队友高尔德盾墙还剩 1 秒以上、对面都在盾墙前面，自己残血（或对面有远程）就走到盾墙后面那条线上等着
+  hide(mates, foes) {
+    const f = this.f;
+    if (f.char.guard || f.busy() || f.st === "attack" || f.st === "hurt" || f.st === "stun") return false;
+    const g = mates.find((m) => m !== f && !m.ko && m.char.guard && m.wallT > 1);
+    if (!g) return false;
+    const d = g.wallDir || g.face, wx = g.x + d * 34, alive = foes.filter((e) => !e.ko);
+    if (!alive.length || alive.some((e) => (e.x - wx) * d < 20)) return false;   /* 有人在盾墙后面（绕过来了）：躲没用，照常打 */
+    if (!(f.hp < f.max * 0.55 || alive.some((e) => e.char.style === "ranged" || e.char.tide || (e.waves || []).length))) return false;
+    const gx = clamp(wx - d * 80, 40, f.world.width - 40), dx = gx - f.x, dz = (g.z || 0) - (f.z || 0);
+    const goX = Math.abs(dx) > 20 ? Math.sign(dx) : 0;
+    f.press("right", goX > 0); f.press("left", goX < 0);
+    f.input.up = dz < -12; f.input.down = dz > 12;
+    if (!goX && Math.abs(dz) <= 12) f.face = d;                                  /* 到位了：朝着盾墙外面 */
+    this.flank = null;
+    return true;
+  }
+
+  // 高尔德护队友：队友残血、有人正在追着打他 → 走到两人中间；大招好了就朝追的人开盾墙；
+  // 盾墙开着、队友在身后：站住不追，有人贴到盾前就打
+  guardCover(mates, foes) {
+    const f = this.f;
+    if (f.busy() || f.st === "attack" || f.st === "hurt" || f.st === "stun" || f.st === "block") return false;
+    if (f.wallT > 0) {
+      const d = f.wallDir || f.face, wx = f.x + d * 34;
+      const kept = mates.some((m) => m !== f && !m.ko && (wx - m.x) * d > 0 && (wx - m.x) * d < 260 && Math.abs((m.z || 0) - (f.z || 0)) < 60);
+      const front = foes.filter((e) => !e.ko && (e.x - wx) * d > 0);
+      if (!kept || !front.length || foes.some((e) => !e.ko && (e.x - wx) * d < -20 && Math.abs(e.x - f.x) < 160)) return false;
+      f.press("left", false); f.press("right", false); f.input.up = f.input.down = false; f.face = d;
+      if (front.some((e) => Math.abs(e.x - f.x) < 95 && f.zOk(e, 40)) && Math.random() < 0.25) f.press("attack", true);
+      return true;
+    }
+    let m = null, e = null;
+    for (const x of mates) {
+      if (x === f || x.ko || x.hp >= x.max * 0.5) continue;
+      const p = foes.find((o) => pressing(o, x));
+      if (p) { m = x; e = p; break; }
+    }
+    if (!m || Math.abs(m.x - f.x) > 520) return false;
+    const s = Math.sign(e.x - m.x) || 1, gx = clamp(m.x + s * 50, 30, f.world.width - 30), dx = gx - f.x, dz = (m.z || 0) - (f.z || 0);
+    const there = Math.abs(dx) < 26 && Math.abs(dz) < 16;
+    if (there && f.en >= 100 && !(f.sealT > 0)) { f._wallAim = e; f.face = s; f.press("left", false); f.press("right", false); f.skill(true); return true; }
+    if (there) return false;                                                       /* 到了，大招没好：照常打追他的人 */
+    f.press("right", dx >= 26); f.press("left", dx <= -26);
+    f.input.up = dz < -10; f.input.down = dz > 10;
+    return true;
+  }
+
   think(dt, mates, foes) {
     const f = this.f, B = this.bot;
     this.reT -= dt; this.flankCd -= dt;
@@ -99,6 +147,8 @@ export class DuoBrain {
       f.input.up = upward; f.input.down = !upward;
       return;
     }
+    if (this.hide(mates, foes)) return; /* 队友高尔德开了盾墙：残血或对面有远程，先躲到盾墙后面 */
+    if (f.char.guard && this.guardCover(mates, foes)) return; /* 高尔德：队友残血被追，挡到他前面开盾墙 */
     const danger = this.threat(foes, T);
     if (danger) { this.flank = null; B.think(dt, f, danger); return; }
     if (!this.flank && this.wantFlank(mates, T)) {

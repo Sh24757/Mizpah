@@ -1,7 +1,7 @@
 // 高尔德（看守）：长盾 + 短矛。竞技场专用（characters.js 里 guard: {...}）。
 // 举盾（重击）、硬化（被动）、盾墙（大招）都在挨打的那台设备上算（receive 在受击方那边跑），联机对面只看快照（snap 里的 gu）。
 // “正面”：打过来的人 / 箭在他面朝的那一边。举盾看面朝方向；盾墙放下时定好方向，之后转身也不跟着转，绕到背后就能打。
-import { sfx } from "./sfx.js?v=1797296713";
+import { sfx } from "./sfx.js?v=1797297096";
 
 
 /* 默认数值：characters.js 的 guard 里写了的会盖掉这些 */
@@ -9,7 +9,7 @@ export const GUARD_DEF = {
   blockCut: 0.8,   /* 举盾：正面伤害 -80% */
   storeMax: 40,    /* 挡下的伤害存起来，松手一矛还回去，最多还 40 */
   blockMove: 0.35, /* 举盾时还能慢慢挪（跑速 × 0.35） */
-  blockMax: 3,     /* 最多举 3 秒，到时间自动还一矛 */
+  blockMax: 0,     /* 0 = 没有上限：一直按着就一直举着（2026-12-15 老哥要的），松手才还一矛 */
   blockEn: 4,      /* 正面挡下一下给的大招能量 */
   heavyCd: 1.2,    /* 还完一矛后多久能再举盾 */
   counter: 0.7,    /* 还一矛的基础伤害 = 攻击 × 这个 × 2，再加存下的伤害 */
@@ -71,7 +71,7 @@ function release(f, G) {
 export function guardBlockStep(f, dt, moving, spd) {
   const G = guardOf(f);
   f.vx = moving ? moving * spd * G.blockMove : f.vx * Math.pow(0.001, dt);
-  if (f.t >= G.blockMax) release(f, G);
+  if (G.blockMax > 0 && f.t >= G.blockMax) release(f, G);
 }
 
 // 挨打之前先过一遍：盾墙正面全挡；举盾正面 -80% 并存起来；硬化减伤。返回字符串 = 结果（不往下算），返回对象 = 改过的伤害信息
@@ -99,6 +99,24 @@ export function guardReceive(f, info) {
     f.hard = Math.min(G.hardMax, n + 1); f.hardT = G.hardT;
   }
   return out;
+}
+
+// 2 对 2：队友开着盾墙、我站在盾墙后面（同一条前后线附近），从盾墙正面打过来的招也挡下（f._mates 由 arena 每帧给）
+export function wallCover(f, info) {
+  if (f.ko || !f._mates) return null;
+  for (const m of f._mates) {
+    if (m === f || m.ko || !(m.wallT > 0)) continue;
+    const d = m.wallDir || m.face, wx = m.x + d * 34;
+    if (Math.abs((f.z || 0) - (m.z || 0)) > 60) continue;                 /* 不在盾墙那条线上：护不到 */
+    const back = (wx - f.x) * d;                                           /* 我在盾墙后面多远 */
+    if (back <= 0 || back > 260) continue;
+    const sx = info.sx != null ? info.sx : f.x - Math.sign(info.dir || 0) * 100;
+    if ((sx - wx) * d <= 0) continue;                                      /* 招是从盾墙后面来的：不挡 */
+    if (!(m._wTip > m.anim)) { m._wTip = m.anim + 0.35; m.fx.text(f.x, f.y - 112, "盾墙护住", "#ffe3a0"); }
+    m.fx.burst(wx, f.y - 50, "#ffe3a0", 8, 180); sfx.block();
+    return m;
+  }
+  return null;
 }
 
 // 每帧（本地）：冷却、硬化计时、盾墙计时；盾墙结束往前冲一下
@@ -130,7 +148,9 @@ function ram(f) {
 export function guardUlt(f) {
   const G = guardOf(f);
   f.en -= 100; f.ultAt = f.anim; f.fx.flash = 0.15; f.fx.shake = 6;
-  if (f.belt) { const T = (f._targets || []).find((o) => !o.ko && !o.minion); if (T && Math.abs(T.x - f.x) > 4) f.face = Math.sign(T.x - f.x); }
+  const A = f._wallAim && !f._wallAim.ko ? f._wallAim : null; f._wallAim = null; /* 2 对 2 人机：挡在队友前面，盾墙朝着追队友的人 */
+  if (A) { if (Math.abs(A.x - f.x) > 4) f.face = Math.sign(A.x - f.x); }
+  else if (f.belt) { const T = (f._targets || []).find((o) => !o.ko && !o.minion); if (T && Math.abs(T.x - f.x) > 4) f.face = Math.sign(T.x - f.x); }
   f.wallT = G.wallT; f.wallDir = f.face; f.ramPow = 1;
   f.fx.text(f.x, f.y - 130, f.char.skill.name, f.C.glow, true);
   f.fx.parts.push({ ring: true, x: f.x + f.face * 34, y: f.y - 50, life: 0.4, col: "#ffe3a0", R: 90 });

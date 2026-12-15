@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797296713";
-import { keyAction } from "./keybinds.js?v=1797296713";
-import { shakeMul } from "./settings.js?v=1797296713";
+import { vista, paving } from "./vistas.js?v=1797297096";
+import { keyAction } from "./keybinds.js?v=1797297096";
+import { shakeMul } from "./settings.js?v=1797297096";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797296713";
-import { foesFor } from "./kairi.js?v=1797296713";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797296713";
-import { drawFx } from "./fx.js?v=1797296713";
-import { drawGhost } from "./moves.js?v=1797296713";
-import { CHARACTERS } from "./characters.js?v=1797296713";
-import { skinOf } from "./skins.js?v=1797296713";
-import { spellById, randomSpell } from "./spells.js?v=1797296713";
-import { holdAttack } from "./controls.js?v=1797296713";
-import { sfx, watchFighter } from "./sfx.js?v=1797296713";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797297096";
+import { foesFor } from "./kairi.js?v=1797297096";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797297096";
+import { drawFx } from "./fx.js?v=1797297096";
+import { drawGhost } from "./moves.js?v=1797297096";
+import { CHARACTERS } from "./characters.js?v=1797297096";
+import { skinOf } from "./skins.js?v=1797297096";
+import { spellById, randomSpell } from "./spells.js?v=1797297096";
+import { holdAttack } from "./controls.js?v=1797297096";
+import { sfx, watchFighter } from "./sfx.js?v=1797297096";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -448,7 +448,7 @@ export function createArena(canvas, o) {
     if (!o.autoMe) me._duoT = nearestFoe(me, SIDE_B);
     if (fighting) for (const b of brains) b.think(dt, sideOf(b.f), foeSide(b.f));
     else for (const b of brains) { const f = b.f; f.press("left", false); f.press("right", false); f.input.up = f.input.down = false; }
-    for (const f of ALL) f.update(dt, targetsOf(f));
+    for (const f of ALL) { f._mates = sideOf(f); f.update(dt, targetsOf(f)); } /* _mates：高尔德盾墙护队友要用 */
     for (const f of ALL) {
       watchFighter(f);
       if (f.ko && !f._wasKo) { /* 有人先倒下：这回合还没完，飘个字、慢一下，不放死亡特写（特写留给最后一个） */

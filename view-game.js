@@ -1,14 +1,14 @@
-import {avatar} from "./profile.js?v=1797296713";
-import { keyAction } from "./keybinds.js?v=1797296713";
+import {avatar} from "./profile.js?v=1797297096";
+import { keyAction } from "./keybinds.js?v=1797297096";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1797296713";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797296713";
-import { h, toast } from "./util.js?v=1797296713";
-import { touchControls, schemeToggle } from "./controls.js?v=1797296713";
-import { skinToggle, speedToggle } from "./skins.js?v=1797296713";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797296713";
-import { sfxToggle } from "./sfx.js?v=1797296713";
-import { charButton, openCharSelect } from "./charselect.js?v=1797296713";
+import { createGame } from "./game.js?v=1797297096";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797297096";
+import { h, toast } from "./util.js?v=1797297096";
+import { touchControls, schemeToggle } from "./controls.js?v=1797297096";
+import { skinToggle, speedToggle } from "./skins.js?v=1797297096";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797297096";
+import { sfxToggle } from "./sfx.js?v=1797297096";
+import { charButton, openCharSelect } from "./charselect.js?v=1797297096";
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "跳过断墙，沿浮阶登上屋顶，拾取生命或能量。每夜改换路线、三选一赐福。第 5 夜迎战长夜之影，第 10 夜清除守卫后挑战伪源。通关多给 50 源晶。" },
