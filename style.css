@@ -40,10 +40,10 @@ button { font: inherit; cursor: pointer; }
 .nav a.on { color: var(--text); background: var(--card); }
 .who { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .who .name { color: var(--text); max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 560px) {
+@media (max-width: 960px) {
   .top { flex-wrap: wrap; gap: 8px; }
   .nav { order: 3; width: 100%; margin: 0; justify-content: space-around; }
-  .nav a { flex: 1; text-align: center; }
+  .nav a { flex: 1 0 auto; text-align: center; }
 }
 .demo-bar { background: #3a2f12; color: #f6e3a6; font-size: 13px; padding: 6px 16px; text-align: center; }
 
@@ -802,3 +802,6 @@ a.rec-card:hover { border-color: var(--gold2); }
 .replay-help summary{color:var(--gold);cursor:pointer}
 .rec-card .btn{flex:none}
 @media(max-width:540px){.rec-card .rec-go{max-width:4em;text-align:center}.rec-card .row{flex-wrap:wrap}}
+.nav a{white-space:nowrap;position:relative}
+.nav .social-dot::after{position:absolute;top:2px;right:1px;margin:0}
+@media(max-width:560px){.nav{gap:1px}.nav a{padding:8px 2px;font-size:clamp(12px,3.55vw,14px)}}

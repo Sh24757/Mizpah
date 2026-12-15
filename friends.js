@@ -1,5 +1,5 @@
 import {h,toast,modal,fmtTime} from "./util.js?v=1797219565";
-import {avatar} from "./profile.js?v=social1";
+import {avatar} from "./profile.js?v=friends2";
 
 let rows=[],owner,off,ready=false,problem=false,version=0,active="";
 const listeners=new Set(),names=new Map();
@@ -12,7 +12,7 @@ function unread(r){
   try{return stamp(r)>Number(localStorage.getItem("dm:"+owner+":"+r.id)||0)}catch{return false}
 }
 export function friendBadge(){
-  document.querySelectorAll('[href="#chat"],[href="#friends"]').forEach(a=>a.classList.toggle("social-dot",rows.some(unread)));
+  document.querySelectorAll('.nav [href="#friends"]').forEach(a=>a.classList.toggle("social-dot",rows.some(unread)));
 }
 function redraw(){
   friendBadge();
@@ -79,7 +79,7 @@ export function friendPanel(api,uid,name){
 }
 export function friendsPage(api,root){
   const box=h("div",{class:"lore-inbox"});
-  root.append(h("h2",{},"我的好友"),h("p",{class:"muted"},"点聊天、排行榜或真人战绩里的头像就能申请好友。"),box);
+  root.append(h("h2",{},"好友"),h("p",{class:"muted"},"点聊天、排行榜或真人战绩里的头像就能申请好友。"),box);
   return bind(box,()=>{
     box.replaceChildren();
     if(problem||!ready||!rows.length){

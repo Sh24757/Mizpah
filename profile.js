@@ -1,4 +1,4 @@
-import {friendPanel} from "./friends.js?v=social1";
+import {friendPanel} from "./friends.js?v=friends2";
 import {h,modal,toast} from "./util.js?v=1797219565";
 import {CHARACTERS} from "./characters.js?v=balance15";
 import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1797219565";

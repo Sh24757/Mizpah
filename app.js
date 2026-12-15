@@ -1,13 +1,13 @@
-import {friendsPage,chatPage,watchFriends,friendBadge} from "./friends.js?v=social1";
-import {avatar} from "./profile.js?v=social1";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=friends2";
+import {avatar} from "./profile.js?v=friends2";
 import { updateSkinAccess } from "./skins.js?v=1797219565";
 import { initKeybinds } from "./keybinds.js?v=1797219565";
-import { startBackend, ROOMS } from "./backend.js?v=social1";
+import { startBackend, ROOMS } from "./backend.js?v=friends2";
 import { SITE_NAME } from "./firebase-config.js?v=1797219565";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797219565";
-import { createMailbox } from "./lore-mail.js?v=social1";
-import { viewGame } from "./view-game.js?v=social1";
-import { viewArena } from "./view-arena.js?v=social1";
+import { createMailbox } from "./lore-mail.js?v=friends2";
+import { viewGame } from "./view-game.js?v=friends2";
+import { viewArena } from "./view-arena.js?v=friends2";
 import { viewMinis } from "./view-minis.js?v=1797219565";
 import { installUiSounds } from "./sfx.js?v=1797219565";
 
@@ -209,7 +209,6 @@ function needLogin(where, what = "聊天") {
 let currentRoom = "tavern";
 function viewChat() {
   if (!api.user) { $view.append(needLogin("#chat")); return; }
-  if(api.mode==="firebase"){$view.append(h("a",{class:"btn small",href:"#friends"},"我的好友 · 申请与私聊"));friendBadge()}
   let unsub = null;
   const msgs = h("div", { class: "msgs" });
   const input = h("input", { maxlength: "500", placeholder: "说点什么…", enterkeyhint: "send" });
@@ -267,7 +266,7 @@ async function route() {
   document.querySelectorAll(".modal-back").forEach((m) => m.remove());
   const r = location.hash.replace(/^#\/?/, "");
   syncAdmin(r).catch(console.error);
-  const top = r.startsWith("era-") ? "lore" : r.split("-")[0];
+  const top = r.startsWith("dm-") ? "friends" : r.startsWith("era-") ? "lore" : r.split("-")[0];
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === top));
   $view.replaceChildren();
   try {

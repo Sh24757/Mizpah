@@ -1,4 +1,4 @@
-import {avatar} from "./profile.js?v=social1";
+import {avatar} from "./profile.js?v=friends2";
 import {h,toast} from "./util.js?v=1797219565";
 
 const labels={pending:"等待审批",approved:"已同意",denied:"已拒绝",revoked:"已撤销"};

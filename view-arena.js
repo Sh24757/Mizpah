@@ -1,4 +1,4 @@
-import {avatar} from "./profile.js?v=social1";
+import {avatar} from "./profile.js?v=friends2";
 import { keyAction } from "./keybinds.js?v=1797219565";
 import { settingsCard } from "./settings.js?v=1797219565";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
@@ -17,7 +17,7 @@ import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=social1"; /* 战绩、回放 */
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=friends2"; /* 战绩、回放 */
 import { portrait } from "./charselect.js?v=glide2";
 import { fmtTime } from "./util.js?v=1797219565";
 const keysHelp = () => h("div", { class: "keys card" },
