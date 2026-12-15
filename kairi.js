@@ -1,7 +1,7 @@
 // 凯里（精灵王）：分灵手下。竞技场专用（characters.js 里 king: {...}）。
 // 手下在凯里自己那台设备上算（人机、走位、出手、号令召回、倒戈）；联机对面只看快照（snap 里的 mn），
 // 对面打到手下时发 { k: "mhit", id } 事件回来，由凯里这边结算（arena.js）。
-import { sfx } from "./sfx.js?v=1797295590";
+import { sfx } from "./sfx.js?v=1797296207";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -173,7 +173,7 @@ export function kingTick(f, dt, targets) {
           const b = T.hurtbox();
           if (Math.abs((b.x0 + b.x1) / 2 - m.x) < K.reach + 14 && (!m.belt || Math.abs(dz) < 34)) {
             const dmg = Math.round(f.atkV * K.dmg * (m.traitor ? 1 : mul));
-            if (m.traitor) { if (!f.ko) f.receive({ dmg, kb: 60, up: 0, dir: m.face, heavy: false, cc: false }); }
+            if (m.traitor) { if (!f.ko) f.receive({ dmg, kb: 60, up: 0, dir: m.face, heavy: false, cc: false, sx: m.x }); }
             else landHit(f, m, T, dmg);
           }
         }
@@ -197,7 +197,7 @@ export function kingTick(f, dt, targets) {
 }
 function landHit(f, m, T, dmg) {
   const dir = Math.sign(T.x - m.x) || m.face;
-  f.hit(T, { dmg, kb: 40, up: 0, dir, heavy: false, cc: false, minion: true, noRec: true });
+  f.hit(T, { dmg, kb: 40, up: 0, dir, heavy: false, cc: false, minion: true, noRec: true, sx: m.x });
   if (!T.minion) f.gainEn(kingOf(f).en);
   f.fx.slash(m.x, m.y - 32, dir, f.kingT > 0 ? "#ffe08a" : f.C.glow);
 }

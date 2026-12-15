@@ -1,5 +1,5 @@
-import { CHARACTERS } from "./characters.js?v=1797295590";
-import { h } from "./util.js?v=1797295590";
+import { CHARACTERS } from "./characters.js?v=1797296207";
+import { h } from "./util.js?v=1797296207";
 
 const paths = {
   train:["去2D训练场","arena-train"], bot:["试试2D人机对决","arena-bot"], friends:["好友对战","arena-pvp"],

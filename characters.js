@@ -183,6 +183,19 @@ export const CHARACTERS = [
     passive: { name: "聚人", desc: "普攻打中攒人心，两下攒满叫来一个分灵手下，最多 3 个，跟着他自动砍人，挨两下就倒。弱点「倒戈」：凯里血量第一次掉到 25% 以下时，离他最远的一个手下会反过去打他。" },
     styleDesc: "召唤型：自己伤害偏低，没手下时很弱。普攻用短刃连打两下，打中攒人心。重击「号令」：所有手下立刻闪回你身边（一个在前、一个在后），马上出刀护驾，冷却 4 秒。闪避穿过对手会顺手砍一刀。对手可以先砍手下：每个手下挨两下就倒，打手下不攒大招。"
   },
+  {
+    id: "gaoerde", name: "高尔德", initial: "高", title: "看守", era: "第二时代",
+    price: 6000, arenaOnly: true, style: "swift",
+    desc: "从金宫里被救出来的人，曾是那里的实验对象。之后拿起长盾和短矛当了看守，挡在别人前面；最后为护西蒙而死。",
+    stats: { hp: 170, atk: 12, speed: 205, jump: 500 },
+    colors: { cloak: "#6a5a44", cloakDark: "#40362a", skin: "#e6cfae", hair: "#8a7a62", blade: "#d9dde4", glow: "#ffe3a0" },
+    energy: { hit: 100 / 8, heavy: 100 / 8, max: 100 },
+    resist: 0.05, noAutoHeavy: true, noDodgeHit: true, chain3: true, bladeLen: 46,
+    guard: { blockCut: 0.8, storeMax: 40, blockMax: 3, heavyCd: 1.2, hardPer: 0.04, hardMax: 5, hardT: 3, wallT: 6 }, /* 数值说明见 gaoerde.js 的 GUARD_DEF */
+    skill: { name: "护到最后", desc: "立起一面盾墙 6 秒，正面什么都打不进来（箭、破魔、大招都挡）；盾墙方向放下时就定了，绕到背后能打。6 秒结束往前冲撞一下，把人撞飞。" },
+    passive: { name: "金宫幸存者", desc: "每挨一下多一层硬化，每层减伤 4%，最多 5 层；3 秒没挨打全部掉光。" },
+    styleDesc: "护卫型：慢、身子硬。普攻「盾矛」：矛刺两下，第三下盾撞把人推开。重击「举盾」：按住举盾，正面伤害 -80%，挡下的伤害存起来，松手一矛全还回去（最多还 40），冷却 1.2 秒。弱点：背后没有防护，跑得慢。"
+  },
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
 

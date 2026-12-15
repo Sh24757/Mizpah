@@ -1,17 +1,17 @@
-import { drawForestChild } from "./forest-child.js?v=1797295590";
-import { drawSourceKing } from "./source-king.js?v=1797295590";
-import { drawKing } from "./king.js?v=1797295590";
-import { drawIllustrated } from "./illustrated.js?v=1797295590";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1797295590";
-import { drawCostumeLayer } from "./costumes.js?v=1797295590";
+import { drawForestChild } from "./forest-child.js?v=1797296207";
+import { drawSourceKing } from "./source-king.js?v=1797296207";
+import { drawKing } from "./king.js?v=1797296207";
+import { drawIllustrated } from "./illustrated.js?v=1797296207";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797296207";
+import { drawCostumeLayer } from "./costumes.js?v=1797296207";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797295590";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797295590";
-import { skinOf } from "./skins.js?v=1797295590";
-import { drawSlash } from "./fx.js?v=1797295590";
+import { drawHelmet } from "./moves.js?v=1797296207";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797296207";
+import { skinOf } from "./skins.js?v=1797296207";
+import { drawSlash } from "./fx.js?v=1797296207";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -206,6 +206,7 @@ export function poseOf(s, rig) {
 
   // ---------- 大动作（参考火影一类 2D 格斗）：只改画面，不改判定 ----------
   if (!bow) flair(P, s, rig, knight);
+  if (ch.guard) guardPose(P, s); // 高尔德：矛平端、盾挡在身前
   if (ch.tide && s.tideShift > 0 && s.st !== "hurt" && s.st !== "ko") {
     const w = Math.sin(PI * clamp(s.tideShift / 0.38, 0, 1));
     P.lean = lerp(P.lean, -0.3, w);
@@ -315,6 +316,8 @@ export function drawRig(ctx, s, C, rig) {
   const baA = P.ba1 + P.lean, baB = P.ba2 + P.lean;
   const [be, bh] = limb(shoB, baA, baB, UPPER, FORE); line([shoB, be, bh], C.cloakDark, 5);
   if (dagger) drawBlade(ctx, bh, baB + 2.6, 22, C, false); // 闲材：后手反握第二把短刀
+  const shieldFront = !!ch.guard && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
+  if (ch.guard && !shieldFront) drawGuardShield(ctx, bh, P.lean, C, false); // 高尔德：盾背在后手
   if (ch.analyze) { // 尘洛：后手托着神阶书（金边，书页里有一点光）
     ctx.save(); ctx.translate(bh[0], bh[1]); ctx.rotate(P.lean * 0.5 - 0.15);
     ctx.fillStyle = "#5a3e22"; ctx.fillRect(-7, -9, 14, 11); ctx.fillStyle = "#efe2bd"; ctx.fillRect(-6, -8, 12, 3);
@@ -340,6 +343,7 @@ export function drawRig(ctx, s, C, rig) {
     }
   }
   costume("torso");
+  if (shieldFront) drawGuardShield(ctx, bh, P.lean, C, true); // 高尔德：盾挡在身前
   // 头（跟着上半身倾斜，再加一点自己的歪头）
   ctx.save(); ctx.translate(neck[0], neck[1]); ctx.rotate(P.lean + P.head); ctx.translate(-2, -(SHO - 4));
   if (knight) drawHelmet(ctx, 0, C);
@@ -390,6 +394,12 @@ export function drawRig(ctx, s, C, rig) {
     line([[fh[0] - ux * 13, fh[1] - uy * 13], tip], "#886448", 4.4);
     ctx.strokeStyle = C.blade; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(tip[0], tip[1], 4.4, a + 0.65, a + 2 * PI - 0.65); ctx.stroke();
+  } else if (ch.guard) { // 高尔德的短矛：木杆 + 叶形矛头
+    const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, L = bladeLen;
+    const tip = [fh[0] + ux * L, fh[1] + uy * L];
+    line([[fh[0] - ux * 18, fh[1] - uy * 18], tip], "#7a5c3a", 3.2);
+    ctx.fillStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = s.glow ? 10 : 0; ctx.beginPath();
+    ctx.moveTo(tip[0] + ux * 13, tip[1] + uy * 13); ctx.lineTo(tip[0] + px * 3.6 + ux * 3, tip[1] + py * 3.6 + uy * 3); ctx.lineTo(tip[0] - ux * 2, tip[1] - uy * 2); ctx.lineTo(tip[0] - px * 3.6 + ux * 3, tip[1] - py * 3.6 + uy * 3); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
   } else if (!ch.unarmed) drawBlade(ctx, fh, P.wpn + P.lean, bladeLen, C, knight, s.glow); /* unarmed：剧情里没拿武器的人（小时候的西蒙、工人） */
   line([sho, fe, fh], C.cloak, 6);
   ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(fh[0], fh[1], 2.6, 0, 7); ctx.fill(); // 手
@@ -502,6 +512,38 @@ function drawArt(ctx, s, C, P, A, knight) {
 
 // 大动作：忍者跑、二段跳空翻、战斗站姿、每一招不一样的身法（冲步、跃起回旋、跳劈、上挑）。
 // 只改画面姿势和身体的视觉位移（P.x / P.y / P.rot），出招时间和判定都不动。
+// 高尔德（看守）：长盾在后手，短矛在前手。举盾 / 盾墙：盾挡在身前；矛刺往前捅，第三下盾撞，盾墙结束冲撞
+function guardPose(P, s) {
+  const t = s.t || 0, M = s.M;
+  if (s.st === "idle" || s.st === "run") { P.wpn = s.belt ? -0.08 : 0.2; if (s.st === "idle") { P.fa1 = 0.75; P.fa2 = 0.05; } }
+  if (s.guardUp && s.st !== "attack") { P.ba1 = 0.2; P.ba2 = -0.5; }
+  if (s.guardBlock) { // 举盾：压低身子，矛收在腰边
+    P.lean = -0.04; P.y = 3; P.rot = 0; P.fl1 = D - 0.5; P.fl2 = D - 0.05; P.bl1 = D + 0.55; P.bl2 = D + 0.35;
+    P.fa1 = D + 0.7; P.fa2 = -0.1; P.wpn = -0.05; P.ba1 = 0.1; P.ba2 = -0.55; P.smear = null;
+  }
+  if (s.st !== "attack" || !M) return;
+  const T = M.t, k = clamp((t - M.a0) / Math.max(0.01, M.a1 - M.a0), 0, 1);
+  const ext = t < M.a0 ? 0 : t < M.a1 ? easeOut(k) : 1 - 0.7 * clamp((t - M.a1) / Math.max(0.01, T - M.a1), 0, 1);
+  P.rot = 0; P.smear = null; P.y = 2; P.x = 0;
+  if (M.bash) { // 盾撞：后手把盾往前推，矛收在后面
+    P.ba1 = lerp(D, 0.05, ext); P.ba2 = lerp(D - 0.4, -0.45, ext); P.fa1 = D + 0.4; P.fa2 = D - 0.2; P.wpn = 0.1;
+    P.x = 12 * ext; P.lean = 0.25 * ext; P.fl1 = D - 0.9 * ext - 0.1; P.fl2 = D + 0.25 * ext; P.bl1 = D + 0.8 * ext; P.bl2 = D + 0.7 * ext;
+    return;
+  }
+  // 矛刺 / 还一矛 / 冲撞：往后收，再往前捅
+  P.fa1 = lerp(D + 0.7, -0.02, ext); P.fa2 = lerp(-0.15, -0.02, ext); P.wpn = M.ram ? 0.05 : -0.04;
+  P.x = (M.ram ? 6 : 9) * ext; P.lean = (M.ram ? 0.32 : 0.18) * ext;
+  P.fl1 = D - 0.8 * ext - 0.1; P.fl2 = D + 0.2 * ext; P.bl1 = D + 0.75 * ext; P.bl2 = D + 0.65 * ext;
+  if (M.ram) { P.ba1 = 0.15; P.ba2 = -0.5; }
+}
+function drawGuardShield(ctx, hand, lean, C, front) { // 长盾：竖着的一块，铁边，中间一颗金扣
+  ctx.save(); ctx.translate(hand[0] + (front ? 4 : 0), hand[1] + 6); ctx.rotate(lean * 0.6);
+  const w = front ? 11 : 9, h = 48;
+  ctx.fillStyle = "#6f6a62"; ctx.strokeStyle = C.blade || "#d9dde4"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2 + 4); ctx.quadraticCurveTo(0, -h / 2 - 3, w / 2, -h / 2 + 4); ctx.lineTo(w / 2, h / 2 - 8); ctx.quadraticCurveTo(0, h / 2 + 4, -w / 2, h / 2 - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.glow || "#ffe3a0"; ctx.beginPath(); ctx.arc(0, -2, 2.8, 0, 7); ctx.fill();
+  ctx.restore();
+}
 function flair(P, s, rig, knight) {
   const t = s.t || 0, an = s.anim || 0, M = s.M;
   const ph3 = (a0, a1, T) => t < a0 ? [0, easeOut(clamp(t / Math.max(0.01, a0), 0, 1))] : t < a1 ? [1, easeIn(clamp((t - a0) / Math.max(0.01, a1 - a0), 0, 1))] : [2, easeIO(clamp((t - a1) / Math.max(0.01, T - a1), 0, 1))];
