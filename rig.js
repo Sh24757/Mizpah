@@ -1,17 +1,17 @@
-import { drawForestChild } from "./forest-child.js?v=1797297365";
-import { drawSourceKing } from "./source-king.js?v=1797297365";
-import { drawKing } from "./king.js?v=1797297365";
-import { drawIllustrated } from "./illustrated.js?v=1797297365";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1797297365";
-import { drawCostumeLayer } from "./costumes.js?v=1797297365";
+import { drawForestChild } from "./forest-child.js?v=1797298021";
+import { drawSourceKing } from "./source-king.js?v=1797298021";
+import { drawKing } from "./king.js?v=1797298021";
+import { drawIllustrated } from "./illustrated.js?v=1797298021";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797298021";
+import { drawCostumeLayer } from "./costumes.js?v=1797298021";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797297365";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797297365";
-import { skinOf } from "./skins.js?v=1797297365";
-import { drawSlash } from "./fx.js?v=1797297365";
+import { drawHelmet } from "./moves.js?v=1797298021";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797298021";
+import { skinOf } from "./skins.js?v=1797298021";
+import { drawSlash } from "./fx.js?v=1797298021";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -282,6 +282,7 @@ function swing(P, t, a0, a1, T, A0, A1, heavy, mv) {
 // ---------- 画 ----------
 export function drawRig(ctx, s, C, rig) {
   const P = poseOf(s, rig), ch = s.char || {}, knight = ch.look === "knight";
+  if (s.pose) Object.assign(P, s.pose); /* 剧情里摆固定姿势（比如坐在椅子上） */
   const sk = skinOf(ch);
   if (sk === "forestChild" && drawForestChild(ctx,s,rig)) return;
   if (sk === "sourceKing" && drawSourceKing(ctx,s,rig)) return;
@@ -352,7 +353,8 @@ export function drawRig(ctx, s, C, rig) {
     const ha = P.hairA; ctx.fillStyle = C.hair; ctx.beginPath(); ctx.moveTo(-6, HEAD - 8); ctx.quadraticCurveTo(-10 + Math.cos(ha) * 6, HEAD + Math.sin(ha) * 6, -8 + Math.cos(ha) * 14, HEAD - 2 + Math.sin(ha) * 12); ctx.lineTo(-3, HEAD + 2); ctx.closePath(); ctx.fill();
     ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(2, HEAD - 1, 11, 0, 7); ctx.fill();
     ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, HEAD - 5, 11.5, PI * 0.95, PI * 2.1); ctx.fill();
-    ctx.fillStyle = "#1b1830"; ctx.fillRect(s.lookBack ? -10 : 7, HEAD - 3, 3, 3);
+    { const eo = s.eyes == null ? 1 : clamp(s.eyes, 0, 1), eh = Math.max(0.8, 3 * eo); /* eyes：1 睁开，0 闭上（剧情用） */
+      ctx.fillStyle = "#1b1830"; ctx.fillRect(s.lookBack ? -10 : 7, HEAD - 3 + (3 - eh), 3, eh); }
     if (ch.mask) { /* 剧情里的面具工人：一张简单的旧面具，只露两道眼缝 */
       ctx.fillStyle = "#cbbfa6"; ctx.beginPath(); ctx.ellipse(5, HEAD, 8, 10, 0, 0, 7); ctx.fill();
       ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(1, HEAD + 4, 10, 2);

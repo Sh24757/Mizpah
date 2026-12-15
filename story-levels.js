@@ -5,9 +5,9 @@
      unarmed 不能攻击  noHp 不显示血条（被发现就算失败的关）  deathText 倒下时的话
      init(env) 开始时  update(dt, env) 每帧  drawBG / drawPlat / drawFront / drawOver / hud 画东西
    env 里有：S P W H GROUND WORLD cam input  hurt(伤害, 从哪个 x 打来)  text burst shake win() fail(原因) */
-import { drawRig } from "./rig.js?v=1797297365";
-import { CAST } from "./story-data.js?v=1797297365";
-import { drawPile } from "./story-scenes.js?v=1797297365";
+import { drawRig } from "./rig.js?v=1797298021";
+import { CAST } from "./story-data.js?v=1797298021";
+import { drawPile } from "./story-scenes.js?v=1797298021";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -523,12 +523,13 @@ function siteWater() {
    整章最后一段。不会死、没有障碍，按着往右走。身后的场景一段段换（工地 → 牢房 → 新分城 → 城门 → 战场 → 宫殿 → 枯荣谷 → 宫变那夜 → 最后的黄昏），
    西蒙从工地上的孩子长成拿弓的大人，再慢慢变老；走到某个地方，上面浮出一句当时的事，不写年份。 */
 function ximengLife() {
-  const L = { length: 7500, startX: 120, unarmed: true, noHp: true };
-  const END = 7180;
+  const L = { length: 7700, startX: 120, unarmed: true, noHp: true };
+  const CHAIR = 7300; /* 最后那把椅子：走到这里，镜头推近，西蒙坐上去 */
+  const END = CHAIR - 6;
   L.plats = [];
   /* 背景分段 [起点, 终点, 名字] */
   const ZONES = [[0, 1100, "site"], [1100, 1800, "cell"], [1800, 2450, "city"], [2450, 2850, "gate"], [2850, 3550, "camp"],
-    [3550, 4600, "palace"], [4600, 5350, "valley"], [5350, 6100, "coup"], [6100, L.length + 400, "dusk"]];
+    [3550, 4050, "palace"], [4050, 4950, "throne"], [4950, 5800, "valley"], [5800, 6550, "coup"], [6550, L.length + 400, "dusk"]];
   /* 浮出来的事：x 走到这里就出现。改字只改这里 */
   const EVENTS = [
     { x: 200, text: "西工的儿子，在大神殿的工地上长大。" },
@@ -540,17 +541,30 @@ function ximengLife() {
     { x: 3000, text: "火焰神殿送来物资，救归收治他这边的伤者。" },
     { x: 3330, text: "闲材烧掉名册，替他走进了伏击。" },
     { x: 3750, text: "在新分城的宫殿里，他一箭射死了凯里。" },
-    { x: 4080, text: "西帝国建立。老工头和费尔成了开国大臣。" },
-    { x: 4380, text: "那件百衲衣，他收着，不再穿。" },
-    { x: 4780, text: "远征沙漠金国，在枯荣谷吃了败仗。" },
-    { x: 5100, text: "他求喜灵复活闲材。喜灵做不到，两人吵翻了。" },
-    { x: 5520, text: "他用潮琳的死引烬伊出来，埋伏失败了。" },
-    { x: 5850, text: "那一夜，高尔德护着他死了。" },
-    { x: 6300, text: "喜灵回到他身边，两人用星之书封印了烬伊。" },
-    { x: 6650, text: "最后五年，身边的旧人都不在了，他学会了放手。" },
-    { x: 7000, text: "临终，他把那件衣服交给了喜灵。" },
+    { x: 4250, text: "西帝国建立。老工头和费尔成了开国大臣。" },
+    { x: 4620, text: "他登上了王位。" },
+    { x: 4880, text: "那件百衲衣，他收着，不再穿。" },
+    { x: 5200, text: "远征沙漠金国，在枯荣谷吃了败仗。" },
+    { x: 5550, text: "他求喜灵复活闲材。喜灵做不到，两人吵翻了。" },
+    { x: 5970, text: "他用潮琳的死引烬伊出来，埋伏失败了。" },
+    { x: 6300, text: "那一夜，高尔德护着他死了。" },
+    { x: 6750, text: "喜灵回到他身边，两人用星之书封印了烬伊。" },
   ];
-  /* 路边站着的人：until = 西蒙走过这里就不画了；robeAt = 西蒙走到这里，这个人身上多了百衲衣 */
+  /* 坐上椅子以后一句一句出来：每出一句，四周暗一圈，西蒙的眼睛闭上一点。改字只改这里 */
+  const LAST = [
+    "走到这里，他累了，在椅子上坐了下来。",
+    "最后那五年，身边的旧人都不在了。",
+    "闲材走了，高尔德走了，一个一个都走在了他前面。",
+    "争了一辈子，到最后，他学会了放手。",
+    "喜灵来看他。",
+    "他把那件百衲衣交给了她。",
+    "「还没缝完……你接着缝吧。」",
+    "他闭上了眼睛。",
+  ];
+  const ROBE_LINE = 5; /* 第几句（从 0 数）喜灵接过衣服 */
+  const ENDING = ["西蒙 · 完", "那件衣服到了喜灵手里，还在一直缝下去。"];
+  const GAP = 3.8, FIRST = 2.6; /* 每句隔几秒；坐下以后第一句什么时候出来 */
+  /* 路边站着的人：until = 西蒙走过这里就不画了 */
   const PEOPLE = [
     { id: "xigong", x: 320, until: 1100 },
     { id: "pulis", x: 760, until: 1100 },
@@ -558,27 +572,28 @@ function ximengLife() {
     { id: "xiancai", x: 2080 },
     { id: "xiling", x: 2180 },
     { id: "gaoerde", x: 2700, away: true }, /* 城门口背过身去 */
-    { id: "laogong", x: 4200 },
-    { id: "xiling", x: 5000 },
-    { id: "gaoerde", x: 5700 },
-    { id: "xiling", x: 7080, robeAt: 7000 },
+    { id: "laogong", x: 4330 },
+    { id: "xiling", x: 5450 },
+    { id: "gaoerde", x: 6150 },
+    { id: "xiling", x: CHAIR + 52 }, /* 椅子边上等着他 */
   ];
   /* 长大、变老：x 到哪里换成哪个样子 */
   const KID = CAST.ximengRobe, ADULT = CAST.ximengAdult;
-  let t, shown, endT, people, moved;
+  let t, shown, people, moved, seq, speed0;
   L.init = (env) => {
-    t = 0; shown = []; endT = 0; moved = false;
+    t = 0; shown = []; moved = false; seq = null; speed0 = null;
     for (const e of EVENTS) e.on = false;
     people = PEOPLE.map((p) => ({ ...p, def: CAST[p.id], rig: {}, anim: Math.random() * 3 }));
     grow(env.P.x);
   };
   const lerp = (a, b, k) => a + (b - a) * k;
+  const ease = (k) => k * k * (3 - 2 * k);
   const mixHex = (a, b, k) => "#" + [1, 3, 5].map((i) => Math.round(lerp(parseInt(a.substr(i, 2), 16), parseInt(b.substr(i, 2), 16), k)).toString(16).padStart(2, "0")).join("");
   function grow(x) {
     const H = L.hero; if (!H) return;
     const k1 = clamp((x - 1500) / 800, 0, 1);   /* 小孩 → 少年 */
     const k2 = clamp((x - 2500) / 250, 0, 1);   /* 少年 → 大人（出逃以后脱下百衲衣、拿起弓） */
-    const k3 = clamp((x - 5300) / 1500, 0, 1);  /* 变老：头发变白，人缩一点 */
+    const k3 = clamp((x - 5750) / 1450, 0, 1);  /* 变老：头发变白，人缩一点 */
     H.scale = lerp(lerp(lerp(KID.scale, 0.92, k1), 1, k2), 0.95, k3);
     const adult = k2 >= 0.5;
     H.patched = adult || x < 650 ? undefined : KID.patched; /* 神殿塌下来那天才裹上 */
@@ -587,19 +602,46 @@ function ximengLife() {
     Object.assign(H.colors, C);
     if (k3 > 0) H.colors.hair = mixHex(C.hair, "#e2ded6", k3);
   }
+  /* 最后一段的时间线：坐下 → 一句一句 → 黑屏结束语 → 过关 */
+  const lineAt = (i) => FIRST + i * GAP;
+  const blackAt = () => lineAt(LAST.length - 1) + GAP + 0.6;
+  const doneAt = () => blackAt() + 2 + 6;
   L.update = (dt, env) => {
     const P = env.P;
     t += dt;
     if (env.S.lvDone) return;
     if (P.x > L.startX + 30) moved = true;
-    grow(P.x);
     for (const p of people) p.anim += dt;
+    if (seq) {
+      seq.t += dt;
+      if (L.hero && L.hero.stats) L.hero.stats.speed = 0; /* 坐下了，不再往前走 */
+      if (seq.t >= doneAt()) { if (L.hero && L.hero.stats && speed0 != null) L.hero.stats.speed = speed0; env.win(); }
+      return;
+    }
+    grow(P.x);
     for (const e of EVENTS) if (!e.on && P.x >= e.x) { e.on = true; shown.push({ text: e.text, t: 0 }); }
     for (const s of shown) s.t += dt;
     if (shown.length > 3) shown.shift();
-    if (P.x >= END) { endT += dt; if (endT > 3.2) env.win(); }
+    if (P.x >= END) { seq = { t: 0, sx: CHAIR - env.cam }; speed0 = L.hero && L.hero.stats ? L.hero.stats.speed : null; }
   };
-  L.debug = () => ({ EVENTS, END, shown, hero: L.hero }); /* 测试用 */
+  /* 一把旧木椅（原点 = 椅子正下方的地面，面朝右） */
+  function drawChair(ctx) {
+    ctx.fillStyle = "#5a3e28"; ctx.strokeStyle = "#3a2618"; ctx.lineWidth = 1;
+    ctx.fillRect(-15, -52, 4, 52);           /* 后腿连靠背 */
+    ctx.fillRect(10, -14, 3, 14);            /* 前腿 */
+    ctx.fillRect(-15, -16, 30, 4);           /* 坐板 */
+    ctx.fillStyle = "#6a4a30"; ctx.fillRect(-14, -46, 3, 26); ctx.fillRect(-15, -50, 6, 4); /* 靠背横档 */
+    ctx.fillRect(-12, -34, 2, 16); ctx.fillRect(-14, -28, 26, 2); /* 扶手 */
+    ctx.fillRect(10, -28, 3, 14);
+  }
+  /* 坐着的姿势：大腿往前平放，小腿垂下，手搭在膝盖上；k = 0 站着，1 坐好 */
+  const sitPose = (k, eyes) => {
+    const D = Math.PI / 2;
+    return { y: 12 * k, lean: lerp(0, 0.1, k), head: lerp(0, 0.08, k) + (1 - eyes) * 0.22,
+      fl1: lerp(D - 0.12, 0.05, k), fl2: lerp(D + 0.02, D, k), bl1: lerp(D + 0.14, 0.18, k), bl2: lerp(D + 0.12, D + 0.05, k),
+      fa1: lerp(D - 0.2, D - 0.2, k), fa2: lerp(D - 0.75, 0.45, k), ba1: lerp(D + 0.25, D - 0.1, k), ba2: lerp(D + 0.05, 0.55, k) };
+  };
+  L.debug = () => ({ EVENTS, LAST, END, shown, hero: L.hero, seq, doneAt: doneAt() }); /* 测试用 */
 
   /* ---------- 各段背景（都按地图坐标画，跟着镜头走） ---------- */
   function drawZone(ctx, env, name, x0, x1) {
@@ -671,11 +713,35 @@ function ximengLife() {
       for (let x = x0 + 100; x < x1; x += 220) {
         const px = x - cam; if (px < -60 || px > W + 60) continue;
         ctx.fillStyle = "#5a4a4a"; ctx.fillRect(px - 16, 40, 32, G - 40); ctx.fillStyle = "#6a5858"; ctx.fillRect(px - 22, G - 14, 44, 14); ctx.fillRect(px - 22, 40, 44, 12);
-        const green = x > 4000; ctx.fillStyle = green ? "#3d5a3a" : "#7a2f34"; ctx.fillRect(px + 40, 70, 40, 110); ctx.fillStyle = "#c9a24c"; ctx.fillRect(px + 52, 110, 16, 16);
+        ctx.fillStyle = "#7a2f34"; ctx.fillRect(px + 40, 70, 40, 110); ctx.fillStyle = "#c9a24c"; ctx.fillRect(px + 52, 110, 16, 16);
       }
       const tx = 3800 - cam; /* 王座 */
       if (tx > -120 && tx < W + 120) { ctx.fillStyle = "#c9a24c"; ctx.fillRect(tx - 30, G - 90, 60, 90); ctx.fillStyle = "#7a2f34"; ctx.fillRect(tx - 22, G - 60, 44, 40); ctx.fillStyle = "#4a3434"; ctx.fillRect(tx - 60, G - 10, 120, 10); }
       ctx.fillStyle = "#2e2428"; ctx.fillRect(sx0, G, sx1 - sx0, H - G); ctx.fillStyle = "rgba(201,162,76,0.25)"; ctx.fillRect(sx0, G, sx1 - sx0, 3);
+    } else if (name === "throne") { /* 登基：西帝国的大殿，绿旗、长地毯、两边跪着的人，尽头是王位 */
+      sky("#1e2a22", "#3a4a34", "#2a2a22");
+      ctx.fillStyle = "#26302a"; ctx.fillRect(sx0, 30, sx1 - sx0, G - 30);
+      for (let x = x0 + 60; x < x1; x += 180) {
+        const px = x - cam; if (px < -60 || px > W + 60) continue;
+        ctx.fillStyle = "#4a5a48"; ctx.fillRect(px - 14, 30, 28, G - 30); ctx.fillStyle = "#5a6a56"; ctx.fillRect(px - 20, G - 12, 40, 12);
+        ctx.fillStyle = "#3d5a3a"; ctx.fillRect(px + 34, 50, 44, 130); ctx.fillStyle = "#c9a24c"; ctx.fillRect(px + 34, 50, 44, 6);
+        ctx.beginPath(); ctx.moveTo(px + 34, 180); ctx.lineTo(px + 56, 196); ctx.lineTo(px + 78, 180); ctx.fillStyle = "#3d5a3a"; ctx.fill();
+        ctx.fillStyle = "#c9a24c"; ctx.beginPath(); ctx.arc(px + 56, 110, 9, 0, 7); ctx.fill();
+      }
+      for (let x = x0 + 40; x < x1 - 120; x += 70) { /* 远处跪着的人影 */
+        const px = x - cam * 0.92 - (x0 - cam) * 0.0; if (px < -30 || px > W + 30) continue;
+        ctx.fillStyle = "rgba(20,26,22,0.85)"; ctx.beginPath(); ctx.ellipse(px, G - 12, 10, 12, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(px + 8, G - 26, 6, 0, 7); ctx.fill();
+      }
+      const tx = 4650 - cam; /* 王位：台阶上的金椅子，后面有光 */
+      if (tx > -200 && tx < W + 200) {
+        const lg = ctx.createRadialGradient(tx, G - 80, 10, tx, G - 80, 200); lg.addColorStop(0, "rgba(255,230,160,0.35)"); lg.addColorStop(1, "rgba(255,230,160,0)");
+        ctx.fillStyle = lg; ctx.fillRect(tx - 200, G - 280, 400, 280);
+        ctx.fillStyle = "#4a4a3a"; ctx.fillRect(tx - 70, G - 12, 140, 12); ctx.fillRect(tx - 50, G - 24, 100, 12);
+        ctx.fillStyle = "#c9a24c"; ctx.fillRect(tx - 26, G - 110, 52, 86); ctx.fillStyle = "#3d5a3a"; ctx.fillRect(tx - 18, G - 96, 36, 50);
+        ctx.fillStyle = "#e8c45a"; ctx.beginPath(); ctx.moveTo(tx - 26, G - 110); ctx.lineTo(tx - 20, G - 126); ctx.lineTo(tx - 8, G - 114); ctx.lineTo(tx, G - 130); ctx.lineTo(tx + 8, G - 114); ctx.lineTo(tx + 20, G - 126); ctx.lineTo(tx + 26, G - 110); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = "#1e2420"; ctx.fillRect(sx0, G, sx1 - sx0, H - G);
+      ctx.fillStyle = "#3d5a3a"; ctx.fillRect(sx0, G, sx1 - sx0, 5); ctx.fillStyle = "rgba(201,162,76,0.5)"; ctx.fillRect(sx0, G + 5, sx1 - sx0, 2); /* 地毯 */
     } else if (name === "valley") { /* 枯荣谷：两边是干裂的山崖 */
       sky("#c9a46a", "#e2b47a", "#a8784a");
       const bx = -cam * 0.4;
@@ -699,7 +765,7 @@ function ximengLife() {
       for (let i = 0; i < 24; i++) { const px = sx0 + ((i * 97 + T * 30) % Math.max(1, sx1 - sx0)), py = G - ((i * 53 + T * 60) % G); ctx.fillRect(px, py, 2, 2); }
       ctx.fillStyle = "#1a1012"; ctx.fillRect(sx0, G, sx1 - sx0, H - G);
     } else if (name === "dusk") { /* 最后的黄昏：开阔的草地，天慢慢暗下来，出星星 */
-      const k = clamp((env.P.x - 6100) / 1100, 0, 1);
+      const k = clamp((env.P.x - 6550) / 700, 0, 1);
       sky(k > 0.5 ? "#1a1a34" : "#4a4a7a", "#e0a070", "#7a6a50");
       ctx.fillStyle = `rgba(10,10,30,${k * 0.45})`; ctx.fillRect(sx0, 0, sx1 - sx0, G);
       ctx.fillStyle = `rgba(255,250,230,${k})`;
@@ -741,6 +807,7 @@ function ximengLife() {
   };
   L.drawFront = (ctx, env) => {
     const { GROUND: G, cam, W, P } = env;
+    if (CHAIR - cam > -60 && CHAIR - cam < W + 60) { ctx.save(); ctx.translate(CHAIR - cam, G); drawChair(ctx); ctx.restore(); }
     for (const p of people) {
       if (p.until && P.x > p.until) continue;
       const x = p.x - cam; if (x < -80 || x > W + 80) continue;
@@ -749,28 +816,83 @@ function ximengLife() {
       ctx.save(); ctx.translate(x, G);
       ctx.scale(face * (p.def.scale || 1), p.def.scale || 1);
       const ch = { ...p.def, id: "story-" + p.id, _skin: "smooth" };
-      if (p.robeAt && P.x >= p.robeAt) ch.patched = CAST.ximengRobe.patched; /* 喜灵接过了那件衣服 */
       drawRig(ctx, { face, st: "idle", t: 0, anim: p.anim, vx: 0, vy: 0, ground: true, char: ch, belt: false, glow: false }, p.def.colors, p.rig);
       ctx.restore();
     }
   };
   L.drawOver = (ctx, env) => { /* 边上暗一点，像回忆 */
-    const { W, H } = env, g = ctx.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.75);
+    const { W, H, GROUND: G } = env, g = ctx.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.75);
     g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.5)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    if (endT > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(endT / 3.2, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
+    if (seq) drawCloseUp(ctx, env);
   };
+  /* 镜头推近椅子：自己画一张近景（黄昏、椅子、坐着的西蒙、旁边的喜灵），盖在关卡上面 */
+  function drawCloseUp(ctx, env) {
+    const { W, H, GROUND: G } = env, T = seq.t;
+    const n = LAST.reduce((c, _, i) => c + (T >= lineAt(i) ? 1 : 0), 0);   /* 已经出了几句 */
+    const dk = clamp((T - lineAt(Math.max(0, n - 1))) / 1.2, 0, 1), dark = n ? (n - 1 + dk) / LAST.length : 0; /* 四周暗到哪一步 */
+    const zk = ease(clamp(T / 2, 0, 1)), Z = lerp(1, clamp(Math.min(W, H) / 120, 2.2, 4.2), zk);
+    const cx = lerp(seq.sx, W / 2, zk), cy = lerp(G, H * 0.7, zk);
+    ctx.save(); ctx.globalAlpha = clamp(T / 0.4, 0, 1);
+    /* 天：黄昏，越往后越暗 */
+    const sk = ctx.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, mixHex("#2a2a50", "#0a0a18", dark)); sk.addColorStop(0.62, mixHex("#e0a070", "#3a2a30", dark)); sk.addColorStop(1, "#2a2a1e");
+    ctx.fillStyle = sk; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(255,250,230,${0.3 + dark * 0.7})`; for (let i = 0; i < 50; i++) ctx.fillRect((i * 137) % W, 10 + (i * 71) % Math.max(1, H * 0.5), 2, 2);
+    ctx.translate(cx, cy); ctx.scale(Z, Z);
+    ctx.fillStyle = mixHex("#5a5a3a", "#2a2a1e", dark); ctx.beginPath(); ctx.ellipse(0, 40, 260, 44, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-400, 0, 800, 200);
+    ctx.fillStyle = "#7a7a4a"; for (let x = -200; x < 200; x += 9) ctx.fillRect(x, -4 - ((x * 7) & 3), 1.2, 4 + ((x * 7) & 3));
+    drawChair(ctx);
+    /* 喜灵：站在椅子旁边，接过衣服以后身上多了百衲衣 */
+    const xl = CAST.xiling, robe = n > ROBE_LINE;
+    ctx.save(); ctx.translate(52, 0); ctx.scale(-(xl.scale || 1), xl.scale || 1);
+    drawRig(ctx, { face: -1, st: "idle", t: 0, anim: t, vx: 0, vy: 0, ground: true, char: { ...xl, id: "story-xiling", _skin: "smooth", patched: robe ? CAST.ximengRobe.patched : undefined }, belt: false, glow: false }, xl.colors, closeRig.xl);
+    ctx.restore();
+    /* 西蒙：先站着，再坐下；一句一句眼睛闭上 */
+    const H0 = L.hero || CAST.ximengAdult, sitK = ease(clamp((T - 0.6) / 1.2, 0, 1));
+    const eyes = n >= LAST.length ? clamp(1 - (T - lineAt(LAST.length - 1)) / 1.5, 0, 1) : lerp(1, 0.25, dark);
+    ctx.save(); ctx.translate(-2, 0); const sc = H0.scale || 1; ctx.scale(sc, sc);
+    drawRig(ctx, { face: 1, st: "idle", t: 0, anim: t * 0.4, vx: 0, vy: 0, ground: true, char: { ...H0, id: "story-ximeng-old", _skin: "smooth", weapon: undefined, unarmed: true, patched: undefined }, belt: false, glow: false, pose: sitPose(sitK, eyes), eyes }, H0.colors, closeRig.xm);
+    ctx.restore();
+    ctx.restore();
+    /* 四周变黑：一圈一圈往椅子收 */
+    const r1 = Math.max(W, H) * lerp(0.9, 0.12, dark), vg = ctx.createRadialGradient(cx, cy - 30 * Z, r1 * 0.35, cx, cy - 30 * Z, r1);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, `rgba(0,0,0,${0.35 + dark * 0.6})`);
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    if (dark > 0.5) { ctx.fillStyle = `rgba(0,0,0,${(dark - 0.5) * 0.7})`; ctx.fillRect(0, 0, W, H); }
+    const bk = clamp((T - blackAt()) / 2, 0, 1); /* 最后全黑 */
+    if (bk > 0) { ctx.fillStyle = `rgba(0,0,0,${bk})`; ctx.fillRect(0, 0, W, H); }
+  }
+  const closeRig = { xl: {}, xm: {} };
   L.hud = (ctx, env) => {
     const { W, H } = env;
     ctx.textAlign = "center";
+    const fs = clamp(W / 26, 15, 22);
+    const line = (text, y, a, bold, size) => {
+      ctx.font = `${bold ? "bold " : ""}${size || fs}px system-ui,sans-serif`;
+      ctx.fillStyle = `rgba(0,0,0,${a * 0.6})`; ctx.fillText(text, W / 2 + 1, y + 1);
+      ctx.fillStyle = `rgba(246,236,214,${a})`; ctx.fillText(text, W / 2, y);
+    };
+    if (seq) { /* 椅子那段：字在下面，最新的最亮；全黑以后出结束语 */
+      const T = seq.t, bT = T - blackAt();
+      if (bT < 0.8) {
+        const on = LAST.map((s, i) => ({ s, i })).filter((o) => T >= lineAt(o.i)), n = on.length, k = bT > 0 ? 1 - bT / 0.8 : 1;
+        on.slice(-3).forEach((o, j, arr) => {
+          const age = arr.length - 1 - j, a = clamp((T - lineAt(o.i)) / 1, 0, 1) * (age === 0 ? 1 : age === 1 ? 0.4 : 0.15) * k;
+          line(o.s, H * 0.86 + (j - (arr.length - 1)) * (fs + 12), a, age === 0);
+        });
+        if (!n) return;
+      } else {
+        const a1 = clamp((bT - 2) / 1.2, 0, 1), a2 = clamp((bT - 3.2) / 1.2, 0, 1);
+        line(ENDING[0], H * 0.46, a1, true, Math.round(fs * 1.5));
+        line(ENDING[1], H * 0.46 + fs * 2.2, a2, false);
+      }
+      return;
+    }
     if (!moved) { ctx.font = "13px system-ui,sans-serif"; ctx.fillStyle = `rgba(243,230,200,${0.55 + 0.3 * Math.sin(t * 3)})`; ctx.fillText("ontouchstart" in window ? "摇杆往右推，往前走" : "按住 D 往前走", W / 2, H * 0.22); }
     /* 最新的一句在下面、最亮；前面的往上淡出 */
-    const n = shown.length, fs = clamp(W / 26, 15, 22);
+    const n = shown.length;
     shown.forEach((s, i) => {
       const age = n - 1 - i, a = clamp(s.t / 0.8, 0, 1) * (age === 0 ? 1 : age === 1 ? 0.4 : 0.15);
-      const y = H * 0.2 + 26 + (i - (n - 1)) * (fs + 12);
-      ctx.font = `${age === 0 ? "bold " : ""}${fs}px system-ui,sans-serif`;
-      ctx.fillStyle = `rgba(0,0,0,${a * 0.6})`; ctx.fillText(s.text, W / 2 + 1, y + 1);
-      ctx.fillStyle = `rgba(246,236,214,${a})`; ctx.fillText(s.text, W / 2, y);
+      line(s.text, H * 0.2 + 26 + (i - (n - 1)) * (fs + 12), a, age === 0);
     });
   };
   return L;

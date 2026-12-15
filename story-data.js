@@ -264,7 +264,7 @@ export const CHAPTERS = [
         scenes: [
           { type: "card", title: "第二时代 · 西蒙", lines: ["从大神殿工地上的孩子，", "到西帝国的皇帝。"] },
           { type: "level", id: "ximeng-life", hero: "ximeng", speed: 130, intro: "按着往右走。走着走着，西蒙就长大了，也老了。" },
-          { type: "card", lines: ["西蒙走了。", "那件衣服到了喜灵手里，还在一直缝下去。"] },
+          /* 结束语在关卡最后（ximengLife 的 ENDING），不再另放黑屏 */
         ],
       },
     ],
