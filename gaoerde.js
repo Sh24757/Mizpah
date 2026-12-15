@@ -1,7 +1,7 @@
 // 高尔德（看守）：长盾 + 短矛。竞技场专用（characters.js 里 guard: {...}）。
 // 举盾（重击）、硬化（被动）、盾墙（大招）都在挨打的那台设备上算（receive 在受击方那边跑），联机对面只看快照（snap 里的 gu）。
 // “正面”：打过来的人 / 箭在他面朝的那一边。举盾看面朝方向；盾墙放下时定好方向，之后转身也不跟着转，绕到背后就能打。
-import { sfx } from "./sfx.js?v=1797297096";
+import { sfx } from "./sfx.js?v=1797297329";
 
 
 /* 默认数值：characters.js 的 guard 里写了的会盖掉这些 */
@@ -99,6 +99,19 @@ export function guardReceive(f, info) {
     f.hard = Math.min(G.hardMax, n + 1); f.hardT = G.hardT;
   }
   return out;
+}
+
+// 经典皮肤的长盾（经典小人没有骨架，单独画）：front = 挡在身前（举盾、盾墙朝前、盾撞、冲撞），不然背在身后
+export function classicShield(ctx, f, bob, front) {
+  const C = f.C || {}, x = front ? 15 : -15, y = -42 - bob, w = front ? 14 : 11, h = 52;
+  ctx.save(); ctx.translate(x, y); if (!front) ctx.rotate(-0.12);
+  ctx.fillStyle = "#6f6a62"; ctx.strokeStyle = C.blade || "#d9dde4"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2 + 5); ctx.quadraticCurveTo(0, -h / 2 - 4, w / 2, -h / 2 + 5); ctx.lineTo(w / 2, h / 2 - 9); ctx.quadraticCurveTo(0, h / 2 + 5, -w / 2, h / 2 - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.glow || "#ffe3a0"; ctx.beginPath(); ctx.arc(0, -2, 3.2, 0, 7); ctx.fill();
+  ctx.restore();
+}
+export function classicShieldFront(f) {
+  return f.st === "block" || (f.wallT > 0 && f.wallDir === f.face) || (f.st === "attack" && (f.move === "l3" || f.move === "ram"));
 }
 
 // 2 对 2：队友开着盾墙、我站在盾墙后面（同一条前后线附近），从盾墙正面打过来的招也挡下（f._mates 由 arena 每帧给）

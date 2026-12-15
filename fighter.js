@@ -1,13 +1,13 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797297096";
-import { sfx } from "./sfx.js?v=1797297096";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797297096";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797297096";
-import { skinOf } from "./skins.js?v=1797297096";
-import { drawFx } from "./fx.js?v=1797297096";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797297096";
-import { spellById } from "./spells.js?v=1797297096";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover } from "./gaoerde.js?v=1797297096";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797297096";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797297329";
+import { sfx } from "./sfx.js?v=1797297329";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797297329";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797297329";
+import { skinOf } from "./skins.js?v=1797297329";
+import { drawFx } from "./fx.js?v=1797297329";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797297329";
+import { spellById } from "./spells.js?v=1797297329";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1797297329";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797297329";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -58,7 +58,7 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797297096";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797297329";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -1945,6 +1945,8 @@ export class Fighter {
     }
     if (sy !== 1) ctx.scale(1, sy);
     ctx.rotate(lean);
+    const shieldFront = this.char.guard && classicShieldFront(this);
+    if (this.char.guard && !shieldFront) classicShield(ctx, this, bob, false); // 高尔德：盾背在身后
     ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(-4, -24 - bob); ctx.lineTo(-4 + Math.sin(legA) * 14, -2); ctx.moveTo(5, -24 - bob); ctx.lineTo(5 - Math.sin(legA) * 14, -2); ctx.stroke();
     ctx.fillStyle = C.cloakDark;
@@ -1973,6 +1975,7 @@ export class Fighter {
     ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, this.char.look === "knight" ? 80 : 18 + (this.char.bladeLen || 40)); ctx.stroke(); ctx.shadowBlur = 0;
     }
     ctx.restore();
+    if (shieldFront) classicShield(ctx, this, bob, true); // 高尔德：盾挡在身前
     } else {
     // 骨架动画（rig.js）：起手、出手带刀光、收招；跑步手脚交替；斗篷和头发跟着飘
     const BOW = this.char.weapon === "bow";
