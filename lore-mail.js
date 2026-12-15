@@ -1,3 +1,4 @@
+import {avatar} from "./profile.js?v=post2";
 import {h,toast} from "./util.js?v=1797219565";
 
 const labels={pending:"等待审批",approved:"已同意",denied:"已拒绝",revoked:"已撤销"};
@@ -7,6 +8,8 @@ const link=(href,text)=>h("a",{class:"btn small",href},text);
 const card=(title,...body)=>h("section",{class:"card lore-letter"},h("h3",{},title),...body);
 
 export function createMailbox(api,redraw){
+  let direct=[],stopDirect,lastRead="",unavailable=false;
+  const readKey=()=>"msj_letters_"+owner;
   let owner,stop,letters=null,failed=false,epoch=0,seen="";
   const mine=()=>letters?.[0];
   const admin=()=>api.mode==="firebase" && api.user?.isAdmin===true;
@@ -18,14 +21,16 @@ export function createMailbox(api,redraw){
     const b=document.querySelector("#lore-post");
     if(!b || !api.user)return;
     const count=admin()?letters?.filter(m=>m.status==="pending").length:
-      (mine() && mine().status!=="pending" && receipt()!==seen ? 1:0);
+      (mine() && mine().status!=="pending" && receipt()!==seen ? 1:0)
+      + (direct.length && direct[0].id!==lastRead ? 1:0);
     b.classList.toggle("has-mail",!!count);
-    b.setAttribute("aria-label",count?"站内邮箱，有 "+count+" 封新信":"站内邮箱");
+    b.setAttribute("aria-label",count?"站内邮箱，有 "+"未读来信":"站内邮箱");
   }
   function listen(){
     const u=api.user;
     if(owner===u?.uid && stop && !failed){badge();return}
     const current=++epoch;
+    stopDirect?.();stopDirect=null;direct=[];lastRead="";unavailable=false;
     stop?.();stop=null;letters=null;owner=u?.uid;failed=false;seen="";
     if(!u||api.mode!=="firebase")return;
     try{seen=localStorage.getItem(key())||""}catch{}
@@ -35,6 +40,14 @@ export function createMailbox(api,redraw){
       letters=items;failed=error;badge();
       redraw(prev!==allowed());
     };
+    if(!admin()&&api.watchLetters){
+      try{lastRead=localStorage.getItem(readKey())||""}catch{}
+      const update=(rows,error=false)=>{
+        if(epoch!==current||api.user?.uid!==owner)return;
+        direct=rows;unavailable=error;badge();redraw(false);
+      };
+      stopDirect=api.watchLetters(rows=>update(rows),()=>update([],true));
+    }
     stop=api.watchLoreMail(rows=>receive(rows),()=>receive(null,true));
   }
   function action(label,fn,solid=false,confirmation="已提交"){
@@ -54,19 +67,36 @@ export function createMailbox(api,redraw){
       action("复制百科规则片段",async()=>{
         const response=await fetch("./firestore.rules",{cache:"no-store"});
         const text=await response.text();
-        const start=text.indexOf("    // 百科权限"),end=text.indexOf("    // 玩家存档",start);
+        const start=text.indexOf("    // 百科权限"),end=text.indexOf("    // 玩家名片",start);
         if(!response.ok||start<0||end<=start)throw Error("请打开仓库规则手动复制");
         await navigator.clipboard.writeText(text.slice(start,end));
       },false,"已复制，请替换原来的世界观规则块"),
       h("p",{class:"muted"},"用此片段替换旧的 match /lore/{id} 整段。保留其他规则，发布后刷新，再进百科导入文件。"));
   }
   function inbox(){
+    if(admin()||api.mode!=="firebase")return approval();
+    if(direct.length){
+      lastRead=direct[0].id;
+      try{localStorage.setItem(readKey(),lastRead)}catch{}
+      badge();
+    }
+    const reply=mine()&&mine().status!=="pending";
+    return h("div",{class:"lore-inbox"},
+      h("h2",{},"站内邮箱"),h("p",{class:"muted"},"收件箱 · 最近 50 封站长来信与百科申请动态"),
+      unavailable?card("站长来信暂未连接","百科审批通知仍在下方显示。"):null,
+      !unavailable&&letters&&!reply&&!direct.length?
+        card("✉　暂无邮件","信箱里还没有来信。有新消息时，顶栏邮箱会亮起红点。"):null,
+      direct.map(d=>card("站长来信",h("small",{class:"muted"},new Date(stamp(d)).toLocaleString()),
+        h("p",{style:"white-space:pre-wrap;overflow-wrap:anywhere"},d.text))),
+      approval());
+  }
+  function approval(){
     if(api.mode!=="firebase")return card("百科暂不可用","需要连接正式账号服务，请稍后刷新。");
     if(failed)return admin()?settings():card("暂时无法连接站内邮箱","百科保持关闭，请稍后刷新。");
     if(!letters)return card("站内邮箱","正在连接，等待服务器确认…");
     if(!admin()){
       const m=mine();
-      seen=receipt();try{localStorage.setItem(key(),seen)}catch{}
+      if(typeof location==="undefined"||location.hash==="#mail"){seen=receipt();try{localStorage.setItem(key(),seen)}catch{}}
       badge();
       if(m?.status==="approved")return card("站长已同意你的百科申请",link("#lore","进入百科"));
       if(m?.status==="pending")return card("百科申请已寄出","站长审核后，你会在这里收到结果。");
@@ -83,14 +113,14 @@ export function createMailbox(api,redraw){
       !sorted.length?card("暂无申请","新申请会在这里显示。"):null,
       sorted.map(m=>{
         const decide=status=>api.decideLore(m.uid,status);
-        return card(m.name+" · "+m.num,
+        return card(h("span",{},avatar(api,m.uid,m.name)," ",m.name+" · "+m.num),
           h("p",{},labels[m.status]+"　"+new Date(stamp(m)).toLocaleString()),
           m.status==="pending"?h("div",{class:"row"},action("同意",()=>decide("approved"),true),action("拒绝",()=>decide("denied"))):
           m.status==="approved"?action("撤销访问",()=>decide("revoked")):null);
       }));
   }
   async function open(view,eraId){
-    if(!allowed()){view.append(inbox());return}
+    if(!allowed()){view.append(approval());return}
     const uid=api.user.uid;
     const active=()=>view.isConnected && api.user?.uid===uid && allowed();
     view.append(card("百科","正在读取…"));

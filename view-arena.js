@@ -1,3 +1,4 @@
+import {avatar} from "./profile.js?v=post2";
 import { keyAction } from "./keybinds.js?v=1797219565";
 import { settingsCard } from "./settings.js?v=1797219565";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
@@ -16,7 +17,7 @@ import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797219565"; /* 战绩、回放 */
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=post2"; /* 战绩、回放 */
 import { portrait } from "./charselect.js?v=glide2";
 import { fmtTime } from "./util.js?v=1797219565";
 const keysHelp = () => h("div", { class: "keys card" },
@@ -108,7 +109,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       const sub = [(r.score || [0, 0]).join(" : "), r.oppName ? `对手 ${r.oppName}` : null, HOW_N[r.how], fmtTime(r.t)].filter(Boolean).join(" · ");
       return h(can ? "a" : "div", { class: "rec-card " + (r.win ? "win" : "lose"), href: can ? "#arena-replay-" + r.id : null },
         h("span", { class: "rec-res", text: r.win ? "胜" : "败" }),
-        h("span", { class: "rec-main" }, h("b", { text: modeT }), h("span", { class: "rec-vs" }, faces(r.me), h("i", { text: "对" }), faces(r.opp)), h("span", { class: "muted rec-sub", text: sub })),
+        h("span", { class: "rec-main" }, avatar(api,r.oppUid,r.oppName), h("b", { text: modeT }), h("span", { class: "rec-vs" }, faces(r.me), h("i", { text: "对" }), faces(r.opp)), h("span", { class: "muted rec-sub", text: sub })),
         h("span", { class: "rec-go", text: can ? "回放 ›" : "回放在别的设备上" }));
     };
     const box = h("div", { class: "rec-list" }, h("p", { class: "muted", text: "读取中…" }));
@@ -353,8 +354,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     let viaMatch = false, lastRes = null, lastPeer = null; // 匹配来的还是开房间来的；上一场的结果（对面走了以后还要显示）
     const HOWL = { surrender: "你投降了，这场算输。", "opp-surrender": "对手投降了。", "opp-exit": "对手退出了。", "opp-left": "对手退出了。" };
     const showEnd = (res, peer, left) => show(res.win ? "胜利" : res.how === "surrender" ? "投降" : "落败", [`${res.mine} : ${res.theirs}`, `对手：${peer.name}`, HOWL[res.how] || "", left && !/^opp-/.test(res.how || "") ? "对手已经离开。" : ""].filter(Boolean),
-      left ? [h("a", { class: "btn solid", href: "#arena-pvp" }, "重新开房"), h("a", { class: "btn", href: "#arena" }, "离开")]
-        : [h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"), h("a", { class: "btn", href: "#arena" }, "离开")]);
+      [avatar(api,peer.uid,peer.name), ... (left ? [h("a", { class: "btn solid", href: "#arena-pvp" }, "重新开房"), h("a", { class: "btn", href: "#arena" }, "离开")]
+        : [h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"), h("a", { class: "btn", href: "#arena" }, "离开")])]);
     const startMatch = (peer) => {
       arena && arena.destroy(); overlay.hidden = true; lastRes = null; lastPeer = peer;
       char = ownOr(char.id);
@@ -366,7 +367,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         onPrep,
         onMatchEnd: (res) => {
           lastRes = res;
-          saveRec(res, { mode: viaMatch ? "match" : "room", tm: TMm, field: cfg.field || "pt", oppName: peer.name });
+          saveRec(res, { mode: viaMatch ? "match" : "room", tm: TMm, field: cfg.field || "pt", oppName: peer.name, oppUid:peer.uid });
           if (!exiting) showEnd(res, peer, false);
         },
         onRematch: () => { arena.rematch(); overlay.hidden = true; } });

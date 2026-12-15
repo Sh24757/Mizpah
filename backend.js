@@ -1,6 +1,15 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
 import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797219565";
 
+export function publicStats(p={}){
+  const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
+  let streak=p.streak;
+  if(!Number.isSafeInteger(streak)){
+    streak=0;
+    for(const r of p.records||[]){if(!r.win)break;streak++}
+  }
+  return {owned:ids(p.owned),skins:ids(p.skins),crystals:p.crystals||0,streak};
+}
 const FB_VER = "10.12.2";
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
 
@@ -154,6 +163,43 @@ async function makeFirebase() {
     },
     async deleteMessage(room, id) { await F.deleteDoc(F.doc(db, "rooms", room, "messages", id)); },
 
+    watchLetters(next,fail){
+      const ref=F.collection(db,"inboxes",user.uid,"letters");
+      return F.onSnapshot(F.query(ref,F.orderBy("at","desc"),F.limit(50)),
+        snap=>next(snap.docs.map(d=>({...d.data(),id:d.id}))),fail);
+    },
+    async sendLetter(uid,text){
+      await F.addDoc(F.collection(db,"inboxes",uid,"letters"),{text,at:F.serverTimestamp()});
+    },
+    async profile(uid){
+      const account=(await F.getDoc(F.doc(db,"users",uid))).data();
+      if(uid===user?.uid)return {account,stats:publicStats(await this.getPlayer())};
+      const stats=await F.getDoc(F.doc(db,"profiles",uid)).then(s=>s.data()).catch(()=>null);
+      return {account,stats};
+    },
+    async syncProfile(){
+      if(!user)return;
+      const uid=user.uid;
+      await F.runTransaction(db,async tx=>{
+        const p=await tx.get(F.doc(db,"players",uid));
+        const ref=F.doc(db,"profiles",uid);
+        const old=(await tx.get(ref)).data();
+        const stats=publicStats(p.data());
+        if(!old||Object.keys(stats).some(k=>JSON.stringify(old[k])!==JSON.stringify(stats[k])))tx.set(ref,stats);
+      });
+    },
+    async saveResult(rec,local,merge){
+      const ref=F.doc(db,"players",user.uid);
+      const result=await F.runTransaction(db,async tx=>{
+        const p=(await tx.get(ref)).data()||{};
+        const records=merge(local,p.records);
+        const streak=rec.win?publicStats(p).streak+1:0;
+        tx.set(ref,{records,streak,crystals:p.crystals||0},{merge:true});
+        return records;
+      });
+      this.syncProfile().catch(()=>{});
+      return result;
+    },
     watchLoreMail(next, fail) {
       const u = user;
       const ref = u.isAdmin ? F.collection(db, "loreMail") : F.doc(db, "loreMail", u.uid);
@@ -200,7 +246,9 @@ async function makeFirebase() {
     async savePlayer(data) { // 合并存档；键位只有键位设置自己能改（别的地方拿着旧存档保存，不会把新键位盖掉）
       if (!user) return;
       const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys;
+      delete d.streak; delete d.records;
       await F.setDoc(F.doc(db, "players", user.uid), d, { merge: true });
+      this.syncProfile().catch(()=>{});
     },
     // ---------- 竞技场联机（Realtime Database） ----------
     // 匹配：排队找一个也在匹配的人。等的人当房主，后来的人加入。返回 { promise（匹配到了给出连接）, cancel }
@@ -286,7 +334,7 @@ async function makeFirebase() {
     async topScores() {
       const q = F.query(F.collection(db, "scores"), F.orderBy("score", "desc"), F.limit(10));
       const snap = await F.getDocs(q);
-      return snap.docs.map((d) => d.data());
+      return snap.docs.map((d) => ({...d.data(),uid:d.id}));
     }
   };
 }
@@ -370,6 +418,10 @@ function makeDemo() {
       if (!user) return null;
       return store.get("player_" + user.uid, { crystals: 0, owned: ["lenie"] });
     },
+    async profile(uid){
+      const entry=Object.entries(store.get("users3",{})).find(([,u])=>u.uid===uid);
+      return {account:entry&&{name:entry[1].name,num:entry[0]},stats:publicStats(store.get("player_"+uid,{}))};
+    },
     async savePlayer(data) { if (!user) return; const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys; store.set("player_" + user.uid, { ...store.get("player_" + user.uid, {}), ...d }); },
     // 演示模式：同一台电脑开两个浏览器标签页就能互打（BroadcastChannel）
     // 演示模式的匹配：同一台电脑的两个标签页都点“匹配”，就会配到一起
@@ -430,7 +482,7 @@ function makeDemo() {
       store.set("scores", s); return true;
     },
     async topScores() {
-      return Object.values(store.get("scores", {})).sort((a, b) => b.score - a.score).slice(0, 10);
+      return Object.entries(store.get("scores", {})).map(([uid,d])=>({...d,uid})).sort((a, b) => b.score - a.score).slice(0, 10);
     }
   };
 }

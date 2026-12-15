@@ -56,15 +56,23 @@ async function prune(api, list) { // 不在最近 10 场里的回放删掉
 
 // 记一场：rec = { win, mode, tm, field, level, inf, oppName, score:[我,对面], how, me:[角色id…], opp:[角色id…] }，replay = arena 给的录像
 export async function recordMatch(api, rec, replay) {
+  const initial=owner(api);
   rec = clean({ ...rec, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now() });
   let list = mergeRecords([rec], loadRecords(api)); saveLocal(api, list);
   if (replay) { try { const v = await pack(replay); await store("readwrite", (s) => s.put(v, owner(api) + ":" + rec.id)); } catch (e) { console.warn("回放没存上", e); } }
+  if(initial!==owner(api))return rec;
   try { await prune(api, list); } catch (_) {}
   if (api && api.user) { // 登录了：和存档里的战绩合并后存回去
     try {
+      if(initial!==owner(api))return rec;
+      if(api.saveResult){
+        const saved=await api.saveResult(rec,list,mergeRecords);
+        if(initial===owner(api))saveLocal(api,saved);
+        return rec;
+      }
       const p = (await api.getPlayer()) || {};
       list = mergeRecords(list, p.records);
-      await api.savePlayer({ crystals: Number.isInteger(p.crystals) ? p.crystals : 0, records: list });
+      await api.savePlayer({ crystals: Number.isInteger(p.crystals) ? p.crystals : 0, streak:rec.win?(p.streak||0)+1:0, records: list });
       saveLocal(api, list);
     } catch (e) { console.warn("战绩没存进存档", e); }
   }

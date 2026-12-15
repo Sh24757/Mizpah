@@ -80,6 +80,22 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 玩家名片与站长来信
+    match /profiles/{uid} {
+      allow get: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['owned','skins','crystals','streak'])
+        && request.resource.data.owned is list && request.resource.data.owned.size() <= 100
+        && request.resource.data.skins is list && request.resource.data.skins.size() <= 500
+        && request.resource.data.crystals is int && request.resource.data.crystals >= 0
+        && request.resource.data.streak is int && request.resource.data.streak >= 0;
+    }
+    match /inboxes/{uid}/letters/{id} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['text','at'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500 && request.resource.data.at == request.time;
+    }
     // 玩家存档（源晶、拥有的角色）：每人只能读写自己的
     // 注意：网页端存档理论上能被懂技术的人改；以后要做抽卡/商城，建议改用 Cloud Functions 发货
     match /players/{uid} {

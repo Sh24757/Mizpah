@@ -1,3 +1,4 @@
+import {avatar} from "./profile.js?v=post2";
 import { keyAction } from "./keybinds.js?v=1797219565";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
 import { createGame } from "./game.js?v=night1";
@@ -187,7 +188,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   function board() {
     const ol = h("ol", { class: "board card" }, h("li", { text: "加载中…" }));
     api.topScores().then((top) => ol.replaceChildren(...(top.length ? top.map((s, i) =>
-      h("li", {}, h("span", { class: "n", text: String(i + 1) }), h("span", { class: "nm", text: s.name || "旅人" }),
+      h("li", {}, h("span", { class: "n", text: String(i + 1) }), avatar(api,s.uid,s.name), h("span", { class: "nm", text: s.name || "旅人" }),
         h("span", { class: "wv", text: s.wave ? `第 ${s.wave} 夜` : "" }), h("span", { class: "s", text: String(s.score) })))
       : [h("li", { text: "还没有人上榜" })]))).catch(() => ol.replaceChildren(h("li", { text: "排行榜读取失败" })));
     return ol;

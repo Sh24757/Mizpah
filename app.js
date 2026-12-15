@@ -1,11 +1,12 @@
+import {avatar} from "./profile.js?v=post2";
 import { updateSkinAccess } from "./skins.js?v=1797219565";
 import { initKeybinds } from "./keybinds.js?v=1797219565";
-import { startBackend, ROOMS } from "./backend.js?v=mail1";
+import { startBackend, ROOMS } from "./backend.js?v=post2";
 import { SITE_NAME } from "./firebase-config.js?v=1797219565";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797219565";
-import { createMailbox } from "./lore-mail.js?v=mail1";
-import { viewGame } from "./view-game.js?v=night1";
-import { viewArena } from "./view-arena.js?v=night1";
+import { createMailbox } from "./lore-mail.js?v=post2";
+import { viewGame } from "./view-game.js?v=post2";
+import { viewArena } from "./view-arena.js?v=post2";
 import { viewMinis } from "./view-minis.js?v=1797219565";
 import { installUiSounds } from "./sfx.js?v=1797219565";
 
@@ -39,6 +40,7 @@ function renderWho() {
   if (u) {
     box.append(h("a",{id:"lore-post",href:"#mail",title:"站内邮箱"},"✉ 邮箱"));
     mailbox.badge();
+    box.append(avatar(api,u.uid,u.name));
     box.append(h("button", { class: "name-btn", onclick: showAccount }, h("span", { class: "name", text: u.name }), u.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
   } else {
     box.append(h("a", { class: "btn small", href: "#login" }, "登录 / 注册"));
@@ -236,6 +238,7 @@ function viewChat() {
       msgs.replaceChildren(...(list.length ? list.map((m) =>
         h("div", { class: "msg" + (m.uid === me ? " me" : "") },
           h("div", { class: "meta" },
+            avatar(api,m.uid,m.name),
             h("span", { text: m.name || "旅人" }), h("span", { text: fmtTime(m.time) }),
             admin ? h("button", { class: "del", onclick: async () => {
               try { await api.deleteMessage(currentRoom, m.id); } catch (e) { toast(api.errText(e)); }
@@ -324,6 +327,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
     if(booted && (r==="mail" || ((r==="lore"||r.startsWith("era-")) && (changed||!mailbox.allowed()))))route();
   });
   api.onAuth((u) => {
+    if(u)api.syncProfile?.().catch(()=>{});
     mailbox.listen();
     updateSkinAccess(u, api);
     if (booted) renderWho();
