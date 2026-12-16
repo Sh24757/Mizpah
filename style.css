@@ -871,3 +871,11 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .nav-menu a.on { color: var(--gold); }
 @media (max-width: 960px) { .nav-more { flex: 1 0 auto; justify-content: center; } }
 @media (max-width: 560px) { .nav-more-btn { padding: 6px 4px; font-size: 14px; } }
+/* 导航小图标 */
+.nav > a, .nav-more-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.1; }
+.nav-ico { display: block; width: 20px; height: 20px; }
+.nav-ico svg { width: 100%; height: 100%; display: block; }
+.nav-menu a { display: flex; align-items: center; gap: 8px; }
+.nav-menu .nav-ico { width: 18px; height: 18px; }
+.nav > a.on .nav-ico, .nav-more-btn.on .nav-ico { color: var(--gold); }
+@media (max-width: 560px) { .nav > a, .nav-more-btn { font-size: 12px; } }
