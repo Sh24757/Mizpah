@@ -897,3 +897,4 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .am-main b { font-size: 17px; }
 .am-main .muted { font-size: 13px; line-height: 1.4; }
 .am-card > i { font-style: normal; color: var(--gold); font-size: 20px; }
+.mode-card.locked { opacity: 0.5; cursor: not-allowed; }

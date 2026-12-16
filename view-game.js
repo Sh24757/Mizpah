@@ -1,26 +1,26 @@
-import {avatar} from "./profile.js?v=1797460927";
-import { keyAction } from "./keybinds.js?v=1797460927";
+import {avatar} from "./profile.js?v=1797461296";
+import { keyAction } from "./keybinds.js?v=1797461296";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797460927";
-import { h, toast } from "./util.js?v=1797460927";
-import { touchControls, schemeToggle } from "./controls.js?v=1797460927";
-import { poolOf } from "./talents.js?v=1797460927";
-import { grantXP } from "./progress.js?v=1797460927";
-import { skinToggle, speedToggle } from "./skins.js?v=1797460927";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797460927";
-import { sfxToggle } from "./sfx.js?v=1797460927";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797461296";
+import { h, toast } from "./util.js?v=1797461296";
+import { touchControls, schemeToggle } from "./controls.js?v=1797461296";
+import { poolOf } from "./talents.js?v=1797461296";
+import { grantXP } from "./progress.js?v=1797461296";
+import { skinToggle, speedToggle } from "./skins.js?v=1797461296";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797461296";
+import { sfxToggle } from "./sfx.js?v=1797461296";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797460927"), import("./charselect.js?v=1797460927")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797461296"), import("./charselect.js?v=1797461296")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
-const MODES = [
-  { id: "normal", name: "十夜", tag: "推荐", desc: "跳过断墙，沿浮阶登上屋顶，拾取生命或能量。每夜改换路线、三选一赐福。第 5 夜迎战长夜之影，第 10 夜清除守卫后挑战伪源。通关多给 50 源晶。" },
-  { id: "weiyuan", name: "伪源", tag: "Boss", desc: "直接挑战长夜的源头。先砍断连着它的宴肉，它才停止续生；打掉一半血它会变成不朽，去拿分裂花，拿着花砍它，才能把不朽分出去。" },
-  { id: "endless", name: "无尽长夜", tag: "", desc: "没有尽头，一夜比一夜难，看你能撑到第几夜。适合冲排行榜。" },
-  { id: "hard", name: "困难", tag: "源晶 ×2", desc: "十夜通关，但敌人更硬、下手更重。拿到的源晶翻倍。" }
+const MODES = [ /* 顺序：普通 → 困难 → 无尽（通关普通后开）→ 伪源 Boss（通关后开，可以反复挑战） */
+  { id: "normal", name: "普通", tag: "十夜 · 推荐", desc: "跳过断墙，沿浮阶登上屋顶，拾取生命或能量。每夜改换路线、三选一赐福。第 5 夜迎战长夜之影，第 10 夜清除守卫后挑战伪源。通关多给 50 源晶。" },
+  { id: "hard", name: "困难", tag: "源晶 ×2", desc: "十夜通关，但敌人更硬、下手更重。拿到的源晶翻倍。" },
+  { id: "endless", name: "无尽长夜", tag: "", need: "clear", desc: "没有尽头，一夜比一夜难，看你能撑到第几夜。适合冲排行榜。" },
+  { id: "weiyuan", name: "伪源", tag: "Boss", need: "clear", desc: "直接挑战长夜的源头。先砍断连着它的宴肉，它才停止续生；打掉一半血它会变成不朽，去拿分裂花，拿着花砍它，才能把不朽分出去。" },
 ];
 const savedChar = () => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } };
 const state = { screen: "intro", selected: savedChar() };
@@ -92,16 +92,19 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   // ---------- 中层：选模式 ----------
   function modes() {
     const c = char();
-    return h("div", {},
-      h("div", { class: "mode-list" }, MODES.filter((m) => m.id !== "weiyuan" || cleared()).map((m) =>
-        h("button", { class: "mode-card", onclick: () => play(m) },
-          h("span", { class: "mode-top" }, h("b", { text: m.name }), m.tag ? h("span", { class: "badge", text: m.tag }) : null),
-          h("span", { class: "muted", text: m.desc })))),
-      h("div", { style: "margin-top:14px" }, K.charButton("出战角色", c, async (nc) => {
+    const charRow = h("div", { style: "margin-bottom:14px" }, K.charButton("出战角色", c, async (nc) => {
         state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
         if (player) { try { const q = (await api.getPlayer()) || player; player = { ...q, selected: nc.id }; await api.savePlayer(player); } catch (_) {} } /* 先重新读存档：别把在选角色 / 皮肤界面刚买的东西盖掉 */
         draw();
-      }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer })));
+      }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer }));
+    return h("div", {}, charRow, /* 角色放在最上面，一眼看见用谁打 */
+      h("div", { class: "mode-list" }, MODES.map((m) => {
+        const locked = m.need === "clear" && !cleared();
+        const tag = m.id === "weiyuan" && cleared() ? "已打过 · 再挑战" : m.tag;
+        return h("button", { class: "mode-card" + (locked ? " locked" : ""), disabled: locked, onclick: () => play(m) },
+          h("span", { class: "mode-top" }, h("b", { text: (locked ? "🔒 " : "") + m.name }), tag ? h("span", { class: "badge", text: tag }) : null),
+          h("span", { class: "muted", text: locked ? "先通关一次「普通」（打赢第 10 夜的伪源）才能玩。" : m.desc }));
+      })));
   }
   // 闯关还没做好的角色（西蒙的弓箭、闲材的遁地）：能看介绍，但不能选
   const storyBlocked = (c) => (c.arenaOnly ? "闯关还没开放" : null);
