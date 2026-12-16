@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 以后的天赋树：每个角色熟练度每升 1 级给 1 个天赋点（= lv - 1），只在闯关、长夜乱斗、打 Boss 生效
-import { h, toast, modal } from "./util.js?v=1797458256";
-import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797458256";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797458256";
+import { h, toast, modal } from "./util.js?v=1797458773";
+import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797458773";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797458773";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -12,6 +12,32 @@ export const accNeed = (lv) => 100 + 40 * (lv - 1);
 export const accReward = (lv) => Math.max(50, 500 - 30 * (lv - 2));
 // 熟练度：升到下一级要的经验
 export const masNeed = (lv) => 120 * lv;
+const MAS_TOTAL = (() => { let t = 0; for (let l = 1; l < 10; l++) t += 120 * l; return t; })(); // 满级要的总经验 5400
+/* 熟练分：这个角色一共攒了多少熟练度经验（满级 = 5400，之后继续涨）。只有满 10 级的角色上排行榜 */
+export const masPts = (m) => { if (!m) return 0; let t = 0; for (let l = 1; l < (m.lv || 1); l++) t += masNeed(l); return t + (m.xp || 0); };
+async function submitBoard(api, mastery) {
+  if (!api.submitMastery) return;
+  const h = {}; let total = 0;
+  for (const [id, m] of Object.entries(mastery || {})) if ((m.lv || 1) >= MAS_MAX) { h[id] = masPts(m); total += h[id]; }
+  if (total > 0) api.submitMastery(h, total).catch((e) => console.warn("熟练度排行没存上", e));
+}
+/* 熟练度排行榜：全部（满级角色的熟练分加起来）或单个角色 */
+export async function openBoard(api, hero) {
+  const box = h("div", { class: "pg" }, h("p", { class: "muted", text: "读取中…" }));
+  const tabs = h("div", { class: "seg board-tabs" });
+  const load = async (id) => {
+    tabs.replaceChildren(...[[null, "全部"], ...CHARACTERS.filter((c) => !c.hidden).map((c) => [c.id, c.name])].map(([k, n]) => h("button", { class: k === id ? "on" : "", onclick: () => load(k) }, n)));
+    box.replaceChildren(h("p", { class: "muted", text: "读取中…" }));
+    try {
+      const rows = await api.topMastery(id);
+      box.replaceChildren(
+        h("small", { class: "muted", text: id ? `${CHARACTERS.find((c) => c.id === id).name}：熟练度满 10 级才上榜，按熟练分（总共攒的熟练度经验，满级 ${MAS_TOTAL}）排。` : `全部：每个人所有满 10 级角色的熟练分加起来。` }),
+        rows.length ? h("ol", { class: "board" }, rows.map((r, i) => h("li", { class: api.user && r.uid === api.user.uid ? "me" : "" }, h("span", { text: `${i + 1}. ${r.name}` }), h("b", { text: Number(r.pts).toLocaleString() })))) : h("p", { class: "muted", text: "还没有人上榜。熟练度练满 10 级就能上。" }));
+    } catch (e) { box.replaceChildren(h("p", { class: "muted", text: "排行榜读不出来（Firebase 规则可能还没发布新版）。" })); }
+  };
+  load(hero || null);
+  const close = modal(h("div", {}, h("h2", { text: "熟练度排行榜" }), tabs, box), h("button", { class: "btn small", onclick: () => close() }, "关闭"));
+}
 // 熟练度称号（到这一级解锁）和头像框颜色
 export const MAS_TITLES = [[1, "初识", "#8a8fa8"], [3, "熟悉", "#b87333"], [5, "精通", "#c0c8d8"], [8, "大师", "#e8c35a"], [10, "宗师", "#ff9ad5"]];
 export const masTitle = (lv) => { let t = MAS_TITLES[0]; for (const x of MAS_TITLES) if (lv >= x[0]) t = x; return { name: t[1], col: t[2] }; };
@@ -34,13 +60,13 @@ export function masteryRow(c, lvOrM, api) {
     h("div", { class: "pg-row" }, h("b", { text: `熟练度 Lv ${m.lv} · ${t.name}` }), h("span", { class: "muted", text: full ? `${m.n || 0} 局${api ? " · 天赋 ›" : ""}` : "" })),
     h("div", { class: "pg-bar" }, h("i", { style: `width:${w}%;background:${t.col}` })));
 }
-export async function grantXP(api, { chars, mode, won, mul = 1, xp }) { /* xp：直接给定这局的基础经验（不死长夜按撑了几夜算） */
+export async function grantXP(api, { chars, mode, won, mul = 1, xp: baseXp }) { /* xp：直接给定这局的基础经验（不死长夜按撑了几夜算） */
   if (!api.user || !XP[mode]) return null;
   try {
     const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] };
     const day = today(); let dayN = p.dayKey === day ? p.dayN || 0 : 0;
     const dbl = dayN < DAILY_DOUBLE; dayN++;
-    const gain = Math.round((xp != null ? xp : XP[mode][won ? 0 : 1]) * mul * (dbl ? 2 : 1));
+    const gain = Math.round((baseXp != null ? baseXp : XP[mode][won ? 0 : 1]) * mul * (dbl ? 2 : 1));
     // 账号
     let lv = p.lv || 1, xp = (p.xp || 0) + gain, reward = 0; const accUp = [];
     while (lv < ACC_MAX && xp >= accNeed(lv)) { xp -= accNeed(lv); lv++; const r = accReward(lv); reward += r; accUp.push([lv, r]); }
@@ -51,11 +77,12 @@ export async function grantXP(api, { chars, mode, won, mul = 1, xp }) { /* xp：
       if (!CHARACTERS.some((c) => c.id === id)) continue;
       const m = { lv: 1, xp: 0, n: 0, ...(mastery[id] || {}) }; m.xp += gain; m.n++;
       while (m.lv < MAS_MAX && m.xp >= masNeed(m.lv)) { m.xp -= masNeed(m.lv); m.lv++; masUp.push([id, m.lv]); }
-      if (m.lv >= MAS_MAX) m.xp = 0;
+      /* 满 10 级以后经验继续攒，算「熟练分」上排行榜 */
       mastery[id] = m;
     }
     await api.savePlayer({ ...p, lv, xp, mastery, dayKey: day, dayN, crystals: (p.crystals || 0) + reward });
     MY_MAS = mastery;
+    submitBoard(api, mastery);
     const msg = [`${MODE_NAME[mode]} · 经验 +${gain}${dbl ? "（今日前 3 局双倍）" : ""}`];
     for (const [l, r] of accUp) msg.push(`账号升到 Lv ${l}！${CURRENCY.icon} +${r}`);
     for (const [id, l] of masUp) { const c = CHARACTERS.find((x) => x.id === id); const t = masTitle(l); msg.push(`${c.name} 熟练度 Lv ${l}${MAS_TITLES.some((x) => x[0] === l) ? `，解锁称号「${c.name} · ${t.name}」` : ""}`); }
@@ -79,7 +106,7 @@ export async function openProgress(api) {
     h("div", { class: "pg-acc pg-days" },
       h("div", { class: "pg-row" }, h("b", { text: `连续登录 ${p.lastLogin === today() || p.lastLogin ? (p.loginStreak || 0) : 0} 天` }), h("span", { class: "muted", text: `累计上线 ${p.loginDays || 0} 天` })),
       h("small", { class: "muted", text: `最长连续 ${p.bestStreak || 0} 天。每天在首页签到卡里领源晶：7 天一轮 ${LOGIN_REWARD.join("、")}；断一天从第 1 天重新开始。` })),
-    h("h3", { text: "角色熟练度" }),
+    h("div", { class: "pg-row" }, h("h3", { text: "角色熟练度" }), h("button", { class: "btn small", onclick: () => openBoard(api) }, "排行榜 ›")),
     h("small", { class: "muted", text: "用哪个角色打就涨哪个，竞技场、闯关、长夜乱斗、Boss 都算。称号：Lv1 初识、Lv3 熟悉、Lv5 精通、Lv8 大师、Lv10 宗师。点角色看天赋：熟练度 2/4/6/8/10 级各解锁两个，解锁后在不死长夜的赐福里随机出现（竞技场不生效，只比手法）。" }),
     h("div", { class: "pg-list" }, CHARACTERS.filter((c) => !c.hidden).map((c) => {
       const m = M[c.id] || { lv: 1, xp: 0, n: 0 }, t = masTitle(m.lv);
@@ -87,7 +114,7 @@ export async function openProgress(api) {
       return h("button", { class: "pg-hero", style: `--fc:${t.col}`, onclick: () => openTalents(api, c) },
         h("div", { class: "pg-row" }, h("b", { text: c.name }), h("span", { class: "pg-title", text: `Lv ${m.lv} · ${t.name}` })),
         bar(m.xp, m.lv >= MAS_MAX ? 0 : masNeed(m.lv), t.col),
-        h("small", { class: "muted", text: `${m.n || 0} 局 · ${m.lv >= MAS_MAX ? "满级" : `${m.xp} / ${masNeed(m.lv)}`} · 天赋 ${open * 2}/10 ›` }));
+        h("small", { class: "muted", text: `${m.n || 0} 局 · ${m.lv >= MAS_MAX ? `满级 · 熟练分 ${masPts(m)}` : `${m.xp} / ${masNeed(m.lv)}`} · 天赋 ${open * 2}/10 ›` }));
     })));
   const close = modal(h("div", {}, h("h2", { text: "修行" }), body), h("button", { class: "btn small", onclick: () => close() }, "关闭"));
   return close;

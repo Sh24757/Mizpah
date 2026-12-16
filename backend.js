@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797458256";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797458773";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -445,6 +445,17 @@ async function makeFirebase() {
       const q = F.query(F.collection(db, "scores"), F.orderBy("score", "desc"), F.limit(10));
       const snap = await F.getDocs(q);
       return snap.docs.map((d) => ({...d.data(),uid:d.id}));
+    },
+    // 熟练度排行榜：每人一条 masboard/{uid} = { name, total, h: { 角色id: 熟练分 } }，只放满 10 级的角色
+    async submitMastery(h, total) {
+      if (!user) return;
+      await F.setDoc(F.doc(db, "masboard", user.uid), { name: user.name, total, h });
+    },
+    async topMastery(hero, n = 50) {
+      const key = hero ? "h." + hero : "total";
+      const q = F.query(F.collection(db, "masboard"), F.orderBy(key, "desc"), F.limit(n));
+      const snap = await F.getDocs(q);
+      return snap.docs.map((d) => { const v = d.data(); return { uid: d.id, name: v.name, pts: hero ? (v.h || {})[hero] : v.total }; }).filter((r) => r.pts > 0);
     }
   };
 }
@@ -597,6 +608,10 @@ function makeDemo() {
     },
     async topScores() {
       return Object.entries(store.get("scores", {})).map(([uid,d])=>({...d,uid})).sort((a, b) => b.score - a.score).slice(0, 10);
+    },
+    async submitMastery(h, total) { if (!user) return; const b = store.get("masboard", {}); b[user.uid] = { name: user.name, total, h }; store.set("masboard", b); },
+    async topMastery(hero, n = 50) {
+      return Object.entries(store.get("masboard", {})).map(([uid, v]) => ({ uid, name: v.name, pts: hero ? (v.h || {})[hero] : v.total })).filter((r) => r.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, n);
     }
   };
 }
