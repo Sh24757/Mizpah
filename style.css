@@ -861,3 +861,13 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .rank-list .rk { width: 2em; text-align: center; font-weight: 700; color: var(--muted, #999); }
 .rank-list .nm { flex: 1; }
 .rank-list li.top1 .rk { color: #ffd34d; } .rank-list li.top2 .rk { color: #d8dde8; } .rank-list li.top3 .rk { color: #d39060; }
+/* 顶部导航「更多」 */
+.nav-more { position: relative; display: flex; }
+.nav-more-btn { color: var(--muted); padding: 6px 10px; border-radius: 8px; font-size: 15px; background: none; border: 0; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.nav-more-btn.on { color: var(--text); background: var(--card); }
+.nav-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 150; min-width: 120px; display: flex; flex-direction: column; padding: 6px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+.nav-menu[hidden] { display: none; }
+.nav-menu a { padding: 9px 12px; border-radius: 8px; font-size: 15px; color: var(--text); text-align: left !important; }
+.nav-menu a.on { color: var(--gold); }
+@media (max-width: 960px) { .nav-more { flex: 1 0 auto; justify-content: center; } }
+@media (max-width: 560px) { .nav-more-btn { padding: 6px 4px; font-size: 14px; } }

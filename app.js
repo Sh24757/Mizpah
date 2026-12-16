@@ -1,23 +1,23 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797459154";
-import { checkIn, dailyCard, loadMastery, rankPage } from "./progress.js?v=1797459154";
-import {avatar} from "./profile.js?v=1797459154";
-import { updateSkinAccess } from "./skins.js?v=1797459154";
-import { initKeybinds } from "./keybinds.js?v=1797459154";
-import { startBackend, ROOMS } from "./backend.js?v=1797459154";
-import { SITE_NAME } from "./firebase-config.js?v=1797459154";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797459154";
-import { createMailbox } from "./lore-mail.js?v=1797459154";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797459800";
+import { checkIn, dailyCard, loadMastery, rankPage } from "./progress.js?v=1797459800";
+import {avatar} from "./profile.js?v=1797459800";
+import { updateSkinAccess } from "./skins.js?v=1797459800";
+import { initKeybinds } from "./keybinds.js?v=1797459800";
+import { startBackend, ROOMS } from "./backend.js?v=1797459800";
+import { SITE_NAME } from "./firebase-config.js?v=1797459800";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797459800";
+import { createMailbox } from "./lore-mail.js?v=1797459800";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1797459154"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1797459800"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1797459154"),
-  arena: () => import("./view-arena.js?v=1797459154"),
-  mini: () => import("./view-minis.js?v=1797459154")
+  game: () => import("./view-game.js?v=1797459800"),
+  arena: () => import("./view-arena.js?v=1797459800"),
+  mini: () => import("./view-minis.js?v=1797459800")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1797459154";
+import { installUiSounds } from "./sfx.js?v=1797459800";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -31,7 +31,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1797459154");
+    const { mountYouling } = await import("./youling.js?v=1797459800");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -282,13 +282,14 @@ async function route() {
   syncAdmin(r).catch(console.error);
   const top = r.startsWith("dm-") ? "friends" : r.startsWith("era-") ? "lore" : r.split("-")[0];
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === top));
+  { const mb = document.querySelector(".nav-more-btn"); if (mb) mb.classList.toggle("on", !!document.querySelector(`.nav-menu [data-r="${top}"]`)); document.querySelector(".nav-menu")?.setAttribute("hidden", ""); } /* 「更多」里的页面：亮「更多」按钮，换页收起菜单 */
   $view.replaceChildren();
   try {
   if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1797459154");
+      const { viewStory } = await import("./view-story.js?v=1797459800");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }
@@ -396,3 +397,10 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   api.ready.then(() => idle(prefetchPages));
   try { sessionStorage.removeItem("mzBootRetry"); } catch (_) {}
 })();
+
+// 顶部导航「更多 ▾」：点开/收起，点别处收起
+{ const btn = document.querySelector(".nav-more-btn"), menu = document.querySelector(".nav-menu");
+  if (btn && menu) {
+    btn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
+    document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest(".nav-more")) menu.hidden = true; });
+  } }
