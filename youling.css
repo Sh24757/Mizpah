@@ -47,22 +47,46 @@ body:has(.yl:not([hidden])) #view{padding-bottom:calc(84px + env(safe-area-inset
 .yl .yl-notice .yl-ok{align-self:center;flex:none;background:#f4d589;color:#17132c;border-radius:14px;padding:8px 26px;font-size:15px}
 .yl .yl-notice .yl-ok:hover{color:#17132c;background:#ffe2a2}
 .yl-panel header{gap:8px}
-/* 好几个聊天：header 的「＋」开新聊天，「聊天」打开列表（盖在聊天上面，跟须知一样） */
-.yl-panel header .yl-new{font-size:21px;min-width:26px;color:#c4bddc}
-@media(max-width:380px){.yl-panel header>.yl-mark{display:none}.yl-panel header{gap:7px;padding:13px 12px}}
-.yl-chats{position:absolute;inset:0;z-index:2;overflow:auto;overscroll-behavior:contain;padding:16px 14px 14px;background:linear-gradient(150deg,#262344f8,#131325fa 68%);display:flex;flex-direction:column;gap:10px}
-.yl-chats-top{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
-.yl-chats-top b{font:600 19px var(--serif);letter-spacing:.12em;color:#ffe7ae}
-.yl .yl-chats .yl-back{font-size:24px;color:#c4bddc;min-width:30px}
-.yl .yl-chats .yl-list-new{align-self:stretch;padding:10px;border-radius:14px}
-.yl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.yl-row{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border:1px solid transparent;border-radius:14px;background:#ffffff08}
-.yl-row.yl-cur{border-color:#e9ce8866;background:#514687aa}
-.yl .yl-pick{flex:1;min-width:0;text-align:left;padding:8px 8px;border-radius:10px}
-.yl-pick .yl-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
-.yl-pick small{display:block;font-size:11px;color:#bab4d9}
-.yl .yl-mini{flex:none;border:1px solid var(--rim);border-radius:12px;padding:6px 9px;font-size:12px;color:#d6ceff;min-height:32px}
-.yl .yl-mini.yl-danger{border-color:#e98888aa;color:#ffc2c2}
-.yl-ask{flex:1;min-width:0;font-size:13px;padding:4px 6px;color:#eeecff}
+/* 好几个聊天：header 只放 ＋（新聊天）、时钟（历史对话）、⋯（须知、忘掉我）、× */
+.yl-panel header{gap:4px;padding:13px 10px 13px 14px}
+.yl-panel header>div{margin-right:auto;min-width:0}
+.yl .yl-ico{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:#c4bddc}
+.yl .yl-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.yl .yl-ico[aria-expanded=true]{color:#ffe2a2;background:#ffffff12}
+.yl .yl-x{flex:none;width:36px;height:36px;font-size:26px;line-height:1}
+@media(max-width:360px){.yl-panel header>.yl-mark{display:none}}
+/* ⋯ 菜单 */
+.yl-menu{position:absolute;z-index:3;top:58px;right:46px;min-width:150px;padding:6px;border-radius:14px;background:#1d1b36;border:1px solid var(--rim);box-shadow:0 10px 30px #04041890;display:flex;flex-direction:column}
+.yl .yl-menu button{text-align:left;padding:10px 12px;border-radius:9px;font-size:14px}
+.yl .yl-menu button:hover,.yl .yl-menu button:focus-visible{background:#ffffff10}
+/* 历史对话：盖满整个面板 */
+.yl-chats{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:linear-gradient(150deg,#232040,#131325 70%)}
+.yl-chats-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:16px 18px 14px;border-bottom:1px solid var(--rim)}
+.yl-chats-top b{font:600 19px var(--serif);letter-spacing:.1em;color:#ffe7ae}
+.yl .yl-close-txt{font-size:15px;color:#d6ceff;padding:6px 2px}
+.yl-search-box{flex:none;display:flex;align-items:center;gap:8px;margin:12px 14px 4px;padding:0 12px;border:1px solid var(--rim);border-radius:14px;background:#0e0e20}
+.yl-search-box:focus-within{border-color:#afa0ed}
+.yl-search-box svg{flex:none;width:18px;height:18px;fill:none;stroke:#9894b4;stroke-width:2;stroke-linecap:round}
+.yl .yl-search{flex:1;min-width:0;height:40px;font-size:16px;-webkit-appearance:none;appearance:none}
+.yl-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:4px 8px 8px}
+.yl-row{display:flex;align-items:center;gap:2px;padding:4px 4px 4px 2px;border-radius:14px}
+.yl-row+.yl-row{border-top:1px solid #988ada24}
+.yl-row.yl-cur{background:#51468755}
+.yl .yl-pick{flex:1;min-width:0;text-align:left;padding:10px 10px;display:flex;flex-direction:column;gap:2px}
+.yl-pick small{font-size:12px;color:#9e98c0}
+.yl-pick .yl-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:600;color:#f2efff}
+.yl-pick .yl-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#aaa4c8}
+.yl-acts{flex:none;display:flex}
+.yl-acts .yl-ico{width:38px;height:38px}
+.yl-acts .yl-ico svg{width:21px;height:21px}
+.yl .yl-acts .yl-on{color:#ffd77e}
+.yl .yl-acts .yl-on svg{fill:#ffd77e55}
+.yl .yl-acts .yl-danger{color:#ff8a8a}
+.yl-row.yl-edit{padding:10px 8px;gap:6px;flex-wrap:wrap}
+.yl-ask{flex:1 1 100%;font-size:14px;padding:0 4px 4px}
+.yl .yl-mini{flex:none;border:1px solid var(--rim);border-radius:12px;padding:6px 14px;font-size:13px;color:#d6ceff;min-height:34px}
+.yl .yl-mini.yl-del{border-color:#e98888aa;color:#ffc2c2}
+.yl .yl-mini.yl-yes{border-color:#e9ce88aa;color:#ffe2a2}
 .yl .yl-rename{flex:1;min-width:0;background:#0e0e20;border:1px solid #afa0ed;border-radius:10px;padding:7px 9px;font-size:16px}
-.yl-chats-note{margin:auto 0 0;padding:6px 4px 0;font-size:12px;color:#9894b4;text-align:center}
+.yl-empty{padding:28px 10px;text-align:center;color:#9894b4;font-size:14px}
+.yl-chats-note{flex:none;margin:0;padding:8px 14px 12px;font-size:12px;color:#8e89ad;text-align:center;border-top:1px solid #988ada24}

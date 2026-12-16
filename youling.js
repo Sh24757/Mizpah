@@ -209,10 +209,10 @@ const R=(id,when,run,ex)=>({id,when,run,ex});
 const RULES=[
   R("remember",c=>/记得我|还记得|你记得|认识我|记住我|忘了我|忘掉我|记性|你记了什么|记我什么/.test(c.q)&&!c.people.length&&!c.topic,
     c=>{
-      if(/忘了我|忘掉我/.test(c.q)) return c.say("想让我忘掉，就点上面的「忘掉我」。我会把记的那几件事全清掉。",home);
+      if(/忘了我|忘掉我/.test(c.q)) return c.say("想让我忘掉，就点右上角「⋯」里的「让忧灵忘掉我」。我会把记的那几件事和这台设备上的聊天全清掉。",home);
       const m=c.state.mem, t=m&&memFacts(m);
       if(!t) return c.say("我还没记住你什么。多来几回，我就认得了。\n放心，我只记常玩的角色、聊过的话题、来过几次。聊天的原话不进账号，只存在你这台设备上。",home);
-      return c.say("记得一点："+t+"。\n就这些。聊天的原话不进账号，只存在你这台设备上。想让我忘掉，点上面的「忘掉我」。",home);
+      return c.say("记得一点："+t+"。\n就这些。聊天的原话不进账号，只存在你这台设备上。想让我忘掉，点右上角「⋯」里的「让忧灵忘掉我」。",home);
     },
     ["你还记得我吗","你记得我什么"]),
   R("friends",c=>/好友|朋友.*(玩|对战|打|联机|一起)|房间|联机|匹配|开黑|一起玩/.test(c.q)&&!c.people.length,
@@ -547,7 +547,7 @@ export function memSystem(m, prevLast = 0, turns = 0, now = Date.now()) {
   return `关于这位玩家（只是让你说话像认识对方，不是要你说出来）：${facts.join("；")}。
 熟悉度：${tone}
 用法：不要逐条复述或列出这些，不要说「根据记录」「我记得你常玩……」这种话，别让玩家觉得被盯着。${use}
-玩家问你记得什么，就简单如实说：账号里只记常选和常问的角色、聊过的话题、来过几次；聊天记录只存在玩家自己这台设备上，不进账号，而且每个聊天你只看得到这个聊天里最近的几句，看不到别的聊天；想清掉可以点面板上的「忘掉我」。`;
+玩家问你记得什么，就简单如实说：账号里只记常选和常问的角色、聊过的话题、来过几次；聊天记录只存在玩家自己这台设备上，不进账号，而且每个聊天你只看得到这个聊天里最近的几句，看不到别的聊天；想清掉可以点面板右上角「⋯」里的「让忧灵忘掉我」。`;
 }
 /* 打开面板时的第一句：老玩家换个招呼，按熟悉程度不一样 */
 const PLAY_TOPIC = ["第五夜", "打伪源", "人机对决", "忍斗", "练招", "不死长夜", "闪避", "好友对战", "赚源晶", "选角色", "潮琳的传送"];
@@ -573,8 +573,8 @@ export const NOTICE = [
   "我只聊弥斯迦：游戏、网站、这个世界。作业、新闻这些，我会把你拉回来。",
   "你剧情看到哪，我就只知道到哪。没讲到的我先不说，资料里没有的我会说不知道。",
   "我也会说错。招式和数值以游戏里为准，设定以百科为准。",
-  "我话少，一次一两句。可以开好几个聊天，各聊各的；我只看得到眼前这个聊天，一个聊天聊太长，前面说的我也会忘。",
-  "账号里我只记几件事：你来过几次、常选和常问的角色、聊过的话题。聊天记录只存在这台设备上，不进账号，换个设备就看不到了。在「聊天」里可以删掉一个聊天；点「忘掉我」，记的事和这台设备上的聊天全清掉。",
+  "我话少，一次一两句。点上面的「＋」可以开新聊天，各聊各的；我只看得到眼前这个聊天，一个聊天聊太长，前面说的我也会忘。",
+  "账号里我只记几件事：你来过几次、常选和常问的角色、聊过的话题。聊天记录只存在这台设备上，不进账号，换个设备就看不到了。在「历史对话」（上面的时钟）里可以删掉一个聊天；点右上角「⋯」里的「让忧灵忘掉我」，记的事和这台设备上的聊天全清掉。",
   "电话、邮箱、住址、证件号，别发给我，发了我也会挡下来。密码更别发，谁问都别给。",
 ];
 
@@ -591,7 +591,7 @@ export function chatTitle(text) {
   return !t ? "" : t.length > TITLE_MAX ? t.slice(0, TITLE_MAX) + "…" : t;
 }
 export const newChatId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-export const blankChat = (now = Date.now()) => ({ id: newChatId(), title: "", named: false, at: now, msgs: [], hist: [], chips: [] });
+export const blankChat = (now = Date.now()) => ({ id: newChatId(), title: "", named: false, pinned: false, at: now, msgs: [], hist: [], chips: [] });
 export const chatUsed = (c) => !!c && c.msgs.some((m) => m.me);
 /* 读进来先洗一遍：只留认得的字段，长度有上限，链接只认站内的几个去处 */
 export function cleanChats(raw) {
@@ -609,22 +609,36 @@ export function cleanChats(raw) {
     const named = !!c.named && typeof c.title === "string" && !!c.title.trim();
     const title = named ? str(c.title, NAME_MAX).trim() : chatTitle((msgs.find((m) => m.me) || {}).t);
     seen.add(c.id);
-    out.list.push({ id: c.id, title, named, at: Math.max(0, Math.min(Date.now() + 864e5, +c.at || 0)), msgs, hist, chips });
+    out.list.push({ id: c.id, title, named, pinned: !!c.pinned, at: Math.max(0, Math.min(Date.now() + 864e5, +c.at || 0)), msgs, hist, chips });
   }
-  out.list.sort((a, b) => b.at - a.at); out.list.length = Math.min(out.list.length, CHAT_MAX);
+  out.list.sort((a, b) => b.pinned - a.pinned || b.at - a.at);  /* 置顶的不会因为太多被丢掉 */
+  out.list.length = Math.min(out.list.length, CHAT_MAX);
   if (typeof raw.cur === "string" && seen.has(raw.cur)) out.cur = raw.cur;
   return out;
 }
-/* 聊天列表里的时间：刚刚 / 几分钟前 / 今天 21:30 / 昨天 / 12月15日 */
+/* 历史对话里的时间：刚刚 / 5 分钟前 / 3 小时前 / 昨天 / 4 天前 / 2 周前 / 2 个月前 / 1 年前 */
 export function whenText(ms, now = Date.now()) {
-  const d = new Date(ms), n = new Date(now), m = Math.floor((now - ms) / 6e4);
+  const m = Math.floor((now - ms) / 6e4);
   if (m < 1) return "刚刚";
   if (m < 60) return m + " 分钟前";
-  const hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-  if (d.toDateString() === n.toDateString()) return "今天 " + hm;
-  const y = new Date(now - 864e5);
-  if (d.toDateString() === y.toDateString()) return "昨天 " + hm;
-  return (d.getFullYear() === n.getFullYear() ? "" : d.getFullYear() + "年") + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+  const hr = Math.floor(m / 60);
+  if (hr < 24 && new Date(ms).toDateString() === new Date(now).toDateString()) return hr + " 小时前";
+  const d = Math.max(1, Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(ms).setHours(0, 0, 0, 0)) / 864e5));
+  if (d === 1) return "昨天";
+  if (d < 7) return d + " 天前";
+  if (d < 30) return Math.floor(d / 7) + " 周前";
+  if (d < 365) return Math.floor(d / 30) + " 个月前";
+  return Math.floor(d / 365) + " 年前";
+}
+/* 历史对话里标题下面那行小字：忧灵最后说的一句（没有就用你最后说的） */
+export function chatSub(c) {
+  const last = [...c.msgs].reverse().find((m) => !m.me) || c.msgs[c.msgs.length - 1];
+  return last ? last.t.replace(/\s+/g, " ").slice(0, 40) : "";
+}
+/* 搜索：标题和聊天内容里有这几个字就算 */
+export function chatMatch(c, q) {
+  const k = String(q || "").trim().toLowerCase();
+  return !k || c.title.toLowerCase().includes(k) || c.msgs.some((m) => m.t.toLowerCase().includes(k));
 }
 
 export function mountYouling(api){
@@ -638,23 +652,39 @@ export function mountYouling(api){
   const field=h("input",{maxlength:160,placeholder:"问路，问招式，或聊聊天…","aria-label":"对忧灵说",autocomplete:"off"});
   const send=h("button",{type:"submit","aria-label":"发送",disabled:true},"↑");
   const form=h("form",{},field,send);
-  const close=h("button",{"aria-label":"收起忧灵"},"×");
-  const fresh=h("button",{class:"yl-new",title:"新聊天","aria-label":"新聊天"},"＋");
-  const chatsBtn=h("button",{class:"yl-clear",title:"所有聊天","aria-label":"所有聊天","aria-expanded":"false"},"聊天");
-  const forget=h("button",{class:"yl-clear",title:"让忧灵忘掉我"},"忘掉我");
-  const help=h("button",{class:"yl-clear",title:"使用须知","aria-label":"忧灵使用须知"},"须知");
+  const close=h("button",{class:"yl-x","aria-label":"收起忧灵"},"×");
+  /* 图标（线条画，跟着字的颜色走） */
+  const svg=d=>{ const x=document.createElementNS("http://www.w3.org/2000/svg","svg"); x.setAttribute("viewBox","0 0 24 24"); x.setAttribute("aria-hidden","true"); x.innerHTML=d; return x; };
+  const I={
+    plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    clock:'<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/>',
+    more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+    pin:'<path d="M9 4h6M10 4v5l-3 4h10l-3-4V4M12 13v7"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+    search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+  };
+  const iconBtn=(name,label,cls="")=>h("button",{class:"yl-ico "+cls,title:label,"aria-label":label},svg(I[name]));
+  const fresh=iconBtn("plus","新聊天");
+  const chatsBtn=iconBtn("clock","历史对话");chatsBtn.setAttribute("aria-expanded","false");
+  const moreBtn=iconBtn("more","更多");moreBtn.setAttribute("aria-expanded","false");
+  const help=h("button",{role:"menuitem"},"使用须知");
+  const forget=h("button",{role:"menuitem"},"让忧灵忘掉我");
+  const menu=h("div",{class:"yl-menu",role:"menu",hidden:true},help,forget);
   const noticeOk=h("button",{class:"yl-ok"},"知道了");
   const notice=h("div",{class:"yl-notice",role:"dialog","aria-label":"忧灵使用须知",hidden:true},
     el("b","","使用须知"),el("p","",NOTICE_LEAD),h("ol",{},...NOTICE.map(t=>el("li","",t))),noticeOk);
-  /* 聊天列表：盖在聊天上面，跟须知一样 */
+  /* 历史对话：盖满整个面板，上面标题 + 关闭，下面搜索框和一行行聊天 */
   const listEl=el("ul","yl-list");
-  const listNew=h("button",{class:"yl-ok yl-list-new"},"＋ 新聊天");
-  const listBack=h("button",{class:"yl-back","aria-label":"回到聊天"},"×");
-  const chatsBox=h("div",{class:"yl-chats",role:"dialog","aria-label":"所有聊天",hidden:true},
-    h("div",{class:"yl-chats-top"},el("b","","聊天"),listBack),listNew,listEl,
+  const listBack=h("button",{class:"yl-close-txt"},"关闭");
+  const search=h("input",{type:"search",class:"yl-search",placeholder:"搜索历史…","aria-label":"搜索历史对话",autocomplete:"off",maxlength:30});
+  const chatsBox=h("div",{class:"yl-chats",role:"dialog","aria-label":"历史对话",hidden:true},
+    h("div",{class:"yl-chats-top"},el("b","","历史对话"),listBack),
+    h("label",{class:"yl-search-box"},svg(I.search),search),
+    listEl,
     el("p","yl-chats-note","聊天只存在这台设备上，不进账号。"));
   const title=h("div",{},el("b","","忧灵"),el("small","","AI 向导"));
-  panel.append(h("header",{},mark(),title,fresh,chatsBtn,help,forget,close),log,choices,form,notice,chatsBox);
+  panel.append(h("header",{},mark(),title,fresh,chatsBtn,moreBtn,close),menu,log,choices,form,notice,chatsBox);
   root.append(open,panel);document.body.append(root);
   let uid,page,admin=false;
   /* 聊天：book 是这个账号在这台设备上的所有聊天，chat 是眼前这个；规则的上下文（问过的角色等）只放在内存里 */
@@ -668,9 +698,9 @@ export function mountYouling(api){
   const chatsGet=id=>{ try{ return JSON.parse(localStorage.getItem(chatKey(id))||"null"); }catch(_){ return null; } };
   function saveChats(){
     if(!uid)return;
-    const used=book.list.filter(chatUsed).sort((a,b)=>b.at-a.at).slice(0,CHAT_MAX);
+    const used=book.list.filter(chatUsed).sort((a,b)=>b.pinned-a.pinned||b.at-a.at).slice(0,CHAT_MAX);
     book.list=used.concat(chat&&!chatUsed(chat)&&!used.includes(chat)?[chat]:[]);
-    const data={cur:chat&&chatUsed(chat)?chat.id:"",list:used.map(({id,title,named,at,msgs,hist,chips})=>({id,title,named,at,msgs,hist,chips}))};
+    const data={cur:chat&&chatUsed(chat)?chat.id:"",list:used.map(({id,title,named,pinned,at,msgs,hist,chips})=>({id,title,named,pinned,at,msgs,hist,chips}))};
     try{ localStorage.setItem(chatKey(uid),JSON.stringify(data)); }catch(_){}
   }
   function loadChats(id){
@@ -791,52 +821,58 @@ export function mountYouling(api){
     if(c===chat)send.disabled=!field.value.trim();
     saveChats();
   }
-  /* ---------- 聊天列表 ---------- */
+  /* ---------- 历史对话 ---------- */
+  function showMenu(on){ menu.hidden=!on; moreBtn.setAttribute("aria-expanded",String(on)); if(on)help.focus({preventScroll:true}); }
   function showChats(on){
-    chatsBox.hidden=!on;chatsBtn.setAttribute("aria-expanded",String(on));
-    if(on){ notice.hidden=true; drawList(); chatsBox.scrollTop=0; listNew.focus({preventScroll:true}); }
+    chatsBox.hidden=!on;chatsBtn.setAttribute("aria-expanded",String(on));showMenu(false);
+    if(on){ notice.hidden=true; search.value=""; drawList(); listEl.scrollTop=0; if(matchMedia("(pointer:fine)").matches)search.focus({preventScroll:true}); else listBack.focus({preventScroll:true}); }
     else if(!panel.hidden) chatsBtn.focus({preventScroll:true});
   }
   function pick(c){ if(c!==chat){ chat=c; field.value=""; render(); } showChats(false); log.scrollTop=log.scrollHeight; }
   function drawList(){
-    const list=book.list.filter(c=>chatUsed(c)||c===chat).sort((a,b)=>(b===chat)-(a===chat)||b.at-a.at);
+    const used=book.list.filter(chatUsed);
+    const list=used.filter(c=>chatMatch(c,search.value)).sort((a,b)=>b.pinned-a.pinned||b.at-a.at);
     listEl.replaceChildren(...list.map(row));
+    if(!list.length)listEl.append(el("li","yl-empty",used.length?"没找到。换个词试试？":"还没有聊过的对话。"));
   }
-  const nameOf=c=>c.title||(chatUsed(c)?"聊天":"新聊天（还没开口）");
+  const nameOf=c=>c.title||"聊天";
   function row(c){
     const li=el("li",c===chat?"yl-row yl-cur":"yl-row");
+    const when=whenText(c.at)+(c===chat?" · 当前":"")+(c.waiting?" · 忧灵在想…":"");
     const go=h("button",{class:"yl-pick","aria-current":c===chat?"true":null,onclick:()=>pick(c)},
-      el("span","yl-name",nameOf(c)),el("small","",(c===chat?"现在这个 · ":"")+(c.waiting?"忧灵在想… · ":"")+whenText(c.at)));
-    const ren=h("button",{class:"yl-mini",title:"改名","aria-label":"给「"+nameOf(c)+"」改名",onclick:()=>renameRow(li,c)},"改名");
-    const del=h("button",{class:"yl-mini",title:"删掉","aria-label":"删掉「"+nameOf(c)+"」",onclick:()=>askDelete(li,c)},"删");
-    li.append(go,...(chatUsed(c)?[ren,del]:[]));
+      el("small","",when),el("span","yl-name",nameOf(c)),el("span","yl-sub",chatSub(c)));
+    const ren=iconBtn("edit","改名");ren.onclick=()=>renameRow(li,c);
+    const pin=iconBtn("pin",c.pinned?"取消置顶":"置顶",c.pinned?"yl-on":"");pin.setAttribute("aria-pressed",String(!!c.pinned));
+    pin.onclick=()=>{ c.pinned=!c.pinned; saveChats(); drawList(); };
+    const del=iconBtn("trash","删掉","yl-danger");del.onclick=()=>askDelete(li,c);
+    li.append(go,h("div",{class:"yl-acts"},ren,pin,del));
     return li;
   }
   function renameRow(li,c){
     const inp=h("input",{class:"yl-rename",maxlength:NAME_MAX,value:c.title,"aria-label":"新名字",autocomplete:"off"});
-    const ok=h("button",{class:"yl-mini"},"好");
     const done=save=>{
       if(save){ const t=scrub(inp.value).replace(/\s+/g," ").trim().slice(0,NAME_MAX);
-        if(t){ c.title=t;c.named=true; } else { c.named=false;c.title=chatTitle((c.msgs.find(m=>m.me)||{}).t); }  /* 清空名字 = 用回第一句 */
+        if(t){ c.title=t;c.named=true; } else { c.named=false;c.title=chatTitle((c.msgs.find(m=>m.me)||{}).t); }  /* 名字删光 = 用回第一句 */
         saveChats(); }
       drawList();
     };
-    ok.onclick=()=>done(true);
     inp.onkeydown=e=>{ if(e.key==="Enter"){e.preventDefault();done(true);} else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();done(false);} };
-    li.replaceChildren(inp,ok,h("button",{class:"yl-mini",onclick:()=>done(false)},"不改"));
+    li.className="yl-row yl-edit";
+    li.replaceChildren(inp,h("button",{class:"yl-mini yl-yes",onclick:()=>done(true)},"好"),h("button",{class:"yl-mini",onclick:()=>done(false)},"取消"));
     inp.focus();inp.select();
   }
   function askDelete(li,c){
+    li.className="yl-row yl-edit";
     li.replaceChildren(el("span","yl-ask","删掉「"+nameOf(c)+"」？删了就找不回来了。"),
-      h("button",{class:"yl-mini yl-danger",onclick:()=>removeChat(c)},"删掉"),
+      h("button",{class:"yl-mini yl-del",onclick:()=>removeChat(c)},"删掉"),
       h("button",{class:"yl-mini",onclick:drawList},"不删"));
-    li.querySelector(".yl-danger").focus();
+    li.querySelector(".yl-del").focus();
   }
   function removeChat(c){
     c.waiting=0;states.delete(c.id);
     book.list=book.list.filter(x=>x!==c);
     if(c===chat){ chat=null; startChat(); }
-    saveChats();drawList();listNew.focus({preventScroll:true});
+    saveChats();drawList();
   }
   function fit(){
     const v=window.visualViewport;
@@ -849,7 +885,7 @@ export function mountYouling(api){
   window.visualViewport?.addEventListener("scroll",fit);
   function showNotice(on){
     notice.hidden=!on;
-    if(on){ chatsBox.hidden=true; try{ localStorage.setItem(NOTICE_KEY,"1"); }catch(_){} notice.scrollTop=0; noticeOk.focus({preventScroll:true}); }  /* 弹过一次就记下，下回不自动弹 */
+    if(on){ chatsBox.hidden=true; showMenu(false); try{ localStorage.setItem(NOTICE_KEY,"1"); }catch(_){} notice.scrollTop=0; noticeOk.focus({preventScroll:true}); }  /* 弹过一次就记下，下回不自动弹 */
     else if(!panel.hidden) help.focus({preventScroll:true});
   }
   const noticeSeen=()=>{ try{ return !!localStorage.getItem(NOTICE_KEY); }catch(_){ return true; } };
@@ -860,17 +896,19 @@ export function mountYouling(api){
       log.scrollTop=log.scrollHeight;
       if(matchMedia("(pointer:fine)").matches)field.focus();else close.focus({preventScroll:true});
       if(!noticeSeen())showNotice(true);
-    }else {notice.hidden=true;chatsBox.hidden=true;root.style.bottom="";open.focus({preventScroll:true});}
+    }else {notice.hidden=true;chatsBox.hidden=true;showMenu(false);root.style.bottom="";open.focus({preventScroll:true});}
   }
   fresh.onclick=()=>{ showChats(false); notice.hidden=true; field.value=""; startChat(); if(matchMedia("(pointer:fine)").matches)field.focus(); };
-  listNew.onclick=()=>{ field.value=""; startChat(); showChats(false); };
   chatsBtn.onclick=()=>showChats(chatsBox.hidden);
   listBack.onclick=()=>showChats(false);
-  help.onclick=()=>showNotice(notice.hidden);
+  search.oninput=drawList;
+  moreBtn.onclick=()=>showMenu(menu.hidden);
+  help.onclick=()=>{ showMenu(false); showNotice(true); };
   noticeOk.onclick=()=>showNotice(false);
   forget.onclick=()=>{
+    showMenu(false);
     if(chat.waiting)return;
-    showChats(false);notice.hidden=true;
+    showChats(false);showMenu(false);notice.hidden=true;
     line("要我忘掉关于你的事吗？常选的角色、聊过的话题、来过几次，还有这台设备上的所有聊天，都会清掉。");
     choices.replaceChildren(h("button",{onclick:forgetMe},"忘掉吧"),h("button",{onclick:()=>{line("好，那我接着记着。");setChips(chat,home);}},"算了"));
     log.scrollTop=log.scrollHeight;
@@ -878,8 +916,8 @@ export function mountYouling(api){
   open.onclick=()=>toggle(true);close.onclick=()=>toggle(false);
   field.oninput=()=>send.disabled=!!chat?.waiting||!field.value.trim();
   form.onsubmit=e=>{e.preventDefault();if(chat.waiting)return;ask(field.value);field.value="";send.disabled=true};
-  root.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){ if(!notice.hidden)showNotice(false); else if(!chatsBox.hidden)showChats(false); else toggle(false); }});
-  const outside=e=>{if(!panel.hidden&&!root.contains(e.target))toggle(false)};
+  root.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){ if(!menu.hidden){ showMenu(false); moreBtn.focus({preventScroll:true}); } else if(!notice.hidden)showNotice(false); else if(!chatsBox.hidden)showChats(false); else toggle(false); }});
+  const outside=e=>{ if(!panel.hidden&&!root.contains(e.target))toggle(false); else if(!menu.hidden&&!menu.contains(e.target)&&!moreBtn.contains(e.target))showMenu(false); };
   document.addEventListener("pointerdown",outside);
   const show=(route,user)=>{
     if(!user?.isAdmin){show.destroy();return;}
