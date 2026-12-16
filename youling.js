@@ -596,7 +596,7 @@ export function mountYouling(api){
   const noticeOk=h("button",{class:"yl-ok"},"知道了");
   const notice=h("div",{class:"yl-notice",role:"dialog","aria-label":"忧灵使用须知",hidden:true},
     el("b","","使用须知"),el("p","",NOTICE_LEAD),h("ol",{},...NOTICE.map(t=>el("li","",t))),noticeOk);
-  const title=h("div",{},el("b","","忧灵"),el("small","","AI 向导 · 问题会经后台发给智谱"));
+  const title=h("div",{},el("b","","忧灵"),el("small","","AI 向导"));
   panel.append(h("header",{},mark(),title,help,forget,clear,close),log,choices,form,notice);
   root.append(open,panel);document.body.append(root);
   let state,uid,page,busy=0,admin=false;
