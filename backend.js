@@ -57,20 +57,43 @@ async function makeFirebase() {
   let user = null;
   const listeners = new Set();
 
-  const toUser = async (u) => {
-    if (!u) return null;
+  const emit = () => listeners.forEach((cb) => cb(user));
+  /* 登录信息里马上就有的：uid、数字账号（站长就是看它）、名字 */
+  const baseUser = (u) => {
     const num = (u.email || "").split("@")[0];
+    return { uid: u.uid, num, name: u.displayName || "旅人", email: "", isAdmin: isAdminNum(num) };
+  };
+  /* 还要从 Firestore 补的：没设 displayName 的老账号的名字、邮箱 */
+  const extraInfo = async (u) => {
     let name = u.displayName, email = "";
     try {
-      const s = await F.getDoc(F.doc(db, "users", u.uid)); if (s.exists()) name = name || s.data().name;
-      const p = await F.getDoc(F.doc(db, "private", u.uid)); if (p.exists()) email = p.data().email || "";
+      const [s, p] = await Promise.all([F.getDoc(F.doc(db, "users", u.uid)), F.getDoc(F.doc(db, "private", u.uid))]);
+      if (s.exists()) name = name || s.data().name;
+      if (p.exists()) email = p.data().email || "";
     } catch (_) {}
-    return { uid: u.uid, num, name: name || "旅人", email, isAdmin: isAdminNum(num) };
+    return { name: name || "旅人", email };
   };
 
+  /* 以前这里要等 Firestore 读完两份资料才把用户发出去，手机上第一次连 Firestore 要好几秒，
+     这几秒里登录已经返回、页面跳回首页却还显示「还没登录」，站长就会再登一次。
+     现在先用登录信息马上发一次（站长身份、名字都有了），资料读回来有变化再补发一次。 */
+  let authSeq = 0;
   A.onAuthStateChanged(auth, async (u) => {
-    user = await toUser(u);
-    listeners.forEach((cb) => cb(user));
+    const seq = ++authSeq;
+    if (!u) { user = null; emit(); return; }
+    const same = user && user.uid === u.uid;
+    user = same ? { ...baseUser(u), name: user.name, email: user.email } : baseUser(u);
+    emit();
+    const extra = await extraInfo(u);
+    if (seq !== authSeq || !user || user.uid !== u.uid) return; /* 这期间退出或换了号，旧结果不要了 */
+    if (extra.name !== user.name || extra.email !== user.email) { user = { ...user, ...extra }; emit(); }
+  });
+  /* 等 user 变成这个 uid（最多 ms 毫秒），登录返回时页面就已经是登上的样子 */
+  const untilUser = (uid, ms) => new Promise((done) => {
+    if (user && user.uid === uid) return done();
+    const cb = (v) => { if (v && v.uid === uid) { listeners.delete(cb); clearTimeout(t); done(); } };
+    const t = setTimeout(() => { listeners.delete(cb); done(); }, ms);
+    listeners.add(cb);
   });
 
   const errText = (e) => {
@@ -126,7 +149,8 @@ async function makeFirebase() {
         if (!s.exists()) throw new Error("没有这个账号");
         num = s.data().num;
       }
-      await A.signInWithEmailAndPassword(auth, numLogin(num), pw);
+      const cred = await A.signInWithEmailAndPassword(auth, numLogin(num), pw);
+      await untilUser(cred.user.uid, 4000);
     },
     async signOut() { await A.signOut(auth); },
     // 改名字：旧名字仍然能用来登录（对照表不能删），新名字也能登录
