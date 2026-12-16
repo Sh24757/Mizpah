@@ -13,10 +13,10 @@ export function h(tag, attrs = {}, ...kids) {
 }
 
 let toastT;
-export function toast(msg) {
+export function toast(msg, ms = 2600) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2600);
+  clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), ms);
 }
 
 export const fmtTime = (ms) => {

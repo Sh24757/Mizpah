@@ -1,25 +1,26 @@
-import {avatar} from "./profile.js?v=1797420357";
-import { keyAction } from "./keybinds.js?v=1797420357";
-import { settingsCard } from "./settings.js?v=1797420357";
+import {avatar} from "./profile.js?v=1797450846";
+import { keyAction } from "./keybinds.js?v=1797450846";
+import { settingsCard } from "./settings.js?v=1797450846";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1797420357";
-import { BOT_LEVELS } from "./fighter.js?v=1797420357";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797420357";
-import { h, toast } from "./util.js?v=1797420357";
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797420357";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797420357";
-import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797420357";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797420357";
-import { sfxToggle } from "./sfx.js?v=1797420357";
-import { charButton } from "./charselect.js?v=1797420357";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797420357";
+import { createArena } from "./arena.js?v=1797450846";
+import { BOT_LEVELS } from "./fighter.js?v=1797450846";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797450846";
+import { h, toast } from "./util.js?v=1797450846";
+import { grantXP, openProgress } from "./progress.js?v=1797450846"; /* 账号等级、角色熟练度 */
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797450846";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797450846";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797450846";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797450846";
+import { sfxToggle } from "./sfx.js?v=1797450846";
+import { charButton } from "./charselect.js?v=1797450846";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797450846";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797420357"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1797420357";
-import { fmtTime } from "./util.js?v=1797420357";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797450846"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1797450846";
+import { fmtTime } from "./util.js?v=1797450846";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -90,6 +91,9 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         draw((() => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } })()); /* 先用本机存的角色马上画出来，不等存档（第一次进来存档读得慢，框是空的） */
         myChar(api).then((c) => draw(c.id)).catch(() => {}); return box; })(),
       settingsCard(),
+      (() => { const lab = h("span", { class: "muted", text: "账号等级、角色熟练度" });
+        if (api.user) api.getPlayer().then((p) => { if (p) lab.textContent = `账号 Lv ${p.lv || 1} · 角色熟练度`; }).catch(() => {});
+        return h("div", { class: "card set-card" }, h("button", { class: "set-head", onclick: () => openProgress(api) }, h("b", { text: "修行" }), lab, h("i", { text: "›" }))); })(),
       h("div", { class: "mini-list" },
         card("#arena-brawl", "长夜乱斗（俯视）", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
         card("#arena-train", "2D训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
@@ -171,7 +175,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     h("button", { class: "btn ghost", onclick: async () => { prepBar.hidden = true; exiting = true; if (arena && arena.surrender) await arena.surrender("exit"); location.hash = "#arena"; } }, "退出"));
   const onPrep = (v) => { prepBar.hidden = !v; };
   // 一场打完记战绩（带回放）；info：模式、对手名字这些
-  const saveRec = (res, info) => recordMatch(api, { win: !!res.win, score: [res.mine, res.theirs], how: res.how || "", me: res.heroes ? res.heroes.me : [], opp: res.heroes ? res.heroes.opp : [], ...info }, res.replay).catch((e) => console.warn("战绩没存上", e));
+  const saveRec = (res, info) => saveRec0(res, info).then(() => !info.inf && grantXP(api, { chars: res.heroes ? res.heroes.me : [], mode: info.mode, won: !!res.win }));
+  const saveRec0 = (res, info) => recordMatch(api, { win: !!res.win, score: [res.mine, res.theirs], how: res.how || "", me: res.heroes ? res.heroes.me : [], opp: res.heroes ? res.heroes.opp : [], ...info }, res.replay).catch((e) => console.warn("战绩没存上", e));
   fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, topbar, pad, pauseBtn, prepBar, overlay);
   document.body.append(fs); document.body.classList.add("no-scroll");
   const stage = fs;
@@ -220,6 +225,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
             catch (e) { lines.push("源晶没存上：" + api.errText(e)); }
           } else lines.push(`登录后能拿 ${CURRENCY.icon} ${reward}`);
         }
+        grantXP(api, { chars: [], mode: "brawl", won: rank <= Math.max(1, Math.ceil(total / 3)) });
         show(rank === 1 ? "胜利" : "被淘汰", lines, [h("button", { class: "btn solid", onclick: () => go(level) }, "再来一局"), h("button", { class: "btn", onclick: pick }, "换设置"), h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
       } } });
       arena.start();

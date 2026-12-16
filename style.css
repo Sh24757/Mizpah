@@ -808,3 +808,14 @@ a.rec-card:hover { border-color: var(--gold2); }
 .nav a{white-space:nowrap;position:relative}
 .nav .social-dot::after{position:absolute;top:2px;right:1px;margin:0}
 @media(max-width:560px){.nav{gap:1px}.nav a{padding:8px 2px;font-size:clamp(12px,3.55vw,14px)}}
+/* 修行（账号等级、角色熟练度） */
+.toast { white-space: pre-line; text-align: center; }
+.pg { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow: auto; }
+.pg h3 { margin: 8px 0 0; font-size: 15px; }
+.pg-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pg-bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 5px 0 3px; }
+.pg-bar i { display: block; height: 100%; background: var(--gold, #e8c35a); border-radius: 4px; }
+.pg-acc { padding: 10px 12px; border: 1px solid var(--gold2, #8a7440); border-radius: 12px; }
+.pg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pg-hero { padding: 8px 10px; border-radius: 10px; border: 2px solid var(--fc); background: rgba(255,255,255,0.03); }
+.pg-title { color: var(--fc); font-size: 12px; font-weight: 700; }
