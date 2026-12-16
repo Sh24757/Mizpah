@@ -1,10 +1,11 @@
 import { CHARACTERS } from "./characters.js?v=1797381676";
 import { SPELLS } from "./spells.js?v=1797381676";
 import { keysFor, keyName } from "./keybinds.js?v=1797381676";
-import { ACTS, PEOPLE, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1797381676";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1797381676";
 import { h } from "./util.js?v=1797381676";
 
-/* 忧灵：站内向导。不是真的 AI，是一条条规则：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
+/* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
+   接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
    都对不上，就拿每条规则的 ex（例句）跟问题比像不像（字的两两组合重合多少），够像就按那条回答。
    世界观的事查 youling-kb.js，按玩家的剧情进度决定能说多少。说明见 开发说明.md 的「忧灵」一节。 */
 
@@ -382,6 +383,87 @@ const RULES=[
     c=>c.say("嗯。看来这回没白操心。",home)),
 ];
 
+/* ---------- 接 AI：问题经 Cloudflare Worker 转给智谱 GLM-4-Flash ----------
+   密钥只在 Worker 的 Secret 里，网页里没有。Worker 只认 https://sh24757.github.io 来的请求。
+   发过去的：system（人设 + 按剧情进度挑出来的知识，≤6000 字）+ 最近 8 条对话（每条 ≤400 字）。
+   用 text/plain 发，浏览器就不先发 OPTIONS 预检。10 秒没回、出错、回空，就用规则的回答。 */
+const AI_URL = "https://cool-star-36a3.yanchenglong247.workers.dev";
+const AI_WAIT = 10000;
+const SYS_MAX = 6000;
+
+const PERSONA = `你是「忧灵」，网页游戏《弥斯迦》（Mizpah）里的站内向导，七位情灵之一，代表「忧」。
+人设：没有形体，玩家看不见你，只看得见一圈光。性子温和，爱操心，什么都先替人担心一下，说话带一点自嘲的冷幽默。最惦记喜灵（另一位情灵）。七情灵是喜、怒、忧、思、哀、恐、惊，世人通常只数出六位，漏掉的就是你。六生相是情灵们各自的技能，只有六个，没有你的。
+说话规则：
+1. 一直用忧灵的口吻，用中文，简短：一般一到三句，最多不超过一百字。不用 Markdown、不用列表符号、不用表情符号。
+2. 只聊这个游戏、这个网站和这个世界的事，也可以陪玩家闲聊、安慰几句。别的话题（作业、新闻、现实里的事）温和地拉回来。
+3. 世界观只能用下面「资料」里写到的。资料里没有的人、事、年份、关系，一律说不知道，或者说「剧情里还没讲到」，绝对不要自己编。
+4. 情灵没有性别，只是有男性或女性的样子。说到喜灵、忧灵等任何情灵，都不用「他」「她」，直接用名字。
+5. 不问玩家的真实姓名、年龄、学校、住址、电话、邮箱、账号密码这些私人信息。玩家主动说了，也别重复，劝一句别发。
+6. 不说自己是哪家公司的 AI 或什么模型，你就是忧灵。`;
+
+const GUIDE = `网站里能去的地方：竞技场（2D训练场有木桩和影子陪练；2D人机对决分简单、普通、困难、归弃四档；忍斗是2.5D，没有跳跃，上下是往里往外走；好友对战开房后把六位房间号发给朋友；战绩里能看回放，回放只存在打那一局的设备上）；闯关《不死长夜》（选「十夜」，第5夜有长夜之影，第10夜是伪源，能攒源晶）；剧情（从西蒙的第一幕看起）；百科（要站长批准）；小游戏；登录/注册；聊天频道。源晶用来解锁角色和皮肤，打不死长夜、赢人机能拿，要先登录。皮肤在选角界面选中角色后点「皮肤」。`;
+
+const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+const heroFull = (c) => `${heroName(c)}（${c.title}${c.era ? "，" + c.era : ""}）：玩法：${c.styleDesc || ""} 被动「${c.passive.name}」：${c.passive.desc} 大招「${c.skill.name}」：${c.skill.desc} 生命${c.stats.hp}、攻击${c.stats.atk}、速度${c.stats.speed}；${c.price ? "解锁要" + c.price + "源晶" : "不用花源晶"}。`;
+const heroShort = (c) => `${heroName(c)}（${c.title}）被动「${c.passive.name}」，大招「${c.skill.name}」，${c.price ? c.price + "源晶" : "免费"}`;
+
+/* 拼 system：人设 → 站内去处 → 这回问到的人（细） → 所有角色（粗） → 按进度能说的人物、设定 → 有余量再放关系。超过 6000 字从后面截。 */
+export function aiSystem(prog, focus = {}) {
+  const parts = [PERSONA, GUIDE];
+  const fp = (focus.people || []).filter(Boolean);
+  const fh = [...new Set([...fp.filter((p) => p.hero).map((p) => CHARACTERS.find((c) => c.id === p.id)), ...(focus.heroes || [])].filter(Boolean))].slice(0, 2);
+  for (const c of fh) { const p = PEOPLE.find((x) => x.id === c.id); if (p && !fp.includes(p)) fp.push(p); }  /* 角色的身世放在下面「人物」里，按进度挑 */
+  const act = ACTS[prog];
+  parts.push(`玩家的剧情进度：${prog ? "看完了西蒙这一章的「" + (act ? act.name : "第" + prog + "幕") + "」" : "还没开始看剧情"}。资料只到这里，后面的剧情你也不知道。`);
+  if (fh.length) parts.push("这次问到的角色（细）：\n" + fh.map(heroFull).join("\n"));
+  parts.push("可以玩的角色：" + CHARACTERS.map(heroShort).join("；") + "。");
+  const facts = (know) => gate(know, prog).ok;
+  const ppl = [];
+  const order = [...fp, ...PEOPLE.filter((p) => !fp.includes(p))];
+  for (const p of order) {
+    if (p.hero && !fp.includes(p) && p.know.length === 1) continue; /* 角色的介绍上面「细」里有，没问到的就不放了 */
+    const ok = facts(p.know);
+    if (ok.length) ppl.push(`${p.name}${p.title ? "（" + p.title + "）" : ""}：${ok.join("")}${p.dunno ? "（" + p.dunno + "）" : ""}`);
+  }
+  if (ppl.length) parts.push("资料·人物：\n" + ppl.join("\n"));
+  const tps = TOPICS.map((t) => { const ok = facts(t.know); return ok.length ? `${t.name}：${ok.join("")}${t.dunno ? "（" + t.dunno + "）" : ""}` : ""; }).filter(Boolean);
+  if (tps.length) parts.push("资料·设定：\n" + tps.join("\n"));
+  const name = (id) => (PEOPLE.find((p) => p.id === id) || {}).name || id;
+  const lks = LINKS.filter((l) => fp.some((p) => p.id === l.a) && fp.some((p) => p.id === l.b))
+    .map((l) => { const ok = facts(l.know); return ok.length ? `${name(l.a)}和${name(l.b)}：${ok.join("")}` : ""; }).filter(Boolean);
+  if (lks.length) parts.push("资料·这次问到的两人之间：\n" + lks.join("\n"));
+  return clip(parts.join("\n\n"), SYS_MAX);
+}
+
+/* 去掉 AI 偶尔带的 Markdown 记号 */
+const tidy = (t) => String(t || "").replace(/\*\*|__|`/g, "").replace(/^\s*(#+|[-*•]|\d+[.、])\s*/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+
+/* 问 AI。成功给 {text}，接不上给 null（外面就用规则的回答） */
+export async function askAI(system, messages, { fetchFn = fetch, wait = AI_WAIT } = {}) {
+  const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = setTimeout(() => ctl && ctl.abort(), wait);
+  try {
+    const res = await Promise.race([
+      fetchFn(AI_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({ system, messages: messages.slice(-8).map((m) => ({ role: m.role, content: clip(String(m.content), 400) })) }),
+        signal: ctl ? ctl.signal : undefined,
+      }),
+      new Promise((_, no) => setTimeout(() => no(new Error("timeout")), wait + 50)),
+    ]);
+    if (!res || !res.ok) return null;
+    const data = await res.json();
+    if (!data || data.error) return null;
+    const text = tidy(data.reply);
+    return text ? { text: clip(text, 400), blocked: !!data.blocked } : null;
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function mountYouling(){
   const el=(tag,cls,text)=>h(tag,{class:cls,text});
   const root=el("aside","yl");
@@ -395,10 +477,10 @@ export function mountYouling(){
   const form=h("form",{},field,send);
   const close=h("button",{"aria-label":"收起忧灵"},"×");
   const clear=h("button",{class:"yl-clear"},"清空");
-  const title=h("div",{},el("b","","忧灵"),el("small","","内置向导 · 对话仅留在本页"));
+  const title=h("div",{},el("b","","忧灵"),el("small","","AI 向导 · 问题会经后台发给智谱"));
   panel.append(h("header",{},mark(),title,clear,close),log,choices,form);
   root.append(open,panel);document.body.append(root);
-  let state,uid,page;
+  let state,uid,page,busy=0;
   function line(text,mine=false,link){
     const bubble=el("div",mine?"yl-me":"yl-reply",text);
     if(link){
@@ -413,14 +495,27 @@ export function mountYouling(){
     log.scrollTop=log.scrollHeight;
   }
   function reset(){
-    log.replaceChildren();state={turn:0};field.value="";send.disabled=true;
+    busy=0;log.replaceChildren();state={turn:0,hist:[]};field.value="";send.disabled=true;
     const [text,items]=tips[page]||intro;line(text);suggest(items);
   }
-  function ask(text){
-    if(!text.trim())return;
+  async function ask(text){
+    if(!text.trim()||busy)return;
     line(scrub(text),true);  /* 电话、邮箱这类东西不留在聊天框里 */
-    const reply=answer(text,state);
-    line(reply.text,false,reply.link);suggest(reply.chips);
+    const people=findPeople(norm(text));
+    const reply=answer(text,state);  /* 规则先算好：链接、推荐问题用它的；AI 接不上就用它的话 */
+    if(privateKind(text)||!norm(text)){ line(reply.text,false,reply.link);suggest(reply.chips);return; }  /* 私人信息不发出去 */
+    const my=busy=Date.now();
+    const wait=el("div","yl-reply yl-wait","……");wait.setAttribute("aria-label","忧灵在想");
+    log.append(wait);choices.replaceChildren();send.disabled=true;log.scrollTop=log.scrollHeight;
+    state.hist.push({role:"user",content:scrub(text)});
+    const focus=people.length?{people}:{people:[state.person],heroes:[state.hero]};  /* 这回问到的人；没点名就用规则认出来的上下文 */
+    const got=await askAI(aiSystem(state.progress!=null?state.progress:storyProgress(),focus),state.hist);
+    if(busy!==my)return;  /* 中途点了「清空」 */
+    busy=0;wait.remove();send.disabled=!field.value.trim();
+    const say=got?got.text:reply.text;
+    state.hist.push({role:"assistant",content:say});
+    if(state.hist.length>8)state.hist.splice(0,state.hist.length-8);
+    line(say,false,got&&got.blocked?undefined:reply.link);suggest(reply.chips);
   }
   function fit(){
     const v=window.visualViewport;
@@ -441,8 +536,8 @@ export function mountYouling(){
   }
   clear.onclick=reset;
   open.onclick=()=>toggle(true);close.onclick=()=>toggle(false);
-  field.oninput=()=>send.disabled=!field.value.trim();
-  form.onsubmit=e=>{e.preventDefault();ask(field.value);field.value="";send.disabled=true};
+  field.oninput=()=>send.disabled=!!busy||!field.value.trim();
+  form.onsubmit=e=>{e.preventDefault();if(busy)return;ask(field.value);field.value="";send.disabled=true};
   root.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")toggle(false)});
   const outside=e=>{if(!panel.hidden&&!root.contains(e.target))toggle(false)};
   document.addEventListener("pointerdown",outside);

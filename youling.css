@@ -32,3 +32,7 @@
 body:has(.yl:not([hidden])) #view{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 @media(max-height:450px){.yl-panel header{padding:4px 12px}.yl-log{padding:8px}.yl-choices{padding:2px 8px}.yl form{margin:4px 8px}.yl-panel{height:calc(100dvh - 28px)}}
 .yl [hidden]{display:none!important}
+/* 忧灵在想（等 AI 回答） */
+.yl-log .yl-wait{color:#bab4d9;letter-spacing:.2em}
+@media(prefers-reduced-motion:no-preference){.yl-log .yl-wait{animation:yl-think 1.2s ease-in-out infinite alternate}}
+@keyframes yl-think{from{opacity:.35}to{opacity:1}}
