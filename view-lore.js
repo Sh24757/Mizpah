@@ -1,6 +1,6 @@
 // 百科：按时代排的时间线 + 不按时间的设定
 
-import { h, toast, modal } from "./util.js?v=1797387914";
+import { h, toast, modal } from "./util.js?v=1797389276";
 
 // 每次打开单独持有数据，退出或撤权后不向其他账号复用。
 export async function openBook(context,book,eraId) {
@@ -42,6 +42,42 @@ function merged(kind) {
     else map.set(id, { ...(map.get(id) || { _i: 9999 }), ...o, id });
   }
   return [...map.values()];
+}
+
+/* 分类：默认三类，加上数据库里 kind 为 topic 的新分类（order 决定排在哪） */
+function topics() {
+  const list = TOPICS.map((t, i) => ({ ...t, _o: i }));
+  for (const [id, o] of Object.entries(overrides || {})) {
+    if (o.kind !== "topic") continue;
+    const at = list.findIndex((t) => t.id === id);
+    if (o.deleted) { if (at >= 0) list.splice(at, 1); continue; }
+    const old = at >= 0 ? list[at] : { _o: 9999 };
+    const t = { ...old, ...o, id, _o: typeof o.order === "number" ? o.order : old._o };
+    if (at >= 0) list[at] = t; else list.push(t);
+  }
+  return list.sort((a, b) => a._o - b._o);
+}
+
+/* 站长导入补充条目：读一个 JSON 文件，逐条存进数据库。已经在线改过的条目跳过，不覆盖。 */
+async function importAdditions(api, file, redraw) {
+  let data = null;
+  try { data = JSON.parse(await file.text()); } catch (_) { data = null; }
+  const list = data && data.format === "mizpah-lore-additions" && Array.isArray(data.items) ? data.items : null;
+  if (!list) { toast("这不是百科补充文件"); return; }
+  let added = 0; const skipped = [];
+  for (const it of list) {
+    const { id, ...rest } = it || {};
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,60}$/.test(id) || !["entry", "event", "topic"].includes(rest.kind)) continue;
+    if (overrides[id]) { skipped.push(rest.title || rest.name || rest.t || id); continue; }
+    try { await api.saveLore(id, rest); overrides[id] = rest; added++; }
+    catch (e) { toast(api.errText ? api.errText(e) : String(e)); break; }
+  }
+  redraw();
+  const close = modal(
+    h("h3", { text: "导入完成" }),
+    h("p", { text: `新加了 ${added} 条。` }),
+    skipped.length ? h("p", { class: "muted", text: `这 ${skipped.length} 条数据库里已经有了（你在线改过或导入过），没动：${skipped.slice(0, 20).join("、")}${skipped.length > 20 ? " 等" : ""}` }) : null,
+    h("div", { class: "row" }, h("button", { class: "btn solid", onclick: () => close() }, "好")));
 }
 
 function eventsOf(eraId, admin) {
@@ -90,7 +126,7 @@ async function viewLore({ api, $view, setCleanup }) {
               h("span", { class: "era-count", text: canRead(api, "era-" + era.id) ? `${n} 条记事 →` : `🔒 ${n} 条记事 · ◆ ${PRICE} 源晶解锁 →` }))));
         }))));
     } else {
-      body = TOPICS.map((t) => {
+      body = topics().map((t) => {
         const items = merged("entry").filter((e) => e.cat === t.id && (admin || !e.hidden)).sort((a, b) => a._i - b._i);
         return h("section", { class: "age" },
           h("div", { class: "age-row" }, h("h3", { class: "age-name", text: t.name }),
@@ -98,8 +134,11 @@ async function viewLore({ api, $view, setCleanup }) {
           h("div", { class: "entries" }, items.map(entryCard)));
       });
     }
+    const file = h("input", { type: "file", accept: ".json,application/json", style: "display:none" });
+    file.addEventListener("change", () => { const f = file.files && file.files[0]; if (f) importAdditions(api, f, draw); file.value = ""; });
     wrap.replaceChildren(
       h("div", { class: "page-head" }, h("h2", { text: "百科" }), tabs),
+      ...(admin ? [h("div", { class: "row" }, file, h("button", { class: "btn small ghost", onclick: () => file.click() }, "导入补充条目"))] : []),
       ...body
     );
   }
@@ -168,7 +207,7 @@ async function viewEra({ api, $view, setCleanup }, eraId) {
     for (const ev of list) {
       if (ev.ph && ev.ph !== lastPh) { rows.push(h("li", { class: "tl-ph", text: ev.ph })); }
       lastPh = ev.ph || lastPh;
-      const hide = ev.sp && !state.spoilers && !state.revealed.has(ev.id);
+      const hide = ev.sp && !admin && !state.spoilers && !state.revealed.has(ev.id); /* 站长看什么都不遮 */
       rows.push(h("li", { class: "tl-item" + (ev.hidden ? " hidden-entry" : "") },
         h("div", { class: "tl-year", text: ev.t || "" }),
         h("div", { class: "tl-dot" }),
@@ -187,7 +226,7 @@ async function viewEra({ api, $view, setCleanup }, eraId) {
         h("h2", { text: era.name }),
         h("div", { class: "era-range big", text: era.range }),
         h("p", { class: "era-sum", text: era.sum }),
-        h("div", { class: "row" }, spoilerToggle(draw),
+        h("div", { class: "row" }, admin ? null : spoilerToggle(draw),
           admin ? h("button", { class: "btn small", onclick: () => editEvent(null) }, "+ 新增记事") : null)),
       canRead(api, "era-" + era.id)
         ? h("ol", { class: "timeline" }, rows.length ? rows : [h("li", { class: "empty", text: "这个时代还没有记事" })])

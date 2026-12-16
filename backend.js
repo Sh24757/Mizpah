@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797387914";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797389276";
 
 export function publicStats(p={}){
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
