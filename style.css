@@ -887,3 +887,13 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .set-link { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
 .set-link i { margin-left: auto; font-style: normal; color: var(--gold); }
 .page-settings { max-width: 640px; margin: 0 auto; }
+/* 竞技场：带图的模式卡片 */
+.am-list { display: flex; flex-direction: column; gap: 10px; }
+.am-card { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: inherit; text-decoration: none; }
+.am-card:hover { border-color: var(--gold2); }
+.am-ico { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; color: var(--gold); background: rgba(232,195,90,0.08); border: 1px solid rgba(232,195,90,0.25); }
+.am-ico svg { width: 44px; height: 44px; }
+.am-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.am-main b { font-size: 17px; }
+.am-main .muted { font-size: 13px; line-height: 1.4; }
+.am-card > i { font-style: normal; color: var(--gold); font-size: 20px; }

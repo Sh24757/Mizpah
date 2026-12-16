@@ -1,25 +1,25 @@
-import {avatar} from "./profile.js?v=1797460442";
-import { keyAction } from "./keybinds.js?v=1797460442";
+import {avatar} from "./profile.js?v=1797460787";
+import { keyAction } from "./keybinds.js?v=1797460787";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1797460442";
-import { BOT_LEVELS } from "./fighter.js?v=1797460442";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797460442";
-import { h, toast } from "./util.js?v=1797460442";
-import { grantXP } from "./progress.js?v=1797460442"; /* 账号等级、角色熟练度 */
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797460442";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797460442";
-import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797460442";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797460442";
-import { sfxToggle } from "./sfx.js?v=1797460442";
-import { charButton } from "./charselect.js?v=1797460442";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797460442";
+import { createArena } from "./arena.js?v=1797460787";
+import { BOT_LEVELS } from "./fighter.js?v=1797460787";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797460787";
+import { h, toast } from "./util.js?v=1797460787";
+import { grantXP } from "./progress.js?v=1797460787"; /* 账号等级、角色熟练度 */
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797460787";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797460787";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797460787";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797460787";
+import { sfxToggle } from "./sfx.js?v=1797460787";
+import { charButton } from "./charselect.js?v=1797460787";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797460787";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797460442"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1797460442";
-import { fmtTime } from "./util.js?v=1797460442";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797460787"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1797460787";
+import { fmtTime } from "./util.js?v=1797460787";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -78,25 +78,43 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     h("div", { class: "page-head" }, h("h2", { text: title }), desc ? h("span", { class: "muted", text: desc }) : null)];
   const myName = (api.user && api.user.name) || "旅人";
 
-  // ---------- 选模式 ----------
+  // ---------- 选模式：大卡片带图，2D、2.5D 各合成一个入口，点进去选角色、再选训练场或人机 ----------
+  const ICO = {
+    d2: '<svg viewBox="0 0 64 64"><rect x="4" y="50" width="56" height="4" rx="2" fill="currentColor" opacity=".5"/><circle cx="18" cy="22" r="5" fill="currentColor"/><path d="M18 28v14M18 42l-5 8M18 42l5 8M18 32l9-6" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M27 26l12-12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="22" r="5" fill="currentColor" opacity=".7"/><path d="M46 28v14M46 42l-5 8M46 42l5 8M46 32l-8 4" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".7"/></svg>',
+    d25: '<svg viewBox="0 0 64 64"><path d="M4 54 20 30h24l16 24z" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".6"/><path d="M12 42h40M8 48h48M26 30l-8 24M38 30l8 24" stroke="currentColor" stroke-width="1.5" opacity=".4"/><circle cx="24" cy="24" r="4" fill="currentColor"/><path d="M24 29v10M24 39l-4 6M24 39l4 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="42" cy="32" r="3.5" fill="currentColor" opacity=".7"/><path d="M42 36v9M42 45l-3 5M42 45l3 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".7"/></svg>',
+    pvp: '<svg viewBox="0 0 64 64"><circle cx="20" cy="22" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="44" cy="22" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M6 52c1-10 7-15 14-15s13 5 14 15M30 52c1-10 7-15 14-15s13 5 14 15" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M28 10l8 0M32 6v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+    rec: '<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M20 20h24M20 30h24M20 40h14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M40 42l8 5-8 5z" fill="currentColor"/></svg>',
+    brawl: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 5"/><circle cx="32" cy="32" r="5" fill="currentColor"/><circle cx="16" cy="22" r="3.5" fill="currentColor" opacity=".7"/><circle cx="46" cy="18" r="3.5" fill="currentColor" opacity=".7"/><circle cx="44" cy="46" r="3.5" fill="currentColor" opacity=".7"/><circle cx="18" cy="44" r="3.5" fill="currentColor" opacity=".7"/></svg>',
+    train: '<svg viewBox="0 0 64 64"><rect x="28" y="10" width="8" height="40" rx="3" fill="currentColor" opacity=".8"/><path d="M18 24h28" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="10" r="6" fill="currentColor"/><path d="M20 56h24" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
+    bot: '<svg viewBox="0 0 64 64"><rect x="14" y="18" width="36" height="28" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="26" cy="32" r="4" fill="currentColor"/><circle cx="38" cy="32" r="4" fill="currentColor"/><path d="M32 10v8M24 52h16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>'
+  };
+  const icoEl = (k) => { const s = h("span", { class: "am-ico" }); s.innerHTML = ICO[k]; return s; };
+  const mcard = (href, k, t, d) => h("a", { class: "am-card", href }, icoEl(k), h("span", { class: "am-main" }, h("b", { text: t }), h("span", { class: "muted", text: d })), h("i", { text: "›" }));
+  const charBox = () => { const box = h("div", { class: "card", style: "margin-bottom:14px" });
+    const draw = (id) => box.replaceChildren(mySeg("我的角色", id, (c) => { saveMyChar(c.id); draw(c.id); }),
+      h("p", { class: "muted", style: "margin:8px 0 0;font-size:13px", text: (CHARACTERS.find((c) => c.id === id) || CHARACTERS[0]).styleDesc || "" }),
+      h("div", { style: "margin-top:12px" }, spellPick()));
+    draw((() => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } })()); /* 先用本机存的角色马上画出来，不等存档 */
+    myChar(api).then((c) => draw(c.id)).catch(() => {}); return box; };
   if (!mode) {
-    const card = (href, t, d) => h("a", { class: "mini-card", href }, h("span", { class: "mini-main" }, h("b", { text: t }), h("span", { class: "muted", text: d })));
     $view.append(
       h("div", { class: "page-head" }, h("h2", { text: "竞技场" })),
-      (() => { const box = h("div", { class: "card", style: "margin-bottom:14px" });
-        const draw = (id) => box.replaceChildren(mySeg("我的角色", id, (c) => { saveMyChar(c.id); draw(c.id); }),
-          h("p", { class: "muted", style: "margin:8px 0 0;font-size:13px", text: (CHARACTERS.find((c) => c.id === id) || CHARACTERS[0]).styleDesc || "" }),
-          h("div", { style: "margin-top:12px" }, spellPick()));
-        draw((() => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } })()); /* 先用本机存的角色马上画出来，不等存档（第一次进来存档读得慢，框是空的） */
-        myChar(api).then((c) => draw(c.id)).catch(() => {}); return box; })(),
-      h("div", { class: "mini-list" },
-        api.user && api.user.isAdmin && card("#arena-brawl", "长夜乱斗（俯视）· 站长", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
-        card("#arena-train", "2D训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
-        card("#arena-bot", "2D人机对决", "和电脑打：单人三局两胜，或者三人组（一决死战 / 三局两胜）。分简单、普通、困难、归弃，赢了有源晶。"),
-        card("#arena-ninjatrain", "2.5D训练场", "练习前后走位和对线。和2D训练场一样，可以选木桩或影子陪练，查看伤害统计。"),
-        card("#arena-ninja", "2.5D人机对决", "平面走位：没有跳跃，上下是往里、往外走，前后对不齐就打不到。镜头跟着两人拉近拉远，放大招有特写。永远面朝对手。招式和人机对战一样，也能选三人组，或带一个人机队友打 2 对 2。"),
-        card("#arena-pvp", "匹配 / 好友对战", "点匹配随机找一个正在匹配的玩家；或者开一个房间，把房间号发给朋友一起打。"),
-        card("#arena-records", "战绩", "最近 10 场战绩。点真人对手头像查看资料，有本机录像时可点回放、暂停或慢放。")));
+      h("div", { class: "am-list" },
+        mcard("#arena-2d", "d2", "2D 对战", "横版：能跳、能二段跳、下砸。里面有训练场和人机对决。"),
+        mcard("#arena-25d", "d25", "2.5D 对战（忍斗）", "平面走位：没有跳跃，上下是往里往外走，前后对不齐就打不到。里面有训练场和人机对决。"),
+        mcard("#arena-pvp", "pvp", "匹配 / 好友对战", "随机匹配一个真人，或者开房间把房间号发给朋友。"),
+        mcard("#arena-records", "rec", "战绩", "最近 10 场，可以看回放。"),
+        api.user && api.user.isAdmin && mcard("#arena-brawl", "brawl", "长夜乱斗（俯视）· 站长", "还在完善，暂时只有站长能玩。")));
+    return;
+  }
+  if (mode === "2d" || mode === "25d") { /* 2D / 2.5D 合在一起：先选角色，再选训练场或人机对决 */
+    const D2 = mode === "2d";
+    $view.append(
+      h("div", { class: "page-head" }, h("a", { class: "linkish", href: "#arena" }, "← 竞技场"), h("h2", { text: D2 ? "2D 对战" : "2.5D 对战（忍斗）" })),
+      charBox(),
+      h("div", { class: "am-list" },
+        mcard(D2 ? "#arena-train" : "#arena-ninjatrain", "train", "训练场", D2 ? "对着木桩练连招，看伤害和每秒输出；也可以换成会还手的影子陪练。" : "练前后走位和对线，可以选木桩或影子陪练，看伤害统计。"),
+        mcard(D2 ? "#arena-bot" : "#arena-ninja", "bot", "人机对决", D2 ? "和电脑打：单人三局两胜，或者三人组。分简单、普通、困难、归弃，赢了有源晶。" : "和电脑打，镜头跟着两人拉近拉远，放大招有特写。也有 2 对 2。")));
     return;
   }
 
