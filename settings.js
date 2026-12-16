@@ -1,9 +1,9 @@
-import { keybindPanel } from "./keybinds.js?v=1797391869";
+import { keybindPanel } from "./keybinds.js?v=1797392216";
 // 玩家设置（存在这台设备上）：手感、画风、动作
-import { h } from "./util.js?v=1797391869";
-import { schemeToggle } from "./controls.js?v=1797391869";
-import { sfx } from "./sfx.js?v=1797391869";
-import { pixelOn, setPixel, animNew } from "./pixel.js?v=1797391869";
+import { h } from "./util.js?v=1797392216";
+import { schemeToggle } from "./controls.js?v=1797392216";
+import { sfx } from "./sfx.js?v=1797392216";
+import { pixelOn, setPixel, animNew } from "./pixel.js?v=1797392216";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
