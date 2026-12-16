@@ -1,12 +1,13 @@
-import { loadIllustrated } from "./illustrated.js?v=1797457074";
+import { loadIllustrated } from "./illustrated.js?v=1797458059";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { h, toast } from "./util.js?v=1797457074";
-import { sfx } from "./sfx.js?v=1797457074";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797457074";
-import { Fighter } from "./fighter.js?v=1797457074";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinPrice, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1797457074";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1797458059";
+import { h, toast } from "./util.js?v=1797458059";
+import { sfx } from "./sfx.js?v=1797458059";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797458059";
+import { Fighter } from "./fighter.js?v=1797458059";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinPrice, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1797458059";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -109,6 +110,7 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       h("h3", { text: sel.name }),
       h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: sel.desc })),
       h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200, `${sel.stats.hp}`), bar("普攻", dmg, 40, hitInfo.label), bar("速度", sel.stats.speed, 300)),
+      myMastery() ? masteryRow(sel, myMastery()[sel.id]) : "",
       h("button", { class: "skin-btn", onclick: () => openSkins(sel, draw) }, h("span", { text: "皮肤" }), h("b", { text: SKIN_INFO[skinOf(sel)].name }), h("i", { text: `${skinsFor(sel).length}/${allSkinsFor(sel).length} 款 ›` })),
       h("p", { class: "muted", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${sel.stats.hp} → ${Math.round(sel.stats.hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
       h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
@@ -116,7 +118,7 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : "",
       note ? h("p", { class: "muted", style: "margin:6px 0 0;font-size:12px", text: note }) : "");
     list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (own(c) ? "" : " locked"), "data-sfx": "none", onclick: () => { sel = c; draw(); sfx.pick(c.id); /* 每个角色自己的三个音 */ } },
-      portrait(c), h("span", { class: "cs-name", text: c.name }), h("span", { class: "cs-tag", text: blocked && blocked(c) ? "未开放" : own(c) ? (c.style === "heavy" ? "重剑" : (c.style === "ranged" || c.tide) ? "远程" : c.burrow ? "刺客" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
+      portrait(c), h("span", { class: "cs-name", text: c.name }), myMastery() && myMastery()[c.id] ? h("span", { class: "cs-mas", style: `color:${masTitle(myMastery()[c.id].lv).col}`, text: `Lv${myMastery()[c.id].lv}` }) : "", h("span", { class: "cs-tag", text: blocked && blocked(c) ? "未开放" : own(c) ? (c.style === "heavy" ? "重剑" : (c.style === "ranged" || c.tide) ? "远程" : c.burrow ? "刺客" : "灵动") : `${CURRENCY.icon}${c.price}` }))),
       h("div", { class: "cs-tile soon" }, h("span", { class: "cs-q", text: "?" }), h("span", { class: "cs-name", text: "敬请期待" })));
     const why = blocked && blocked(sel);
     okBtn.disabled = !!why || busy || (!own(sel) && isGuest());
@@ -190,4 +192,21 @@ function openSkins(c, onDone) {
     box.addEventListener("click", (e) => { if (e.target === box) { pv.stop(); box.remove(); } });
   }
   function close() { stopAll(); root.remove(); onDone && onDone(); }
+}
+
+/* 角色卡片（看别人名片时点角色进来）：立绘、名字、定位、招式名、这个玩家的熟练度 */
+export function openHeroCard(c, lv) {
+  const back = h("div", { class: "modal-back" });
+  const close = () => back.remove();
+  back.append(h("div", { class: "modal hero-card" },
+    h("div", { class: "hero-card-top" }, portrait(c, "cs-face big"), h("div", {},
+      h("div", { class: "char-title", text: (c.era ? c.era + " · " : "") + (c.title || "") }), h("h3", { text: c.name }))),
+    lv ? masteryRow(c, lv) : h("p", { class: "muted", text: "还没用这个角色打过。" }),
+    h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: c.desc || "" })),
+    h("div", { class: "skill" }, h("b", { text: "大招 · " + c.skill.name }), h("span", { text: c.skill.desc })),
+    c.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + c.passive.name }), h("span", { text: c.passive.desc })) : "",
+    c.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: c.styleDesc })) : "",
+    h("button", { class: "btn small", onclick: close }, "关闭")));
+  back.addEventListener("click", (e) => { if (e.target === back) close(); });
+  document.body.append(back);
 }

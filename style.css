@@ -843,3 +843,12 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .tal-opt small { color: var(--muted, #999); font-size: 11px; line-height: 1.35; }
 .tal-opt.on { border: 2px solid var(--gold, #e8c35a); background: rgba(232,195,90,0.12); }
 .tal-opt.on b { color: var(--gold, #e8c35a); }
+/* 角色界面的熟练度、名片里的角色卡 */
+.mas-row { display: block; width: 100%; text-align: left; padding: 7px 10px; margin: 4px 0; border-radius: 10px; border: 1px solid var(--fc); background: rgba(255,255,255,0.03); color: var(--text, #eee); font: inherit; font-size: 13px; }
+.mas-row b { color: var(--fc); }
+.cs-mas { font-size: 10px; font-weight: 700; }
+.hero-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--gold2, #8a7440); background: transparent; color: var(--text, #eee); font: inherit; font-size: 12px; cursor: pointer; }
+.hero-card { display: flex; flex-direction: column; gap: 8px; max-height: 85vh; overflow: auto; }
+.hero-card-top { display: flex; align-items: center; gap: 12px; }
+.hero-card-top h3 { margin: 2px 0 0; }
+.cs-face.big { width: 72px; height: 72px; }

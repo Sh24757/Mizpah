@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 以后的天赋树：每个角色熟练度每升 1 级给 1 个天赋点（= lv - 1），只在闯关、长夜乱斗、打 Boss 生效
-import { h, toast, modal } from "./util.js?v=1797457074";
-import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797457074";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797457074";
+import { h, toast, modal } from "./util.js?v=1797458059";
+import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797458059";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797458059";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -22,6 +22,18 @@ const MODE_NAME = { bot: "人机对战", ninja: "忍斗", match: "匹配", room:
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 /* 一局打完调用：给账号和这个角色加经验，存档，弹提示。chars = 这局用的角色 id（可以是数组，2v2/三人组都算），mode 见上面 XP */
+// 自己的熟练度缓存：选角色界面同步读（登录后 app.js 调 loadMastery，打完一局 grantXP 会更新）
+let MY_MAS = null;
+export const myMastery = () => MY_MAS;
+export async function loadMastery(api) { try { MY_MAS = api.user ? ((await api.getPlayer()) || {}).mastery || {} : null; } catch (_) { MY_MAS = null; } return MY_MAS; }
+/* 角色界面里的熟练度那一条：lvOrM = 等级数字（看别人只知道等级）或 {lv,xp,n}（自己）；api 给了就能点进天赋 */
+export function masteryRow(c, lvOrM, api) {
+  const m = typeof lvOrM === "number" ? { lv: lvOrM } : { lv: 1, xp: 0, n: 0, ...(lvOrM || {}) }, t = masTitle(m.lv), full = typeof lvOrM !== "number";
+  const w = m.lv >= MAS_MAX ? 100 : full ? Math.min(100, (m.xp / masNeed(m.lv)) * 100) : (m.lv / MAS_MAX) * 100; /* 看别人：条 = 离满级多远 */
+  return h(api ? "button" : "div", { class: "mas-row", style: `--fc:${t.col}`, onclick: api ? () => openTalents(api, c) : null },
+    h("div", { class: "pg-row" }, h("b", { text: `熟练度 Lv ${m.lv} · ${t.name}` }), h("span", { class: "muted", text: full ? `${m.n || 0} 局${api ? " · 天赋 ›" : ""}` : "" })),
+    h("div", { class: "pg-bar" }, h("i", { style: `width:${w}%;background:${t.col}` })));
+}
 export async function grantXP(api, { chars, mode, won, mul = 1 }) {
   if (!api.user || !XP[mode]) return null;
   try {
@@ -43,6 +55,7 @@ export async function grantXP(api, { chars, mode, won, mul = 1 }) {
       mastery[id] = m;
     }
     await api.savePlayer({ ...p, lv, xp, mastery, dayKey: day, dayN, crystals: (p.crystals || 0) + reward });
+    MY_MAS = mastery;
     const msg = [`${MODE_NAME[mode]} · 经验 +${gain}${dbl ? "（今日前 3 局双倍）" : ""}`];
     for (const [l, r] of accUp) msg.push(`账号升到 Lv ${l}！${CURRENCY.icon} +${r}`);
     for (const [id, l] of masUp) { const c = CHARACTERS.find((x) => x.id === id); const t = masTitle(l); msg.push(`${c.name} 熟练度 Lv ${l}${MAS_TITLES.some((x) => x[0] === l) ? `，解锁称号「${c.name} · ${t.name}」` : ""}`); }
