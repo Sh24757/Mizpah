@@ -884,3 +884,6 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .acc-badge b { color: var(--gold); font-size: 14px; }
 .acc-bar { width: 60px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; display: inline-block; }
 .acc-bar i { display: block; height: 100%; background: var(--gold); }
+.set-link { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.set-link i { margin-left: auto; font-style: normal; color: var(--gold); }
+.page-settings { max-width: 640px; margin: 0 auto; }

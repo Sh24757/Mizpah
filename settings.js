@@ -1,9 +1,9 @@
-import { keybindPanel } from "./keybinds.js?v=1797460216";
+import { keybindPanel } from "./keybinds.js?v=1797460299";
 // 玩家设置（存在这台设备上）：手感、画风、动作
-import { h } from "./util.js?v=1797460216";
-import { schemeToggle } from "./controls.js?v=1797460216";
-import { sfx } from "./sfx.js?v=1797460216";
-import { pixelOn, setPixel, animNew } from "./pixel.js?v=1797460216";
+import { h } from "./util.js?v=1797460299";
+import { schemeToggle } from "./controls.js?v=1797460299";
+import { sfx } from "./sfx.js?v=1797460299";
+import { pixelOn, setPixel, animNew } from "./pixel.js?v=1797460299";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
@@ -27,7 +27,7 @@ const seg = (label, opts, cur, onPick) => {
 };
 
 // 竞技场页面上的“设置”卡片
-export function settingsCard() {
+export function settingsCard(open = false) { /* open：设置页里直接展开 */
   const body = h("div", { class: "set-body", hidden: true });
   const fill = () => body.replaceChildren(
     h("div", { class: "set-row set-scheme" }, schemeToggle()),
@@ -42,6 +42,7 @@ export function settingsCard() {
       return h("div", { class: "set-row", style: "flex-direction:column;align-items:stretch" }, b, panel); })(),
     h("p", { class: "muted", style: "margin:4px 0 0;font-size:12px", text: "改完直接生效（摇杆、按键和取消键在下一局开始时用新的）。取消键：按住大招 / 闪 / 六生相时，屏幕右上角会出现一个「取消」，手指拖到它上面再松手才不放；别的地方怎么拖都只是选方向。打的时候点 ❚❚ 暂停也能改画风和动作。" }));
   const head = h("button", { class: "set-head", onclick: () => { body.hidden = !body.hidden; if (!body.hidden) fill(); head.querySelector("i").textContent = body.hidden ? "›" : "⌄"; } }, h("b", { text: "设置" }), h("span", { class: "muted", text: "手感、画风、动作、音效" }), h("i", { text: "›" }));
+  if (open) { body.hidden = false; fill(); head.querySelector("i") && (head.querySelector("i").textContent = "⌄"); }
   return h("div", { class: "card set-card" }, head, body);
 }
 

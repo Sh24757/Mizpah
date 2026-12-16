@@ -1,23 +1,24 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797460216";
-import { checkIn, dailyCard, loadMastery, rankPage, accountBadge } from "./progress.js?v=1797460216";
-import {avatar} from "./profile.js?v=1797460216";
-import { updateSkinAccess } from "./skins.js?v=1797460216";
-import { initKeybinds } from "./keybinds.js?v=1797460216";
-import { startBackend, ROOMS } from "./backend.js?v=1797460216";
-import { SITE_NAME } from "./firebase-config.js?v=1797460216";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797460216";
-import { createMailbox } from "./lore-mail.js?v=1797460216";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797460299";
+import { settingsCard } from "./settings.js?v=1797460299";
+import { checkIn, dailyCard, loadMastery, rankPage, accountBadge } from "./progress.js?v=1797460299";
+import {avatar} from "./profile.js?v=1797460299";
+import { updateSkinAccess } from "./skins.js?v=1797460299";
+import { initKeybinds } from "./keybinds.js?v=1797460299";
+import { startBackend, ROOMS } from "./backend.js?v=1797460299";
+import { SITE_NAME } from "./firebase-config.js?v=1797460299";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797460299";
+import { createMailbox } from "./lore-mail.js?v=1797460299";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1797460216"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1797460299"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1797460216"),
-  arena: () => import("./view-arena.js?v=1797460216"),
-  mini: () => import("./view-minis.js?v=1797460216")
+  game: () => import("./view-game.js?v=1797460299"),
+  arena: () => import("./view-arena.js?v=1797460299"),
+  mini: () => import("./view-minis.js?v=1797460299")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1797460216";
+import { installUiSounds } from "./sfx.js?v=1797460299";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -31,7 +32,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1797460216");
+    const { mountYouling } = await import("./youling.js?v=1797460299");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -118,6 +119,7 @@ const ICONS = {
   chat: '<svg viewBox="0 0 48 48"><path d="M8 10h32v22H20l-9 7v-7H8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="21" r="2.4" fill="currentColor"/><circle cx="24" cy="21" r="2.4" fill="currentColor"/><circle cx="31" cy="21" r="2.4" fill="currentColor"/></svg>',
   rank: '<svg viewBox="0 0 48 48"><path d="M14 8h20v10a10 10 0 0 1-20 0z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M14 12H8v3a7 7 0 0 0 7 7M34 12h6v3a7 7 0 0 1-7 7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 28v6M16 40h16l-2-6H18z" fill="currentColor"/></svg>',
   friends: '<svg viewBox="0 0 48 48"><circle cx="18" cy="17" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="33" cy="19" r="5.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M5 40c1-8 7-12 13-12s12 4 13 12M30 29c6 0 12 3 13 10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  settings: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 5v7M24 36v7M5 24h7M36 24h7M10.6 10.6l5 5M32.4 32.4l5 5M10.6 37.4l5-5M32.4 15.6l5-5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
   more: '<svg viewBox="0 0 48 48"><circle cx="11" cy="24" r="4.5" fill="currentColor"/><circle cx="24" cy="24" r="4.5" fill="currentColor"/><circle cx="37" cy="24" r="4.5" fill="currentColor"/></svg>',
 };
 function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = ICONS[k]; return s; }
@@ -277,7 +279,7 @@ function viewChat() {
 }
 
 // ---------- 路由 ----------
-const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, rank: () => rankPage(api, $view) };
+const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(true))), rank: () => rankPage(api, $view) };
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
@@ -293,7 +295,7 @@ async function route() {
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1797460216");
+      const { viewStory } = await import("./view-story.js?v=1797460299");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }
