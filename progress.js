@@ -1,8 +1,8 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 以后的天赋树：每个角色熟练度每升 1 级给 1 个天赋点（= lv - 1），只在闯关、长夜乱斗、打 Boss 生效
-import { h, toast, modal } from "./util.js?v=1797452091";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797452091";
+import { h, toast, modal } from "./util.js?v=1797456212";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797456212";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -64,7 +64,7 @@ export async function openProgress(api) {
       h("small", { class: "muted", text: lv >= ACC_MAX ? "已满级。" : `下一级奖励 ${CURRENCY.icon} ${accReward(lv + 1)}（越往后越少）。今天还有 ${left} 局双倍经验。` })),
     h("div", { class: "pg-acc pg-days" },
       h("div", { class: "pg-row" }, h("b", { text: `连续登录 ${p.lastLogin === today() || p.lastLogin ? (p.loginStreak || 0) : 0} 天` }), h("span", { class: "muted", text: `累计上线 ${p.loginDays || 0} 天` })),
-      h("small", { class: "muted", text: `最长连续 ${p.bestStreak || 0} 天。每天第一次打开网站给源晶：连续第 1～7 天 ${LOGIN_REWARD.join("、")}，之后每天 100；断一天从头算。` })),
+      h("small", { class: "muted", text: `最长连续 ${p.bestStreak || 0} 天。每天在首页签到卡里领源晶：7 天一轮 ${LOGIN_REWARD.join("、")}；断一天从第 1 天重新开始。` })),
     h("h3", { text: "角色熟练度" }),
     h("small", { class: "muted", text: "用哪个角色打就涨哪个，竞技场、闯关、长夜乱斗、Boss 都算。称号：Lv1 初识、Lv3 熟悉、Lv5 精通、Lv8 大师、Lv10 宗师。每升一级以后会给 1 个天赋点（天赋只在闯关、长夜乱斗、打 Boss 生效）。" }),
     h("div", { class: "pg-list" }, CHARACTERS.filter((c) => !c.hidden).map((c) => {
@@ -78,21 +78,51 @@ export async function openProgress(api) {
   return close;
 }
 
-// ---------- 登录天数：累计上线天数 + 连续登录天数（每天第一次打开网站算一次，给一点源晶） ----------
-export const LOGIN_REWARD = [20, 30, 40, 50, 60, 80, 100]; // 连续第 1～7 天，7 天以后每天 100
+// ---------- 登录天数：累计上线天数 + 连续登录天数；每天的签到奖励要自己点「领取」 ----------
+// 7 天一轮：连续第 1～7 天，第 7 天最多；连续满 7 天后从第 1 天重新开始一轮（连续天数照样往上数）
+export const LOGIN_REWARD = [30, 40, 50, 60, 80, 100, 300];
 const dayNum = (s) => { const [y, m, d] = s.split("-").map(Number); return Math.round(new Date(y, m - 1, d).getTime() / 864e5); };
-let checking = false;
-export async function checkIn(api) {
-  if (!api.user || checking) return null; checking = true;
-  try {
-    const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, day = today();
-    if (p.lastLogin === day) return null;
-    const gap = p.lastLogin ? dayNum(day) - dayNum(p.lastLogin) : 99;
-    const streak = gap === 1 ? (p.loginStreak || 0) + 1 : 1, total = (p.loginDays || 0) + 1;
-    const r = LOGIN_REWARD[Math.min(streak, LOGIN_REWARD.length) - 1];
-    await api.savePlayer({ ...p, lastLogin: day, loginStreak: streak, loginDays: total, bestStreak: Math.max(p.bestStreak || 0, streak), crystals: (p.crystals || 0) + r });
-    toast(`连续登录第 ${streak} 天 · 累计上线 ${total} 天\n${CURRENCY.icon} +${r} ${CURRENCY.name}${streak < 7 ? `（明天再来 +${LOGIN_REWARD[streak]}）` : ""}`, 4000);
-    api.syncProfile && api.syncProfile().catch(() => {});
-    return { streak, total, r };
-  } catch (e) { console.warn("签到没存上", e); return null; } finally { checking = false; }
+let checking = null;
+/* 每天第一次打开网站：只记天数，不发奖励（奖励在首页的签到卡里自己领） */
+export function checkIn(api) {
+  if (!api.user) return Promise.resolve(null);
+  return checking || (checking = (async () => {
+    try {
+      const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, day = today();
+      if (p.lastLogin === day) return p;
+      const gap = p.lastLogin ? dayNum(day) - dayNum(p.lastLogin) : 99;
+      const streak = gap === 1 ? (p.loginStreak || 0) + 1 : 1, total = (p.loginDays || 0) + 1;
+      const np = { ...p, lastLogin: day, loginStreak: streak, loginDays: total, bestStreak: Math.max(p.bestStreak || 0, streak) };
+      await api.savePlayer(np); api.syncProfile && api.syncProfile().catch(() => {});
+      return np;
+    } catch (e) { console.warn("签到没存上", e); return null; } finally { setTimeout(() => (checking = null), 1000); }
+  })());
+}
+const slot = (streak) => ((Math.max(1, streak) - 1) % 7); // 今天是这一轮的第几天（0～6）
+
+/* 首页签到卡：7 天一排，已领的打勾，今天的亮着、点「领取」才给源晶。onClaim(新源晶数) 用来刷新首页上的源晶显示 */
+export function dailyCard(api, onClaim) {
+  const box = h("section", { class: "daily" }, h("div", { class: "muted", text: "签到读取中…" }));
+  const draw = (p) => {
+    const day = today(), st = p.loginStreak || 1, cur = slot(st), got = p.claimDay === day;
+    const cells = LOGIN_REWARD.map((r, i) => {
+      const done = i < cur || (i === cur && got), now = i === cur && !got;
+      return h("div", { class: "daily-cell" + (done ? " done" : "") + (now ? " now" : "") + (i === 6 ? " big" : "") },
+        h("small", { text: `第 ${i + 1} 天` }), h("b", { text: `${CURRENCY.icon}${r}` }), h("small", { class: "daily-tag", text: done ? "已领" : now ? "今天" : i === cur + 1 ? "明天" : "" }));
+    });
+    const btn = h("button", { class: "btn solid daily-btn", disabled: got, onclick: async () => {
+      btn.disabled = true;
+      try {
+        const q = (await api.getPlayer()) || p; if (q.claimDay === today()) { draw(q); return; }
+        const r = LOGIN_REWARD[slot(q.loginStreak || 1)], nq = { ...q, claimDay: today(), crystals: (q.crystals || 0) + r };
+        await api.savePlayer(nq); toast(`签到成功 ${CURRENCY.icon} +${r} ${CURRENCY.name}`); onClaim && onClaim(nq.crystals); draw(nq);
+      } catch (e) { btn.disabled = false; toast("没领上：" + (api.errText ? api.errText(e) : e)); }
+    } }, got ? "今天已领，明天再来" : `领取今天的 ${CURRENCY.icon}${LOGIN_REWARD[cur]}`);
+    box.replaceChildren(
+      h("div", { class: "daily-head" }, h("b", { text: "每日签到" }), h("span", { class: "muted", text: `连续登录 ${st} 天 · 累计上线 ${p.loginDays || 1} 天` })),
+      h("div", { class: "daily-row" }, cells), btn,
+      h("small", { class: "muted", text: `7 天一轮，第 7 天 ${CURRENCY.icon}${LOGIN_REWARD[6]}。断一天就从第 1 天重新开始。最长连续 ${p.bestStreak || st} 天。` }));
+  };
+  checkIn(api).then((p) => (p ? draw(p) : box.remove())).catch(() => box.remove());
+  return box;
 }

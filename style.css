@@ -819,3 +819,16 @@ a.rec-card:hover { border-color: var(--gold2); }
 .pg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .pg-hero { padding: 8px 10px; border-radius: 10px; border: 2px solid var(--fc); background: rgba(255,255,255,0.03); }
 .pg-title { color: var(--fc); font-size: 12px; font-weight: 700; }
+/* 首页每日签到 */
+.daily { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--gold2, #8a7440); border-radius: 14px; background: rgba(255,255,255,0.03); display: flex; flex-direction: column; gap: 8px; }
+.daily-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.daily-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.daily-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px; border-radius: 9px; border: 1px solid var(--line, #333); font-size: 11px; color: var(--muted, #999); }
+.daily-cell b { font-size: 13px; color: var(--text, #eee); }
+.daily-cell.big { border-color: var(--gold2, #8a7440); }
+.daily-cell.big b { color: var(--gold, #e8c35a); }
+.daily-cell.done { opacity: 0.45; }
+.daily-cell.done b::after { content: " ✓"; }
+.daily-cell.now { border: 2px solid var(--gold, #e8c35a); background: rgba(232,195,90,0.12); color: var(--gold, #e8c35a); }
+.daily-tag { min-height: 1.2em; }
+.daily-btn { width: 100%; }
