@@ -1,18 +1,18 @@
-import {avatar} from "./profile.js?v=1797462569";
-import { keyAction } from "./keybinds.js?v=1797462569";
+import {avatar} from "./profile.js?v=1797462792";
+import { keyAction } from "./keybinds.js?v=1797462792";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797462569";
-import { h, toast } from "./util.js?v=1797462569";
-import { touchControls, schemeToggle } from "./controls.js?v=1797462569";
-import { poolOf } from "./talents.js?v=1797462569";
-import { grantXP } from "./progress.js?v=1797462569";
-import { skinToggle, speedToggle } from "./skins.js?v=1797462569";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797462569";
-import { sfxToggle } from "./sfx.js?v=1797462569";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797462792";
+import { h, toast } from "./util.js?v=1797462792";
+import { touchControls, schemeToggle } from "./controls.js?v=1797462792";
+import { poolOf } from "./talents.js?v=1797462792";
+import { grantXP } from "./progress.js?v=1797462792";
+import { skinToggle, speedToggle } from "./skins.js?v=1797462792";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797462792";
+import { sfxToggle } from "./sfx.js?v=1797462792";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797462569"), import("./charselect.js?v=1797462569")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797462792"), import("./charselect.js?v=1797462792")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -104,11 +104,11 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer }));
     return h("div", {}, charRow, /* 角色放在最上面，一眼看见用谁打 */
       h("div", { class: "mode-list" }, MODES.map((m) => {
-        if (m.id === "boss" && cleared()) return h("button", { class: "mode-card", onclick: (e) => bossList(e.currentTarget.parentNode) },
+        if (m.id === "boss" && cleared()) return h("button", { class: "mode-card mode-art art-boss", onclick: (e) => bossList(e.currentTarget.parentNode) },
           h("span", { class: "mode-top" }, h("b", { text: m.name }), h("span", { class: "badge", text: `已击败 ${BOSSES.filter((b) => !b.soon).length} 个` })), h("span", { class: "muted", text: m.desc }));
         const locked = m.need === "clear" && !cleared();
         const tag = m.id === "weiyuan" && cleared() ? "已打过 · 再挑战" : m.tag;
-        return h("button", { class: "mode-card" + (locked ? " locked" : ""), disabled: locked, onclick: () => play(m) },
+        return h("button", { class: "mode-card mode-art art-" + m.id + (locked ? " locked" : ""), disabled: locked, onclick: () => play(m) },
           h("span", { class: "mode-top" }, h("b", { text: (locked ? "🔒 " : "") + m.name }), tag ? h("span", { class: "badge", text: tag }) : null),
           h("span", { class: "muted", text: locked ? "先通关一次「普通」（打赢第 10 夜的伪源）才能玩。" : m.desc }));
       })));
@@ -116,7 +116,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   function bossList(list) { /* 在原地换成 Boss 列表 */
     list.replaceChildren(
       h("button", { class: "linkish", style: "text-align:left", onclick: () => draw() }, "← 返回模式"),
-      ...BOSSES.map((b) => h("button", { class: "mode-card" + (b.soon ? " locked" : ""), disabled: !!b.soon, onclick: () => play(b) },
+      ...BOSSES.map((b) => h("button", { class: "mode-card mode-art art-" + b.id + (b.soon ? " locked" : ""), disabled: !!b.soon, onclick: () => play(b) },
         h("span", { class: "mode-top" }, h("b", { text: b.name }), h("span", { class: "badge", text: b.soon ? b.tag : "已击败 · 再挑战" })),
         h("span", { class: "muted", text: b.desc }))));
   }

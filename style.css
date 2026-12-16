@@ -898,3 +898,12 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .am-main .muted { font-size: 13px; line-height: 1.4; }
 .am-card > i { font-style: normal; color: var(--gold); font-size: 20px; }
 .mode-card.locked { opacity: 0.5; cursor: not-allowed; }
+/* 不死长夜选模式：卡片带场景图 */
+.mode-card.mode-art { position: relative; overflow: hidden; background-color: #11142a; background-size: cover; background-repeat: no-repeat; min-height: 120px; }
+.mode-card.mode-art::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,10,24,0.88) 0%, rgba(8,10,24,0.55) 50%, rgba(8,10,24,0) 100%); pointer-events: none; }
+.mode-card.mode-art > * { position: relative; }
+.mode-card.art-normal { background-image: url(art/city/bg_city.webp); background-position: 70% 35%; }
+.mode-card.art-hard { background-image: linear-gradient(rgba(140,20,30,0.35), rgba(140,20,30,0.35)), url(art/city/bg_city.webp); background-position: center, 20% 60%; }
+.mode-card.art-endless { background-image: url(art/city/tower.webp), url(art/city/bg_city.webp); background-size: auto 150%, cover; background-position: 92% 20%, 50% 20%; }
+.mode-card.art-boss, .mode-card.art-weiyuan { background-image: url(art/city/bg_crypt.webp); background-position: center 40%; }
+.mode-card.art-baoshi { background-image: url(art/city/bg_crypt.webp); background-position: 10% 60%; filter: grayscale(0.6); }
