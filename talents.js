@@ -1,12 +1,13 @@
-// 养成第 2 步：天赋树。只在闯关（不死长夜，含伪源 Boss）生效，竞技场不生效
-// 每个角色 5 层，每层二选一：熟练度到 2 / 4 / 6 / 8 / 10 级各开一层，可以随时免费改
+// 养成第 2 步：天赋。只在不死长夜（含伪源 Boss）生效，竞技场只比手法
+// 站长定（2026-12-16）：不死长夜里天赋是随机的——每夜选赐福时，从「通用赐福 + 这个角色职业的天赋 + 这个角色专属的天赋」里随机出。
+// 熟练度到 2 / 4 / 6 / 8 / 10 级，把对应那一层的两个天赋都放进这个角色的随机池（每局每个最多拿一次）。别的职业、别的角色的专属天赋不会出现。
 //   第 1 层、第 4 层：职业天赋（同职业的角色一样）
 //   第 2 层：肉鸽天赋（所有人一样，改的是赐福规则）
 //   第 3 层、第 5 层：角色专属天赋
 // 效果都落在 game.js 的 S.mods / 玩家身上：atk 攻击倍率、speed 移速倍率、crit 暴击、steal 命中回血、energy 大招充能倍率、
 //   shield 每夜月之盾层数、ember 闪避炸开、gem 源晶倍率、dr 受到伤害倍率、blessN 赐福选项数、startBless 开局送赐福；P.max 最大生命
 export const TIER_LV = [2, 4, 6, 8, 10];
-export const TIER_KIND = ["职业", "肉鸽", "专属", "职业", "专属"];
+export const TIER_KIND = ["职业", "通用", "专属", "职业", "专属"];
 
 const T = {
   atk: (n) => ({ d: `攻击 +${n}%`, a: (m) => (m.atk += n / 100) }),
@@ -34,8 +35,8 @@ const CLASS = {
 };
 // 肉鸽：改赐福规则
 const ROGUE = [
-  { name: "开局赐福", desc: "每局开始时，先送你一个随机赐福", apply: (m) => (m.startBless = (m.startBless || 0) + 1) },
-  { name: "多一份选择", desc: "每次选赐福，从 3 选 1 变成 4 选 1", apply: (m) => (m.blessN = 4) },
+  { name: "多一份馈赠", desc: "源晶获得 +20%，月之盾 +1", apply: (m, P) => { m.gem += 0.2; m.shield += 1; P.shield = m.shield; } },
+  { name: "多一份选择", desc: "之后每次选赐福，从 3 选 1 变成 4 选 1", apply: (m) => (m.blessN = 4) },
 ];
 // 角色专属：[第 3 层两个, 第 5 层两个]
 const OWN = {
@@ -62,4 +63,11 @@ export function treeOf(id) {
 export function activeTalents(id, mastery) {
   const m = (mastery && mastery[id]) || {}, lv = m.lv || 1, tal = m.tal || [], tree = treeOf(id);
   return tree.map((opts, i) => (lv >= TIER_LV[i] && (tal[i] === 0 || tal[i] === 1) ? opts[tal[i]] : null)).filter(Boolean);
+}
+
+/* 不死长夜：这个角色已经解锁、可以在赐福里随机出现的天赋 */
+export function poolOf(id, mastery) {
+  const lv = ((mastery && mastery[id]) || {}).lv || 1, tree = treeOf(id), out = [];
+  tree.forEach((opts, i) => { if (lv >= TIER_LV[i]) opts.forEach((o, j) => out.push({ id: `tal${i}${j}`, name: o.name, desc: o.desc, tag: TIER_KIND[i], once: true, apply: o.apply })); });
+  return out;
 }

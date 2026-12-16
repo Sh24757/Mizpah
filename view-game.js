@@ -1,18 +1,18 @@
-import {avatar} from "./profile.js?v=1797456583";
-import { keyAction } from "./keybinds.js?v=1797456583";
+import {avatar} from "./profile.js?v=1797457074";
+import { keyAction } from "./keybinds.js?v=1797457074";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797456583";
-import { h, toast } from "./util.js?v=1797456583";
-import { touchControls, schemeToggle } from "./controls.js?v=1797456583";
-import { activeTalents } from "./talents.js?v=1797456583";
-import { grantXP } from "./progress.js?v=1797456583";
-import { skinToggle, speedToggle } from "./skins.js?v=1797456583";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797456583";
-import { sfxToggle } from "./sfx.js?v=1797456583";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797457074";
+import { h, toast } from "./util.js?v=1797457074";
+import { touchControls, schemeToggle } from "./controls.js?v=1797457074";
+import { poolOf } from "./talents.js?v=1797457074";
+import { grantXP } from "./progress.js?v=1797457074";
+import { skinToggle, speedToggle } from "./skins.js?v=1797457074";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797457074";
+import { sfxToggle } from "./sfx.js?v=1797457074";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797456583"), import("./charselect.js?v=1797456583")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797457074"), import("./charselect.js?v=1797457074")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -147,7 +147,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     fs._pause = pause;
 
     game = K.createGame(canvas, c, {
-      talents: activeTalents(c.id, player && player.mastery), /* 天赋：熟练度解锁，只在闯关生效 */
+      extraBless: poolOf(c.id, player && player.mastery), /* 天赋：熟练度解锁的职业/专属天赋，混进赐福随机出 */
       mode: mode.id,
       bottomSpace: touch() ? 170 : 0,
       onChoice: (opts, pick) => {
