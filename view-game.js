@@ -1,18 +1,18 @@
-import {avatar} from "./profile.js?v=1797458059";
-import { keyAction } from "./keybinds.js?v=1797458059";
+import {avatar} from "./profile.js?v=1797458256";
+import { keyAction } from "./keybinds.js?v=1797458256";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797458059";
-import { h, toast } from "./util.js?v=1797458059";
-import { touchControls, schemeToggle } from "./controls.js?v=1797458059";
-import { poolOf } from "./talents.js?v=1797458059";
-import { grantXP } from "./progress.js?v=1797458059";
-import { skinToggle, speedToggle } from "./skins.js?v=1797458059";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797458059";
-import { sfxToggle } from "./sfx.js?v=1797458059";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797458256";
+import { h, toast } from "./util.js?v=1797458256";
+import { touchControls, schemeToggle } from "./controls.js?v=1797458256";
+import { poolOf } from "./talents.js?v=1797458256";
+import { grantXP } from "./progress.js?v=1797458256";
+import { skinToggle, speedToggle } from "./skins.js?v=1797458256";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797458256";
+import { sfxToggle } from "./sfx.js?v=1797458256";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797458059"), import("./charselect.js?v=1797458059")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797458256"), import("./charselect.js?v=1797458256")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -165,7 +165,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
             await api.savePlayer(player); loadPlayer();
             if (score > 0 && await api.submitScore(score, night)) lines.push("新纪录！已记入排行榜");
           } catch (e) { lines.push("存档失败：" + api.errText(e)); }
-          grantXP(api, { chars: [c.id], mode: mode.id === "weiyuan" ? "boss" : "story", won: !!won }); /* 账号经验、角色熟练度 */
+          grantXP(api, { chars: [c.id], mode: mode.id === "weiyuan" ? "boss" : "story", won: !!won, xp: mode.id === "weiyuan" ? undefined : 20 + 8 * (night || 0) + (won ? 40 : 0) }); /* 不死长夜：每撑一夜 +8，通关再 +40 */ /* 账号经验、角色熟练度 */
         } else lines.push("登录后源晶和成绩才会保存");
         show(won ? "长夜已尽" : "长夜吞没了你", lines, [
           h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; game.start(); } }, "再来一局"),

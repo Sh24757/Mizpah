@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 以后的天赋树：每个角色熟练度每升 1 级给 1 个天赋点（= lv - 1），只在闯关、长夜乱斗、打 Boss 生效
-import { h, toast, modal } from "./util.js?v=1797458059";
-import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797458059";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797458059";
+import { h, toast, modal } from "./util.js?v=1797458256";
+import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797458256";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797458256";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -34,13 +34,13 @@ export function masteryRow(c, lvOrM, api) {
     h("div", { class: "pg-row" }, h("b", { text: `熟练度 Lv ${m.lv} · ${t.name}` }), h("span", { class: "muted", text: full ? `${m.n || 0} 局${api ? " · 天赋 ›" : ""}` : "" })),
     h("div", { class: "pg-bar" }, h("i", { style: `width:${w}%;background:${t.col}` })));
 }
-export async function grantXP(api, { chars, mode, won, mul = 1 }) {
+export async function grantXP(api, { chars, mode, won, mul = 1, xp }) { /* xp：直接给定这局的基础经验（不死长夜按撑了几夜算） */
   if (!api.user || !XP[mode]) return null;
   try {
     const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] };
     const day = today(); let dayN = p.dayKey === day ? p.dayN || 0 : 0;
     const dbl = dayN < DAILY_DOUBLE; dayN++;
-    const gain = Math.round(XP[mode][won ? 0 : 1] * mul * (dbl ? 2 : 1));
+    const gain = Math.round((xp != null ? xp : XP[mode][won ? 0 : 1]) * mul * (dbl ? 2 : 1));
     // 账号
     let lv = p.lv || 1, xp = (p.xp || 0) + gain, reward = 0; const accUp = [];
     while (lv < ACC_MAX && xp >= accNeed(lv)) { xp -= accNeed(lv); lv++; const r = accReward(lv); reward += r; accUp.push([lv, r]); }
