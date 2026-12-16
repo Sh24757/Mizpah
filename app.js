@@ -1,24 +1,24 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797460299";
-import { settingsCard } from "./settings.js?v=1797460299";
-import { checkIn, dailyCard, loadMastery, rankPage, accountBadge } from "./progress.js?v=1797460299";
-import {avatar} from "./profile.js?v=1797460299";
-import { updateSkinAccess } from "./skins.js?v=1797460299";
-import { initKeybinds } from "./keybinds.js?v=1797460299";
-import { startBackend, ROOMS } from "./backend.js?v=1797460299";
-import { SITE_NAME } from "./firebase-config.js?v=1797460299";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797460299";
-import { createMailbox } from "./lore-mail.js?v=1797460299";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797460442";
+import { settingsCard } from "./settings.js?v=1797460442";
+import { checkIn, dailyCard, loadMastery, rankPage, accountBadge } from "./progress.js?v=1797460442";
+import {avatar} from "./profile.js?v=1797460442";
+import { updateSkinAccess } from "./skins.js?v=1797460442";
+import { initKeybinds } from "./keybinds.js?v=1797460442";
+import { startBackend, ROOMS } from "./backend.js?v=1797460442";
+import { SITE_NAME } from "./firebase-config.js?v=1797460442";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797460442";
+import { createMailbox } from "./lore-mail.js?v=1797460442";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1797460299"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1797460442"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1797460299"),
-  arena: () => import("./view-arena.js?v=1797460299"),
-  mini: () => import("./view-minis.js?v=1797460299")
+  game: () => import("./view-game.js?v=1797460442"),
+  arena: () => import("./view-arena.js?v=1797460442"),
+  mini: () => import("./view-minis.js?v=1797460442")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1797460299";
+import { installUiSounds } from "./sfx.js?v=1797460442";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -32,7 +32,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1797460299");
+    const { mountYouling } = await import("./youling.js?v=1797460442");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -126,7 +126,7 @@ function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = 
 function tile(key, href, title, desc, chips) {
   return h("div", { class: "tile tile-" + key, role: "link", tabindex: "0", onclick: () => (location.hash = href) },
     h("div", { class: "tile-head" }, svgIcon(key), h("div", {}, h("h3", { text: title }), h("p", { text: desc }))),
-    chips && chips.length ? h("div", { class: "tile-chips" }, chips.map(([t, href2]) =>
+    chips && chips.filter(Boolean).length ? h("div", { class: "tile-chips" }, chips.filter(Boolean).map(([t, href2]) =>
       h("a", { class: "chip", href: href2, onclick: (e) => e.stopPropagation() }, t))) : null,
     h("span", { class: "tile-go", text: "进入 ›" }));
 }
@@ -154,7 +154,7 @@ function viewHome() {
     h("div", { class: adminAccess() ? "home-grid" : "home-grid public-grid" },
       tile("game", "#game", "不死长夜", "横版动作肉鸽。连斩、闪避、大招，打怪攒源晶。", [["开始冒险", "#game"]]),
       adminAccess() && tile("story", "#story", "剧情", "跟着一个人走过他的年代。现在能看：西蒙 · 第一、二幕。", [["开始看", "#story"]]),
-      tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["2D训练场", "#arena-train"], ["2D人机对决", "#arena-bot"], ["好友对战", "#arena-pvp"], ["长夜乱斗", "#arena-brawl"]]),
+      tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["2D训练场", "#arena-train"], ["2D人机对决", "#arena-bot"], ["好友对战", "#arena-pvp"], api.user && api.user.isAdmin && ["长夜乱斗", "#arena-brawl"]]),
       tile("lore", "#lore", "百科", "登录后向站长申请，获批后查看。", [["全部时代", "#lore"], ["原初生命", "#era-primal"], ["不死长夜", "#era-night"], ["第二纪元", "#era-era2"]]),
       tile("mini", "#mini", "小游戏", "随手玩一局。", [["全部", "#mini"]]),
       tile("chat", "#chat", "聊天", "酒馆闲聊、设定讨论。", [["进入聊天", "#chat"]]),
@@ -295,7 +295,7 @@ async function route() {
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1797460299");
+      const { viewStory } = await import("./view-story.js?v=1797460442");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }

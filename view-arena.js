@@ -1,25 +1,25 @@
-import {avatar} from "./profile.js?v=1797460299";
-import { keyAction } from "./keybinds.js?v=1797460299";
+import {avatar} from "./profile.js?v=1797460442";
+import { keyAction } from "./keybinds.js?v=1797460442";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1797460299";
-import { BOT_LEVELS } from "./fighter.js?v=1797460299";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797460299";
-import { h, toast } from "./util.js?v=1797460299";
-import { grantXP } from "./progress.js?v=1797460299"; /* 账号等级、角色熟练度 */
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797460299";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797460299";
-import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797460299";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797460299";
-import { sfxToggle } from "./sfx.js?v=1797460299";
-import { charButton } from "./charselect.js?v=1797460299";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797460299";
+import { createArena } from "./arena.js?v=1797460442";
+import { BOT_LEVELS } from "./fighter.js?v=1797460442";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797460442";
+import { h, toast } from "./util.js?v=1797460442";
+import { grantXP } from "./progress.js?v=1797460442"; /* 账号等级、角色熟练度 */
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797460442";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797460442";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797460442";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797460442";
+import { sfxToggle } from "./sfx.js?v=1797460442";
+import { charButton } from "./charselect.js?v=1797460442";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797460442";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797460299"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1797460299";
-import { fmtTime } from "./util.js?v=1797460299";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797460442"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1797460442";
+import { fmtTime } from "./util.js?v=1797460442";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -90,7 +90,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         draw((() => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } })()); /* 先用本机存的角色马上画出来，不等存档（第一次进来存档读得慢，框是空的） */
         myChar(api).then((c) => draw(c.id)).catch(() => {}); return box; })(),
       h("div", { class: "mini-list" },
-        card("#arena-brawl", "长夜乱斗（俯视）", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
+        api.user && api.user.isAdmin && card("#arena-brawl", "长夜乱斗（俯视）· 站长", "像荒野乱斗：从上往下看，四面八方的敌人都看得见。和几个人机互打，躲草丛、绕墙，长夜之雾会收缩，活到最后的赢。"),
         card("#arena-train", "2D训练场", "对着木桩练连招，看伤害和每秒输出；也可以换成会还手、打不死的影子陪练。"),
         card("#arena-bot", "2D人机对决", "和电脑打：单人三局两胜，或者三人组（一决死战 / 三局两胜）。分简单、普通、困难、归弃，赢了有源晶。"),
         card("#arena-ninjatrain", "2.5D训练场", "练习前后走位和对线。和2D训练场一样，可以选木桩或影子陪练，查看伤害统计。"),
@@ -202,6 +202,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   let oppChar = char;
 
   // ---------- 长夜乱斗（俯视） ----------
+  if (mode === "brawl" && !(api.user && api.user.isAdmin)) { $view.append(h("div", { class: "card" }, h("h2", { text: "长夜乱斗" }), h("p", { class: "muted", text: "这个模式还在完善，暂时只有站长能玩。" }), h("a", { class: "btn", href: "#arena" }, "返回竞技场"))); return; } /* 长夜乱斗还没完善，先只给站长 */
   if (mode === "brawl") {
     let bots = 5;
     const pick = () => show("长夜乱斗", [
