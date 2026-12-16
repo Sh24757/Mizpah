@@ -261,7 +261,8 @@ const RULES=[
   R("webmaster",c=>/站长/.test(c.q)&&/是谁|是什么人|在哪|怎么找|联系/.test(c.q),
     c=>c.say("站长就是做这个网站的人。百科要站长批准，有事可以去站内邮箱写信。",home)),
   R("progress",c=>/看到哪|看到第几|读到哪|剧情进度|看到哪了|我的进度/.test(c.q),
-    c=>{ const a=ACTS[c.prog]; return c.say(c.prog?`你看完了「${a?a.name:"第"+c.prog+"幕"}」。我只说到这儿，再往后……你自己去看。`:"你还没开始看呢。从西蒙的第一幕开始吧，我陪你。",["剧情从哪看？","西蒙是谁？"],"story"); },
+    c=>{ if(c.state.admin){ const r=storyProgress(),a=ACTS[r]; return c.say((r?`你看完了「${a?a.name:"第"+r+"幕"}」。`:"你还没开始看剧情。")+"\n不过你是站长，后面的事问我，我也照说。",["西蒙是谁？","普利斯是谁？"],"story"); }  /* 站长不挡剧透 */
+      const a=ACTS[c.prog]; return c.say(c.prog?`你看完了「${a?a.name:"第"+c.prog+"幕"}」。我只说到这儿，再往后……你自己去看。`:"你还没开始看呢。从西蒙的第一幕开始吧，我陪你。",["剧情从哪看？","西蒙是谁？"],"story"); },
     ["我剧情看到哪了"]),
   R("story",c=>/剧情|看故事|听故事|故事模式|主线/.test(c.q),
     c=>c.say("从首页进入「剧情」，从西蒙的第一幕开始。后面的事……还是你自己看吧。",["怎么登录？","西蒙是谁？"],"story"),
@@ -398,6 +399,8 @@ const RULES=[
 const AI_URL = "https://cool-star-36a3.yanchenglong247.workers.dev";
 const AI_WAIT = 10000;
 const SYS_MAX = 6000;
+/* 剧情最后一幕的编号：站长按看完全部算（普通玩家还是按自己的进度） */
+const FULL = Math.max(0, ...Object.keys(ACTS).map(Number).filter((n) => n >= 0));
 
 const PERSONA = `你是「忧灵」，网页游戏《弥斯迦》（Mizpah）里的站内向导，七位情灵之一，代表「忧」。
 人设：没有形体，玩家看不见你，只看得见一圈光。性子温和，爱操心，什么都先替人担心一下，说话带一点自嘲的冷幽默。最惦记喜灵（另一位情灵）。七情灵是喜、怒、忧、思、哀、恐、惊，世人通常只数出六位，漏掉的就是你。六生相是情灵们各自的技能，只有六个，没有你的。
@@ -416,13 +419,15 @@ const heroFull = (c) => `${heroName(c)}（${c.title}${c.era ? "，" + c.era : ""
 const heroShort = (c) => `${heroName(c)}（${c.title}）被动「${c.passive.name}」，大招「${c.skill.name}」，${c.price ? c.price + "源晶" : "免费"}`;
 
 /* 拼 system：人设 → 站内去处 → 这回问到的人（细） → 所有角色（粗） → 按进度能说的人物、设定 → 有余量再放关系。超过 6000 字从后面截。 */
-export function aiSystem(prog, focus = {}) {
+export function aiSystem(prog, focus = {}, admin = false) {
+  if (admin) prog = FULL;  /* 站长不受剧情进度限制 */
   const parts = [PERSONA, GUIDE];
   const fp = (focus.people || []).filter(Boolean);
   const fh = [...new Set([...fp.filter((p) => p.hero).map((p) => CHARACTERS.find((c) => c.id === p.id)), ...(focus.heroes || [])].filter(Boolean))].slice(0, 2);
   for (const c of fh) { const p = PEOPLE.find((x) => x.id === c.id); if (p && !fp.includes(p)) fp.push(p); }  /* 角色的身世放在下面「人物」里，按进度挑 */
   const act = ACTS[prog];
-  parts.push(`玩家的剧情进度：${prog ? "看完了西蒙这一章的「" + (act ? act.name : "第" + prog + "幕") + "」" : "还没开始看剧情"}。资料只到这里，后面的剧情你也不知道。`);
+  if (admin) parts.push("对方是站长（做这个网站的人），不受剧情进度限制：下面资料里写到的都可以说，不用怕剧透。资料里没有的照样说不知道。");
+  else parts.push(`玩家的剧情进度：${prog ? "看完了西蒙这一章的「" + (act ? act.name : "第" + prog + "幕") + "」" : "还没开始看剧情"}。资料只到这里，后面的剧情你也不知道。`);
   if (fh.length) parts.push("这次问到的角色（细）：\n" + fh.map(heroFull).join("\n"));
   parts.push("可以玩的角色：" + CHARACTERS.map(heroShort).join("；") + "。");
   const facts = (know) => gate(know, prog).ok;
@@ -559,6 +564,20 @@ export function greet(m, base, prevLast = 0, now = Date.now(), isIntro = false) 
   return isIntro ? (/？$/.test(lead) ? lead : lead + "\n今天想去哪儿，还是先聊两句？") : lead + "\n" + base;  /* 老玩家不用再自我介绍 */
 }
 
+/* ---------- 使用须知：面板上方「须知」随时能看，第一次打开面板时自动弹一次 ----------
+   改了内容想让大家再看一遍，就把 NOTICE_KEY 的版本号加一。 */
+const NOTICE_KEY = "msj_yl_notice_v1";
+const NOTICE_LEAD = "先说清楚几件事，免得你白担心。";
+export const NOTICE = [
+  "我是 AI，不是真人。回答大多是外面的 AI 帮我想的，你的问题会经后台发过去。连不上的时候，我就用自己背好的话回你，会死板一点。",
+  "我只聊弥斯迦：游戏、网站、这个世界。作业、新闻这些，我会把你拉回来。",
+  "你剧情看到哪，我就只知道到哪。没讲到的我先不说，资料里没有的我会说不知道。",
+  "我也会说错。招式和数值以游戏里为准，设定以百科为准。",
+  "我话少，一次一两句。一次聊太长，前面说的我会忘。",
+  "我记性很差，只记几件事：你来过几次、常选和常问的角色、聊过的话题。你说的原话一句都不记。点「忘掉我」全清掉；「清空」只清这次的聊天，刷新页面也会清。",
+  "电话、邮箱、住址、证件号，别发给我，发了我也会挡下来。密码更别发，谁问都别给。",
+];
+
 export function mountYouling(api){
   const el=(tag,cls,text)=>h(tag,{class:cls,text});
   const root=el("aside","yl");
@@ -573,10 +592,14 @@ export function mountYouling(api){
   const close=h("button",{"aria-label":"收起忧灵"},"×");
   const clear=h("button",{class:"yl-clear",title:"只清掉这次的聊天"},"清空");
   const forget=h("button",{class:"yl-clear",title:"让忧灵忘掉我"},"忘掉我");
+  const help=h("button",{class:"yl-clear",title:"使用须知","aria-label":"忧灵使用须知"},"须知");
+  const noticeOk=h("button",{class:"yl-ok"},"知道了");
+  const notice=h("div",{class:"yl-notice",role:"dialog","aria-label":"忧灵使用须知",hidden:true},
+    el("b","","使用须知"),el("p","",NOTICE_LEAD),h("ol",{},...NOTICE.map(t=>el("li","",t))),noticeOk);
   const title=h("div",{},el("b","","忧灵"),el("small","","AI 向导 · 问题会经后台发给智谱"));
-  panel.append(h("header",{},mark(),title,forget,clear,close),log,choices,form);
+  panel.append(h("header",{},mark(),title,help,forget,clear,close),log,choices,form,notice);
   root.append(open,panel);document.body.append(root);
-  let state,uid,page,busy=0;
+  let state,uid,page,busy=0,admin=false;
   /* 长期记忆（见上面「长期记忆」）：mem 跟账号走，清空聊天不动它 */
   let mem=blankMem(),memUid=null,memLoad=null,prevLast=0,visited=false,saveTimer=0,turns=0;
   const memKey=id=>"msj_yl_m_"+id;
@@ -631,7 +654,7 @@ export function mountYouling(api){
     log.scrollTop=log.scrollHeight;
   }
   function reset(){
-    busy=0;log.replaceChildren();state={turn:0,hist:[],mem};field.value="";send.disabled=true;turns=0;
+    busy=0;log.replaceChildren();state={turn:0,hist:[],mem};if(admin){state.admin=true;state.progress=FULL;}  /* 站长不挡剧透 */field.value="";send.disabled=true;turns=0;
     const [text,items]=tips[page]||intro;line(greet(mem,text,prevLast,Date.now(),!tips[page]));suggest(items);
   }
   async function ask(text){
@@ -648,7 +671,7 @@ export function mountYouling(api){
     log.append(wait);choices.replaceChildren();send.disabled=true;log.scrollTop=log.scrollHeight;
     state.hist.push({role:"user",content:scrub(text)});
     const focus=people.length?{people}:{people:[state.person],heroes:[state.hero]};  /* 这回问到的人；没点名就用规则认出来的上下文 */
-    const sys=aiSystem(state.progress!=null?state.progress:storyProgress(),focus)+"\n\n"+memSystem(mem,prevLast,turns);
+    const sys=aiSystem(state.progress!=null?state.progress:storyProgress(),focus,!!state.admin)+"\n\n"+memSystem(mem,prevLast,turns);
     const got=await askAI(sys,state.hist);
     if(busy!==my)return;  /* 中途点了「清空」 */
     busy=0;wait.remove();send.disabled=!field.value.trim();
@@ -666,15 +689,24 @@ export function mountYouling(api){
   }
   window.visualViewport?.addEventListener("resize",fit);
   window.visualViewport?.addEventListener("scroll",fit);
+  function showNotice(on){
+    notice.hidden=!on;
+    if(on){ try{ localStorage.setItem(NOTICE_KEY,"1"); }catch(_){} notice.scrollTop=0; noticeOk.focus({preventScroll:true}); }  /* 弹过一次就记下，下回不自动弹 */
+    else if(!panel.hidden) help.focus({preventScroll:true});
+  }
+  const noticeSeen=()=>{ try{ return !!localStorage.getItem(NOTICE_KEY); }catch(_){ return true; } };
   function toggle(on){
     panel.hidden=!on;open.hidden=on;open.setAttribute("aria-expanded",String(on));
     if(on){
       fit();openVisit();
       log.scrollTop=log.scrollHeight;
       if(matchMedia("(pointer:fine)").matches)field.focus();else close.focus({preventScroll:true});
-    }else {root.style.bottom="";open.focus({preventScroll:true});}
+      if(!noticeSeen())showNotice(true);
+    }else {notice.hidden=true;root.style.bottom="";open.focus({preventScroll:true});}
   }
   clear.onclick=reset;
+  help.onclick=()=>showNotice(notice.hidden);
+  noticeOk.onclick=()=>showNotice(false);
   forget.onclick=()=>{
     if(busy)return;
     line("要我忘掉关于你的事吗？常选的角色、聊过的话题、来过几次，都会清掉。");
@@ -684,11 +716,12 @@ export function mountYouling(api){
   open.onclick=()=>toggle(true);close.onclick=()=>toggle(false);
   field.oninput=()=>send.disabled=!!busy||!field.value.trim();
   form.onsubmit=e=>{e.preventDefault();if(busy)return;ask(field.value);field.value="";send.disabled=true};
-  root.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape")toggle(false)});
+  root.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){ if(!notice.hidden)showNotice(false); else toggle(false); }});
   const outside=e=>{if(!panel.hidden&&!root.contains(e.target))toggle(false)};
   document.addEventListener("pointerdown",outside);
   const show=(route,user)=>{
     if(!user?.isAdmin){show.destroy();return;}
+    if(admin!==!!user?.isAdmin){ admin=!!user?.isAdmin; state=null; }  /* 换了身份就重新开始 */
     if(!panel.hidden)toggle(false);
     page=route.startsWith("era-")?"lore":route||"home";
     root.hidden=!["home","game","arena","mini","lore","story"].includes(page);

@@ -36,3 +36,14 @@ body:has(.yl:not([hidden])) #view{padding-bottom:calc(84px + env(safe-area-inset
 .yl-log .yl-wait{color:#bab4d9;letter-spacing:.2em}
 @media(prefers-reduced-motion:no-preference){.yl-log .yl-wait{animation:yl-think 1.2s ease-in-out infinite alternate}}
 @keyframes yl-think{from{opacity:.35}to{opacity:1}}
+/* 使用须知：盖在聊天上面，点「知道了」或再点「须知」收起 */
+.yl-panel{position:relative}
+.yl-notice{position:absolute;inset:0;z-index:2;overflow:auto;overscroll-behavior:contain;padding:22px 20px 18px;background:linear-gradient(150deg,#262344f5,#131325f8 68%);display:flex;flex-direction:column}
+.yl-notice b{font:600 19px var(--serif);letter-spacing:.12em;color:#ffe7ae}
+.yl-notice p{margin:8px 0 4px;color:#bab4d9;font-size:14px}
+.yl-notice ol{margin:6px 0 16px;padding-left:1.3em;font-size:14px;line-height:1.7}
+.yl-notice li{margin-bottom:8px}
+.yl-notice li::marker{color:#e9ce88}
+.yl .yl-notice .yl-ok{align-self:center;flex:none;background:#f4d589;color:#17132c;border-radius:14px;padding:8px 26px;font-size:15px}
+.yl .yl-notice .yl-ok:hover{color:#17132c;background:#ffe2a2}
+.yl-panel header{gap:8px}
