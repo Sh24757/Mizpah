@@ -1,8 +1,8 @@
-import { CHARACTERS } from "./characters.js?v=1797387087";
-import { SPELLS } from "./spells.js?v=1797387087";
-import { keysFor, keyName } from "./keybinds.js?v=1797387087";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1797387087";
-import { h } from "./util.js?v=1797387087";
+import { CHARACTERS } from "./characters.js?v=1797387914";
+import { SPELLS } from "./spells.js?v=1797387914";
+import { keysFor, keyName } from "./keybinds.js?v=1797387914";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1797387914";
+import { h } from "./util.js?v=1797387914";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -110,11 +110,11 @@ export function answer(input,state={turn:0}){
   const setHero = c => { state.hero=c; state.heroAt=n; };
   const ctx={q,raw,state,heroes,hero,people,topic,last,pending,prog,n,ctxHero,ctxPerson,more,setHero,say,pick,style};
 
-  for(const r of RULES) if(r.when(ctx)){ const out=r.run(ctx); if(out) return out; }
+  for(const r of RULES) if(r.when(ctx)){ const out=r.run(ctx); if(out){ out.rule=r.id; return out; } }
   /* 都对不上：找最像的例句 */
   const near=[];
   for(const r of RULES){ let s=0; for(const e of (r.ex||[])) s=Math.max(s,like(q,norm(e))); if(s>=0.5) near.push([s,r]); }
-  for(const [,r] of near.sort((x,y)=>y[0]-x[0])){ const out=r.run(ctx); if(out) return out; }
+  for(const [,r] of near.sort((x,y)=>y[0]-x[0])){ const out=r.run(ctx); if(out){ out.rule=r.id; return out; } }
   if(people.length) return whoIs(ctx,people[0]);
   if(topic) return aboutTopic(ctx,topic);
   return say("这句我还没听懂。换个说法试试？我熟悉站里的去处、角色招式和一些人物的事，也攒了几个笑话。",["我该玩谁？","西蒙是谁？","讲个笑话"]);
@@ -207,6 +207,14 @@ const STOP="的了吗呢啊吧呀么怎什是用玩会能要我你他她它这�
 /* ---------- 规则：从上往下，第一条对得上的回答。ex = 例句，问法对不上关键词时用来比像不像 ---------- */
 const R=(id,when,run,ex)=>({id,when,run,ex});
 const RULES=[
+  R("remember",c=>/记得我|还记得|你记得|认识我|记住我|忘了我|忘掉我|记性|你记了什么|记我什么/.test(c.q)&&!c.people.length&&!c.topic,
+    c=>{
+      if(/忘了我|忘掉我/.test(c.q)) return c.say("想让我忘掉，就点上面的「忘掉我」。我会把记的那几件事全清掉。",home);
+      const m=c.state.mem, t=m&&memFacts(m);
+      if(!t) return c.say("我还没记住你什么。多来几回，我就认得了。\n放心，我只记常玩的角色、聊过的话题、来过几次，不记你说的原话。",home);
+      return c.say("记得一点："+t+"。\n就这些，不记你说的原话。想让我忘掉，点上面的「忘掉我」。",home);
+    },
+    ["你还记得我吗","你记得我什么"]),
   R("friends",c=>/好友|朋友.*(玩|对战|打|联机|一起)|房间|联机|匹配|开黑|一起玩/.test(c.q)&&!c.people.length,
     c=>c.say("在好友对战里开房，把六位房间号或链接发给朋友。让对方加入同一个房间，别两个人都开房……那就各等各的了。",play,"friends"),
     ["怎么和朋友一起玩","怎么跟同学对战","能双人吗"]),
@@ -464,7 +472,94 @@ export async function askAI(system, messages, { fetchFn = fetch, wait = AI_WAIT 
   }
 }
 
-export function mountYouling(){
+/* ---------- 长期记忆：每个玩家只记几件和游戏有关的事 ----------
+   记什么：来过几次、上次什么时候来、一共说了几句、常问到的角色、最近常选的角色、最近聊过的话题。
+   话题只从固定的名单里挑（规则的名字、知识库里的人名和设定名），不记玩家说的原话，也就记不进私人信息。
+   存哪：账号里只有自己能读写的 private/{uid} 的 youling 字段（backend.js 的 getYoulingMemory 等），本机 localStorage 再存一份备用。
+   面板上的「忘掉我」两边一起删。 */
+const RULE_TOPIC = { friends:"好友对战", skin:"换皮肤", coin:"赚源晶", night5:"第五夜", night10:"打伪源", bot:"人机对决", ninja:"忍斗",
+  train:"练招", game:"不死长夜", story:"剧情", progress:"剧情", lore:"百科", records:"战绩和回放", settings:"设置", keys:"按键",
+  spell:"六生相", recommend:"选角色", style:"选角色", first:"新手入门", list:"角色", free:"解锁角色", dodge:"闪避", tide:"潮琳的传送",
+  mini:"小游戏", login:"登录", chatroom:"聊天频道", spirits:"情灵", joke:"笑话", year:"年份", relation:"人物关系" };
+const MEM_TOPICS = 6, MEM_HEROES = 4, AWAY = 2 * 3600e3;
+const topicOk = (t) => Object.values(RULE_TOPIC).includes(t) || PEOPLE.some((p) => p.name === t) || TOPICS.some((x) => x.name === t);
+const count = (n) => Math.max(0, Math.min(9999, Math.floor(+n || 0)));
+export const blankMem = () => ({ v: 1, visits: 0, chats: 0, last: 0, ask: {}, pick: {}, topics: [] });
+/* 读进来的东西先洗一遍：只留认得的字段、认得的角色和话题，数字有上限（存档被人改过也带不进怪东西） */
+export function cleanMem(m) {
+  const out = blankMem();
+  if (!m || typeof m !== "object") return out;
+  out.visits = count(m.visits); out.chats = count(m.chats);
+  out.last = Math.max(0, Math.min(Date.now() + 864e5, +m.last || 0));
+  for (const k of ["ask", "pick"]) for (const [id, n] of Object.entries(m[k] || {})) if (CHARACTERS.some((c) => c.id === id) && count(n)) out[k][id] = count(n);
+  out.topics = (Array.isArray(m.topics) ? m.topics : []).filter((t) => typeof t === "string" && topicOk(t)).filter((t, i, a) => a.indexOf(t) === i).slice(0, MEM_TOPICS);
+  return out;
+}
+const bump = (map, id) => { map[id] = (map[id] || 0) + 1; const top = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, MEM_HEROES); for (const k of Object.keys(map)) delete map[k]; for (const [k, n] of top) map[k] = Math.min(n, 9999); };
+const topOf = (map, n = 3) => Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, n).map(([id]) => CHARACTERS.find((c) => c.id === id)).filter(Boolean).map(heroName);
+/* 打开面板：隔了两小时以上算新的一次 */
+export function noteVisit(m, now = Date.now(), picked = null) {
+  const fresh = !m.last || now - m.last >= AWAY;
+  if (fresh) { m.visits = count(m.visits + 1); if (picked) bump(m.pick, picked.id); }
+  m.last = now;
+  return fresh;
+}
+/* 说完一句：记问到的角色和话题（只用名单里的词） */
+export function noteTurn(m, { people = [], topic = null, rule = "", hero = null } = {}) {
+  m.chats = count(m.chats + 1);
+  const heroes = new Set(people.filter((p) => p.hero).map((p) => p.id));
+  if (rule === "hero" && hero) heroes.add(hero.id);
+  for (const id of heroes) if (CHARACTERS.some((c) => c.id === id)) bump(m.ask, id);
+  const add = [];
+  for (const p of people) if (!p.hero) add.push(p.name);
+  if (topic) add.push(topic.name);
+  if (RULE_TOPIC[rule]) add.push(RULE_TOPIC[rule]);
+  for (const t of add.reverse()) if (topicOk(t)) { m.topics = [t, ...m.topics.filter((x) => x !== t)].slice(0, MEM_TOPICS); }
+}
+const ago = (ms) => { const d = Math.floor(ms / 864e5); return d >= 30 ? "一个多月前" : d >= 7 ? Math.floor(d / 7) + " 周前" : d >= 2 ? d + " 天前" : d >= 1 ? "昨天" : "今天早些时候"; };
+/* 一句话说记得什么（规则回答「你记得我吗」用） */
+export function memFacts(m) {
+  if (!m || !m.visits) return "";
+  const out = [`你来找我聊过 ${m.visits} 回`];
+  const a = topOf(m.ask), p = topOf(m.pick, 2);
+  if (p.length) out.push("常选" + p.join("、"));
+  if (a.length) out.push("常问" + a.join("、"));
+  if (m.topics.length) out.push("聊过" + m.topics.slice(0, 3).join("、"));
+  return out.join("，");
+}
+const bond = (v) => (v >= 10 ? "old" : v >= 3 ? "known" : v >= 2 ? "met" : "new");
+/* 给 AI 的那一段。prevLast = 这回打开之前上次来的时间；turns = 这回已经说了几句 */
+export function memSystem(m, prevLast = 0, turns = 0, now = Date.now()) {
+  if (!m || !m.visits) return "关于这位玩家：第一次来找你聊天。礼貌、温和一点，别装熟。";
+  const b = bond(m.visits);
+  const facts = [`这是第 ${m.visits} 次来找你聊天` + (prevLast && m.visits > 1 ? `，上次是${ago(now - prevLast)}` : "")];
+  const a = topOf(m.ask), p = topOf(m.pick, 2);
+  if (p.length) facts.push("最近常选的角色：" + p.join("、"));
+  if (a.length) facts.push("常问到的角色：" + a.join("、"));
+  if (m.topics.length) facts.push("以前聊过：" + m.topics.join("、"));
+  const tone = { new: "还不熟，礼貌、温和，别装熟。", met: "见过一两回，可以自然一点。", known: "算是认识了，说话更自然、更亲近一点。", old: "老朋友了，可以更熟络、放松，偶尔开个小玩笑。" }[b];
+  const use = turns > 1 ? "这次已经聊开了，别再提以前的事。" : "如果合适，可以在这次的头一两句里轻轻带一句以前的事（比如问问上回的第五夜过了没有），一次就够，不合适就不提。";
+  return `关于这位玩家（只是让你说话像认识对方，不是要你说出来）：${facts.join("；")}。
+熟悉度：${tone}
+用法：不要逐条复述或列出这些，不要说「根据记录」「我记得你常玩……」这种话，别让玩家觉得被盯着。${use}
+玩家问你记得什么，就简单如实说：只记得常选和常问的角色、聊过的话题、来过几次，不记聊天原话；想清掉可以点面板上的「忘掉我」。`;
+}
+/* 打开面板时的第一句：老玩家换个招呼，按熟悉程度不一样 */
+const PLAY_TOPIC = ["第五夜", "打伪源", "人机对决", "忍斗", "练招", "不死长夜", "闪避", "好友对战", "赚源晶", "选角色", "潮琳的传送"];
+export function greet(m, base, prevLast = 0, now = Date.now(), isIntro = false) {
+  if (!m || !m.visits || !prevLast || now - prevLast < AWAY) return base;
+  const b = bond(m.visits + 1);
+  const long = now - prevLast >= 7 * 864e5;
+  const t = m.topics[0];
+  const back = t ? (PLAY_TOPIC.includes(t) ? `上回的「${t}」，后来顺利吗？` : `上回聊到「${t}」，还想接着听吗？`) : "";
+  const lead = long ? (b === "old" ? "好久不见。我还以为你被长夜留下了，担心了好一阵。" : "好久不见。还认得路吗？")
+    : b === "old" ? "又来了。" + (back || "今天也替你留了位置。")
+    : b === "known" ? "你来啦。" + back
+    : "又见面了。";
+  return isIntro ? (/？$/.test(lead) ? lead : lead + "\n今天想去哪儿，还是先聊两句？") : lead + "\n" + base;  /* 老玩家不用再自我介绍 */
+}
+
+export function mountYouling(api){
   const el=(tag,cls,text)=>h(tag,{class:cls,text});
   const root=el("aside","yl");
   const mark=()=>el("span","yl-mark","✦");
@@ -476,11 +571,52 @@ export function mountYouling(){
   const send=h("button",{type:"submit","aria-label":"发送",disabled:true},"↑");
   const form=h("form",{},field,send);
   const close=h("button",{"aria-label":"收起忧灵"},"×");
-  const clear=h("button",{class:"yl-clear"},"清空");
+  const clear=h("button",{class:"yl-clear",title:"只清掉这次的聊天"},"清空");
+  const forget=h("button",{class:"yl-clear",title:"让忧灵忘掉我"},"忘掉我");
   const title=h("div",{},el("b","","忧灵"),el("small","","AI 向导 · 问题会经后台发给智谱"));
-  panel.append(h("header",{},mark(),title,clear,close),log,choices,form);
+  panel.append(h("header",{},mark(),title,forget,clear,close),log,choices,form);
   root.append(open,panel);document.body.append(root);
   let state,uid,page,busy=0;
+  /* 长期记忆（见上面「长期记忆」）：mem 跟账号走，清空聊天不动它 */
+  let mem=blankMem(),memUid=null,memLoad=null,prevLast=0,visited=false,saveTimer=0,turns=0;
+  const memKey=id=>"msj_yl_m_"+id;
+  const localGet=id=>{ try{ return JSON.parse(localStorage.getItem(memKey(id))||"null"); }catch(_){ return null; } };
+  const localSet=(id,m)=>{ try{ localStorage.setItem(memKey(id),JSON.stringify(m)); }catch(_){} };
+  function loadMem(id){
+    memUid=id; mem=cleanMem(localGet(id)); prevLast=mem.last; visited=false;
+    const my=memLoad=(async()=>{
+      try{
+        const remote=api?.getYoulingMemory?await api.getYoulingMemory(id):null;
+        if(memLoad!==my||memUid!==id)return;
+        if(remote){ const r=cleanMem(remote); if(r.chats>=mem.chats||r.visits>=mem.visits){ const seen=visited; mem=r; if(!seen)prevLast=r.last; else noteVisit(mem,Date.now(),pickedHero()); localSet(id,mem); } }
+      }catch(_){}
+      if(memLoad===my&&memUid===id&&state&&log.childElementCount===1&&!busy)reset();  /* 还没开口：按读到的记忆重新打招呼 */
+    })();
+  }
+  function saveMem(){
+    const id=memUid; if(!id)return;
+    localSet(id,mem);
+    clearTimeout(saveTimer);
+    const snap=JSON.parse(JSON.stringify(mem));
+    saveTimer=setTimeout(pending.run=()=>{ saveTimer=0;pending.run=null; api?.saveYoulingMemory?.(id,snap)?.catch?.(()=>{}); },2000);
+  }
+  const pending={run:null};
+  const flush=()=>{ if(saveTimer&&pending.run){ clearTimeout(saveTimer); pending.run(); } };  /* 换账号、离开页面前先写完 */
+  addEventListener("pagehide",flush);
+  function openVisit(){
+    if(visited||!memUid)return;
+    visited=true; noteVisit(mem,Date.now(),pickedHero()); saveMem();
+  }
+  async function forgetMe(){
+    const id=memUid; clearTimeout(saveTimer); saveTimer=0; pending.run=null; memLoad=null;
+    mem=blankMem(); prevLast=0; visited=false; if(state)state.mem=mem;  /* 之后再开口就从第一次重新记 */
+    try{ localStorage.removeItem(memKey(id)); }catch(_){}
+    let ok=true;
+    try{ if(id&&api?.forgetYoulingMemory) await api.forgetYoulingMemory(id); }catch(_){ ok=false; }
+    if(memUid!==id)return;
+    line(ok?"好，忘了。常选的角色、聊过的话题、来过几次，都清掉了。\n下回见面，就当是第一次。":"这台设备上的已经清掉了，账号里那份没删成，可能是网断了。过一会儿再点一次「忘掉我」吧。");
+    suggest(home);
+  }
   function line(text,mine=false,link){
     const bubble=el("div",mine?"yl-me":"yl-reply",text);
     if(link){
@@ -495,21 +631,25 @@ export function mountYouling(){
     log.scrollTop=log.scrollHeight;
   }
   function reset(){
-    busy=0;log.replaceChildren();state={turn:0,hist:[]};field.value="";send.disabled=true;
-    const [text,items]=tips[page]||intro;line(text);suggest(items);
+    busy=0;log.replaceChildren();state={turn:0,hist:[],mem};field.value="";send.disabled=true;turns=0;
+    const [text,items]=tips[page]||intro;line(greet(mem,text,prevLast,Date.now(),!tips[page]));suggest(items);
   }
   async function ask(text){
     if(!text.trim()||busy)return;
     line(scrub(text),true);  /* 电话、邮箱这类东西不留在聊天框里 */
     const people=findPeople(norm(text));
+    state.mem=mem;
     const reply=answer(text,state);  /* 规则先算好：链接、推荐问题用它的；AI 接不上就用它的话 */
-    if(privateKind(text)||!norm(text)){ line(reply.text,false,reply.link);suggest(reply.chips);return; }  /* 私人信息不发出去 */
+    if(privateKind(text)||!norm(text)){ line(reply.text,false,reply.link);suggest(reply.chips);return; }  /* 私人信息不发出去，也不记 */
+    openVisit(); turns++;
+    noteTurn(mem,{people,topic:findTopic(norm(text)),rule:reply.rule,hero:state.hero}); saveMem();
     const my=busy=Date.now();
     const wait=el("div","yl-reply yl-wait","……");wait.setAttribute("aria-label","忧灵在想");
     log.append(wait);choices.replaceChildren();send.disabled=true;log.scrollTop=log.scrollHeight;
     state.hist.push({role:"user",content:scrub(text)});
     const focus=people.length?{people}:{people:[state.person],heroes:[state.hero]};  /* 这回问到的人；没点名就用规则认出来的上下文 */
-    const got=await askAI(aiSystem(state.progress!=null?state.progress:storyProgress(),focus),state.hist);
+    const sys=aiSystem(state.progress!=null?state.progress:storyProgress(),focus)+"\n\n"+memSystem(mem,prevLast,turns);
+    const got=await askAI(sys,state.hist);
     if(busy!==my)return;  /* 中途点了「清空」 */
     busy=0;wait.remove();send.disabled=!field.value.trim();
     const say=got?got.text:reply.text;
@@ -529,12 +669,18 @@ export function mountYouling(){
   function toggle(on){
     panel.hidden=!on;open.hidden=on;open.setAttribute("aria-expanded",String(on));
     if(on){
-      fit();
+      fit();openVisit();
       log.scrollTop=log.scrollHeight;
       if(matchMedia("(pointer:fine)").matches)field.focus();else close.focus({preventScroll:true});
     }else {root.style.bottom="";open.focus({preventScroll:true});}
   }
   clear.onclick=reset;
+  forget.onclick=()=>{
+    if(busy)return;
+    line("要我忘掉关于你的事吗？常选的角色、聊过的话题、来过几次，都会清掉。");
+    choices.replaceChildren(h("button",{onclick:forgetMe},"忘掉吧"),h("button",{onclick:()=>{line("好，那我接着记着。");suggest(home);}},"算了"));
+    log.scrollTop=log.scrollHeight;
+  };
   open.onclick=()=>toggle(true);close.onclick=()=>toggle(false);
   field.oninput=()=>send.disabled=!!busy||!field.value.trim();
   form.onsubmit=e=>{e.preventDefault();if(busy)return;ask(field.value);field.value="";send.disabled=true};
@@ -546,11 +692,13 @@ export function mountYouling(){
     if(!panel.hidden)toggle(false);
     page=route.startsWith("era-")?"lore":route||"home";
     root.hidden=!["home","game","arena","mini","lore","story"].includes(page);
+    if(uid!==user?.uid){ flush(); loadMem(user.uid); }
     if(uid!==user?.uid || !state || log.childElementCount===1)reset();
     else suggest(tips[page]?.[1]||home);
     uid=user?.uid;
   };
   show.destroy=()=>{
+    flush(); removeEventListener("pagehide",flush);
     document.removeEventListener("pointerdown",outside);
     window.visualViewport?.removeEventListener("resize",fit);
     window.visualViewport?.removeEventListener("scroll",fit);

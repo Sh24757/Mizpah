@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797387087";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797387914";
 
 export function publicStats(p={}){
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -284,6 +284,21 @@ async function makeFirebase() {
     async saveLore(id, data) { await F.setDoc(F.doc(db, "lore", id), data); },
     async deleteLore(id) { await F.setDoc(F.doc(db, "lore", id), { deleted: true }); },
 
+    /* 忧灵的长期记忆：放在只有自己能读写的 private/{uid} 里的 youling 字段（现有规则就允许，不用改控制台）。
+       uid 不对（中途换了账号）就不读不写，免得写到别人账上。 */
+    async getYoulingMemory(uid) {
+      if (!user || user.uid !== uid) return null;
+      const s = await F.getDoc(F.doc(db, "private", uid));
+      return s.exists() ? (s.data().youling || null) : null;
+    },
+    async saveYoulingMemory(uid, mem) {
+      if (!user || user.uid !== uid) return;
+      await F.setDoc(F.doc(db, "private", uid), { youling: mem }, { merge: true });
+    },
+    async forgetYoulingMemory(uid) {
+      if (!user || user.uid !== uid) return;
+      await F.setDoc(F.doc(db, "private", uid), { youling: F.deleteField() }, { merge: true });
+    },
     async getPlayer() {
       if (!user) return null;
       const uid=user.uid;
@@ -475,6 +490,9 @@ function makeDemo() {
     async saveLore(id, data) { const l = store.get("lore", {}); l[id] = data; store.set("lore", l); },
     async deleteLore(id) { const l = store.get("lore", {}); l[id] = { deleted: true }; store.set("lore", l); },
 
+    async getYoulingMemory(uid) { return user && user.uid === uid ? store.get("yl_mem_" + uid, null) : null; },
+    async saveYoulingMemory(uid, mem) { if (user && user.uid === uid) store.set("yl_mem_" + uid, mem); },
+    async forgetYoulingMemory(uid) { try { localStorage.removeItem("msj_yl_mem_" + uid); } catch (_) {} },
     async getPlayer() {
       if (!user) return null;
       return store.get("player_" + user.uid, { crystals: 0, owned: ["lenie"] });
