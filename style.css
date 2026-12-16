@@ -789,7 +789,7 @@ a.rec-card:hover { border-color: var(--gold2); }
 .profile-head{display:flex;align-items:center;gap:14px;font-size:19px}
 .profile-head .seal{width:56px;height:56px;font-size:26px}
 .profile-body{display:grid;gap:14px;margin-bottom:18px;overflow-wrap:anywhere}
-.profile-counts{display:grid;grid-template-columns:repeat(5,1fr);padding:16px 0;border-block:1px solid var(--line);text-align:center;font-size:13px;color:var(--muted)}
+.profile-counts{display:grid;grid-template-columns:repeat(4,1fr);row-gap:12px;padding:16px 0;border-block:1px solid var(--line);text-align:center;font-size:13px;color:var(--muted)}
 .profile-counts b{display:block;color:var(--gold);font-size:clamp(16px,4vw,22px);margin-bottom:5px}
 .profile-body summary{cursor:pointer;color:var(--text)}
 .collection{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}

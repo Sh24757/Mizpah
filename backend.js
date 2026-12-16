@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797451348";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797452091";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -11,7 +11,8 @@ export function publicStats(p={},full=true){ /* full：带上账号等级和熟�
   const base={owned:ids(p.owned),skins:ids(p.skins),crystals:p.crystals||0,streak};
   if(!full)return base;
   const mas={};for(const [id,m] of Object.entries(p.mastery||{}))if(/^[a-z0-9_]{1,30}$/.test(id)&&Number.isSafeInteger(m&&m.lv))mas[id]=Math.max(1,Math.min(10,m.lv));
-  return {...base,lv:Number.isSafeInteger(p.lv)?Math.max(1,Math.min(50,p.lv)):1,mas};
+  const n=(v,max)=>Number.isSafeInteger(v)?Math.max(0,Math.min(max,v)):0;
+  return {...base,lv:Number.isSafeInteger(p.lv)?Math.max(1,Math.min(50,p.lv)):1,mas,ld:n(p.loginDays,100000),ls:n(p.loginStreak,100000)};
 }
 const originBalance=Symbol("balance");
 const FB_VER = "10.12.2"; /* 改版本时 index.html 里预先下载 Firebase 的那三行（modulepreload）也要一起改 */

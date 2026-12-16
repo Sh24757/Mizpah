@@ -1,8 +1,8 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 以后的天赋树：每个角色熟练度每升 1 级给 1 个天赋点（= lv - 1），只在闯关、长夜乱斗、打 Boss 生效
-import { h, toast, modal } from "./util.js?v=1797451348";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797451348";
+import { h, toast, modal } from "./util.js?v=1797452091";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797452091";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -18,7 +18,7 @@ export const masTitle = (lv) => { let t = MAS_TITLES[0]; for (const x of MAS_TIT
 // 每种模式一局给多少经验 [赢, 输]
 const XP = { bot: [40, 20], ninja: [40, 20], match: [60, 30], room: [50, 25], story: [50, 25], boss: [80, 30], brawl: [45, 20] };
 const MODE_NAME = { bot: "人机对战", ninja: "忍斗", match: "匹配", room: "好友对战", story: "闯关", boss: "伪源 Boss", brawl: "长夜乱斗" };
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 /* 一局打完调用：给账号和这个角色加经验，存档，弹提示。chars = 这局用的角色 id（可以是数组，2v2/三人组都算），mode 见上面 XP */
 export async function grantXP(api, { chars, mode, won, mul = 1 }) {
@@ -62,6 +62,9 @@ export async function openProgress(api) {
       h("div", { class: "pg-row" }, h("b", { text: `账号 Lv ${lv}` }), h("span", { class: "muted", text: lv >= ACC_MAX ? "满级" : `${xp} / ${accNeed(lv)}` })),
       bar(xp, lv >= ACC_MAX ? 0 : accNeed(lv)),
       h("small", { class: "muted", text: lv >= ACC_MAX ? "已满级。" : `下一级奖励 ${CURRENCY.icon} ${accReward(lv + 1)}（越往后越少）。今天还有 ${left} 局双倍经验。` })),
+    h("div", { class: "pg-acc pg-days" },
+      h("div", { class: "pg-row" }, h("b", { text: `连续登录 ${p.lastLogin === today() || p.lastLogin ? (p.loginStreak || 0) : 0} 天` }), h("span", { class: "muted", text: `累计上线 ${p.loginDays || 0} 天` })),
+      h("small", { class: "muted", text: `最长连续 ${p.bestStreak || 0} 天。每天第一次打开网站给源晶：连续第 1～7 天 ${LOGIN_REWARD.join("、")}，之后每天 100；断一天从头算。` })),
     h("h3", { text: "角色熟练度" }),
     h("small", { class: "muted", text: "用哪个角色打就涨哪个，竞技场、闯关、长夜乱斗、Boss 都算。称号：Lv1 初识、Lv3 熟悉、Lv5 精通、Lv8 大师、Lv10 宗师。每升一级以后会给 1 个天赋点（天赋只在闯关、长夜乱斗、打 Boss 生效）。" }),
     h("div", { class: "pg-list" }, CHARACTERS.filter((c) => !c.hidden).map((c) => {
@@ -73,4 +76,23 @@ export async function openProgress(api) {
     })));
   const close = modal(h("div", {}, h("h2", { text: "修行" }), body), h("button", { class: "btn small", onclick: () => close() }, "关闭"));
   return close;
+}
+
+// ---------- 登录天数：累计上线天数 + 连续登录天数（每天第一次打开网站算一次，给一点源晶） ----------
+export const LOGIN_REWARD = [20, 30, 40, 50, 60, 80, 100]; // 连续第 1～7 天，7 天以后每天 100
+const dayNum = (s) => { const [y, m, d] = s.split("-").map(Number); return Math.round(new Date(y, m - 1, d).getTime() / 864e5); };
+let checking = false;
+export async function checkIn(api) {
+  if (!api.user || checking) return null; checking = true;
+  try {
+    const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, day = today();
+    if (p.lastLogin === day) return null;
+    const gap = p.lastLogin ? dayNum(day) - dayNum(p.lastLogin) : 99;
+    const streak = gap === 1 ? (p.loginStreak || 0) + 1 : 1, total = (p.loginDays || 0) + 1;
+    const r = LOGIN_REWARD[Math.min(streak, LOGIN_REWARD.length) - 1];
+    await api.savePlayer({ ...p, lastLogin: day, loginStreak: streak, loginDays: total, bestStreak: Math.max(p.bestStreak || 0, streak), crystals: (p.crystals || 0) + r });
+    toast(`连续登录第 ${streak} 天 · 累计上线 ${total} 天\n${CURRENCY.icon} +${r} ${CURRENCY.name}${streak < 7 ? `（明天再来 +${LOGIN_REWARD[streak]}）` : ""}`, 4000);
+    api.syncProfile && api.syncProfile().catch(() => {});
+    return { streak, total, r };
+  } catch (e) { console.warn("签到没存上", e); return null; } finally { checking = false; }
 }
