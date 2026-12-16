@@ -1,25 +1,25 @@
-import {avatar} from "./profile.js?v=1797460787";
-import { keyAction } from "./keybinds.js?v=1797460787";
+import {avatar} from "./profile.js?v=1797460927";
+import { keyAction } from "./keybinds.js?v=1797460927";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1797460787";
-import { BOT_LEVELS } from "./fighter.js?v=1797460787";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797460787";
-import { h, toast } from "./util.js?v=1797460787";
-import { grantXP } from "./progress.js?v=1797460787"; /* 账号等级、角色熟练度 */
-import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797460787";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797460787";
-import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797460787";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797460787";
-import { sfxToggle } from "./sfx.js?v=1797460787";
-import { charButton } from "./charselect.js?v=1797460787";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797460787";
+import { createArena } from "./arena.js?v=1797460927";
+import { BOT_LEVELS } from "./fighter.js?v=1797460927";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797460927";
+import { h, toast } from "./util.js?v=1797460927";
+import { grantXP } from "./progress.js?v=1797460927"; /* 账号等级、角色熟练度 */
+import { touchControls, brawlControls, schemeToggle } from "./controls.js?v=1797460927";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1797460927";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1797460927";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797460927";
+import { sfxToggle } from "./sfx.js?v=1797460927";
+import { charButton } from "./charselect.js?v=1797460927";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1797460927";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797460787"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1797460787";
-import { fmtTime } from "./util.js?v=1797460787";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1797460927"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1797460927";
+import { fmtTime } from "./util.js?v=1797460927";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -86,6 +86,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     rec: '<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M20 20h24M20 30h24M20 40h14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M40 42l8 5-8 5z" fill="currentColor"/></svg>',
     brawl: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 5"/><circle cx="32" cy="32" r="5" fill="currentColor"/><circle cx="16" cy="22" r="3.5" fill="currentColor" opacity=".7"/><circle cx="46" cy="18" r="3.5" fill="currentColor" opacity=".7"/><circle cx="44" cy="46" r="3.5" fill="currentColor" opacity=".7"/><circle cx="18" cy="44" r="3.5" fill="currentColor" opacity=".7"/></svg>',
     train: '<svg viewBox="0 0 64 64"><rect x="28" y="10" width="8" height="40" rx="3" fill="currentColor" opacity=".8"/><path d="M18 24h28" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="10" r="6" fill="currentColor"/><path d="M20 56h24" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
+    match: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M32 14v6M32 44v6M14 32h6M44 32h6" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="32" r="5" fill="currentColor"/></svg>',
     bot: '<svg viewBox="0 0 64 64"><rect x="14" y="18" width="36" height="28" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="26" cy="32" r="4" fill="currentColor"/><circle cx="38" cy="32" r="4" fill="currentColor"/><path d="M32 10v8M24 52h16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>'
   };
   const icoEl = (k) => { const s = h("span", { class: "am-ico" }); s.innerHTML = ICO[k]; return s; };
@@ -102,7 +103,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       h("div", { class: "am-list" },
         mcard("#arena-2d", "d2", "2D 对战", "横版：能跳、能二段跳、下砸。里面有训练场和人机对决。"),
         mcard("#arena-25d", "d25", "2.5D 对战（忍斗）", "平面走位：没有跳跃，上下是往里往外走，前后对不齐就打不到。里面有训练场和人机对决。"),
-        mcard("#arena-pvp", "pvp", "匹配 / 好友对战", "随机匹配一个真人，或者开房间把房间号发给朋友。"),
+        mcard("#arena-pvp", "pvp", "好友对战", "开一个房间把房间号发给朋友，或者输入朋友的房间号加入。2D、2.5D 都可以。"),
         mcard("#arena-records", "rec", "战绩", "最近 10 场，可以看回放。"),
         api.user && api.user.isAdmin && mcard("#arena-brawl", "brawl", "长夜乱斗（俯视）· 站长", "还在完善，暂时只有站长能玩。")));
     return;
@@ -114,6 +115,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       charBox(),
       h("div", { class: "am-list" },
         mcard(D2 ? "#arena-train" : "#arena-ninjatrain", "train", "训练场", D2 ? "对着木桩练连招，看伤害和每秒输出；也可以换成会还手的影子陪练。" : "练前后走位和对线，可以选木桩或影子陪练，看伤害统计。"),
+        mcard(D2 ? "#arena-pvp-m2d" : "#arena-pvp-m25d", "match", "匹配", D2 ? "随机配一个也在 2D 匹配的真人。" : "随机配一个也在 2.5D 匹配的真人。"),
         mcard(D2 ? "#arena-bot" : "#arena-ninja", "bot", "人机对决", D2 ? "和电脑打：单人三局两胜，或者三人组。分简单、普通、困难、归弃，赢了有源晶。" : "和电脑打，镜头跟着两人拉近拉远，放大招有特写。也有 2 对 2。")));
     return;
   }
@@ -380,18 +382,19 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
 
   // ---------- 好友对战 ----------
   if (mode === "pvp" || mode === "join") {
-    $view.append(...head("好友对战", api.mode === "demo" ? "演示模式：在同一台电脑再开一个标签页加入，就能自己和自己打。" : ""), keysHelp());
+    const MATCH = mode === "pvp" && /^m(2d|25d)$/.test(arg || ""); /* #arena-pvp-m2d / -m25d：2D、2.5D 页里的「匹配」；#arena-pvp：只剩好友对战（开房间） */
+    $view.append(...head(MATCH ? (arg === "m25d" ? "2.5D 匹配" : "2D 匹配") : "好友对战", api.mode === "demo" ? "演示模式：在同一台电脑再开一个标签页加入，就能自己和自己打。" : ""), keysHelp());
     // 对战设置：场地（普通 / 忍斗）+ 模式（单人 / 一决死战 / 三局两胜）。匹配时只和同样设置的人配；开房间时房主说了算
     const pv = (() => { try { return JSON.parse(localStorage.getItem("msj_pvp") || "null") || {}; } catch (_) { return {}; } })();
-    let field = pv.field || "pt", ptm = pv.tm || "single";
-    const savePv = () => { try { localStorage.setItem("msj_pvp", JSON.stringify({ field, tm: ptm })); } catch (_) {} };
+    let field = MATCH ? (arg === "m25d" ? "nj" : "pt") : pv.field || "pt", ptm = pv.tm || "single";
+    const savePv = () => { try { localStorage.setItem("msj_pvp", JSON.stringify({ field: MATCH ? pv.field || "pt" : field, tm: ptm })); } catch (_) {} }; /* 匹配页的场地是固定的，不改好友对战记的场地 */
     const pteam = fixTeam(loadTeam(char.id));
     const cfgNow = () => ({ field, tm: ptm });
     const keyOf = (c) => `${c.field}_${c.tm}`;
     let viaMatch = false, lastRes = null, lastPeer = null; // 匹配来的还是开房间来的；上一场的结果（对面走了以后还要显示）
     const HOWL = { surrender: "你投降了，这场算输。", "opp-surrender": "对手投降了。", "opp-exit": "对手退出了。", "opp-left": "对手退出了。" };
     const showEnd = (res, peer, left) => show(res.win ? "胜利" : res.how === "surrender" ? "投降" : "落败", [`${res.mine} : ${res.theirs}`, `对手：${peer.name}`, HOWL[res.how] || "", left && !/^opp-/.test(res.how || "") ? "对手已经离开。" : ""].filter(Boolean),
-      [avatar(api,peer.uid,peer.name), ... (left ? [h("a", { class: "btn solid", href: "#arena-pvp" }, "重新开房"), h("a", { class: "btn", href: "#arena" }, "离开")]
+      [avatar(api,peer.uid,peer.name), ... (left ? [h("a", { class: "btn solid", href: MATCH ? "#arena-pvp-" + arg : "#arena-pvp" }, MATCH ? "再匹配一次" : "重新开房"), h("a", { class: "btn", href: "#arena" }, "离开")]
         : [h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"), h("a", { class: "btn", href: "#arena" }, "离开")])]);
     const startMatch = (peer) => {
       arena && arena.destroy(); overlay.hidden = true; lastRes = null; lastPeer = peer;
@@ -414,7 +417,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       else if (left) {
         if (arena && arena.oppLeft && arena.oppLeft()) { showEnd(lastRes, lastPeer, true); return; } // 局间准备时对面走了：算对面退出，我赢
         if (arena && arena.isOver && arena.isOver() && lastRes) { showEnd(lastRes, lastPeer, true); return; } // 已经打完：结果留着，只是不能再来一局
-        arena && arena.destroy(); arena = null; show("对手离开了", [], [h("a", { class: "btn solid", href: "#arena-pvp" }, "重新开房")]);
+        arena && arena.destroy(); arena = null; show("对手离开了", [], [h("a", { class: "btn solid", href: MATCH ? "#arena-pvp-" + arg : "#arena-pvp" }, MATCH ? "再匹配一次" : "重新开房")]);
       }
     });
     const create = async () => {
@@ -450,8 +453,8 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     };
     const input = h("input", { class: "code-input", inputmode: "numeric", maxlength: "6", placeholder: "输入 6 位房间号" });
     const TMN = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
-    const lobby = () => show("匹配 / 好友对战", [`你会以「${myName}」的名字进场。匹配只会配到同样场地、同样模式的人；开房间的话，朋友进来照你的设置打。`], [
-      h("div", { class: "seg" }, [["pt", "2D场地"], ["nj", "2.5D场地"]].map(([k, n]) => h("button", { class: field === k ? "on" : "", onclick: () => { field = k; savePv(); padBelt = k === "nj"; swapPad(); lobby(); } }, n))),
+    const lobby = () => show(MATCH ? (field === "nj" ? "2.5D 匹配" : "2D 匹配") : "好友对战", [MATCH ? `你会以「${myName}」的名字进场，随机配一个同样选了${field === "nj" ? " 2.5D " : " 2D "}、同样模式的真人。` : `你会以「${myName}」的名字进场。开一个房间把房间号发给朋友，或者输入朋友的房间号加入；朋友进来照房主的设置打。`], [
+      MATCH ? "" : h("div", { class: "seg" }, [["pt", "2D场地"], ["nj", "2.5D场地"]].map(([k, n]) => h("button", { class: field === k ? "on" : "", onclick: () => { field = k; savePv(); padBelt = k === "nj"; swapPad(); lobby(); } }, n))),
       h("div", { class: "seg" }, Object.entries(TMN).map(([k, n]) => h("button", { class: ptm === k ? "on" : "", onclick: () => { ptm = k; savePv(); lobby(); } }, n))),
       ...(ptm === "single" ? [
         mySeg("我的角色", char.id, (c) => { char = c; padChar = c; saveMyChar(c.id); swapPad(); lobby(); }),
@@ -459,10 +462,10 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       : [h("div", { class: "team-pick" }, pteam.map((t, i) => h("div", { class: "team-row" },
           mySeg(`第 ${i + 1} 位`, t.id, (c) => { pteam[i].id = c.id; saveTeam(pteam); lobby(); }),
           slotSpell(t.spell, (sp) => { pteam[i].spell = sp; saveTeam(pteam); lobby(); }))))]),
-      h("button", { class: "btn solid", onclick: match }, "匹配（随机对手）"),
-      h("button", { class: "btn", onclick: create }, "开一个房间"),
-      h("div", { class: "join-row" }, input, h("button", { class: "btn", onclick: () => { const c = input.value.trim(); if (!/^\d{6}$/.test(c)) return toast("房间号是 6 位数字"); join(c); } }, "加入")),
-      h("a", { class: "btn ghost", href: "#arena" }, "退出")]);
+      MATCH ? h("button", { class: "btn solid", onclick: match }, "开始匹配（随机对手）") : "",
+      MATCH ? "" : h("button", { class: "btn solid", onclick: create }, "开一个房间"),
+      MATCH ? "" : h("div", { class: "join-row" }, input, h("button", { class: "btn", onclick: () => { const c = input.value.trim(); if (!/^\d{6}$/.test(c)) return toast("房间号是 6 位数字"); join(c); } }, "加入")),
+      h("a", { class: "btn ghost", href: MATCH ? (field === "nj" ? "#arena-25d" : "#arena-2d") : "#arena" }, "退出")]);
     lobby();
   }
 }
