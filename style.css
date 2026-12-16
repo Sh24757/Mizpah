@@ -855,3 +855,9 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .board-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
 .board-tabs button { font-size: 12px; padding: 4px 8px; }
 .board li.me { color: var(--gold, #e8c35a); font-weight: 700; }
+/* 排行榜页 */
+.rank-page { max-width: 720px; margin: 0 auto; padding: 8px 4px 40px; }
+.rank-list li { align-items: center; }
+.rank-list .rk { width: 2em; text-align: center; font-weight: 700; color: var(--muted, #999); }
+.rank-list .nm { flex: 1; }
+.rank-list li.top1 .rk { color: #ffd34d; } .rank-list li.top2 .rk { color: #d8dde8; } .rank-list li.top3 .rk { color: #d39060; }

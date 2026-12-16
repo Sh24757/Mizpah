@@ -1,23 +1,23 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797458773";
-import { checkIn, dailyCard, loadMastery } from "./progress.js?v=1797458773";
-import {avatar} from "./profile.js?v=1797458773";
-import { updateSkinAccess } from "./skins.js?v=1797458773";
-import { initKeybinds } from "./keybinds.js?v=1797458773";
-import { startBackend, ROOMS } from "./backend.js?v=1797458773";
-import { SITE_NAME } from "./firebase-config.js?v=1797458773";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797458773";
-import { createMailbox } from "./lore-mail.js?v=1797458773";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797459154";
+import { checkIn, dailyCard, loadMastery, rankPage } from "./progress.js?v=1797459154";
+import {avatar} from "./profile.js?v=1797459154";
+import { updateSkinAccess } from "./skins.js?v=1797459154";
+import { initKeybinds } from "./keybinds.js?v=1797459154";
+import { startBackend, ROOMS } from "./backend.js?v=1797459154";
+import { SITE_NAME } from "./firebase-config.js?v=1797459154";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797459154";
+import { createMailbox } from "./lore-mail.js?v=1797459154";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1797458773"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1797459154"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1797458773"),
-  arena: () => import("./view-arena.js?v=1797458773"),
-  mini: () => import("./view-minis.js?v=1797458773")
+  game: () => import("./view-game.js?v=1797459154"),
+  arena: () => import("./view-arena.js?v=1797459154"),
+  mini: () => import("./view-minis.js?v=1797459154")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1797458773";
+import { installUiSounds } from "./sfx.js?v=1797459154";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -31,7 +31,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1797458773");
+    const { mountYouling } = await import("./youling.js?v=1797459154");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -115,7 +115,8 @@ const ICONS = {
   lore: '<svg viewBox="0 0 48 48"><path d="M6 10c7-2 13-1 18 3 5-4 11-5 18-3v28c-7-2-13-1-18 3-5-4-11-5-18-3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 13v28" stroke="currentColor" stroke-width="2.5"/></svg>',
   mini: '<svg viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="22" rx="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 21v8M11 25h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="23" r="2.5" fill="currentColor"/><circle cx="36" cy="28" r="2.5" fill="currentColor"/></svg>',
   story: '<svg viewBox="0 0 48 48"><path d="M12 6h22a4 4 0 0 1 4 4v30H16a4 4 0 0 1-4-4z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M12 36a4 4 0 0 1 4-4h22" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M19 13h12M19 19h12M19 25h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  chat: '<svg viewBox="0 0 48 48"><path d="M8 10h32v22H20l-9 7v-7H8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="21" r="2.4" fill="currentColor"/><circle cx="24" cy="21" r="2.4" fill="currentColor"/><circle cx="31" cy="21" r="2.4" fill="currentColor"/></svg>'
+  chat: '<svg viewBox="0 0 48 48"><path d="M8 10h32v22H20l-9 7v-7H8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="21" r="2.4" fill="currentColor"/><circle cx="24" cy="21" r="2.4" fill="currentColor"/><circle cx="31" cy="21" r="2.4" fill="currentColor"/></svg>',
+  rank: '<svg viewBox="0 0 48 48"><path d="M14 8h20v10a10 10 0 0 1-20 0z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M14 12H8v3a7 7 0 0 0 7 7M34 12h6v3a7 7 0 0 1-7 7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 28v6M16 40h16l-2-6H18z" fill="currentColor"/></svg>',
 };
 function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = ICONS[k]; return s; }
 function tile(key, href, title, desc, chips) {
@@ -150,7 +151,8 @@ function viewHome() {
       tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["2D训练场", "#arena-train"], ["2D人机对决", "#arena-bot"], ["好友对战", "#arena-pvp"], ["长夜乱斗", "#arena-brawl"]]),
       tile("lore", "#lore", "百科", "登录后向站长申请，获批后查看。", [["全部时代", "#lore"], ["原初生命", "#era-primal"], ["不死长夜", "#era-night"], ["第二纪元", "#era-era2"]]),
       tile("mini", "#mini", "小游戏", "随手玩一局。", [["全部", "#mini"]]),
-      tile("chat", "#chat", "聊天", "酒馆闲聊、设定讨论。", [["进入聊天", "#chat"]])),
+      tile("chat", "#chat", "聊天", "酒馆闲聊、设定讨论。", [["进入聊天", "#chat"]]),
+      tile("rank", "#rank", "排行榜", "熟练度排行（全部、每个角色）和不死长夜最高分。", [["看排行", "#rank"]])),
     h("footer", { class: "foot", text: `${SITE_NAME} · 弥斯迦世界观 · 原创设定，转载请注明` })));
 }
 
@@ -271,7 +273,7 @@ function viewChat() {
 }
 
 // ---------- 路由 ----------
-const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin };
+const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, rank: () => rankPage(api, $view) };
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
@@ -286,7 +288,7 @@ async function route() {
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1797458773");
+      const { viewStory } = await import("./view-story.js?v=1797459154");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }
