@@ -7,6 +7,8 @@ export async function openBook(context,book,eraId) {
 const {ERAS,EVENTS,TOPICS,LORE}=book;
 const state = { tab: "eras", spoilers: false, revealed: new Set(), openEntry: new Set() };
 let overrides = null;
+/* lore-mail.js 在读正文的同时已经开始读「改动」和存档了（pre），第一次直接用那两个结果，不用再排队读 */
+const pre = context.pre || {};
 
 
 // ---------- 看故事要花源晶：每个时代的时间线、每条设定的正文，1000 源晶解锁一个；站长不用 ----------
@@ -27,8 +29,14 @@ function buyBtn(api, id, redraw, label = "解锁") {
 
 async function loadOverrides(api) {
   if (overrides) return overrides;
-  overrides = await api.loreOverrides();
+  const early = pre.overrides; pre.overrides = null;
+  overrides = await (early || api.loreOverrides());
   return overrides;
+}
+/* 打开页面时：改动和存档一起读（以前读完一个才读下一个） */
+async function loadFirst(api) {
+  const early = pre.me; pre.me = null;
+  await Promise.all([loadOverrides(api), early ? early.then((p) => { me = api.user ? p : null; }) : loadMe(api)]);
 }
 
 // 把默认数据和数据库里的改动合在一起
@@ -103,7 +111,7 @@ function spoilerToggle(redraw) {
 async function viewLore({ api, $view, setCleanup }) {
   const wrap = h("div"); $view.append(wrap);
   wrap.append(h("p", { class: "empty", text: "加载中…" }));
-  await loadOverrides(api); await loadMe(api);
+  await loadFirst(api);
 
   function draw() {
     const admin = !!(api.user && api.user.isAdmin);
@@ -196,7 +204,7 @@ async function viewEra({ api, $view, setCleanup }, eraId) {
   const era = ERAS.find((e) => e.id === eraId);
   if (!era) { location.hash = "#lore"; return; }
   const wrap = h("div"); $view.append(wrap);
-  await loadOverrides(api); await loadMe(api);
+  await loadFirst(api);
   const i = ERAS.indexOf(era), prev = ERAS[i - 1], next = ERAS[i + 1];
 
   function draw() {

@@ -11,7 +11,7 @@ export function publicStats(p={}){
   return {owned:ids(p.owned),skins:ids(p.skins),crystals:p.crystals||0,streak};
 }
 const originBalance=Symbol("balance");
-const FB_VER = "10.12.2";
+const FB_VER = "10.12.2"; /* 改版本时 index.html 里预先下载 Firebase 的那三行（modulepreload）也要一起改 */
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
 
 export const ROOMS = [
@@ -78,12 +78,16 @@ async function makeFirebase() {
      这几秒里登录已经返回、页面跳回首页却还显示「还没登录」，站长就会再登一次。
      现在先用登录信息马上发一次（站长身份、名字都有了），资料读回来有变化再补发一次。 */
   let authSeq = 0;
+  /* authKnown：第一次知道「登没登录」时 resolve（Firebase 要先从手机本地读一下登录记录）。
+     在这之前页面不要急着显示「要先登录」，app.js 会先显示「正在连接账号…」 */
+  let authKnownDone;
+  const authKnown = new Promise((done) => { authKnownDone = done; });
   A.onAuthStateChanged(auth, async (u) => {
     const seq = ++authSeq;
-    if (!u) { user = null; emit(); return; }
+    if (!u) { user = null; emit(); authKnownDone(); return; }
     const same = user && user.uid === u.uid;
     user = same ? { ...baseUser(u), name: user.name, email: user.email } : baseUser(u);
-    emit();
+    emit(); authKnownDone();
     const extra = await extraInfo(u);
     if (seq !== authSeq || !user || user.uid !== u.uid) return; /* 这期间退出或换了号，旧结果不要了 */
     if (extra.name !== user.name || extra.email !== user.email) { user = { ...user, ...extra }; emit(); }
@@ -112,6 +116,7 @@ async function makeFirebase() {
 
   return {
     mode: "firebase",
+    authKnown,
     errText,
     get user() { return user; },
     onAuth(cb) { listeners.add(cb); cb(user); return () => listeners.delete(cb); },
@@ -455,6 +460,7 @@ function makeDemo() {
 
   return {
     mode: "demo",
+    authKnown: Promise.resolve(), /* 演示模式的登录状态存在本机，马上就知道 */
     errText: (e) => (e && e.message) || "出错了",
     get user() { return user; },
     onAuth(cb) { listeners.add(cb); cb(user); return () => listeners.delete(cb); },
@@ -604,8 +610,12 @@ export function startBackend() {
     const p = ready.then((r) => { if (dead) return; inner = r[name](...a); return inner; });
     return wrap(p, () => { dead = true; if (inner) (typeof inner === "function" ? inner() : inner.cancel && inner.cancel()); });
   };
+  let authSettled = false;
+  const authKnown = ready.then((r) => r.authKnown).then(() => { authSettled = true; });
   const local = {
     ready,
+    authKnown, /* 知道登没登录了（见 makeFirebase 里的说明） */
+    get authSettled() { return authSettled; },
     get user() { return real ? real.user : null; },
     get mode() { return real ? real.mode : "loading"; },
     errText: (e) => (real ? real.errText(e) : (e && e.message) || "出错了"),

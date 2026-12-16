@@ -1,14 +1,18 @@
 import {avatar} from "./profile.js?v=1797392216";
 import { keyAction } from "./keybinds.js?v=1797392216";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { createGame } from "./game.js?v=1797392216";
 import { CHARACTERS, CURRENCY } from "./characters.js?v=1797392216";
 import { h, toast } from "./util.js?v=1797392216";
 import { touchControls, schemeToggle } from "./controls.js?v=1797392216";
 import { skinToggle, speedToggle } from "./skins.js?v=1797392216";
 import { pixelToggle, animToggle } from "./pixel.js?v=1797392216";
 import { sfxToggle } from "./sfx.js?v=1797392216";
-import { charButton, openCharSelect } from "./charselect.js?v=1797392216";
+/* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
+   进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
+let heavy = null;
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797392216"), import("./charselect.js?v=1797392216")])
+  .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
+  .catch((e) => { heavy = null; throw e; }));
 
 const MODES = [
   { id: "normal", name: "十夜", tag: "推荐", desc: "跳过断墙，沿浮阶登上屋顶，拾取生命或能量。每夜改换路线、三选一赐福。第 5 夜迎战长夜之影，第 10 夜清除守卫后挑战伪源。通关多给 50 源晶。" },
@@ -40,7 +44,10 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   const char = () => STORY.find((c) => c.id === state.selected) || STORY[0];
   const go = (screen) => { state.screen = screen; draw(); window.scrollTo(0, 0); };
 
+  let K = null; /* 下好的 game.js / charselect.js */
+  const withHeavy = (fn, failed) => { if (K) return fn(); loadHeavy().then((k) => { K = k; if (wrap.isConnected) fn(); }).catch(() => { toast("没加载成功，可能是网络不好，再点一次试试"); failed && wrap.isConnected && failed(); }); };
   function draw() {
+    if (state.screen === "modes" && !K) { wrap.replaceChildren(h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "加载中…")); withHeavy(draw, () => go("intro")); return; }
     if (state.screen === "intro") wrap.replaceChildren(intro());
     else if (state.screen === "modes") wrap.replaceChildren(back("intro", "← 返回介绍"), h("h2", { class: "sec-title", text: "选择模式" }), modes());
 
@@ -88,7 +95,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         h("button", { class: "mode-card", onclick: () => play(m) },
           h("span", { class: "mode-top" }, h("b", { text: m.name }), m.tag ? h("span", { class: "badge", text: m.tag }) : null),
           h("span", { class: "muted", text: m.desc })))),
-      h("div", { style: "margin-top:14px" }, charButton("出战角色", c, async (nc) => {
+      h("div", { style: "margin-top:14px" }, K.charButton("出战角色", c, async (nc) => {
         state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
         if (player) { try { const q = (await api.getPlayer()) || player; player = { ...q, selected: nc.id }; await api.savePlayer(player); } catch (_) {} } /* 先重新读存档：别把在选角色 / 皮肤界面刚买的东西盖掉 */
         draw();
@@ -98,7 +105,8 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   const storyBlocked = (c) => (c.arenaOnly ? "闯关还没开放" : null);
   const STORY_NOTE = null;
   function pickChar() {
-    openCharSelect({ title: "选择出战角色", current: char().id, owned: ownedList(), blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer, onPick: async (nc) => {
+    if (!K) return withHeavy(pickChar);
+    K.openCharSelect({ title: "选择出战角色", current: char().id, owned: ownedList(), blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer, onPick: async (nc) => {
       state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
       if (player) { try { const q = (await api.getPlayer()) || player; player = { ...q, selected: nc.id }; await api.savePlayer(player); } catch (_) {} } /* 先重新读存档：别把在选角色 / 皮肤界面刚买的东西盖掉 */
       toast(`${nc.name} 出战`); draw();
@@ -136,7 +144,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     }
     fs._pause = pause;
 
-    game = createGame(canvas, c, {
+    game = K.createGame(canvas, c, {
       mode: mode.id,
       bottomSpace: touch() ? 170 : 0,
       onChoice: (opts, pick) => {
@@ -194,9 +202,14 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     return ol;
   }
 
-  await loadPlayer();
+  /* 以前要先等读完存档（第一次连数据库，手机上要一两秒）才画页面，这段时间整页是空的。
+     现在先画（钱包先显示「…」），存档读回来再重画一次 */
+  wallet.replaceChildren(h("span", { class: "gem", text: CURRENCY.icon }), h("b", { text: api.user ? "…" : "—" }), h("span", { text: " " + CURRENCY.name }));
   draw();
+  loadHeavy().then((k) => { K = k; }).catch(() => {});
   if (openRoster) pickChar();
-  const off = api.onAuth(async () => { await loadPlayer(); if (!fs) draw(); });
+  let seq = 0; /* 只认最后一次读的结果，旧的晚回来不要盖掉新的 */
+  const reload = async () => { const n = ++seq; await loadPlayer(); if (n === seq && !fs && wrap.isConnected) draw(); };
+  const off = api.onAuth(() => { reload(); });
   setCleanup(() => { off(); closeFs(); document.removeEventListener("visibilitychange", onVis); removeEventListener("keydown", onKey); });
 }

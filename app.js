@@ -6,9 +6,16 @@ import { startBackend, ROOMS } from "./backend.js?v=1797392216";
 import { SITE_NAME } from "./firebase-config.js?v=1797392216";
 import { h, toast, fmtTime, modal } from "./util.js?v=1797392216";
 import { createMailbox } from "./lore-mail.js?v=1797392216";
-import { viewGame } from "./view-game.js?v=1797392216";
-import { viewArena } from "./view-arena.js?v=1797392216";
-import { viewMinis } from "./view-minis.js?v=1797392216";
+/* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
+   而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
+import {} from "./controls.js?v=1797392216"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+const PAGES = {
+  game: () => import("./view-game.js?v=1797392216"),
+  arena: () => import("./view-arena.js?v=1797392216"),
+  mini: () => import("./view-minis.js?v=1797392216")
+};
+const pageMods = {};
+const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
 import { installUiSounds } from "./sfx.js?v=1797392216";
 
 const $view = document.getElementById("view");
@@ -198,6 +205,9 @@ function viewLogin() {
 }
 
 function needLogin(where, what = "聊天") {
+  /* 刚打开网站时账号服务还在连（Firebase 在下载、在读手机里的登录记录），这时还不知道登没登录，
+     先别说「要先登录」（以前会先闪一下这个，过几秒才变成正常页面，看着像卡住了） */
+  if (!api.authSettled) return h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "正在连接账号…");
   sessionStorage.setItem("afterLogin", where);
   return h("div", { class: "auth", style: "text-align:center" },
     h("h2", { text: "要先登录" }),
@@ -259,7 +269,7 @@ function viewChat() {
 }
 
 // ---------- 路由 ----------
-const routes = { "": viewHome, home: viewHome, game: () => viewGame(ctx()), chat: viewChat, login: viewLogin };
+const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin };
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
@@ -290,8 +300,17 @@ async function route() {
     $view.append(host);
     await mailbox.open(host,r==="lore"?null:r.slice(4));
   }
-  else if (r === "arena" || r.startsWith("arena-")) viewArena(ctx(), r.slice(6));
-  else if (r === "mini" || r.startsWith("mini-")) viewMinis(ctx(), r.slice(5));
+  else if (r === "game" || r === "arena" || r.startsWith("arena-") || r === "mini" || r.startsWith("mini-")) {
+    const k = r === "game" ? "game" : top;
+    if (!pageMods[k] || !pageMods[k].done) $view.append(h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "加载中…"));
+    const mod = await loadPage(k);
+    pageMods[k].done = true;
+    if (version !== routeVersion) return;
+    $view.replaceChildren();
+    if (k === "game") await mod.viewGame(ctx());
+    else if (k === "arena") mod.viewArena(ctx(), r.slice(6));
+    else mod.viewMinis(ctx(), r.slice(5));
+  }
   else (routes[r] || viewHome)();
   } catch (e) { /* 哪个页面画的时候出错，也别留一片空白 */
     console.error(e);
@@ -359,5 +378,15 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   renderWho();
   route();
   window.__mzBooted = true; /* 告诉 index.html 里的首屏保护：启动成功了 */
+  /* 账号状态知道了：要登录的页面（百科、好友、聊天、邮箱）如果还停在「正在连接账号…」，重画一次。
+     已登录的情况 onAuth 那边已经重画过了；15 秒还没消息也重画（会显示「要先登录」，和以前一样） */
+  Promise.race([api.authKnown, new Promise((ok) => setTimeout(ok, 15000))]).then(() => {
+    const r = location.hash.replace(/^#\/?/, "");
+    if (!api.user && (r === "lore" || r.startsWith("era-") || r === "friends" || r.startsWith("dm-") || r === "mail" || r.startsWith("chat"))) route();
+  });
+  /* 后台预下游戏代码：等账号服务（Firebase）先下完，网速慢时不跟它抢；再等页面空闲 */
+  const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
+  const prefetchPages = () => ["game", "arena", "mini"].reduce((p, k) => p.then(() => loadPage(k).then(() => { pageMods[k].done = true; }).catch(() => {})), Promise.resolve());
+  api.ready.then(() => idle(prefetchPages));
   try { sessionStorage.removeItem("mzBootRetry"); } catch (_) {}
 })();

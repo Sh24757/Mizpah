@@ -129,6 +129,11 @@ export function createMailbox(api,redraw){
     const uid=api.user.uid;
     const active=()=>view.isConnected && api.user?.uid===uid && allowed();
     view.append(card("百科","正在读取…"));
+    /* 以前是一样一样排队：读完正文→下页面代码→读改动→读存档，每一步都要等一来一回。
+       现在四样同时开始，等最慢的那一样就行 */
+    const quiet=p=>(p.catch(()=>{}),p);
+    const lorePage=quiet(import("./view-lore.js?v=1797392216"));
+    const pre={overrides:quiet(api.loreOverrides()),me:api.getPlayer().catch(()=>null)};
     try{
       const book=await api.loreBook();
       if(!active())return;
@@ -150,10 +155,10 @@ export function createMailbox(api,redraw){
           },true)));
         return;
       }
-      const {openBook}=await import("./view-lore.js?v=1797392216");
+      const {openBook}=await lorePage;
       if(!active())return;
       view.replaceChildren();
-      await openBook({api,$view:view},book,eraId);
+      await openBook({api,$view:view,pre},book,eraId);
     }catch(e){
       if(active())view.replaceChildren(admin()?settings():card("百科暂不可用","请检查连接或前往站内邮箱查看授权。"));
     }

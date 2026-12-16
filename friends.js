@@ -18,6 +18,19 @@ function redraw(){
   friendBadge();
   for(const item of listeners){if(item[0].isConnected)item[1]();else listeners.delete(item)}
 }
+/* 好友的名字和数字账号记在这台手机上（只记这两样），下次打开好友页先用记下的马上显示，服务器读回来有变化再换，
+   不用每个好友都等一次服务器 */
+const nameKey=()=>"msj_names_"+owner;
+function cachedName(uid){try{return JSON.parse(localStorage.getItem(nameKey())||"{}")[uid]||null}catch{return null}}
+function rememberName(uid,v){
+  try{
+    const m=JSON.parse(localStorage.getItem(nameKey())||"{}"),o=m[uid];
+    if(o&&o.name===v.name&&o.num===v.num)return;
+    delete m[uid];m[uid]={name:v.name,num:v.num};
+    const ks=Object.keys(m);if(ks.length>200)delete m[ks[0]];
+    localStorage.setItem(nameKey(),JSON.stringify(m));
+  }catch{}
+}
 function bind(el,draw){const item=[el,draw];listeners.add(item);draw();return ()=>listeners.delete(item)}
 export function watchFriends(api){
   if(off&&owner===api.user?.uid&&!problem)return;
@@ -91,12 +104,15 @@ export function friendsPage(api,root){
       for(const r of list){
         const uid=peer(r),card=h("section",{class:"card"},"读取中…");
         box.append(card);
-        if(!names.has(uid))names.set(uid,api.identity(uid).catch(()=>({name:"旅人",num:""})));
-        names.get(uid).then(({name,num})=>{
+        if(!names.has(uid))names.set(uid,api.identity(uid).then(v=>(rememberName(uid,v),v)).catch(()=>cachedName(uid)||({name:"旅人",num:""})));
+        const fill=({name,num})=>{
           if(!card.isConnected)return;
           card.replaceChildren(h("div",{class:"row"},avatar(api,uid,name),h("b",{},name),h("small",{class:"muted"},num)),
             h("div",{class:"row friend-tools"},...controls(api,uid,name)));
-        });
+        };
+        const early=cachedName(uid);
+        if(early)fill(early);
+        names.get(uid).then(v=>{if(!early||early.name!==v.name||early.num!==v.num)fill(v)});
       }
     }
   });
