@@ -211,8 +211,8 @@ const RULES=[
     c=>{
       if(/忘了我|忘掉我/.test(c.q)) return c.say("想让我忘掉，就点上面的「忘掉我」。我会把记的那几件事全清掉。",home);
       const m=c.state.mem, t=m&&memFacts(m);
-      if(!t) return c.say("我还没记住你什么。多来几回，我就认得了。\n放心，我只记常玩的角色、聊过的话题、来过几次，不记你说的原话。",home);
-      return c.say("记得一点："+t+"。\n就这些，不记你说的原话。想让我忘掉，点上面的「忘掉我」。",home);
+      if(!t) return c.say("我还没记住你什么。多来几回，我就认得了。\n放心，我只记常玩的角色、聊过的话题、来过几次。聊天的原话不进账号，只存在你这台设备上。",home);
+      return c.say("记得一点："+t+"。\n就这些。聊天的原话不进账号，只存在你这台设备上。想让我忘掉，点上面的「忘掉我」。",home);
     },
     ["你还记得我吗","你记得我什么"]),
   R("friends",c=>/好友|朋友.*(玩|对战|打|联机|一起)|房间|联机|匹配|开黑|一起玩/.test(c.q)&&!c.people.length,
@@ -547,7 +547,7 @@ export function memSystem(m, prevLast = 0, turns = 0, now = Date.now()) {
   return `关于这位玩家（只是让你说话像认识对方，不是要你说出来）：${facts.join("；")}。
 熟悉度：${tone}
 用法：不要逐条复述或列出这些，不要说「根据记录」「我记得你常玩……」这种话，别让玩家觉得被盯着。${use}
-玩家问你记得什么，就简单如实说：只记得常选和常问的角色、聊过的话题、来过几次，不记聊天原话；想清掉可以点面板上的「忘掉我」。`;
+玩家问你记得什么，就简单如实说：账号里只记常选和常问的角色、聊过的话题、来过几次；聊天记录只存在玩家自己这台设备上，不进账号，而且每个聊天你只看得到这个聊天里最近的几句，看不到别的聊天；想清掉可以点面板上的「忘掉我」。`;
 }
 /* 打开面板时的第一句：老玩家换个招呼，按熟悉程度不一样 */
 const PLAY_TOPIC = ["第五夜", "打伪源", "人机对决", "忍斗", "练招", "不死长夜", "闪避", "好友对战", "赚源晶", "选角色", "潮琳的传送"];
@@ -566,17 +566,66 @@ export function greet(m, base, prevLast = 0, now = Date.now(), isIntro = false) 
 
 /* ---------- 使用须知：面板上方「须知」随时能看，第一次打开面板时自动弹一次 ----------
    改了内容想让大家再看一遍，就把 NOTICE_KEY 的版本号加一。 */
-const NOTICE_KEY = "msj_yl_notice_v1";
+const NOTICE_KEY = "msj_yl_notice_v2";
 const NOTICE_LEAD = "先说清楚几件事，免得你白担心。";
 export const NOTICE = [
   "我是 AI，不是真人。回答大多是外面的 AI 帮我想的，你的问题会经后台发过去。连不上的时候，我就用自己背好的话回你，会死板一点。",
   "我只聊弥斯迦：游戏、网站、这个世界。作业、新闻这些，我会把你拉回来。",
   "你剧情看到哪，我就只知道到哪。没讲到的我先不说，资料里没有的我会说不知道。",
   "我也会说错。招式和数值以游戏里为准，设定以百科为准。",
-  "我话少，一次一两句。一次聊太长，前面说的我会忘。",
-  "我记性很差，只记几件事：你来过几次、常选和常问的角色、聊过的话题。你说的原话一句都不记。点「忘掉我」全清掉；「清空」只清这次的聊天，刷新页面也会清。",
+  "我话少，一次一两句。可以开好几个聊天，各聊各的；我只看得到眼前这个聊天，一个聊天聊太长，前面说的我也会忘。",
+  "账号里我只记几件事：你来过几次、常选和常问的角色、聊过的话题。聊天记录只存在这台设备上，不进账号，换个设备就看不到了。在「聊天」里可以删掉一个聊天；点「忘掉我」，记的事和这台设备上的聊天全清掉。",
   "电话、邮箱、住址、证件号，别发给我，发了我也会挡下来。密码更别发，谁问都别给。",
 ];
+
+/* ---------- 好几个聊天：一个聊优化、一个聊剧情，各聊各的 ----------
+   聊天记录只存在这台设备的 localStorage（msj_yl_c_<uid>），不进账号、不发到 Firebase。
+   存之前已经 scrub 过（电话、邮箱这类换成 ●●●）。发给 AI 的只有这个聊天自己最近 8 句（hist）。
+   每个聊天最多留 40 条，最多存 20 个聊天（最久没动的先丢）。删一个聊天就没了；「忘掉我」全删。 */
+const CHAT_MAX = 20, MSG_MAX = 40, HIST_MAX = 8, TITLE_MAX = 16, NAME_MAX = 20;
+export const chatKey = (id) => "msj_yl_c_" + id;
+const str = (v, n) => (typeof v === "string" ? scrub(v).slice(0, n) : "");
+/* 标题：默认用第一句问话（截短）；自己改过名的就用改的 */
+export function chatTitle(text) {
+  const t = scrub(String(text || "")).replace(/\s+/g, " ").trim();
+  return !t ? "" : t.length > TITLE_MAX ? t.slice(0, TITLE_MAX) + "…" : t;
+}
+export const newChatId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const blankChat = (now = Date.now()) => ({ id: newChatId(), title: "", named: false, at: now, msgs: [], hist: [], chips: [] });
+export const chatUsed = (c) => !!c && c.msgs.some((m) => m.me);
+/* 读进来先洗一遍：只留认得的字段，长度有上限，链接只认站内的几个去处 */
+export function cleanChats(raw) {
+  const out = { cur: "", list: [] };
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.list)) return out;
+  const seen = new Set();
+  for (const c of raw.list) {
+    if (!c || typeof c !== "object" || typeof c.id !== "string" || !/^[a-z0-9]{1,20}$/.test(c.id) || seen.has(c.id)) continue;
+    const msgs = (Array.isArray(c.msgs) ? c.msgs : []).filter((m) => m && typeof m.t === "string")
+      .map((m) => { const x = { me: !!m.me, t: str(m.t, 800) }; if (!x.me && paths[m.link]) x.link = m.link; return x; }).slice(-MSG_MAX);
+    if (!msgs.some((m) => m.me)) continue;
+    const hist = (Array.isArray(c.hist) ? c.hist : []).filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+      .map((m) => ({ role: m.role, content: str(m.content, 400) })).slice(-HIST_MAX);
+    const chips = (Array.isArray(c.chips) ? c.chips : []).filter((t) => typeof t === "string").map((t) => str(t, 30)).slice(0, 4);
+    const named = !!c.named && typeof c.title === "string" && !!c.title.trim();
+    const title = named ? str(c.title, NAME_MAX).trim() : chatTitle((msgs.find((m) => m.me) || {}).t);
+    seen.add(c.id);
+    out.list.push({ id: c.id, title, named, at: Math.max(0, Math.min(Date.now() + 864e5, +c.at || 0)), msgs, hist, chips });
+  }
+  out.list.sort((a, b) => b.at - a.at); out.list.length = Math.min(out.list.length, CHAT_MAX);
+  if (typeof raw.cur === "string" && seen.has(raw.cur)) out.cur = raw.cur;
+  return out;
+}
+/* 聊天列表里的时间：刚刚 / 几分钟前 / 今天 21:30 / 昨天 / 12月15日 */
+export function whenText(ms, now = Date.now()) {
+  const d = new Date(ms), n = new Date(now), m = Math.floor((now - ms) / 6e4);
+  if (m < 1) return "刚刚";
+  if (m < 60) return m + " 分钟前";
+  const hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  if (d.toDateString() === n.toDateString()) return "今天 " + hm;
+  const y = new Date(now - 864e5);
+  if (d.toDateString() === y.toDateString()) return "昨天 " + hm;
+  return (d.getFullYear() === n.getFullYear() ? "" : d.getFullYear() + "年") + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+}
 
 export function mountYouling(api){
   const el=(tag,cls,text)=>h(tag,{class:cls,text});
@@ -590,17 +639,84 @@ export function mountYouling(api){
   const send=h("button",{type:"submit","aria-label":"发送",disabled:true},"↑");
   const form=h("form",{},field,send);
   const close=h("button",{"aria-label":"收起忧灵"},"×");
-  const clear=h("button",{class:"yl-clear",title:"只清掉这次的聊天"},"清空");
+  const fresh=h("button",{class:"yl-new",title:"新聊天","aria-label":"新聊天"},"＋");
+  const chatsBtn=h("button",{class:"yl-clear",title:"所有聊天","aria-label":"所有聊天","aria-expanded":"false"},"聊天");
   const forget=h("button",{class:"yl-clear",title:"让忧灵忘掉我"},"忘掉我");
   const help=h("button",{class:"yl-clear",title:"使用须知","aria-label":"忧灵使用须知"},"须知");
   const noticeOk=h("button",{class:"yl-ok"},"知道了");
   const notice=h("div",{class:"yl-notice",role:"dialog","aria-label":"忧灵使用须知",hidden:true},
     el("b","","使用须知"),el("p","",NOTICE_LEAD),h("ol",{},...NOTICE.map(t=>el("li","",t))),noticeOk);
+  /* 聊天列表：盖在聊天上面，跟须知一样 */
+  const listEl=el("ul","yl-list");
+  const listNew=h("button",{class:"yl-ok yl-list-new"},"＋ 新聊天");
+  const listBack=h("button",{class:"yl-back","aria-label":"回到聊天"},"×");
+  const chatsBox=h("div",{class:"yl-chats",role:"dialog","aria-label":"所有聊天",hidden:true},
+    h("div",{class:"yl-chats-top"},el("b","","聊天"),listBack),listNew,listEl,
+    el("p","yl-chats-note","聊天只存在这台设备上，不进账号。"));
   const title=h("div",{},el("b","","忧灵"),el("small","","AI 向导"));
-  panel.append(h("header",{},mark(),title,help,forget,clear,close),log,choices,form,notice);
+  panel.append(h("header",{},mark(),title,fresh,chatsBtn,help,forget,close),log,choices,form,notice,chatsBox);
   root.append(open,panel);document.body.append(root);
-  let state,uid,page,busy=0,admin=false;
-  /* 长期记忆（见上面「长期记忆」）：mem 跟账号走，清空聊天不动它 */
+  let uid,page,admin=false;
+  /* 聊天：book 是这个账号在这台设备上的所有聊天，chat 是眼前这个；规则的上下文（问过的角色等）只放在内存里 */
+  let book={cur:"",list:[]},chat=null;
+  const states=new Map();
+  function stateOf(c){
+    let s=states.get(c.id);
+    if(!s){ s={turn:0,mem}; if(admin){s.admin=true;s.progress=FULL;}  /* 站长不挡剧透 */ states.set(c.id,s); }
+    s.hist=c.hist; s.mem=mem; return s;
+  }
+  const chatsGet=id=>{ try{ return JSON.parse(localStorage.getItem(chatKey(id))||"null"); }catch(_){ return null; } };
+  function saveChats(){
+    if(!uid)return;
+    const used=book.list.filter(chatUsed).sort((a,b)=>b.at-a.at).slice(0,CHAT_MAX);
+    book.list=used.concat(chat&&!chatUsed(chat)&&!used.includes(chat)?[chat]:[]);
+    const data={cur:chat&&chatUsed(chat)?chat.id:"",list:used.map(({id,title,named,at,msgs,hist,chips})=>({id,title,named,at,msgs,hist,chips}))};
+    try{ localStorage.setItem(chatKey(uid),JSON.stringify(data)); }catch(_){}
+  }
+  function loadChats(id){
+    book=cleanChats(chatsGet(id)); states.clear();
+    const last=book.list.find(c=>c.id===book.cur);
+    if(last&&Date.now()-last.at<AWAY){ chat=last; render(); }  /* 两小时内聊过：接着上回那个 */
+    else startChat();
+  }
+  function startChat(){
+    if(chat&&!chatUsed(chat)&&book.list.includes(chat)&&!chat.waiting){ regreet(); return; }  /* 眼前这个还没开口，就不另开 */
+    chat=blankChat(); book.list.push(chat); regreet();
+  }
+  function regreet(){
+    chat.msgs=[];chat.hist=[];states.delete(chat.id);chat.at=Date.now();
+    const [text,items]=tips[page]||intro;
+    chat.msgs.push({me:false,t:greet(mem,text,prevLast,Date.now(),!tips[page])});chat.chips=items;
+    render();
+  }
+  function bubble(m){
+    const b=el("div",m.me?"yl-me":"yl-reply",m.t);
+    if(m.link&&paths[m.link]){
+      const [name,route]=paths[m.link];
+      b.append(h("a",{href:"#"+route,onclick:()=>toggle(false)},name+"  ↗"));
+    }
+    return b;
+  }
+  function waitBubble(){ const w=el("div","yl-reply yl-wait","……");w.setAttribute("aria-label","忧灵在想");return w; }
+  function render(){
+    log.replaceChildren(...chat.msgs.map(bubble));
+    if(chat.waiting)log.append(waitBubble());
+    suggest(chat.waiting?[]:(chat.chips&&chat.chips.length?chat.chips:home));
+    send.disabled=!!chat.waiting||!field.value.trim();
+  }
+  /* 往某个聊天里加一条；是眼前这个才画出来 */
+  function say(c,t,me=false,link){
+    const m={me,t};if(link)m.link=link;
+    c.msgs.push(m);if(c.msgs.length>MSG_MAX)c.msgs.splice(0,c.msgs.length-MSG_MAX);
+    if(c===chat){ log.append(bubble(m)); while(log.childElementCount>MSG_MAX+1)log.firstChild.remove(); }
+  }
+  const line=(t,me,link)=>say(chat,t,me,link);
+  function suggest(items){
+    choices.replaceChildren(...items.map(text=>h("button",{onclick:()=>ask(text)},text)));
+    log.scrollTop=log.scrollHeight;
+  }
+  function setChips(c,items){ c.chips=items; if(c===chat)suggest(items); }
+  /* 长期记忆（见上面「长期记忆」）：mem 跟账号走，删聊天不动它 */
   let mem=blankMem(),memUid=null,memLoad=null,prevLast=0,visited=false,saveTimer=0,turns=0;
   const memKey=id=>"msj_yl_m_"+id;
   const localGet=id=>{ try{ return JSON.parse(localStorage.getItem(memKey(id))||"null"); }catch(_){ return null; } };
@@ -608,12 +724,13 @@ export function mountYouling(api){
   function loadMem(id){
     memUid=id; mem=cleanMem(localGet(id)); prevLast=mem.last; visited=false;
     const my=memLoad=(async()=>{
+      await null;  /* 先让出去，下面才能用 my */
       try{
         const remote=api?.getYoulingMemory?await api.getYoulingMemory(id):null;
         if(memLoad!==my||memUid!==id)return;
         if(remote){ const r=cleanMem(remote); if(r.chats>=mem.chats||r.visits>=mem.visits){ const seen=visited; mem=r; if(!seen)prevLast=r.last; else noteVisit(mem,Date.now(),pickedHero()); localSet(id,mem); } }
       }catch(_){}
-      if(memLoad===my&&memUid===id&&state&&log.childElementCount===1&&!busy)reset();  /* 还没开口：按读到的记忆重新打招呼 */
+      if(memLoad===my&&memUid===id&&chat&&!chatUsed(chat)&&!chat.waiting)regreet();  /* 还没开口：按读到的记忆重新打招呼 */
     })();
   }
   function saveMem(){
@@ -632,53 +749,94 @@ export function mountYouling(api){
   }
   async function forgetMe(){
     const id=memUid; clearTimeout(saveTimer); saveTimer=0; pending.run=null; memLoad=null;
-    mem=blankMem(); prevLast=0; visited=false; if(state)state.mem=mem;  /* 之后再开口就从第一次重新记 */
-    try{ localStorage.removeItem(memKey(id)); }catch(_){}
+    mem=blankMem(); prevLast=0; visited=false;
+    for(const c of book.list)c.waiting=0;  /* 等着的回答也不要了 */
+    book={cur:"",list:[]}; states.clear(); chat=null;
+    try{ localStorage.removeItem(memKey(id)); localStorage.removeItem(chatKey(id)); }catch(_){}
     let ok=true;
     try{ if(id&&api?.forgetYoulingMemory) await api.forgetYoulingMemory(id); }catch(_){ ok=false; }
     if(memUid!==id)return;
-    line(ok?"好，忘了。常选的角色、聊过的话题、来过几次，都清掉了。\n下回见面，就当是第一次。":"这台设备上的已经清掉了，账号里那份没删成，可能是网断了。过一会儿再点一次「忘掉我」吧。");
-    suggest(home);
-  }
-  function line(text,mine=false,link){
-    const bubble=el("div",mine?"yl-me":"yl-reply",text);
-    if(link){
-      const [name,route]=paths[link];
-      bubble.append(h("a",{href:"#"+route,onclick:()=>toggle(false)},name+"  ↗"));
-    }
-    log.append(bubble);
-    while(log.childElementCount>41)log.firstChild.remove();
-  }
-  function suggest(items){
-    choices.replaceChildren(...items.map(text=>h("button",{onclick:()=>ask(text)},text)));
-    log.scrollTop=log.scrollHeight;
-  }
-  function reset(){
-    busy=0;log.replaceChildren();state={turn:0,hist:[],mem};if(admin){state.admin=true;state.progress=FULL;}  /* 站长不挡剧透 */field.value="";send.disabled=true;turns=0;
-    const [text,items]=tips[page]||intro;line(greet(mem,text,prevLast,Date.now(),!tips[page]));suggest(items);
+    startChat();  /* 之后再开口就从第一次重新记 */
+    chat.msgs=[];log.replaceChildren();
+    line(ok?"好，忘了。常选的角色、聊过的话题、来过几次，还有这台设备上的聊天，都清掉了。\n下回见面，就当是第一次。":"这台设备上的已经清掉了，聊天也删了。账号里那份没删成，可能是网断了。过一会儿再点一次「忘掉我」吧。");
+    setChips(chat,home);
   }
   async function ask(text){
-    if(!text.trim()||busy)return;
-    line(scrub(text),true);  /* 电话、邮箱这类东西不留在聊天框里 */
+    const c=chat;
+    if(!text.trim()||c.waiting)return;
+    say(c,scrub(text),true);  /* 电话、邮箱这类东西不留在聊天框里 */
+    if(!c.named&&!c.title)c.title=chatTitle(text);  /* 第一句问话当标题 */
+    c.at=Date.now();
+    const st=stateOf(c);
     const people=findPeople(norm(text));
-    state.mem=mem;
-    const reply=answer(text,state);  /* 规则先算好：链接、推荐问题用它的；AI 接不上就用它的话 */
-    if(privateKind(text)||!norm(text)){ line(reply.text,false,reply.link);suggest(reply.chips);return; }  /* 私人信息不发出去，也不记 */
+    const reply=answer(text,st);  /* 规则先算好：链接、推荐问题用它的；AI 接不上就用它的话 */
+    if(privateKind(text)||!norm(text)){ say(c,reply.text,false,reply.link);setChips(c,reply.chips);saveChats();return; }  /* 私人信息不发出去，也不记 */
     openVisit(); turns++;
-    noteTurn(mem,{people,topic:findTopic(norm(text)),rule:reply.rule,hero:state.hero}); saveMem();
-    const my=busy=Date.now();
-    const wait=el("div","yl-reply yl-wait","……");wait.setAttribute("aria-label","忧灵在想");
-    log.append(wait);choices.replaceChildren();send.disabled=true;log.scrollTop=log.scrollHeight;
-    state.hist.push({role:"user",content:scrub(text)});
-    const focus=people.length?{people}:{people:[state.person],heroes:[state.hero]};  /* 这回问到的人；没点名就用规则认出来的上下文 */
-    const sys=aiSystem(state.progress!=null?state.progress:storyProgress(),focus,!!state.admin)+"\n\n"+memSystem(mem,prevLast,turns);
-    const got=await askAI(sys,state.hist);
-    if(busy!==my)return;  /* 中途点了「清空」 */
-    busy=0;wait.remove();send.disabled=!field.value.trim();
-    const say=got?got.text:reply.text;
-    state.hist.push({role:"assistant",content:say});
-    if(state.hist.length>8)state.hist.splice(0,state.hist.length-8);
-    line(say,false,got&&got.blocked?undefined:reply.link);suggest(reply.chips);
+    noteTurn(mem,{people,topic:findTopic(norm(text)),rule:reply.rule,hero:st.hero}); saveMem();
+    const my=c.waiting=Date.now();
+    c.hist.push({role:"user",content:scrub(text).slice(0,400)});
+    if(c.hist.length>HIST_MAX)c.hist.splice(0,c.hist.length-HIST_MAX);
+    c.chips=[];saveChats();
+    if(c===chat){ log.append(waitBubble());choices.replaceChildren();send.disabled=true;log.scrollTop=log.scrollHeight; }
+    const focus=people.length?{people}:{people:[st.person],heroes:[st.hero]};  /* 这回问到的人；没点名就用规则认出来的上下文 */
+    const sys=aiSystem(st.progress!=null?st.progress:storyProgress(),focus,!!st.admin)+"\n\n"+memSystem(mem,prevLast,turns);
+    const got=await askAI(sys,c.hist.slice());  /* 只发这个聊天自己的最近 8 句 */
+    if(c.waiting!==my)return;  /* 等的时候这个聊天被删了，或者点了「忘掉我」 */
+    c.waiting=0;
+    const out=got?got.text:reply.text;
+    c.hist.push({role:"assistant",content:scrub(out).slice(0,400)});
+    if(c.hist.length>HIST_MAX)c.hist.splice(0,c.hist.length-HIST_MAX);
+    if(c===chat)log.querySelector(".yl-wait")?.remove();
+    say(c,scrub(out),false,got&&got.blocked?undefined:reply.link);c.at=Date.now();setChips(c,reply.chips);
+    if(c===chat)send.disabled=!field.value.trim();
+    saveChats();
+  }
+  /* ---------- 聊天列表 ---------- */
+  function showChats(on){
+    chatsBox.hidden=!on;chatsBtn.setAttribute("aria-expanded",String(on));
+    if(on){ notice.hidden=true; drawList(); chatsBox.scrollTop=0; listNew.focus({preventScroll:true}); }
+    else if(!panel.hidden) chatsBtn.focus({preventScroll:true});
+  }
+  function pick(c){ if(c!==chat){ chat=c; field.value=""; render(); } showChats(false); log.scrollTop=log.scrollHeight; }
+  function drawList(){
+    const list=book.list.filter(c=>chatUsed(c)||c===chat).sort((a,b)=>(b===chat)-(a===chat)||b.at-a.at);
+    listEl.replaceChildren(...list.map(row));
+  }
+  const nameOf=c=>c.title||(chatUsed(c)?"聊天":"新聊天（还没开口）");
+  function row(c){
+    const li=el("li",c===chat?"yl-row yl-cur":"yl-row");
+    const go=h("button",{class:"yl-pick","aria-current":c===chat?"true":null,onclick:()=>pick(c)},
+      el("span","yl-name",nameOf(c)),el("small","",(c===chat?"现在这个 · ":"")+(c.waiting?"忧灵在想… · ":"")+whenText(c.at)));
+    const ren=h("button",{class:"yl-mini",title:"改名","aria-label":"给「"+nameOf(c)+"」改名",onclick:()=>renameRow(li,c)},"改名");
+    const del=h("button",{class:"yl-mini",title:"删掉","aria-label":"删掉「"+nameOf(c)+"」",onclick:()=>askDelete(li,c)},"删");
+    li.append(go,...(chatUsed(c)?[ren,del]:[]));
+    return li;
+  }
+  function renameRow(li,c){
+    const inp=h("input",{class:"yl-rename",maxlength:NAME_MAX,value:c.title,"aria-label":"新名字",autocomplete:"off"});
+    const ok=h("button",{class:"yl-mini"},"好");
+    const done=save=>{
+      if(save){ const t=scrub(inp.value).replace(/\s+/g," ").trim().slice(0,NAME_MAX);
+        if(t){ c.title=t;c.named=true; } else { c.named=false;c.title=chatTitle((c.msgs.find(m=>m.me)||{}).t); }  /* 清空名字 = 用回第一句 */
+        saveChats(); }
+      drawList();
+    };
+    ok.onclick=()=>done(true);
+    inp.onkeydown=e=>{ if(e.key==="Enter"){e.preventDefault();done(true);} else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();done(false);} };
+    li.replaceChildren(inp,ok,h("button",{class:"yl-mini",onclick:()=>done(false)},"不改"));
+    inp.focus();inp.select();
+  }
+  function askDelete(li,c){
+    li.replaceChildren(el("span","yl-ask","删掉「"+nameOf(c)+"」？删了就找不回来了。"),
+      h("button",{class:"yl-mini yl-danger",onclick:()=>removeChat(c)},"删掉"),
+      h("button",{class:"yl-mini",onclick:drawList},"不删"));
+    li.querySelector(".yl-danger").focus();
+  }
+  function removeChat(c){
+    c.waiting=0;states.delete(c.id);
+    book.list=book.list.filter(x=>x!==c);
+    if(c===chat){ chat=null; startChat(); }
+    saveChats();drawList();listNew.focus({preventScroll:true});
   }
   function fit(){
     const v=window.visualViewport;
@@ -691,7 +849,7 @@ export function mountYouling(api){
   window.visualViewport?.addEventListener("scroll",fit);
   function showNotice(on){
     notice.hidden=!on;
-    if(on){ try{ localStorage.setItem(NOTICE_KEY,"1"); }catch(_){} notice.scrollTop=0; noticeOk.focus({preventScroll:true}); }  /* 弹过一次就记下，下回不自动弹 */
+    if(on){ chatsBox.hidden=true; try{ localStorage.setItem(NOTICE_KEY,"1"); }catch(_){} notice.scrollTop=0; noticeOk.focus({preventScroll:true}); }  /* 弹过一次就记下，下回不自动弹 */
     else if(!panel.hidden) help.focus({preventScroll:true});
   }
   const noticeSeen=()=>{ try{ return !!localStorage.getItem(NOTICE_KEY); }catch(_){ return true; } };
@@ -702,36 +860,40 @@ export function mountYouling(api){
       log.scrollTop=log.scrollHeight;
       if(matchMedia("(pointer:fine)").matches)field.focus();else close.focus({preventScroll:true});
       if(!noticeSeen())showNotice(true);
-    }else {notice.hidden=true;root.style.bottom="";open.focus({preventScroll:true});}
+    }else {notice.hidden=true;chatsBox.hidden=true;root.style.bottom="";open.focus({preventScroll:true});}
   }
-  clear.onclick=reset;
+  fresh.onclick=()=>{ showChats(false); notice.hidden=true; field.value=""; startChat(); if(matchMedia("(pointer:fine)").matches)field.focus(); };
+  listNew.onclick=()=>{ field.value=""; startChat(); showChats(false); };
+  chatsBtn.onclick=()=>showChats(chatsBox.hidden);
+  listBack.onclick=()=>showChats(false);
   help.onclick=()=>showNotice(notice.hidden);
   noticeOk.onclick=()=>showNotice(false);
   forget.onclick=()=>{
-    if(busy)return;
-    line("要我忘掉关于你的事吗？常选的角色、聊过的话题、来过几次，都会清掉。");
-    choices.replaceChildren(h("button",{onclick:forgetMe},"忘掉吧"),h("button",{onclick:()=>{line("好，那我接着记着。");suggest(home);}},"算了"));
+    if(chat.waiting)return;
+    showChats(false);notice.hidden=true;
+    line("要我忘掉关于你的事吗？常选的角色、聊过的话题、来过几次，还有这台设备上的所有聊天，都会清掉。");
+    choices.replaceChildren(h("button",{onclick:forgetMe},"忘掉吧"),h("button",{onclick:()=>{line("好，那我接着记着。");setChips(chat,home);}},"算了"));
     log.scrollTop=log.scrollHeight;
   };
   open.onclick=()=>toggle(true);close.onclick=()=>toggle(false);
-  field.oninput=()=>send.disabled=!!busy||!field.value.trim();
-  form.onsubmit=e=>{e.preventDefault();if(busy)return;ask(field.value);field.value="";send.disabled=true};
-  root.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){ if(!notice.hidden)showNotice(false); else toggle(false); }});
+  field.oninput=()=>send.disabled=!!chat?.waiting||!field.value.trim();
+  form.onsubmit=e=>{e.preventDefault();if(chat.waiting)return;ask(field.value);field.value="";send.disabled=true};
+  root.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){ if(!notice.hidden)showNotice(false); else if(!chatsBox.hidden)showChats(false); else toggle(false); }});
   const outside=e=>{if(!panel.hidden&&!root.contains(e.target))toggle(false)};
   document.addEventListener("pointerdown",outside);
   const show=(route,user)=>{
     if(!user?.isAdmin){show.destroy();return;}
-    if(admin!==!!user?.isAdmin){ admin=!!user?.isAdmin; state=null; }  /* 换了身份就重新开始 */
+    if(admin!==!!user?.isAdmin){ admin=!!user?.isAdmin; states.clear(); }  /* 换了身份就重新算上下文 */
     if(!panel.hidden)toggle(false);
     page=route.startsWith("era-")?"lore":route||"home";
     root.hidden=!["home","game","arena","mini","lore","story"].includes(page);
-    if(uid!==user?.uid){ flush(); loadMem(user.uid); }
-    if(uid!==user?.uid || !state || log.childElementCount===1)reset();
-    else suggest(tips[page]?.[1]||home);
-    uid=user?.uid;
+    if(uid!==user?.uid){ flush(); saveChats(); uid=user?.uid; loadMem(uid); loadChats(uid); }
+    else if(!chat)startChat();
+    else if(!chatUsed(chat)&&!chat.waiting)regreet();  /* 还没开口：换成这一页的招呼 */
+    else setChips(chat,tips[page]?.[1]||home);
   };
   show.destroy=()=>{
-    flush(); removeEventListener("pagehide",flush);
+    flush(); saveChats(); removeEventListener("pagehide",flush);
     document.removeEventListener("pointerdown",outside);
     window.visualViewport?.removeEventListener("resize",fit);
     window.visualViewport?.removeEventListener("scroll",fit);
