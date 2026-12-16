@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797389276";
-import { keyAction } from "./keybinds.js?v=1797389276";
-import { shakeMul } from "./settings.js?v=1797389276";
+import { vista, paving } from "./vistas.js?v=1797390123";
+import { keyAction } from "./keybinds.js?v=1797390123";
+import { shakeMul } from "./settings.js?v=1797390123";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797389276";
-import { foesFor } from "./kairi.js?v=1797389276";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797389276";
-import { drawFx } from "./fx.js?v=1797389276";
-import { drawGhost } from "./moves.js?v=1797389276";
-import { CHARACTERS } from "./characters.js?v=1797389276";
-import { skinOf } from "./skins.js?v=1797389276";
-import { spellById, randomSpell } from "./spells.js?v=1797389276";
-import { holdAttack } from "./controls.js?v=1797389276";
-import { sfx, watchFighter } from "./sfx.js?v=1797389276";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797390123";
+import { foesFor } from "./kairi.js?v=1797390123";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797390123";
+import { drawFx } from "./fx.js?v=1797390123";
+import { drawGhost } from "./moves.js?v=1797390123";
+import { CHARACTERS } from "./characters.js?v=1797390123";
+import { skinOf } from "./skins.js?v=1797390123";
+import { spellById, randomSpell } from "./spells.js?v=1797390123";
+import { holdAttack } from "./controls.js?v=1797390123";
+import { sfx, watchFighter } from "./sfx.js?v=1797390123";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
