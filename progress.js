@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 以后的天赋树：每个角色熟练度每升 1 级给 1 个天赋点（= lv - 1），只在闯关、长夜乱斗、打 Boss 生效
-import { h, toast, modal } from "./util.js?v=1797459988";
-import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797459988";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797459988";
+import { h, toast, modal } from "./util.js?v=1797460216";
+import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797460216";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797460216";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -61,9 +61,10 @@ export const today = () => { const d = new Date(); return `${d.getFullYear()}-${
 // 自己的熟练度缓存：选角色界面同步读（登录后 app.js 调 loadMastery，打完一局 grantXP 会更新）
 let MY_MAS = null;
 export const myMastery = () => MY_MAS;
-export async function loadMastery(api) { try { MY_MAS = api.user ? ((await api.getPlayer()) || {}).mastery || {} : null; } catch (_) { MY_MAS = null; } return MY_MAS; }
+let API = null; /* 记住 api：选角色界面的熟练度条点进去看天赋用 */
+export async function loadMastery(api) { API = api; try { MY_MAS = api.user ? ((await api.getPlayer()) || {}).mastery || {} : null; } catch (_) { MY_MAS = null; } return MY_MAS; }
 /* 角色界面里的熟练度那一条：lvOrM = 等级数字（看别人只知道等级）或 {lv,xp,n}（自己）；api 给了就能点进天赋 */
-export function masteryRow(c, lvOrM, api) {
+export function masteryRow(c, lvOrM, api = typeof lvOrM === "number" ? null : API) {
   const m = typeof lvOrM === "number" ? { lv: lvOrM } : { lv: 1, xp: 0, n: 0, ...(lvOrM || {}) }, t = masTitle(m.lv), full = typeof lvOrM !== "number";
   const w = m.lv >= MAS_MAX ? 100 : full ? Math.min(100, (m.xp / masNeed(m.lv)) * 100) : (m.lv / MAS_MAX) * 100; /* 看别人：条 = 离满级多远 */
   return h(api ? "button" : "div", { class: "mas-row", style: `--fc:${t.col}`, onclick: api ? () => openTalents(api, c) : null },
@@ -192,4 +193,12 @@ export async function openTalents(api, c) {
         h("div", { class: "tal-opts" }, opts.map((o) => h("div", { class: "tal-opt" + (locked ? "" : " on") }, h("b", { text: o.name }), h("small", { text: o.desc })))));
     }));
   const close = modal(h("div", {}, h("h2", { text: `${c.name} · 天赋` }), box), h("button", { class: "btn small", onclick: () => close() }, "关闭"));
+}
+
+/* 首页上的账号等级：Lv + 经验条 */
+export function accountBadge(p) {
+  const lv = (p && p.lv) || 1, xp = (p && p.xp) || 0, max = lv >= ACC_MAX;
+  return h("span", { class: "acc-badge", title: max ? "满级" : `经验 ${xp} / ${accNeed(lv)}，下一级奖励 ${CURRENCY.icon}${accReward(lv + 1)}` },
+    h("b", { text: `Lv ${lv}` }), h("span", { class: "acc-bar" }, h("i", { style: `width:${max ? 100 : Math.min(100, (xp / accNeed(lv)) * 100)}%` })),
+    h("small", { text: max ? "满级" : `${xp}/${accNeed(lv)}` }));
 }

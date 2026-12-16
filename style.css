@@ -879,3 +879,8 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .nav-menu .nav-ico { width: 18px; height: 18px; }
 .nav > a.on .nav-ico, .nav-more-btn.on .nav-ico { color: var(--gold); }
 @media (max-width: 560px) { .nav > a, .nav-more-btn { font-size: 12px; } }
+/* 首页账号等级 */
+.acc-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.acc-badge b { color: var(--gold); font-size: 14px; }
+.acc-bar { width: 60px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; display: inline-block; }
+.acc-bar i { display: block; height: 100%; background: var(--gold); }
