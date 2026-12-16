@@ -26,7 +26,7 @@ export function drawRegionBG(g, region, W, H, ground, cam, world, seed) {
   if (!ok(bgk, tile)) return false;
   g.save(); g.imageSmoothingEnabled = false;
   g.fillStyle = region === "city" ? "#141832" : "#0b0b12"; g.fillRect(0, 0, W, H);
-  const im = IMG[bgk], bh = ground + 40, bw = bh * im.width / im.height, off = -((cam * 0.3) % bw);
+  const im = IMG[bgk], bh = ground + 40, bw = bh * im.width / im.height, off = -(cam % bw); /* 图里画的是近处的房子和柱子，所以跟着地面一起走（不做视差），看起来是固定在那里的 */
   for (let x = off - bw; x < W + bw; x += bw) g.drawImage(im, Math.floor(x), ground + 40 - bh, Math.ceil(bw) + 1, bh);
   g.fillStyle = region === "city" ? "rgba(10,12,30,0.28)" : "rgba(0,0,0,0.35)"; g.fillRect(0, 0, W, ground); // 压暗一点，人物看得清
   // 中景装饰（跟着地面走，不挡路）
