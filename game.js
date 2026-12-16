@@ -1,24 +1,24 @@
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat } from "./city.js?v=1797462792";
-import { vista, paving } from "./vistas.js?v=1797462792";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797462792";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797462792";
-import { keyAction } from "./keybinds.js?v=1797462792";
-import { shakeMul } from "./settings.js?v=1797462792";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat } from "./city.js?v=1797463012";
+import { vista, paving } from "./vistas.js?v=1797463012";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797463012";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797463012";
+import { keyAction } from "./keybinds.js?v=1797463012";
+import { shakeMul } from "./settings.js?v=1797463012";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797462792";
-import { sfx } from "./sfx.js?v=1797462792";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797462792";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797462792";
-import { holdAttack } from "./controls.js?v=1797462792";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797462792";
-import { skinOf } from "./skins.js?v=1797462792";
-import { drawFx } from "./fx.js?v=1797462792";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797462792";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797462792";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797462792";
-import { heroKit } from "./game-heroes.js?v=1797462792"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1797463012";
+import { sfx } from "./sfx.js?v=1797463012";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797463012";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797463012";
+import { holdAttack } from "./controls.js?v=1797463012";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797463012";
+import { skinOf } from "./skins.js?v=1797463012";
+import { drawFx } from "./fx.js?v=1797463012";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797463012";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797463012";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797463012";
+import { heroKit } from "./game-heroes.js?v=1797463012"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -136,7 +136,7 @@ export function createGame(canvas, char, hooks = {}) {
       mods: { atk: 1, speed: 1, steal: 0, energy: 1, crit: 0, ember: 0, fourth: false, shield: 0, gem: 1, dr: 1, blessN: 3, startBless: 0 }, picks: [], plats: []
     };
     if (!LV && hooks.talents) { /* 天赋（talents.js）：熟练度解锁、只在闯关生效 */
-      for (const t of hooks.talents) t.apply(S.mods, S.p);
+      for (const t of hooks.talents) { t.apply(S.mods, S.p); if (t.id) S.picks.push(t.id); } /* 站长开局直接带的天赋：记进 picks，赐福里就不会再抽到 */
       for (let i = 0; i < S.mods.startBless; i++) { const pool = BLESSINGS.filter((b) => !(b.once && S.picks.includes(b.id))); const b = pool[Math.floor(Math.random() * pool.length)]; if (b) { b.apply(S.mods, S.p); S.picks.push(b.id); } }
     }
     if (LV) { /* 剧情关卡：地图、起点由关卡给，不出夜、不出怪 */
