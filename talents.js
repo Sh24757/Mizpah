@@ -25,18 +25,25 @@ const mk = (name, eff) => ({ name, desc: eff.d, apply: eff.a });
 
 // 职业：按角色定位分五类
 export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "谋士", kairi: "谋士" };
+const M = (name, desc, flag) => ({ name, desc, apply: (m) => (m[flag] = true) }); // 机制天赋：在 game.js 里按 S.mods[flag] 生效。职业第 1 层是机制，第 4 层先保留数值（以后再换）
 const CLASS = {
-  剑士: [[mk("疾刃", T.atk(10)), mk("轻身", T.spd(10))], [mk("连斩", T.crit(10)), mk("破绽", T.steal(1))]],
-  重装: [[mk("厚甲", T.hp(30)), mk("沉稳", T.dr(8))], [mk("铁壁", T.shield(1)), mk("重压", T.atk(12))]],
-  射手: [[mk("鹰眼", T.crit(8)), mk("游击", T.spd(10))], [mk("穿心", T.atk(12)), mk("蓄势", T.en(25))]],
-  法师: [[mk("潮汐之力", T.en(25)), mk("法力护体", T.dr(8))], [mk("奔涌", T.atk(12)), mk("灵泉", T.steal(1))]],
-  刺客: [[mk("致命", T.crit(10)), mk("影步", T.spd(12))], [mk("饮血", T.steal(1)), mk("余烬", T.ember(1))]],
-  谋士: [[mk("洞察", T.en(20)), mk("护身", T.dr(8))], [mk("谋定", T.atk(12)), mk("后手", T.hp(25))]],
+  剑士: [[M("连斩", "三连的第三下，多砍出一道剑气往前飞", "combo3"), M("闪反", "闪避后 1 秒内，第一刀必定暴击", "counter")],
+        [mk("疾刃", T.atk(12)), mk("轻身", T.spd(12))]],
+  重装: [[M("反震", "霸体时挨打，把一半伤害弹回给最近的敌人", "reflect"), M("冲撞", "闪避冲刺撞到的敌人会被撞飞，并受到伤害", "ram")],
+        [mk("厚甲", T.hp(40)), mk("沉稳", T.dr(10))]],
+  射手: [[M("穿透", "箭可以多穿过一个敌人", "pierce"), M("后撤", "跳步射击之后，下一箭伤害翻倍", "retreat")],
+        [mk("鹰眼", T.crit(10)), mk("游击", T.spd(12))]],
+  法师: [[M("涌泉", "站在地上不动时，大招充能翻倍", "still"), M("分流", "打中敌人时分出两道小水弹，打旁边最近的两个敌人（35% 伤害）", "split")],
+        [mk("潮汐之力", T.en(25)), mk("法力护体", T.dr(8))]],
+  刺客: [[M("标记", "打过一次的敌人会被标记，之后受到的伤害 +30%", "mark"), M("影步", "闪避穿过敌人时，对他造成伤害", "shadow")],
+        [mk("致命", T.crit(12)), mk("饮血", T.steal(1))]],
+  谋士: [[M("后手", "每 5 秒一次：要挨打时先出一层盾（15% 最大生命）", "guard"), M("看破", "每第 5 次打中，伤害翻倍并打破敌人的霸体", "insight")],
+        [mk("谋定", T.atk(12)), mk("护身", T.hp(30))]],
 };
 // 肉鸽：改赐福规则
 const ROGUE = [
-  { name: "多一份馈赠", desc: "源晶获得 +20%，月之盾 +1", apply: (m, P) => { m.gem += 0.2; m.shield += 1; P.shield = m.shield; } },
-  { name: "多一份选择", desc: "之后每次选赐福，从 3 选 1 变成 4 选 1", apply: (m) => (m.blessN = 4) },
+  { name: "贪夜", desc: "每清完一夜多选一次赐福，但之后每夜的怪多三成", apply: (m) => (m.greed = true) },
+  { name: "回光", desc: "倒下时原地站起来、回满血，一局一次", apply: (m, P) => { P.spareLife = true; P.lifeUsed = true; } },
 ];
 // 角色专属：[第 3 层两个, 第 5 层两个]
 const OWN = {
