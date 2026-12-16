@@ -23,11 +23,12 @@ const T = {
 const mk = (name, eff) => ({ name, desc: eff.d, apply: eff.a });
 
 // 职业：按角色定位分五类
-export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", ximeng: "射手", chaolin: "射手", xiancai: "刺客", tengxi: "刺客", chenluo: "谋士", kairi: "谋士" };
+export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "谋士", kairi: "谋士" };
 const CLASS = {
   剑士: [[mk("疾刃", T.atk(10)), mk("轻身", T.spd(10))], [mk("连斩", T.crit(10)), mk("破绽", T.steal(1))]],
   重装: [[mk("厚甲", T.hp(30)), mk("沉稳", T.dr(8))], [mk("铁壁", T.shield(1)), mk("重压", T.atk(12))]],
   射手: [[mk("鹰眼", T.crit(8)), mk("游击", T.spd(10))], [mk("穿心", T.atk(12)), mk("蓄势", T.en(25))]],
+  法师: [[mk("潮汐之力", T.en(25)), mk("法力护体", T.dr(8))], [mk("奔涌", T.atk(12)), mk("灵泉", T.steal(1))]],
   刺客: [[mk("致命", T.crit(10)), mk("影步", T.spd(12))], [mk("饮血", T.steal(1)), mk("余烬", T.ember(1))]],
   谋士: [[mk("洞察", T.en(20)), mk("护身", T.dr(8))], [mk("谋定", T.atk(12)), mk("后手", T.hp(25))]],
 };
