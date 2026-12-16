@@ -1,18 +1,18 @@
-import {avatar} from "./profile.js?v=1797461296";
-import { keyAction } from "./keybinds.js?v=1797461296";
+import {avatar} from "./profile.js?v=1797461404";
+import { keyAction } from "./keybinds.js?v=1797461404";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797461296";
-import { h, toast } from "./util.js?v=1797461296";
-import { touchControls, schemeToggle } from "./controls.js?v=1797461296";
-import { poolOf } from "./talents.js?v=1797461296";
-import { grantXP } from "./progress.js?v=1797461296";
-import { skinToggle, speedToggle } from "./skins.js?v=1797461296";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797461296";
-import { sfxToggle } from "./sfx.js?v=1797461296";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797461404";
+import { h, toast } from "./util.js?v=1797461404";
+import { touchControls, schemeToggle } from "./controls.js?v=1797461404";
+import { poolOf } from "./talents.js?v=1797461404";
+import { grantXP } from "./progress.js?v=1797461404";
+import { skinToggle, speedToggle } from "./skins.js?v=1797461404";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797461404";
+import { sfxToggle } from "./sfx.js?v=1797461404";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797461296"), import("./charselect.js?v=1797461296")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797461404"), import("./charselect.js?v=1797461404")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -20,7 +20,12 @@ const MODES = [ /* 顺序：普通 → 困难 → 无尽（通关普通后开）
   { id: "normal", name: "普通", tag: "十夜 · 推荐", desc: "跳过断墙，沿浮阶登上屋顶，拾取生命或能量。每夜改换路线、三选一赐福。第 5 夜迎战长夜之影，第 10 夜清除守卫后挑战伪源。通关多给 50 源晶。" },
   { id: "hard", name: "困难", tag: "源晶 ×2", desc: "十夜通关，但敌人更硬、下手更重。拿到的源晶翻倍。" },
   { id: "endless", name: "无尽长夜", tag: "", need: "clear", desc: "没有尽头，一夜比一夜难，看你能撑到第几夜。适合冲排行榜。" },
+  { id: "boss", name: "Boss", tag: "挑战", need: "clear", desc: "看已经打过的 Boss，点进去直接挑战。以后会有更多 Boss。" }
+];
+/* Boss 一览：打过（通关普通）就能反复挑战；以后新 Boss 往这里加 */
+const BOSSES = [
   { id: "weiyuan", name: "伪源", tag: "Boss", need: "clear", desc: "直接挑战长夜的源头。先砍断连着它的宴肉，它才停止续生；打掉一半血它会变成不朽，去拿分裂花，拿着花砍它，才能把不朽分出去。" },
+  { id: "baoshi", name: "暴食之王", tag: "敬请期待", soon: true, desc: "还在做，敬请期待。" }
 ];
 const savedChar = () => { try { return localStorage.getItem("msj_char") || "lenie"; } catch (_) { return "lenie"; } };
 const state = { screen: "intro", selected: savedChar() };
@@ -99,12 +104,21 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer }));
     return h("div", {}, charRow, /* 角色放在最上面，一眼看见用谁打 */
       h("div", { class: "mode-list" }, MODES.map((m) => {
+        if (m.id === "boss" && cleared()) return h("button", { class: "mode-card", onclick: (e) => bossList(e.currentTarget.parentNode) },
+          h("span", { class: "mode-top" }, h("b", { text: m.name }), h("span", { class: "badge", text: `已击败 ${BOSSES.filter((b) => !b.soon).length} 个` })), h("span", { class: "muted", text: m.desc }));
         const locked = m.need === "clear" && !cleared();
         const tag = m.id === "weiyuan" && cleared() ? "已打过 · 再挑战" : m.tag;
         return h("button", { class: "mode-card" + (locked ? " locked" : ""), disabled: locked, onclick: () => play(m) },
           h("span", { class: "mode-top" }, h("b", { text: (locked ? "🔒 " : "") + m.name }), tag ? h("span", { class: "badge", text: tag }) : null),
           h("span", { class: "muted", text: locked ? "先通关一次「普通」（打赢第 10 夜的伪源）才能玩。" : m.desc }));
       })));
+  }
+  function bossList(list) { /* 在原地换成 Boss 列表 */
+    list.replaceChildren(
+      h("button", { class: "linkish", style: "text-align:left", onclick: () => draw() }, "← 返回模式"),
+      ...BOSSES.map((b) => h("button", { class: "mode-card" + (b.soon ? " locked" : ""), disabled: !!b.soon, onclick: () => play(b) },
+        h("span", { class: "mode-top" }, h("b", { text: b.name }), h("span", { class: "badge", text: b.soon ? b.tag : "已击败 · 再挑战" })),
+        h("span", { class: "muted", text: b.desc }))));
   }
   // 闯关还没做好的角色（西蒙的弓箭、闲材的遁地）：能看介绍，但不能选
   const storyBlocked = (c) => (c.arenaOnly ? "闯关还没开放" : null);
