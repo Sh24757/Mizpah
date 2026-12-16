@@ -1,8 +1,9 @@
-import {friendPanel} from "./friends.js?v=1797450846";
-import {h,modal,toast} from "./util.js?v=1797450846";
-import {CHARACTERS} from "./characters.js?v=1797450846";
-import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1797450846";
-import {ADMIN_ID} from "./firebase-config.js?v=1797450846";
+import {friendPanel} from "./friends.js?v=1797451348";
+import {masTitle} from "./progress.js?v=1797451348";
+import {h,modal,toast} from "./util.js?v=1797451348";
+import {CHARACTERS} from "./characters.js?v=1797451348";
+import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1797451348";
+import {ADMIN_ID} from "./firebase-config.js?v=1797451348";
 
 function seal(uid,name){
   const hue=Array.from(uid).reduce((n,c)=>(n*31+c.codePointAt(0))%360,0);
@@ -50,8 +51,9 @@ export async function openProfile(api,uid,name){
     const group=(label,items)=>h("details",{},h("summary",{},label+" · "+items.length),
       h("div",{class:"collection"},items.length?items.map(t=>h("span",{},t)):"暂无收藏"));
     body.append(h("div",{class:"profile-counts"},
-      [["当前连胜",stats.streak],["角色",heroes.length],["皮肤",skins.length],["源晶",stats.crystals]]
+      [["账号等级",stats.lv||1],["当前连胜",stats.streak],["角色",heroes.length],["皮肤",skins.length],["源晶",stats.crystals]]
       .map(([label,n])=>h("div",{},h("b",{},Number(n||0).toLocaleString()),label))),
+      stats.mas&&Object.keys(stats.mas).length?group("修行称号",Object.entries(stats.mas).sort((a,b)=>b[1]-a[1]).map(([id,l])=>{const c=CHARACTERS.find(x=>x.id===id);return c?`${c.name} · ${masTitle(l).name} Lv${l}`:null}).filter(Boolean)):"",
       group("角色",heroes.map(c=>c.name)),group("皮肤",skins),
       h("small",{class:"muted"},"连胜按竞技场战绩计算，含人机。皮肤不含经典款。"));
   }catch{body.replaceChildren("暂时无法读取玩家资料，请稍后重试。")}

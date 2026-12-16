@@ -84,7 +84,9 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow get: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['owned','skins','crystals','streak'])
+        && request.resource.data.keys().hasOnly(['owned','skins','crystals','streak','lv','mas'])
+        && (!('lv' in request.resource.data) || (request.resource.data.lv is int && request.resource.data.lv >= 1 && request.resource.data.lv <= 50))
+        && (!('mas' in request.resource.data) || (request.resource.data.mas is map && request.resource.data.mas.size() <= 50))
         && request.resource.data.owned is list && request.resource.data.owned.size() <= 100
         && request.resource.data.skins is list && request.resource.data.skins.size() <= 500
         && request.resource.data.crystals is int && request.resource.data.crystals >= 0

@@ -1,14 +1,17 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797450846";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797451348";
 
-export function publicStats(p={}){
+export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
   let streak=p.streak;
   if(!Number.isSafeInteger(streak)){
     streak=0;
     for(const r of p.records||[]){if(!r.win)break;streak++}
   }
-  return {owned:ids(p.owned),skins:ids(p.skins),crystals:p.crystals||0,streak};
+  const base={owned:ids(p.owned),skins:ids(p.skins),crystals:p.crystals||0,streak};
+  if(!full)return base;
+  const mas={};for(const [id,m] of Object.entries(p.mastery||{}))if(/^[a-z0-9_]{1,30}$/.test(id)&&Number.isSafeInteger(m&&m.lv))mas[id]=Math.max(1,Math.min(10,m.lv));
+  return {...base,lv:Number.isSafeInteger(p.lv)?Math.max(1,Math.min(50,p.lv)):1,mas};
 }
 const originBalance=Symbol("balance");
 const FB_VER = "10.12.2"; /* 改版本时 index.html 里预先下载 Firebase 的那三行（modulepreload）也要一起改 */
@@ -255,13 +258,14 @@ async function makeFirebase() {
     async syncProfile(){
       if(!user)return;
       const uid=user.uid;
-      await F.runTransaction(db,async tx=>{
+      const run=full=>F.runTransaction(db,async tx=>{
         const p=await tx.get(F.doc(db,"players",uid));
         const ref=F.doc(db,"profiles",uid);
         const old=(await tx.get(ref)).data();
-        const stats=publicStats(p.data());
+        const stats=publicStats(p.data(),full);
         if(!old||Object.keys(stats).some(k=>JSON.stringify(old[k])!==JSON.stringify(stats[k])))tx.set(ref,stats);
       });
+      try{await run(true)}catch(e){if(/permission/i.test(String(e&&(e.code||e.message))))await run(false);else throw e} /* 新规则还没发布：先按旧字段同步，名片照样能用 */
     },
     async saveResult(rec,local,merge){
       const ref=F.doc(db,"players",user.uid);
