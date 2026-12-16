@@ -832,3 +832,14 @@ a.rec-card:hover { border-color: var(--gold2); }
 .daily-cell.now { border: 2px solid var(--gold, #e8c35a); background: rgba(232,195,90,0.12); color: var(--gold, #e8c35a); }
 .daily-tag { min-height: 1.2em; }
 .daily-btn { width: 100%; }
+/* 天赋树 */
+button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.tal { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow: auto; }
+.tal-tier { padding: 8px 10px; border: 1px solid var(--line, #333); border-radius: 12px; }
+.tal-tier.locked { opacity: 0.45; }
+.tal-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+.tal-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tal-opt { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px; border-radius: 10px; border: 1px solid var(--line, #333); background: rgba(255,255,255,0.03); color: var(--text, #eee); font: inherit; }
+.tal-opt small { color: var(--muted, #999); font-size: 11px; line-height: 1.35; }
+.tal-opt.on { border: 2px solid var(--gold, #e8c35a); background: rgba(232,195,90,0.12); }
+.tal-opt.on b { color: var(--gold, #e8c35a); }

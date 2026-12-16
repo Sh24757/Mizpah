@@ -1,23 +1,23 @@
-import { vista, paving } from "./vistas.js?v=1797456212";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797456212";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797456212";
-import { keyAction } from "./keybinds.js?v=1797456212";
-import { shakeMul } from "./settings.js?v=1797456212";
+import { vista, paving } from "./vistas.js?v=1797456454";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797456454";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797456454";
+import { keyAction } from "./keybinds.js?v=1797456454";
+import { shakeMul } from "./settings.js?v=1797456454";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797456212";
-import { sfx } from "./sfx.js?v=1797456212";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797456212";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797456212";
-import { holdAttack } from "./controls.js?v=1797456212";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797456212";
-import { skinOf } from "./skins.js?v=1797456212";
-import { drawFx } from "./fx.js?v=1797456212";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797456212";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797456212";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797456212";
-import { heroKit } from "./game-heroes.js?v=1797456212"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1797456454";
+import { sfx } from "./sfx.js?v=1797456454";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797456454";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797456454";
+import { holdAttack } from "./controls.js?v=1797456454";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797456454";
+import { skinOf } from "./skins.js?v=1797456454";
+import { drawFx } from "./fx.js?v=1797456454";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797456454";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797456454";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797456454";
+import { heroKit } from "./game-heroes.js?v=1797456454"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -131,8 +131,12 @@ export function createGame(canvas, char, hooks = {}) {
       foes: [], shots: [], waves: [], arrows: [], parts: [], texts: [], orbs: [],
       night: 0, toSpawn: 0, spawnT: 0, score: 0, crystals: 0, combo: 0, comboT: 0, best: 0,
       shake: 0, stop: 0, slow: 0, banner: 0, time: 0, cam: WORLD / 2 - W / 2, over: false, flash: 0,
-      mods: { atk: 1, speed: 1, steal: 0, energy: 1, crit: 0, ember: 0, fourth: false, shield: 0, gem: 1 }, picks: [], plats: []
+      mods: { atk: 1, speed: 1, steal: 0, energy: 1, crit: 0, ember: 0, fourth: false, shield: 0, gem: 1, dr: 1, blessN: 3, startBless: 0 }, picks: [], plats: []
     };
+    if (!LV && hooks.talents) { /* 天赋（talents.js）：熟练度解锁、只在闯关生效 */
+      for (const t of hooks.talents) t.apply(S.mods, S.p);
+      for (let i = 0; i < S.mods.startBless; i++) { const pool = BLESSINGS.filter((b) => !(b.once && S.picks.includes(b.id))); const b = pool[Math.floor(Math.random() * pool.length)]; if (b) { b.apply(S.mods, S.p); S.picks.push(b.id); } }
+    }
     if (LV) { /* 剧情关卡：地图、起点由关卡给，不出夜、不出怪 */
       S.p.x = LV.startX; S.plats = LV.plats.map((pl) => ({ ...pl })); S.cam = clamp(S.p.x - W / 2, 0, WORLD - W);
       LV.init && LV.init(env());
@@ -153,7 +157,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.choosing = true;
     const pool = BLESSINGS.filter((b) => !(b.once && S.picks.includes(b.id)));
     const opts = [];
-    while (opts.length < 3 && pool.length) opts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    while (opts.length < (S.mods.blessN || 3) && pool.length) opts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     const pickIt = (id) => {
       const b = BLESSINGS.find((x) => x.id === id);
       if (b) { b.apply(S.mods, S.p); S.picks.push(b.id); sfx.bless(); text(S.p.x, S.p.y - 150, "赐福 · " + b.name, "#ffe08a", true); }
@@ -535,7 +539,8 @@ export function createGame(canvas, char, hooks = {}) {
       }
       return;
     }
-    if (K && K.hurt) { dmg = K.hurt(dmg, fromX); if (dmg == null) return; } /* 岩心恒定 / 减伤、尘洛看透、高尔德举盾 / 盾墙 / 硬化、潮琳记下伤害、藤希掉风势 */
+    if (K && K.hurt) { dmg = K.hurt(dmg, fromX); if (dmg == null) return; }
+    if (S.mods.dr && S.mods.dr < 1 && dmg > 0) dmg = Math.max(1, Math.round(dmg * S.mods.dr)); /* 天赋：减伤 */ /* 岩心恒定 / 减伤、尘洛看透、高尔德举盾 / 盾墙 / 硬化、潮琳记下伤害、藤希掉风势 */
     if (char.grudge) P.grudgeT = char.grudge.t; // 西蒙：记仇
     if (P.barrier > 0 && dmg > 0) { // 护盾：有盾时这一下减 10%，先扣盾，打破了剩下的扣血
       const want = dmg * 0.9; let a; if (want <= P.barrier) { a = Math.max(1, Math.round(want)); dmg = 0; } else { a = P.barrier; dmg = Math.max(0, Math.round(want - P.barrier)); }
