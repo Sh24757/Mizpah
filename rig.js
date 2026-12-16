@@ -1,17 +1,17 @@
-import { drawForestChild } from "./forest-child.js?v=1797381676";
-import { drawSourceKing } from "./source-king.js?v=1797381676";
-import { drawKing } from "./king.js?v=1797381676";
-import { drawIllustrated } from "./illustrated.js?v=1797381676";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1797381676";
-import { drawCostumeLayer } from "./costumes.js?v=1797381676";
+import { drawForestChild } from "./forest-child.js?v=1797387087";
+import { drawSourceKing } from "./source-king.js?v=1797387087";
+import { drawKing } from "./king.js?v=1797387087";
+import { drawIllustrated } from "./illustrated.js?v=1797387087";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1797387087";
+import { drawCostumeLayer } from "./costumes.js?v=1797387087";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1797381676";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1797381676";
-import { skinOf } from "./skins.js?v=1797381676";
-import { drawSlash } from "./fx.js?v=1797381676";
+import { drawHelmet } from "./moves.js?v=1797387087";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1797387087";
+import { skinOf } from "./skins.js?v=1797387087";
+import { drawSlash } from "./fx.js?v=1797387087";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
