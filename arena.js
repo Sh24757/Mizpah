@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797547639";
-import { keyAction } from "./keybinds.js?v=1797547639";
-import { shakeMul } from "./settings.js?v=1797547639";
+import { vista, paving } from "./vistas.js?v=1797548374";
+import { keyAction } from "./keybinds.js?v=1797548374";
+import { shakeMul } from "./settings.js?v=1797548374";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797547639";
-import { foesFor } from "./kairi.js?v=1797547639";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797547639";
-import { drawFx } from "./fx.js?v=1797547639";
-import { drawGhost } from "./moves.js?v=1797547639";
-import { CHARACTERS } from "./characters.js?v=1797547639";
-import { skinOf } from "./skins.js?v=1797547639";
-import { spellById, randomSpell } from "./spells.js?v=1797547639";
-import { holdAttack } from "./controls.js?v=1797547639";
-import { sfx, watchFighter } from "./sfx.js?v=1797547639";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797548374";
+import { foesFor } from "./kairi.js?v=1797548374";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797548374";
+import { drawFx } from "./fx.js?v=1797548374";
+import { drawGhost } from "./moves.js?v=1797548374";
+import { CHARACTERS } from "./characters.js?v=1797548374";
+import { skinOf } from "./skins.js?v=1797548374";
+import { spellById, randomSpell } from "./spells.js?v=1797548374";
+import { holdAttack } from "./controls.js?v=1797548374";
+import { sfx, watchFighter } from "./sfx.js?v=1797548374";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -183,7 +183,8 @@ export function createArena(canvas, o) {
   const PREP = 3; /* 局间准备：倒地动画放完后倒数 3 秒再开下一回合，这时可以投降 / 退出；输的人这 3 秒一直躺在地上 */
   const VS_T = 3.5; /* 开场「匹配成功」界面：显示双方角色、出场顺序、六生相，停几秒再报第 1 回合 */
   const VS_ON = !RP && o.mode !== "train";
-  let gotOpp = o.mode !== "pvp"; /* 联机：收到对面第一份状态以前不知道对面带了谁 */
+  let gotOpp = o.mode !== "pvp";
+  let lastNetAt = performance.now(); /* 联机：收到对面第一份状态以前不知道对面带了谁 */
   const startVs = () => { if (VS_ON) { R.phase = "vs"; R.timer = VS_T; R.sub = ""; } };
   startVs();
   if (TEAM) R.msg = `${me.char.name} 对 ${opp.char.name}`;
@@ -385,6 +386,7 @@ export function createArena(canvas, o) {
     o.conn.onState((s) => {
       if (s.c && s.c !== opp.char.id) { const c = CHARACTERS.find((x) => x.id === s.c); if (c) opp.setChar(c, { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark }); }
       { const sk = typeof s.sk === "string" ? s.sk : "classic"; if (opp.char._skin !== sk) opp.char = { ...opp.char, _skin: sk }; } /* 对面用的皮肤照对面发来的画（对面解锁了什么就是什么），不用我自己选的 */
+      lastNetAt = performance.now(); /* 掉线检测：最后一次收到对面状态 */
       const hp0 = opp.hp;
       opp.load(s);
       if (gotOpp && R.phase === "fight" && hp0 - opp.hp >= 1) fx.text(opp.x + (Math.random() - 0.5) * 16, opp.y - 92, String(Math.round(hp0 - opp.hp)), "#fff"); /* 联机：对面掉了多少血，我这边也显示（伤害是对面那边算的） */
@@ -875,6 +877,7 @@ export function createArena(canvas, o) {
     },
     oppLeft() { if (R.phase === "prep" && !R.over) { quit("left", true); return true; } return false; }, // 局间准备时对面直接关掉了：当成对面退出
     isOver: () => R.over,
+    netQuiet: () => (performance.now() - lastNetAt) / 1000, /* 联机：多少秒没收到对面的状态了 */
     fighters: () => ALL, /* 测试用：场上的人 */
     replay: RP ? { dur: rpEnd, time: () => rpT, seek: rpSeek, done: () => rpDone } : null,
     setTrainOpp() {},
