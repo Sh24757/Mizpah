@@ -1,4 +1,4 @@
-import { ILLUSTRATED_RUN_FRAMES } from "./illustrated-run-frames.js?v=1797547342";
+import { ILLUSTRATED_RUN_FRAMES } from "./illustrated-run-frames.js?v=1797547639";
 
 const textures = new Map();
 const MAX_FRAME_GAP = .12;

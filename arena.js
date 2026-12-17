@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797547342";
-import { keyAction } from "./keybinds.js?v=1797547342";
-import { shakeMul } from "./settings.js?v=1797547342";
+import { vista, paving } from "./vistas.js?v=1797547639";
+import { keyAction } from "./keybinds.js?v=1797547639";
+import { shakeMul } from "./settings.js?v=1797547639";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797547342";
-import { foesFor } from "./kairi.js?v=1797547342";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797547342";
-import { drawFx } from "./fx.js?v=1797547342";
-import { drawGhost } from "./moves.js?v=1797547342";
-import { CHARACTERS } from "./characters.js?v=1797547342";
-import { skinOf } from "./skins.js?v=1797547342";
-import { spellById, randomSpell } from "./spells.js?v=1797547342";
-import { holdAttack } from "./controls.js?v=1797547342";
-import { sfx, watchFighter } from "./sfx.js?v=1797547342";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797547639";
+import { foesFor } from "./kairi.js?v=1797547639";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797547639";
+import { drawFx } from "./fx.js?v=1797547639";
+import { drawGhost } from "./moves.js?v=1797547639";
+import { CHARACTERS } from "./characters.js?v=1797547639";
+import { skinOf } from "./skins.js?v=1797547639";
+import { spellById, randomSpell } from "./spells.js?v=1797547639";
+import { holdAttack } from "./controls.js?v=1797547639";
+import { sfx, watchFighter } from "./sfx.js?v=1797547639";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -385,7 +385,10 @@ export function createArena(canvas, o) {
     o.conn.onState((s) => {
       if (s.c && s.c !== opp.char.id) { const c = CHARACTERS.find((x) => x.id === s.c); if (c) opp.setChar(c, { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark }); }
       { const sk = typeof s.sk === "string" ? s.sk : "classic"; if (opp.char._skin !== sk) opp.char = { ...opp.char, _skin: sk }; } /* 对面用的皮肤照对面发来的画（对面解锁了什么就是什么），不用我自己选的 */
-      opp.load(s); gotOpp = true;
+      const hp0 = opp.hp;
+      opp.load(s);
+      if (gotOpp && R.phase === "fight" && hp0 - opp.hp >= 1) fx.text(opp.x + (Math.random() - 0.5) * 16, opp.y - 92, String(Math.round(hp0 - opp.hp)), "#fff"); /* 联机：对面掉了多少血，我这边也显示（伤害是对面那边算的） */
+      gotOpp = true;
     });
     o.conn.onEvent((e) => {
       if (e.k === "hit" && R.phase === "fight") {

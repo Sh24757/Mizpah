@@ -1,13 +1,13 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797547342";
-import { sfx } from "./sfx.js?v=1797547342";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797547342";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797547342";
-import { skinOf } from "./skins.js?v=1797547342";
-import { drawFx } from "./fx.js?v=1797547342";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797547342";
-import { spellById } from "./spells.js?v=1797547342";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1797547342";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797547342";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797547639";
+import { sfx } from "./sfx.js?v=1797547639";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797547639";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797547639";
+import { skinOf } from "./skins.js?v=1797547639";
+import { drawFx } from "./fx.js?v=1797547639";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797547639";
+import { spellById } from "./spells.js?v=1797547639";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1797547639";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797547639";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -58,8 +58,8 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1797547342";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797547342";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1797547639";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797547639";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -387,7 +387,7 @@ export class Fighter {
   }
   // 忍斗（平面模式）的箭在地面这一层飞：[左右, 前后]，前后正 = 往外（屏幕往下）。直接朝对手现在 / 待会儿站的地方
   beltAim(T) {
-    const tvx = T.remote ? 0 : (this.bot && T._vxS != null ? T._vxS : (T.vx || 0)), tvz = T.remote ? 0 : (T.vz || 0);
+    const tvx = T.remote ? (T.nvx || 0) : (this.bot && T._vxS != null ? T._vxS : (T.vx || 0)), tvz = T.remote ? (T.nvz || 0) : (T.vz || 0); /* 联机：按对面发来的速度预判（以前不预判，走动的人射不中） */
     let px = T.x, pz = T.z ?? this.z;
     for (let i = 0; i < 3; i++) { const t = Math.hypot(px - this.x, pz - this.z) / ARROW_SPD; px = T.x + tvx * t; pz = clamp((T.z ?? this.z) + tvz * t, 0, this.belt.D); }
     const X = px - this.x, Z = pz - this.z, l = Math.hypot(X, Z);
@@ -401,7 +401,7 @@ export class Fighter {
   // 自动瞄准：算出箭飞过去要多久，对手那时会在哪，再按重力把弓抬高，让箭正好落在他身上
   leadAim(T) {
     const s = ARROW_SPD, g = ARROW_G, s2 = s * s, sx = this.x, sy = this.y - 52;
-    const tvx = T.remote ? 0 : (this.bot && T._vxS != null ? T._vxS : (T.vx || 0)), tvy = T.remote || T.ground ? 0 : (T.vy || 0);
+    const tvx = T.remote ? (T.nvx || 0) : (this.bot && T._vxS != null ? T._vxS : (T.vx || 0)), tvy = T.ground ? 0 : T.remote ? (T.nvy || 0) : (T.vy || 0); /* 联机：按对面发来的速度预判 */
     let t = Math.abs(T.x - sx) / s, d = [Math.sign(T.x - sx) || this.face, 0];
     for (let i = 0; i < 4; i++) {
       const zOff = this.belt ? (T.z || 0) - (this.z || 0) : 0; // 忍斗：对手站得靠里 / 靠外，只是前后位置不同，不是更高更低
@@ -867,7 +867,7 @@ export class Fighter {
       if (T) {
         const spd = 1000 + 900 * clamp(this.st === "aim" ? this.t : (this.bowCharge || 0), 0, 1), sy = this.y - 52;
         let t = Math.abs(T.x - this.x) / spd, px = T.x, py = T.y - 42;
-        for (let i = 0; i < 3; i++) { px = T.x + (T.remote ? 0 : T.vx || 0) * t; py = (T.ground || T.remote ? T.y : Math.min(T.y + (T.vy || 0) * t, (T.world || this.world).ground)) - 42; t = Math.hypot(px - this.x, py - sy) / spd; }
+        for (let i = 0; i < 3; i++) { px = T.x + (T.remote ? T.nvx || 0 : T.vx || 0) * t; py = (T.ground || T.remote ? T.y : Math.min(T.y + (T.vy || 0) * t, (T.world || this.world).ground)) - 42; t = Math.hypot(px - this.x, py - sy) / spd; }
         const vx = px - this.x, vy = this.belt ? 0 : py - sy, l = Math.hypot(vx, vy) || 1;
         return [vx / l, vy / l];
       }
@@ -1425,6 +1425,11 @@ export class Fighter {
       this.netAge = (this.netAge || 0) + dt;
       const ahead = Math.min(this.netAge, 0.12), W0 = this.world && this.world.width ? this.world.width - 20 : 1e9;
       const px = Math.max(20, Math.min(W0, this.tx + (this.nvx || 0) * ahead)), py = this.ground ? this.ty : this.ty + (this.nvy || 0) * ahead;
+      if (this.belt && this.tz0 != null && this.nvz) { /* 2.5D：前后也往前猜（地面高度跟着 z 走） */
+        const nz = Math.max(0, Math.min(this.belt.D, this.tz0 + this.nvz * ahead)), g0 = this.world.ground;
+        this.z = nz; this.world.ground = this.belt.base.ground + nz - this.belt.D / 2;
+        if (this.ground) this.ty += this.world.ground - g0;
+      }
       const k = Math.min(1, dt * 18), ox = this.x, oy = this.y;
       this.x += (px - this.x) * k; this.y += (py - this.y) * k;
       if (!this.char.tide && dt > 0) { // 联机对手 / 回放：快照里没有速度，按位置变化估一个，手绘皮肤的跑步快慢、跳跃姿势才对（2026-12-12）
@@ -1741,7 +1746,7 @@ export class Fighter {
 
   // ---------- 联机 ----------
   snap() {
-    return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), v: [Math.round(this.vx || 0), Math.round(this.vy || 0)], f: this.face, st: this.st, /* v：速度，对面拿来往前预测（2026-12-17） */ m: this.move, t: +this.t.toFixed(2),
+    return { c: this.char.id, x: Math.round(this.x), y: Math.round(this.y), v: [Math.round(this.vx || 0), Math.round(this.vy || 0), Math.round(this.vz || 0)], f: this.face, st: this.st, /* v：速度，对面拿来往前预测（2026-12-17） */ m: this.move, t: +this.t.toFixed(2),
       tideV2: this.char.tide ? [
         this.jumps,this.vx,this.vy,this.tideDash || 0,
         this.tideLand ? [this.anim-this.tideLand.at,this.tideLand.strike] : null,
@@ -1768,7 +1773,7 @@ export class Fighter {
   load(s) {
     const lastTideShift = this.tideShift;
     this.tx = s.x; this.ty = s.y; this.face = s.f; this.netT = s.t;
-    this.nvx = s.v ? s.v[0] || 0 : 0; this.nvy = s.v ? s.v[1] || 0 : 0; this.netAge = 0; /* 联机预测：这份快照收到多久了 + 当时的速度 */ /* netT：对面这个动作做了多久（声音用来分出连着的几刀） */
+    this.nvx = s.v ? s.v[0] || 0 : 0; this.nvy = s.v ? s.v[1] || 0 : 0; this.nvz = s.v ? s.v[2] || 0 : 0; this.netAge = 0; /* 联机预测：这份快照收到多久了 + 当时的速度 */ /* netT：对面这个动作做了多久（声音用来分出连着的几刀） */
     if (this.char.analyze) this.copyVisual = s.cv ? {kind:s.cv[0],at:this.anim-s.cv[1]} : null;
     this.ultAt = s.ua == null ? null : this.anim - s.ua;
     this.dodgeBack = !!s.db;
@@ -1797,7 +1802,7 @@ export class Fighter {
     this.arrowFx = (s.afx || []).map(([x,y,k,angle,launch,age])=>({x,y,k,angle,launch,at:this.anim-age}));
     this.waves = (s.w || []).map(([x, y, dx, dy, b, jump, red]) => ({ grudge:!!red, bsKb:!!jump, x, y, dx, dy: dy || 0, dir: dx >= 0 ? 1 : -1, blade: b === 1, arrow: b === 2 || b === 3, big: b === 3 }));
     this.barrier = s.bar || 0; this.barrierT = this.barrier ? 1 : 0; this.layers = []; this.lyN = s.ly || 0;
-    if (this.belt && s.z != null) { this.z = s.z; this.world.ground = this.belt.base.ground + this.z - this.belt.D / 2; } // 忍斗联机：对手的前后位置
+    if (this.belt && s.z != null) { this.z = this.tz0 = s.z; this.world.ground = this.belt.base.ground + this.z - this.belt.D / 2; } // 忍斗联机：对手的前后位置
     this.teamIds = s.tm || null; this.teamIdx = s.ti ?? null; this.records = s.rc || 0;
     this.spell = s.sp || null; this.spellCd = s.scd || 0; this.shieldT = s.sh ? 1 : 0; this.drT = s.dr || 0;
     this.walls = (s.wl || []).map(([x, y, t, z]) => ({ x, y, t, z, h: 120, w: 18 }));

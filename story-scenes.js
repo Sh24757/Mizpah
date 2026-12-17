@@ -2,7 +2,7 @@
    背景的名字（bg）在 story-data.js 里用：camp-dusk 工棚区傍晚 / temple 神殿内 / temple-gate 神殿门外 / temple-crowd 神殿门外站满人 / home-night 家里夜里 /
    site-day 工地白天 / site-dusk 工地傍晚 / shed-night 工棚夜里 / site-night 工地夜里 / site-dawn 工地天亮。
    加新背景：在 BGS 里加一个同名函数就行。 */
-import { drawRig } from "./rig.js?v=1797547342";
+import { drawRig } from "./rig.js?v=1797547639";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 固定的伪随机：同一个种子每帧画出来一样，不会闪 */
