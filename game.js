@@ -1,27 +1,28 @@
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797479981";
-import { randomCastle } from "./room-gen.js?v=1797479981";
-import { hitProps, drawProps } from "./props.js?v=1797479981";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797479981";
-import { vista, paving } from "./vistas.js?v=1797479981";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797479981";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797479981";
-import { keyAction } from "./keybinds.js?v=1797479981";
-import { shakeMul } from "./settings.js?v=1797479981";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797484700";
+import { randomCastle } from "./room-gen.js?v=1797484700";
+import { hitProps, drawProps } from "./props.js?v=1797484700";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797484700";
+import { LOST } from "./lost-city.js?v=1797484700"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving } from "./vistas.js?v=1797484700";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797484700";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797484700";
+import { keyAction } from "./keybinds.js?v=1797484700";
+import { shakeMul } from "./settings.js?v=1797484700";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797479981";
-import { sfx } from "./sfx.js?v=1797479981";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797479981";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797479981";
-import { holdAttack } from "./controls.js?v=1797479981";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797479981";
-import { skinOf } from "./skins.js?v=1797479981";
-import { drawFx } from "./fx.js?v=1797479981";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797479981";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797479981";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797479981";
-import { heroKit } from "./game-heroes.js?v=1797479981"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1797484700";
+import { sfx } from "./sfx.js?v=1797484700";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797484700";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797484700";
+import { holdAttack } from "./controls.js?v=1797484700";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797484700";
+import { skinOf } from "./skins.js?v=1797484700";
+import { drawFx } from "./fx.js?v=1797484700";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797484700";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797484700";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797484700";
+import { heroKit } from "./game-heroes.js?v=1797484700"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -137,6 +138,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.plats=castle()?cmap():(!LV&&!S.boss&&S.region&&S.region!=="old"?cityRoad:road)(WORLD,GROUND,S.seed+S.night*104729,S.boss,S.deep?layerH():0); /* 新分城 / 地宫：死亡细胞式的建筑（房子、塔、城墙） */
     for(const pl of S.plats)if(S.collected.has(pl.pid||pl.prize)){ if(pl.prize==="key")S.hasKey=true; pl.prize=null; }
     if(S.hasKey)for(const pl of S.plats)if(pl.gate)pl.h=-9999; /* 拿过钥匙：锁着的门一直开着 */
+    if(S.plats.lost)LOST.restore(S.plats,S); /* 遗落王城：砸开的地板、拉过的拉杆、水位照样还原 */
 
   }
 
@@ -160,7 +162,7 @@ export function createGame(canvas, char, hooks = {}) {
       return;
     }
     S.seed=Math.floor(Math.random()*2147483647);
-    { const rg=hooks.region||REGIONS[Math.floor(Math.random()*REGIONS.length)], m=/^castle([1-6])$/.exec(rg); S.region=m?"castle":rg; S.castleFix=m?+m[1]-1:null; } /* castle1~castle6：只玩城堡地宫的某一关 */ loadCity(); /* 每局随机一个区域：原来的街区 / 新分城 / 大神殿地宫 */
+    { const rg=hooks.region||REGIONS[Math.floor(Math.random()*REGIONS.length)], m=/^castle([1-7])$/.exec(rg); S.region=m?"castle":rg; S.castleFix=m?+m[1]-1:null; } /* castle1~castle7：只玩城堡地宫的某一关（第 7 关是遗落王城） */ loadCity(); /* 每局随机一个区域：原来的街区 / 新分城 / 大神殿地宫 */
     nextNight();
   }
 
@@ -197,7 +199,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.boss = n % 5 === 0;
     S.bossKind = S.boss && (MODE === "weiyuan" || n % 10 === 0) ? "weiyuan" : "shadow"; // 第 5 夜长夜之影，第 10 夜伪源
     S.district=S.boss?1:(S.seed+n)%3;
-    S.collected=new Set(); S.hasKey=false;
+    S.collected=new Set(); S.hasKey=false; S.lc=null; /* 遗落王城的机关每一夜重来 */
     S.castleIdx=S.castleFix!=null?S.castleFix:-1; /* 城堡地宫：默认每一夜随机拼一张房间图；站长指定第几关才玩固定的 */ /* 城堡地宫：每一夜换下一关，六关轮着来 */
     S.route=!LV&&!S.boss&&S.region&&S.region!=="old"; /* 死亡细胞式：长关卡、上中下三层路、找传送门去下一夜 */
     S.deep=!!S.route; /* 新分城 / 地宫：往下还有地宫上层、墓穴、最深处 */
@@ -236,7 +238,7 @@ export function createGame(canvas, char, hooks = {}) {
       hp: Math.round(B.hp * (type === "boss" ? 1 + (n / 5 - 1) * 0.35 : scale)), st: "walk", t: 0,
       hitT: 0, stun: 0, poise: B.armor, ground: !B.fly, wob: rand(0, 6), phase: 0, plan: null, ...B
     };
-    if (S.route && !B.fly && type !== "boss") { const ps = S.plats.filter((pl) => pl.kind !== "wall" && pl.kind !== "step" && pl.kind !== "rung" && pl.kind !== "stair" && pl.kind !== "crumble" && pl.kind !== "swing" && pl.h > -1000 && pl.w >= 60 && x > pl.x + 10 && x < pl.x + pl.w - 10); const near = DEPTH ? ps.filter((pl) => Math.abs(GROUND - pl.h - S.p.y) < layerH() * 1.2) : ps; const pool = near.length ? near : ps; const pl = pool[Math.floor(Math.random() * (pool.length + (DEPTH && S.p.y < GROUND - layerH() * 1.2 ? 0 : 1)))]; if (pl) f.y = GROUND - pl.h; } /* 往下挖的关卡：怪出在人所在的那几层 */ /* 长关卡：怪也会出现在街面、楼上 */
+    if (S.route && !B.fly && type !== "boss") { const ps = S.plats.filter((pl) => pl.kind !== "wall" && pl.kind !== "step" && pl.kind !== "rung" && pl.kind !== "stair" && pl.kind !== "crumble" && pl.kind !== "swing" && pl.kind !== "lift" && pl.kind !== "mover" && !pl.nos && !pl.brk && pl.h > -1000 && pl.w >= 60 && x > pl.x + 10 && x < pl.x + pl.w - 10); const near = DEPTH ? ps.filter((pl) => Math.abs(GROUND - pl.h - S.p.y) < layerH() * 1.2) : ps; const pool = near.length ? near : ps; const pl = pool[Math.floor(Math.random() * (pool.length + (DEPTH && S.p.y < GROUND - layerH() * 1.2 ? 0 : 1)))]; if (pl) f.y = GROUND - pl.h; } /* 往下挖的关卡：怪出在人所在的那几层 */ /* 长关卡：怪也会出现在街面、楼上 */
     f.maxHp = f.hp;
     f.dmg = Math.round(B.dmg * (1 + (n - 1) * 0.05) * HARD.dmg);
     if (type === "boss") { f.y = GROUND; text(x, GROUND - 170, "长夜之影 降临", "#c8b4ff"); S.shake = 10; }
@@ -266,6 +268,26 @@ export function createGame(canvas, char, hooks = {}) {
     S.parts.push({ x, y, face, slash: true, life: 0.16, col });
   }
   function text(x, y, t, col = "#ffe08a", big) { S.texts.push({ x, y, t, col, life: 1, big }); }
+  /* 遗落王城（lost-city.js）：要用的东西从这里递过去 */
+  const lost = () => !LV && S.plats && S.plats.lost;
+  let lcEnv = null;
+  function LCX() {
+    const e = lcEnv || (lcEnv = { text, burst, gainEn, gem: GEM, hurt: (d, x) => hurtPlayer(d, x), shake: (v) => { S.shake = Math.max(S.shake, v); }, spawn: (t, x) => spawn(t, x), bless: () => altarBless() });
+    e.S = S; e.P = S.p; e.GROUND = GROUND; e.W = W; e.H = H; e.input = input; e.jumpV = ST.jump; return e;
+  }
+  function altarBless() { /* 遗落王城的祭坛：三选一强化，选完接着走（不进下一夜） */
+    S.choosing = true;
+    const pool = BLESSINGS.filter((b) => !(b.once && S.picks.includes(b.id)));
+    const opts = [];
+    while (opts.length < 3 && pool.length) opts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    const pickIt = (id) => {
+      const b = BLESSINGS.find((x) => x.id === id);
+      if (b) { b.apply(S.mods, S.p); S.picks.push(b.id); sfx.bless(); text(S.p.x, S.p.y - 150, "祭坛 · " + b.name, "#c8b4ff", true); }
+      S.choosing = false;
+    };
+    if (hooks.onChoice && opts.length) hooks.onChoice(opts.map(({ id, name, desc }) => ({ id, name, desc })), pickIt, { title: "祭坛 · 选一份强化" });
+    else pickIt(opts[0] && opts[0].id);
+  }
 
   // ---------------- 剧情关卡（hooks.level）的接口 ----------------
   /* 关卡模块拿到的工具：状态、尺寸、伤害、飘字、过关 / 失败。每次调用都是同一个对象，取值都是当下的 */
@@ -384,6 +406,7 @@ export function createGame(canvas, char, hooks = {}) {
   function doAttack() {
     const P = p();
     if (S.over || (LV && LV.unarmed)) return; /* 剧情：小时候的西蒙还没有弓 */
+    if (lost()) LOST.press(LCX()); /* 遗落王城：攻击键也用来开宝箱、拉拉杆、敲水晶（照样出招） */
     if (K && K.attack && K.attack()) return; /* 潮琳：点攻 = 水弹 */
     if (P.st === "burrow") { emerge(); return; }
     if (SWIFT && P.st === "plunge") { P.buf = "attack"; return; } // 下砸途中按的键先记着，落地马上出
@@ -517,10 +540,12 @@ export function createGame(canvas, char, hooks = {}) {
       healOnHit();
     }
     if(S.mods.echo && hit)gainEn(15);
+    if (lost()) LOST.plunge(LCX()); /* 遗落王城：砸开有裂缝的地板 */
   }
   function doJump() {
     const P = p();
     if (K && K.locked && K.locked()) return; /* 岩心恒定：不能跳 */
+    if (lost() && LOST.jump(LCX())) return; /* 遗落王城：在深水里按跳 = 往上划 / 跳出水面 */
     if (P.st === "burrow") { emerge(); return; }
     if (SWIFT && P.st === "plunge") { P.buf = "jump"; return; }
     if (!canAct() || (P.st === "attack" && !SWIFT)) return; // 灵动型出招时也能跳
@@ -873,10 +898,11 @@ export function createGame(canvas, char, hooks = {}) {
       if (P.spikeCd <= 0 && P.vy >= 0) for (const z of S.plats.hazards || []) if (P.x > z.x - 2 && P.x < z.x + z.w + 2 && P.y > GROUND - z.base - 12 && P.y <= GROUND - z.base + 1) {
         P.spikeCd = 0.8; hurtPlayer(10, P.x - P.face * 10); if (S.over) break; P.vy = -560; P.ground = false; P.dropT = 0; burst(P.x, P.y, "#d8dcea", 8, 160); break; }
     }
+    if (lost()) LOST.pre(LCX(), dt); /* 遗落王城：压力板、门、升降台、刀阵、尖刺、水 */
     // 重力
     P.dropT = (P.dropT || 0) - dt;
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
-    if (!P.ground && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover") { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
+    if (!P.ground && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover" && !P.swim) { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
       P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: C.glow, r: 3 });
@@ -888,9 +914,11 @@ export function createGame(canvas, char, hooks = {}) {
     const prevY = P.y;
     P.y += P.vy * dt;
     if (P.y < 96) { P.y = 96; if (P.vy < 0) P.vy = 0; } // 天花板：不让人飞出画面
+    if (P.vy < 0 && lost()) for (const pl of S.plats) if (pl.solid && pl.h > -1000 && P.x > pl.x && P.x < pl.x + pl.w) { const bot = GROUND - pl.h + 20; if (prevY - 62 >= bot - 1 && P.y - 62 < bot) { P.y = bot + 62; P.vy = 0; } } /* 遗落王城：实心的地板从下面跳不上去（头会撞到） */
     if (P.vy >= 0 && (P.dropT <= 0 || castle())) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airLeap = false; P.airDash = false; if (P.st === "jump") P.st = "idle"; if (P.st === "plunge") plungeLand(); } P.ground = true; } }
     if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); const wasAir = !P.ground; P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airLeap = false; P.airDash = false;
       if (P.st === "jump") P.st = "idle"; if (P.st === "plunge" && wasAir) plungeLand(); }
+    if (lost()) LOST.post(LCX(), dt); /* 遗落王城：推箱子、发现密室、战斗房间、捡源晶 */
 
     // 技能波
     for (const w of S.waves) {
@@ -1165,6 +1193,7 @@ export function createGame(canvas, char, hooks = {}) {
     drawPlats();
     if (S.route) for (const q of S.plats.portals || [S.plats.portal]) drawPortal(ctx, q, GROUND, S.cam, S.time, W);
     if (S.plats.props) drawProps(ctx, S.plats.props, GROUND, S.cam, W, S.time, S.plats.needKey && !S.hasKey ? S.plats.portal : null);
+    if (lost()) LOST.drawMid(ctx, LCX()); /* 遗落王城：宝箱、拉杆、刀阵、源晶 */
   }
   function drawSky() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -1585,7 +1614,7 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.fillText(MODE === "weiyuan" ? "伪源" : LAST_NIGHT < Infinity ? `第 ${S.night} / ${LAST_NIGHT} 夜` : `第 ${S.night} 夜`, W / 2, H * 0.32);
       if(!LV && (!S.boss || S.guardWave)){
         ctx.font="bold 15px system-ui";ctx.fillStyle="#faedcc";
-        ctx.fillText(S.guardWave?"清除守卫 · 迎战伪源":S.route?(castle()?(S.castleIdx<0?"随机地宫 · 先找钥匙，再找传送门":"城堡地宫 第"+(S.castleIdx+1)+"关「"+CASTLE_LEVELS[S.castleIdx].name+"」  ·  找到传送门"):REGION_NAME[S.region]+"  ·  找到传送门，去下一夜"):(REGION_NAME[S.region]||districts[S.district])+"  ·  登高拾取生命与能量",W/2,H*.32+29);
+        ctx.fillText(S.guardWave?"清除守卫 · 迎战伪源":S.route?(castle()?(S.plats.lost?"遗落王城  ·  一路往下，最深处有传送门":S.castleIdx<0?"随机地宫 · 先找钥匙，再找传送门":"城堡地宫 第"+(S.castleIdx+1)+"关「"+CASTLE_LEVELS[S.castleIdx].name+"」  ·  找到传送门"):REGION_NAME[S.region]+"  ·  找到传送门，去下一夜"):(REGION_NAME[S.region]||districts[S.district])+"  ·  登高拾取生命与能量",W/2,H*.32+29);
       }else if (S.boss) { ctx.font = "16px 'Songti SC',serif"; ctx.fillStyle = S.bossKind === "weiyuan" ? "#f3e2a8" : "#c8b4ff"; ctx.fillText(S.bossKind === "weiyuan" ? (MODE === "weiyuan" ? "有存在、无灵的假源" : "伪源将至") : "长夜之影将至", W / 2, H * 0.32 + 28); }
       ctx.globalAlpha = 1;
     }
@@ -1602,6 +1631,7 @@ export function createGame(canvas, char, hooks = {}) {
     drawPlayer();
     if (K && K.drawOver) K.drawOver(ctx, S.cam); /* 水弹、盾墙、恒定 */
     if (LV && LV.drawFront) LV.drawFront(ctx, env()); /* 剧情关卡：落石、士兵、挡在人前面的石料 */
+    if (lost()) LOST.drawFront(ctx, LCX()); /* 遗落王城：水、瀑布、没找到的密室 */
     drawFX();
     drawAim();
     ctx.restore();
@@ -1659,7 +1689,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (action === "heavy") input.heavyHeld = down;
     if (action === "heavy" && !down) { if (K && K.heavyUp) K.heavyUp(); hoverFire(); return; }
     if (!down) return;
-    if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { if(!LV && S.plats.some(pl=>pl.kind==="wall" && Math.abs(P.y-GROUND+pl.h)<2 && P.x>=pl.x-6 && P.x<=pl.x+pl.w+6))return; P.dropT = 0.25; P.dropH = GROUND - P.y; P.ground = false; } else if (!P.ground) doPlunge(); return; }
+    if (action === "down") { const P = p(); if (P.ground && P.y < GROUND - 1) { if(!LV && S.plats.some(pl=>(pl.kind==="wall"||pl.solid) && Math.abs(P.y-GROUND+pl.h)<2 && P.x>=pl.x-6 && P.x<=pl.x+pl.w+6))return; /* 遗落王城的实心地板也穿不下去 */ P.dropT = 0.25; P.dropH = GROUND - P.y; P.ground = false; } else if (!P.ground && !P.swim) doPlunge(); return; }
     ({ attack: doAttack, heavy: doHeavy, skill: doSkill, jump: doJump, dodge: doDodge })[action]?.();
   }
   const onKey = (down) => (e) => {

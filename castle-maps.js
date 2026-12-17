@@ -19,7 +19,7 @@ export function castleDepth(map, baseG) {
   return Math.round(Math.max(map.ST, top + 190 - baseG, top - baseG * 0.25 + 30));
 }
 
-export function mk(N, d, W) { /* room-gen.js 的随机地宫也用这一套 */
+export function mk(N, d, W) { /* room-gen.js 的随机地宫、遗落王城（lost-city.js）也用这一套 */
   const out = [], st = [], rooms = [], hz = []; let pid = 0;
   const ST = N * d, R = Math.round;
   const P = (x, w, h, kind, ex) => { const pl = { x: R(x), w: R(w), h: R(h), kind, ...(ex || {}) }; out.push(pl); return pl; };
@@ -245,7 +245,9 @@ function L6(d) {
 }
 
 const BUILDERS = [L1, L2, L3, L4, L5, L6];
-export function castleLevel(i, d) { return BUILDERS[((i % 6) + 6) % 6](d); }
+export function castleLevel(i, d) { const n = BUILDERS.length; return BUILDERS[((i % n) + n) % n](d); }
+/* 后面加的大关卡（遗落王城）：在自己的文件里登记进来 */
+export function addCastleLevel(name, fn) { CASTLE_LEVELS.push({ name }); BUILDERS.push(fn); }
 
 /* ---------- 画 ---------- */
 export function drawCastle(g, structs, G, cam, W, stone, time = 0) {
