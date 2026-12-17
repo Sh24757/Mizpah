@@ -8,7 +8,7 @@
 //  6. 控节奏：地下留一间休息间（不放怪、有回血），出口那间放一只精英。
 // 主题规则（新分城）：街面和地下的石头地板是实心的（跳不上去、按下也下不去，只能走水井、断桥、地窖口、梯子），
 // 房子里的木地板、屋顶走道可以穿（从下面跳上去、按下跳下来）。
-import { mk } from "./castle-maps.js?v=1797527726";
+import { mk } from "./castle-maps.js?v=1797542380";
 
 const rnd = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 const JUMP = 150, GAP = 130; // 检查用：一次（含二段跳）稳稳能跳上去的高度、能跨过去的宽度
@@ -223,8 +223,8 @@ export function cryptTheme(d, seed, night = 1) {
 }
 
 function buildCrypt(d, seed, night) {
-  const r = rnd(seed || 5), R = Math.round, T = 40, N = 5;
-  const cols = 130, Wt = cols * T;
+  const r = rnd(seed || 5), R = Math.round, T = 40, N = 10; /* 往下很深：大约十层石室的高度，层数不固定 */
+  const cols = 104, Wt = cols * T;
   const b = mk(N, d, Wt), { P } = b, ST = b.ST, rows = Math.floor(ST / T);
   const S = new Uint8Array(cols * rows).fill(1); // 1 = 岩石
   const id = (c, rr) => rr * cols + c, solid = (c, rr) => c < 0 || c >= cols || rr < 0 || rr >= rows || S[id(c, rr)] === 1;
@@ -234,7 +234,7 @@ function buildCrypt(d, seed, night) {
   const rooms = [];
   const fits = (c, rr, w, hh, m) => rooms.every((q) => c + w + m <= q.c || c >= q.c + q.w + m || rr + hh + m <= q.r || rr >= q.r + q.h + m);
   rooms.push({ c: 2, r: 2 + Math.floor(r() * 3), w: 9, h: 5 }); // 开局那间：左上
-  for (let i = 0; i < 500 && rooms.length < 22; i++) {
+  for (let i = 0; i < 1200 && rooms.length < 30; i++) {
     const w = 5 + Math.floor(r() * 13), hh = 4 + Math.floor(r() * (r() < 0.25 ? 7 : 4)), m = 1 + Math.floor(r() * 4); // 留的岩石 1~4 格厚
     const c = 1 + Math.floor(r() * (cols - w - 2)), rr = 1 + Math.floor(r() * (rows - hh - 2));
     if (fits(c, rr, w, hh, m)) rooms.push({ c, r: rr, w, h: hh });
@@ -284,6 +284,7 @@ function buildCrypt(d, seed, night) {
     P(c * T, (c1 - c + 1) * T, hTop(rr), "wall", { base: hTop(r1 + 1), rock: 1, solid: 1 });
   }
   const usedE = new Uint8Array(cols * rows);
+  for (const k of brk) for (let rr = k.r0; rr <= k.r1; rr++) usedE[id(k.c, rr)] = 1; /* 隐藏门那一格先不画成通道：看着跟岩石一样 */
   for (let rr = 0; rr < rows; rr++) for (let c = 0; c < cols; c++) {
     if (solid(c, rr) || usedE[id(c, rr)]) continue;
     let c1 = c; while (c1 + 1 < cols && !solid(c1 + 1, rr) && !usedE[id(c1 + 1, rr)]) c1++;
@@ -293,7 +294,7 @@ function buildCrypt(d, seed, night) {
   }
   for (const L of lad) b.ladder(L.x, L.base, L.top);
   const props = [], brkTiles = [];
-  for (const k of brk) { const wall = P(k.c * T, T, k.h + 3 * T, "wall", { base: k.h, brk: 3 }); props.push({ kind: "bwall", x: k.c * T + T / 2, h: k.h, wall, hp: 3, max: 3 }); brkTiles.push({ c: k.c, r0: k.r0, r1: k.r1, wall }); }
+  for (const k of brk) { const wall = P(k.c * T, T, k.h + 3 * T, "wall", { base: k.h, brk: 3, hide: 1 }); b.S("room", { x: k.c * T, w: T, base: k.h, h: 3 * T, until: wall }); /* 打开以后才露出通道 */ props.push({ kind: "bwall", x: k.c * T + T / 2, h: k.h, wall, hp: 3, max: 3 }); brkTiles.push({ c: k.c, r0: k.r0, r1: k.r1, wall }); }
 
   // ---- 往石室里放东西 ----
   const platTiles = new Set();
@@ -312,7 +313,8 @@ function buildCrypt(d, seed, night) {
     if (q.h >= 7 && q.w >= 6) { const fh = q.fr - 3, c0 = q.c + 1 + Math.floor(r() * Math.max(1, q.w - 5)); P(c0 * T, 3 * T, hTop(fh), "floor"); for (let c = c0; c < c0 + 3; c++) platTiles.add(id(c, fh)); } // 高石室里的木板（能穿）
     for (let i = 0, n = Math.floor(r() * (1 + q.w / 6)); i < n; i++) { const c = spot(q); if (c != null) props.push({ kind: "crate", x: c, h: base, hp: 2, max: 2 }); }
     if (r() < 0.45) { const c = spot(q); if (c != null) props.push({ kind: "crystal", x: c, h: base, hp: 3, max: 3 }); }
-    if (q.w >= 9 && r() < 0.4) { const c = spot(q, 3); if (c != null) b.spikes(c - 48, 96, base); }
+    if (q.w >= 8 && r() < 0.5) { const c = spot(q, 3); if (c != null) b.spikes(c - 48, 96, base, r() < 0.5 ? 2.6 : 0); } // 一半是会伸缩的
+    if (r() < 0.1) { const c = spot(q); if (c != null) props.push({ kind: "chest", x: c, h: base, small: true }); } // 路上偶尔有小宝箱
     if (r() < 0.15) { const c = spot(q); if (c != null) b.pad(c, base, r() < 0.5 ? "heal" : "energy"); }
     if (r() < 0.5) b.S("torch", { x: R(x0 + 20 + r() * (x1 - x0 - 40)), base });
   }

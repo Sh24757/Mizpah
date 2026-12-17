@@ -37,7 +37,7 @@ export function mk(N, d, W) { /* room-gen.js 的随机地宫、遗落王城（lo
     wall: (x, base, hgt, w = 40) => P(x, w, base + hgt, "wall", { base }),
     gate: (x, base, hgt) => P(x, 26, base + hgt, "wall", { base, gate: 1 }),
     ladder: (x, base, top) => { for (let y = base + 32; y < top - 12; y += 32) P(x, 44, y, "rung"); st.push({ kind: "ladder", x: R(x), w: 44, base: R(base), top: R(top) }); },
-    spikes: (x, w, base) => { const z = { kind: "spikes", x: R(x), w: R(w), base: R(base) }; st.push(z); hz.push(z); },
+    spikes: (x, w, base, cyc = 0) => { const z = { kind: "spikes", x: R(x), w: R(w), base: R(base), cyc, ph: (x * 0.0137) % 3 }; st.push(z); hz.push(z); }, /* cyc > 0：会伸缩的尖刺（每 cyc 秒伸出来一半时间，快伸出来时先冒尖） */
     water: (x, w, base, dep = 24) => st.push({ kind: "water", x: R(x), w: R(w), base: R(base), dep }),
     crumble: (x, w, h) => P(x, w, h, "crumble", { crumble: 1 }),
     swing: (cx, w, h, amp, sp, ah) => { const pl = P(cx, w, h, "swing", { swing: { cx: R(cx), amp, sp, ph: (cx % 7) } }); st.push({ kind: "chain", pl, ah: R(ah) }); return pl; },
@@ -250,6 +250,7 @@ export function castleLevel(i, d) { const n = BUILDERS.length; return BUILDERS[(
 export function addCastleLevel(name, fn) { CASTLE_LEVELS.push({ name }); BUILDERS.push(fn); }
 
 /* ---------- 画 ---------- */
+export const spikeUp = (z, t) => !z.cyc || ((t + z.ph) % z.cyc) < z.cyc * 0.55; /* 伸缩尖刺现在是不是伸着 */
 export function drawCastle(g, structs, G, cam, W, stone, time = 0) {
   g.save(); g.imageSmoothingEnabled = false; g.translate(-cam, 0);
   stone = stone || "#3a3f5a";
@@ -264,7 +265,7 @@ export function drawCastle(g, structs, G, cam, W, stone, time = 0) {
       continue;
     }
     if (s.kind === "room") { /* 挖出来能走的地方 */
-      if (s.x + s.w < L || s.x > R) continue;
+      if (s.x + s.w < L || s.x > R || (s.until && s.until.h > -1000)) continue; /* until：隐藏门后面的通道，门打开前不画 */
       const y = G - s.base - s.h, dark = 1 - (s.base / 900);
       box(`rgb(${Math.round(14 + 6 * dark)},${Math.round(15 + 6 * dark)},${Math.round(28 + 8 * dark)})`, s.x, y, s.w, s.h);
       g.globalAlpha = 0.07; box(stone, s.x, y, s.w, s.h); g.globalAlpha = 1;
@@ -334,8 +335,9 @@ export function drawCastle(g, structs, G, cam, W, stone, time = 0) {
     } else if (s.kind === "poles") {
       g.strokeStyle = "#6a6f86"; g.lineWidth = 5; g.beginPath(); g.moveTo(s.x, base); g.lineTo(s.x - 14, base - 150); g.moveTo(s.x + 24, base); g.lineTo(s.x + 34, base - 150); g.stroke();
     } else if (s.kind === "spikes") { /* 尖刺 */
-      g.fillStyle = "#c9ccd8"; for (let x = s.x; x + 10 <= s.x + s.w; x += 12) { g.beginPath(); g.moveTo(x, base); g.lineTo(x + 6, base - 18); g.lineTo(x + 12, base); g.fill(); }
-      box("#6b6f82", s.x, base - 3, s.w, 5);
+      let k = 1; if (s.cyc) { const p = ((time + s.ph) % s.cyc) / s.cyc; k = p < 0.55 ? Math.min(1, p / 0.05) : p > 0.88 ? 0.22 : 0; } /* 伸缩尖刺：收着时只剩底座，快伸出来时冒个尖提醒 */
+      g.fillStyle = "#c9ccd8"; if (k > 0) for (let x = s.x; x + 10 <= s.x + s.w; x += 12) { g.beginPath(); g.moveTo(x, base); g.lineTo(x + 6, base - 18 * k); g.lineTo(x + 12, base); g.fill(); }
+      box(s.cyc ? "#5a5266" : "#6b6f82", s.x, base - 3, s.w, 5); if (s.cyc) { g.fillStyle = "#2a2433"; for (let x = s.x + 4; x < s.x + s.w - 4; x += 12) g.fillRect(x, base - 2, 4, 2); }
     } else if (s.kind === "water") { /* 地下水 */
       const y = base - s.dep; box("rgba(60,110,170,0.38)", s.x, y, s.w, s.dep + 6);
       g.fillStyle = "rgba(160,210,255,0.4)"; for (let x = s.x; x < s.x + s.w; x += 26) g.fillRect(x + ((Math.sin(time * 2 + x) + 1) * 5), y, 12, 2);

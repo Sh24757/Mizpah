@@ -3,7 +3,7 @@
 // 再把相邻的房间随机连成一棵树（保证每间都走得到），多连几条形成环路；横着相邻开门，上下相邻在地板上开洞、下面放梯子。
 // 然后定房间的用途：离入口最远的放传送门，绕得最远的岔路放钥匙，一间只连一扇门的小间做成暗室（易碎墙 + 宝箱），
 // 其他房间按大小随机放木箱、水晶、尖刺、台阶、补给、火把、祭坛。画和机关都用 castle-maps.js 那一套。
-import { mk } from "./castle-maps.js?v=1797527726";
+import { mk } from "./castle-maps.js?v=1797542380";
 
 const rnd = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 
@@ -126,7 +126,8 @@ export function randomCastle(d, seed, night = 1) {
     // 水晶：越深越多
     if (r() < 0.2 + 0.18 * (2 - depth(q))) { const x = spot(q); if (x != null) props.push({ kind: "crystal", x, h: q.base, hp: 3, max: 3 }); }
     // 尖刺：宽一点的房间中间
-    if (w > 500 && r() < 0.45) { const x = spot(q, 160); if (x != null) { b.spikes(x - 48, 96, q.base); busy(q.id, x - 70, x + 70); } }
+    if (w > 500 && r() < 0.45) { const x = spot(q, 160); if (x != null) { b.spikes(x - 48, 96, q.base, r() < 0.5 ? 2.6 : 0); busy(q.id, x - 70, x + 70); } }
+    if (r() < 0.1) { const x = spot(q); if (x != null) props.push({ kind: "chest", x, h: q.base, small: true }); }
     // 补给台
     if (r() < 0.22) { const x = spot(q); if (x != null) b.pad(x, q.base, r() < 0.5 ? "heal" : "energy"); }
     // 装饰

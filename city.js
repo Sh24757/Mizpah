@@ -1,7 +1,7 @@
-import { genProps } from "./props.js?v=1797527726";
+import { genProps } from "./props.js?v=1797542380";
 // 不死长夜的区域皮肤：每局随机一个区域（old = 原来代码画的街区，city = 新分城·长夜，crypt = 旧新分城·大神殿地宫）
 // 图是 Gemini 画、抠好绿底放在 art/city/ 里的；图没载完之前退回原来的画法
-import { drawCastle } from "./castle-maps.js?v=1797527726";
+import { drawCastle } from "./castle-maps.js?v=1797542380";
 export const REGIONS = ["old", "city", "crypt", "castle"];
 export const REGION_NAME = { city: "新分城", crypt: "大神殿地宫", castle: "城堡地宫" };
 const NAMES = ["bg_city", "bg_crypt", "house0", "house1", "house2", "house3", "tower", "barricade", "crate", "jars", "lamp", "flag", "brokenwall", "column", "fence", "tent0", "tent1", "tent2", "t_stone", "t_roof", "t_wood", "c_moss", "c_brick", "c_column", "c_stump", "c_chain", "c_coffin", "c_crack"];
@@ -116,7 +116,7 @@ export function drawRegionBG(g, region, W, H, ground, cam, world, seed, surf = g
 export function drawRegionPlat(g, region, pl, x, y, ground, time) {
   const city = region !== "crypt";
   if (pl.draw) { g.save(); pl.draw(g, pl, x, y, ground, time); g.restore(); return true; } /* 遗落王城：门、裂开的墙和地板、箱子、升降台自己画（打开、砸碎以后也要画碎片） */
-  if (pl.kind === "rung" || pl.h < -1000 || pl.rock) return true; /* rock：主题地宫的岩石，底下的石头背景就是它，不另画 */ /* 梯子的横档：梯子整个在 drawStructs 里画；塌掉的木板、打开的门不画 */
+  if (pl.kind === "rung" || pl.h < -1000 || pl.rock || pl.hide) return true; /* rock：主题地宫的岩石，底下的石头背景就是它，不另画 */ /* 梯子的横档：梯子整个在 drawStructs 里画；塌掉的木板、打开的门不画 */
   const at = (pt) => { if (pt && pt.setTransform) pt.setTransform(new DOMMatrix([1, 0, 0, 1, Math.round(x), Math.round(y)])); return pt; }; /* 贴图跟着平台一起走（以前贴图固定在屏幕上，走动时平台里的花纹像在滑） */
   g.save(); g.imageSmoothingEnabled = false;
   const h = ground - (pl.base || 0) - y; /* 往下挖的关卡：台阶的柱子只落到下一层的地板 */

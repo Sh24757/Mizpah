@@ -81,14 +81,16 @@ export function drawProps(g, props, ground, cam, W, time, locked) {
       g.moveTo(-6, -70); g.lineTo(3, -52); g.lineTo(-4, -38); g.lineTo(6, -22); g.lineTo(-2, -6);
       if (q.hp < q.max) { g.moveTo(3, -52); g.lineTo(12, -46); g.moveTo(-4, -38); g.lineTo(-12, -30); }
       g.stroke();
-      g.fillStyle = "rgba(255,220,150," + (0.08 + 0.06 * Math.sin(time * 2)) + ")"; g.fillRect(-15, -80, 30, 80); // 微微发亮：这面墙能打
+      const tw = (time * 0.7 + q.x * 0.01) % 4; if (tw < 0.35) { g.fillStyle = `rgba(255,236,190,${0.55 * Math.sin(tw / 0.35 * Math.PI)})`; g.fillRect(-2, -46, 3, 3); g.fillRect(1, -30, 2, 2); } // 隐藏门：只有偶尔从裂缝里漏一点光，不再整面发亮
     } else if (q.kind === "chest") {
-      const open = q.open;
+      const open = q.open; if (!q.small) g.scale(1.25, 1.25); /* 暗室里的大宝箱大一圈、发紫光 */
+      if (!q.small && !open) { g.shadowColor = "#b08cff"; g.shadowBlur = 12 + Math.sin(time * 3) * 5; }
       g.fillStyle = "#7a5a34"; g.fillRect(-18, -22, 36, 22);
       g.strokeStyle = "#e8c06a"; g.lineWidth = 3; g.strokeRect(-17, -21, 34, 20);
       if (open) { g.fillStyle = "#4a3620"; g.fillRect(-18, -34, 36, 8); g.fillStyle = "rgba(255,220,120,0.35)"; g.fillRect(-14, -26, 28, 6); }
       else { g.fillStyle = "#8a6840"; g.beginPath(); g.moveTo(-18, -22); g.quadraticCurveTo(0, -36, 18, -22); g.fill(); g.strokeStyle = "#e8c06a"; g.stroke();
         g.fillStyle = "#e8c06a"; g.fillRect(-4, -20, 8, 8); }
+      g.shadowBlur = 0;
     } else if (q.kind === "altar") {
       g.fillStyle = "#4b4f66"; g.fillRect(-26, -10, 52, 10); g.fillStyle = "#5d6280"; g.fillRect(-20, -18, 40, 8);
       g.fillStyle = "#c9a45a"; g.fillRect(-16, -32, 4, 14); g.fillRect(12, -32, 4, 14);
