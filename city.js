@@ -92,7 +92,8 @@ export function drawRegionPlat(g, region, pl, x, y, ground, time) {
   const city = region === "city";
   g.save(); g.imageSmoothingEnabled = false;
   const h = ground - y;
-  if (pl.kind === "floor" || pl.kind === "roof" || pl.kind === "walk") { // 建筑里的地板 / 屋顶 / 城墙走道：只画一层板子
+  if (pl.kind === "street") { const t = pat(g, city ? "t_stone" : "c_moss", 48); if (!t) { g.restore(); return false; } g.fillStyle = t; g.fillRect(x, y - 2, pl.w, 20); g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(x, y + 18, pl.w, 5); }
+  else if (pl.kind === "floor" || pl.kind === "roof" || pl.kind === "walk") { // 建筑里的地板 / 屋顶 / 城墙走道：只画一层板子
     const top = pat(g, pl.kind === "roof" ? (city ? "t_roof" : "c_moss") : pl.kind === "walk" ? (city ? "t_stone" : "c_moss") : (city ? "t_wood" : "c_moss"), 40);
     if (!top) { g.restore(); return false; }
     g.fillStyle = top; g.fillRect(x, y - 2, pl.w, 14); g.fillStyle = "rgba(0,0,0,0.4)"; g.fillRect(x, y + 12, pl.w, 4);
@@ -128,48 +129,71 @@ export function drawRegionPlat(g, region, pl, x, y, ground, time) {
 // 返回平台数组，数组上挂着 structs（画背景用：房子内部、塔身、城墙）
 export function cityRoad(width, ground, seed, boss) {
   const r = rnd(seed), out = [], structs = [];
-  const maxH = Math.max(150, Math.min(300, ground - 110)), gap = 70; // 一层大约 70 高（单跳就能上）
-  let x = 140, n = 0;
-  const floors = (h) => Math.max(1, Math.floor(h / gap));
-  while (x < width - 260) {
+  const maxH = Math.max(170, Math.min(320, ground - 100)), gap = 70;
+  const S1 = Math.max(80, Math.min(115, Math.round(maxH * 0.36))); // 街面的高度：下面是地窖 / 地下通道
+  // 1) 街面：一段段长石板，中间有洞可以掉进地下；洞边有台阶爬回来
+  const streets = []; let x = 0;
+  while (x < width) {
+    const len = x === 0 ? 420 : 260 + r() * 300, w = Math.min(len, width - x);
+    streets.push({ x, w }); out.push({ x, w, h: S1, kind: "street" });
+    x += w; if (x >= width - 60) break;
+    const hole = 100 + r() * 60; out.push({ x: x + hole / 2 - 30, w: 60, h: Math.round(S1 * 0.5), kind: "step" }); // 地下往上爬的台阶
+    x += hole;
+  }
+  structs.push({ kind: "street", segs: streets, h: S1 });
+  // 地下通道里的矮墙（跳得过去），逼你走上面或者跳
+  for (let wx = 500; wx < width - 300; wx += 500 + r() * 400) out.push({ x: wx, w: 46, h: 56, kind: "wall" });
+  // 2) 街面上的建筑：房子、塔、城墙，起点是街面的高度
+  const onStreet = (px, pw) => streets.some((st) => px >= st.x + 10 && px + pw <= st.x + st.w - 10);
+  let n = 0; x = 360;
+  while (x < width - 420) {
     const t = r(), prize = n % 2 ? "energy" : "heal";
-    if (t < 0.4) { // 房子：里面两层地板错开，屋顶能站
-      const w = 190 + Math.floor(r() * 70), L = Math.min(3, floors(maxH)), left = r() < 0.5;
-      for (let i = 1; i <= L; i++) {
-        const top = i === L, fw = top ? w : Math.floor(w * 0.62), fx = top ? x : ((i % 2 === 1) === left ? x : x + w - fw);
-        out.push({ x: fx, w: fw, h: gap * i, kind: top ? "roof" : "floor", prize: top ? prize : null });
-      }
-      structs.push({ kind: "house", x, w, h: gap * L, img: Math.floor(r() * 4) });
-      x += w + 70 + r() * 80;
-    } else if (t < 0.65) { // 塔：左右来回一层层往上
-      const w = 130, L = floors(maxH);
-      for (let i = 1; i <= L; i++) { const top = i === L; out.push({ x: top ? x - 10 : i % 2 ? x : x + w - 84, w: top ? w + 20 : 84, h: gap * i, kind: top ? "roof" : "floor", prize: top ? prize : null }); }
-      structs.push({ kind: "tower", x, w, h: gap * L });
-      x += w + 80 + r() * 80;
-    } else if (t < 0.88) { // 城墙：上去要先跳台阶，墙头是一条长走道
-      const w = 300 + Math.floor(r() * 140), h = Math.min(maxH, gap * 2);
-      out.push({ x: x - 70, w: 70, h: gap, kind: "step" }, { x, w, h, kind: "walk", prize: r() < 0.5 ? prize : null }, { x: x + w, w: 70, h: gap, kind: "step" });
-      structs.push({ kind: "rampart", x, w, h });
-      x += w + 150 + r() * 60;
-    } else { // 路障：地上挡一下
-      out.push({ x, w: 52, h: 58, kind: "wall" });
-      x += 180 + r() * 80;
+    if (t < 0.45) { // 房子
+      const w = 180 + Math.floor(r() * 70); if (!onStreet(x, w)) { x += 60; continue; }
+      const L = Math.max(1, Math.min(3, Math.floor((maxH - S1) / gap))), left = r() < 0.5;
+      for (let i = 1; i <= L; i++) { const top = i === L, fw = top ? w : Math.floor(w * 0.62), fx = top ? x : ((i % 2 === 1) === left ? x : x + w - fw); out.push({ x: fx, w: fw, h: S1 + gap * i, kind: top ? "roof" : "floor", prize: top && r() < 0.6 ? prize : null }); }
+      structs.push({ kind: "house", x, w, base: S1, h: gap * L, img: Math.floor(r() * 4) });
+      x += w + 90 + r() * 120;
+    } else if (t < 0.7) { // 塔
+      const w = 130; if (!onStreet(x, w)) { x += 60; continue; }
+      const L = Math.max(1, Math.floor((maxH - S1) / gap));
+      for (let i = 1; i <= L; i++) { const top = i === L; out.push({ x: top ? x - 10 : i % 2 ? x : x + w - 84, w: top ? w + 20 : 84, h: S1 + gap * i, kind: top ? "roof" : "floor", prize: top ? prize : null }); }
+      structs.push({ kind: "tower", x, w, base: S1, h: gap * L });
+      x += w + 100 + r() * 100;
+    } else { // 城墙走道：在街面上再高一层，连起两边
+      const w = 280 + Math.floor(r() * 160), h = S1 + gap;
+      out.push({ x, w, h, kind: "walk", prize: r() < 0.4 ? prize : null });
+      structs.push({ kind: "rampart", x, w, base: S1, h: gap });
+      x += w + 140 + r() * 80;
     }
     n++;
   }
+  // 3) 传送门：在最后一段，随机放在地下、街面或者高处
+  const pr = r(), px = width - 150;
+  const top = out.filter((pl) => pl.x < px + 40 && pl.x + pl.w > px - 40 && pl.kind !== "wall" && pl.kind !== "step").sort((a, b) => b.h - a.h)[0];
+  const ph = pr < 0.34 ? 0 : pr < 0.67 || !top ? S1 : top.h;
   out.sort((a, b) => b.h - a.h);
-  out.structs = structs;
+  out.structs = structs; out.portal = { x: px, h: ph }; out.street = S1;
   return out;
 }
 
 /* 建筑的身体（在人后面）：房子画剖开的内部，塔画石头塔身，城墙画墙身和拱门 */
-export function drawStructs(g, region, structs, ground, cam, W) {
-  if (!structs) return;
+export function drawStructs(g, region, structs, ground0, cam, W) {
+  if (!structs) return; let ground = ground0;
   const city = region === "city";
   g.save(); g.imageSmoothingEnabled = false; g.translate(-cam, 0);
   for (const s of structs) {
+    ground = ground0;
+    if (s.kind === "street") { // 地下：街面下面是暗的地窖 / 地下通道，洞口那里能看到街面断开
+      g.fillStyle = city ? "rgba(6,8,18,0.72)" : "rgba(0,0,0,0.6)"; g.fillRect(cam - 20, ground - s.h, W + 40, s.h);
+      const side = pat(g, city ? "t_stone" : "c_brick", 56);
+      for (const sg of s.segs) { if (sg.x + sg.w < cam - 20 || sg.x > cam + W + 20) continue;
+        g.fillStyle = side || "#333"; g.globalAlpha = 0.35; g.fillRect(sg.x, ground - s.h, sg.w, s.h); g.globalAlpha = 1;
+        g.fillStyle = "rgba(5,5,12,0.75)"; for (let ax = sg.x + 40; ax + 70 < sg.x + sg.w; ax += 150) { const ah = s.h * 0.62; g.fillRect(ax, ground - ah, 70, ah); g.beginPath(); g.arc(ax + 35, ground - ah, 35, Math.PI, 0); g.fill(); } }
+      continue;
+    }
     if (s.x + s.w + 40 < cam || s.x - 40 > cam + W) continue;
-    const top = ground - s.h;
+    ground = ground0 - (s.base || 0); const top = ground - s.h;
     if (s.kind === "house") {
       const im = city ? IMG["house" + s.img] : null;
       if (im) { g.drawImage(im, Math.floor(s.x - 14), Math.floor(top - s.h * 0.28), Math.ceil(s.w + 28), Math.ceil(s.h * 1.28)); }
@@ -188,6 +212,23 @@ export function drawStructs(g, region, structs, ground, cam, W) {
       for (let ax = s.x + 30; ax + 60 < s.x + s.w; ax += 110) { g.fillRect(ax, ground - Math.min(80, s.h - 30), 60, Math.min(80, s.h - 30)); g.beginPath(); g.arc(ax + 30, ground - Math.min(80, s.h - 30), 30, Math.PI, 0); g.fill(); }
       g.fillStyle = city ? "#3b4470" : "#3a3f46"; for (let cx = s.x; cx < s.x + s.w; cx += 28) g.fillRect(cx, top - 14, 16, 14); // 垛口
     }
+  }
+  g.restore();
+}
+
+/* 传送门：一圈转着的光，站进去就去下一夜 */
+export function drawPortal(g, portal, ground, cam, time, W) {
+  if (!portal) return;
+  const x = portal.x - cam, y = ground - portal.h - 52;
+  g.save();
+  if (x > -80 && x < W + 80) {
+    g.translate(x, y); g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 3; i++) { g.strokeStyle = `rgba(${150 + i * 30},${120 + i * 40},255,${0.55 - i * 0.12})`; g.lineWidth = 5 - i; g.beginPath(); g.ellipse(0, 0, 26 + i * 6, 46 + i * 6, 0, time * (1.5 + i) % (Math.PI * 2), time * (1.5 + i) % (Math.PI * 2) + Math.PI * 1.5); g.stroke(); }
+    const gr = g.createRadialGradient(0, 0, 4, 0, 0, 40); gr.addColorStop(0, "rgba(220,200,255,0.9)"); gr.addColorStop(1, "rgba(120,90,255,0)"); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, 30, 50, 0, 0, Math.PI * 2); g.fill();
+  } else { // 屏幕外：边上一个箭头指过去
+    const left = x < 0, ax = left ? 22 : W - 22, ay = Math.max(70, Math.min(ground - 20, y));
+    g.fillStyle = "rgba(190,160,255,0.9)"; g.beginPath(); g.moveTo(ax + (left ? -12 : 12), ay); g.lineTo(ax + (left ? 8 : -8), ay - 12); g.lineTo(ax + (left ? 8 : -8), ay + 12); g.fill();
+    g.font = "bold 12px sans-serif"; g.textAlign = left ? "left" : "right"; g.fillText("传送门", ax + (left ? 12 : -12), ay - 16);
   }
   g.restore();
 }

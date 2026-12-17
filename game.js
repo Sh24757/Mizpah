@@ -1,24 +1,24 @@
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs } from "./city.js?v=1797470466";
-import { vista, paving } from "./vistas.js?v=1797470466";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797470466";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797470466";
-import { keyAction } from "./keybinds.js?v=1797470466";
-import { shakeMul } from "./settings.js?v=1797470466";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797470759";
+import { vista, paving } from "./vistas.js?v=1797470759";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797470759";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797470759";
+import { keyAction } from "./keybinds.js?v=1797470759";
+import { shakeMul } from "./settings.js?v=1797470759";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797470466";
-import { sfx } from "./sfx.js?v=1797470466";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797470466";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797470466";
-import { holdAttack } from "./controls.js?v=1797470466";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797470466";
-import { skinOf } from "./skins.js?v=1797470466";
-import { drawFx } from "./fx.js?v=1797470466";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797470466";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797470466";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797470466";
-import { heroKit } from "./game-heroes.js?v=1797470466"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1797470759";
+import { sfx } from "./sfx.js?v=1797470759";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797470759";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797470759";
+import { holdAttack } from "./controls.js?v=1797470759";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797470759";
+import { skinOf } from "./skins.js?v=1797470759";
+import { drawFx } from "./fx.js?v=1797470759";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797470759";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797470759";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797470759";
+import { heroKit } from "./game-heroes.js?v=1797470759"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -106,7 +106,7 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const bs = hooks.bottomSpace ? (H < 500 ? 110 : hooks.bottomSpace) : 0; // 横屏时按键区矮一点
     GROUND = H - Math.max(70, H * 0.2, bs);
-    WORLD = LV ? LV.length : Math.max(1400, W * 2);
+    WORLD = LV ? LV.length : S && S.route ? Math.max(3200, W * 4) : Math.max(1400, W * 2); /* 新分城 / 地宫：长关卡，找传送门 */
     if(S && LV){S.p.x=clamp(S.p.x,30,WORLD-30);if(S.p.ground)S.p.y=GROUND}
     if(S && !LV && (oldGround!==GROUND || oldWidth!==WORLD)){
       const ratio=WORLD/oldWidth;
@@ -182,6 +182,8 @@ export function createGame(canvas, char, hooks = {}) {
     S.bossKind = S.boss && (MODE === "weiyuan" || n % 10 === 0) ? "weiyuan" : "shadow"; // 第 5 夜长夜之影，第 10 夜伪源
     S.district=S.boss?1:(S.seed+n)%3;
     S.collected=new Set();
+    S.route=!LV&&!S.boss&&S.region&&S.region!=="old"; /* 死亡细胞式：长关卡、上中下三层路、找传送门去下一夜 */
+    if(!LV){ WORLD=S.route?Math.max(3200,W*4):Math.max(1400,W*2); if(S.route){ S.p.x=60; S.p.y=GROUND; S.p.vx=0; S.p.vy=0; S.cam=0; } }
     buildRoad();
     S.queue=wave(n,MODE==="weiyuan");
     if(S.mods.greed&&!S.boss)S.queue=S.queue.concat(S.queue.slice(0,Math.ceil(S.queue.length*0.3))); /* 天赋·贪夜：怪多三成 */
@@ -215,6 +217,7 @@ export function createGame(canvas, char, hooks = {}) {
       hp: Math.round(B.hp * (type === "boss" ? 1 + (n / 5 - 1) * 0.35 : scale)), st: "walk", t: 0,
       hitT: 0, stun: 0, poise: B.armor, ground: !B.fly, wob: rand(0, 6), phase: 0, plan: null, ...B
     };
+    if (S.route && !B.fly && type !== "boss") { const ps = S.plats.filter((pl) => pl.kind !== "wall" && pl.kind !== "step" && x > pl.x + 10 && x < pl.x + pl.w - 10); const pl = ps[Math.floor(Math.random() * (ps.length + 1))]; if (pl) f.y = GROUND - pl.h; } /* 长关卡：怪也会出现在街面、楼上 */
     f.maxHp = f.hp;
     f.dmg = Math.round(B.dmg * (1 + (n - 1) * 0.05) * HARD.dmg);
     if (type === "boss") { f.y = GROUND; text(x, GROUND - 170, "长夜之影 降临", "#c8b4ff"); S.shake = 10; }
@@ -897,7 +900,10 @@ export function createGame(canvas, char, hooks = {}) {
       S.spawnT -= dt;
       const alive = S.foes.filter((f) => f.st !== "dead").length;
       if (S.spawnT <= 0 && alive < Math.min(10,5 + Math.floor(S.night / 2))) { spawn(S.queue[S.queue.length-S.toSpawn]); S.toSpawn--; S.spawnT = Math.max(0.5, 1.6 - S.night * 0.08); }
-    } else if (!S.foes.some((f) => f.st !== "dead") && !S.over && S.banner <= 0 && !S.bossPending && !S.choosing) {
+    } else if (S.route && !S.over && !S.choosing && S.banner <= 0 && S.plats.portal) { /* 找到传送门才去下一夜（怪没打完也能走） */
+      const pt = S.plats.portal, P = S.p;
+      if (Math.abs(P.x - pt.x) < 34 && Math.abs(P.y - (GROUND - pt.h)) < 40) { S.foes = []; S.toSpawn = 0; S.shots = []; burst(pt.x, GROUND - pt.h - 50, "#c8b4ff", 30, 300); if (S.night >= LAST_NIGHT) win(); else offerBlessing(); }
+    } else if (!S.route && !S.foes.some((f) => f.st !== "dead") && !S.over && S.banner <= 0 && !S.bossPending && !S.choosing) {
       if (S.night >= LAST_NIGHT) win(); else offerBlessing();
     }
     if(S.guardWave && !S.toSpawn && !S.foes.some(f=>f.st!=="dead")){
@@ -1105,6 +1111,7 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.restore();
     }else if (LV.drawBG) LV.drawBG(ctx, env()); else drawSky();
     drawPlats();
+    if (S.route) drawPortal(ctx, S.plats.portal, GROUND, S.cam, S.time, W);
   }
   function drawSky() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -1525,7 +1532,7 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.fillText(MODE === "weiyuan" ? "伪源" : LAST_NIGHT < Infinity ? `第 ${S.night} / ${LAST_NIGHT} 夜` : `第 ${S.night} 夜`, W / 2, H * 0.32);
       if(!LV && (!S.boss || S.guardWave)){
         ctx.font="bold 15px system-ui";ctx.fillStyle="#faedcc";
-        ctx.fillText(S.guardWave?"清除守卫 · 迎战伪源":(REGION_NAME[S.region]||districts[S.district])+"  ·  登高拾取生命与能量",W/2,H*.32+29);
+        ctx.fillText(S.guardWave?"清除守卫 · 迎战伪源":S.route?REGION_NAME[S.region]+"  ·  找到传送门，去下一夜":(REGION_NAME[S.region]||districts[S.district])+"  ·  登高拾取生命与能量",W/2,H*.32+29);
       }else if (S.boss) { ctx.font = "16px 'Songti SC',serif"; ctx.fillStyle = S.bossKind === "weiyuan" ? "#f3e2a8" : "#c8b4ff"; ctx.fillText(S.bossKind === "weiyuan" ? (MODE === "weiyuan" ? "有存在、无灵的假源" : "伪源将至") : "长夜之影将至", W / 2, H * 0.32 + 28); }
       ctx.globalAlpha = 1;
     }
