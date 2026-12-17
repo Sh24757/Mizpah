@@ -1,29 +1,29 @@
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797526197";
-import { cityTheme } from "./theme-gen.js?v=1797526197";
-import { randomCastle } from "./room-gen.js?v=1797526197";
-import { hitProps, drawProps } from "./props.js?v=1797526197";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797526197";
-import { LOST } from "./lost-city.js?v=1797526197"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving } from "./vistas.js?v=1797526197";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797526197";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797526197";
-import { keyAction } from "./keybinds.js?v=1797526197";
-import { shakeMul } from "./settings.js?v=1797526197";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797527726";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1797527726";
+import { randomCastle } from "./room-gen.js?v=1797527726";
+import { hitProps, drawProps } from "./props.js?v=1797527726";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797527726";
+import { LOST } from "./lost-city.js?v=1797527726"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving } from "./vistas.js?v=1797527726";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797527726";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797527726";
+import { keyAction } from "./keybinds.js?v=1797527726";
+import { shakeMul } from "./settings.js?v=1797527726";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797526197";
-import { sfx } from "./sfx.js?v=1797526197";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797526197";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797526197";
-import { holdAttack } from "./controls.js?v=1797526197";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797526197";
-import { skinOf } from "./skins.js?v=1797526197";
-import { drawFx } from "./fx.js?v=1797526197";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797526197";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797526197";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797526197";
-import { heroKit } from "./game-heroes.js?v=1797526197"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1797527726";
+import { sfx } from "./sfx.js?v=1797527726";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797527726";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797527726";
+import { holdAttack } from "./controls.js?v=1797527726";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797527726";
+import { skinOf } from "./skins.js?v=1797527726";
+import { drawFx } from "./fx.js?v=1797527726";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797527726";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797527726";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797527726";
+import { heroKit } from "./game-heroes.js?v=1797527726"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -38,7 +38,7 @@ export function createGame(canvas, char, hooks = {}) {
   const cmap = () => { /* castleIdx < 0：随机地宫（room-gen.js），同一夜同一个尺寸只生成一次 */
     if (S.castleIdx >= 0) return castleLevel(S.castleIdx || 0, layerH());
     const k = S.castleIdx + "|" + S.seed + "|" + S.night + "|" + layerH();
-    if (S._rk !== k) { S._rk = k; S._rmap = (S.castleIdx === -2 ? cityTheme : randomCastle)(layerH(), S.seed * 31 + S.night * 7919, S.night); } /* -2：主题地图·新分城（theme-gen.js） */
+    if (S._rk !== k) { S._rk = k; S._rmap = (S.castleIdx === -2 ? cityTheme : S.castleIdx === -3 ? cryptTheme : randomCastle)(layerH(), S.seed * 31 + S.night * 7919, S.night); } /* -2：主题地图·新分城（theme-gen.js） */
     return S._rmap;
   };
   const deepOf = () => (S && S.deep ? (castle() ? castleDepth(cmap(), BASEG) : layerH() * 2) : 0);
@@ -163,7 +163,7 @@ export function createGame(canvas, char, hooks = {}) {
       return;
     }
     S.seed=Math.floor(Math.random()*2147483647);
-    { const rg=hooks.region||REGIONS[Math.floor(Math.random()*REGIONS.length)], m=/^castle([1-7]|T)$/.exec(rg); S.region=m?"castle":rg; S.castleFix=m?(m[1]==="T"?-2:+m[1]-1):null; } /* castle1~castle7：只玩城堡地宫的某一关（第 7 关是遗落王城） */ loadCity(); /* 每局随机一个区域：原来的街区 / 新分城 / 大神殿地宫 */
+    { const rg=hooks.region||REGIONS[Math.floor(Math.random()*REGIONS.length)], m=/^castle([1-7]|T|C)$/.exec(rg); S.region=m?"castle":rg; S.castleFix=m?(m[1]==="T"?-2:m[1]==="C"?-3:+m[1]-1):null; } /* castle1~castle7：只玩城堡地宫的某一关（第 7 关是遗落王城） */ loadCity(); /* 每局随机一个区域：原来的街区 / 新分城 / 大神殿地宫 */
     nextNight();
   }
 
@@ -206,12 +206,12 @@ export function createGame(canvas, char, hooks = {}) {
     S.deep=!!S.route; /* 新分城 / 地宫：往下还有地宫上层、墓穴、最深处 */
     if(!LV){ WORLD=S.route?routeW():Math.max(1400,W*2); const og=GROUND; DEPTH=deepOf(); GROUND=BASEG+DEPTH; if(!S.route&&og!==GROUND){S.p.y+=GROUND-og;} if(S.route){ S.p.x=60; S.p.vx=0; S.p.vy=0; S.cam=0; } }
     buildRoad();
-    if(S.route){ const sx=S.plats.startX||60; S.p.x=sx; const st=S.plats.filter((pl)=>pl.kind==="street"&&pl.x<=sx&&pl.x+pl.w>sx)[0]; S.p.y=st?GROUND-st.h:GROUND; S.p.ground=!!st; S.camY=Math.max(0,Math.min(DEPTH,S.p.y-BASEG*0.75)); }
+    if(S.route){ const sx=S.plats.startX||60; S.p.x=sx; const st=S.plats.filter((pl)=>pl.kind==="street"&&pl.x<=sx&&pl.x+pl.w>sx)[0]; S.p.y=st?GROUND-st.h:S.plats.startH!=null?GROUND-S.plats.startH:GROUND; S.p.ground=!!st; S.camY=Math.max(0,Math.min(DEPTH,S.p.y-BASEG*0.75)); }
     S.queue=wave(n,MODE==="weiyuan");
     if(S.mods.greed&&!S.boss)S.queue=S.queue.concat(S.queue.slice(0,Math.ceil(S.queue.length*0.3))); /* 天赋·贪夜：怪多三成 */
     S.toSpawn=S.queue.length;
     S.guardWave=S.bossKind==="weiyuan" && S.toSpawn>0;
-    S.fog=new Set(); S.fogT=0; S.bigMap=false; /* 小地图：走过的地方才显示 */
+    S.fog=new Set(); S.fogT=0; S.bigMap=false; S.lit=null; S.seenT=null; /* 小地图：走过的地方才显示 */
     if(S.plats.rooms&&!S.boss) placeRoomFoes(); /* 随机地宫：怪一开始就摆在各个房间里，打完就没了 */
     S.shots=[];
     S.orbs=[];
@@ -929,7 +929,7 @@ export function createGame(canvas, char, hooks = {}) {
     const prevY = P.y;
     P.y += P.vy * dt;
     if (P.y < 96) { P.y = 96; if (P.vy < 0) P.vy = 0; } // 天花板：不让人飞出画面
-    if (P.vy < 0 && (lost() || S.plats.solidCeil)) for (const pl of S.plats) if (pl.solid && pl.h > -1000 && P.x > pl.x && P.x < pl.x + pl.w) { const bot = GROUND - pl.h + 20; if (prevY - 62 >= bot - 1 && P.y - 62 < bot) { P.y = bot + 62; P.vy = 0; } } /* 遗落王城：实心的地板从下面跳不上去（头会撞到） */
+    if (P.vy < 0 && (lost() || S.plats.solidCeil)) for (const pl of S.plats) if (pl.solid && pl.h > -1000 && P.x > pl.x && P.x < pl.x + pl.w) { const bot = pl.rock ? GROUND - pl.base : GROUND - pl.h + 20; /* 厚岩石：头撞到它的底 */ if (prevY - 62 >= bot - 1 && P.y - 62 < bot) { P.y = bot + 62; P.vy = 0; } } /* 遗落王城：实心的地板从下面跳不上去（头会撞到） */
     if (P.vy >= 0 && (P.dropT <= 0 || castle())) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airLeap = false; P.airDash = false; if (P.st === "jump") P.st = "idle"; if (P.st === "plunge") plungeLand(); } P.ground = true; } }
     if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); const wasAir = !P.ground; P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airLeap = false; P.airDash = false;
       if (P.st === "jump") P.st = "idle"; if (P.st === "plunge" && wasAir) plungeLand(); }
@@ -1116,6 +1116,7 @@ export function createGame(canvas, char, hooks = {}) {
       if (!f.ground) { f.vy += 1500 * dt; }
       const fy0 = f.y;
       f.y += f.vy * dt;
+      if (f.vy < 0 && S.plats.solidCeil) for (const pl of S.plats) if (pl.solid && f.x > pl.x && f.x < pl.x + pl.w) { const bot = pl.rock ? GROUND - pl.base : GROUND - pl.h + 20; if (fy0 - f.h >= bot - 1 && f.y - f.h < bot) { f.y = bot + f.h; f.vy = 0; } } /* 怪也撞头 */
       if (f.vy >= 0 && f.y < GROUND) { const pl = landOn(f, fy0); if (pl) { f.y = pl; f.vy = 0; f.ground = true; } }
       if (f.y >= GROUND) { f.y = GROUND; if (!f.ground && f.vy > 400) { S.shake = Math.max(S.shake, 3); burst(f.x, GROUND, "#7d7896", 6, 120); } f.vy = 0; f.ground = true; }
     } else {
@@ -1587,8 +1588,29 @@ export function createGame(canvas, char, hooks = {}) {
   const FX = 100, FY = 50; /* 小地图的格子（世界像素） */
   function revealFog() {
     const P = p(), ph = GROUND - P.y, add = (x0, x1, h0, h1) => { for (let cx = Math.floor(Math.max(0, x0) / FX); cx <= Math.floor(Math.min(WORLD, x1) / FX); cx++) for (let cy = Math.floor(Math.max(0, h0) / FY); cy <= Math.floor(h1 / FY); cy++) S.fog.add(cx + "," + cy); };
+    const t = S.plats.tiles;
+    if (t) { lightTiles(); for (const i of S.lit) if (!t.S[i]) { const c = i % t.cols, rr = (i / t.cols) | 0; S.fog.add(Math.floor((c * t.T + t.T / 2) / FX) + "," + Math.floor(((t.rows - rr - 0.5) * t.T) / FY)); } return; }
     add(P.x - W * 0.35, P.x + W * 0.35, ph - 40, ph + layerH() * 0.8);
     if (S.plats.rooms) for (const q of S.plats.rooms) if (P.x >= q.x0 && P.x <= q.x1 && ph >= q.base - 4 && ph <= q.base + q.hh) add(q.x0, q.x1 - 1, q.base, q.base + q.hh - 1); /* 进了房间：整间都显示 */
+  }
+  function lightTiles() { /* 主题地宫：从人站的格子往外找连着的空地（穿不过岩石和没打开的易碎墙），近处的才看得见 */
+    const t = S.plats.tiles, P = p(), C = t.cols, Rw = t.rows;
+    if (!t.brkIdx) { t.brkIdx = new Map(); for (const k of t.brk) for (let rr = k.r0; rr <= k.r1; rr++) t.brkIdx.set(rr * C + k.c, k.wall); }
+    const blocked = (i) => t.S[i] === 1 || (t.brkIdx.has(i) && t.brkIdx.get(i).h > -1000);
+    const c0 = Math.max(0, Math.min(C - 1, Math.floor(P.x / t.T))), r0 = Math.max(0, Math.min(Rw - 1, Rw - 1 - Math.floor((GROUND - P.y + 4) / t.T)));
+    const lit = new Set(), q = [r0 * C + c0]; lit.add(q[0]);
+    const RX = Math.ceil(W * 0.62 / t.T), RY = Math.ceil(H * 0.55 / t.T);
+    while (q.length) { const i = q.pop(), c = i % C, rr = (i / C) | 0;
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = rr + dr; if (nc < 0 || nc >= C || nr < 0 || nr >= Rw || Math.abs(nc - c0) > RX || Math.abs(nr - r0) > RY) continue;
+        const j = nr * C + nc; if (lit.has(j)) continue; lit.add(j); if (!blocked(j)) q.push(j); } } /* 岩石的那一格也算看见（看得见墙面），但不再往里看 */
+    S.lit = lit; if (!S.seenT) S.seenT = new Set(); for (const i of lit) S.seenT.add(i);
+  }
+  function drawDark() { /* 没看见过的：全黑；看见过但现在看不到的：暗一点 */
+    const t = S.plats.tiles, C = t.cols, T = t.T;
+    const ca = Math.max(0, Math.floor(S.cam / T) - 1), cb = Math.min(C - 1, Math.ceil((S.cam + W) / T) + 1);
+    const top = GROUND - t.rows * T, ra = Math.max(0, Math.floor(((S.camY || 0) - top) / T) - 1), rb = Math.min(t.rows - 1, Math.ceil(((S.camY || 0) + H - top) / T) + 1);
+    for (let rr = ra; rr <= rb; rr++) for (let c = ca; c <= cb; c++) { const i = rr * C + c; if (S.lit.has(i)) continue;
+      ctx.fillStyle = S.seenT && S.seenT.has(i) ? "rgba(4,4,12,0.6)" : "rgba(3,3,9,0.97)"; ctx.fillRect(c * T - S.cam - 0.5, top + rr * T - 0.5, T + 1, T + 1); }
   }
   function drawMap(x, y, w, h, cx, ch, s, full) { /* 地图：只画走过的格子里的东西 */
     const seen = (wx, wh) => S.fog.has(Math.floor(wx / FX) + "," + Math.floor(Math.max(0, wh) / FY));
@@ -1599,7 +1621,7 @@ export function createGame(canvas, char, hooks = {}) {
     for (const k of S.fog) { const [a, b] = k.split(","); const px = mx(a * FX), py = my((+b + 1) * FY); ctx.fillRect(px, py, FX * s + 0.6, FY * s + 0.6); }
     ctx.lineWidth = full ? 2 : 1.4;
     for (const pl of S.plats) {
-      if (pl.h < -1000 || pl.kind === "rung") continue;
+      if (pl.h < -1000 || pl.kind === "rung" || pl.rock) continue;
       if (pl.kind === "wall") { if (seen(pl.x + pl.w / 2, (pl.base || 0) + 4)) { ctx.strokeStyle = "#b9c0e8"; ctx.beginPath(); ctx.moveTo(mx(pl.x + pl.w / 2), my(pl.base || 0)); ctx.lineTo(mx(pl.x + pl.w / 2), my(pl.h)); ctx.stroke(); } continue; }
       ctx.strokeStyle = pl.kind === "street" || pl.kind === "layer" ? "#cfd5f5" : "#9aa3cf";
       for (let a = pl.x; a < pl.x + pl.w; a += FX) { const b2 = Math.min(pl.x + pl.w, a + FX); if (seen((a + b2) / 2, pl.h)) { ctx.beginPath(); ctx.moveTo(mx(a), my(pl.h)); ctx.lineTo(mx(b2), my(pl.h)); ctx.stroke(); } }
@@ -1677,7 +1699,7 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.fillText(MODE === "weiyuan" ? "伪源" : LAST_NIGHT < Infinity ? `第 ${S.night} / ${LAST_NIGHT} 夜` : `第 ${S.night} 夜`, W / 2, H * 0.32);
       if(!LV && (!S.boss || S.guardWave)){
         ctx.font="bold 15px system-ui";ctx.fillStyle="#faedcc";
-        ctx.fillText(S.guardWave?"清除守卫 · 迎战伪源":S.route?(castle()?(S.plats.lost?"遗落王城  ·  一路往下，最深处有传送门":S.castleIdx===-2?"新分城 · 先找钥匙，再找传送门":S.castleIdx<0?"随机地宫 · 先找钥匙，再找传送门":"城堡地宫 第"+(S.castleIdx+1)+"关「"+CASTLE_LEVELS[S.castleIdx].name+"」  ·  找到传送门"):REGION_NAME[S.region]+"  ·  找到传送门，去下一夜"):(REGION_NAME[S.region]||districts[S.district])+"  ·  登高拾取生命与能量",W/2,H*.32+29);
+        ctx.fillText(S.guardWave?"清除守卫 · 迎战伪源":S.route?(castle()?(S.plats.lost?"遗落王城  ·  一路往下，最深处有传送门":S.castleIdx===-2?"新分城 · 先找钥匙，再找传送门":S.castleIdx===-3?"大神殿地宫 · 先找钥匙，再找传送门":S.castleIdx<0?"随机地宫 · 先找钥匙，再找传送门":"城堡地宫 第"+(S.castleIdx+1)+"关「"+CASTLE_LEVELS[S.castleIdx].name+"」  ·  找到传送门"):REGION_NAME[S.region]+"  ·  找到传送门，去下一夜"):(REGION_NAME[S.region]||districts[S.district])+"  ·  登高拾取生命与能量",W/2,H*.32+29);
       }else if (S.boss) { ctx.font = "16px 'Songti SC',serif"; ctx.fillStyle = S.bossKind === "weiyuan" ? "#f3e2a8" : "#c8b4ff"; ctx.fillText(S.bossKind === "weiyuan" ? (MODE === "weiyuan" ? "有存在、无灵的假源" : "伪源将至") : "长夜之影将至", W / 2, H * 0.32 + 28); }
       ctx.globalAlpha = 1;
     }
@@ -1697,6 +1719,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (lost()) LOST.drawFront(ctx, LCX()); /* 遗落王城：水、瀑布、没找到的密室 */
     drawFX();
     drawAim();
+    if (S.plats && S.plats.tiles && S.lit) drawDark(); /* 主题地宫：看不见的地方是黑的 */
     ctx.restore();
     if (LV && LV.drawOver) LV.drawOver(ctx, env()); /* 剧情关卡：夜色、火把光 */
     WY.drawOver(ctx, S.cam, S.time, W, H); // 伪源的长夜

@@ -1,18 +1,18 @@
-import {avatar} from "./profile.js?v=1797526197";
-import { keyAction } from "./keybinds.js?v=1797526197";
+import {avatar} from "./profile.js?v=1797527726";
+import { keyAction } from "./keybinds.js?v=1797527726";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797526197";
-import { h, toast } from "./util.js?v=1797526197";
-import { touchControls, schemeToggle } from "./controls.js?v=1797526197";
-import { poolOf, TIER_KIND } from "./talents.js?v=1797526197";
-import { grantXP } from "./progress.js?v=1797526197";
-import { skinToggle, speedToggle } from "./skins.js?v=1797526197";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797526197";
-import { sfxToggle } from "./sfx.js?v=1797526197";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797527726";
+import { h, toast } from "./util.js?v=1797527726";
+import { touchControls, schemeToggle } from "./controls.js?v=1797527726";
+import { poolOf, TIER_KIND } from "./talents.js?v=1797527726";
+import { grantXP } from "./progress.js?v=1797527726";
+import { skinToggle, speedToggle } from "./skins.js?v=1797527726";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797527726";
+import { sfxToggle } from "./sfx.js?v=1797527726";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797526197"), import("./charselect.js?v=1797526197")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797527726"), import("./charselect.js?v=1797527726")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -107,7 +107,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     const mapSeg = isAdmin() ? h("div", { style: "margin:0 0 14px" }, h("div", { class: "muted", style: "font-size:12px;margin-bottom:4px", text: "站长 · 测试地图" }),
       h("div", { class: "seg" }, [["", "随机"], ["old", "原来的街区"], ["city", "新分城"], ["crypt", "大神殿地宫"], ["castle", "城堡地宫"]].map(([k, n]) =>
         h("button", { class: curReg === k || (k === "castle" && curReg.startsWith("castle")) ? "on" : "", onclick: () => { try { k ? localStorage.setItem("msj_admin_region", k) : localStorage.removeItem("msj_admin_region"); } catch (_) {} draw(); } }, n))),
-      curReg.startsWith("castle") ? h("div", { class: "seg", style: "margin-top:6px" }, [["castle", "随机房间"], ["castleT", "主题·新分城"], ...[1, 2, 3, 4, 5, 6].map((i) => ["castle" + i, "第" + i + "关"]), ["castle7", "第7关 遗落王城"]].map(([k, n]) => /* 城堡地宫的六关：指定只玩哪一关 */
+      curReg.startsWith("castle") ? h("div", { class: "seg", style: "margin-top:6px" }, [["castle", "随机房间"], ["castleT", "主题·新分城"], ["castleC", "主题·地宫"], ...[1, 2, 3, 4, 5, 6].map((i) => ["castle" + i, "第" + i + "关"]), ["castle7", "第7关 遗落王城"]].map(([k, n]) => /* 城堡地宫的六关：指定只玩哪一关 */
         h("button", { class: curReg === k ? "on" : "", onclick: () => { try { localStorage.setItem("msj_admin_region", k); } catch (_) {} draw(); } }, n))) : "") : "";
     return h("div", {}, charRow, talBtn, mapSeg, /* 角色放在最上面，一眼看见用谁打 */
       h("div", { class: "mode-list" }, MODES.map((m) => {
