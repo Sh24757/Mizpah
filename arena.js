@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797547054";
-import { keyAction } from "./keybinds.js?v=1797547054";
-import { shakeMul } from "./settings.js?v=1797547054";
+import { vista, paving } from "./vistas.js?v=1797547342";
+import { keyAction } from "./keybinds.js?v=1797547342";
+import { shakeMul } from "./settings.js?v=1797547342";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797547054";
-import { foesFor } from "./kairi.js?v=1797547054";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797547054";
-import { drawFx } from "./fx.js?v=1797547054";
-import { drawGhost } from "./moves.js?v=1797547054";
-import { CHARACTERS } from "./characters.js?v=1797547054";
-import { skinOf } from "./skins.js?v=1797547054";
-import { spellById, randomSpell } from "./spells.js?v=1797547054";
-import { holdAttack } from "./controls.js?v=1797547054";
-import { sfx, watchFighter } from "./sfx.js?v=1797547054";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797547342";
+import { foesFor } from "./kairi.js?v=1797547342";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797547342";
+import { drawFx } from "./fx.js?v=1797547342";
+import { drawGhost } from "./moves.js?v=1797547342";
+import { CHARACTERS } from "./characters.js?v=1797547342";
+import { skinOf } from "./skins.js?v=1797547342";
+import { spellById, randomSpell } from "./spells.js?v=1797547342";
+import { holdAttack } from "./controls.js?v=1797547342";
+import { sfx, watchFighter } from "./sfx.js?v=1797547342";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -479,7 +479,7 @@ export function createArena(canvas, o) {
       R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
       if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 3 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
     }
-    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 15; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char) }); } }
+    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 30; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char) }); } }
     fxUpdate(dt); announce();
   }
   /* 2 对 2 每帧：三个人机先想（挑目标、配合），再按“自己盯着的人排第一”的目标列表更新四个人 */
