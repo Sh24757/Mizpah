@@ -61,8 +61,13 @@ export function drawRoad(g,pl,x,y,time){
     }
     rect("#b47855",3,0,4,h);rect("#b47855",w-7,0,4,h);
   }else{
-    g.fillStyle="#332e52";g.beginPath();g.moveTo(5,5);g.lineTo(w*.5,21);g.lineTo(w-5,5);g.fill();
-    rect("#87dbde",w*.5-2,12,4,5);
+    /* 台阶不再悬空：下面是木头脚手架，柱子一直落到地面（站长说悬空的台阶看着像跟着地面在移动） */
+    rect("#1a1830",10,6,5,h-6);rect("#1a1830",w-15,6,5,h-6);           // 两根柱子
+    if(w>70)rect("#1a1830",w/2-2,6,4,h-6);
+    g.strokeStyle="#262342";g.lineWidth=3;g.beginPath();                // 斜撑
+    for(let b=14;b<h-10;b+=38){g.moveTo(13,b);g.lineTo(w-13,Math.min(h-2,b+32));g.moveTo(w-13,b);g.lineTo(13,Math.min(h-2,b+32));}
+    g.stroke();
+    rect("#3a3458",4,0,w-8,8);rect("#87dbde",w*.5-2,9,4,3);
   }
   rect("#59566f",-2,0,w+4,7);
   rect(pl.kind==="wall"?"#ffca7b":"#a0e4e5",-2,0,w+4,2);
