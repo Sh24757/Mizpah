@@ -4,10 +4,10 @@
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
    hurt / armored / fatal 挨打；melee / dealt 打中；dmg / spd 倍率；rig / rigSt 画人；drawUnder / drawOver / hud 画别的。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1797542802";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1797542802";
-import { dashPose } from "./moves.js?v=1797542802";
-import { sfx } from "./sfx.js?v=1797542802";
+import { guardMv, drawWall } from "./gaoerde.js?v=1797543390";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1797543390";
+import { dashPose } from "./moves.js?v=1797543390";
+import { sfx } from "./sfx.js?v=1797543390";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -445,7 +445,7 @@ function analyzeKit(char, A) {
       if (S.over || ["hurt", "skill", "aim", "dodge"].includes(P.st)) return true;
       if (!copy) {
         if (P.en < 100) return true;
-        const T = A.nearFoe(1400);
+        const T = A.nearFoe(1400, true);
         if (!T) { A.text(P.x, P.y - 125, "附近没有能看透的", "#bfb59a"); return true; }
         copy = kindOf(T); copyT = N.copyT; P.ultAt = P.anim;
         A.text(P.x, P.y - 130, "复刻 · " + KINDS[copy].name, char.colors.glow, true); A.burst(T.x, T.y - T.h / 2, char.colors.glow, 14, 160, 0);

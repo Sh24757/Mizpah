@@ -1,29 +1,29 @@
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797542802";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1797542802";
-import { randomCastle } from "./room-gen.js?v=1797542802";
-import { hitProps, drawProps } from "./props.js?v=1797542802";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1797542802";
-import { LOST } from "./lost-city.js?v=1797542802"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving } from "./vistas.js?v=1797542802";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797542802";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797542802";
-import { keyAction } from "./keybinds.js?v=1797542802";
-import { shakeMul } from "./settings.js?v=1797542802";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797543390";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1797543390";
+import { randomCastle } from "./room-gen.js?v=1797543390";
+import { hitProps, drawProps } from "./props.js?v=1797543390";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1797543390";
+import { LOST } from "./lost-city.js?v=1797543390"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving } from "./vistas.js?v=1797543390";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797543390";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797543390";
+import { keyAction } from "./keybinds.js?v=1797543390";
+import { shakeMul } from "./settings.js?v=1797543390";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797542802";
-import { sfx } from "./sfx.js?v=1797542802";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797542802";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797542802";
-import { holdAttack } from "./controls.js?v=1797542802";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797542802";
-import { skinOf } from "./skins.js?v=1797542802";
-import { drawFx } from "./fx.js?v=1797542802";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797542802";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797542802";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797542802";
-import { heroKit } from "./game-heroes.js?v=1797542802"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1797543390";
+import { sfx } from "./sfx.js?v=1797543390";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797543390";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797543390";
+import { holdAttack } from "./controls.js?v=1797543390";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797543390";
+import { skinOf } from "./skins.js?v=1797543390";
+import { drawFx } from "./fx.js?v=1797543390";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797543390";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797543390";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797543390";
+import { heroKit } from "./game-heroes.js?v=1797543390"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -336,7 +336,7 @@ export function createGame(canvas, char, hooks = {}) {
   /* 后加的六个角色：机制在 game-heroes.js，这里把要用的东西递过去（其他角色 K 是 null） */
   const K = heroKit(char, {
     S: () => S, P: () => S.p, GROUND: () => GROUND, WORLD: () => WORLD, input, ATK, mv: (n) => mv(n),
-    hitFoe: (...a) => hitFoe(...a), hurt: (d, x) => hurtPlayer(d, x), gainEn: (v) => gainEn(v), nearFoe: (r) => nearFoe(r),
+    hitFoe: (...a) => hitFoe(...a), hurt: (d, x) => hurtPlayer(d, x), gainEn: (v) => gainEn(v), nearFoe: (r, only) => nearFoe(r, only),
     text: (...a) => text(...a), burst: (...a) => burst(...a), slash: (...a) => slash(...a), addLayer: (...a) => addLayer(...a),
     canAct: () => canAct(), startMove: (n) => startMove(n), attack: () => doAttack(),
     props: (x0, x1, y0, y1, seen) => { if (!S.plats || !S.plats.props) return 0; const b = hitProps(S.plats.props, GROUND, x0, x1, y0, y1, seen); propsBroke(b); return b.hits; } /* 角色自己的飞行道具（潮琳的水弹）也能打碎水晶、箱子、隐藏门 */
@@ -397,7 +397,15 @@ export function createGame(canvas, char, hooks = {}) {
 
   }
   // 最近的敌人（遁地、死掉的不算）
-  function nearFoe(range = 900) { const P = p(); let best = null, bd = range; for (const f of S.foes) { if (f.st === "dead") continue; const d = Math.abs(f.x - P.x); if (d < bd) { bd = d; best = f; } } return best; }
+  function seeable(x, h) { const t = S.plats && S.plats.tiles; if (!t || !S.lit) return true; const c = Math.floor(x / t.T), rr = t.rows - 1 - Math.floor(h / t.T); return S.lit.has(rr * t.cols + c); } /* 主题地宫：看得见才算 */
+  function nearFoe(range = 900, foesOnly = false) { /* 自动瞄准：最近的醒着的怪（睡着的只算近处、看得见的）；附近没有怪时，瞄看得见的水晶和箱子（射手、法师也能打） */
+    const P = p(); let best = null, bd = range;
+    for (const f of S.foes) { if (f.st === "dead") continue; const d = Math.abs(f.x - P.x); if (f.sleep && (d > 420 || !seeable(f.x, GROUND - f.y + 10))) continue; if (d < bd) { bd = d; best = f; } }
+    if (foesOnly || !S.plats || !S.plats.props) return best;
+    let q0 = null; const fd = best ? bd : 1e9; bd = Math.min(range, best ? Math.min(400, fd * 0.6) : 560); /* 水晶、箱子比最近的怪近很多（不到它的六成、400 以内）才先打它 */
+    for (const q of S.plats.props) if ((q.kind === "crystal" || q.kind === "crate") && q.hp > 0) { const d = Math.abs(q.x - P.x); if (d < bd && Math.abs(GROUND - q.h - P.y) < 180 && seeable(q.x, q.h + 10)) { bd = d; q0 = q; } }
+    return q0 ? { x: q0.x, y: GROUND - q0.h, h: 44, w: 30, st: "idle", prop: true } : best;
+  }
   // 西蒙射箭：拖了攻击键就朝那边（会往下掉），不然自动瞄最近的敌人（追踪）
   function manualAim() { const v = input.atkAim || (Array.isArray(S.atkHold) ? S.atkHold : null); if (!v) return null; const l = Math.hypot(v[0], v[1]); return l > 0.3 ? [v[0] / l, v[1] / l] : null; } // 西蒙手动瞄的方向
   function fireArrow(M) {
