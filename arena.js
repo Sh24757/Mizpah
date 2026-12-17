@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797468285";
-import { keyAction } from "./keybinds.js?v=1797468285";
-import { shakeMul } from "./settings.js?v=1797468285";
+import { vista, paving } from "./vistas.js?v=1797468460";
+import { keyAction } from "./keybinds.js?v=1797468460";
+import { shakeMul } from "./settings.js?v=1797468460";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797468285";
-import { foesFor } from "./kairi.js?v=1797468285";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797468285";
-import { drawFx } from "./fx.js?v=1797468285";
-import { drawGhost } from "./moves.js?v=1797468285";
-import { CHARACTERS } from "./characters.js?v=1797468285";
-import { skinOf } from "./skins.js?v=1797468285";
-import { spellById, randomSpell } from "./spells.js?v=1797468285";
-import { holdAttack } from "./controls.js?v=1797468285";
-import { sfx, watchFighter } from "./sfx.js?v=1797468285";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797468460";
+import { foesFor } from "./kairi.js?v=1797468460";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797468460";
+import { drawFx } from "./fx.js?v=1797468460";
+import { drawGhost } from "./moves.js?v=1797468460";
+import { CHARACTERS } from "./characters.js?v=1797468460";
+import { skinOf } from "./skins.js?v=1797468460";
+import { spellById, randomSpell } from "./spells.js?v=1797468460";
+import { holdAttack } from "./controls.js?v=1797468460";
+import { sfx, watchFighter } from "./sfx.js?v=1797468460";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -855,6 +855,10 @@ export function createArena(canvas, o) {
     press,
     setPaused(v) { paused = v; me.input.left = me.input.right = false; },
     setSpeed(k) { speed = k; },
+    /* 站长：单挑计时往前跳 sec 秒（看伤害倍数、收墙用）；返回现在第几秒。2 对 2、训练场不管 */
+    addSoloTime(sec) { if (DUO || TRAIN || R.phase !== "fight") return null; R.soloT = Math.max(0, Math.min(SOLO_LIMIT - 1, (R.soloT || 0) + sec)); return R.soloT; },
+    soloTime: () => (DUO || TRAIN ? null : R.soloT || 0),
+    oppIdle: () => oppIdle,
     setOppIdle(v) { oppIdle = v; if (v && opp && opp.input) for (const k in opp.input) if (typeof opp.input[k] === "boolean") opp.input[k] = false; },
     rematch() { R.round = 1; R.mine = 0; R.theirs = 0; R.over = false; R.sub = ""; matchDone = false; deathCamEnd(); dc.k = 0; dc.f = null; recStart(); resetRound(true); startVs(); },
     deathCam: () => dc.on, // 死亡特写还在放：页面这时不开暂停菜单（不能退出）
