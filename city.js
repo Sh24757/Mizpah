@@ -1,7 +1,8 @@
 // 不死长夜的区域皮肤：每局随机一个区域（old = 原来代码画的街区，city = 新分城·长夜，crypt = 旧新分城·大神殿地宫）
 // 图是 Gemini 画、抠好绿底放在 art/city/ 里的；图没载完之前退回原来的画法
-export const REGIONS = ["old", "city", "crypt"];
-export const REGION_NAME = { city: "新分城", crypt: "大神殿地宫" };
+import { drawCastle } from "./castle-maps.js?v=1797477254";
+export const REGIONS = ["old", "city", "crypt", "castle"];
+export const REGION_NAME = { city: "新分城", crypt: "大神殿地宫", castle: "城堡地宫" };
 const NAMES = ["bg_city", "bg_crypt", "house0", "house1", "house2", "house3", "tower", "barricade", "crate", "jars", "lamp", "flag", "brokenwall", "column", "fence", "tent0", "tent1", "tent2", "t_stone", "t_roof", "t_wood", "c_moss", "c_brick", "c_column", "c_stump", "c_chain", "c_coffin", "c_crack"];
 const IMG = {};
 let started = false;
@@ -75,6 +76,14 @@ function cityBackdrop(g, W, ground, cam, world, seed) {
 
 /* 背景：天空和远景（新分城是代码画 + 房子图；地宫是图），地面贴图。画了返回 true */
 export function drawRegionBG(g, region, W, H, ground, cam, world, seed, surf = ground) { /* surf：地面上的那层（天空、远景按它画）；ground：最深一层的地面 */
+  if (region === "castle") { /* 城堡地宫：天空、月亮、远城画到街面那层，下面三层地宫由 drawStructs 画 */
+    g.save(); g.fillStyle = "#0b0c16"; g.fillRect(0, -H * 2, W, ground + H * 4);
+    cityBackdrop(g, W, surf, cam, world, seed);
+    g.translate(-cam, 0); const p = idt(pat(g, "t_stone", 64)); if (p) { g.fillStyle = p; g.fillRect(cam - 64, ground, W + 128, H + 60); }
+    g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(cam - 64, ground, W + 128, H + 60);
+    g.restore(); return true;
+  }
+  if (region !== "city" && region !== "crypt") region = "city";
   const bgk = region === "city" ? "bg_city" : "bg_crypt", tile = region === "city" ? "t_stone" : "c_moss";
   if (!ok(bgk, tile)) return false;
   g.save(); g.imageSmoothingEnabled = false;
@@ -96,7 +105,7 @@ export function drawRegionBG(g, region, W, H, ground, cam, world, seed, surf = g
     g.globalAlpha = 0.85; g.drawImage(d, Math.floor(x - w / 2), Math.floor(ground - h + 4), Math.ceil(w), Math.ceil(h)); g.globalAlpha = 1;
   }
   // 地面
-  const p = idt(pat(g, tile, 64)); if (p) { g.fillStyle = p; g.fillRect(cam - 64, ground, W + 128, H - ground + 60); }
+  const p = idt(pat(g, tile, 64)); if (p) { g.fillStyle = p; g.fillRect(cam - 64, ground, W + 128, H + 60); }
   g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(cam - 64, ground, W + 128, 6);
   g.restore();
   return true;
@@ -104,7 +113,8 @@ export function drawRegionBG(g, region, W, H, ground, cam, world, seed, surf = g
 
 /* 平台：house = 一栋房子（屋顶能站），step = 木栈道 / 石台，wall = 路障。画了返回 true */
 export function drawRegionPlat(g, region, pl, x, y, ground, time) {
-  const city = region === "city";
+  const city = region !== "crypt";
+  if (pl.kind === "rung" || pl.h < -1000) return true; /* 梯子的横档：梯子整个在 drawStructs 里画；塌掉的木板、打开的门不画 */
   const at = (pt) => { if (pt && pt.setTransform) pt.setTransform(new DOMMatrix([1, 0, 0, 1, Math.round(x), Math.round(y)])); return pt; }; /* 贴图跟着平台一起走（以前贴图固定在屏幕上，走动时平台里的花纹像在滑） */
   g.save(); g.imageSmoothingEnabled = false;
   const h = ground - (pl.base || 0) - y; /* 往下挖的关卡：台阶的柱子只落到下一层的地板 */
@@ -119,6 +129,37 @@ export function drawRegionPlat(g, region, pl, x, y, ground, time) {
     if (city) { const im = IMG[k], w = pl.w + 24; g.drawImage(im, Math.floor(x - 12), Math.floor(y - 6), Math.ceil(w), Math.ceil(h + 6)); }
     else { const p = at(pat(g, "c_brick", 56)); g.fillStyle = p; g.fillRect(x, y, pl.w, h); g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x, y, pl.w, h); }
     const top = at(pat(g, city ? "t_roof" : "c_moss", 40)); if (top) { g.fillStyle = top; g.fillRect(x - 4, y - 4, pl.w + 8, 12); }
+  } else if (pl.kind === "coffin") { /* 墓穴里的石棺：能站上去 */
+    const ch = Math.max(20, h);
+    g.fillStyle = "rgba(0,0,0,0.4)"; g.fillRect(x + 4, y + 8, pl.w, ch - 4);
+    g.fillStyle = "#454b62"; g.fillRect(x + 4, y + 8, pl.w - 8, ch - 8);
+    g.fillStyle = "#5e6684"; g.fillRect(x, y, pl.w, 10); g.fillStyle = "#737ca0"; g.fillRect(x, y, pl.w, 2);
+    g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(x + pl.w / 2 - 1, y + 14, 2, ch - 20);
+  } else if (pl.kind === "stair") { /* 石台阶：从这一层的地板砌上来 */
+    const side = at(pat(g, "t_stone", 48)); if (!side) { g.restore(); return false; }
+    g.fillStyle = side; g.fillRect(x, y, pl.w, h); g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(x, y, pl.w, h);
+    g.fillStyle = "rgba(255,255,255,0.12)"; g.fillRect(x, y, pl.w, 3);
+  } else if (pl.kind === "crumble") { /* 会塌的木板：裂开的板子，站上去会抖 */
+    const sh = pl.crT > 0 ? Math.sin(time * 60) * 2 : 0, gx = x + sh;
+    g.fillStyle = "#6b5236"; g.fillRect(gx, y - 2, pl.w, 12); g.fillStyle = "#86683f"; g.fillRect(gx, y - 2, pl.w, 3);
+    g.fillStyle = "rgba(0,0,0,0.55)"; for (let i = 22; i < pl.w; i += 31) g.fillRect(gx + i, y - 2, 2, 12);
+    g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(gx + pl.w * 0.3, y + 3, pl.w * 0.25, 2);
+  } else if (pl.kind === "swing") { /* 铁链吊着的木板（链子在 drawStructs 里画） */
+    g.fillStyle = "#7a5a38"; g.fillRect(x, y - 2, pl.w, 12); g.fillStyle = "#9a7448"; g.fillRect(x, y - 2, pl.w, 3);
+    g.fillStyle = "#5b5f74"; g.fillRect(x + 3, y - 4, 6, 6); g.fillRect(x + pl.w - 9, y - 4, 6, 6);
+  } else if (pl.kind === "rope") { /* 绳桥 */
+    g.strokeStyle = "#8a6a44"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 30); g.quadraticCurveTo(x + pl.w / 2, y - 10, x + pl.w, y - 30); g.stroke();
+    g.beginPath(); g.moveTo(x, y + 4); g.lineTo(x + pl.w, y + 4); g.stroke();
+    g.fillStyle = "#7a5a38"; for (let i = 0; i < pl.w; i += 18) { g.fillRect(x + i, y - 2, 14, 8); g.fillRect(x + i + 6, y - 22 + Math.abs(i - pl.w / 2) / pl.w * 16, 2, 20); }
+  } else if (pl.gate) { /* 锁着的铁门：拿到钥匙就开 */
+    g.fillStyle = "rgba(10,10,20,0.6)"; g.fillRect(x, y, pl.w, h);
+    g.fillStyle = "#7c8196"; for (let i = 2; i < pl.w; i += 8) g.fillRect(x + i, y, 3, h);
+    g.fillRect(x - 3, y, pl.w + 6, 5); g.fillRect(x - 3, y + h * 0.5, pl.w + 6, 4);
+    g.fillStyle = "#d9b25a"; g.fillRect(x + pl.w / 2 - 6, y + h * 0.5 - 8, 12, 14); g.fillStyle = "#2a1f10"; g.fillRect(x + pl.w / 2 - 1, y + h * 0.5 - 4, 2, 6);
+  } else if (pl.kind === "wall" && pl.base) { /* 地宫里的矮墙（石块） */
+    const side = at(pat(g, "t_stone", 48)); if (!side) { g.restore(); return false; }
+    g.fillStyle = side; g.fillRect(x, y, pl.w, h); g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x, y, pl.w, h);
+    g.fillStyle = "rgba(255,255,255,0.1)"; g.fillRect(x, y, pl.w, 3);
   } else if (pl.kind === "wall") {
     const k = city ? "barricade" : "c_stump"; const im = IMG[k]; if (!im) { g.restore(); return false; }
     const w = pl.w + 30; g.drawImage(im, Math.floor(x - 15), Math.floor(y - 8), Math.ceil(w), Math.ceil(h + 8));
@@ -130,7 +171,10 @@ export function drawRegionPlat(g, region, pl, x, y, ground, time) {
     g.fillStyle = top; g.fillRect(x, y, pl.w, 16);
     g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(x, y + 14, pl.w, 3);
   }
-  if (pl.prize) { // 平台上的补给（和原来一样）
+  if (pl.prize === "key") { /* 钥匙 */
+    g.translate(x + pl.w / 2, y - 24 + Math.sin(time * 3) * 2); g.shadowColor = "#ffd27a"; g.shadowBlur = 12;
+    g.strokeStyle = "#ffd27a"; g.lineWidth = 4; g.beginPath(); g.arc(-7, 0, 6, 0, Math.PI * 2); g.moveTo(-1, 0); g.lineTo(13, 0); g.moveTo(9, 0); g.lineTo(9, 6); g.moveTo(13, 0); g.lineTo(13, 6); g.stroke(); g.shadowBlur = 0;
+  } else if (pl.prize) { // 平台上的补给（和原来一样）
     const col = pl.prize === "heal" ? "#90ffc1" : "#ffe38f";
     g.translate(x + pl.w / 2, y - 22 + Math.sin(time * 3) * 2); g.shadowColor = col; g.shadowBlur = 10;
     g.save(); g.rotate(Math.PI / 4); g.fillStyle = col; g.fillRect(-9, -9, 18, 18); g.restore(); g.shadowBlur = 0;
@@ -211,6 +255,7 @@ export function cityRoad(width, ground, seed, boss, deep = 0) { /* deep：往下
 /* 建筑的身体（在人后面）：房子画剖开的内部，塔画石头塔身，城墙画墙身和拱门 */
 export function drawStructs(g, region, structs, ground0, cam, W) {
   if (!structs) return; let ground = ground0;
+  if (region === "castle") return drawCastle(g, structs, ground0, cam, W, idt(pat(g, "t_stone", 56)), performance.now() / 1000); /* 城堡地宫的六关：castle-maps.js */
   const city = region === "city";
   g.save(); g.imageSmoothingEnabled = false; g.translate(-cam, 0);
   for (const s of structs) {
@@ -274,3 +319,8 @@ export function drawPortal(g, portal, ground, cam, time, W) {
   }
   g.restore();
 }
+
+/* ---------- 城堡地宫：照站长画的两张图做的固定地图 ----------
+   街面：左边三层的城堡（梯子、错开的楼板）→ 城堡顶层连着城墙走道 → 塔（左右来回往上跳，塔顶有传送门，近路）
+   街面有个洞掉进地宫上层（矮墙、木架、补给，台阶爬回去）→ 右边梯子竖井下到墓穴（石棺、补给）→ 竖井口掉进最深处（柱子、蛇的遗骸、传送门）
+   d = 一层地宫的高度；街面高 3d（下面依次是地宫上层、墓穴、最深处）。每一跳最多升 64，所有角色单跳都够得着（岩心最低） */

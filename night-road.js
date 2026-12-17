@@ -25,7 +25,7 @@ export function road(width,ground,seed,boss){
 }
 export function obstacle(e,oldX,plats,ground,enemy){
   for(const pl of plats){
-    if(pl.kind!=="wall" || e.y<=ground-pl.h+1)continue;
+    if(pl.kind!=="wall" || e.y<=ground-pl.h+1 || (pl.base && e.y>ground-pl.base+1))continue; /* 地宫里的矮墙只挡它那一层 */
     const left=pl.x-6,right=pl.x+pl.w+6;
     if(e.x<=left||e.x>=right)continue;
     const dir=oldX<=left?1:oldX>=right?-1:e.x<pl.x+pl.w/2?1:-1;
