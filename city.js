@@ -9,10 +9,28 @@ export function loadCity() {
   if (started) return; started = true;
   for (const n of NAMES) { const im = new Image(); im.onload = () => (IMG[n] = im); im.src = `art/city/${n}.webp?v=2`; }
 }
-const ok = (...n) => n.every((k) => IMG[k]);
+const ok = (...n) => n.every((k) => k === "t_stone" || IMG[k]); /* 石砖是代码画的，不用等图 */
 const pats = {};
+function stoneCanvas(size) { // 代码画的石砖（错缝砌的方石块），代替原来 Gemini 那张青石贴图
+  const c = document.createElement("canvas"); c.width = c.height = size; const cg = c.getContext("2d"), r = rnd(size * 97 + 5);
+  cg.fillStyle = "#161a28"; cg.fillRect(0, 0, size, size); // 灰缝
+  const rows = 2, rh = size / rows;
+  for (let y = 0; y < rows; y++) {
+    const bw = size / 2, off = y % 2 ? bw / 2 : 0;
+    for (let x = -bw; x < size + bw; x += bw) {
+      const v = Math.floor(r() * 14), bx = x + off + 1, by = y * rh + 1, w = bw - 2, h = rh - 2;
+      cg.fillStyle = `rgb(${52 + v},${58 + v},${78 + v})`; cg.fillRect(bx, by, w, h);
+      cg.fillStyle = "rgba(255,255,255,0.07)"; cg.fillRect(bx, by, w, 2); // 上沿亮边
+      cg.fillStyle = "rgba(0,0,0,0.25)"; cg.fillRect(bx, by + h - 2, w, 2); // 下沿暗边
+      if (r() < 0.35) { cg.fillStyle = "rgba(0,0,0,0.3)"; cg.fillRect(bx + w * r(), by + h * 0.3, 2, h * 0.4); } // 裂纹
+      if (r() < 0.25) { cg.fillStyle = "rgba(80,120,80,0.35)"; cg.fillRect(bx + w * r() * 0.8, by + h - 4, 6, 3); } // 一点青苔
+    }
+  }
+  return c;
+}
 function pat(g, k, size) { // 贴图平铺：缩成 size 像素一块
   const key = k + size; if (pats[key]) return pats[key];
+  if (k === "t_stone") return (pats[key] = g.createPattern(stoneCanvas(size), "repeat"));
   const im = IMG[k]; if (!im) return null;
   const c = document.createElement("canvas"); c.width = size; c.height = Math.round(size * im.height / im.width);
   const cg = c.getContext("2d"); cg.imageSmoothingEnabled = false; cg.drawImage(im, 0, 0, c.width, c.height);
