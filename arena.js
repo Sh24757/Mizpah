@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797468460";
-import { keyAction } from "./keybinds.js?v=1797468460";
-import { shakeMul } from "./settings.js?v=1797468460";
+import { vista, paving } from "./vistas.js?v=1797468706";
+import { keyAction } from "./keybinds.js?v=1797468706";
+import { shakeMul } from "./settings.js?v=1797468706";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797468460";
-import { foesFor } from "./kairi.js?v=1797468460";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797468460";
-import { drawFx } from "./fx.js?v=1797468460";
-import { drawGhost } from "./moves.js?v=1797468460";
-import { CHARACTERS } from "./characters.js?v=1797468460";
-import { skinOf } from "./skins.js?v=1797468460";
-import { spellById, randomSpell } from "./spells.js?v=1797468460";
-import { holdAttack } from "./controls.js?v=1797468460";
-import { sfx, watchFighter } from "./sfx.js?v=1797468460";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797468706";
+import { foesFor } from "./kairi.js?v=1797468706";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797468706";
+import { drawFx } from "./fx.js?v=1797468706";
+import { drawGhost } from "./moves.js?v=1797468706";
+import { CHARACTERS } from "./characters.js?v=1797468706";
+import { skinOf } from "./skins.js?v=1797468706";
+import { spellById, randomSpell } from "./spells.js?v=1797468706";
+import { holdAttack } from "./controls.js?v=1797468706";
+import { sfx, watchFighter } from "./sfx.js?v=1797468706";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -253,6 +253,8 @@ export function createArena(canvas, o) {
   }
   /* 单挑时间到：比剩余血量比例，一样多算我赢（和 2 对 2 一样）。联机只由房主判，把结果发给对面，免得两边算出来不一样 */
   const hpRate = (f) => Math.max(0, f.hp) / f.max;
+  /* 时间到：输的人直接倒下，放倒地动画和死亡特写（不走第二条命、归潮、锁血） */
+  function timeKo(f) { if (!f || f.ko || f.remote) return; f.hp = 0; f.st = "ko"; f.t = 0; f.vx = 0; fx.slow = 1; fx.shake = Math.max(fx.shake || 0, 12); }
   function timeText() { fx.text((me.x + opp.x) / 2, world.ground - 170, "时间到", "#f2ecff", true); }
   function soloTimeUp() {
     if (o.mode === "pvp") {
@@ -260,11 +262,12 @@ export function createArena(canvas, o) {
       R.timeSent = true; timeText();
       const w = hpRate(me) >= hpRate(opp);
       if (w) o.conn.sendEvent({ k: "time", r: R.round, w: true }); /* 我赢：等对面回 "ko"（带上它三人组还有没有人） */
-      else { o.conn.sendEvent({ k: "time", r: R.round, w: false, out: KOF ? ti + 1 >= TEAM.mine.length : false }); endRound(false); }
+      else { o.conn.sendEvent({ k: "time", r: R.round, w: false, out: KOF ? ti + 1 >= TEAM.mine.length : false }); timeKo(me); endRound(false); }
       return;
     }
     R.timeSent = true; timeText();
-    endRound(hpRate(me) >= hpRate(opp));
+    const win = hpRate(me) >= hpRate(opp); timeKo(win ? opp : me);
+    endRound(win);
   }
   const NEED = KOF ? 3 : 2; // 一决死战：把对面三个都打倒；三局两胜：赢两回合
   function endRound(iWon, oppOut) {
@@ -402,7 +405,7 @@ export function createArena(canvas, o) {
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "time" && e.r === R.round && R.phase === "fight") { /* 单挑时间到（房主判的） */
         timeText();
-        if (e.w) { R.timeSent = true; o.conn.sendEvent({ k: "ko", r: R.round, out: KOF ? ti + 1 >= TEAM.mine.length : false }); endRound(false); } /* 房主血多：我算输，走和被打倒一样的路 */
+        if (e.w) { R.timeSent = true; o.conn.sendEvent({ k: "ko", r: R.round, out: KOF ? ti + 1 >= TEAM.mine.length : false }); timeKo(me); endRound(false); } /* 房主血多：我算输，走和被打倒一样的路 */
         else endRound(true, e.out); /* 房主血少：我赢 */
       }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }
@@ -455,6 +458,7 @@ export function createArena(canvas, o) {
         const hpOf = (S) => S.reduce((a, f) => a + Math.max(0, f.hp), 0) / S.reduce((a, f) => a + f.max, 0);
         const a = hpOf(SIDE_A), b = hpOf(SIDE_B);
         fx.text(ALL.reduce((q, f) => q + f.x, 0) / ALL.length, world.ground - 170, "时间到", "#f2ecff", true);
+        for (const f of (a >= b ? SIDE_B : SIDE_A)) if (!f.ko) { timeKo(f); lastKo = f; } /* 输的那边还站着的人倒下 */
         endRound(a >= b);
       }
     }
