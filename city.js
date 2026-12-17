@@ -51,16 +51,11 @@ function cityBackdrop(g, W, ground, cam, world, seed) {
   // 雾
   const fog = g.createLinearGradient(0, ground * 0.55, 0, ground); fog.addColorStop(0, "rgba(90,110,160,0)"); fog.addColorStop(1, "rgba(90,110,160,0.28)");
   g.fillStyle = fog; g.fillRect(0, ground * 0.55, W, ground * 0.45);
-  // 近处一排房子：用房子图，跟着地面走（固定不动），压暗当背景
-  g.save(); g.translate(-cam, 0);
-  const r = rnd(seed * 13 + 3);
-  for (let x = -100; x < world + 200; ) {
-    const k = "house" + Math.floor(r() * 4), im = IMG[k]; const h = ground * (0.3 + r() * 0.08), w = im ? h * im.width / im.height : 120;
-    if (im && x + w > cam - 50 && x < cam + W + 50) { g.drawImage(im, Math.floor(x), Math.floor(ground - h), Math.ceil(w), Math.ceil(h)); }
-    x += w + 6 + r() * 40;
-  }
+  // 近处：一道暗色的外城墙剪影（不是房子，一看就知道上不去），跟着地面走
+  g.save(); g.translate(-cam, 0); g.fillStyle = "#121731";
+  const wy = ground * 0.72; g.fillRect(cam - 40, wy, W + 80, ground - wy);
+  for (let cx = Math.floor((cam - 40) / 34) * 34; cx < cam + W + 40; cx += 34) g.fillRect(cx, wy - 12, 20, 12); // 垛口
   g.restore();
-  g.fillStyle = "rgba(20,26,60,0.6)"; g.fillRect(0, ground * 0.6, W, ground * 0.4); // 房子压暗，和前面能站的房子分开
 }
 
 /* 背景：天空和远景（新分城是代码画 + 房子图；地宫是图），地面贴图。画了返回 true */

@@ -1,18 +1,18 @@
-import {avatar} from "./profile.js?v=1797470104";
-import { keyAction } from "./keybinds.js?v=1797470104";
+import {avatar} from "./profile.js?v=1797470466";
+import { keyAction } from "./keybinds.js?v=1797470466";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797470104";
-import { h, toast } from "./util.js?v=1797470104";
-import { touchControls, schemeToggle } from "./controls.js?v=1797470104";
-import { poolOf, TIER_KIND } from "./talents.js?v=1797470104";
-import { grantXP } from "./progress.js?v=1797470104";
-import { skinToggle, speedToggle } from "./skins.js?v=1797470104";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797470104";
-import { sfxToggle } from "./sfx.js?v=1797470104";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797470466";
+import { h, toast } from "./util.js?v=1797470466";
+import { touchControls, schemeToggle } from "./controls.js?v=1797470466";
+import { poolOf, TIER_KIND } from "./talents.js?v=1797470466";
+import { grantXP } from "./progress.js?v=1797470466";
+import { skinToggle, speedToggle } from "./skins.js?v=1797470466";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797470466";
+import { sfxToggle } from "./sfx.js?v=1797470466";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797470104"), import("./charselect.js?v=1797470104")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797470466"), import("./charselect.js?v=1797470466")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
