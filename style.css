@@ -926,3 +926,5 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .news-head { display: flex; justify-content: space-between; gap: 8px; }
 .news-item ul { margin: 6px 0 0; padding-left: 18px; }
 .news-item li { margin: 3px 0; }
+.news-letter ul { margin: 6px 0 0; padding-left: 18px; }
+.news-letter li { margin: 3px 0; }

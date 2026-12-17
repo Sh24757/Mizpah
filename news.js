@@ -1,10 +1,10 @@
 /* 公告：登录的玩家才看得到（游客看不到）。新的写在最上面，id 不能重复。
-   有没看过的公告，登录后弹一次；首页也有「公告」卡片可以翻全部。看过哪些存在这台设备（localStorage msj_news_<账号>）。
+   放在站内邮箱里，看过了也一直留着；有没看过的，顶栏邮箱亮红点。看过哪些存在这台设备（localStorage msj_news_<账号>）。
    公告写在代码里，所以玩家看到新公告 = 这次推送已经上线了。 */
-import { h, modal } from "./util.js?v=1797546648";
+import { h } from "./util.js?v=1797546714";
 
 export const NEWS = [
-  { id: "2026-12-17-news", t: "12 月 17 日", title: "加了公告", body: ["以后每次更新都会在这里写一句，登录就能看到。"] },
+  { id: "2026-12-17-news", t: "12 月 17 日", title: "公告放进站内邮箱", body: ["以后每次更新都会在站内邮箱里发一条公告，看过了也会一直留着。有新公告时，顶栏邮箱会亮红点。"] },
   { id: "2026-12-17-night", t: "12 月 17 日", title: "不死长夜：新地图", body: [
     "新加第 7 关「遗落王城」。",
     "城堡地宫每夜随机拼房间，加了梯子、尖刺、宝箱、隐藏门、钥匙、小地图。",
@@ -18,25 +18,15 @@ export const NEWS = [
 
 const key = (api) => "msj_news_" + ((api.user && api.user.uid) || "");
 const seen = (api) => { try { return new Set(JSON.parse(localStorage.getItem(key(api)) || "[]")); } catch (_) { return new Set(); } };
-const markAll = (api) => { try { localStorage.setItem(key(api), JSON.stringify(NEWS.map((n) => n.id))); } catch (_) {} };
-const item = (n) => h("div", { class: "news-item" }, h("div", { class: "news-head" }, h("b", { text: n.title }), h("span", { class: "muted", text: n.t })),
-  h("ul", {}, ...n.body.map((l) => h("li", { text: l }))));
-
-/* 登录后调：有没看过的就弹出来（正在打游戏就等打完再说） */
-export function showNewNews(api) {
-  if (!api.user) return;
-  const s = seen(api), fresh = NEWS.filter((n) => !s.has(n.id));
-  if (!fresh.length) return;
-  if (document.querySelector(".fs-game, .modal-back")) { setTimeout(() => showNewNews(api), 20000); return; }
-  let close = null;
-  close = modal(h("h3", { text: "公告" }), h("div", { class: "news-list" }, ...fresh.slice(0, 4).map(item)),
-    h("button", { class: "btn solid", onclick: () => { markAll(api); close && close(); } }, "知道了"));
-}
-
-/* 首页卡片：最新一条的标题，点开看全部 */
-export function newsCard(api) {
-  if (!api.user) return "";
-  const n = NEWS[0], unread = !seen(api).has(n.id);
-  return h("div", { class: "card news-card", onclick: () => { markAll(api); let close = null; close = modal(h("h3", { text: "公告" }), h("div", { class: "news-list" }, ...NEWS.map(item)), h("button", { class: "btn", onclick: () => close && close() }, "关闭")); } },
-    h("b", { text: "公告" + (unread ? " ·新" : "") }), " ", h("span", { text: `${n.t}　${n.title}` }));
+/* 信箱红点用：有几条没看过 */
+export const newsUnread = (api) => { if (!api.user) return 0; const s = seen(api); return NEWS.filter((n) => !s.has(n.id)).length; };
+export const markNewsRead = (api) => { try { localStorage.setItem(key(api), JSON.stringify(NEWS.map((n) => n.id))); } catch (_) {} };
+/* 信箱里的公告：全部都放着，看过了也不删 */
+export function newsLetters(api) {
+  if (!api.user) return [];
+  const s = seen(api);
+  return NEWS.map((n) => h("section", { class: "card lore-letter news-letter" },
+    h("h3", {}, "站长公告 · " + n.title + (s.has(n.id) ? "" : "　·新")),
+    h("small", { class: "muted" }, n.t),
+    h("ul", {}, ...n.body.map((l) => h("li", { text: l })))));
 }
