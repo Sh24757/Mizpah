@@ -1,28 +1,28 @@
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797484700";
-import { randomCastle } from "./room-gen.js?v=1797484700";
-import { hitProps, drawProps } from "./props.js?v=1797484700";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797484700";
-import { LOST } from "./lost-city.js?v=1797484700"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving } from "./vistas.js?v=1797484700";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797484700";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797484700";
-import { keyAction } from "./keybinds.js?v=1797484700";
-import { shakeMul } from "./settings.js?v=1797484700";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797524059";
+import { randomCastle } from "./room-gen.js?v=1797524059";
+import { hitProps, drawProps } from "./props.js?v=1797524059";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797524059";
+import { LOST } from "./lost-city.js?v=1797524059"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving } from "./vistas.js?v=1797524059";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797524059";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797524059";
+import { keyAction } from "./keybinds.js?v=1797524059";
+import { shakeMul } from "./settings.js?v=1797524059";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797484700";
-import { sfx } from "./sfx.js?v=1797484700";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797484700";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797484700";
-import { holdAttack } from "./controls.js?v=1797484700";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797484700";
-import { skinOf } from "./skins.js?v=1797484700";
-import { drawFx } from "./fx.js?v=1797484700";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797484700";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797484700";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797484700";
-import { heroKit } from "./game-heroes.js?v=1797484700"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1797524059";
+import { sfx } from "./sfx.js?v=1797524059";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797524059";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797524059";
+import { holdAttack } from "./controls.js?v=1797524059";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797524059";
+import { skinOf } from "./skins.js?v=1797524059";
+import { drawFx } from "./fx.js?v=1797524059";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797524059";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797524059";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797524059";
+import { heroKit } from "./game-heroes.js?v=1797524059"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -210,6 +210,8 @@ export function createGame(canvas, char, hooks = {}) {
     if(S.mods.greed&&!S.boss)S.queue=S.queue.concat(S.queue.slice(0,Math.ceil(S.queue.length*0.3))); /* 天赋·贪夜：怪多三成 */
     S.toSpawn=S.queue.length;
     S.guardWave=S.bossKind==="weiyuan" && S.toSpawn>0;
+    S.fog=new Set(); S.fogT=0; S.bigMap=false; /* 小地图：走过的地方才显示 */
+    if(S.plats.rooms&&!S.boss) placeRoomFoes(); /* 随机地宫：怪一开始就摆在各个房间里，打完就没了 */
     S.shots=[];
     S.orbs=[];
     S.spawnT = 1.4; S.banner = 2.2;
@@ -227,6 +229,16 @@ export function createGame(canvas, char, hooks = {}) {
     feast:  { w: 46, h: 50, hp: 70, sp: 0, dmg: 0, range: 0, wind: 9, atk: 0, rec: 0, col: "#e9dcb8", armor: 0 } // 伪源的宴肉：不动，连着伪源给它回血
   };
 
+  function placeRoomFoes() { /* 像死亡细胞：怪固定在房间里睡着，人走近才醒，不会再刷 */
+    const rooms = S.plats.rooms.filter((q) => !q.secret && !q.entry), tot = rooms.reduce((a, q) => a + (q.x1 - q.x0), 0);
+    const n = Math.max(Math.round(S.queue.length * 1.6), Math.round(rooms.length * (1 + S.night * 0.12))); /* 大约每间一只，夜越深越多 */
+    for (let i = 0; i < n; i++) {
+      let t = Math.random() * tot, q = rooms[0]; for (const r of rooms) { t -= r.x1 - r.x0; if (t <= 0) { q = r; break; } }
+      const type = S.queue[i % S.queue.length], f = spawn(type, q.x0 + 60 + Math.random() * Math.max(10, q.x1 - q.x0 - 120));
+      f.y = GROUND - q.base - (f.fly ? rand(80, 140) : 0); f.vy = 0; f.ground = !f.fly; f.sleep = true;
+    }
+    S.toSpawn = 0; S.queue = [];
+  }
   function spawn(type, at) {
     const n = S.night, B = FOES[type];
     const side = Math.random() < 0.5 ? -1 : 1;
@@ -643,6 +655,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
   }
   function hitFoe(f, dmg, kb, up, dir, heavy, noCC, noRec, fixed = false) {
+    f.sleep = false;
     if (f.st === "dead") return;
     if (f.kind === "weiyuan" && WY.blockHit(f)) return; // 伪源不朽的时候砍不动（拿着分裂花的那一刀除外）
     { const P = p(); if (char.recorder && dmg > 0 && !noRec && f._recAct !== P.act) { f._recAct = P.act; f.records = Math.min(char.recorder, (f.records || 0) + 1); } } // 闲材：打出伤害就点蜡烛（大招不算），同一个动作对同一个敌人只点一根
@@ -972,6 +985,7 @@ export function createGame(canvas, char, hooks = {}) {
       for(const other of S.plats)if(S.collected.has(other.pid||other.prize))other.prize=null;
     }
 
+    if (S.route && S.fog) { S.fogT -= dt; if (S.fogT <= 0) { S.fogT = 0.15; revealFog(); } }
     // 出怪
     if (LV) { LV.update(dt, env()); } /* 剧情关卡：机关、士兵、过关判定 */
     else if (S.toSpawn > 0) {
@@ -1038,6 +1052,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
     f.t += dt; f.hitT -= dt; f.wob += dt; f.flinch = (f.flinch || 0) - dt; f.sealT = Math.max(0, (f.sealT || 0) - dt);
     if (f.st === "dead") { f.vy += 1500 * dt; f.y = Math.min(GROUND, f.y + f.vy * dt); return; }
+    if (f.sleep) { if (Math.abs(P.x - f.x) < W * 0.5 && Math.abs(P.y - f.y) < layerH() * 0.8) f.sleep = false; else return; } /* 房间里睡着的怪：人走近才醒 */
     const dx = P.x - f.x, adx = Math.abs(dx);
 
     if (f.type === "feast") { f.vx = 0; f.y = GROUND; if (f.st === "hurt") { f.stun -= dt; if (f.stun <= 0) f.st = "walk"; } return; } // 宴肉不动
@@ -1567,6 +1582,51 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.fillText(`瞄准${(char.pveSkillName || char.skill.name)} · 松手放出 ${left.toFixed(1)}`, W / 2, H * 0.2);
   }
 
+  const FX = 100, FY = 50; /* 小地图的格子（世界像素） */
+  function revealFog() {
+    const P = p(), ph = GROUND - P.y, add = (x0, x1, h0, h1) => { for (let cx = Math.floor(Math.max(0, x0) / FX); cx <= Math.floor(Math.min(WORLD, x1) / FX); cx++) for (let cy = Math.floor(Math.max(0, h0) / FY); cy <= Math.floor(h1 / FY); cy++) S.fog.add(cx + "," + cy); };
+    add(P.x - W * 0.35, P.x + W * 0.35, ph - 40, ph + layerH() * 0.8);
+    if (S.plats.rooms) for (const q of S.plats.rooms) if (P.x >= q.x0 && P.x <= q.x1 && ph >= q.base - 4 && ph <= q.base + q.hh) add(q.x0, q.x1 - 1, q.base, q.base + q.hh - 1); /* 进了房间：整间都显示 */
+  }
+  function drawMap(x, y, w, h, cx, ch, s, full) { /* 地图：只画走过的格子里的东西 */
+    const seen = (wx, wh) => S.fog.has(Math.floor(wx / FX) + "," + Math.floor(Math.max(0, wh) / FY));
+    const mx = (wx) => x + w / 2 + (wx - cx) * s, my = (wh) => y + h / 2 - (wh - ch) * s;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = "rgba(8,8,18,0.72)"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "rgba(70,84,140,0.55)";
+    for (const k of S.fog) { const [a, b] = k.split(","); const px = mx(a * FX), py = my((+b + 1) * FY); ctx.fillRect(px, py, FX * s + 0.6, FY * s + 0.6); }
+    ctx.lineWidth = full ? 2 : 1.4;
+    for (const pl of S.plats) {
+      if (pl.h < -1000 || pl.kind === "rung") continue;
+      if (pl.kind === "wall") { if (seen(pl.x + pl.w / 2, (pl.base || 0) + 4)) { ctx.strokeStyle = "#b9c0e8"; ctx.beginPath(); ctx.moveTo(mx(pl.x + pl.w / 2), my(pl.base || 0)); ctx.lineTo(mx(pl.x + pl.w / 2), my(pl.h)); ctx.stroke(); } continue; }
+      ctx.strokeStyle = pl.kind === "street" || pl.kind === "layer" ? "#cfd5f5" : "#9aa3cf";
+      for (let a = pl.x; a < pl.x + pl.w; a += FX) { const b2 = Math.min(pl.x + pl.w, a + FX); if (seen((a + b2) / 2, pl.h)) { ctx.beginPath(); ctx.moveTo(mx(a), my(pl.h)); ctx.lineTo(mx(b2), my(pl.h)); ctx.stroke(); } }
+    }
+    { ctx.strokeStyle = "#cfd5f5"; for (let a = 0; a < WORLD; a += FX) if (seen(a + FX / 2, 0)) { ctx.beginPath(); ctx.moveTo(mx(a), my(0)); ctx.lineTo(mx(a + FX), my(0)); ctx.stroke(); } }
+    const dot = (wx, wh, col, r) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(mx(wx), my(wh), r, 0, Math.PI * 2); ctx.fill(); };
+    for (const q of S.plats.portals || (S.plats.portal ? [S.plats.portal] : [])) if (seen(q.x, q.h + 10)) dot(q.x, q.h + 40, "#c8b4ff", full ? 6 : 4);
+    for (const q of S.plats.props || []) if (seen(q.x, q.h + 10)) {
+      if (q.kind === "key" && !q.taken) dot(q.x, q.h + 20, "#ffd27a", full ? 5 : 3.5);
+      else if (q.kind === "chest" && !q.open) dot(q.x, q.h + 14, "#e8c06a", full ? 4 : 3);
+      else if (q.kind === "altar" && !q.used) dot(q.x, q.h + 24, "#b39dff", full ? 4 : 3);
+    }
+    const P = p(); dot(P.x, GROUND - P.y + 30, "#ffffff", full ? 5 : 3.5);
+    ctx.restore();
+    ctx.strokeStyle = "rgba(200,190,255,0.5)"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
+  function drawMinimap(pad) { /* 右上角的小地图；点它（或按 M）打开整张地图 */
+    const P = p(), w = Math.min(190, W * 0.26), h = Math.round(w * 0.45), x = W - pad - w, y = pad + 40;
+    drawMap(x, y, w, h, P.x, GROUND - P.y, w / 2600, false);
+    S.mmRect = { x, y, w, h };
+    if (S.bigMap) {
+      const top = DEPTH + 420, s = Math.min((W * 0.92) / WORLD, (H * 0.72) / top), bw = WORLD * s, bh = top * s;
+      ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, 0, W, H);
+      drawMap((W - bw) / 2, (H - bh) / 2, bw, bh, WORLD / 2, top / 2 - 40, s, true);
+      ctx.fillStyle = "#cfc9e6"; ctx.font = "13px system-ui,sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("整张地图 · 白点是你，紫圈传送门，黄点钥匙 · 再点一下关掉", W / 2, (H - bh) / 2 - 10);
+    }
+    return h + 8;
+  }
   function drawHUD() {
     if (LV) return drawLvHUD();
     const P = p(), pad = 12;
@@ -1596,7 +1656,8 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.fillText(`第 ${S.night} 夜  ${S.score} 分`, W - pad, pad + 12);
     ctx.fillStyle = "#9fe7ff"; ctx.font = "13px system-ui,sans-serif";
     ctx.fillText(`◆ ${S.crystals}`, W - pad, pad + 30);
-    if (S.combo >= 3) { ctx.fillStyle = "#ffe08a"; ctx.font = "bold 22px system-ui"; ctx.fillText(`${S.combo} 连击`, W - pad, pad + 58); }
+    const mmH = S.route && S.fog ? drawMinimap(pad) : 0;
+    if (S.combo >= 3) { ctx.textAlign = "right"; ctx.fillStyle = "#ffe08a"; ctx.font = "bold 22px system-ui"; ctx.fillText(`${S.combo} 连击`, W - pad, pad + 58 + mmH); }
     // Boss 血条
     const boss = S.foes.find((f) => f.type === "boss" && f.st !== "dead");
     if (boss) {
@@ -1695,12 +1756,18 @@ export function createGame(canvas, char, hooks = {}) {
   const onKey = (down) => (e) => {
     const tag = (e.target && e.target.tagName) || "";
     if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (e.code === "KeyM" && S && S.fog) { if (down && !e.repeat) S.bigMap = !S.bigMap; return; } /* M：整张地图 */
     const a = keyAction(e.code); if (!a || a === "pause") return; // 暂停键由外面的页面处理
     e.preventDefault();
     if (down && e.repeat && a !== "left" && a !== "right") return;
     press(a, down);
   };
   const kd = onKey(true), ku = onKey(false);
+  const tapMap = (e) => { /* 点右上角小地图：打开 / 关掉整张地图 */
+    if (!S || !S.fog || !S.mmRect) return;
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, m = S.mmRect;
+    if (S.bigMap || (x >= m.x && x <= m.x + m.w && y >= m.y && y <= m.y + m.h)) { S.bigMap = !S.bigMap; e.stopPropagation(); }
+  };
   const ro = new ResizeObserver(() => resize());
 
   window.__mizpahStory = () => S; // 测试用：看一眼当前状态
@@ -1711,7 +1778,7 @@ export function createGame(canvas, char, hooks = {}) {
       input.left = input.right = false;
       if (!running) {
         running = true;
-        window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
+        window.addEventListener("keydown", kd); window.addEventListener("keyup", ku); window.addEventListener("pointerdown", tapMap, true);
         ro.observe(canvas);
         last = performance.now(); raf = requestAnimationFrame(loop);
       }
@@ -1722,7 +1789,7 @@ export function createGame(canvas, char, hooks = {}) {
     get paused() { return paused; },
     destroy() {
       running = false; cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
+      window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku); window.removeEventListener("pointerdown", tapMap, true);
       ro.disconnect();
     }
   };

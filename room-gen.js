@@ -3,7 +3,7 @@
 // 再把相邻的房间随机连成一棵树（保证每间都走得到），多连几条形成环路；横着相邻开门，上下相邻在地板上开洞、下面放梯子。
 // 然后定房间的用途：离入口最远的放传送门，绕得最远的岔路放钥匙，一间只连一扇门的小间做成暗室（易碎墙 + 宝箱），
 // 其他房间按大小随机放木箱、水晶、尖刺、台阶、补给、火把、祭坛。画和机关都用 castle-maps.js 那一套。
-import { mk } from "./castle-maps.js?v=1797484700";
+import { mk } from "./castle-maps.js?v=1797524059";
 
 const rnd = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 
@@ -138,5 +138,6 @@ export function randomCastle(d, seed, night = 1) {
   for (let i = 0; i < 6; i++) { const x = R(300 + r() * (Wt - 600)); if (!sHoles.some(([a, z]) => x > a - 30 && x < z + 30)) props.push({ kind: "crate", x, h: ST, hp: 2, max: 2 }); }
 
   const portal = { x: R((exit.x0 + exit.x1) / 2), h: exit.base };
-  return b.done({ startX: 60, portals: [portal], portal, props, needKey: true, random: true, roomCount: rooms.length });
+  const roomList = rooms.map((q) => ({ x0: q.x0, x1: q.x1, base: q.base, hh: q.hh, secret: secret.has(q.id), entry: q.id === entry, exit: q === exit }));
+  return b.done({ startX: 60, portals: [portal], portal, props, needKey: true, random: true, roomCount: rooms.length, rooms: roomList });
 }

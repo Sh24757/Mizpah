@@ -1,7 +1,7 @@
-import { genProps } from "./props.js?v=1797484700";
+import { genProps } from "./props.js?v=1797524059";
 // 不死长夜的区域皮肤：每局随机一个区域（old = 原来代码画的街区，city = 新分城·长夜，crypt = 旧新分城·大神殿地宫）
 // 图是 Gemini 画、抠好绿底放在 art/city/ 里的；图没载完之前退回原来的画法
-import { drawCastle } from "./castle-maps.js?v=1797484700";
+import { drawCastle } from "./castle-maps.js?v=1797524059";
 export const REGIONS = ["old", "city", "crypt", "castle"];
 export const REGION_NAME = { city: "新分城", crypt: "大神殿地宫", castle: "城堡地宫" };
 const NAMES = ["bg_city", "bg_crypt", "house0", "house1", "house2", "house3", "tower", "barricade", "crate", "jars", "lamp", "flag", "brokenwall", "column", "fence", "tent0", "tent1", "tent2", "t_stone", "t_roof", "t_wood", "c_moss", "c_brick", "c_column", "c_stump", "c_chain", "c_coffin", "c_crack"];
@@ -315,11 +315,7 @@ export function drawPortal(g, portal, ground, cam, time, W) {
     g.translate(x, y); g.globalCompositeOperation = "lighter";
     for (let i = 0; i < 3; i++) { g.strokeStyle = `rgba(${150 + i * 30},${120 + i * 40},255,${0.55 - i * 0.12})`; g.lineWidth = 5 - i; g.beginPath(); g.ellipse(0, 0, 26 + i * 6, 46 + i * 6, 0, time * (1.5 + i) % (Math.PI * 2), time * (1.5 + i) % (Math.PI * 2) + Math.PI * 1.5); g.stroke(); }
     const gr = g.createRadialGradient(0, 0, 4, 0, 0, 40); gr.addColorStop(0, "rgba(220,200,255,0.9)"); gr.addColorStop(1, "rgba(120,90,255,0)"); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, 30, 50, 0, 0, Math.PI * 2); g.fill();
-  } else { // 屏幕外：边上一个箭头指过去
-    const left = x < 0, ax = left ? 22 : W - 22, ay = Math.max(70, Math.min(ground - 20, y));
-    g.fillStyle = "rgba(190,160,255,0.9)"; g.beginPath(); g.moveTo(ax + (left ? -12 : 12), ay); g.lineTo(ax + (left ? 8 : -8), ay - 12); g.lineTo(ax + (left ? 8 : -8), ay + 12); g.fill();
-    g.font = "bold 12px sans-serif"; g.textAlign = left ? "left" : "right"; g.fillText("传送门", ax + (left ? 12 : -12), ay - 16);
-  }
+  } /* 以前屏幕外有箭头指着传送门；改成像死亡细胞一样不提示，自己探索，找到过的在小地图上能看到 */
   g.restore();
 }
 
