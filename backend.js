@@ -1,5 +1,5 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797546870";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797547054";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
