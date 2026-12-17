@@ -24,7 +24,7 @@ const T = {
 const mk = (name, eff) => ({ name, desc: eff.d, apply: eff.a });
 
 // 职业：按角色定位分五类
-export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "谋士", kairi: "谋士" };
+export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "谋士", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "谋士", kairi: "谋士" };
 const M = (name, desc, flag) => ({ name, desc, apply: (m) => (m[flag] = true) }); // 机制天赋：在 game.js 里按 S.mods[flag] 生效。职业第 1 层是机制，第 4 层先保留数值（以后再换）
 const CLASS = {
   剑士: [[M("连斩", "三连的第三下，多砍出一道剑气往前飞", "combo3"), M("闪反", "闪避后 1 秒内，第一刀必定暴击", "counter")],
@@ -57,6 +57,7 @@ const OWN = {
   tengxi: [[mk("延续", T.spd(15)), mk("乘风", T.crit(12))], [mk("森林之子", T.steal(2)), mk("风势", T.atk(18))]],
   chenluo: [[mk("看透", T.crit(12)), mk("解析", T.dr(10))], [mk("复刻", T.en(35)), mk("拆解", T.atk(18))]],
   kairi: [[mk("聚人", T.gem(25)), mk("号令", T.en(30))], [mk("精灵王", T.atk(18)), mk("称王", T.hp(50))]],
+  pulis: [[mk("替人说话", T.dr(10)), mk("百衲衣", T.shield(1))], [mk("太子", T.hp(40)), mk("缝补", T.steal(1))]],
   gaoerde: [[mk("金宫幸存者", T.dr(12)), mk("看守", T.shield(1))], [mk("护到最后", T.hp(50)), mk("盾矛", T.atk(18))]],
 };
 const FALLBACK = [[mk("坚韧", T.hp(30)), mk("锐利", T.atk(10))], [mk("老练", T.crit(12)), mk("强健", T.hp(40))]];

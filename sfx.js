@@ -97,7 +97,8 @@ const VOICE = {
   tengxi:  { sw: 1700, q: 0.5, ring: 0,               tint: "sine",     pitch: 587, el: "wind",  motif: [1, 1.12, 1.5] },            /* 藤希：风、像笛子 */
   chenluo: { sw: 2800, q: 1.2, ring: 0,               tint: "square",   pitch: 740, el: "dust",  motif: [1, 1.41, 1.06] },           /* 尘洛：细碎的沙粒声、像在“读取” */
   kairi:   { sw: 2000, q: 1.0, ring: 1760, rv: 0.02,  tint: "triangle", pitch: 587, el: "crown", motif: [1, 1.5, 1.33] },           /* 凯里：轻的刀鸣，像精灵的铃 */
-  gaoerde: { sw: 900,  q: 0.8, ring: 1100, rv: 0.03,  tint: "triangle", pitch: 262, el: "",      motif: [1, 1, 1.5] }               /* 高尔德：矛刺破风、盾牌的铁声 */
+  gaoerde: { sw: 900,  q: 0.8, ring: 1100, rv: 0.03,  tint: "triangle", pitch: 262, el: "",      motif: [1, 1, 1.5] },              /* 高尔德：矛刺破风、盾牌的铁声 */
+  pulis:   { sw: 1400, q: 0.6, ring: 0,               tint: "sine",     pitch: 392, el: "",      motif: [1, 1.2, 1.5] }             /* 普利斯：布条抽过去的软声 */
 };
 const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", motif: [1, 1.25, 1.5] };
 const vo = (id) => VOICE[id] || DEF;
