@@ -4,10 +4,10 @@
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
    hurt / armored / fatal 挨打；melee / dealt 打中；dmg / spd 倍率；rig / rigSt 画人；drawUnder / drawOver / hud 画别的。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1797542380";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1797542380";
-import { dashPose } from "./moves.js?v=1797542380";
-import { sfx } from "./sfx.js?v=1797542380";
+import { guardMv, drawWall } from "./gaoerde.js?v=1797542802";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1797542802";
+import { dashPose } from "./moves.js?v=1797542802";
+import { sfx } from "./sfx.js?v=1797542802";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -235,6 +235,7 @@ function tideKit(char, A) {
       shots = shots.filter((s) => {
         const prev = shotPt(s, s.t); s.t += dt; const cur = shotPt(s, s.t);
         if (!s.heavy) {
+          if (A.props && A.props(Math.min(prev.x, cur.x) - 8, Math.max(prev.x, cur.x) + 8, Math.min(prev.y, cur.y) - 8, Math.max(prev.y, cur.y) + 8, s.seen || (s.seen = new Set()))) { A.burst(cur.x, cur.y, "#7fe5cf", 6, 110); return false; } /* 水弹打到水晶、箱子、隐藏门 */
           const f = alive(S).find((g) => { const b = box(g); return Math.max(prev.x, cur.x) >= b.x0 - 8 && Math.min(prev.x, cur.x) <= b.x1 + 8 && Math.max(prev.y, cur.y) >= b.y0 - 7 && Math.min(prev.y, cur.y) <= b.y1 + 7; });
           if (f) { hit(f, s.dmg, { dir: s.dir, cc: false, en: en.hit }); A.burst(cur.x, cur.y, "#7fe5cf", 8, 140); return false; }
           if (s.t >= s.dur) { A.burst(cur.x, cur.y, "#7fe5cf", 5, 90); return false; }
@@ -244,6 +245,7 @@ function tideKit(char, A) {
         pools.push({ x: s.x, y: s.y, life: T.life }); if (pools.length > 2) pools.shift();
         S.parts.push({ ring: true, x: s.x, y: s.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#98f7e7" }); A.burst(s.x, s.y - 13, char.colors.glow, 22, 230);
         for (const f of alive(S)) if (Math.abs(f.x - s.x) <= 86 + f.w / 2 && Math.abs(f.y - s.y) <= 96) hit(f, s.dmg, { dir: s.dir, cc: false, heavy: true, en: en.heavy });
+        if (A.props) A.props(s.x - 86, s.x + 86, s.y - 96, s.y + 20, null); /* 大水弹落地炸开：附近的道具也算打到 */
         return false;
       });
     },

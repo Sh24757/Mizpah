@@ -43,14 +43,14 @@ export function genProps(out, width, r, deep, portal) {
 
 /* 打到道具：返回这一下打碎了哪些 */
 export function hitProps(props, ground, x0, x1, y0, y1, seen) {
-  const broke = [];
+  const broke = []; broke.hits = 0;
   if (!props) return broke;
   for (const q of props) {
     if (!q.hp || q.hp <= 0 || (seen && seen.has(q))) continue;
-    const half = q.kind === "bwall" ? 18 : 18, top = ground - q.h - (q.kind === "bwall" ? 80 : 34), bot = ground - q.h;
+    const half = q.kind === "bwall" ? 18 : 18, top = ground - q.h - (q.kind === "bwall" ? 110 : 74), bot = ground - q.h;
     if (q.x + half > x0 && q.x - half < x1 && bot > y0 && top < y1) {
       if (seen) seen.add(q);
-      q.hp--; q.shake = 0.15;
+      q.hp--; q.shake = 0.15; broke.hits++;
       if (q.hp <= 0) { broke.push(q); if (q.wall) q.wall.h = -9999; }
     }
   }
