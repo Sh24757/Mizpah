@@ -1,18 +1,18 @@
-import {avatar} from "./profile.js?v=1797471800";
-import { keyAction } from "./keybinds.js?v=1797471800";
+import {avatar} from "./profile.js?v=1797471848";
+import { keyAction } from "./keybinds.js?v=1797471848";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797471800";
-import { h, toast } from "./util.js?v=1797471800";
-import { touchControls, schemeToggle } from "./controls.js?v=1797471800";
-import { poolOf, TIER_KIND } from "./talents.js?v=1797471800";
-import { grantXP } from "./progress.js?v=1797471800";
-import { skinToggle, speedToggle } from "./skins.js?v=1797471800";
-import { pixelToggle, animToggle } from "./pixel.js?v=1797471800";
-import { sfxToggle } from "./sfx.js?v=1797471800";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797471848";
+import { h, toast } from "./util.js?v=1797471848";
+import { touchControls, schemeToggle } from "./controls.js?v=1797471848";
+import { poolOf, TIER_KIND } from "./talents.js?v=1797471848";
+import { grantXP } from "./progress.js?v=1797471848";
+import { skinToggle, speedToggle } from "./skins.js?v=1797471848";
+import { pixelToggle, animToggle } from "./pixel.js?v=1797471848";
+import { sfxToggle } from "./sfx.js?v=1797471848";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797471800"), import("./charselect.js?v=1797471800")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1797471848"), import("./charselect.js?v=1797471848")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -103,7 +103,11 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         draw();
       }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer }));
     const talBtn = isAdmin() ? h("button", { class: "btn small", style: "margin:-6px 0 14px", onclick: () => pickTalents(c) }, `站长 · 开局带天赋（${adminTal(c.id).length} 个）›`) : "";
-    return h("div", {}, charRow, talBtn, /* 角色放在最上面，一眼看见用谁打 */
+    const curReg = (() => { try { return localStorage.getItem("msj_admin_region") || ""; } catch (_) { return ""; } })();
+    const mapSeg = isAdmin() ? h("div", { style: "margin:0 0 14px" }, h("div", { class: "muted", style: "font-size:12px;margin-bottom:4px", text: "站长 · 测试地图" }),
+      h("div", { class: "seg" }, [["", "随机"], ["old", "原来的街区"], ["city", "新分城"], ["crypt", "大神殿地宫"]].map(([k, n]) =>
+        h("button", { class: curReg === k ? "on" : "", onclick: () => { try { k ? localStorage.setItem("msj_admin_region", k) : localStorage.removeItem("msj_admin_region"); } catch (_) {} draw(); } }, n)))) : "";
+    return h("div", {}, charRow, talBtn, mapSeg, /* 角色放在最上面，一眼看见用谁打 */
       h("div", { class: "mode-list" }, MODES.map((m) => {
         if (m.id === "boss" && cleared()) return h("button", { class: "mode-card mode-art art-boss", onclick: (e) => bossList(e.currentTarget.parentNode) },
           h("span", { class: "mode-top" }, h("b", { text: m.name }), h("span", { class: "badge", text: `已击败 ${BOSSES.filter((b) => !b.soon).length} 个` })), h("span", { class: "muted", text: m.desc }));
@@ -181,7 +185,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     fs._pause = pause;
 
     game = K.createGame(canvas, c, {
-      region: (() => { try { return new URLSearchParams(location.search).get("region") || undefined; } catch (_) { return undefined; } })(), /* 测试用：网址加 ?region=city / crypt / old 指定区域 */
+      region: (() => { try { return new URLSearchParams(location.search).get("region") || (isAdmin() && localStorage.getItem("msj_admin_region")) || undefined; } catch (_) { return undefined; } })(), /* 站长可以在选模式页指定地图 */ /* 测试用：网址加 ?region=city / crypt / old 指定区域 */
       extraBless: poolOf(c.id, isAdmin() ? { [c.id]: { lv: 10 } } : player && player.mastery), /* 站长：所有天赋都在随机池里 */
       talents: isAdmin() ? adminTal(c.id).map((id) => poolOf(c.id, { [c.id]: { lv: 10 } }).find((t) => t.id === id)).filter(Boolean) : undefined, /* 站长开局直接带的天赋 */ /* 天赋：熟练度解锁的职业/专属天赋，混进赐福随机出 */
       mode: mode.id,
