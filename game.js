@@ -1,26 +1,27 @@
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797479398";
-import { hitProps, drawProps } from "./props.js?v=1797479398";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797479398";
-import { vista, paving } from "./vistas.js?v=1797479398";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797479398";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797479398";
-import { keyAction } from "./keybinds.js?v=1797479398";
-import { shakeMul } from "./settings.js?v=1797479398";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797479981";
+import { randomCastle } from "./room-gen.js?v=1797479981";
+import { hitProps, drawProps } from "./props.js?v=1797479981";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797479981";
+import { vista, paving } from "./vistas.js?v=1797479981";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797479981";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797479981";
+import { keyAction } from "./keybinds.js?v=1797479981";
+import { shakeMul } from "./settings.js?v=1797479981";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797479398";
-import { sfx } from "./sfx.js?v=1797479398";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797479398";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797479398";
-import { holdAttack } from "./controls.js?v=1797479398";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797479398";
-import { skinOf } from "./skins.js?v=1797479398";
-import { drawFx } from "./fx.js?v=1797479398";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797479398";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797479398";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797479398";
-import { heroKit } from "./game-heroes.js?v=1797479398"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1797479981";
+import { sfx } from "./sfx.js?v=1797479981";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797479981";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797479981";
+import { holdAttack } from "./controls.js?v=1797479981";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797479981";
+import { skinOf } from "./skins.js?v=1797479981";
+import { drawFx } from "./fx.js?v=1797479981";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797479981";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797479981";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797479981";
+import { heroKit } from "./game-heroes.js?v=1797479981"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -32,7 +33,12 @@ export function createGame(canvas, char, hooks = {}) {
   let W = 0, H = 0, dpr = 1, GROUND = 0, WORLD = 1600, BASEG = 0, DEPTH = 0; /* BASEG：屏幕上的地面高度；DEPTH：往下挖的关卡多出来的深度（GROUND = BASEG + DEPTH，是最底下那层） */
   const layerH = () => Math.round(Math.max(150, Math.min(190, BASEG * 0.45)));
   const castle = () => S && S.region === "castle" && S.route; /* 城堡地宫：六张固定地图（站长画的六张图，每张一关） */
-  const cmap = () => castleLevel(S.castleIdx || 0, layerH());
+  const cmap = () => { /* castleIdx < 0：随机地宫（room-gen.js），同一夜同一个尺寸只生成一次 */
+    if (S.castleIdx >= 0) return castleLevel(S.castleIdx || 0, layerH());
+    const k = S.seed + "|" + S.night + "|" + layerH();
+    if (S._rk !== k) { S._rk = k; S._rmap = randomCastle(layerH(), S.seed * 31 + S.night * 7919, S.night); }
+    return S._rmap;
+  };
   const deepOf = () => (S && S.deep ? (castle() ? castleDepth(cmap(), BASEG) : layerH() * 2) : 0);
   const routeW = () => (castle() ? Math.max(cmap().W, W) : Math.max(7000, Math.min(W * 7, 9000))); /* 新分城 / 地宫：大约是以前的两倍多，一张图要走几分钟 */
   let raf = 0, last = 0, running = false, paused = false;
@@ -192,7 +198,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.bossKind = S.boss && (MODE === "weiyuan" || n % 10 === 0) ? "weiyuan" : "shadow"; // 第 5 夜长夜之影，第 10 夜伪源
     S.district=S.boss?1:(S.seed+n)%3;
     S.collected=new Set(); S.hasKey=false;
-    S.castleIdx=S.castleFix!=null?S.castleFix:(n-1-Math.floor((n-1)/5))%CASTLE_LEVELS.length; /* 城堡地宫：每一夜换下一关，六关轮着来 */
+    S.castleIdx=S.castleFix!=null?S.castleFix:-1; /* 城堡地宫：默认每一夜随机拼一张房间图；站长指定第几关才玩固定的 */ /* 城堡地宫：每一夜换下一关，六关轮着来 */
     S.route=!LV&&!S.boss&&S.region&&S.region!=="old"; /* 死亡细胞式：长关卡、上中下三层路、找传送门去下一夜 */
     S.deep=!!S.route; /* 新分城 / 地宫：往下还有地宫上层、墓穴、最深处 */
     if(!LV){ WORLD=S.route?routeW():Math.max(1400,W*2); const og=GROUND; DEPTH=deepOf(); GROUND=BASEG+DEPTH; if(!S.route&&og!==GROUND){S.p.y+=GROUND-og;} if(S.route){ S.p.x=60; S.p.vx=0; S.p.vy=0; S.cam=0; } }
@@ -1579,7 +1585,7 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.fillText(MODE === "weiyuan" ? "伪源" : LAST_NIGHT < Infinity ? `第 ${S.night} / ${LAST_NIGHT} 夜` : `第 ${S.night} 夜`, W / 2, H * 0.32);
       if(!LV && (!S.boss || S.guardWave)){
         ctx.font="bold 15px system-ui";ctx.fillStyle="#faedcc";
-        ctx.fillText(S.guardWave?"清除守卫 · 迎战伪源":S.route?(castle()?"城堡地宫 第"+(S.castleIdx+1)+"关「"+CASTLE_LEVELS[S.castleIdx].name+"」  ·  找到传送门":REGION_NAME[S.region]+"  ·  找到传送门，去下一夜"):(REGION_NAME[S.region]||districts[S.district])+"  ·  登高拾取生命与能量",W/2,H*.32+29);
+        ctx.fillText(S.guardWave?"清除守卫 · 迎战伪源":S.route?(castle()?(S.castleIdx<0?"随机地宫 · 先找钥匙，再找传送门":"城堡地宫 第"+(S.castleIdx+1)+"关「"+CASTLE_LEVELS[S.castleIdx].name+"」  ·  找到传送门"):REGION_NAME[S.region]+"  ·  找到传送门，去下一夜"):(REGION_NAME[S.region]||districts[S.district])+"  ·  登高拾取生命与能量",W/2,H*.32+29);
       }else if (S.boss) { ctx.font = "16px 'Songti SC',serif"; ctx.fillStyle = S.bossKind === "weiyuan" ? "#f3e2a8" : "#c8b4ff"; ctx.fillText(S.bossKind === "weiyuan" ? (MODE === "weiyuan" ? "有存在、无灵的假源" : "伪源将至") : "长夜之影将至", W / 2, H * 0.32 + 28); }
       ctx.globalAlpha = 1;
     }

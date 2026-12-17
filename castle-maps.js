@@ -19,7 +19,7 @@ export function castleDepth(map, baseG) {
   return Math.round(Math.max(map.ST, top + 190 - baseG, top - baseG * 0.25 + 30));
 }
 
-function mk(N, d, W) {
+export function mk(N, d, W) { /* room-gen.js 的随机地宫也用这一套 */
   const out = [], st = [], rooms = [], hz = []; let pid = 0;
   const ST = N * d, R = Math.round;
   const P = (x, w, h, kind, ex) => { const pl = { x: R(x), w: R(w), h: R(h), kind, ...(ex || {}) }; out.push(pl); return pl; };

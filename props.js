@@ -62,7 +62,7 @@ export function drawProps(g, props, ground, cam, W, time, locked) {
   for (const q of props) {
     if (q.x < cam - 60 || q.x > cam + W + 60 || q.gone) continue;
     const y = ground - q.h, sx = q.shake > 0 ? Math.sin(time * 90) * 2 : 0;
-    g.save(); g.translate(Math.round(q.x + sx), Math.round(y));
+    g.save(); g.translate(Math.round(q.x - cam + sx), Math.round(y)); /* 世界坐标 → 屏幕 */
     if (q.kind === "crate" && q.hp > 0) {
       g.fillStyle = "#6e5640"; g.fillRect(-15, -30, 30, 30);
       g.strokeStyle = "#3e2e20"; g.lineWidth = 3; g.strokeRect(-14, -29, 28, 28);
@@ -111,7 +111,7 @@ export function drawProps(g, props, ground, cam, W, time, locked) {
   if (locked) { /* 传送门上的锁 */
     const { x, h } = locked, y = ground - h - 60;
     if (x > cam - 60 && x < cam + W + 60) {
-      g.save(); g.translate(x, y);
+      g.save(); g.translate(x - cam, y);
       g.fillStyle = "rgba(10,8,20,0.75)"; g.fillRect(-14, -6, 28, 22); g.strokeStyle = "#e8c06a"; g.lineWidth = 3;
       g.beginPath(); g.arc(0, -6, 8, Math.PI, 0); g.stroke(); g.strokeRect(-14, -6, 28, 22);
       g.fillStyle = "#e8c06a"; g.beginPath(); g.arc(0, 3, 3, 0, Math.PI * 2); g.fill(); g.fillRect(-1.5, 3, 3, 7);
