@@ -74,16 +74,16 @@ function cityBackdrop(g, W, ground, cam, world, seed) {
 }
 
 /* 背景：天空和远景（新分城是代码画 + 房子图；地宫是图），地面贴图。画了返回 true */
-export function drawRegionBG(g, region, W, H, ground, cam, world, seed) {
+export function drawRegionBG(g, region, W, H, ground, cam, world, seed, surf = ground) { /* surf：地面上的那层（天空、远景按它画）；ground：最深一层的地面 */
   const bgk = region === "city" ? "bg_city" : "bg_crypt", tile = region === "city" ? "t_stone" : "c_moss";
   if (!ok(bgk, tile)) return false;
   g.save(); g.imageSmoothingEnabled = false;
-  g.fillStyle = region === "city" ? "#141832" : "#0b0b12"; g.fillRect(0, 0, W, H);
-  if (region === "city") cityBackdrop(g, W, ground, cam, world, seed);
+  g.fillStyle = region === "city" ? "#141832" : "#0b0b12"; g.fillRect(0, -H * 2, W, ground + H * 4);
+  if (region === "city") cityBackdrop(g, W, surf, cam, world, seed);
   else {
-    const im = IMG[bgk], bh = ground + 40, bw = bh * im.width / im.height, off = -(cam % bw); /* 地宫：图里是近处的柱子，跟着地面一起走 */
-    for (let x = off - bw; x < W + bw; x += bw) g.drawImage(im, Math.floor(x), ground + 40 - bh, Math.ceil(bw) + 1, bh);
-    g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(0, 0, W, ground);
+    const im = IMG[bgk], bh = surf + 40, bw = bh * im.width / im.height, off = -(cam % bw); /* 地宫：图里是近处的柱子，跟着地面一起走 */
+    for (let x = off - bw; x < W + bw; x += bw) g.drawImage(im, Math.floor(x), surf + 40 - bh, Math.ceil(bw) + 1, bh);
+    g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(0, 0, W, surf);
   }
   // 中景装饰（跟着地面走，不挡路）
   g.translate(-cam, 0);
@@ -107,8 +107,8 @@ export function drawRegionPlat(g, region, pl, x, y, ground, time) {
   const city = region === "city";
   const at = (pt) => { if (pt && pt.setTransform) pt.setTransform(new DOMMatrix([1, 0, 0, 1, Math.round(x), Math.round(y)])); return pt; }; /* 贴图跟着平台一起走（以前贴图固定在屏幕上，走动时平台里的花纹像在滑） */
   g.save(); g.imageSmoothingEnabled = false;
-  const h = ground - y;
-  if (pl.kind === "street") { const t = at(pat(g, city ? "t_stone" : "c_moss", 48)); if (!t) { g.restore(); return false; } g.fillStyle = t; g.fillRect(x, y - 2, pl.w, 20); g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(x, y + 18, pl.w, 5); }
+  const h = ground - (pl.base || 0) - y; /* 往下挖的关卡：台阶的柱子只落到下一层的地板 */
+  if (pl.kind === "street" || pl.kind === "layer") { const t = at(pat(g, city ? "t_stone" : "c_moss", 48)); if (!t) { g.restore(); return false; } g.fillStyle = t; g.fillRect(x, y - 2, pl.w, 20); g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(x, y + 18, pl.w, 5); }
   else if (pl.kind === "floor" || pl.kind === "roof" || pl.kind === "walk") { // 建筑里的地板 / 屋顶 / 城墙走道：只画一层板子
     const top = at(pat(g, pl.kind === "roof" ? (city ? "t_roof" : "c_moss") : pl.kind === "walk" ? (city ? "t_stone" : "c_moss") : (city ? "t_wood" : "c_moss"), 40));
     if (!top) { g.restore(); return false; }
@@ -143,7 +143,7 @@ export function drawRegionPlat(g, region, pl, x, y, ground, time) {
 // ---------- 死亡细胞式的建筑：一栋栋能进去、一层层往上跳的房子、塔、城墙 ----------
 // 所有平台都是单向的（从下面能跳上去、站在上面），和原来一样；wall 是挡路的矮墙
 // 返回平台数组，数组上挂着 structs（画背景用：房子内部、塔身、城墙）
-export function cityRoad(width, ground, seed, boss) {
+export function cityRoad(width, ground, seed, boss, deep = 0) { /* deep：往下挖的每层高度（0 = 不往下挖）；往下有地宫上层、墓穴、最深处三层 */
   const r = rnd(seed), out = [], structs = [];
   const maxH = Math.max(170, Math.min(320, ground - 100)), gap = 70;
   const S1 = Math.max(80, Math.min(115, Math.round(maxH * 0.36))); // 街面的高度：下面是地窖 / 地下通道
@@ -158,7 +158,7 @@ export function cityRoad(width, ground, seed, boss) {
   }
   structs.push({ kind: "street", segs: streets, h: S1 });
   // 地下通道里的矮墙（跳得过去），逼你走上面或者跳
-  for (let wx = 500; wx < width - 300; wx += 500 + r() * 400) out.push({ x: wx, w: 46, h: 56, kind: "wall" });
+  if (!deep) for (let wx = 500; wx < width - 300; wx += 500 + r() * 400) out.push({ x: wx, w: 46, h: 56, kind: "wall" });
   // 2) 街面上的建筑：房子、塔、城墙，起点是街面的高度
   const onStreet = (px, pw) => streets.some((st) => px >= st.x + 10 && px + pw <= st.x + st.w - 10);
   let n = 0; x = 360;
@@ -188,8 +188,23 @@ export function cityRoad(width, ground, seed, boss) {
   const pr = r(), px = width - 150;
   const top = out.filter((pl) => pl.x < px + 40 && pl.x + pl.w > px - 40 && pl.kind !== "wall" && pl.kind !== "step").sort((a, b) => b.h - a.h)[0];
   const ph = pr < 0.34 ? 0 : pr < 0.67 || !top ? S1 : top.h;
+  let portal = { x: px, h: ph };
+  if (deep) { /* 往下挖：上面这些整体抬高两层，下面加「地宫上层」「墓穴」两层地板（有竖井能掉下去，竖井边有台阶爬上来），最底下是最深处 */
+    for (const pl of out) { pl.h += deep * 2; if (pl.kind === "step") pl.base = deep * 2; }
+    for (const st of structs) st.base = (st.base || 0) + deep * 2;
+    const layer = (h, name) => { const segs = []; let lx = 0;
+      while (lx < width) { const len = 300 + r() * 380, w = Math.min(len, width - lx); segs.push({ x: lx, w }); out.push({ x: lx, w, h, kind: "layer" }); lx += w; if (lx >= width - 80) break;
+        const hole = 110 + r() * 50; const sx = lx + hole / 2;
+        out.push({ x: sx - 34, w: 68, h: h - Math.round(deep * 0.36), kind: "step", base: h - deep }, { x: sx + 30, w: 60, h: h - Math.round(deep * 0.7), kind: "step", base: h - deep }); // 竖井里的台阶：从下一层爬上来
+        lx += hole; }
+      structs.push({ kind: "layer", segs, h, name }); return segs; };
+    const B = layer(deep * 2, "上层"), C = layer(deep, "墓穴");
+    for (let i = 0; i < 4; i++) { const sg = C[Math.floor(r() * C.length)]; if (sg && sg.w > 120) out.push({ x: sg.x + 30 + r() * (sg.w - 100), w: 46, h: deep + 26, kind: "step", base: deep, prize: i % 2 ? "energy" : "heal" }); } // 墓穴里多放补给
+    structs.push({ kind: "deep", h: deep });
+    const rp = r(); portal = rp < 0.45 ? { x: px, h: 0 } : rp < 0.7 ? { x: px, h: deep * 2 + S1 } : { x: px, h: ph + deep * 2 }; // 传送门：将近一半在最深处
+  }
   out.sort((a, b) => b.h - a.h);
-  out.structs = structs; out.portal = { x: px, h: ph }; out.street = S1;
+  out.structs = structs; out.portal = portal; out.street = S1;
   return out;
 }
 
@@ -201,11 +216,22 @@ export function drawStructs(g, region, structs, ground0, cam, W) {
   for (const s of structs) {
     ground = ground0;
     if (s.kind === "street") { // 地下：街面下面是暗的地窖 / 地下通道，洞口那里能看到街面断开
+      ground = ground0 - (s.base || 0);
       g.fillStyle = city ? "rgba(6,8,18,0.72)" : "rgba(0,0,0,0.6)"; g.fillRect(cam - 20, ground - s.h, W + 40, s.h);
       const side = idt(pat(g, city ? "t_stone" : "c_brick", 56));
       for (const sg of s.segs) { if (sg.x + sg.w < cam - 20 || sg.x > cam + W + 20) continue;
         g.fillStyle = side || "#333"; g.globalAlpha = 0.35; g.fillRect(sg.x, ground - s.h, sg.w, s.h); g.globalAlpha = 1;
         g.fillStyle = "rgba(5,5,12,0.75)"; for (let ax = sg.x + 40; ax + 70 < sg.x + sg.w; ax += 150) { const ah = s.h * 0.62; g.fillRect(ax, ground - ah, 70, ah); g.beginPath(); g.arc(ax + 35, ground - ah, 35, Math.PI, 0); g.fill(); } }
+      continue;
+    }
+    if (s.kind === "deep") { /* 最深处：最暗，几根大柱子 */
+      g.fillStyle = "rgba(0,0,0,0.85)"; g.fillRect(cam - 20, ground0 - s.h, W + 40, s.h);
+      g.fillStyle = "#1c1d28"; for (let px = Math.floor(cam / 260) * 260 + 60; px < cam + W + 60; px += 260) g.fillRect(px, ground0 - s.h, 16, s.h);
+      continue;
+    }
+    if (s.kind === "layer") { /* 地宫上层的地板下面是墓穴：暗一些，摆石棺 */
+      if (s.name === "上层") { const d = s.h / 2; g.fillStyle = "rgba(0,0,0,0.72)"; g.fillRect(cam - 20, ground0 - s.h, W + 40, d);
+        const cf = IMG.c_coffin; if (cf) for (let px = Math.floor(cam / 330) * 330 + 140; px < cam + W + 100; px += 330) { const ch = 34, cw = ch * cf.width / cf.height; g.globalAlpha = 0.6; g.drawImage(cf, px, ground0 - d - ch, cw, ch); g.globalAlpha = 1; } }
       continue;
     }
     if (s.x + s.w + 40 < cam || s.x - 40 > cam + W) continue;
