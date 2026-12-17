@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797463998";
-import { keyAction } from "./keybinds.js?v=1797463998";
-import { shakeMul } from "./settings.js?v=1797463998";
+import { vista, paving } from "./vistas.js?v=1797466140";
+import { keyAction } from "./keybinds.js?v=1797466140";
+import { shakeMul } from "./settings.js?v=1797466140";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797463998";
-import { foesFor } from "./kairi.js?v=1797463998";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797463998";
-import { drawFx } from "./fx.js?v=1797463998";
-import { drawGhost } from "./moves.js?v=1797463998";
-import { CHARACTERS } from "./characters.js?v=1797463998";
-import { skinOf } from "./skins.js?v=1797463998";
-import { spellById, randomSpell } from "./spells.js?v=1797463998";
-import { holdAttack } from "./controls.js?v=1797463998";
-import { sfx, watchFighter } from "./sfx.js?v=1797463998";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797466140";
+import { foesFor } from "./kairi.js?v=1797466140";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797466140";
+import { drawFx } from "./fx.js?v=1797466140";
+import { drawGhost } from "./moves.js?v=1797466140";
+import { CHARACTERS } from "./characters.js?v=1797466140";
+import { skinOf } from "./skins.js?v=1797466140";
+import { spellById, randomSpell } from "./spells.js?v=1797466140";
+import { holdAttack } from "./controls.js?v=1797466140";
+import { sfx, watchFighter } from "./sfx.js?v=1797466140";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -35,6 +35,7 @@ export function createArena(canvas, o) {
   const BELT = !!o.belt, BD = 250; // 前后深度加大，走位空间更多 // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
   /* 忍斗 2 对 2（人机版）：o.duo = { ally: {char, spell}, opp2: {char, spell} }；我 + 人机队友 对 两个人机。回放从录像头里的 duo 认出来 */
   const DUO_LIMIT = 120; /* 2 对 2 每回合最多 120 秒 */
+  const SOLO_LIMIT = 180; /* 单挑（含三人组、忍斗 1 对 1、联机）每回合最多 180 秒，到时间按剩余血量比例判；不想等可以投降 */
   const DUO = BELT && (RP ? !!(RP.head && RP.head.duo) : o.mode === "bot" && !!(o.duo && o.duo.ally && o.duo.opp2));
   let cineX = 0, cineZ = 1, cineT = 0, cineF = null, camReady = false, shiftY = 0;
   /* 死亡特写（2026-12-13）：有人被打倒 → 镜头快速拉近到倒下的人，旁边站着的人和背景压暗，只亮着倒下的人，上下黑边；
@@ -219,7 +220,7 @@ export function createArena(canvas, o) {
   }
   function resetRound(fresh) {
     if (DUO) { for (const b of brains) b.reset(); duoPlace(); R.duoT = 0; R.phase = "intro"; R.timer = 1.4; R.msg = `第 ${R.round} 回合`; return; }
-    bot?.reset();
+    bot?.reset(); R.soloT = 0; R.timeSent = false;
     if (TEAM && !fresh) {
       const prevMe = me.char.id;
       teamSwap(me, TEAM.mine, ti, lastWin === "me");
@@ -240,6 +241,21 @@ export function createArena(canvas, o) {
     }
     if (BELT) for (const f of [me, opp]) { f.z = BD / 2; f.vz = 0; f.world.ground = world.ground; f.y = world.ground; }
     R.phase = "intro"; R.timer = 1.4; R.msg = TEAM ? `${me.char.name} 对 ${opp.char.name}` : `第 ${R.round} 回合`;
+  }
+  /* 单挑时间到：比剩余血量比例，一样多算我赢（和 2 对 2 一样）。联机只由房主判，把结果发给对面，免得两边算出来不一样 */
+  const hpRate = (f) => Math.max(0, f.hp) / f.max;
+  function timeText() { fx.text((me.x + opp.x) / 2, world.ground - 170, "时间到", "#f2ecff", true); }
+  function soloTimeUp() {
+    if (o.mode === "pvp") {
+      if (!o.host) return; /* 客人等房主的 "time" 事件 */
+      R.timeSent = true; timeText();
+      const w = hpRate(me) >= hpRate(opp);
+      if (w) o.conn.sendEvent({ k: "time", r: R.round, w: true }); /* 我赢：等对面回 "ko"（带上它三人组还有没有人） */
+      else { o.conn.sendEvent({ k: "time", r: R.round, w: false, out: KOF ? ti + 1 >= TEAM.mine.length : false }); endRound(false); }
+      return;
+    }
+    R.timeSent = true; timeText();
+    endRound(hpRate(me) >= hpRate(opp));
   }
   const NEED = KOF ? 3 : 2; // 一决死战：把对面三个都打倒；三局两胜：赢两回合
   function endRound(iWon, oppOut) {
@@ -375,6 +391,11 @@ export function createArena(canvas, o) {
       else if (e.k === "mhit" && e.r === R.round && R.phase === "fight") { const m = (me.minions || []).find((q) => q.id === e.id && !q.ko); if (m && e.info) m.receive(e.info); } /* 对面打到了我的分灵手下 */
       else if (e.k === "grabHit" && e.r === R.round && R.phase === "fight" && me.char.analyze && !me.ko) me.gainSteal();
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
+      else if (e.k === "time" && e.r === R.round && R.phase === "fight") { /* 单挑时间到（房主判的） */
+        timeText();
+        if (e.w) { R.timeSent = true; o.conn.sendEvent({ k: "ko", r: R.round, out: KOF ? ti + 1 >= TEAM.mine.length : false }); endRound(false); } /* 房主血多：我算输，走和被打倒一样的路 */
+        else endRound(true, e.out); /* 房主血少：我赢 */
+      }
       else if (e.k === "rematch") { o.onRematch && o.onRematch(); }
       else if (e.k === "surrender") { quit(e.how || "surrender", true); } /* 对面投降 / 退出：我赢 */
     });
@@ -429,6 +450,8 @@ export function createArena(canvas, o) {
       }
     }
     else if (R.phase === "fight") {
+      R.soloT = (R.soloT || 0) + dt;
+      if (!me.ko && !opp.ko && R.soloT >= SOLO_LIMIT && !R.timeSent) soloTimeUp();
       if (me.ko) { if (o.mode === "pvp") o.conn.sendEvent({ k: "ko", r: R.round, out: KOF ? ti + 1 >= TEAM.mine.length : false }); endRound(false); }
       else if (opp.ko && o.mode === "bot") endRound(true);
     } else if (R.phase === "ko") {
@@ -683,6 +706,11 @@ export function createArena(canvas, o) {
     }
     if (DUO && !RP && R.phase === "fight" && DUO_LIMIT - (R.duoT || 0) <= 20) { /* 2 对 2：最后 20 秒显示倒计时 */
       const left = Math.max(0, Math.ceil(DUO_LIMIT - (R.duoT || 0)));
+      ctx.textAlign = "center"; ctx.font = "bold 18px system-ui"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.fillStyle = left <= 5 ? "#ff9aa8" : "#f2ecff";
+      ctx.strokeText(`剩 ${left} 秒`, W / 2, H * 0.2 - 24); ctx.fillText(`剩 ${left} 秒`, W / 2, H * 0.2 - 24);
+    }
+    if (!DUO && !RP && o.mode !== "train" && R.phase === "fight" && SOLO_LIMIT - (R.soloT || 0) <= 20) { /* 单挑：最后 20 秒显示倒计时 */
+      const left = Math.max(0, Math.ceil(SOLO_LIMIT - (R.soloT || 0)));
       ctx.textAlign = "center"; ctx.font = "bold 18px system-ui"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.fillStyle = left <= 5 ? "#ff9aa8" : "#f2ecff";
       ctx.strokeText(`剩 ${left} 秒`, W / 2, H * 0.2 - 24); ctx.fillText(`剩 ${left} 秒`, W / 2, H * 0.2 - 24);
     }
