@@ -1,8 +1,8 @@
-import { keysFor, keyName } from "./keybinds.js?v=1797468892";
-import { stickSens, cancelRange } from "./settings.js?v=1797468892";
+import { keysFor, keyName } from "./keybinds.js?v=1797469059";
+import { stickSens, cancelRange } from "./settings.js?v=1797469059";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1797468892";
+import { h } from "./util.js?v=1797469059";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -376,11 +376,11 @@ export function touchControls(press, opts = {}) {
       spellBtn.classList.toggle("cd", cd > 0); label.textContent = cd > 0 ? Math.ceil(cd) : opts.spell.ch;
     }, 120);
   }
-  return h("div", { class: "ctrl-wrap" }, keyLegend(opts), h("div", { class: "pad4" }, left,
+  return applyPadLayout(h("div", { class: "ctrl-wrap" }, keyLegend(opts), h("div", { class: "pad4" }, left,
     h("div", { class: "p4-right" + (opts.unarmed ? " unarmed" : "") },
       ...(opts.unarmed ? [btn("跳", "jump", "p4-at"), aimBtn("冲", "p4-dg", "dodge")] : [aimBtn("大招", "p4-sk", "skill"), aimBtn("闪", "p4-dg", "dodge"), opts.ranged ? rangedAtk() : meleeAtk(), spellBtn, opts.belt ? null : btn("跳", "jump", "p4-jmini")])), /* 攻右下角的小跳键（2026-12-16）；忍斗没有跳 */
     h("div", { class: "p4-tip", text: opts.tip ? opts.tip : opts.char?.tide ? "点攻发射水弹 · 长按并滑动移动落点 · 松手发射" : opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
-      : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" })));
+      : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" }))));
 }
 
 // 攻击键：按下立刻普通攻击（不用等松手）；一直按住超过 0.35 秒，接一下重击。返回 (down) => void
@@ -436,4 +436,50 @@ export function brawlControls(game) {
   const jumpBtn = h("button", { class: "pb bz-jump" }, "跳");
   jumpBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); game().jump(); });
   return h("div", { class: "pad4 brawl-pad" }, move, h("div", { class: "bz-right" }, sup, atk, dashBtn, jumpBtn));
+}
+
+/* ---------- 自己调手机按键位置（2026-12-16） ----------
+   存在这台设备（localStorage msj_padlayout）：{ 按键的 class: { x, y, s } }，x / y 是相对默认位置挪了多少像素，s 是大小倍数。
+   只调右边这几个键；左边摇杆是手指按哪就在哪，不用调。 */
+const PAD_KEY = "msj_padlayout";
+const EDITABLE = [["p4-at", "攻"], ["p4-dg", "闪"], ["p4-sk", "大招"], ["p4-sp", "六生相"], ["p4-jmini", "跳"]];
+const loadPad = () => { try { return JSON.parse(localStorage.getItem(PAD_KEY) || "{}") || {}; } catch (_) { return {}; } };
+const savePad = (L) => { try { localStorage.setItem(PAD_KEY, JSON.stringify(L)); } catch (_) {} };
+const padBtns = (root) => EDITABLE.map(([c]) => [c, root.querySelector(".p4-right ." + c)]).filter(([, b]) => b);
+function placeBtn(b, v) { b.style.translate = v && (v.x || v.y) ? `${v.x || 0}px ${v.y || 0}px` : ""; b.style.scale = v && v.s && v.s !== 1 ? String(v.s) : ""; }
+export function applyPadLayout(root) { const L = loadPad(); for (const [c, b] of padBtns(root)) placeBtn(b, L[c]); return root; }
+
+/* 进入调整：拖按键换位置，点一下选中再调大小。这期间按键不会触发动作。done() 在点「完成」后调 */
+export function startPadEdit(root, done) {
+  const L = loadPad(), right = root.querySelector(".p4-right");
+  if (!right) { done && done(); return; }
+  let sel = null, drag = null;
+  const name = (c) => (EDITABLE.find((e) => e[0] === c) || [, ""])[1];
+  const tip = h("span", { text: "拖动按键换位置 · 点一下选中再调大小" });
+  const pick = (c) => { sel = c; for (const [k, b] of padBtns(root)) b.classList.toggle("sel", k === c); tip.textContent = c ? `选中：${name(c)}（${Math.round(((L[c] && L[c].s) || 1) * 100)}%）` : "拖动按键换位置 · 点一下选中再调大小"; };
+  const size = (d) => { if (!sel) { tip.textContent = "先点一个按键"; return; } const v = (L[sel] ||= {}); v.s = Math.max(0.6, Math.min(1.8, Math.round(((v.s || 1) + d) * 100) / 100)); placeBtn(root.querySelector(".p4-right ." + sel), v); savePad(L); pick(sel); };
+  const bar = h("div", { class: "pad-edit-bar" }, tip,
+    h("div", {}, h("button", { class: "btn", onclick: () => size(-0.1) }, "小一点"), h("button", { class: "btn", onclick: () => size(0.1) }, "大一点"),
+      h("button", { class: "btn", onclick: () => { for (const k in L) delete L[k]; savePad(L); for (const [, b] of padBtns(root)) placeBtn(b, null); pick(null); } }, "恢复默认"),
+      h("button", { class: "btn solid", onclick: () => finish() }, "完成")));
+  const inBar = (e) => bar.contains(e.target);
+  const k = () => { const r = right.getBoundingClientRect(); return right.offsetWidth ? r.width / right.offsetWidth : 1; }; /* 按键大小设置会把整块缩放 */
+  const down = (e) => {
+    if (inBar(e)) return; e.preventDefault(); e.stopPropagation();
+    const hit = padBtns(root).find(([, b]) => b.contains(e.target));
+    if (!hit) { pick(null); return; }
+    const [c] = hit, v = (L[c] ||= {});
+    pick(c); drag = { c, id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: v.x || 0, y0: v.y || 0, k: k() };
+  };
+  const move = (e) => {
+    if (inBar(e)) return; e.preventDefault(); e.stopPropagation();
+    if (!drag || e.pointerId !== drag.id) return;
+    const v = L[drag.c]; v.x = Math.round(drag.x0 + (e.clientX - drag.sx) / drag.k); v.y = Math.round(drag.y0 + (e.clientY - drag.sy) / drag.k);
+    placeBtn(root.querySelector(".p4-right ." + drag.c), v);
+  };
+  const up = (e) => { if (inBar(e)) return; e.preventDefault(); e.stopPropagation(); if (drag && e.pointerId === drag.id) { drag = null; savePad(L); } };
+  const evs = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["touchstart", (e) => { if (!inBar(e)) e.stopPropagation(); }], ["contextmenu", (e) => e.preventDefault()]];
+  for (const [t, f] of evs) root.addEventListener(t, f, { capture: true });
+  root.classList.add("pad-edit"); root.append(bar);
+  function finish() { for (const [t, f] of evs) root.removeEventListener(t, f, { capture: true }); root.classList.remove("pad-edit"); pick(null); bar.remove(); savePad(L); done && done(); }
 }

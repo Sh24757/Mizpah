@@ -910,3 +910,11 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 
 /* 攻右下角的小跳键（2026-12-16）：摇杆上推照样能跳 */
 .p4-right .p4-jmini { right: -14px; bottom: -12px; width: 40px; height: 40px; font-size: 13px; z-index: 2; border-color: rgba(255,255,255,.35); color: rgba(255,255,255,.85); }
+
+/* 调整手机按键位置 */
+.pad-edit .p4-right .pb { outline: 2px dashed rgba(255,255,255,.55); outline-offset: 2px; }
+.pad-edit .p4-right .pb.sel { outline: 2px solid #f3d27a; }
+.pad-edit .js-zone { pointer-events: none; }
+.pad-edit-bar { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; pointer-events: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(20,16,28,.92); color: #f2ecff; font-size: 13px; max-width: 94vw; }
+.pad-edit-bar > div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
