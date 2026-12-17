@@ -20,15 +20,61 @@ function pat(g, k, size) { // 贴图平铺：缩成 size 像素一块
 }
 const rnd = (seed) => { let v = seed >>> 0; return () => (v = Math.imul(v, 1664525) + 1013904223 >>> 0) / 4294967296; };
 
-/* 背景：远景全景图（视差），地面贴图。画了返回 true */
+/* 新分城的背景：天空、月亮、远处的城（代码画，慢慢移，视差），近处一排房子（Gemini 画的房子图，固定在地面上不动） */
+function cityBackdrop(g, W, ground, cam, world, seed) {
+  const sky = g.createLinearGradient(0, 0, 0, ground);
+  sky.addColorStop(0, "#0a0d24"); sky.addColorStop(0.6, "#1c2446"); sky.addColorStop(1, "#2a3158");
+  g.fillStyle = sky; g.fillRect(0, 0, W, ground);
+  const r0 = rnd(seed * 3 + 11); // 星星：几乎不动
+  g.fillStyle = "rgba(220,230,255,0.7)";
+  for (let i = 0; i < 70; i++) { const x = ((r0() * W * 2 - cam * 0.02) % (W * 2) + W * 2) % (W * 2) - W * 0.5, y = r0() * ground * 0.55, s = r0() < 0.15 ? 2 : 1; g.fillRect(Math.floor(x), Math.floor(y), s, s); }
+  // 月亮：挂在天上基本不动
+  const mx = W * 0.72 - cam * 0.01, my = ground * 0.2, mr = Math.max(18, ground * 0.06);
+  g.save(); g.shadowColor = "rgba(200,215,255,0.8)"; g.shadowBlur = 30; g.fillStyle = "#dfe7ff"; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill(); g.restore();
+  g.fillStyle = "#1c2446"; g.beginPath(); g.arc(mx + mr * 0.45, my - mr * 0.2, mr * 0.9, 0, Math.PI * 2); g.fill(); // 月牙
+  // 远处的城：两层尖顶剪影，越远移得越慢
+  const layer = (k, base, hMin, hMax, col, sd) => {
+    const r = rnd(sd), step = 46; g.fillStyle = col;
+    const start = Math.floor((cam * k) / step) - 2;
+    for (let i = start; i < start + W / step + 4; i++) {
+      const rr = rnd(sd * 31 + i * 977); const h = hMin + rr() * (hMax - hMin), w = step * (0.7 + rr() * 0.6), x = i * step - cam * k;
+      g.fillRect(Math.floor(x), Math.floor(base - h), Math.ceil(w), Math.ceil(h + 2));
+      if (rr() < 0.55) { g.beginPath(); g.moveTo(x - 2, base - h); g.lineTo(x + w / 2, base - h - 18 - rr() * 30); g.lineTo(x + w + 2, base - h); g.fill(); } // 尖顶
+      if (rr() < 0.25) { g.fillStyle = "rgba(255,190,110,0.55)"; g.fillRect(Math.floor(x + w * 0.4), Math.floor(base - h * 0.6), 3, 4); g.fillStyle = col; } // 零星的窗光
+    }
+  };
+  layer(0.08, ground * 0.78, ground * 0.12, ground * 0.32, "#252d58", seed + 5);
+  // 远处的神殿高塔
+  const tx = W * 0.35 - cam * 0.12, th = ground * 0.62;
+  g.fillStyle = "#222a52"; g.fillRect(Math.floor(tx), Math.floor(ground * 0.8 - th), 34, th); g.beginPath(); g.moveTo(tx - 4, ground * 0.8 - th); g.lineTo(tx + 17, ground * 0.8 - th - 46); g.lineTo(tx + 38, ground * 0.8 - th); g.fill();
+  layer(0.2, ground * 0.9, ground * 0.1, ground * 0.26, "#1d2447", seed + 9);
+  // 雾
+  const fog = g.createLinearGradient(0, ground * 0.55, 0, ground); fog.addColorStop(0, "rgba(90,110,160,0)"); fog.addColorStop(1, "rgba(90,110,160,0.28)");
+  g.fillStyle = fog; g.fillRect(0, ground * 0.55, W, ground * 0.45);
+  // 近处一排房子：用房子图，跟着地面走（固定不动），压暗当背景
+  g.save(); g.translate(-cam, 0);
+  const r = rnd(seed * 13 + 3);
+  for (let x = -100; x < world + 200; ) {
+    const k = "house" + Math.floor(r() * 4), im = IMG[k]; const h = ground * (0.3 + r() * 0.08), w = im ? h * im.width / im.height : 120;
+    if (im && x + w > cam - 50 && x < cam + W + 50) { g.drawImage(im, Math.floor(x), Math.floor(ground - h), Math.ceil(w), Math.ceil(h)); }
+    x += w + 6 + r() * 40;
+  }
+  g.restore();
+  g.fillStyle = "rgba(20,26,60,0.6)"; g.fillRect(0, ground * 0.6, W, ground * 0.4); // 房子压暗，和前面能站的房子分开
+}
+
+/* 背景：天空和远景（新分城是代码画 + 房子图；地宫是图），地面贴图。画了返回 true */
 export function drawRegionBG(g, region, W, H, ground, cam, world, seed) {
   const bgk = region === "city" ? "bg_city" : "bg_crypt", tile = region === "city" ? "t_stone" : "c_moss";
   if (!ok(bgk, tile)) return false;
   g.save(); g.imageSmoothingEnabled = false;
   g.fillStyle = region === "city" ? "#141832" : "#0b0b12"; g.fillRect(0, 0, W, H);
-  const im = IMG[bgk], bh = ground + 40, bw = bh * im.width / im.height, off = -(cam % bw); /* 图里画的是近处的房子和柱子，所以跟着地面一起走（不做视差），看起来是固定在那里的 */
-  for (let x = off - bw; x < W + bw; x += bw) g.drawImage(im, Math.floor(x), ground + 40 - bh, Math.ceil(bw) + 1, bh);
-  g.fillStyle = region === "city" ? "rgba(10,12,30,0.28)" : "rgba(0,0,0,0.35)"; g.fillRect(0, 0, W, ground); // 压暗一点，人物看得清
+  if (region === "city") cityBackdrop(g, W, ground, cam, world, seed);
+  else {
+    const im = IMG[bgk], bh = ground + 40, bw = bh * im.width / im.height, off = -(cam % bw); /* 地宫：图里是近处的柱子，跟着地面一起走 */
+    for (let x = off - bw; x < W + bw; x += bw) g.drawImage(im, Math.floor(x), ground + 40 - bh, Math.ceil(bw) + 1, bh);
+    g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(0, 0, W, ground);
+  }
   // 中景装饰（跟着地面走，不挡路）
   g.translate(-cam, 0);
   const r = rnd(seed * 7 + (region === "city" ? 1 : 2));
