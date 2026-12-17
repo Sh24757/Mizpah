@@ -4,7 +4,7 @@
 // 跳：跳在空中时地面的挥砍和大招都打不到你，还能越过墙；空中按攻击 = 落地重砸
 // 手机：左摇杆移动；右边“攻”“大招”点一下自动瞄准最近的敌人，拖动可以自己瞄，松手出手；“冲”冲刺
 
-import { sfx } from "./sfx.js?v=1797471470";
+import { sfx } from "./sfx.js?v=1797471598";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

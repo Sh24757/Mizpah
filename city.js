@@ -69,11 +69,7 @@ function cityBackdrop(g, W, ground, cam, world, seed) {
   // 雾
   const fog = g.createLinearGradient(0, ground * 0.55, 0, ground); fog.addColorStop(0, "rgba(90,110,160,0)"); fog.addColorStop(1, "rgba(90,110,160,0.28)");
   g.fillStyle = fog; g.fillRect(0, ground * 0.55, W, ground * 0.45);
-  // 近处：一道暗色的外城墙剪影（不是房子，一看就知道上不去），跟着地面走
-  g.save(); g.translate(-cam, 0); g.fillStyle = "#121731";
-  const wy = ground * 0.72; g.fillRect(cam - 40, wy, W + 80, ground - wy);
-  for (let cx = Math.floor((cam - 40) / 34) * 34; cx < cam + W + 40; cx += 34) g.fillRect(cx, wy - 12, 20, 12); // 垛口
-  g.restore();
+  /* 近处不再画任何像能站的东西（外城墙剪影也去掉了）：背景只有天空和远处慢慢移的城 */
 }
 
 /* 背景：天空和远景（新分城是代码画 + 房子图；地宫是图），地面贴图。画了返回 true */
