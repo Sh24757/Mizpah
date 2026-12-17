@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797468135";
-import { keyAction } from "./keybinds.js?v=1797468135";
-import { shakeMul } from "./settings.js?v=1797468135";
+import { vista, paving } from "./vistas.js?v=1797468285";
+import { keyAction } from "./keybinds.js?v=1797468285";
+import { shakeMul } from "./settings.js?v=1797468285";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797468135";
-import { foesFor } from "./kairi.js?v=1797468135";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797468135";
-import { drawFx } from "./fx.js?v=1797468135";
-import { drawGhost } from "./moves.js?v=1797468135";
-import { CHARACTERS } from "./characters.js?v=1797468135";
-import { skinOf } from "./skins.js?v=1797468135";
-import { spellById, randomSpell } from "./spells.js?v=1797468135";
-import { holdAttack } from "./controls.js?v=1797468135";
-import { sfx, watchFighter } from "./sfx.js?v=1797468135";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797468285";
+import { foesFor } from "./kairi.js?v=1797468285";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797468285";
+import { drawFx } from "./fx.js?v=1797468285";
+import { drawGhost } from "./moves.js?v=1797468285";
+import { CHARACTERS } from "./characters.js?v=1797468285";
+import { skinOf } from "./skins.js?v=1797468285";
+import { spellById, randomSpell } from "./spells.js?v=1797468285";
+import { holdAttack } from "./controls.js?v=1797468285";
+import { sfx, watchFighter } from "./sfx.js?v=1797468285";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -35,7 +35,16 @@ export function createArena(canvas, o) {
   const BELT = !!o.belt, BD = 250; // 前后深度加大，走位空间更多 // 平面模式：上下是前后，没有跳跃；BD = 场地前后的深度
   /* 忍斗 2 对 2（人机版）：o.duo = { ally: {char, spell}, opp2: {char, spell} }；我 + 人机队友 对 两个人机。回放从录像头里的 duo 认出来 */
   const DUO_LIMIT = 120; /* 2 对 2 每回合最多 120 秒 */
-  const SOLO_LIMIT = 180; /* 单挑（含三人组、忍斗 1 对 1、联机）每回合最多 180 秒，到时间按剩余血量比例判；不想等可以投降 */
+  const SOLO_LIMIT = 600; /* 单挑（含三人组、忍斗 1 对 1、联机）每回合最多 10 分钟，到时间按剩余血量比例判；不想等可以投降 */
+  /* 越拖越危险（2026-12-16）：每过 1 分钟，打出的伤害多 50%、闪避冷却多 0.1 秒；第 1 分钟以后两边的墙慢慢往里收，第 8 分钟收到最窄，没地方跑 */
+  const RAMP = { dmg: 0.5, dodge: 0.1, shrinkFrom: 60, shrinkTo: 480, minW: 460 };
+  const soloMin = () => Math.floor((R.soloT || 0) / 60);
+  function soloBounds() { /* 现在能站的范围 [左, 右] */
+    const full = world.width, floor = Math.min(full, RAMP.minW);
+    const k = Math.max(0, Math.min(1, ((R.soloT || 0) - RAMP.shrinkFrom) / (RAMP.shrinkTo - RAMP.shrinkFrom)));
+    const m = ((full - floor) / 2) * k;
+    return [20 + m, full - 20 - m];
+  }
   const DUO = BELT && (RP ? !!(RP.head && RP.head.duo) : o.mode === "bot" && !!(o.duo && o.duo.ally && o.duo.opp2));
   let cineX = 0, cineZ = 1, cineT = 0, cineF = null, camReady = false, shiftY = 0;
   /* 死亡特写（2026-12-13）：有人被打倒 → 镜头快速拉近到倒下的人，旁边站着的人和背景压暗，只亮着倒下的人，上下黑边；
@@ -220,7 +229,7 @@ export function createArena(canvas, o) {
   }
   function resetRound(fresh) {
     if (DUO) { for (const b of brains) b.reset(); duoPlace(); R.duoT = 0; R.phase = "intro"; R.timer = 1.4; R.msg = `第 ${R.round} 回合`; return; }
-    bot?.reset(); R.soloT = 0; R.timeSent = false;
+    bot?.reset(); R.soloT = 0; R.timeSent = false; for (const f of [me, opp]) { f.ramp = 1; f.dodgeAdd = 0; }
     if (TEAM && !fresh) {
       const prevMe = me.char.id;
       teamSwap(me, TEAM.mine, ti, lastWin === "me");
@@ -450,7 +459,10 @@ export function createArena(canvas, o) {
       }
     }
     else if (R.phase === "fight") {
-      R.soloT = (R.soloT || 0) + dt;
+      const m0 = soloMin(); R.soloT = (R.soloT || 0) + dt; const mn = soloMin();
+      for (const f of [me, opp]) { f.ramp = 1 + RAMP.dmg * mn; f.dodgeAdd = RAMP.dodge * mn; }
+      if (mn > m0) fx.text((me.x + opp.x) / 2, world.ground - 190, `第 ${mn + 1} 分钟 · 伤害 ×${(1 + RAMP.dmg * mn).toFixed(1)}`, "#ffb38a", true);
+      if (R.soloT > RAMP.shrinkFrom) { const [lo, hi] = soloBounds(); for (const f of [me, opp]) if (!f.remote && !f.ko) f.x = Math.max(lo, Math.min(hi, f.x)); } /* 墙往里收：把人推进来 */
       if (!me.ko && !opp.ko && R.soloT >= SOLO_LIMIT && !R.timeSent) soloTimeUp();
       if (me.ko) { if (o.mode === "pvp") o.conn.sendEvent({ k: "ko", r: R.round, out: KOF ? ti + 1 >= TEAM.mine.length : false }); endRound(false); }
       else if (opp.ko && o.mode === "bot") endRound(true);
@@ -549,6 +561,11 @@ export function createArena(canvas, o) {
       ctx.fillStyle="#e8a193";ctx.fillRect(-W,backLine+BD+6,WW+2*W,2);
       ctx.strokeStyle="#d6c6a52b";ctx.lineWidth=2;
       ctx.beginPath();ctx.ellipse(WW/2,world.ground,104,58,0,0,Math.PI*2);ctx.stroke();
+    }
+    if (!DUO && !RP && !TRAIN && (R.soloT || 0) > RAMP.shrinkFrom) { /* 单挑：往里收的墙，墙外压暗 */
+      const [lo, hi] = soloBounds(), top = -H * 2, hh = H * 4;
+      ctx.fillStyle = "rgba(20,8,16,0.55)"; ctx.fillRect(-W, top, lo + W, hh); ctx.fillRect(hi, top, WW + W - hi, hh);
+      ctx.fillStyle = "rgba(255,150,120,0.75)"; ctx.fillRect(lo - 3, top, 3, hh); ctx.fillRect(hi, top, 3, hh);
     }
     if (TRAIN) { ctx.fillStyle = "rgba(243,210,122,0.35)"; ctx.fillRect(world.home - 1, world.ground + 3, 2, 14); } // 中线记号
     // 实心障碍物
@@ -713,6 +730,10 @@ export function createArena(canvas, o) {
       const left = Math.max(0, Math.ceil(SOLO_LIMIT - (R.soloT || 0)));
       ctx.textAlign = "center"; ctx.font = "bold 18px system-ui"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.fillStyle = left <= 5 ? "#ff9aa8" : "#f2ecff";
       ctx.strokeText(`剩 ${left} 秒`, W / 2, H * 0.2 - 24); ctx.fillText(`剩 ${left} 秒`, W / 2, H * 0.2 - 24);
+    }
+    if (!DUO && !RP && o.mode !== "train" && R.phase === "fight" && soloMin() > 0) { /* 单挑：现在的伤害倍数 */
+      ctx.textAlign = "center"; ctx.font = "bold 14px system-ui"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.fillStyle = "#ffb38a";
+      const tx = `伤害 ×${(1 + RAMP.dmg * soloMin()).toFixed(1)}`; ctx.strokeText(tx, W / 2, H * 0.2 - 46); ctx.fillText(tx, W / 2, H * 0.2 - 46);
     }
     if (DUO && !RP && R.phase === "fight" && me.ko && !ally.ko) { /* 2 对 2：我倒下了，队友还在打 */
       ctx.textAlign = "center"; ctx.font = "bold 16px system-ui"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.fillStyle = "#c8ecff";
