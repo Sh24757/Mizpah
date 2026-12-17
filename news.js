@@ -1,9 +1,10 @@
 /* 公告：登录的玩家才看得到（游客看不到）。新的写在最上面，id 不能重复。
-   放在站内邮箱里，看过了也一直留着；有没看过的，顶栏邮箱亮红点。看过哪些存在这台设备（localStorage msj_news_<账号>）。
+   放在站内邮箱里，一封一行，点开才看全文；看过了也一直留着。有没看过的，顶栏邮箱亮红点。看过哪些存在这台设备（localStorage msj_news_<账号>）。
    公告写在代码里，所以玩家看到新公告 = 这次推送已经上线了。 */
-import { h } from "./util.js?v=1797546714";
+import { h, modal } from "./util.js?v=1797546870";
 
 export const NEWS = [
+  { id: "2026-12-17-mail", t: "12 月 17 日", title: "公告改成一封一封的", body: ["站内邮箱里的公告现在一封一行，点开才看全部内容，以前的也都还在下面。"] },
   { id: "2026-12-17-news", t: "12 月 17 日", title: "公告放进站内邮箱", body: ["以后每次更新都会在站内邮箱里发一条公告，看过了也会一直留着。有新公告时，顶栏邮箱会亮红点。"] },
   { id: "2026-12-17-night", t: "12 月 17 日", title: "不死长夜：新地图", body: [
     "新加第 7 关「遗落王城」。",
@@ -18,15 +19,25 @@ export const NEWS = [
 
 const key = (api) => "msj_news_" + ((api.user && api.user.uid) || "");
 const seen = (api) => { try { return new Set(JSON.parse(localStorage.getItem(key(api)) || "[]")); } catch (_) { return new Set(); } };
-/* 信箱红点用：有几条没看过 */
+const markRead = (api, id) => { const s = seen(api); s.add(id); try { localStorage.setItem(key(api), JSON.stringify([...s])); } catch (_) {} };
+/* 信箱红点用：有几条没看过（点开那一封才算看过） */
 export const newsUnread = (api) => { if (!api.user) return 0; const s = seen(api); return NEWS.filter((n) => !s.has(n.id)).length; };
-export const markNewsRead = (api) => { try { localStorage.setItem(key(api), JSON.stringify(NEWS.map((n) => n.id))); } catch (_) {} };
-/* 信箱里的公告：全部都放着，看过了也不删 */
-export function newsLetters(api) {
-  if (!api.user) return [];
+
+/* 信箱里的公告：一封一行（信封、标题、日期），点开才看全部内容。全部都留着，看过了也不删。onRead：看完一封，刷新红点 */
+export function newsLetters(api, onRead) {
+  if (!api.user || !NEWS.length) return null;
   const s = seen(api);
-  return NEWS.map((n) => h("section", { class: "card lore-letter news-letter" },
-    h("h3", {}, "站长公告 · " + n.title + (s.has(n.id) ? "" : "　·新")),
-    h("small", { class: "muted" }, n.t),
-    h("ul", {}, ...n.body.map((l) => h("li", { text: l })))));
+  const row = (n) => {
+    const b = h("button", { class: "news-row" + (s.has(n.id) ? "" : " unread") },
+      h("span", { class: "news-env", text: "✉" }), h("span", { class: "news-title", text: n.title }), h("span", { class: "news-date muted", text: n.t }));
+    b.addEventListener("click", () => {
+      markRead(api, n.id); b.classList.remove("unread"); onRead && onRead();
+      let close = null;
+      close = modal(h("h3", { text: n.title }), h("small", { class: "muted" }, "站长公告 · " + n.t),
+        h("ul", { class: "news-body" }, ...n.body.map((l) => h("li", { text: l }))),
+        h("button", { class: "btn", onclick: () => close && close() }, "关闭"));
+    });
+    return b;
+  };
+  return h("section", { class: "card lore-letter news-box" }, h("h3", {}, "站长公告"), h("div", { class: "news-rows" }, ...NEWS.map(row)));
 }
