@@ -28,6 +28,7 @@ function stoneCanvas(size) { // 代码画的石砖（错缝砌的方石块），
   }
   return c;
 }
+const idt = (pt) => { if (pt && pt.setTransform) pt.setTransform(new DOMMatrix()); return pt; }; /* 世界坐标里用的贴图：清掉平台那边设的偏移 */
 function pat(g, k, size) { // 贴图平铺：缩成 size 像素一块
   const key = k + size; if (pats[key]) return pats[key];
   if (k === "t_stone") return (pats[key] = g.createPattern(stoneCanvas(size), "repeat"));
@@ -95,7 +96,7 @@ export function drawRegionBG(g, region, W, H, ground, cam, world, seed) {
     g.globalAlpha = 0.85; g.drawImage(d, Math.floor(x - w / 2), Math.floor(ground - h + 4), Math.ceil(w), Math.ceil(h)); g.globalAlpha = 1;
   }
   // 地面
-  const p = pat(g, tile, 64); if (p) { g.fillStyle = p; g.fillRect(cam - 64, ground, W + 128, H - ground + 60); }
+  const p = idt(pat(g, tile, 64)); if (p) { g.fillStyle = p; g.fillRect(cam - 64, ground, W + 128, H - ground + 60); }
   g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(cam - 64, ground, W + 128, 6);
   g.restore();
   return true;
@@ -104,24 +105,25 @@ export function drawRegionBG(g, region, W, H, ground, cam, world, seed) {
 /* 平台：house = 一栋房子（屋顶能站），step = 木栈道 / 石台，wall = 路障。画了返回 true */
 export function drawRegionPlat(g, region, pl, x, y, ground, time) {
   const city = region === "city";
+  const at = (pt) => { if (pt && pt.setTransform) pt.setTransform(new DOMMatrix([1, 0, 0, 1, Math.round(x), Math.round(y)])); return pt; }; /* 贴图跟着平台一起走（以前贴图固定在屏幕上，走动时平台里的花纹像在滑） */
   g.save(); g.imageSmoothingEnabled = false;
   const h = ground - y;
-  if (pl.kind === "street") { const t = pat(g, city ? "t_stone" : "c_moss", 48); if (!t) { g.restore(); return false; } g.fillStyle = t; g.fillRect(x, y - 2, pl.w, 20); g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(x, y + 18, pl.w, 5); }
+  if (pl.kind === "street") { const t = at(pat(g, city ? "t_stone" : "c_moss", 48)); if (!t) { g.restore(); return false; } g.fillStyle = t; g.fillRect(x, y - 2, pl.w, 20); g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(x, y + 18, pl.w, 5); }
   else if (pl.kind === "floor" || pl.kind === "roof" || pl.kind === "walk") { // 建筑里的地板 / 屋顶 / 城墙走道：只画一层板子
-    const top = pat(g, pl.kind === "roof" ? (city ? "t_roof" : "c_moss") : pl.kind === "walk" ? (city ? "t_stone" : "c_moss") : (city ? "t_wood" : "c_moss"), 40);
+    const top = at(pat(g, pl.kind === "roof" ? (city ? "t_roof" : "c_moss") : pl.kind === "walk" ? (city ? "t_stone" : "c_moss") : (city ? "t_wood" : "c_moss"), 40));
     if (!top) { g.restore(); return false; }
     g.fillStyle = top; g.fillRect(x, y - 2, pl.w, 14); g.fillStyle = "rgba(0,0,0,0.4)"; g.fillRect(x, y + 12, pl.w, 4);
   } else if (pl.kind === "house") {
     const k = city ? `house${Math.abs(Math.round(pl.x / 7)) % 4}` : "c_brick";
     if (!IMG[k]) { g.restore(); return false; }
     if (city) { const im = IMG[k], w = pl.w + 24; g.drawImage(im, Math.floor(x - 12), Math.floor(y - 6), Math.ceil(w), Math.ceil(h + 6)); }
-    else { const p = pat(g, "c_brick", 56); g.fillStyle = p; g.fillRect(x, y, pl.w, h); g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x, y, pl.w, h); }
-    const top = pat(g, city ? "t_roof" : "c_moss", 40); if (top) { g.fillStyle = top; g.fillRect(x - 4, y - 4, pl.w + 8, 12); }
+    else { const p = at(pat(g, "c_brick", 56)); g.fillStyle = p; g.fillRect(x, y, pl.w, h); g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x, y, pl.w, h); }
+    const top = at(pat(g, city ? "t_roof" : "c_moss", 40)); if (top) { g.fillStyle = top; g.fillRect(x - 4, y - 4, pl.w + 8, 12); }
   } else if (pl.kind === "wall") {
     const k = city ? "barricade" : "c_stump"; const im = IMG[k]; if (!im) { g.restore(); return false; }
     const w = pl.w + 30; g.drawImage(im, Math.floor(x - 15), Math.floor(y - 8), Math.ceil(w), Math.ceil(h + 8));
   } else {
-    const top = pat(g, city ? "t_wood" : "c_moss", 44), side = pat(g, city ? "t_stone" : "c_brick", 48);
+    const top = at(pat(g, city ? "t_wood" : "c_moss", 44)), side = at(pat(g, city ? "t_stone" : "c_brick", 48));
     if (!top || !side) { g.restore(); return false; }
     g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x + 8, y + 14, pl.w - 16, h - 14);
     g.fillStyle = side; g.fillRect(x + 10, y + 14, 14, h - 14); g.fillRect(x + pl.w - 24, y + 14, 14, h - 14); // 两根支柱
@@ -200,7 +202,7 @@ export function drawStructs(g, region, structs, ground0, cam, W) {
     ground = ground0;
     if (s.kind === "street") { // 地下：街面下面是暗的地窖 / 地下通道，洞口那里能看到街面断开
       g.fillStyle = city ? "rgba(6,8,18,0.72)" : "rgba(0,0,0,0.6)"; g.fillRect(cam - 20, ground - s.h, W + 40, s.h);
-      const side = pat(g, city ? "t_stone" : "c_brick", 56);
+      const side = idt(pat(g, city ? "t_stone" : "c_brick", 56));
       for (const sg of s.segs) { if (sg.x + sg.w < cam - 20 || sg.x > cam + W + 20) continue;
         g.fillStyle = side || "#333"; g.globalAlpha = 0.35; g.fillRect(sg.x, ground - s.h, sg.w, s.h); g.globalAlpha = 1;
         g.fillStyle = "rgba(5,5,12,0.75)"; for (let ax = sg.x + 40; ax + 70 < sg.x + sg.w; ax += 150) { const ah = s.h * 0.62; g.fillRect(ax, ground - ah, 70, ah); g.beginPath(); g.arc(ax + 35, ground - ah, 35, Math.PI, 0); g.fill(); } }
@@ -211,16 +213,16 @@ export function drawStructs(g, region, structs, ground0, cam, W) {
     if (s.kind === "house") {
       const im = city ? IMG["house" + s.img] : null;
       if (im) { g.drawImage(im, Math.floor(s.x - 14), Math.floor(top - s.h * 0.28), Math.ceil(s.w + 28), Math.ceil(s.h * 1.28)); }
-      else { g.fillStyle = pat(g, city ? "t_wood" : "c_brick", 56) || "#2a2a3a"; g.fillRect(s.x, top, s.w, s.h); }
+      else { g.fillStyle = idt(pat(g, city ? "t_wood" : "c_brick", 56)) || "#2a2a3a"; g.fillRect(s.x, top, s.w, s.h); }
       g.fillStyle = "rgba(8,8,20,0.55)"; g.fillRect(s.x + 8, top + 10, s.w - 16, s.h - 10); // 剖开看到的屋里：暗一点
       g.fillStyle = "rgba(255,190,110,0.12)"; for (let i = 1; i * 70 < s.h; i++) g.fillRect(s.x + 8, ground - i * 70 - 46, s.w - 16, 40); // 每层的灯光
     } else if (s.kind === "tower") {
       const im = city ? IMG.tower : null;
       if (im) g.drawImage(im, Math.floor(s.x - 20), Math.floor(top - 70), Math.ceil(s.w + 40), Math.ceil(s.h + 70));
-      else { g.fillStyle = pat(g, "c_brick", 56) || "#2a2a3a"; g.fillRect(s.x, top - 30, s.w, s.h + 30); }
+      else { g.fillStyle = idt(pat(g, "c_brick", 56)) || "#2a2a3a"; g.fillRect(s.x, top - 30, s.w, s.h + 30); }
       g.fillStyle = "rgba(8,8,20,0.45)"; g.fillRect(s.x + 6, top, s.w - 12, s.h);
     } else if (s.kind === "rampart") {
-      g.fillStyle = pat(g, city ? "t_stone" : "c_brick", 60) || "#333"; g.fillRect(s.x, top, s.w, s.h);
+      g.fillStyle = idt(pat(g, city ? "t_stone" : "c_brick", 60)) || "#333"; g.fillRect(s.x, top, s.w, s.h);
       g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(s.x, top, s.w, s.h);
       g.fillStyle = "rgba(5,5,15,0.85)"; // 拱门（能看穿过去）
       for (let ax = s.x + 30; ax + 60 < s.x + s.w; ax += 110) { g.fillRect(ax, ground - Math.min(80, s.h - 30), 60, Math.min(80, s.h - 30)); g.beginPath(); g.arc(ax + 30, ground - Math.min(80, s.h - 30), 30, Math.PI, 0); g.fill(); }
