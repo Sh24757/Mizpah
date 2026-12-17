@@ -1,6 +1,7 @@
+import { genProps } from "./props.js?v=1797479398";
 // 不死长夜的区域皮肤：每局随机一个区域（old = 原来代码画的街区，city = 新分城·长夜，crypt = 旧新分城·大神殿地宫）
 // 图是 Gemini 画、抠好绿底放在 art/city/ 里的；图没载完之前退回原来的画法
-import { drawCastle } from "./castle-maps.js?v=1797477254";
+import { drawCastle } from "./castle-maps.js?v=1797479398";
 export const REGIONS = ["old", "city", "crypt", "castle"];
 export const REGION_NAME = { city: "新分城", crypt: "大神殿地宫", castle: "城堡地宫" };
 const NAMES = ["bg_city", "bg_crypt", "house0", "house1", "house2", "house3", "tower", "barricade", "crate", "jars", "lamp", "flag", "brokenwall", "column", "fence", "tent0", "tent1", "tent2", "t_stone", "t_roof", "t_wood", "c_moss", "c_brick", "c_column", "c_stump", "c_chain", "c_coffin", "c_crack"];
@@ -247,8 +248,9 @@ export function cityRoad(width, ground, seed, boss, deep = 0) { /* deep：往下
     structs.push({ kind: "deep", h: deep });
     const rp = r(); portal = rp < 0.45 ? { x: px, h: 0 } : rp < 0.7 ? { x: px, h: deep * 2 + S1 } : { x: px, h: ph + deep * 2 }; // 传送门：将近一半在最深处
   }
+  const props = deep ? genProps(out, width, r, deep, portal) : null; /* 木箱、水晶、暗室宝箱、祭坛、钥匙（props.js） */
   out.sort((a, b) => b.h - a.h);
-  out.structs = structs; out.portal = portal; out.street = S1;
+  out.structs = structs; out.portal = portal; out.street = S1; out.props = props; out.needKey = !!(props && props.some((q) => q.kind === "key"));
   return out;
 }
 

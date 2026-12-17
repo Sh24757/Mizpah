@@ -1,25 +1,26 @@
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797477254";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797477254";
-import { vista, paving } from "./vistas.js?v=1797477254";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797477254";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797477254";
-import { keyAction } from "./keybinds.js?v=1797477254";
-import { shakeMul } from "./settings.js?v=1797477254";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1797479398";
+import { hitProps, drawProps } from "./props.js?v=1797479398";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick } from "./castle-maps.js?v=1797479398";
+import { vista, paving } from "./vistas.js?v=1797479398";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1797479398";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797479398";
+import { keyAction } from "./keybinds.js?v=1797479398";
+import { shakeMul } from "./settings.js?v=1797479398";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1797477254";
-import { sfx } from "./sfx.js?v=1797477254";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797477254";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797477254";
-import { holdAttack } from "./controls.js?v=1797477254";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797477254";
-import { skinOf } from "./skins.js?v=1797477254";
-import { drawFx } from "./fx.js?v=1797477254";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797477254";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1797477254";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797477254";
-import { heroKit } from "./game-heroes.js?v=1797477254"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1797479398";
+import { sfx } from "./sfx.js?v=1797479398";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1797479398";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1797479398";
+import { holdAttack } from "./controls.js?v=1797479398";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797479398";
+import { skinOf } from "./skins.js?v=1797479398";
+import { drawFx } from "./fx.js?v=1797479398";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797479398";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1797479398";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797479398";
+import { heroKit } from "./game-heroes.js?v=1797479398"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -33,7 +34,7 @@ export function createGame(canvas, char, hooks = {}) {
   const castle = () => S && S.region === "castle" && S.route; /* 城堡地宫：六张固定地图（站长画的六张图，每张一关） */
   const cmap = () => castleLevel(S.castleIdx || 0, layerH());
   const deepOf = () => (S && S.deep ? (castle() ? castleDepth(cmap(), BASEG) : layerH() * 2) : 0);
-  const routeW = () => (castle() ? Math.max(cmap().W, W) : Math.max(3200, W * 4));
+  const routeW = () => (castle() ? Math.max(cmap().W, W) : Math.max(7000, Math.min(W * 7, 9000))); /* 新分城 / 地宫：大约是以前的两倍多，一张图要走几分钟 */
   let raf = 0, last = 0, running = false, paused = false;
   const input = { left: false, right: false, ax: 0, ay: 0, up: false, down: false }; // ax/ay：摇杆方向；up/down：键盘 W/S
   let S = null; // 一局的全部状态
@@ -173,6 +174,7 @@ export function createGame(canvas, char, hooks = {}) {
       const b = BLESSINGS.find((x) => x.id === id);
       if (b) { b.apply(S.mods, S.p); S.picks.push(b.id); sfx.bless(); text(S.p.x, S.p.y - 150, "赐福 · " + b.name, "#ffe08a", true); }
       S.choosing = false;
+      if (S.altarPick) { S.altarPick = false; return; } /* 祭坛的赐福：选完接着走，不去下一夜 */
       if (S.mods.greed && !S.greedTwice) { S.greedTwice = true; offerBlessing(); return; } /* 天赋·贪夜：多选一次赐福 */
       S.greedTwice = false; nextNight();
     };
@@ -598,6 +600,17 @@ export function createGame(canvas, char, hooks = {}) {
     S.flash = 0.3; S.slow = 0.4; sfx.revive();
     text(P.x, P.y - 130, "未结", C.glow, true); burst(P.x, P.y - 40, C.glow, 28, 280, 0);
   }
+  function propsBroke(list) { /* 打碎道具：木箱随机掉生命 / 能量 / 源晶，水晶掉源晶，易碎墙露出暗室 */
+    const P = p();
+    for (const q of list) {
+      if (q.kind === "crate") { burst(q.x, GROUND - q.h - 15, "#a07850", 14, 160); const r = Math.random();
+        if (r < 0.3) { P.hp = Math.min(P.max, P.hp + 10); text(q.x, GROUND - q.h - 50, "生命 +10", "#90ffc1"); }
+        else if (r < 0.55) { gainEn(15); text(q.x, GROUND - q.h - 50, "能量 +15", "#ffe38f"); }
+        else if (r < 0.85) { const g = GEM(3 + Math.floor(Math.random() * 5)); S.crystals += g; text(q.x, GROUND - q.h - 50, `+${g}◆`, "#9fe7ff"); } }
+      else if (q.kind === "crystal") { const g = GEM(6 + Math.floor(Math.random() * 6)); S.crystals += g; burst(q.x, GROUND - q.h - 18, "#b39dff", 18, 200); text(q.x, GROUND - q.h - 55, `水晶 · +${g}◆`, "#c4b5fd"); }
+      else if (q.kind === "bwall") { burst(q.x, GROUND - q.h - 40, "#9a8f86", 24, 220); S.shake = Math.max(S.shake, 6); text(q.x, GROUND - q.h - 100, "墙后面有暗室", "#ffe08a", true); }
+    }
+  }
   function hitFoe(f, dmg, kb, up, dir, heavy, noCC, noRec, fixed = false) {
     if (f.st === "dead") return;
     if (f.kind === "weiyuan" && WY.blockHit(f)) return; // 伪源不朽的时候砍不动（拿着分裂花的那一刀除外）
@@ -726,6 +739,7 @@ export function createGame(canvas, char, hooks = {}) {
         const back = SWIFT ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
         const x0 = P.face > 0 ? P.x - back : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + back;
         const y1 = P.y + (P.move === "air" ? 20 : 0), y0 = P.y - M.ry - (P.move === "air" ? 10 : 0);
+        if (S.plats.props) propsBroke(hitProps(S.plats.props, GROUND, x0, x1, y0, y1, P.hitSet)); /* 木箱、水晶、易碎墙 */
         for (const f of S.foes) {
           if (f.st === "dead" || P.hitSet.has(f)) continue;
           if (f.x + f.w / 2 > x0 && f.x - f.w / 2 < x1 && f.y > y0 && f.y - f.h < y1) {
@@ -890,6 +904,7 @@ export function createGame(canvas, char, hooks = {}) {
       else if (!a.big) a.dy += (620 / a.spd) * dt;
       a.x += a.dx * a.spd * dt; a.y += a.dy * a.spd * dt; a.dist += a.spd * dt;
       if (a.y >= GROUND - 2 && !a.big) { a.dist = 1e9; burst(a.x, GROUND, "#d9c9a3", 4, 80); continue; }
+      if (S.plats.props) propsBroke(hitProps(S.plats.props, GROUND, a.x - 8, a.x + 8, a.y - 8, a.y + 8, a.hit));
       for (const f of S.foes) {
         if (f.st === "dead" || a.hit.has(f)) continue;
         if (Math.abs(f.x - a.x) < f.w / 2 + a.r && a.y > f.y - f.h - a.r && a.y < f.y + a.r) {
@@ -902,6 +917,14 @@ export function createGame(canvas, char, hooks = {}) {
     }
     S.arrows = S.arrows.filter((a) => a.dist < a.range);
 
+    if (S.lockMsg > 0) S.lockMsg -= dt;
+    if (S.plats.props) for (const q of S.plats.props) { if (q.shake > 0) q.shake -= dt;
+      if (!P.ground || Math.abs(P.x - q.x) > 28 || Math.abs(P.y - (GROUND - q.h)) > 4 || S.choosing) continue;
+      if (q.kind === "key" && !q.taken) { q.taken = true; S.hasKey = true; text(P.x, P.y - 110, "拿到钥匙 · 传送门开了", "#ffd27a", true); burst(q.x, P.y - 30, "#ffd27a", 16, 180); S.shake = Math.max(S.shake, 4); }
+      else if (q.kind === "chest" && !q.open) { q.open = true; const g = GEM(30 + S.night * 4); S.crystals += g; P.hp = Math.min(P.max, P.hp + 25); gainEn(40); burst(q.x, P.y - 20, "#ffe08a", 22, 220);
+        text(P.x, P.y - 110, `宝箱 · +${g}◆  生命、能量恢复`, "#ffe08a", true); if (Math.random() < 0.5) { text(P.x, P.y - 140, "里面还有一份赐福", "#ffe08a", true); S.altarPick = true; offerBlessing(); } }
+      else if (q.kind === "altar" && !q.used) { q.used = true; burst(q.x, P.y - 50, "#b39dff", 20, 200); text(P.x, P.y - 110, "祭坛 · 选一份赐福", "#c4b5fd", true); S.altarPick = true; offerBlessing(); }
+    }
     if(!LV && P.ground)for(const pl of S.plats){
       if(!pl.prize || Math.abs(P.x-pl.x-pl.w/2)>27 || Math.abs(P.y-GROUND+pl.h)>2)continue;
       if(pl.prize==="key"){ S.collected.add(pl.pid); pl.prize=null; S.hasKey=true; for(const g of S.plats)if(g.gate){ burst(g.x+g.w/2,GROUND-g.h,"#ffd27a",14,160); g.h=-9999; } text(P.x,P.y-110,"拿到钥匙 · 锁着的门开了","#ffd27a",true); S.shake=Math.max(S.shake,4); continue; } /* 城堡地宫第六关 */
@@ -922,7 +945,8 @@ export function createGame(canvas, char, hooks = {}) {
       const alive = S.foes.filter((f) => f.st !== "dead" && !(castle() && !f.fly && (Math.abs(f.y - S.p.y) > layerH() * 1.3 || Math.abs(f.x - S.p.x) > W * 1.5))).length; /* 城堡地宫：留在别的层、走不过来的怪不占名额，不然后面的怪出不来、传送门一直不开 */
       if (S.spawnT <= 0 && alive < Math.min(10,5 + Math.floor(S.night / 2))) { spawn(S.queue[S.queue.length-S.toSpawn]); S.toSpawn--; S.spawnT = Math.max(0.5, 1.6 - S.night * 0.08); }
     } else if (S.route && !S.over && !S.choosing && S.banner <= 0 && (S.plats.portal || S.plats.portals)) { /* 找到传送门才去下一夜（怪没打完也能走） */
-      const P = S.p, pt = (S.plats.portals || [S.plats.portal]).find((q) => q && Math.abs(P.x - q.x) < 34 && Math.abs(P.y - (GROUND - q.h)) < 40); /* 城堡地宫有两个门：最深处、塔顶 */
+      const P = S.p; let pt = (S.plats.portals || [S.plats.portal]).find((q) => q && Math.abs(P.x - q.x) < 34 && Math.abs(P.y - (GROUND - q.h)) < 40);
+      if (pt && S.plats.needKey && !S.hasKey) { if (!(S.lockMsg > 0)) { text(P.x, P.y - 110, "传送门锁着 · 先去找钥匙", "#ffd27a", true); S.lockMsg = 2.5; } pt = null; } /* 有钥匙的图：没拿钥匙进不去 */ /* 城堡地宫有两个门：最深处、塔顶 */
       if (pt) { S.foes = []; S.toSpawn = 0; S.shots = []; burst(pt.x, GROUND - pt.h - 50, "#c8b4ff", 30, 300); if (S.night >= LAST_NIGHT) win(); else offerBlessing(); }
     } else if (!S.route && !S.foes.some((f) => f.st !== "dead") && !S.over && S.banner <= 0 && !S.bossPending && !S.choosing) {
       if (S.night >= LAST_NIGHT) win(); else offerBlessing();
@@ -1134,6 +1158,7 @@ export function createGame(canvas, char, hooks = {}) {
     }else if (LV.drawBG) LV.drawBG(ctx, env()); else drawSky();
     drawPlats();
     if (S.route) for (const q of S.plats.portals || [S.plats.portal]) drawPortal(ctx, q, GROUND, S.cam, S.time, W);
+    if (S.plats.props) drawProps(ctx, S.plats.props, GROUND, S.cam, W, S.time, S.plats.needKey && !S.hasKey ? S.plats.portal : null);
   }
   function drawSky() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
