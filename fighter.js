@@ -1541,7 +1541,7 @@ export class Fighter {
         this.waves.push({ x: this.x + d * 30, y: this.y - 50, dx: d, dy: 0, dir: d, dist: 0, hit: this.hitSet, ctl: true, z: this.belt ? this.z : null }); this.fx.shake = Math.max(this.fx.shake, 6);
       }
       if (active && !M.shoot && !M.cmd) {
-        const back = this.swift ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
+        const back = this.swift ? 30 : 40; /* 身后的判定：自己身体也算（2026-12-19，以前灵动只有 10，两个人叠在一起、对面稍微靠后就打不到）；塞连斯的剑能扫到自己身后一小段 */
         const pass = this.passing && this.move === "l3"; // 藤希穿身而过的第三下：身前身后都算
         const x0 = pass ? this.x - 50 : this.face > 0 ? this.x - back : this.x - M.rx, x1 = pass ? this.x + 50 : this.face > 0 ? this.x + M.rx : this.x + back;
         const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);
