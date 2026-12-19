@@ -186,7 +186,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   const topbar = h("div", { class: "fs-top" });
   const pauseBtn = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => pauseMenu() }, "❚❚");
   let padChar = char, padSpell = null, padBelt = false; // 手机按键跟着“现在上场的角色”走（三人组换人时会变）
-  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { ranged: padChar.style === "ranged", belt: mode === "ninja" || mode === "ninjatrain" || padBelt, spell: spellById(padSpell || getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0), char: padChar, skillPct: () => (arena && arena.skillPct ? arena.skillPct() : 0) }); // 忍斗：提示换成平面走位的
+  const makePad = () => mode === "brawl" ? brawlControls(() => arena) : controls(() => arena, { ranged: padChar.style === "ranged", belt: mode === "ninja" || mode === "ninjatrain" || padBelt, spell: spellById(padSpell || getSpell()), spellCd: () => (arena && arena.spellCd ? arena.spellCd() : 0), dodgeCd: () => (arena && arena.dodgeCd ? arena.dodgeCd() : 0), char: padChar, skillPct: () => (arena && arena.skillPct ? arena.skillPct() : 0) }); // 忍斗：提示换成平面走位的
   let pad = makePad();
   const swapPad = () => { const np = makePad(); fs.replaceChild(np, pad); pad = np; };
   // 局间准备（倒数 3 秒）时出来的两个按钮：投降 = 判负看结果；退出 = 判负直接回竞技场。联机时对面收到胜利

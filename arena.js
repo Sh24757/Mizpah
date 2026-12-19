@@ -890,6 +890,7 @@ export function createArena(canvas, o) {
     replay: RP ? { dur: rpEnd, time: () => rpT, seek: rpSeek, done: () => rpDone } : null,
     setTrainOpp() {},
     spellCd: () => me.spellCd || 0,
+    dodgeCd: () => (me && me.dodgeCd > 0 ? me.dodgeCd : 0), /* 闪避冷却：手机上的「闪」变暗 */
     skillPct: () => (me ? (me.en / (me.char.tide ? Math.max(100,me.en) : me.enMax || 100)) * 100 : 0), // 电脑按键说明里显示大招好没好
     destroy() { alive = false; cancelAnimationFrame(raf); deathCamEnd(); removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", releaseAll); document.removeEventListener("visibilitychange", onVis); ro.disconnect(); }
   };

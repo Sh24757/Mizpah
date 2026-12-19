@@ -594,6 +594,7 @@ button.me-cr { background: none; border: 0; font: inherit; cursor: pointer; padd
 
 /* 六生相按钮（攻的上面）和选择 */
 .p4-right .p4-sp { right: 14px; bottom: 102px; width: 52px; height: 52px; font-size: 20px; font-family: 'Songti SC','Noto Serif SC',serif; border-color: rgba(255,255,255,.4); }
+.p4-right .p4-dg.cd { opacity: .4; }
 .p4-right .p4-sp.cd { opacity: .45; font-size: 16px; font-family: system-ui, sans-serif; }
 .spell-pick { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .spell-pick .seg button { padding: 5px 11px; font-size: 16px; font-family: 'Songti SC','Noto Serif SC',serif; min-height: 32px; }

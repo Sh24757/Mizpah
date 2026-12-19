@@ -23,6 +23,7 @@ export const MOVES = {
 };
 const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, beltWarpCd: 1, beltShotMul: 1.15, beltShotZ: 72, beltEnMul: 1.3, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DODGE_CD = 1; /* 闪避冷却（从开始闪算起）：0.4 → 1 秒（2026-12-19，站长：一直闪打击感不好） */
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // 闲材的“记录”：画成一排小蜡烛
@@ -498,7 +499,7 @@ export class Fighter {
     this.dodgeBack = !!dx && Math.sign(dx) !== this.face;
     this.dodgeVertical = this.belt ? 0 : Math.sign(dy);
     if (dx && !this.belt) this.face = Math.sign(dx);
-    this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = (this.fear() ? this.char.analyze.fearDodge : 0.4) + (this.dodgeAdd || 0); /* 单挑每过 1 分钟 +0.1 秒 */ this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
+    this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = DODGE_CD * (this.fear() ? this.char.analyze.fearDodge / 0.4 : 1) + (this.dodgeAdd || 0); /* 尘洛怕死：照旧快一半左右 */ /* 单挑每过 1 分钟 +0.1 秒 */ this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
     if (this.belt) { this.vx = dx * 620; this.vz = dy * 520; this.vy = 0; }
     else { this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false; }
     this.dashPose = dashPose(dx, dy, this.face);
