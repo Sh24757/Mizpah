@@ -21,8 +21,12 @@ export const MOVES = {
   heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
   dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
 };
-const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, beltWarpCd: 1, beltShotMul: 1.15, beltShotZ: 72, beltEnMul: 1.3, life: 8, reviveHp: 0.2, ultRange: 275 };
+const TIDE = { heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, basicRange: 390, /* 普攻水弹射多远：520 → 390（2026-12-19） */ radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, beltWarpCd: 1, beltShotMul: 1.15, beltShotZ: 72, beltEnMul: 1.3, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const FLINCH = 0.2, FLINCH_MAX = 3; /* 灵动普攻的小控制：0.2 秒；连着吃 3 下以后护住 */
+const TANK_HIT = { en: 5, dmg: 1.15, t: 3 }; /* 坦克挨打：每下回 5 能量；之后 3 秒伤害 ×1.15（不叠加，刷新时长） */
+const TIDE_HIT = { cd: 3, r: 110, kb: 900, t: 0.1 }; /* 潮琳挨打出水潭：3 秒一次；身边 110 内的人被推开，挨打 0.1 秒 */
+const ARROW_RANGE = 570; /* 西蒙普通箭射多远：760 → 570（2026-12-19） */
 const DODGE_CD = 1; /* 闪避冷却（从开始闪算起）：0.4 → 1 秒（2026-12-19，站长：一直闪打击感不好） */
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -111,7 +115,7 @@ export class Fighter {
   stoneAdd(v) { if (!this.char.stone) return; this.stoneB = Math.min(100, (this.stoneB || 0) + v); this.stoneIdle = 3; } // 岩心被动条：打人、挨打都涨，3 秒没交手开始慢慢掉
   stoneDr() { return this.char.stone ? 0.2 * (this.stoneB || 0) / 100 : 0; } // 被动条满 = 减伤 20%
   enFor(heavy) { const E = this.char.energy; return E ? (heavy ? E.heavy : E.hit) : (heavy ? 12 : 7); }
-  get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * this.windMul("dmg") * this.anaMul("dmg") * this.tankDmg(); }
+  get atkV() { return this.ST.atk * (this.buffT > 0 ? 1.5 : 1) * this.windMul("dmg") * this.anaMul("dmg") * this.tankDmg() * (this.rageT > 0 ? TANK_HIT.dmg : 1); } /* rageT：坦克挨打后伤害 +15% */
   // 坦克（塞连斯、岩心，2026-12-14）：伤害 ×1.3；岩心血越少伤害越高，血到两成时再 ×1.4。tankLow：满血 0 → 两成血 1
   tankLow() { return this.swift || !this.max ? 0 : clamp((1 - this.hp / this.max) / (1 - TANK.lowAt), 0, 1); }
   tankDmg() { return this.swift ? 1 : TANK.dmg * (this.char.stone ? 1 + TANK.stoneLow * this.tankLow() : 1); }
@@ -422,7 +426,7 @@ export class Fighter {
     const backShot = !this.belt && mv && mv === this.face && dx && Math.sign(dx) !== this.face; // 一边往前跑一边往身后射：不转身，转腰回射
     if (dx && !backShot && !this.belt) this.face = Math.sign(dx);
     this.shotA = Math.atan2(dy, dx * this.face); // 相对身体的方向：超过 90 度就是往身后射
-    this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z + dy * 24 : null, spd: ARROW_SPD, range: 760, r: 40,
+    this.waves.push({ arrow: true, x: this.x + dx * 24, y: this.y - 52 + dy * 24, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: this.belt ? this.z + dy * 24 : null, spd: ARROW_SPD, range: ARROW_RANGE, r: 40,
       dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: this.belt ? 0 : ARROW_G, /* 忍斗没有高低，箭不往下掉 */ gy: this.world.ground, home: this.autoTarget || null }); // 自动瞄准的箭会追踪；普通箭能用闪避躲开
     if (skinOf(this.char)==="king") arrowBurst(this,this.waves.at(-1),this.x+dx*24,this.y-52+dy*24,true);
     /* 射箭的声音：sfx.js 的 watchFighter 看到新箭就放 */
@@ -447,7 +451,7 @@ export class Fighter {
     }
     const R = { ...B, t: B.t * k + (sw ? 0 : 0.24) + (name !== "heavy" ? (this.char.recover || 0) * (this.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
       dmg: B.dmg * (m.dmg || 1) * (sw ? 0.9 : 1), kb: B.kb * (m.kb || 1), step: sw ? 0 : B.step,
-      cc: !(sw && name !== "heavy") }; // 灵动型普攻：只伤害、不控制
+      cc: true, flinch: sw && name !== "heavy" ? FLINCH : 0 }; // 灵动型普攻：小控制（2026-12-19 加回来）：挨打的人往后仰一下、滑一点，0.2 秒后恢复
     return multiSplit(R, name, this.char.multiHit);
   }
   // 出刀方向：拖了攻击键 = 朝拖的方向（手动）；没拖 = 自动朝最近的对手，够不着就往前冲一小步（自动）
@@ -971,6 +975,18 @@ export class Fighter {
     else point = [x + dir * TIDE.ultRange, y];
     return this.tideSurface(point, targets);
   }
+  /* 潮琳挨打（2026-12-19）：脚下出一个水潭（和别的水潭一样最多两个），冒出来那一下把身边的人推开、打断 0.1 秒，好跑开。3 秒一次 */
+  tideHitPool() {
+    if (this.tideHitCd > 0) return; this.tideHitCd = TIDE_HIT.cd;
+    const pool = { x: this.x, y: this.world.ground, z: this.z ?? 0, life: TIDE.life };
+    this.tidePools.push(pool); if (this.tidePools.length > 2) this.tidePools.shift();
+    this.fx.parts.push({ ring: true, tide: true, x: pool.x, y: pool.y, life: .36, col: "#98f7e7", R: 91 });
+    this.fx.burst(pool.x, pool.y - 13, this.C.glow, 14, 200);
+    for (const f of this._targets || []) {
+      if (f.ko || f.minion || Math.abs(f.x - this.x) > TIDE_HIT.r || Math.abs(f.y - this.y) > 120 || !this.zOk(f, 60)) continue;
+      this.hit(f, { dmg: 0, kb: TIDE_HIT.kb, up: 0, dir: Math.sign(f.x - this.x) || this.face, heavy: false, cc: true, shove: TIDE_HIT.t, spell: true, noRec: true });
+    }
+  }
   placeUltPool(targets) {
     const f = this.tideFlow;
     const safe = this.tideUltLanding(f.x, f.y, f.z, f.dir, f.depth, targets);
@@ -1084,7 +1100,8 @@ export class Fighter {
     if (!heavy && this.anim < this.tideBasicReadyAt) return;
     const target=this.nearFoe(900);
     let dir=Math.sign((target?.x ?? this.x)-this.x) || this.face;
-    const x=clamp(this.x+clamp(target ? target.x-this.x : dir*240,-TIDE.range,TIDE.range),20,this.world.width-20);
+    const R0=heavy ? TIDE.range : TIDE.basicRange;
+    const x=clamp(this.x+clamp(target ? target.x-this.x : dir*240,-R0,R0),20,this.world.width-20);
     const aimY=target ? target.y-36 : this.y-42;
     const bounds=heavy ? this.tideCastBounds(view) : null;
     const impact=heavy ? this.tideSurface(point ? [point.x,point.y] : [x,target?.y ?? this.world.ground],undefined,bounds) : {x,y:aimY,z:target?.z ?? this.z ?? 0};
@@ -1350,6 +1367,17 @@ export class Fighter {
       if (this.armored() || this.ccImm > 0) this.fx.text(this.x, this.y - 125, "霸体", "#ffd9a0");
       else { this.weakT = info.grab; this.weakNew = true; this.fx.text(this.x, this.y - 125, "被拆解 · 攻击 -30%", "#f2dc8a", true); }
     }
+    if (info.flinch && info.cc !== false) { /* 灵动普攻的小控制：连着吃到 3 下就护住（只掉血不被打断），免得被一直连到死；0.6 秒没挨打重新算 */
+      if (this.anim - (this.flinchAt ?? -9) > 0.6) this.flinchN = 0;
+      if ((this.flinchN || 0) >= FLINCH_MAX) info = { ...info, cc: false };
+      else { if (this.anim - (this.flinchAt ?? -9) > 0.1) this.flinchN = (this.flinchN || 0) + 1; this.flinchAt = this.anim; } /* 未结一刀三段只算一下 */
+    }
+    if (!this.swift && info.dmg > 0 && !this.ko) { /* 坦克（塞连斯、岩心）挨打：回能量，之后 3 秒伤害 +15%（2026-12-19） */
+      this.gainEn(TANK_HIT.en);
+      if (!(this.rageT > 0) && !this.remote) this.fx.text(this.x, this.y - 128, "受击 · 伤害 +15%", "#ffb38a");
+      this.rageT = TANK_HIT.t;
+    }
+    if (this.char.tide && info.dmg > 0 && !this.ko && !this.remote) this.tideHitPool(); /* 潮琳挨打：脚下出水潭，把身边的人推开一下 */
     const noCC = this.armored() || this.ccImm > 0 || info.cc === false;
     this.hitVisual(info, !noCC); /* 打击感：停顿、抖、火花、震屏、闪白、声音（2026-12-19） */
     if (noCC) { // 霸体或无控制的攻击：掉血但不被打断
@@ -1361,13 +1389,13 @@ export class Fighter {
     }
     const hp0 = this.hp; this.hp = Math.max(0, this.hp - info.dmg); this.noteTideHurt(hp0);
     this.gainEn(4);
-    this.st = "hurt"; this.t = 0; this.move = null; this.inv = info.seg ? 0 : 0.12; this.carryT = 0;
-    const pop = !!info.up || !!info.heavy || !this.ground || !!this.belt; /* 轻击（没有 up、不是重击）在地上挨打：贴着地往后滑，不再被挑起来（2026-12-19）；忍斗照旧 */
+    this.st = "hurt"; this.t = 0; this.move = null; this.inv = info.seg ? 0 : 0.12; this.carryT = 0; this.hurtDur = info.flinch || info.shove || 0.38; /* 挨打多久：灵动普攻 0.2 秒，潮琳水潭推人 0.1 秒，别的 0.38 秒 */
+    const pop = !info.flinch && (!!info.up || !!info.heavy || !this.ground || !!this.belt); /* 轻击（没有 up、不是重击）在地上挨打：贴着地往后滑，不再被挑起来（2026-12-19）；忍斗照旧 */
     this.vx = info.dir * info.kb * 0.8; if (pop) { this.vy = -(info.up ? info.up : 140); this.ground = false; } else this.vy = 0;
     if (info.carry) { [this.carryV, this.carryT, this.carryWall, this.carryStun] = info.carry; this.vx = this.carryV; } // 被藤希追云顶着一起跑
     if (this.char.wind) this.wind = Math.max(0, (this.wind || 0) - this.char.wind.hitLoss); // 藤希被打退：风势掉一截
     if (this.belt && info.pushz) this.tidePushZ = info.pushz;
-    this.fx.text(this.x + rand(-8, 8), this.y - 92, String(info.dmg), info.heavy ? "#ffb347" : "#fff", info.heavy);
+    if (info.dmg > 0) this.fx.text(this.x + rand(-8, 8), this.y - 92, String(info.dmg), info.heavy ? "#ffb347" : "#fff", info.heavy);
     if (info.stun || info.exec) this.spellHit(info); // 带眩晕 / 斩杀的控制技（闲材 5 笔焚卷等）
     if (this.hp <= 0 && this.infinite) this.hp = this.max;
     else if (this.hp <= 0) this.down();
@@ -1464,7 +1492,7 @@ export class Fighter {
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
     this.spellCd = Math.max(0, this.spellCd - dt); this.shieldT = Math.max(0, this.shieldT - dt); this.drT = Math.max(0, this.drT - dt); tickShield(this, dt); this.ccImm = Math.max(0, this.ccImm - dt); this.grudgeT = Math.max(0, (this.grudgeT || 0) - dt); this.bsCd = Math.max(0, (this.bsCd || 0) - dt); this.kbCd = Math.max(0, (this.kbCd || 0) - dt); this.burrowCd = Math.max(0, (this.burrowCd || 0) - dt); this.decisiveT = Math.max(0, (this.decisiveT || 0) - dt);
     for (const w of this.walls) w.t -= dt; this.walls = this.walls.filter((w) => w.t > 0);
-    this.stealT = Math.max(0, (this.stealT || 0) - dt); this.weakT = Math.max(0, (this.weakT || 0) - dt);
+    this.stealT = Math.max(0, (this.stealT || 0) - dt); this.weakT = Math.max(0, (this.weakT || 0) - dt); this.rageT = Math.max(0, (this.rageT || 0) - dt); this.tideHitCd = Math.max(0, (this.tideHitCd || 0) - dt);
     if (this.char.analyze) this.analyzeTick(dt, targets);
     if (this.char.guard || this.wallT > 0 || this.ramPending > 0) guardTick(this, dt);
     mendTick(this, dt); /* 普利斯：缝补冷却、百衲衣、留在里面 */
@@ -1524,7 +1552,7 @@ export class Fighter {
           const tank = this.belt && !this.swift, dzy = tank ? this.dzY(f) : 0; // 忍斗：坦克的普攻、重击前后判定加宽一倍（48→96），不再被前后高度差卡住（2026-12-14）
           if (b.x1 > x0 && b.x0 < x1 && b.y1 - dzy > y0 && b.y0 - dzy < y1 && this.zOk(f, tank ? TANK_Z : 48)) {
             this.hitSet.add(f); if (this.segHits) this.segHits.add(M.multi ? this.hitIdx : 0);
-            const info = { dmg: M.fix != null ? M.fix : Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3" || !!M.ram || this.move === "counter", cc: M.cc !== false, seg: !!M.noLunge }; /* fix：高尔德还一矛的固定伤害 */
+            const info = { dmg: M.fix != null ? M.fix : Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, dir: this.face, heavy: this.move === "heavy" || this.move === "l3" || !!M.ram || this.move === "counter", cc: M.cc !== false, seg: !!M.noLunge, flinch: M.flinch || 0 }; /* fix：高尔德还一矛的固定伤害 */ /* flinch：灵动普攻的小控制 */
             if (M.grab) info.grab = this.char.analyze.stealT; // 尘洛拆解：对手 5 秒攻击 -30% // seg：多段普攻的一段，挨打后不给无敌帧，不然后两段打不上
             if (!this.enDone && !f.minion) { // 一次出招只算一次（多段也是）；打凯里的分灵手下不攒能量
               this.enDone = true; this.gainEn(this.enFor(this.move === "heavy")); /* 闲材的蜡烛在 hit() 里统一点 */
@@ -1638,7 +1666,7 @@ export class Fighter {
         this.carryT -= dt; this.vx = this.carryV;
         if (this.carryV > 0 ? this.x >= W.width - 21 : this.x <= 21) this.wallSlam();
       } else this.vx *= Math.pow(0.1, dt);
-      if (this.t > 0.38 && this.ground && !(this.carryT > 0)) this.st = "idle";
+      if (this.t > (this.hurtDur || 0.38) && (this.ground || this.hurtDur < 0.38) && !(this.carryT > 0)) this.st = this.ground ? "idle" : "jump";
     } else if (this.st === "ko") {
       this.vx *= Math.pow(0.05, dt);
     }
@@ -2061,7 +2089,7 @@ export class Fighter {
       const [dx, dy] = this.shootDir(true); let px = x + dx * 24, py = y - 52 + dy * 24, vx = dx * ARROW_SPD, vy = dy * ARROW_SPD, d = 0; // 按真的下落画一条弧线
       ctx.save(); ctx.strokeStyle = "rgba(168,224,122,0.75)"; ctx.lineWidth = 2; ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.moveTo(px, py);
       const G = this.world.ground;
-      while (d < 760 && py < G - 2) { const st = 1 / 60; vy += ARROW_G * st; px += vx * st; py += vy * st; d += Math.hypot(vx, vy) * st * (ARROW_SPD / Math.hypot(vx, vy)); ctx.lineTo(px, Math.min(py, G)); }
+      while (d < ARROW_RANGE && py < G - 2) { const st = 1 / 60; vy += ARROW_G * st; px += vx * st; py += vy * st; d += Math.hypot(vx, vy) * st * (ARROW_SPD / Math.hypot(vx, vy)); ctx.lineTo(px, Math.min(py, G)); }
       ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = "rgba(168,224,122,0.85)"; ctx.beginPath(); ctx.arc(px, Math.min(py, G), 5, 0, 7); ctx.fill(); ctx.restore();
     }
@@ -2196,7 +2224,7 @@ export class Bot {
     else { this.loopRolled = false; if (me.st !== "attack" && me.bot) me.heavyHeld = false; }
     const d = opp.x - me.x, ad = Math.abs(d), dir = Math.sign(d) || me.face;
     const dy = Math.abs(opp.y - me.y), aligned = dy < 85 && me.zOk(opp, 28);
-    const ranged = me.char.style === "ranged" || me.char.tide, reach = me.char.tide ? TIDE.range : ranged ? 560 : this.meleeReach(me);
+    const ranged = me.char.style === "ranged" || me.char.tide, reach = me.char.tide ? TIDE.basicRange : ranged ? 430 : this.meleeReach(me); /* 2026-12-19 西蒙、潮琳普攻射程变短 */
     const stop = () => {
       me.press("left", false); me.press("right", false);
       if (!this.training) me.input.stepT = 0;
