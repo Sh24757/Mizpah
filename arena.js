@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1797699126";
-import { keyAction } from "./keybinds.js?v=1797699126";
-import { shakeMul } from "./settings.js?v=1797699126";
+import { vista, paving } from "./vistas.js?v=1797711669";
+import { keyAction } from "./keybinds.js?v=1797711669";
+import { shakeMul } from "./settings.js?v=1797711669";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1797699126";
-import { foesFor } from "./kairi.js?v=1797699126";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797699126";
-import { drawFx } from "./fx.js?v=1797699126";
-import { drawGhost } from "./moves.js?v=1797699126";
-import { CHARACTERS } from "./characters.js?v=1797699126";
-import { skinOf } from "./skins.js?v=1797699126";
-import { spellById, randomSpell } from "./spells.js?v=1797699126";
-import { holdAttack } from "./controls.js?v=1797699126";
-import { sfx, watchFighter } from "./sfx.js?v=1797699126";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1797711669";
+import { foesFor } from "./kairi.js?v=1797711669";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1797711669";
+import { drawFx } from "./fx.js?v=1797711669";
+import { drawGhost } from "./moves.js?v=1797711669";
+import { CHARACTERS } from "./characters.js?v=1797711669";
+import { skinOf } from "./skins.js?v=1797711669";
+import { spellById, randomSpell } from "./spells.js?v=1797711669";
+import { holdAttack } from "./controls.js?v=1797711669";
+import { sfx, watchFighter } from "./sfx.js?v=1797711669";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -208,8 +208,9 @@ export function createArena(canvas, o) {
     const r = t.receive(info);
     if (r === "hit" && o.mode === "train") {
       dummyIdle = 0;
-      stats.total += info.dmg; stats.combo += info.dmg; stats.comboT = 1.2; stats.best = Math.max(stats.best, stats.combo);
-      stats.log.push([performance.now(), info.dmg]); o.onStats && o.onStats(statView());
+      const d = t.lastTaken ?? info.dmg; /* 按木桩实际扣的血算（扣过减伤），和头上跳的数字一样（2026-12-19） */
+      stats.total += d; stats.combo += d; stats.comboT = 1.2; stats.best = Math.max(stats.best, stats.combo);
+      stats.log.push([performance.now(), d]); o.onStats && o.onStats(statView());
     }
     return r;
   };

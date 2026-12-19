@@ -1,13 +1,13 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797699126";
-import { sfx } from "./sfx.js?v=1797699126";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797699126";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797699126";
-import { skinOf } from "./skins.js?v=1797699126";
-import { drawFx } from "./fx.js?v=1797699126";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797699126";
-import { spellById } from "./spells.js?v=1797699126";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1797699126";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797699126";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1797711669";
+import { sfx } from "./sfx.js?v=1797711669";
+import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1797711669";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1797711669";
+import { skinOf } from "./skins.js?v=1797711669";
+import { drawFx } from "./fx.js?v=1797711669";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1797711669";
+import { spellById } from "./spells.js?v=1797711669";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1797711669";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1797711669";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -63,8 +63,8 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1797699126";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797699126";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1797711669";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1797711669";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -1380,6 +1380,7 @@ export class Fighter {
     if (this.char.tide && info.dmg > 0 && !this.ko && !this.remote) this.tideHitPool(); /* 潮琳挨打：脚下出水潭，把身边的人推开一下 */
     const noCC = this.armored() || this.ccImm > 0 || info.cc === false;
     this.hitVisual(info, !noCC); /* 打击感：停顿、抖、火花、震屏、闪白、声音（2026-12-19） */
+    this.lastTaken = info.dmg; /* 这一下实际扣的血（减伤、护盾之后），训练场统计用 */
     if (noCC) { // 霸体或无控制的攻击：掉血但不被打断
       const hp0 = this.hp; this.hp = Math.max(0, this.hp - info.dmg); this.inv = info.seg ? 0 : 0.12; this.noteTideHurt(hp0);
       this.fx.text(this.x + rand(-14, 14), this.y - 92 - rand(0, 22), String(info.dmg), "#ffb3b3");
