@@ -65,7 +65,9 @@ export function createArena(canvas, o) {
       if (big) { const k = String(t).replace(/[\d.+\-\s]/g, ""), now = performance.now(); if (this.bigT[k] && now - this.bigT[k] < BIG_CD * 1000) return; this.bigT[k] = now; }
       this.texts.push({ x, y, t, col, big, life: 1 });
     },
-    slash(x, y, face, col) { this.parts.push({ slash: true, x, y, face, col, life: 0.16 }); }
+    slash(x, y, face, col) { this.parts.push({ slash: true, x, y, face, col, life: 0.16 }); },
+    kd: 1, km: 0, kt: 0, /* 打中时画面往挨打的方向推一下再弹回（2026-12-19）：方向、力度、过了多久 */
+    kickTo(d, m) { if (m >= this.km * Math.exp(-this.kt * 14)) { this.kd = d || 1; this.km = m; this.kt = 0; } }
   };
 
   function layout() {
@@ -200,7 +202,8 @@ export function createArena(canvas, o) {
     }
     if (o.mode === "pvp") {
       o.conn.sendEvent({ k:"hit",info,...(info.tideCharge ? {tideCharge:info.tideCharge,r:R.round} : {}) });
-      fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; sfx.hit(info.heavy, t.char.id); /* 联机：对面挨打在对面那边算，这边先放打中的声音（对面快照里的挨打不再放，不会重复） */ return;
+      if (!(t.inv > 0) && t.st !== "dodge" && !(t.constT > 0)) t.hitVisual(info, info.cc !== false && !(t.armorT > 0)); /* 联机：对面挨打在对面那边算；这边看着打中了就先放完整的打中效果（停顿、火花、震屏、闪白、声音），不等网络（2026-12-19） */
+      else { fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; sfx.hit(info.heavy, t.char.id); } /* 这边看着对面在闪 / 无敌：只放一点点（多半没打中） */ return;
     }
     const r = t.receive(info);
     if (r === "hit" && o.mode === "train") {
@@ -647,6 +650,7 @@ export function createArena(canvas, o) {
   function draw() {
     ctx.save();
     if (fx.shake > 0) { const sk = fx.shake * shakeMul(); ctx.translate(rand(-sk, sk), rand(-sk, sk)); } // 震屏强度可以在设置里调
+    if (fx.km > 0) { const kx = fx.kd * fx.km * Math.exp(-fx.kt * 14) * Math.cos(fx.kt * 40) * shakeMul(); ctx.translate(kx, Math.abs(kx) * 0.25); } /* 打中：往挨打的方向推一下再弹回 */
     if (Math.abs(shiftY) > 0.5) ctx.translate(0, shiftY); else shiftY = 0;
     drawBG(); // 里面已经 translate(-cam)，下面的角色、特效都按场地坐标画
     for (const f of ALL) if (f.char.tide) f.drawTide(ctx);
@@ -656,7 +660,7 @@ export function createArena(canvas, o) {
     else { dr(opp); dr(me); }
     for (const q of fx.parts) {
       if (q.ghost) { drawGhost(ctx, q.x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
-      else if (q.spark && drawFx(ctx, "spark", q.x, q.y, 80 * (1.25 - 0.45 * (q.life / 0.12)), (q.rot ??= Math.random() * 6.28), q.life / 0.12, q.col && q.col !== "#fff" ? q.col : "#ffd27a")) { /* 命中爆光贴图 */ }
+      else if (q.spark && drawFx(ctx, "spark", q.x, q.y, 80 * (q.sz || 1) * (1.25 - 0.45 * (q.life / 0.12)), (q.rot ??= Math.random() * 6.28), q.life / 0.12, q.col && q.col !== "#fff" ? q.col : "#ffd27a")) { /* 命中爆光贴图 */ }
       else if (q.spark) { // 命中火花
         const k = q.life / 0.12, r = 26 * (1.3 - k);
         ctx.globalAlpha = k; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
@@ -685,6 +689,10 @@ export function createArena(canvas, o) {
         }
         else ctx.arc(q.x,q.y,radius,0,7);
         ctx.stroke(); // 半径不能是负的，不然整个画面会出错
+      }
+      else if (q.streak) { /* 打中：顺着打过来的方向喷出去的火星（一道短线） */
+        ctx.globalAlpha = Math.min(1, q.life * 6); ctx.strokeStyle = q.col; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 0.035, q.y - q.vy * 0.035); ctx.stroke();
       }
       else if (q.slash) {
         ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 6; ctx.lineCap = "round";
@@ -799,7 +807,7 @@ export function createArena(canvas, o) {
     if (!RP && fx.stop > 0) { fx.stop -= dt; dt = 0; } /* 回放：顿帧、慢动作已经录在时间里了 */
     if (!RP && fx.slow > 0) { fx.slow -= dt; dt *= 0.35; }
     if (!paused) recTick(rdt);
-    fx.flash = Math.max(0, fx.flash - 1.8 * rdt); fx.shake = Math.max(0, fx.shake - 36 * rdt); shiftY *= Math.pow(0.85, rdt * 60); /* 按时间减，不按帧减：120Hz 的手机上震屏、闪白不会短一半（60 帧时和原来一样） */
+    fx.flash = Math.max(0, fx.flash - 1.8 * rdt); fx.shake = Math.max(0, fx.shake - 36 * rdt); if (fx.km > 0) { fx.kt += rdt; if (fx.kt > 0.45) fx.km = 0; } shiftY *= Math.pow(0.85, rdt * 60); /* 按时间减，不按帧减：120Hz 的手机上震屏、闪白不会短一半（60 帧时和原来一样） */
     if (dt > 0 && !paused) update(dt);
     if (!paused) deathCamStep(rdt);
     // 画面出错也不能卡死：每帧先把画布状态复位，出错就跳过这一帧

@@ -257,7 +257,7 @@ export class Fighter {
     if (this.char.tide) this.tideCastFace = Math.sign((this.nearFoe(900)?.x ?? this.x)-this.x) || this.face;
     else if (M.shoot && !this.belt) { const T = this.nearFoe(); if (T) this.face = Math.sign(T.x - this.x) || this.face; } // 西蒙：出手先转向最近的对手
     this.passing = null;
-    this.act = (this.act || 0) + 1; this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set();
+    this.act = (this.act || 0) + 1; this.st = "attack"; this.move = name; this.t = 0; this.queued = false; this.autoH = auto; this.hitSet = new Set(); this.slashed = false; this.dashAtk = false; this.lsDone = false; this.enDone = false; this.segHits = new Set(); this.landed = false;
     if (M.step && this.ground) this.vx = this.face * M.step * 2.2;
     if (this.char.wind && name === "l3" && (this.wind || 0) >= this.char.wind.pass) this.windPass(); // 藤希：风势过半，第三下从对手身边穿过去
     this.shot = false;
@@ -473,7 +473,7 @@ export class Fighter {
   jump() {
     if (this.st === "burrow") { this.emerge(); return; }
     if (this.swift && this.st === "plunge") { this.buf = "jump"; return; }
-    if (this.busy() || (this.st === "attack" && !this.swift)) return;
+    if (this.busy() || (this.st === "attack" && !this.swift && !(this.landed && this.M && this.t >= this.M.a1))) return; /* 重剑：打中后挥完这一刀可以跳起来取消收招（2026-12-19） */
     if ((this.ground || this.jumps < 2) && this.st === "attack") { const M = this.M || (this.move && this.mv(this.move)); if (M && M.shoot && !this.shot) { this.shot = true; this.fireArrow(M); } this.move = null; } // 西蒙：箭还没射出去就跳，先把箭射出去再跳（不吞箭）
     if (this.ground || this.jumps < 2) { this.vy = -(this.ground ? this.ST.jump : this.ST.airJump || this.ST.jump * 0.85); this.ground = false; this.jumps++; this.st = "jump"; if (this.char.tide) { this.t = 0; this.tideLand = null; if (this.tideGate===1) this.tideGate=2; } }
   }
@@ -1349,12 +1349,11 @@ export class Fighter {
       if (this.armored() || this.ccImm > 0) this.fx.text(this.x, this.y - 125, "霸体", "#ffd9a0");
       else { this.weakT = info.grab; this.weakNew = true; this.fx.text(this.x, this.y - 125, "被拆解 · 攻击 -30%", "#f2dc8a", true); }
     }
-    this.flashT = 0.12; this.jolt = 0.12; this.joltDir = info.dir || 1; sfx.hit(info.heavy, this.char.id);
-    this.fx.stop = Math.max(this.fx.stop || 0, info.heavy ? 0.07 : 0.035); this.fx.shake = Math.max(this.fx.shake, info.heavy ? 6 : 2.5);
-    this.fx.parts.push({ x: this.x, y: this.y - 50, vx: 0, vy: 0, life: 0.12, col: "#fff", r: 10, spark: true });
-    if (this.armored() || this.ccImm > 0 || info.cc === false) { // 霸体或无控制的攻击：掉血但不被打断
+    const noCC = this.armored() || this.ccImm > 0 || info.cc === false;
+    this.hitVisual(info, !noCC); /* 打击感：停顿、抖、火花、震屏、闪白、声音（2026-12-19） */
+    if (noCC) { // 霸体或无控制的攻击：掉血但不被打断
       const hp0 = this.hp; this.hp = Math.max(0, this.hp - info.dmg); this.inv = info.seg ? 0 : 0.12; this.noteTideHurt(hp0);
-      this.fx.text(this.x + rand(-14, 14), this.y - 92 - rand(0, 22), String(info.dmg), "#ffb3b3"); this.fx.burst(this.x, this.y - 45, "#ff8a9a", 6, 160);
+      this.fx.text(this.x + rand(-14, 14), this.y - 92 - rand(0, 22), String(info.dmg), "#ffb3b3");
       this.spellHit(info);
       if (this.hp <= 0 && this.infinite) this.hp = this.max; else if (this.hp <= 0) this.down();
       return "hit";
@@ -1362,17 +1361,34 @@ export class Fighter {
     const hp0 = this.hp; this.hp = Math.max(0, this.hp - info.dmg); this.noteTideHurt(hp0);
     this.gainEn(4);
     this.st = "hurt"; this.t = 0; this.move = null; this.inv = info.seg ? 0 : 0.12; this.carryT = 0;
-    this.vx = info.dir * info.kb * 0.8; this.vy = -(info.up ? info.up : 140); this.ground = false;
+    const pop = !!info.up || !!info.heavy || !this.ground || !!this.belt; /* 轻击（没有 up、不是重击）在地上挨打：贴着地往后滑，不再被挑起来（2026-12-19）；忍斗照旧 */
+    this.vx = info.dir * info.kb * 0.8; if (pop) { this.vy = -(info.up ? info.up : 140); this.ground = false; } else this.vy = 0;
     if (info.carry) { [this.carryV, this.carryT, this.carryWall, this.carryStun] = info.carry; this.vx = this.carryV; } // 被藤希追云顶着一起跑
     if (this.char.wind) this.wind = Math.max(0, (this.wind || 0) - this.char.wind.hitLoss); // 藤希被打退：风势掉一截
     if (this.belt && info.pushz) this.tidePushZ = info.pushz;
-    this.fx.burst(this.x, this.y - 45, "#ff8a9a", info.heavy ? 16 : 8, 220);
     this.fx.text(this.x + rand(-8, 8), this.y - 92, String(info.dmg), info.heavy ? "#ffb347" : "#fff", info.heavy);
-    this.fx.shake = Math.max(this.fx.shake, info.heavy ? 8 : 4); this.fx.stop = Math.max(this.fx.stop, info.heavy ? 0.08 : 0.045);
     if (info.stun || info.exec) this.spellHit(info); // 带眩晕 / 斩杀的控制技（闲材 5 笔焚卷等）
     if (this.hp <= 0 && this.infinite) this.hp = this.max;
     else if (this.hp <= 0) this.down();
     return "hit";
+  }
+  /* 打击感（2026-12-19）：只管画面和声音，不改血。receive 里调；联机时打中对面，自己这边也先调一次，不等网络
+     停顿：轻 0.08 / 重 0.14 秒（霸体、无控制的短一点，未结一刀三段的每段更短）；停顿时挨打的人左右抖；
+     火花从刀砍到的那一侧冒出来，顺着打过来的方向喷；画面往挨打的方向推一下再弹回（arena 的 fx.kickTo） */
+  hitVisual(info, ccHit = true) {
+    const fx = this.fx; if (!fx) return;
+    const H = !!info.heavy, d = info.dir || -(this.face || 1);
+    const stop = info.seg ? (H ? 0.07 : 0.05) : ccHit ? (H ? 0.14 : 0.08) : (H ? 0.1 : 0.06);
+    fx.stop = Math.max(fx.stop || 0, stop);
+    fx.shake = Math.max(fx.shake || 0, H ? 4 : 1.5);
+    if (fx.kickTo) fx.kickTo(d, H ? 11 : 5);
+    this.flashT = 0.12; this.jolt = 0.12; this.joltDir = d; this.quake = H ? 5 : 3;
+    sfx.hit(H, this.char.id);
+    if (!fx.parts) return;
+    const cx = this.x - d * 16, cy = this.y - 55, a0 = d > 0 ? 0 : Math.PI;
+    fx.parts.push({ x: cx, y: cy, vx: 0, vy: 0, life: 0.12, col: "#fff", r: 10, spark: true, rot: a0 + rand(-0.35, 0.35), sz: H ? 1.4 : 1 });
+    for (let i = 0, n = H ? 10 : 6; i < n; i++) { const a = a0 + rand(-0.6, 0.6), v = rand(H ? 380 : 300, H ? 820 : 600); fx.parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: rand(0.12, 0.24), col: i % 3 ? "#ffe7b0" : "#ffffff", r: 2, streak: true }); }
+    if (fx.burst) fx.burst(this.x, this.y - 45, "#ff8a9a", H ? 6 : 3, 160);
   }
   /* 普利斯·替人说话：队友那边转过来的伤害，先扣盾再扣血，不打断、不击退 */
   takeShared(v) {
@@ -1414,6 +1430,7 @@ export class Fighter {
       } else this.ultAt = null;
     }
     if (this.char.king || (this.minions && this.minions.length)) kingTick(this, dt, targets); // 凯里的分灵（尘洛复刻称王也有）
+    this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt; if (!(this.fx && this.fx.stop > 0)) this.quake = 0; /* 联机对手也减：自己这边打中对面时先闪白、抖一下 */
     if (this.remote) { // 联机对手：平滑移到网络给的位置
       if (this.char.tide) {
         this.tideShift=Math.max(0,this.tideShift-dt);
@@ -1441,7 +1458,6 @@ export class Fighter {
       for (const w of this.waves) { const sp = w.arrow ? 950 : 900; w.x += (w.dx ?? w.dir) * sp * dt; w.y += (w.dy || 0) * sp * dt; }
       return;
     }
-    this.flashT = (this.flashT || 0) - dt; this.jolt = (this.jolt || 0) - dt;
     this.tickDot(dt);
     this.inv -= dt; this.hReady = Math.max(0, (this.hReady || 0) - dt); this.dodgeCd -= dt; this.perfectWin -= dt; this.dropT -= dt; this.armorT = (this.armorT || 0) - dt; this.oathLockT = Math.max(0, (this.oathLockT || 0) - dt); this.buffT = (this.buffT || 0) - dt; this.sealT = Math.max(0, (this.sealT || 0) - dt);
     this.subCd = Math.max(0, (this.subCd || 0) - dt); this.hitT = Math.max(0, (this.hitT || 0) - dt);
@@ -1518,12 +1534,13 @@ export class Fighter {
               }
             }
             if (this.char.stone && this.empOn && !this.empHit && !(this.constT > 0)) { this.empHit = true; this.en = Math.max(this.en, Math.min(this.enMax, 100)); if (!this.remote) this.fx.text(this.x, this.y - 140, "大招刷新", "#e8d8a8", true); } // 岩心：强化普攻打中 → 大招直接好了
-            this.hit(f, info);
+            const hr = this.hit(f, info); if (hr === "hit" || hr === undefined) this.landed = true; /* 打中了（联机时对面算，返回 undefined 也当打中）：下一刀可以提前接 */
             if (M.grab) { if (f.weakNew) { f.weakNew = false; this.gainSteal(); } this.M = { ...M, t: Math.min(M.t, this.t + 0.28) }; } // 抓中了：后摇变短（联机时偷伤由对面回传）
           }
         }
       }
-      if (this.t >= M.t) {
+      const early = this.swift && this.queued && this.landed && this.ground && /^l[12]$/.test(this.move) && !M.multi && !M.shoot && !this.char.tide && this.t >= M.a1 + 0.03; /* 灵动型打中了：挥完这一刀就接下一刀，不用等收招（2026-12-19）；重剑不给（人机互打塞连斯、岩心胜率涨太多），重剑打中后可以跳起来取消收招 */
+      if (this.t >= M.t || early) {
         if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield, 5, true); // 塞连斯：重击三下全中 → 叠一层护盾（每层各自 5 秒）
         if (this.move === "heavy" && M.multi && this.heavyHeld) this.heavyGap = HEAVY_GAP;
         this.hitIdx = -1;
@@ -1919,7 +1936,7 @@ export class Fighter {
     }
     if (onCloud && skinOf(this.char) !== "forestChild") drawCloud(ctx, x, y - 3, this.anim, C.glow); // 风势满：踩着云跑
     const realCtx = ctx, po = skinOf(this.char) === "pixel" ? pixBegin(this, x, y, 300, 300, 70, true) : null; if (po) ctx = po.ctx; // 像素风：身体先画到小画布上（有立绘的角色不走像素）
-    const jx = this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0; // 挨打往后一抖
+    const jx = (this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0) + (this.quake && this.fx && this.fx.stop > 0 ? Math.sin(performance.now() * 0.12) * this.quake : 0); // 挨打往后一抖；顿帧时左右抖
     // 闲材遁地：往下沉进地里（地面以下的部分不画），完全下去后只剩一个会走的土包
     const sink = this.st === "burrow" ? clamp(this.t / 0.18, 0, 1) : this.st === "emerge" ? clamp(1 - this.t / 0.14, 0, 1) : 0;
     if (this.st === "burrow" && sink >= 1) {
@@ -2108,7 +2125,7 @@ export class Dummy extends Fighter {
   draw(ctx) {
     const x = this.x, y = this.y;
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, (this.ground ? this.y : this.world.ground) + 2, 22, 5, 0, 0, 7); ctx.fill();
-    const jx = this.jolt > 0 ? (this.joltDir || 1) * 7 * (this.jolt / 0.12) : 0;
+    const jx = (this.jolt > 0 ? (this.joltDir || 1) * 7 * (this.jolt / 0.12) : 0) + (this.quake && this.fx && this.fx.stop > 0 ? Math.sin(performance.now() * 0.12) * this.quake : 0);
     const realCtx = ctx, po = pixBegin(this, x, y); if (po) ctx = po.ctx;
     ctx.save(); ctx.translate(x + jx, y); if (this.flashT > 0) ctx.filter = "brightness(1.8)";
     if (this.st === "hurt") ctx.rotate(Math.sin(this.t * 40) * 0.08 * Math.max(0, 1 - this.t * 2));
