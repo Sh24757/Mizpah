@@ -1,24 +1,26 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797950452";
-import { settingsCard } from "./settings.js?v=1797950452";
-import { checkIn, dailyCard, loadMastery, rankPage, accountBadge } from "./progress.js?v=1797950452";
-import {avatar} from "./profile.js?v=1797950452";
-import { updateSkinAccess } from "./skins.js?v=1797950452";
-import { initKeybinds } from "./keybinds.js?v=1797950452";
-import { startBackend, ROOMS } from "./backend.js?v=1797950452";
-import { SITE_NAME } from "./firebase-config.js?v=1797950452";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797950452";
-import { createMailbox } from "./lore-mail.js?v=1797950452";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797956794";
+import { settingsCard } from "./settings.js?v=1797956794";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1797956794";
+import {avatar} from "./profile.js?v=1797956794";
+import { updateSkinAccess } from "./skins.js?v=1797956794";
+import { initKeybinds } from "./keybinds.js?v=1797956794";
+import { startBackend, ROOMS } from "./backend.js?v=1797956794";
+import { SITE_NAME } from "./firebase-config.js?v=1797956794";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797956794";
+import { NEWS, newsRow } from "./news.js?v=1797956794";
+import { CHARACTERS } from "./characters.js?v=1797956794";
+import { createMailbox } from "./lore-mail.js?v=1797956794";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1797950452"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1797956794"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1797950452"),
-  arena: () => import("./view-arena.js?v=1797950452"),
-  mini: () => import("./view-minis.js?v=1797950452")
+  game: () => import("./view-game.js?v=1797956794"),
+  arena: () => import("./view-arena.js?v=1797956794"),
+  mini: () => import("./view-minis.js?v=1797956794")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1797950452";
+import { installUiSounds } from "./sfx.js?v=1797956794";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -32,7 +34,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1797950452");
+    const { mountYouling } = await import("./youling.js?v=1797956794");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -111,6 +113,7 @@ function renameDialog() {
 
 // ---------- 首页 ----------
 const ICONS = {
+  home: '<svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15M12 20v20h9V29h6v11h9V20" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></svg>',
   game: '<svg viewBox="0 0 48 48"><path d="M10 38 34 14l4 4-24 24z" fill="currentColor" opacity=".9"/><path d="M33 9l6 6-3 3-6-6z" fill="currentColor"/><path d="M8 40l4-1-3-3z" fill="currentColor"/><circle cx="36" cy="36" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
   arena: '<svg viewBox="0 0 48 48"><path d="M8 8l18 18M40 8 22 26" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M14 30l-6 6 4 4 6-6M34 30l6 6-4 4-6-6" fill="currentColor"/></svg>',
   lore: '<svg viewBox="0 0 48 48"><path d="M6 10c7-2 13-1 18 3 5-4 11-5 18-3v28c-7-2-13-1-18 3-5-4-11-5-18-3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 13v28" stroke="currentColor" stroke-width="2.5"/></svg>',
@@ -123,42 +126,58 @@ const ICONS = {
   more: '<svg viewBox="0 0 48 48"><circle cx="11" cy="24" r="4.5" fill="currentColor"/><circle cx="24" cy="24" r="4.5" fill="currentColor"/><circle cx="37" cy="24" r="4.5" fill="currentColor"/></svg>',
 };
 function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = ICONS[k]; return s; }
-function tile(key, href, title, desc, chips) {
-  return h("div", { class: "tile tile-" + key, role: "link", tabindex: "0", onclick: () => (location.hash = href) },
-    h("div", { class: "tile-head" }, svgIcon(key), h("div", {}, h("h3", { text: title }), h("p", { text: desc }))),
-    chips && chips.filter(Boolean).length ? h("div", { class: "tile-chips" }, chips.filter(Boolean).map(([t, href2]) =>
-      h("a", { class: "chip", href: href2, onclick: (e) => e.stopPropagation() }, t))) : null,
-    h("span", { class: "tile-go", text: "进入 ›" }));
+/* 首页的图都在 art/home/：角色（<角色id>.webp）和封面（c-xxx.webp）都是游戏里的真实画面，换皮肤或加角色、小游戏时要补图 */
+const homeArt = (n) => `art/home/${n}.webp`;
+const cover = (href, art, title, desc) => h("a", { class: "cover", href },
+  h("img", { src: homeArt(art), alt: "", loading: "lazy", width: "640", height: "400" }), h("span", { class: "cover-t" }, h("b", { text: title }), h("small", { text: desc })));
+const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
+  h("div", { class: "h-head" }, h("h2", { text: title }), more ? h("a", { href }, more + " ›") : null), ...kids);
+/* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
+async function showHero(c) {
+  try {
+    const { openHeroCard } = await import("./charselect.js?v=1797956794");
+    const m = myMastery();
+    openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
+  } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
+}
+function homeRank() {
+  const ol = h("ol", { class: "h-rank" }, h("li", { class: "muted", text: "读取中…" }));
+  const say = (t) => ol.replaceChildren(h("li", { class: "muted", text: t }));
+  api.topScores().then((rows) => rows.length ? ol.replaceChildren(...rows.slice(0, 5).map((x, i) => h("li", {},
+    h("i", { text: String(i + 1) }), h("span", { text: x.name || "旅人" }), h("small", { class: "muted", text: x.wave ? `第 ${x.wave} 夜` : "" }), h("b", { text: Number(x.score).toLocaleString() })))) : say("还没有人上榜，去拿第一。")).catch(() => say("排行榜读不出来，稍后再试。"));
+  return ol;
 }
 function viewHome() {
-  const strip = h("div", { class: "home-me" });
+  let strip = null;
   if (api.user) {
-    strip.append(h("button", { class: "me-btn", onclick: showAccount }, h("b", { text: api.user.name }), api.user.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
+    strip = h("div", { class: "home-me" }, h("button", { class: "me-btn", onclick: showAccount }, h("b", { text: api.user.name }), api.user.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
     const cr = h(api.user.isAdmin ? "button" : "span", { class: "me-cr", text: "◆ …", title: api.user.isAdmin ? "站长：点一下改源晶" : null }); strip.append(cr);
     if (api.user.isAdmin) cr.onclick = () => crystalDialog((n) => { cr.textContent = `◆ ${n} 源晶 ✎`; });
     const lvSlot = h("span"); strip.insertBefore(lvSlot, cr);
     api.getPlayer().then((p) => { lvSlot.replaceWith(accountBadge(p)); }).catch(() => lvSlot.remove()); /* 账号等级挂在首页 */
     api.getPlayer().then((p) => { cr.textContent = `◆ ${(p && p.crystals) || 0} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }).catch(() => cr.remove());
-  } else {
-    strip.append(h("span", { class: "muted", text: "还没登录" }), h("a", { class: "btn small solid", href: "#login" }, "登录 / 注册"));
   }
+  const link = (k, t) => h("a", { class: "h-link", href: "#" + k }, svgIcon(k), t);
   $view.append(h("div", { class: "home" },
-    h("section", { class: "home-hero" },
-      h("span", { class: "home-moon" }),
-      h("div", { class: "home-titles" },
-        h("div", { class: "hero-cn", text: "弥斯迦" }),
-        h("h1", { text: SITE_NAME }),
-        h("p", { text: "古精灵的两个纪元、七位情灵、诸神与凡人交织的历史。" })),
-      strip),
+    h("section", { class: "h-hero" },
+      h("div", { class: "h-cast", "aria-hidden": "true" }, ["ximeng", "lenie", "selians"].map((k) => h("img", { class: "hc-" + k, src: homeArt(k), alt: "" }))),
+      h("div", { class: "h-pitch" },
+        h("h1", { text: "不死长夜" }),
+        h("p", { text: "横版动作肉鸽。连斩、闪避，撑过十夜。" }),
+        h("div", { class: "h-btns" }, h("a", { class: "btn solid", href: "#game" }, "开始游戏"), h("a", { class: "btn", href: "#arena" }, "去竞技场")))),
+    strip,
     api.user ? dailyCard(api, (n) => { const c = strip.querySelector(".me-cr"); if (c) c.textContent = `◆ ${n} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }) : "",
-    h("div", { class: adminAccess() ? "home-grid" : "home-grid public-grid" },
-      tile("game", "#game", "不死长夜", "横版动作肉鸽。连斩、闪避、大招，打怪攒源晶。", [["开始冒险", "#game"]]),
-      adminAccess() && tile("story", "#story", "剧情", "跟着一个人走过他的年代。现在能看：西蒙 · 第一、二幕。", [["开始看", "#story"]]),
-      tile("arena", "#arena", "竞技场", "练招、打电脑、和朋友对打。", [["2D对战", "#arena-2d"], ["2.5D对战", "#arena-25d"], ["好友对战", "#arena-pvp"], api.user && api.user.isAdmin && ["长夜乱斗", "#arena-brawl"]]),
-      tile("lore", "#lore", "百科", "登录后向站长申请，获批后查看。", [["全部时代", "#lore"], ["原初生命", "#era-primal"], ["不死长夜", "#era-night"], ["第二纪元", "#era-era2"]]),
-      tile("mini", "#mini", "小游戏", "随手玩一局。", [["全部", "#mini"]]),
-      tile("chat", "#chat", "聊天", "酒馆闲聊、设定讨论。", [["进入聊天", "#chat"]]),
-      tile("rank", "#rank", "排行榜", "熟练度排行（全部、每个角色）和不死长夜最高分。", [["看排行", "#rank"]])),
+    adminAccess() ? h("div", { class: "h-links" }, link("story", "剧情"), h("a", { class: "h-link", href: "#arena-brawl" }, svgIcon("arena"), "长夜乱斗")) : "", /* 只有站长看得到 */
+    homeSec("竞技场", "全部", "#arena", h("div", { class: "covers c3" },
+      cover("#arena-2d", "c-2d", "2D 对战", "能跳、能下砸"), cover("#arena-25d", "c-25d", "2.5D 对战", "平面走位，比身法"), cover("#arena-pvp", "c-pvp", "好友对战", "开房间，和朋友打"))),
+    homeSec("小游戏", "全部", "#mini", h("div", { class: "covers c4" },
+      cover("#mini-glass", "c-glass", "彩窗工坊", "画一扇会发光的窗"), cover("#mini-topdown", "c-topdown", "月下残影", "四面八方都是敌人"), cover("#mini-snake", "c-snake", "源质蛇", "越长越快"), cover("#mini-memory", "c-memory", "星之书", "翻牌配对"))),
+    homeSec("角色", null, null, h("div", { class: "h-heroes" }, CHARACTERS.filter((c) => !c.hidden).map((c) =>
+      h("button", { class: "h-char", onclick: () => showHero(c) }, h("img", { src: homeArt(c.id), alt: "", loading: "lazy" }), h("b", { text: c.name }), h("small", { text: c.title }))))),
+    h("div", { class: "h-two" },
+      homeSec("公告", api.user ? "全部" : null, "#mail", h("div", { class: "news-rows" }, NEWS.slice(0, 3).map((n) => newsRow(api, n, () => mailbox.badge())))),
+      homeSec("不死长夜排行", "全部", "#rank", homeRank())),
+    h("div", { class: "h-links" }, link("chat", "聊天"), link("friends", "好友"), link("lore", "百科")),
     h("footer", { class: "foot", text: `${SITE_NAME} · 弥斯迦世界观 · 原创设定，转载请注明` })));
 }
 
@@ -286,7 +305,7 @@ async function route() {
   document.querySelectorAll(".modal-back").forEach((m) => m.remove());
   const r = location.hash.replace(/^#\/?/, "");
   syncAdmin(r).catch(console.error);
-  const top = r.startsWith("dm-") ? "friends" : r.startsWith("era-") ? "lore" : r.split("-")[0];
+  const top = !r ? "home" : r.startsWith("dm-") ? "friends" : r.startsWith("era-") ? "lore" : r.split("-")[0];
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === top));
   { const mb = document.querySelector(".nav-more-btn"); if (mb) mb.classList.toggle("on", !!document.querySelector(`.nav-menu [data-r="${top}"]`)); document.querySelector(".nav-menu")?.setAttribute("hidden", ""); } /* 「更多」里的页面：亮「更多」按钮，换页收起菜单 */
   $view.replaceChildren();
@@ -295,7 +314,7 @@ async function route() {
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1797950452");
+      const { viewStory } = await import("./view-story.js?v=1797956794");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }

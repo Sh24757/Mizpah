@@ -1,7 +1,7 @@
-/* 公告：登录的玩家才看得到（游客看不到）。新的写在最上面，id 不能重复。
-   放在站内邮箱里，一封一行，点开才看全文；看过了也一直留着。有没看过的，顶栏邮箱亮红点。看过哪些存在这台设备（localStorage msj_news_<账号>）。
+/* 公告：首页显示最近三条（没登录也能看），全部的在站内邮箱里（要登录）。新的写在最上面，id 不能重复。
+   邮箱里一封一行，点开才看全文；看过了也一直留着。有没看过的，顶栏邮箱亮红点。看过哪些存在这台设备（localStorage msj_news_<账号>）。
    公告写在代码里，所以玩家看到新公告 = 这次推送已经上线了。 */
-import { h, modal } from "./util.js?v=1797950452";
+import { h, modal } from "./util.js?v=1797956794";
 
 export const NEWS = [
   { id: "2026-12-22-glass", t: "12 月 22 日", title: "新小游戏：彩窗工坊", body: ["画出铅条，挑选玻璃上色，看阳光透过你的彩窗洒在地上。在「更多 → 小游戏」里。", "拖动地板可以移动太阳，也可以点「看一天的光」从早看到晚。", "有现成的图样可以改，也可以从空白开始。做好的窗能收藏、能存成图片；收藏只存在这台设备的浏览器里。"] },
@@ -28,21 +28,22 @@ const markRead = (api, id) => { const s = seen(api); s.add(id); try { localStora
 /* 信箱红点用：有几条没看过（点开那一封才算看过） */
 export const newsUnread = (api) => { if (!api.user) return 0; const s = seen(api); return NEWS.filter((n) => !s.has(n.id)).length; };
 
-/* 信箱里的公告：一封一行（信封、标题、日期），点开才看全部内容。全部都留着，看过了也不删。onRead：看完一封，刷新红点 */
+/* 一条公告一行（信封、标题、日期），点开看全文。首页和信箱共用；没登录也能看，只是不记「看过了」。onRead：看完一封，刷新红点 */
+export function newsRow(api, n, onRead) {
+  const b = h("button", { class: "news-row" + (!api.user || seen(api).has(n.id) ? "" : " unread") },
+    h("span", { class: "news-env", text: "✉" }), h("span", { class: "news-title", text: n.title }), h("span", { class: "news-date muted", text: n.t }));
+  b.addEventListener("click", () => {
+    if (api.user) { markRead(api, n.id); b.classList.remove("unread"); onRead && onRead(); }
+    let close = null;
+    close = modal(h("h3", { text: n.title }), h("small", { class: "muted" }, "站长公告 · " + n.t),
+      h("ul", { class: "news-body" }, ...n.body.map((l) => h("li", { text: l }))),
+      h("button", { class: "btn", onclick: () => close && close() }, "关闭"));
+  });
+  return b;
+}
+
+/* 信箱里的公告：全部都留着，看过了也不删 */
 export function newsLetters(api, onRead) {
   if (!api.user || !NEWS.length) return null;
-  const s = seen(api);
-  const row = (n) => {
-    const b = h("button", { class: "news-row" + (s.has(n.id) ? "" : " unread") },
-      h("span", { class: "news-env", text: "✉" }), h("span", { class: "news-title", text: n.title }), h("span", { class: "news-date muted", text: n.t }));
-    b.addEventListener("click", () => {
-      markRead(api, n.id); b.classList.remove("unread"); onRead && onRead();
-      let close = null;
-      close = modal(h("h3", { text: n.title }), h("small", { class: "muted" }, "站长公告 · " + n.t),
-        h("ul", { class: "news-body" }, ...n.body.map((l) => h("li", { text: l }))),
-        h("button", { class: "btn", onclick: () => close && close() }, "关闭"));
-    });
-    return b;
-  };
-  return h("section", { class: "card lore-letter news-box" }, h("h3", {}, "站长公告"), h("div", { class: "news-rows" }, ...NEWS.map(row)));
+  return h("section", { class: "card lore-letter news-box" }, h("h3", {}, "站长公告"), h("div", { class: "news-rows" }, ...NEWS.map((n) => newsRow(api, n, onRead))));
 }

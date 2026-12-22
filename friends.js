@@ -1,5 +1,5 @@
-import {h,toast,modal,fmtTime} from "./util.js?v=1797950452";
-import {avatar} from "./profile.js?v=1797950452";
+import {h,toast,modal,fmtTime} from "./util.js?v=1797956794";
+import {avatar} from "./profile.js?v=1797956794";
 
 let rows=[],owner,off,ready=false,problem=false,version=0,active="";
 const listeners=new Set(),names=new Map();
@@ -13,6 +13,7 @@ function unread(r){
 }
 export function friendBadge(){
   document.querySelectorAll('.nav [href="#friends"]').forEach(a=>a.classList.toggle("social-dot",rows.some(unread)));
+  document.querySelector(".nav-more-btn")?.classList.toggle("social-dot",rows.some(unread)); /* 好友收在「更多」里，按钮上也要亮红点 */
 }
 function redraw(){
   friendBadge();
