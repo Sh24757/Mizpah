@@ -1,6 +1,6 @@
-import {avatar} from "./profile.js?v=1797711669";
-import { newsUnread, newsLetters } from "./news.js?v=1797711669";
-import {h,toast} from "./util.js?v=1797711669";
+import {avatar} from "./profile.js?v=1797946181";
+import { newsUnread, newsLetters } from "./news.js?v=1797946181";
+import {h,toast} from "./util.js?v=1797946181";
 
 const labels={pending:"等待审批",approved:"已同意",denied:"已拒绝",revoked:"已撤销"};
 const day=86400000;
@@ -136,7 +136,7 @@ export function createMailbox(api,redraw){
     /* 以前是一样一样排队：读完正文→下页面代码→读改动→读存档，每一步都要等一来一回。
        现在四样同时开始，等最慢的那一样就行 */
     const quiet=p=>(p.catch(()=>{}),p);
-    const lorePage=quiet(import("./view-lore.js?v=1797711669"));
+    const lorePage=quiet(import("./view-lore.js?v=1797946181"));
     const pre={overrides:quiet(api.loreOverrides()),me:api.getPlayer().catch(()=>null)};
     try{
       const book=await api.loreBook();
