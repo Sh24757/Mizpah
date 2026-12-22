@@ -1,6 +1,6 @@
 # Credits
 
-- `sky-data.js`: stars to magnitude 6, constellation figures, Messier objects and the Milky Way outline come from
+- `sky-data.js`: stars to magnitude 6, their traditional Chinese names, constellation figures, Messier objects and the Milky Way outline come from
   [d3-celestial](https://github.com/ofrohn/d3-celestial) 0.7.35, BSD-3-Clause.
 - `astronomy.browser.min.js`: [Astronomy Engine](https://github.com/cosinekitty/astronomy) 2.1.19 by Don Cross, MIT
   (licence text is at the top of the file). It supplies positions of the Sun, Moon, planets and Jupiter's moons.

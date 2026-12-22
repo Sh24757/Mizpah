@@ -1,4 +1,5 @@
 // Everything the guide can talk about apart from the Moon and planets, whose text is worked out live in app.js.
+// Chinese wording for each entry is in lang-zh.js under the same id.
 // star: a name in SKY.stars, or at: [ra, dec] J2000 degrees. con: constellation to light up. shape: extra lines by star name.
 // min: lowest useful altitude in degrees. sun: how far below the horizon the sun must be. rank: how much it deserves a stop.
 // faint: washed out by a bright Moon. tool: what you need to see it.

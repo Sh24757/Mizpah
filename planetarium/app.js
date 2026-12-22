@@ -6,6 +6,9 @@ const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 const wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const vecOf = (ra, de) => [Math.cos(de * D) * Math.cos(ra * D), Math.cos(de * D) * Math.sin(ra * D), Math.sin(de * D)];
+// Language: L picks the wording, nm an object's name
+let lang = 'en';
+const L = (en, zh) => lang === 'zh' ? zh : en, nm = o => lang === 'zh' && o.zh || o.name;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 
@@ -18,21 +21,22 @@ const tint = bv => {
   return s[i][1].map((c, j) => lerp(s[i - 1][1][j], c, t));
 };
 const stars = SKY.stars.trim().split('\n').map(r => {
-  const [hip, ra, de, mag, bv, des, con, name] = r.split('|');
-  return {kind: 'star', hip, mag: +mag, bv: +bv, des, con, name: name || (des && con ? `${des} ${SKY.con[con]?.gen || con}` : `HIP ${hip}`), proper: name, vec: vecOf(+ra, +de), rgb: tint(+bv)};
+  const [hip, ra, de, mag, bv, des, con, name, zh] = r.split('|');
+  return {kind: 'star', hip, mag: +mag, bv: +bv, des, con, name: name || (des && con ? `${des} ${SKY.con[con]?.gen || con}` : `HIP ${hip}`), proper: name, zh: zh || (!name && des && con ? `${ZH.con[con]} ${des}` : ''), known: !!zh, vec: vecOf(+ra, +de), rgb: tint(+bv)};
 });
 const byName = {}; for (const s of stars) if (s.proper && !byName[s.proper]) byName[s.proper] = s;
-const cons = Object.entries(SKY.con).map(([id, c]) => ({kind: 'con', id, name: c.n, en: c.en, rank: c.r, vec: vecOf(...c.at[0]), at: c.at.map(p => vecOf(...p)), lines: (c.l || []).map(l => l.map(p => vecOf(...p)))}));
+const cons = Object.entries(SKY.con).map(([id, c]) => ({kind: 'con', id, name: c.n, zh: ZH.con[id], en: c.en, rank: c.r, vec: vecOf(...c.at[0]), at: c.at.map(p => vecOf(...p)), lines: (c.l || []).map(l => l.map(p => vecOf(...p)))}));
 const conOf = Object.fromEntries(cons.map(c => [c.id, c]));
 const TYPES = {gc: 'Globular star cluster', oc: 'Open star cluster', pn: 'Planetary nebula', snr: 'Supernova remnant', s: 'Spiral galaxy', e: 'Elliptical galaxy', i: 'Irregular galaxy', sfr: 'Star-forming nebula', rn: 'Reflection nebula', pos: 'Group of stars'};
-const deep = SKY.messier.map(([id, alt, type, mag, ra, de]) => ({kind: 'deep', id, name: alt ? `${alt} (${id})` : id, short: alt || id, type, mag, vec: vecOf(ra, de)}));
+const deep = SKY.messier.map(([id, alt, type, mag, ra, de]) => ({kind: 'deep', id, name: alt ? `${alt} (${id})` : id, short: alt || id, zh: ZH.deep[id] ? `${ZH.deep[id]} (${id})` : '', zhShort: ZH.deep[id], type, mag, vec: vecOf(ra, de)}));
 for (const [name, type, mag, ra, de] of [['Double Cluster', 'oc', 3.7, 34.9, 57.13], ['Omega Centauri', 'gc', 3.9, 201.7, -47.48], ['Carina Nebula', 'sfr', 1, 161.26, -59.87], ['Large Magellanic Cloud', 'i', .9, 80.9, -69.76], ['Small Magellanic Cloud', 'i', 2.7, 13.16, -72.8]])
-  deep.push({kind: 'deep', name, short: name, type, mag, vec: vecOf(ra, de)});
+  deep.push({kind: 'deep', name, short: name, zh: ZH.deep[name], zhShort: ZH.deep[name], type, mag, vec: vecOf(ra, de)});
 const bodies = [['Sun', '#fff1c9'], ['Moon', '#efece2'], ['Mercury', '#d9c7b0'], ['Venus', '#fff8e2'], ['Mars', '#ff9a6b'], ['Jupiter', '#ffe6c4'], ['Saturn', '#f4d99a'], ['Uranus', '#a9e4e4'], ['Neptune', '#7fa8f0']]
-  .map(([name, colour]) => ({kind: 'body', name, colour, vec: [1, 0, 0], mag: 0}));
+  .map(([name, colour]) => ({kind: 'body', name, zh: ZH.body[name], colour, vec: [1, 0, 0], mag: 0}));
 const body = Object.fromEntries(bodies.map(b => [b.name, b]));
 const NAKED = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
 for (const s of STOPS) {
+  [s.zh, s.zhTool, s.zhText, s.zhTip] = ZH.stops[s.id];
   s.vec = s.at ? vecOf(...s.at) : byName[s.star].vec;
   s.lines = (s.shape || []).map(l => l.map(n => byName[n].vec));
 }
@@ -43,7 +47,8 @@ const layers = Object.assign({lines: true, names: true, deep: true, milky: true,
 let place = saved.place, mode = saved.mode === 'all' ? 'all' : 'evening', night, stops = [], observer, dateKey = null;
 let t = Date.now(), cam = {az: 180, alt: 27, fov: 100}, sel = null, stopAt = -1, live = false, running = false, tween = null;
 let W = 0, H = 0, dpr = 1, mid = [0, 0], half = 1, view = {}, rot, dirty = true, meteors = [], autoplay = false, speaking = false, autoTimer = 0;
-const save = () => { try { localStorage.setItem('planetarium', JSON.stringify({place, layers, mode})); } catch {} };
+lang = saved.lang || (/^zh/i.test(navigator.language || '') ? 'zh' : 'en');
+const save = () => { try { localStorage.setItem('planetarium', JSON.stringify({place, layers, mode, lang})); } catch {} };
 
 function guessPlace() {
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}
@@ -61,7 +66,7 @@ const parts = (ms, tz) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', {t
 function offset(ms, tz) { const p = parts(ms, tz); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000; }
 const local = (y, m, d, h) => { const u = Date.UTC(y, m - 1, d, h); let x = u - offset(u, place.tz); return u - offset(x, place.tz); };
 const hm = ms => new Intl.DateTimeFormat('en-GB', {timeZone: place.tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(ms);
-const day = (ms, o = {weekday: 'short', day: 'numeric', month: 'short'}) => new Intl.DateTimeFormat('en-GB', {timeZone: place.tz, ...o}).format(ms);
+const day = (ms, o = {weekday: 'short', day: 'numeric', month: 'short'}) => new Intl.DateTimeFormat(L('en-GB', 'zh-CN'), {timeZone: place.tz, ...o}).format(ms);
 const keyOf = ms => { const p = parts(ms, place.tz); return `${p.year}-${String(p.month).padStart(2, 0)}-${String(p.day).padStart(2, 0)}`; };
 
 // ---------- astronomy ----------
@@ -107,16 +112,24 @@ function setBrightness() {
 }
 
 // ---------- words ----------
-const compass = az => ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'][Math.round(az / 22.5) % 16];
-const height = a => a < 0 ? 'below the horizon' : a > 72 ? 'almost overhead' : a < 13 ? 'very low, about a fist above the horizon' : a < 60 ? `about ${['', 'one fist', 'two fists', 'three fists', 'four fists', 'five fists', 'six fists'][Math.round(a / 10)]} above the horizon` : 'high up, more than halfway to overhead';
-const whereIs = v => { const h = hor(v), a = altOf(h); return a > 72 ? 'Almost overhead' : a < 0 ? 'Below the horizon' : `Look ${compass(azOf(h))}, ${height(a)}`; };
-const phaseName = p => p < 7 || p > 353 ? 'new Moon' : p < 83 ? 'waxing crescent' : p < 97 ? 'first quarter' : p < 173 ? 'waxing gibbous' : p < 187 ? 'full Moon' : p < 263 ? 'waning gibbous' : p < 277 ? 'last quarter' : 'waning crescent';
-const conAt = v => { const ra = (Math.atan2(v[1], v[0]) / D + 360) % 360 / 15; return A.Constellation(ra, Math.asin(v[2]) / D); };
-const light = au => { const m = au * 499.005 / 60; return m < 90 ? `${Math.round(m)} minutes` : `${(m / 60).toFixed(1)} hours`; };
+const compass = az => L(['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'], ['北', '东北偏北', '东北', '东北偏东', '东', '东南偏东', '东南', '东南偏南', '南', '西南偏南', '西南', '西南偏西', '西', '西北偏西', '西北', '西北偏北'])[Math.round(az / 22.5) % 16];
+const height = a => lang === 'zh' ? (a < 13 ? '很低，离地平线约一拳高' : a < 60 ? `离地平线约${'零一两三四五六'[Math.round(a / 10)]}拳高` : '很高，过了半空') : a < 0 ? 'below the horizon' : a > 72 ? 'almost overhead' : a < 13 ? 'very low, about a fist above the horizon' : a < 60 ? `about ${['', 'one fist', 'two fists', 'three fists', 'four fists', 'five fists', 'six fists'][Math.round(a / 10)]} above the horizon` : 'high up, more than halfway to overhead';
+const whereIs = v => { const h = hor(v), a = altOf(h); return a > 72 ? L('Almost overhead', '几乎就在头顶') : a < 0 ? L('Below the horizon', '在地平线以下') : L(`Look ${compass(azOf(h))}, ${height(a)}`, `朝${compass(azOf(h))}看，${height(a)}`); };
+const phaseName = p => lang === 'zh' ? (p < 7 || p > 353 ? '新月' : p < 83 ? '蛾眉月' : p < 97 ? '上弦月' : p < 173 ? '盈凸月' : p < 187 ? '满月' : p < 263 ? '亏凸月' : p < 277 ? '下弦月' : '残月') : p < 7 || p > 353 ? 'new Moon' : p < 83 ? 'waxing crescent' : p < 97 ? 'first quarter' : p < 173 ? 'waxing gibbous' : p < 187 ? 'full Moon' : p < 263 ? 'waning gibbous' : p < 277 ? 'last quarter' : 'waning crescent';
+const conAt = v => { const ra = (Math.atan2(v[1], v[0]) / D + 360) % 360 / 15; const c = A.Constellation(ra, Math.asin(v[2]) / D); return {name: c.name, zh: ZH.con[c.symbol]}; };
+const light = au => { const m = au * 499.005 / 60; return m < 90 ? `${Math.round(m)} ${L('minutes', '分钟')}` : `${(m / 60).toFixed(1)} ${L('hours', '小时')}`; };
 const near = (v, w) => Math.acos(clamp(dot(v, w), -1, 1)) / D;
 
 function planetText(name) {
-  const b = body[name], c = conAt(b.vec).name, pc = Math.round(b.lit * 100);
+  const b = body[name], c = nm(conAt(b.vec)), pc = Math.round(b.lit * 100);
+  const closing = name === 'Mars' && A.Illumination('Mars', new Date(t + 5 * DAY)).geo_dist < b.dist, tilt = Math.abs(ringTilt());
+  if (lang === 'zh') return {
+    Mercury: `五颗亮行星里最难看到的一颗。它从不离开太阳太远，只在曙暮光中露面一小会儿。现在朝向我们的一面有 ${pc}% 被照亮。`,
+    Venus: `夜空中除了月亮，没有什么比金星更亮。它的云层把照上去的阳光大部分都反射了出来。它和月亮一样有圆缺，今晚被照亮 ${pc}%。古人傍晚见到它叫“长庚”，清晨见到它叫“启明”。`,
+    Mars: `锈红色来自富含铁的尘土，古人叫它“荧惑”。${b.dist < .8 ? '它现在离我们很近，正是观赏的好季节。' : b.dist < 1.5 ? '它现在离我们不远不近。' : '它现在离我们很远，在望远镜里又小又不起眼。'}它和地球的距离正在${closing ? '缩短，接下来几周会越来越亮' : '拉大，接下来几周会慢慢变暗'}。`,
+    Jupiter: '最大的行星，质量超过其他所有行星的总和。上面圆形视野里的四颗卫星，就在它们今晚真实的位置上。1610 年，伽利略发现这几个小点每晚都在挪动，由此明白它们绕着木星转，而不是绕着我们。',
+    Saturn: `一颗稳定的淡金色光点。放大 25 倍左右的望远镜就能看出它不是圆的。这段时间土星环${tilt < 3 ? '几乎侧对着我们，像一条细线横穿圆盘' : `朝我们倾斜 ${tilt.toFixed(0)}°`}。`
+  }[name] + `它现在在${c}，光走到这里用了 ${light(b.dist)}。`;
   const s = {
     Mercury: `The hardest of the bright planets to catch. It never strays far from the Sun, so it only shows for a short while in twilight. Right now ${pc}% of the side facing us is lit.`,
     Venus: `Nothing in the night sky but the Moon outshines Venus. Its clouds reflect most of the sunlight that lands on them. It goes through phases like the Moon, and tonight it is ${pc}% lit.`,
@@ -126,6 +139,13 @@ function planetText(name) {
   }[name];
   return `${s} It is in ${c}, and its light took ${light(b.dist)} to get here.`;
 }
+const zhTip = {
+  Mercury: '要找一处平坦开阔的地平线。太阳完全落下之前，千万不要用望远镜去扫。',
+  Venus: '它亮得常被当成飞机。如果它一动不动，那就是金星。',
+  Mars: '恒星会眨眼，行星的光很稳。这是分辨火星和橙色恒星最快的办法。',
+  Jupiter: '把胳膊肘撑在结实的东西上，普通双筒望远镜就能看到它的卫星。',
+  Saturn: '双筒望远镜看土星环还差一点，值得为它借一台天文望远镜。'
+};
 const planetTip = {
   Mercury: 'You need a flat, clear horizon. Never sweep with binoculars until the Sun has fully set.',
   Venus: 'It is bright enough to be mistaken for an aircraft. If it does not move, it is Venus.',
@@ -138,12 +158,13 @@ function moonText() {
   const gap = keyOf(full) === keyOf(t) ? 'It is exactly full tonight' : full < t ? `It was full on ${day(full)}` : `It is next full on ${day(full)}`;
   const close = NAKED.map(n => [n, near(body[n].vec, body.Moon.vec)]).sort((a, b) => a[1] - b[1])[0];
   const lit = Math.round(moonLit * 100);
+  if (lang === 'zh') return `${phaseName(moonPhase)}，照亮了 ${lit}%。${keyOf(full) === keyOf(t) ? '今晚正好是满月' : full < t ? `${day(full)}刚满月` : `下次满月是${day(full)}`}，下次新月是${day(neu)}。${lit > 85 ? '阳光几乎正对着照下来，影子很少，适合看暗色的“月海”，还有南边第谷环形山向四周射出的亮纹。' : '最好看的是明暗交界的地方，太阳正在那里升起或落下，每座环形山都拖着长长的影子。'}${close[1] < 9 ? `${close[1] < 1.5 ? '紧挨着它' : `离它约 ${Math.round(close[1])}°`}的那颗亮星是${nm(body[close[0]])}。` : ''}`;
   return `A ${phaseName(moonPhase).replace(/ Moon$/, '')} Moon, ${lit}% lit. ${gap}, and new on ${day(neu)}. ${lit > 85 ? 'With the Sun shining straight down on it there are few shadows, so look for the dark lava plains and the bright rays around the crater Tycho in the south.' : 'The best detail is along the line between light and dark, where the Sun is rising or setting and every crater throws a long shadow.'}${close[1] < 9 ? ` The bright light ${close[1] < 1.5 ? 'right beside it' : `${Math.round(close[1])}° away`} is ${close[0]}.` : ''}`;
 }
 
 // ---------- tour ----------
 function bodyStop(name) {
-  return {id: name.toLowerCase(), name: name === 'Moon' ? 'The Moon' : name, body: body[name], kind: 'body', rank: name === 'Mercury' ? 10 : 14, min: name === 'Mercury' ? 7 : name === 'Venus' ? 8 : 12, sun: name === 'Moon' || name === 'Venus' || name === 'Jupiter' ? -4 : name === 'Mercury' ? -6 : -8, fov: 48, tool: {Moon: 'Eyes, better in binoculars', Jupiter: 'Eyes; binoculars for its moons', Saturn: 'Eyes; a telescope for the rings', Venus: 'Eyes; a telescope for the phase'}[name] || 'Eyes only', get vec() { return this.body.vec; }};
+  return {id: name.toLowerCase(), name: name === 'Moon' ? 'The Moon' : name, zh: ZH.body[name], body: body[name], kind: 'body', rank: name === 'Mercury' ? 10 : 14, min: name === 'Mercury' ? 7 : name === 'Venus' ? 8 : 12, sun: name === 'Moon' || name === 'Venus' || name === 'Jupiter' ? -4 : name === 'Mercury' ? -6 : -8, fov: 48, tool: {Moon: 'Eyes, better in binoculars', Jupiter: 'Eyes; binoculars for its moons', Saturn: 'Eyes; a telescope for the rings', Venus: 'Eyes; a telescope for the phase'}[name] || 'Eyes only', zhTool: {Moon: '肉眼，双筒望远镜更好', Jupiter: '肉眼；看卫星用双筒望远镜', Saturn: '肉眼；看光环用天文望远镜', Venus: '肉眼；看圆缺用天文望远镜'}[name] || '肉眼即可', get vec() { return this.body.vec; }};
 }
 function buildTour() {
   const isNow = dateKey === null && Date.now() > night.set && Date.now() < night.rise;
@@ -154,7 +175,7 @@ function buildTour() {
   else { a = night.set; b = Math.min(night.dusk + 3 * HOUR, night.rise); }
   const p = parts(night.mid, place.tz);
   const showers = SHOWERS.filter(s => [p.year - 1, p.year, p.year + 1].some(y => Math.abs(Date.UTC(y, s.peak[0] - 1, s.peak[1] + 1) - night.mid) <= (s.days + .5) * DAY))
-    .map(s => ({...s, kind: 'shower', vec: vecOf(...s.at), lines: [], rank: 12, min: 12, sun: -12, fov: 85, tool: 'Eyes only, wide open sky'}));
+    .map(s => ({...s, kind: 'shower', vec: vecOf(...s.at), lines: [], rank: 12, min: 12, sun: -12, fov: 85, tool: 'Eyes only, wide open sky', zh: ZH.showers[s.id][0], zhFrom: ZH.showers[s.id][1], zhTool: '肉眼，视野越开阔越好'}));
   const moonUp = moonLit > .5;
   const pick = [...['Moon', ...NAKED].map(bodyStop), ...showers, ...STOPS].map(s => {
     const o = s.body || s, min = s.min || 15, ok = path(o).filter((q, i) => q.ms >= a - 5 * MIN && q.ms <= b && q.alt >= min && q.sun <= (s.sun || -11) && !(s.name === 'The Moon' && moonLit < .01));
@@ -181,14 +202,19 @@ function reload(first) {
   else if (stops.length) setTime(Math.max(t, night.kind === 'polar' ? stops[0].ms : t));
   const h = stops.length && hor(bestOpening().stop.vec);
   cam = {az: h ? azOf(h) : place.lat < 0 ? 0 : 180, alt: h ? clamp(altOf(h) * .6, 24, 36) : 27, fov: 100};
-  const name = place.name || `${Math.abs(place.lat).toFixed(1)}°${place.lat < 0 ? 'S' : 'N'} ${Math.abs(place.lon).toFixed(1)}°${place.lon < 0 ? 'W' : 'E'}`;
-  $('title').textContent = `${dateKey && dateKey !== keyOf(now) ? 'The sky' : 'Tonight'} over ${name}`;
-  $('place').textContent = `${day(noon)}${place.guess ? ', guessed from your time zone. Change' : '. Change place or date'}`;
+  heading();
+  overview(); if (!first) save();
+}
+function heading() {
+  const now = Date.now(), noon = night.mid - 12 * HOUR, other = dateKey && dateKey !== keyOf(now);
+  const name = place.name ? L(place.name, ZH.city[place.name]) : `${Math.abs(place.lat).toFixed(1)}°${place.lat < 0 ? 'S' : 'N'} ${Math.abs(place.lon).toFixed(1)}°${place.lon < 0 ? 'W' : 'E'}`;
+  $('title').textContent = L(`${other ? 'The sky' : 'Tonight'} over ${name}`, other ? `${name}的星空` : `今夜${name}的星空`);
+  document.title = L("Tonight's sky planetarium", '今夜星空天文馆');
+  $('place').textContent = `${day(noon)}${place.guess ? L(', guessed from your time zone. Change', '，按你的时区推测。更改') : L('. Change place or date', '。更改地点或日期')}`;
   $('time').min = 0; $('time').max = Math.round((night.to - night.from) / MIN);
   $('paint').style.background = `linear-gradient(90deg,${night.samples.filter((s, i, a) => i % 3 === 0 || i === a.length - 1).map(s => { const c = air(s.sun); return `${css(c.zen.map((z, i) => lerp(z, c.glow[i], .45) * 1.25))} ${((s.ms - night.from) / (night.to - night.from) * 100).toFixed(1)}%`; })})`;
-  $('set').textContent = night.kind === 'normal' ? `Sunset ${hm(night.set)}` : night.kind === 'sunny' ? 'The Sun does not set' : 'The Sun does not rise';
-  $('rise').textContent = night.kind === 'normal' ? `Sunrise ${hm(night.rise)}` : '';
-  overview(); if (!first) save();
+  $('set').textContent = night.kind === 'normal' ? `${L('Sunset', '日落')} ${hm(night.set)}` : night.kind === 'sunny' ? L('The Sun does not set', '太阳不落') : L('The Sun does not rise', '太阳不升');
+  $('rise').textContent = night.kind === 'normal' ? `${L('Sunrise', '日出')} ${hm(night.rise)}` : '';
 }
 
 // ---------- sky colour ----------
@@ -285,7 +311,7 @@ function overlay(sa) {
     for (let a = 15; a <= 75; a += 15) { const p = project(fromAltAz(a, Math.round(cam.az / 30) * 30)); if (inside(p)) text(`${a}°`, p[0] + 4, p[1] - 8, {colour: '#8fb3ba', boxes}); }
     const ob = 23.439 * D, ec = i => hor([Math.cos(i * D), Math.sin(i * D) * Math.cos(ob), Math.sin(i * D) * Math.sin(ob)]);
     ov.strokeStyle = '#ffd08a88'; ov.setLineDash([6, 6]); line(Array.from({length: 181}, (_, i) => ec(i * 2))); ov.setLineDash([]);
-    for (let i = 0; i < 360; i += 10) { const h = ec(i), p = up(h) && project(h); if (inside(p, -60) && text('Ecliptic', p[0], p[1] - 12, {colour: '#ffd08a', boxes, align: 'center'})) break; }
+    for (let i = 0; i < 360; i += 10) { const h = ec(i), p = up(h) && project(h); if (inside(p, -60) && text(L('Ecliptic', '黄道'), p[0], p[1] - 12, {colour: '#ffd08a', boxes, align: 'center'})) break; }
   }
   if (layers.lines && night01 > .05) for (const c of cons) {
     const on = c.id === hot; if (!on && !inside(project(hor(c.vec)), 500)) continue;
@@ -298,12 +324,12 @@ function overlay(sa) {
   if (fp && up(fh) && inside(fp, 40)) {
     const moony = focus === body.Moon, r = moony ? Math.max(13, .26 * D * view.k) + 9 : stop?.lines?.length ? 0 : 17;
     if (r) { ov.strokeStyle = '#ff8370'; ov.lineWidth = 2; for (let i = 0; i < 4; i++) { ov.beginPath(); ov.arc(...fp, r, i * Math.PI / 2 + .35, i * Math.PI / 2 + 1.22); ov.stroke(); } }
-    const n = stop ? stop.name : focus.short || focus.name;
+    const n = stop ? nm(stop) : lang === 'zh' && focus.zhShort || (lang === 'en' && focus.short) || nm(focus);
     text(n, fp[0], fp[1] + Math.max(r, 12) + 14, {size: 16, weight: 700, colour: '#fff', align: 'center', boxes, force: true}); labelled.add(focus.name); if (stop?.star) labelled.add(stop.star);
   }
   // Compass
   for (const [i, n] of ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].entries()) {
-    const p = project(fromAltAz(layers.ground ? -3.2 : 0, i * 45)); if (inside(p, 20)) text(n, p[0], p[1], {size: i % 2 ? 14 : 20, weight: 600, font: '"Josefin Sans",sans-serif', colour: i % 2 ? '#c8d6d6' : '#ff9c8c', align: 'center', boxes});
+    const p = project(fromAltAz(layers.ground ? -3.2 : 0, i * 45)); if (inside(p, 20)) text(L(n, ['北', '东北', '东', '东南', '南', '西南', '西', '西北'][i]), p[0], p[1], {size: i % 2 ? 14 : 20, weight: 600, font: '"Josefin Sans",sans-serif', colour: i % 2 ? '#c8d6d6' : '#ff9c8c', align: 'center', boxes});
   }
   // Planets, Sun and Moon
   for (const b of bodies) {
@@ -318,26 +344,27 @@ function overlay(sa) {
       ov.fillStyle = '#fff'; ov.globalAlpha = .85; ov.beginPath(); ov.arc(...p, r * .6, 0, 7); ov.fill(); ov.globalAlpha = 1;
     }
     picks.push([b, p, 26]);
-    if (layers.names && !labelled.has(b.name) && (b.mag < 5 || zoom > 3)) text(b.name, p[0] + (b.name === 'Moon' ? 20 : 13), p[1], {size: 15, weight: 600, colour: '#fff6e4', boxes});
+    if (layers.names && !labelled.has(b.name) && (b.mag < 5 || zoom > 3)) text(nm(b), p[0] + (b.name === 'Moon' ? 20 : 13), p[1], {size: 15, weight: 600, colour: '#fff6e4', boxes});
   }
   // Named stars
   for (const s of stars) {
     if (s.mag > lim + .2 || s.mag > 1.7 + zoom * 1.6) break;
     const h = hor(s.vec), p = up(h) && project(h); if (!inside(p)) continue;
     picks.push([s, p, 16]);
-    if (layers.names && s.proper && s.mag < (small ? .7 : 1.3) + (zoom - 1) * 1.15 && !labelled.has(s.name)) text(s.name, p[0] + 9, p[1] + 1, {size: 13, colour: '#d6e0e0', boxes});
+    if (layers.names && s.proper && s.mag < (small ? .7 : 1.3) + (zoom - 1) * 1.15 && !labelled.has(s.name)) text(nm(s), p[0] + 9, p[1] + 1, {size: 13, colour: '#d6e0e0', boxes});
   }
   if (layers.deep && night01 > .5) for (const o of deep) {
     if (o.mag > 2.6 + zoom * 2 || (o.mag > lim + 3)) continue;
     const h = hor(o.vec), p = up(h) && project(h); if (!inside(p)) continue;
     picks.push([o, p, 16]); if (o === sel) continue;
     ov.strokeStyle = '#9fd3c8aa'; ov.lineWidth = 1.2; ov.beginPath(); ov.ellipse(...p, 7, o.type.length < 2 ? 3.6 : 7, -.5, 0, 7); ov.stroke();
-    if (layers.names && !(stop && near(stop.vec, o.vec) < 1.5)) text(o.short, p[0] + 11, p[1], {size: 13, colour: '#9fd3c8', boxes});
+    if (layers.names && !(stop && near(stop.vec, o.vec) < 1.5)) text(L(o.short, o.zhShort || o.short), p[0] + 11, p[1], {size: 13, colour: '#9fd3c8', boxes});
   }
   if (layers.names && night01 > .3) for (const c of cons) {
+    if (labelled.has(c.name)) continue;
     if (c.rank > (zoom > 2.2 ? 3 : zoom > 1.15 ? 2 : 1) && c.id !== hot) continue;
     for (const v of c.at) { const h = hor(v), p = up(h) && project(h); if (!inside(p, -20)) continue; ov.globalAlpha = c.id === hot ? 1 : .8 * night01;
-      if (text(c.name, ...p, {size: 15, font: '"Josefin Sans",sans-serif', colour: c.id === hot ? '#ffb3a4' : '#8fc0c6', align: 'center', boxes})) picks.push([c, p, 24]); ov.globalAlpha = 1; }
+      if (text(nm(c), ...p, {size: 15, font: '"Josefin Sans",sans-serif', colour: c.id === hot ? '#ffb3a4' : '#8fc0c6', align: 'center', boxes})) picks.push([c, p, 24]); ov.globalAlpha = 1; }
   }
   // Meteors, sped up: a real shower at this rate would leave minutes between them
   for (const m of meteors) {
@@ -376,7 +403,7 @@ function scope(name) {
     for (const [n, m] of [['Io', j.io], ['Europa', j.europa], ['Ganymede', j.ganymede], ['Callisto', j.callisto]]) {
       const v = hor([m.x, m.y, m.z]).map(x => x * AU), x = dot(v, R), y = -dot(v, U), depth = dot(v, h); if (Math.hypot(x, y) < 1.02 && depth > 0) continue;
       const q = Math.max(Math.hypot(x, y), .01), e = (r / s - 1) * Math.exp(-(q - 1) / 4) + q, X = x / q * e * s, Y = y / q * e * s;
-      c.fillStyle = '#fff'; c.beginPath(); c.arc(X, Y, 2.1, 0, 7); c.fill(); lab.push([n, X, Y]);
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(X, Y, 2.1, 0, 7); c.fill(); lab.push([L(n, ZH.body[n]), X, Y]);
     }
     c.font = '13px "Nunito Sans",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#c8d6d6'; const span = k => Math.max(...lab.map(l => l[k])) - Math.min(...lab.map(l => l[k]));
     if (span(2) > span(1)) { const free = [-200, -200]; lab.sort((a, b) => a[2] - b[2]).forEach(([n, X, Y], i) => { const k = i % 2, y = Math.max(Y, free[k] + 16); free[k] = y; c.textAlign = k ? 'right' : 'left'; c.fillText(n, X + (k ? -17 : 17), y + 4); }); }
@@ -391,29 +418,37 @@ function scope(name) {
   c.restore(); c.strokeStyle = '#2d4a55'; c.lineWidth = 3; c.beginPath(); c.arc(125, 125, 122, 0, 7); c.stroke();
   if (layers.red) toRed(c, px, px);
 }
+const ZSCOPES = {Moon: '今晚在双筒望远镜里的样子', Venus: '今晚在望远镜里看到的圆缺', Mercury: '今晚在望远镜里看到的圆缺', Mars: '今晚的相对大小；表面花纹仅为示意', Jupiter: '卫星在今晚的真实位置。木星画得偏大', Saturn: '今晚土星环的倾斜角度'};
 const SCOPES = {Moon: 'As it looks in binoculars tonight', Venus: 'Its phase tonight, as a telescope shows it', Mercury: 'Its phase tonight, as a telescope shows it', Mars: 'Relative size tonight; markings are only indicative', Jupiter: 'Moons where they are tonight. Jupiter is drawn oversize', Saturn: 'The tilt of the rings tonight'};
-const eyepiece = n => SCOPES[n] ? `<canvas id="scope" role="img" aria-label="${n} as seen magnified tonight"></canvas><p class="cap">${SCOPES[n]}</p>` : '';
+const eyepiece = n => SCOPES[n] ? `<canvas id="scope" role="img" aria-label="${L(`${n} as seen magnified tonight`, `今晚放大后的${ZH.body[n]}`)}"></canvas><p class="cap">${L(SCOPES, ZSCOPES)[n]}</p>` : '';
 
 // ---------- panel ----------
 const go = $('body');
 function overview() {
   stopAt = -1; sel = null; stopTalking(); autoplay = false; $('nav').hidden = true; $('panel').classList.remove('tour'); meteors = [];
-  const up = upTimes(body.Moon).replace(/^./, c => c.toLowerCase()), pc = Math.round(moonLit * 100);
-  const moon = pc < 2 ? 'The Moon is new, so it stays out of the way.' : `The Moon is ${pc}% lit and ${up === 'all night' ? 'up all night' : up === 'not tonight' ? 'below the horizon all night' : up.replace(', ', ' and ')}${pc > 60 && night.samples.some(s => s.moon > 0 && s.sun < -12) ? '. It hides the faintest things while it is up' : ''}.`;
-  const dark = night.kind === 'sunny' ? 'The Sun stays up around the clock on this date, so there are no stars to tour. Pick another date or a place farther from the pole.' : night.low > -12 ? 'It never gets fully dark on this date, only twilight.' : night.kind === 'polar' ? 'The Sun does not rise on this date, so the stars are out for most of the day.' : `It is properly dark from ${hm(night.dusk)} to ${hm(night.dawn)}.`;
-  go.innerHTML = `<h2 tabindex="-1">${stops.length ? `${stops.length} things to see` : 'No tour for this sky'}</h2><p class="soft">${dark} ${night.kind === 'sunny' ? '' : moon}</p>
-  <div class="seg" role="group" aria-label="Tour length"><button data-mode="evening" aria-pressed="${mode === 'evening'}">Evening</button><button data-mode="all" aria-pressed="${mode === 'all'}">Dusk to dawn</button></div>
-  ${stops.length ? '<button class="hot" id="start">Start the tour</button>' : night.kind === 'sunny' ? '' : '<p>Nothing on the list is well placed in this part of the night. Try dusk to dawn.</p>'}
-  <ol id="stops">${stops.map((s, i) => { const k = whereAt(s); return `<li><button data-i="${i}"><time>${hm(s.ms)}</time><div><b>${esc(s.stop.name)}</b><span>${k}</span></div></button></li>`; }).join('')}</ol>`;
+  const upNow = upTimes(body.Moon), up = upNow.replace(/^./, c => c.toLowerCase()), pc = Math.round(moonLit * 100);
+  const moon = lang === 'zh' ? (pc < 2 ? '正逢新月，月光不会碍事。' : `月亮照亮了 ${pc}%，${upNow}。${pc > 60 && night.samples.some(s => s.moon > 0 && s.sun < -12) ? '它在天上时，最暗的目标会看不清。' : ''}`) : pc < 2 ? 'The Moon is new, so it stays out of the way.' : `The Moon is ${pc}% lit and ${up === 'all night' ? 'up all night' : up === 'not tonight' ? 'below the horizon all night' : up.replace(', ', ' and ')}${pc > 60 && night.samples.some(s => s.moon > 0 && s.sun < -12) ? '. It hides the faintest things while it is up' : ''}.`;
+  const dark = lang === 'zh' ? (night.kind === 'sunny' ? '这一天太阳整日不落，没有星星可看。换个日期，或换个离极地远一点的地方。' : night.low > -12 ? '这一天整夜都是曙暮光，不会完全黑下来。' : night.kind === 'polar' ? '这一天太阳不升起，大半天都能看到星星。' : `${hm(night.dusk)} 到 ${hm(night.dawn)} 天完全黑。`) : night.kind === 'sunny' ? 'The Sun stays up around the clock on this date, so there are no stars to tour. Pick another date or a place farther from the pole.' : night.low > -12 ? 'It never gets fully dark on this date, only twilight.' : night.kind === 'polar' ? 'The Sun does not rise on this date, so the stars are out for most of the day.' : `It is properly dark from ${hm(night.dusk)} to ${hm(night.dawn)}.`;
+  go.innerHTML = `<h2 tabindex="-1">${stops.length ? L(`${stops.length} things to see`, `${stops.length} 个值得看的目标`) : L('No tour for this sky', '这片天空没有导览')}</h2><p class="soft">${dark}${L(' ', '')}${night.kind === 'sunny' ? '' : moon}</p>
+  <div class="seg" role="group" aria-label="${L('Tour length', '导览时长')}"><button data-mode="evening" aria-pressed="${mode === 'evening'}">${L('Evening', '上半夜')}</button><button data-mode="all" aria-pressed="${mode === 'all'}">${L('Dusk to dawn', '从黄昏到黎明')}</button></div>
+  ${stops.length ? `<button class="hot" id="start">${L('Start the tour', '开始导览')}</button>` : night.kind === 'sunny' ? '' : `<p>${L('Nothing on the list is well placed in this part of the night. Try dusk to dawn.', '这段时间没有位置合适的目标，试试“从黄昏到黎明”。')}</p>`}
+  <ol id="stops">${stops.map((s, i) => { const k = whereAt(s); return `<li><button data-i="${i}"><time>${hm(s.ms)}</time><div><b>${esc(nm(s.stop))}</b><span>${k}</span></div></button></li>`; }).join('')}</ol>`;
   marks();
 }
 function whereAt(s) {
   const d = new Date(s.ms), r = rotation(d), h = apply(r, s.stop.body ? eqVec(s.stop.body.name, d) : s.stop.vec), a = altOf(h);
+  if (lang === 'zh') return a > 72 ? '几乎在头顶' : `${compass(azOf(h))}，${a < 20 ? '较低' : a < 50 ? '半空' : '较高'}`;
   return a > 72 ? 'Almost overhead' : `${compass(azOf(h)).replace(/^./, c => c.toUpperCase())}, ${a < 20 ? 'low' : a < 50 ? 'halfway up' : 'high'}`;
 }
 function marks() { $('marks').innerHTML = stops.map((s, i) => `<i class="${i === stopAt ? 'on' : ''}" style="left:${(s.ms - night.from) / (night.to - night.from) * 100}%"></i>`).join(''); }
 function narrate(s) {
   const o = s.stop;
+  if (lang === 'zh') {
+    if (o.body === body.Moon) return [moonText(), '用天文望远镜看明亮的月亮不会伤眼睛，但之后要过一会儿才能重新适应黑暗。'];
+    if (o.body) return [planetText(o.body.name), zhTip[o.body.name]];
+    if (o.kind === 'shower') return [`地球正穿过${o.zhFrom}留下的碎屑。每一道光都是一粒尘埃在约 100 公里高空烧尽，它们看起来都从这一点射出来。在最理想的夜空下，这场流星雨最盛时每小时约 ${o.rate} 颗，实际会明显更少${moonLit > .5 ? '，加上今晚的月光就更少了' : ''}。`, '别盯着标出的这一点。躺下来，看天空最黑的地方，给眼睛二十分钟适应。这里画的流星比真实的密集得多。'];
+    return [o.zhText + (s.washed ? '今晚有月光，这个目标会比较难，就当挑战吧。' : ''), o.zhTip];
+  }
   if (o.body === body.Moon) return [moonText(), 'If you use a telescope, a bright Moon will not hurt your eyes, but it will spoil your night vision for a while.'];
   if (o.body) return [planetText(o.body.name), planetTip[o.body.name]];
   if (o.kind === 'shower') return [`Earth is passing through grit left by ${o.from}. Each streak is a grain burning up about 100 km overhead, and they all seem to come from this one point. At its best, under a perfect sky, this shower makes about ${o.rate} an hour. Expect clearly fewer${moonLit > .5 ? ', more so with this Moon' : ''}.`, 'Do not stare at the marked point. Lie back, look at the darkest part of the sky and give your eyes twenty minutes. The streaks drawn here come far faster than real ones.'];
@@ -425,37 +460,38 @@ function showStop(i, instant) {
   setTime(s.ms); setBrightness();
   const h = hor(s.stop.vec), [say, tip] = narrate(s), where = whereIs(s.stop.vec), wide = s.stop.fov * (W < 500 ? 1.15 : 1);
   const to = {t: s.ms, az: azOf(h), alt: clamp(altOf(h), 12, 88), fov: wide};
-  go.innerHTML = `<h2 tabindex="-1">${esc(s.stop.name)}</h2><p class="where">${hm(s.ms)}. ${where}.</p>${eyepiece(s.stop.body?.name)}<p>${esc(say)}</p><p class="soft">${esc(tip)}</p><dl><dt>Use</dt><dd>${esc(s.stop.tool)}</dd><dt>Up</dt><dd>${upTimes(s.stop.body || s.stop)}</dd></dl>`;
-  go.scrollTop = 0; $('nav').hidden = false; $('panel').classList.add('tour'); $('next').textContent = i < stops.length - 1 ? 'Next' : 'Finish';
+  go.innerHTML = `<h2 tabindex="-1">${esc(nm(s.stop))}</h2><p class="where">${hm(s.ms)}${L('. ', '，')}${where}${L('.', '。')}</p>${eyepiece(s.stop.body?.name)}<p>${esc(say)}</p><p class="soft">${esc(tip)}</p><dl><dt>${L('Use', '器材')}</dt><dd>${esc(L(s.stop.tool, s.stop.zhTool))}</dd><dt>${L('Up', '升落')}</dt><dd>${upTimes(s.stop.body || s.stop)}</dd></dl>`;
+  go.scrollTop = 0; $('nav').hidden = false; $('panel').classList.add('tour'); $('next').textContent = i < stops.length - 1 ? L('Next', '下一个') : L('Finish', '结束');
   open(true); marks(); if (s.stop.body) scope(s.stop.body.name); go.querySelector('h2').focus({preventScroll: true}); buttons();
   to.az = from.az + wrap(to.az - from.az);
   if (instant || calm.matches) { cam = {az: to.az, alt: to.alt, fov: to.fov}; tween = null; }
   else { setTime(from.t); tween = {from, to, t0: performance.now(), ms: 2200}; }
   dirty = true; resize();
-  const words = `${s.stop.name}. ${where}. ${say} ${tip}`;
-  if (speaking) speak(words); else if (autoplay) autoTimer = setTimeout(advance, 5000 + words.length * 62);
+  const words = L(`${s.stop.name}. ${where}. ${say} ${tip}`, `${nm(s.stop)}。${where}。${say}${tip}`);
+  if (speaking) speak(words); else if (autoplay) autoTimer = setTimeout(advance, 5000 + words.length * L(62, 210));
 }
 function advance() { if (!autoplay) return; if (stopAt < stops.length - 1) showStop(stopAt + 1); else { autoplay = false; buttons(); } }
 function upTimes(o) {
-  const p = path(o), n = p.filter(q => q.ms >= night.set && q.ms <= night.rise); if (n.every(q => q.alt > 0)) return 'All night'; if (n.every(q => q.alt <= 0)) return 'Not tonight';
+  const p = path(o), n = p.filter(q => q.ms >= night.set && q.ms <= night.rise); if (n.every(q => q.alt > 0)) return L('All night', '整夜可见'); if (n.every(q => q.alt <= 0)) return L('Not tonight', '今晚不升起');
   const at = (a, b) => hm(a.ms + (b.ms - a.ms) * -a.alt / (b.alt - a.alt)), out = [];
-  for (let i = 1; i < n.length; i++) if (n[i - 1].alt <= 0 !== n[i].alt <= 0) out.push(`${n[i].alt > 0 ? 'rises' : 'sets'} ${at(n[i - 1], n[i])}`);
-  const s = out.join(', '); return s[0].toUpperCase() + s.slice(1);
+  for (let i = 1; i < n.length; i++) if (n[i - 1].alt <= 0 !== n[i].alt <= 0) out.push(L(`${n[i].alt > 0 ? 'rises' : 'sets'} ${at(n[i - 1], n[i])}`, `${at(n[i - 1], n[i])} ${n[i].alt > 0 ? '升起' : '落下'}`));
+  const s = out.join(L(', ', '，')); return s[0].toUpperCase() + s.slice(1);
 }
 function select(o, move) {
+  const mg = L('Magnitude ', '星等 '), inn = L('In', '所在星座'), br = L('Brightness', '亮度');
   stopTalking(); clearTimeout(autoTimer); autoplay = false; $('nav').hidden = true; $('panel').classList.remove('tour'); stopAt = -1; sel = o; meteors = []; marks(); setBrightness();
   const h = hor(o.vec), alt = altOf(h), rows = [];
   let p = '';
-  if (o.kind === 'star') { rows.push(['Brightness', `Magnitude ${o.mag.toFixed(1)}`], ['Colour', o.bv < 0 ? 'Blue-white, very hot' : o.bv < .4 ? 'White' : o.bv < .8 ? 'Yellow-white, like the Sun' : o.bv < 1.3 ? 'Orange, cooler than the Sun' : 'Deep orange, cool'], ['In', SKY.con[o.con]?.n || 'Unknown']); if (o.proper && o.des) rows.push(['Also', `${o.des} ${SKY.con[o.con].gen}`]); }
-  if (o.kind === 'deep') rows.push(['Type', TYPES[o.type]], ['Brightness', `Magnitude ${o.mag}`], ['In', conAt(o.vec).name], ['Use', o.mag < 5 ? 'Eyes in dark skies, or binoculars' : o.mag < 7.5 ? 'Binoculars' : 'A telescope']);
-  if (o.kind === 'con') { p = `Known in English as ${o.en}.`; if (o.en === o.name) p = ''; const b = stars.find(s => s.con === o.id); if (b) rows.push(['Brightest star', `${b.name}, magnitude ${b.mag.toFixed(1)}`]); }
-  if (o.kind === 'body') { if (NAKED.includes(o.name)) p = planetText(o.name); else if (o.name === 'Moon') p = moonText(); else if (o.name === 'Sun') p = 'Never look at the Sun through binoculars or a telescope without a proper solar filter.'; else p = `Too faint for the unaided eye${o.name === 'Uranus' ? ' in most skies' : ''}. Its light took ${light(o.dist)} to get here.`; rows.push(['Brightness', `Magnitude ${o.mag.toFixed(1)}`]); }
-  const known = STOPS.find(s => (s.star && s.star === o.name) || (o.kind === 'con' && s.con === o.id && s.star) || (s.at && o.kind === 'deep' && near(s.vec, o.vec) < .6)) ; if (known) p = known.text;
-  if (o !== body.Sun) rows.push(['Up tonight', upTimes(o)]);
-  go.innerHTML = `<h2 tabindex="-1">${esc(o.name)}</h2><p class="where">${whereIs(o.vec)}.</p>${o.kind === 'body' ? eyepiece(o.name) : ''}${p ? `<p>${esc(p)}</p>` : ''}<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><button id="back">Back to tonight's list</button>`;
+  if (o.kind === 'star') { rows.push([br, mg + o.mag.toFixed(1)], [L('Colour', '颜色'), o.bv < 0 ? L('Blue-white, very hot', '蓝白色，温度很高') : o.bv < .4 ? L('White', '白色') : o.bv < .8 ? L('Yellow-white, like the Sun', '黄白色，和太阳相近') : o.bv < 1.3 ? L('Orange, cooler than the Sun', '橙色，比太阳冷') : L('Deep orange, cool', '深橙色，温度较低')]); if (conOf[o.con]) rows.push([inn, nm(conOf[o.con])]); const also = [L('', o.known && o.proper), (o.proper || o.known) && o.des && conOf[o.con] && L(`${o.des} ${SKY.con[o.con].gen}`, `${ZH.con[o.con]} ${o.des}`)].filter(Boolean).join(L(', ', '，')); if (also) rows.push([L('Also', '又名'), also]); }
+  if (o.kind === 'deep') rows.push([L('Type', '类型'), L(TYPES, ZH.type)[o.type]], [br, mg + o.mag], [inn, nm(conAt(o.vec))], [L('Use', '器材'), o.mag < 5 ? L('Eyes in dark skies, or binoculars', '天够黑可用肉眼，或用双筒望远镜') : o.mag < 7.5 ? L('Binoculars', '双筒望远镜') : L('A telescope', '天文望远镜')]);
+  if (o.kind === 'con') { p = o.en === o.name || lang === 'zh' ? '' : `Known in English as ${o.en}.`; if (lang === 'zh') rows.push(['拉丁名', o.name]); const b = stars.find(s => s.con === o.id); if (b) rows.push([L('Brightest star', '最亮的星'), L(`${b.name}, magnitude ${b.mag.toFixed(1)}`, `${nm(b)}，星等 ${b.mag.toFixed(1)}`)]); }
+  if (o.kind === 'body') { if (NAKED.includes(o.name)) p = planetText(o.name); else if (o.name === 'Moon') p = moonText(); else if (o.name === 'Sun') p = L('Never look at the Sun through binoculars or a telescope without a proper solar filter.', '没有专用的太阳滤镜，绝对不要用双筒或天文望远镜看太阳。'); else p = lang === 'zh' ? `太暗了，${o.name === 'Uranus' ? '多数地方' : ''}肉眼看不见。它的光走到这里用了 ${light(o.dist)}。` : `Too faint for the unaided eye${o.name === 'Uranus' ? ' in most skies' : ''}. Its light took ${light(o.dist)} to get here.`; rows.push([br, mg + o.mag.toFixed(1)]); }
+  const known = STOPS.find(s => (s.star && s.star === o.name) || (o.kind === 'con' && s.con === o.id && s.star) || (s.at && o.kind === 'deep' && near(s.vec, o.vec) < .6)) ; if (known) p = L(known.text, known.zhText);
+  if (o !== body.Sun) rows.push([L('Up tonight', '今晚升落'), upTimes(o)]);
+  go.innerHTML = `<h2 tabindex="-1">${esc(nm(o))}</h2><p class="where">${whereIs(o.vec)}${L('.', '。')}</p>${o.kind === 'body' ? eyepiece(o.name) : ''}${p ? `<p>${esc(p)}</p>` : ''}<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><button id="back">${L("Back to tonight's list", '回到今晚的列表')}</button>`;
   go.scrollTop = 0; open(true); if (o.kind === 'body') scope(o.name);
   if (move) {
-    if (alt < 0 && layers.ground) { const u = path(o).filter(q => q.alt > 10 && q.sun < -8)[0]; if (u) { const b = document.createElement('button'); b.textContent = `Go to ${hm(u.ms)}, when it is up`; b.className = 'hot'; b.onclick = () => { live = false; setRunning(false); setTime(u.ms); select(o, true); }; $('back').before(b); b.style.marginBottom = '8px'; } else if (!u) { const n = document.createElement('p'); n.textContent = 'It is not well placed at any time tonight.'; $('back').before(n); } }
+    if (alt < 0 && layers.ground) { const u = path(o).filter(q => q.alt > 10 && q.sun < -8)[0]; if (u) { const b = document.createElement('button'); b.textContent = L(`Go to ${hm(u.ms)}, when it is up`, `跳到 ${hm(u.ms)}，它升起后`); b.className = 'hot'; b.onclick = () => { live = false; setRunning(false); setTime(u.ms); select(o, true); }; $('back').before(b); b.style.marginBottom = '8px'; } else if (!u) { const n = document.createElement('p'); n.textContent = L('It is not well placed at any time tonight.', '它今晚一直没有合适的观看位置。'); $('back').before(n); } }
     fly({az: azOf(h), alt: clamp(alt, layers.ground ? 12 : -88, 88), fov: Math.min(cam.fov, 60)});
     go.querySelector('h2').focus({preventScroll: true});
   }
@@ -463,17 +499,17 @@ function select(o, move) {
 }
 function fly(to) { const from = {t, ...cam}; to = {...to, az: cam.az + wrap(to.az - cam.az)}; if (calm.matches) { Object.assign(cam, to); dirty = true; } else tween = {from, to, t0: performance.now(), ms: 1100}; }
 function buttons() { $('auto').setAttribute('aria-pressed', autoplay); $('voice').setAttribute('aria-pressed', speaking); }
-function setRunning(v) { running = v; $('play').setAttribute('aria-pressed', v); $('play').textContent = v ? 'Pause' : 'Play'; }
+function setRunning(v) { running = v; $('play').setAttribute('aria-pressed', v); $('play').textContent = v ? L('Pause', '暂停') : L('Play', '播放'); }
 
 const synth = window.speechSynthesis; let voiceId = 0;
 if (!synth) $('voice').hidden = true;
 function stopTalking() { voiceId++; synth?.cancel(); }
 function speak(s) {
-  stopTalking(); const id = voiceId, u = new SpeechSynthesisUtterance(s.replace(/×/g, ' times')); u.lang = 'en-GB'; u.rate = .95;
+  stopTalking(); const id = voiceId, u = new SpeechSynthesisUtterance(lang === 'zh' ? s : s.replace(/×/g, ' times')); u.lang = L('en-GB', 'zh-CN'); u.rate = .95;
   const done = () => { if (id === voiceId && autoplay) autoTimer = setTimeout(advance, 1500); };
   u.onend = done; u.onerror = () => { if (id === voiceId && autoplay) autoTimer = setTimeout(advance, 12000); }; synth.speak(u);
 }
-const open = v => { $('panel').classList.toggle('shut', !v); $('fold').textContent = v ? 'Hide' : 'Show'; $('fold').setAttribute('aria-expanded', v); resize(); };
+const open = v => { $('panel').classList.toggle('shut', !v); $('fold').textContent = v ? L('Hide', '收起') : L('Show', '展开'); $('fold').setAttribute('aria-expanded', v); resize(); };
 
 go.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -486,7 +522,7 @@ $('prev').onclick = () => stopAt ? showStop(stopAt - 1) : home();
 $('next').onclick = () => stopAt < stops.length - 1 ? showStop(stopAt + 1) : home();
 $('list').onclick = home; $('fold').onclick = () => open($('panel').classList.contains('shut'));
 $('auto').onclick = () => { autoplay = !autoplay; clearTimeout(autoTimer); buttons(); if (autoplay && !(speaking && synth.speaking)) autoTimer = setTimeout(advance, 6000); };
-$('voice').onclick = () => { speaking = !speaking; clearTimeout(autoTimer); buttons(); if (speaking) { const s = stops[stopAt], [a, b] = narrate(s); speak(`${s.stop.name}. ${whereIs(s.stop.vec)}. ${a} ${b}`); } else { stopTalking(); if (autoplay) autoTimer = setTimeout(advance, 8000); } };
+$('voice').onclick = () => { speaking = !speaking; clearTimeout(autoTimer); buttons(); if (speaking) { const s = stops[stopAt], [a, b] = narrate(s); speak(L(`${s.stop.name}. ${whereIs(s.stop.vec)}. ${a} ${b}`, `${nm(s.stop)}。${whereIs(s.stop.vec)}。${a}${b}`)); } else { stopTalking(); if (autoplay) autoTimer = setTimeout(advance, 8000); } };
 
 // ---------- time controls ----------
 let resumeT = 0;
@@ -529,10 +565,11 @@ document.body.classList.toggle('red', layers.red);
 
 // ---------- search ----------
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const index = [...bodies.map(o => [o, 'Solar system']), ...cons.map(o => [o, 'Constellation']), ...deep.map(o => [o, TYPES[o.type]]), ...stars.filter(s => s.proper).map(o => [o, `Star in ${SKY.con[o.con]?.n || ''}`])]
-  .map(([o, what]) => ({o, what, keys: [o.name, o.en, o.kind === 'deep' && o.id, o.kind === 'star' && SKY.con[o.con] && `${o.des} ${SKY.con[o.con].gen}`].filter(Boolean).map(fold)}));
-for (const s of STOPS) { const o = deep.filter(d => s.at && near(d.vec, s.vec) < .6)[0] || (s.star ? byName[s.star] : conOf[s.con]); index.find(x => x.o === o).keys.push(fold(s.name)); }
-index.find(x => x.o === byName.Navi).keys.push('gamma cassiopeiae'); index.find(x => x.o === byName.Polaris).keys.push('north star', 'pole star'); index.find(x => x.o === conOf.UMa).keys.push('big dipper', 'plough'); index.find(x => x.o === conOf.Cru).keys.push('southern cross');
+const index = [...bodies.map(o => [o, () => L('Solar system', '太阳系')]), ...cons.map(o => [o, () => L('Constellation', '星座')]), ...deep.map(o => [o, () => L(TYPES, ZH.type)[o.type]]), ...stars.filter(s => s.proper || s.known).map(o => [o, () => L(`Star in ${SKY.con[o.con]?.n || ''}`, `${ZH.con[o.con] || ''}恒星`)])]
+  .map(([o, what]) => ({o, what, keys: [o.name, o.zh, o.en, o.kind === 'deep' && o.id, o.kind === 'star' && SKY.con[o.con] && `${o.des} ${SKY.con[o.con].gen}`].filter(Boolean).map(fold)}));
+for (const s of STOPS) { const o = deep.filter(d => s.at && near(d.vec, s.vec) < .6)[0] || (s.star ? byName[s.star] : conOf[s.con]); index.find(x => x.o === o).keys.push(fold(s.name), fold(s.zh)); }
+index.find(x => x.o === byName.Navi).keys.push('gamma cassiopeiae'); index.find(x => x.o === byName.Polaris).keys.push('north star', 'pole star'); index.find(x => x.o === conOf.UMa).keys.push('big dipper', 'plough', '北斗七星');
+for (const [n, k] of [['Antares', '大火'], ['Altair', '河鼓二'], ['Vega', '织女一'], ['Polaris', '勾陈一'], ['Alcor', '辅']]) index.find(x => x.o === byName[n]).keys.push(k); index.find(x => x.o === conOf.Cru).keys.push('southern cross');
 let found = [], cur = 0;
 function search() {
   const q = fold($('q').value.trim()); found = !q ? [] : index.map(x => { const s = Math.min(...x.keys.map(k => k === q ? 0 : k.startsWith(q) ? 1 : k.includes(' ' + q) || k.includes('(' + q) ? 2 : k.includes(q) ? 3 : 9)); return {...x, s: s + (x.o.mag ?? 0) / 100}; }).filter(x => x.s < 8).sort((a, b) => a.s - b.s).slice(0, 8);
@@ -540,7 +577,7 @@ function search() {
 }
 function draw() {
   const q = $('q').value.trim(); $('hits').hidden = !q; $('q').setAttribute('aria-expanded', !!q);
-  $('hits').innerHTML = found.map((x, i) => `<li role="option" id="h${i}" data-i="${i}" aria-selected="${i === cur}">${esc(x.o.name)}<span>${esc(x.what)}</span></li>`).join('') || (q ? '<li role="option" aria-disabled="true">Nothing by that name in this catalogue</li>' : '');
+  $('hits').innerHTML = found.map((x, i) => `<li role="option" id="h${i}" data-i="${i}" aria-selected="${i === cur}">${esc(nm(x.o))}<span>${esc(x.what())}</span></li>`).join('') || (q ? `<li role="option" aria-disabled="true">${L('Nothing by that name in this catalogue', '星表里没有这个名字')}</li>` : '');
   found.length ? $('q').setAttribute('aria-activedescendant', 'h' + cur) : $('q').removeAttribute('aria-activedescendant');
 }
 const choose = i => { const x = found[i]; if (!x) return; $('q').value = ''; found = []; draw(); byHand(); select(x.o, true); };
@@ -549,7 +586,7 @@ $('q').onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if
 $('hits').onpointerdown = e => { const li = e.target.closest('[data-i]'); if (li) { e.preventDefault(); choose(+li.dataset.i); } };
 
 // ---------- place and date ----------
-$('city').innerHTML = Object.entries(CITIES).map(([g, l]) => `<optgroup label="${g}">${l.map(c => `<option>${c[0]}</option>`).join('')}</optgroup>`).join('') + '<option value="">Somewhere else, by coordinates</option>';
+const cities = () => { $('city').innerHTML = Object.entries(CITIES).map(([g, l]) => `<optgroup label="${L(g, ZH.region[g])}">${l.map(c => `<option value="${c[0]}">${L(c[0], ZH.city[c[0]])}</option>`).join('')}</optgroup>`).join('') + `<option value="">${L('Somewhere else, by coordinates', '其他地方，填经纬度')}</option>`; };
 const cityOf = n => Object.values(CITIES).flat().find(c => c[0] === n);
 $('city').onchange = () => { const c = cityOf($('city').value); if (c) { $('lat').value = c[1]; $('lon').value = c[2]; } else $('lat').focus(); };
 $('lat').oninput = $('lon').oninput = () => { $('city').value = ''; };
@@ -557,12 +594,32 @@ $('place').onclick = () => { $('city').value = cityOf(place.name) ? place.name :
 $('cancel').onclick = () => $('dlg').close();
 $('where').onsubmit = e => {
   e.preventDefault(); const c = cityOf($('city').value), la = parseFloat($('lat').value), lo = parseFloat($('lon').value), d = $('date').value, bad = m => { $('err').textContent = m; $('err').hidden = false; };
-  if (!c && !(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return bad('Enter a latitude from -90 to 90 and a longitude from -180 to 180.');
-  if (!/^\d{4}-\d\d-\d\d$/.test(d)) return bad('Pick a date.');
+  if (!c && !(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return bad(L('Enter a latitude from -90 to 90 and a longitude from -180 to 180.', '纬度填 -90 到 90，经度填 -180 到 180。'));
+  if (!/^\d{4}-\d\d-\d\d$/.test(d)) return bad(L('Pick a date.', '请选一个日期。'));
   const z = Math.round(lo / 15); // Etc/GMT names have the sign reversed
   place = c ? {name: c[0], lat: c[1], lon: c[2], tz: c[3]} : {name: '', lat: clamp(la, -89.9, 89.9), lon: lo, tz: z ? `Etc/GMT${z > 0 ? '-' : '+'}${Math.abs(z)}` : 'Etc/UTC'};
   dateKey = null; reload(); if (keyOf(night.mid - 9 * HOUR) !== d) { dateKey = d; reload(); }
   save(); $('dlg').close(); dirty = true;
+};
+
+// ---------- language ----------
+const fixed = [...document.querySelectorAll('[data-zh]')].map(e => [e, e.textContent]);
+const labels = [...document.querySelectorAll('[data-zh-label]')].map(e => [e, e.getAttribute('aria-label')]);
+function wording() {
+  document.documentElement.lang = L('en', 'zh-CN');
+  for (const [e, en] of fixed) e.textContent = L(en, e.dataset.zh);
+  for (const [e, en] of labels) e.setAttribute('aria-label', L(en, e.dataset.zhLabel));
+  $('q').placeholder = L('Find a star or planet', $('q').dataset.zhHint);
+  $('lang').textContent = L('中文', 'English'); $('lang').lang = L('zh', 'en');
+  cities(); setRunning(running); open(!$('panel').classList.contains('shut'));
+}
+$('lang').onclick = () => {
+  lang = L('zh', 'en'); save(); if (tween) { setTime(tween.to.t ?? t); Object.assign(cam, {az: tween.to.az, alt: tween.to.alt, fov: tween.to.fov}); tween = null; }
+  // Same sky, same page, other words
+  const at = {t, cam: {...cam}, live, running, shut: $('panel').classList.contains('shut'), top: go.scrollTop};
+  wording(); heading();
+  if (stopAt >= 0) showStop(stopAt, true); else if (sel) select(sel); else overview();
+  setTime(at.t); cam = at.cam; live = at.live; setRunning(at.running); open(!at.shut); go.scrollTop = at.top; $('lang').focus(); dirty = true;
 };
 
 // ---------- loop ----------
@@ -591,11 +648,12 @@ function frame(now) {
   if (dirty) {
     dirty = false; setBrightness(); overlay(sa); if (document.activeElement !== $('time') || !ptr.size) $('time').value = (t - night.from) / MIN;
     const c = hm(t); if (c !== clockText + '') { clockText = c; $('time').setAttribute('aria-valuetext', c); }
-    const cl = `${c}<small>${live ? 'live' : sa > -.8 ? 'daylight' : sa > -12 ? 'twilight' : 'dark'}</small>`; if ($('clock').innerHTML !== cl) $('clock').innerHTML = cl;
+    const cl = `${c}<small>${live ? L('live', '实时') : sa > -.8 ? L('daylight', '白天') : sa > -12 ? L('twilight', '曙暮光') : L('dark', '天黑')}</small>`; if ($('clock').innerHTML !== cl) $('clock').innerHTML = cl;
   }
 }
 
 function start(was) {
+  wording();
   if (place && !(isFinite(place.lat) && isFinite(place.lon) && place.tz)) place = null;
   place ||= guessPlace(); if (was?.place) { place = was.place; dateKey = was.dateKey; }
   reload(true); if (was?.cam) { setTime(was.t); cam = was.cam; live = was.live; const i = stops.findIndex(s => s.stop.id === was.stop); if (i >= 0) showStop(i, true); }
