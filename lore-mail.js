@@ -1,6 +1,7 @@
-import {avatar} from "./profile.js?v=1797711669";
-import { newsUnread, newsLetters } from "./news.js?v=1797711669";
-import {h,toast} from "./util.js?v=1797711669";
+import {avatar} from "./profile.js?v=1797944914";
+import { newsUnread, newsLetters } from "./news.js?v=1797944914";
+import { storyLetters, storyMailUnread } from "./story-mail.js?v=1797944914";
+import {h,toast} from "./util.js?v=1797944914";
 
 const labels={pending:"等待审批",approved:"已同意",denied:"已拒绝",revoked:"已撤销"};
 const day=86400000;
@@ -24,7 +25,8 @@ export function createMailbox(api,redraw){
     const count=(admin()?(letters?.filter(m=>m.status==="pending").length||0):
       (mine() && mine().status!=="pending" && receipt()!==seen ? 1:0))
       + (direct.length && direct[0].id!==lastRead ? 1:0)
-      + newsUnread(api); /* 站长公告没看过的 */
+      + newsUnread(api) /* 站长公告没看过的 */
+      + storyMailUnread(api); /* 剧情信件没看过的 */
     b.classList.toggle("has-mail",!!count);
     b.setAttribute("aria-label",count?"站内邮箱，有 "+"未读来信":"站内邮箱");
   }
@@ -84,12 +86,14 @@ export function createMailbox(api,redraw){
       badge();
     }
     const news=newsLetters(api,badge); /* 站长公告：一封一行，点开才算看过 */
+    const story=storyLetters(api,badge); /* 剧情信件：看完那一幕才收到 */
     const reply=admin()||mine()&&mine().status!=="pending";
     return h("div",{class:"lore-inbox"},
       h("h2",{},"站内邮箱"),link("#friends","我的好友"),h("p",{class:"muted"},"收件箱 · 最近 50 封来信与百科申请动态"),
       unavailable?card("来信暂未连接","百科审批通知仍在下方显示。"):null,
       news,
-      !unavailable&&letters&&!reply&&!direct.length&&!news?
+      story,
+      !unavailable&&letters&&!reply&&!direct.length&&!news&&!story?
         card("✉　暂无邮件","信箱里还没有来信。有新消息时，顶栏邮箱会亮起红点。"):null,
       direct.map(d=>{
         const title=h("span",{},d.from?"好友来信":"站长来信");
@@ -136,7 +140,7 @@ export function createMailbox(api,redraw){
     /* 以前是一样一样排队：读完正文→下页面代码→读改动→读存档，每一步都要等一来一回。
        现在四样同时开始，等最慢的那一样就行 */
     const quiet=p=>(p.catch(()=>{}),p);
-    const lorePage=quiet(import("./view-lore.js?v=1797711669"));
+    const lorePage=quiet(import("./view-lore.js?v=1797944914"));
     const pre={overrides:quiet(api.loreOverrides()),me:api.getPlayer().catch(()=>null)};
     try{
       const book=await api.loreBook();

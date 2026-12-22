@@ -941,3 +941,9 @@ button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointe
 .news-row.unread .news-env { opacity: 1; color: #ff8a8a; }
 .news-body { text-align: left; margin: 10px 0 14px; padding-left: 18px; max-height: 60vh; overflow: auto; }
 .news-body li { margin: 4px 0; }
+
+/* 剧情信件（story-mail.js） */
+.story-mail { margin: 14px 0; max-height: min(60vh, calc(90vh - 180px)); overflow: auto; font-family: var(--serif); line-height: 1.9; }
+.story-mail p { margin: 0 0 10px; }
+.story-mail .sm-sign { text-align: right; padding-right: 12px; }
+.story-mail .sm-after { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 12px; font-size: 14px; }
