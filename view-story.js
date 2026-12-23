@@ -1,14 +1,14 @@
 /* 《剧情模式》页面：章节列表 → 一幕一幕地看（开场黑屏写年份 → 对话 → 横版关卡 → 对话）。
    剧本和关卡都是数据：story-data.js（剧本）、story-levels.js（关卡）、story-scenes.js（背景和小人）。
    进度存在这台设备上（localStorage 的 msj_story）：看完第几幕，下一幕才打开；站长全部能看。 */
-import { keyAction } from "./keybinds.js?v=1797994678";
-import { sfx } from "./sfx.js?v=1797994678";
-import { createGame } from "./game.js?v=1797994678";
-import { h } from "./util.js?v=1797994678";
-import { touchControls } from "./controls.js?v=1797994678";
-import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1797994678";
-import { drawScene } from "./story-scenes.js?v=1797994678";
-import { LEVELS, storyHero } from "./story-levels.js?v=1797994678";
+import { keyAction } from "./keybinds.js?v=1798034585";
+import { sfx } from "./sfx.js?v=1798034585";
+import { createGame } from "./game.js?v=1798034585";
+import { h } from "./util.js?v=1798034585";
+import { touchControls } from "./controls.js?v=1798034585";
+import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1798034585";
+import { drawScene } from "./story-scenes.js?v=1798034585";
+import { LEVELS, storyHero } from "./story-levels.js?v=1798034585";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };

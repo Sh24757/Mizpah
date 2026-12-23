@@ -1,10 +1,10 @@
-import {friendPanel} from "./friends.js?v=1797994678";
-import {openHeroCard} from "./charselect.js?v=1797994678";
-import {masTitle} from "./progress.js?v=1797994678";
-import {h,modal,toast} from "./util.js?v=1797994678";
-import {CHARACTERS} from "./characters.js?v=1797994678";
-import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1797994678";
-import {ADMIN_ID} from "./firebase-config.js?v=1797994678";
+import {friendPanel} from "./friends.js?v=1798034585";
+import {openHeroCard} from "./charselect.js?v=1798034585";
+import {masTitle} from "./progress.js?v=1798034585";
+import {h,modal,toast} from "./util.js?v=1798034585";
+import {CHARACTERS} from "./characters.js?v=1798034585";
+import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798034585";
+import {ADMIN_ID} from "./firebase-config.js?v=1798034585";
 
 function seal(uid,name){
   const hue=Array.from(uid).reduce((n,c)=>(n*31+c.codePointAt(0))%360,0);

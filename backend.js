@@ -1,5 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1797994678";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798034585";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798034585";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -119,6 +120,7 @@ async function makeFirebase() {
   };
 
   return {
+    ...firebaseBooks(F, db, () => user), /* 书架（books-api.js） */
     mode: "firebase",
     authKnown,
     errText,
@@ -475,6 +477,7 @@ function makeDemo() {
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   return {
+    ...demoBooks(store, () => user),
     mode: "demo",
     authKnown: Promise.resolve(), /* 演示模式的登录状态存在本机，马上就知道 */
     errText: (e) => (e && e.message) || "出错了",

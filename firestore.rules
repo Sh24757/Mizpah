@@ -44,6 +44,41 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 书架：公开的书谁都能看（不用登录），草稿只有作者能看；作者只能写自己的，站长可以删公开的书
+    match /books/{book} {
+      function mine() { return signedIn() && resource.data.uid == request.auth.uid; }
+      function open() { return resource.data.pub > timestamp.value(0); }
+      function okBook() {
+        let d = request.resource.data;
+        return signedIn() && d.uid == request.auth.uid
+          && d.keys().hasOnly(['uid','name','title','intro','color','toc','pub','at','up'])
+          && d.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 30
+          && d.intro is string && d.intro.size() <= 300
+          && d.color is int && d.color >= 0 && d.color < 8
+          && d.toc is list && d.toc.size() <= 200
+          && d.up == request.time;
+      }
+      allow read: if mine() || open();
+      allow create: if okBook() && request.resource.data.pub == null && request.resource.data.toc.size() == 0
+        && request.resource.data.at == request.time;
+      allow update: if mine() && okBook() && request.resource.data.at == resource.data.at
+        && (request.resource.data.pub == null || request.resource.data.pub == resource.data.pub
+          || request.resource.data.pub == request.time);
+      allow delete: if mine() || (isAdmin() && open());
+
+      match /chapters/{chapter} {
+        function parent() { return get(/databases/$(database)/documents/books/$(book)).data; }
+        function author() { return signedIn() && parent().uid == request.auth.uid; }
+        allow get: if author() || parent().pub > timestamp.value(0);
+        allow create, update: if author()
+          && request.resource.data.keys().hasOnly(['text','up']) && request.resource.data.up == request.time
+          && request.resource.data.text is string && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 20000;
+        allow delete: if author() || (isAdmin() && parent().pub > timestamp.value(0));
+      }
+    }
+
     // 百科权限和站内信。申请记录与可自行编辑的玩家存档分开。
     function mayReadLore() {
       return isAdmin() || (signedIn() &&
