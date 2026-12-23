@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 以后的天赋树：每个角色熟练度每升 1 级给 1 个天赋点（= lv - 1），只在闯关、长夜乱斗、打 Boss 生效
-import { h, toast, modal } from "./util.js?v=1797993915";
-import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797993915";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1797993915";
+import { h, toast, modal } from "./util.js?v=1797994678";
+import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1797994678";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1797994678";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -118,7 +118,7 @@ export async function openProgress(api) {
       h("div", { class: "pg-row" }, h("b", { text: `连续登录 ${p.lastLogin === today() || p.lastLogin ? (p.loginStreak || 0) : 0} 天` }), h("span", { class: "muted", text: `累计上线 ${p.loginDays || 0} 天` })),
       h("small", { class: "muted", text: `最长连续 ${p.bestStreak || 0} 天。每天在首页签到卡里领源晶：7 天一轮 ${LOGIN_REWARD.join("、")}；断一天从第 1 天重新开始。` })),
     h("div", { class: "pg-row" }, h("h3", { text: "角色熟练度" }), h("button", { class: "btn small", onclick: () => openBoard(api) }, "排行榜 ›")),
-    h("small", { class: "muted", text: "用哪个角色打就涨哪个，竞技场、闯关、长夜乱斗、Boss 都算。称号：Lv1 初识、Lv3 熟悉、Lv5 精通、Lv8 大师、Lv10 宗师。点角色看天赋：熟练度 2/4/6/8/10 级各解锁两个，解锁后在不死长夜的赐福里随机出现（竞技场不生效，只比手法）。" }),
+    h("small", { class: "muted", text: "用哪个角色打就涨哪个，不死长夜和 Boss 都算。称号：Lv1 初识、Lv3 熟悉、Lv5 精通、Lv8 大师、Lv10 宗师。点角色看天赋：熟练度 2/4/6/8/10 级各解锁两个，解锁后在不死长夜的赐福里随机出现。" }),
     h("div", { class: "pg-list" }, CHARACTERS.filter((c) => !c.hidden).map((c) => {
       const m = M[c.id] || { lv: 1, xp: 0, n: 0 }, t = masTitle(m.lv);
       const open = TIER_LV.filter((x) => m.lv >= x).length;
@@ -185,7 +185,7 @@ export async function openTalents(api, c) {
   const p = api.user ? (await api.getPlayer().catch(() => null)) || {} : {};
   const m = { lv: 1, ...((p.mastery || {})[c.id] || {}) }, tree = treeOf(c.id);
   const box = h("div", { class: "tal" },
-    h("p", { class: "muted", text: `${c.name} · 职业「${CLASS_OF[c.id] || "剑士"}」· 熟练度 Lv ${m.lv}。解锁的天赋会混进不死长夜的赐福里随机出现（只会出你这个职业和你自己的专属，其他是通用赐福）。竞技场不生效。` }),
+    h("p", { class: "muted", text: `${c.name} · 职业「${CLASS_OF[c.id] || "剑士"}」· 熟练度 Lv ${m.lv}。解锁的天赋会混进不死长夜的赐福里随机出现（只会出你这个职业和你自己的专属，其他是通用赐福）。` }),
     ...tree.map((opts, i) => {
       const locked = m.lv < TIER_LV[i];
       return h("div", { class: "tal-tier" + (locked ? " locked" : "") },

@@ -24,6 +24,7 @@ body {
 a { color: var(--gold); text-decoration: none; }
 button { font: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
+body:not(.is-admin) .admin-only { display: none; } /* 只给站长看的字（app.js syncAdmin 加 is-admin） */
 
 /* 顶栏 */
 .top {

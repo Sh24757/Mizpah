@@ -1,10 +1,10 @@
-import {friendPanel} from "./friends.js?v=1797993915";
-import {openHeroCard} from "./charselect.js?v=1797993915";
-import {masTitle} from "./progress.js?v=1797993915";
-import {h,modal,toast} from "./util.js?v=1797993915";
-import {CHARACTERS} from "./characters.js?v=1797993915";
-import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1797993915";
-import {ADMIN_ID} from "./firebase-config.js?v=1797993915";
+import {friendPanel} from "./friends.js?v=1797994678";
+import {openHeroCard} from "./charselect.js?v=1797994678";
+import {masTitle} from "./progress.js?v=1797994678";
+import {h,modal,toast} from "./util.js?v=1797994678";
+import {CHARACTERS} from "./characters.js?v=1797994678";
+import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1797994678";
+import {ADMIN_ID} from "./firebase-config.js?v=1797994678";
 
 function seal(uid,name){
   const hue=Array.from(uid).reduce((n,c)=>(n*31+c.codePointAt(0))%360,0);
@@ -52,12 +52,12 @@ export async function openProfile(api,uid,name){
     const group=(label,items)=>h("details",{},h("summary",{},label+" · "+items.length),
       h("div",{class:"collection"},items.length?items.map(t=>h("span",{},t)):"暂无收藏"));
     body.append(h("div",{class:"profile-counts"},
-      [["账号等级",stats.lv||1],["连续登录",stats.ls||0],["上线天数",stats.ld||0],["当前连胜",stats.streak],["角色",heroes.length],["皮肤",skins.length],["源晶",stats.crystals]]
+      [["账号等级",stats.lv||1],["连续登录",stats.ls||0],["上线天数",stats.ld||0],...(api.user.isAdmin?[["当前连胜",stats.streak]]:[]),/* 连胜只算竞技场，竞技场现在只有站长能进 */["角色",heroes.length],["皮肤",skins.length],["源晶",stats.crystals]]
       .map(([label,n])=>h("div",{},h("b",{},Number(n||0).toLocaleString()),label))),
       stats.mas&&Object.keys(stats.mas).length?group("修行称号",Object.entries(stats.mas).sort((a,b)=>b[1]-a[1]).map(([id,l])=>{const c=CHARACTERS.find(x=>x.id===id);return c?`${c.name} · ${masTitle(l).name} Lv${l}`:null}).filter(Boolean)):"",
       h("details",{},h("summary",{},"角色 · "+heroes.length),h("div",{class:"collection"},heroes.length?heroes.map(c=>{const l=stats.mas&&stats.mas[c.id];
         return h("button",{class:"hero-chip",onclick:()=>openHeroCard(c,l||0)},c.name+(l?` · Lv${l}`:""))}):"暂无收藏")),
       group("皮肤",skins),
-      h("small",{class:"muted"},"连胜按竞技场战绩计算，含人机。皮肤不含经典款。"));
+      h("small",{class:"muted"},(api.user.isAdmin?"连胜按竞技场战绩计算，含人机。":"")+"皮肤不含经典款。"));
   }catch{body.replaceChildren("暂时无法读取玩家资料，请稍后重试。")}
 }

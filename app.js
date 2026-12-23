@@ -1,40 +1,41 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797993915";
-import { settingsCard } from "./settings.js?v=1797993915";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1797993915";
-import {avatar} from "./profile.js?v=1797993915";
-import { updateSkinAccess } from "./skins.js?v=1797993915";
-import { initKeybinds } from "./keybinds.js?v=1797993915";
-import { startBackend, ROOMS } from "./backend.js?v=1797993915";
-import { SITE_NAME } from "./firebase-config.js?v=1797993915";
-import { h, toast, fmtTime, modal } from "./util.js?v=1797993915";
-import { NEWS, newsRow } from "./news.js?v=1797993915";
-import { CHARACTERS } from "./characters.js?v=1797993915";
-import { createMailbox } from "./lore-mail.js?v=1797993915";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1797994678";
+import { settingsCard } from "./settings.js?v=1797994678";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1797994678";
+import {avatar} from "./profile.js?v=1797994678";
+import { updateSkinAccess } from "./skins.js?v=1797994678";
+import { initKeybinds } from "./keybinds.js?v=1797994678";
+import { startBackend, ROOMS } from "./backend.js?v=1797994678";
+import { SITE_NAME } from "./firebase-config.js?v=1797994678";
+import { h, toast, fmtTime, modal } from "./util.js?v=1797994678";
+import { NEWS, newsRow } from "./news.js?v=1797994678";
+import { CHARACTERS } from "./characters.js?v=1797994678";
+import { createMailbox } from "./lore-mail.js?v=1797994678";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1797993915"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1797994678"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1797993915"),
-  arena: () => import("./view-arena.js?v=1797993915"),
-  mini: () => import("./view-minis.js?v=1797993915")
+  game: () => import("./view-game.js?v=1797994678"),
+  arena: () => import("./view-arena.js?v=1797994678"),
+  mini: () => import("./view-minis.js?v=1797994678")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1797993915";
+import { installUiSounds } from "./sfx.js?v=1797994678";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
 let guide, guideVersion = 0, routeVersion = 0;
 async function syncAdmin(r) {
   const version = ++guideVersion;
-  document.querySelector('.nav [data-r="story"]').hidden = !adminAccess();
+  document.querySelectorAll('.nav [data-r="story"], .nav [data-r="arena"]').forEach((a) => { a.hidden = !adminAccess(); }); /* 剧情、竞技场只有站长看得到 */
+  document.body.classList.toggle("is-admin", adminAccess()); /* 配合 style.css 的 .admin-only */
   if (!adminAccess()) {
     guide?.destroy();
     guide = null;
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1797993915");
+    const { mountYouling } = await import("./youling.js?v=1797994678");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -135,7 +136,7 @@ const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
 /* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
 async function showHero(c) {
   try {
-    const { openHeroCard } = await import("./charselect.js?v=1797993915");
+    const { openHeroCard } = await import("./charselect.js?v=1797994678");
     const m = myMastery();
     openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
   } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
@@ -164,11 +165,11 @@ function viewHome() {
       h("div", { class: "h-pitch" },
         h("h1", { text: "不死长夜" }),
         h("p", { text: "横版动作肉鸽。连斩、闪避，撑过十夜。" }),
-        h("div", { class: "h-btns" }, h("a", { class: "btn solid", href: "#game" }, "开始游戏"), h("a", { class: "btn", href: "#arena" }, "去竞技场")))),
+        h("div", { class: "h-btns" }, h("a", { class: "btn solid", href: "#game" }, "开始游戏"), adminAccess() ? h("a", { class: "btn", href: "#arena" }, "去竞技场") : null))),
     strip,
     api.user ? dailyCard(api, (n) => { const c = strip.querySelector(".me-cr"); if (c) c.textContent = `◆ ${n} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }) : "",
     adminAccess() ? h("div", { class: "h-links" }, link("story", "剧情"), h("a", { class: "h-link", href: "#arena-brawl" }, svgIcon("arena"), "长夜乱斗")) : "", /* 只有站长看得到 */
-    homeSec("竞技场", "全部", "#arena", h("div", { class: "covers c3" },
+    !adminAccess() ? "" : homeSec("竞技场", "全部", "#arena", h("div", { class: "covers c3" },
       cover("#arena-2d", "c-2d", "2D 对战", "能跳、能下砸"), cover("#arena-25d", "c-25d", "2.5D 对战", "平面走位，比身法"), cover("#arena-pvp", "c-pvp", "好友对战", "开房间，和朋友打"))),
     homeSec("小游戏", "全部", "#mini", h("div", { class: "covers c4" },
       cover("#mini-glass", "c-glass", "彩窗工坊", "画一扇会发光的窗"), cover("#mini-topdown", "c-topdown", "月下残影", "四面八方都是敌人"), cover("#mini-snake", "c-snake", "源质蛇", "越长越快"), cover("#mini-memory", "c-memory", "星之书", "翻牌配对"))),
@@ -240,7 +241,7 @@ function needLogin(where, what = "聊天") {
   sessionStorage.setItem("afterLogin", where);
   return h("div", { class: "auth", style: "text-align:center" },
     h("h2", { text: "要先登录" }),
-    h("p", { style: "color:var(--muted)", text: `登录之后才能${what}。游戏、竞技场和小游戏不用登录也能玩。` }),
+    h("p", { style: "color:var(--muted)", text: `登录之后才能${what}。游戏和小游戏不用登录也能玩。` }),
     h("a", { class: "btn solid", href: "#login", style: "display:inline-block;margin-top:8px" }, "去登录 / 注册"));
 }
 
@@ -310,11 +311,18 @@ async function route() {
   { const mb = document.querySelector(".nav-more-btn"); if (mb) mb.classList.toggle("on", !!document.querySelector(`.nav-menu [data-r="${top}"]`)); document.querySelector(".nav-menu")?.setAttribute("hidden", ""); } /* 「更多」里的页面：亮「更多」按钮，换页收起菜单 */
   $view.replaceChildren();
   try {
+  if (top === "arena" && !adminAccess()) { /* 竞技场只有站长能进（2026-12-23）。刚打开时还不知道是不是站长，等账号状态出来再决定 */
+    $view.append(h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "加载中…"));
+    await Promise.race([api.authKnown, new Promise((ok) => setTimeout(ok, 15000))]);
+    if (version !== routeVersion) return;
+    if (!adminAccess()) { toast("竞技场暂时关闭，先来玩单机吧"); location.replace("#home"); return; }
+    $view.replaceChildren();
+  }
   if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1797993915");
+      const { viewStory } = await import("./view-story.js?v=1797994678");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }
@@ -395,7 +403,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
       lastUid = uid; lastAdmin = adminAccess();
       if (!booted) return;
       const r = location.hash.replace(/^#\/?/, "");
-      if (!r || r === "home" || r.startsWith("chat") || r==="friends" || r.startsWith("dm-") || r === "mail" || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-")) route();
+      if (!r || r === "home" || r.startsWith("chat") || r==="friends" || r.startsWith("dm-") || r === "mail" || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-") || (r.split("-")[0] === "arena" && !adminAccess())) route(); /* 站长在竞技场里退出登录：马上离开 */
       else syncAdmin(r).catch(console.error);
     }
   });
@@ -418,8 +426,8 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   });
   /* 后台预下游戏代码：等账号服务（Firebase）先下完，网速慢时不跟它抢；再等页面空闲 */
   const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
-  const prefetchPages = () => ["game", "arena", "mini"].reduce((p, k) => p.then(() => loadPage(k).then(() => { pageMods[k].done = true; }).catch(() => {})), Promise.resolve());
-  api.ready.then(() => idle(prefetchPages));
+  const prefetchPages = () => ["game", ...(adminAccess() ? ["arena"] : []), "mini"].reduce((p, k) => p.then(() => loadPage(k).then(() => { pageMods[k].done = true; }).catch(() => {})), Promise.resolve());
+  api.ready.then(() => api.authKnown).then(() => idle(prefetchPages));
   try { sessionStorage.removeItem("mzBootRetry"); } catch (_) {}
 })();
 

@@ -1,8 +1,8 @@
-import {drawEnsemble} from "./ensemble.js?v=1797993915";
-import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1797993915";
-import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797993915";
-import { drawIllustratedRun } from "./illustrated-run.js?v=1797993915";
-import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797993915";
+import {drawEnsemble} from "./ensemble.js?v=1797994678";
+import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1797994678";
+import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1797994678";
+import { drawIllustratedRun } from "./illustrated-run.js?v=1797994678";
+import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1797994678";
 
 export const ILLUSTRATED_LOOKS = {
   chenluo: "沙金斗篷、金边书和菱晶短杖，拆解时伸手摄取金光",
