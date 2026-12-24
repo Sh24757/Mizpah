@@ -5,9 +5,9 @@
      unarmed 不能攻击  noHp 不显示血条（被发现就算失败的关）  deathText 倒下时的话
      init(env) 开始时  update(dt, env) 每帧  drawBG / drawPlat / drawFront / drawOver / hud 画东西
    env 里有：S P W H GROUND WORLD cam input  hurt(伤害, 从哪个 x 打来)  text burst shake win() fail(原因) */
-import { drawRig } from "./rig.js?v=1798144868";
-import { CAST } from "./story-data.js?v=1798144868";
-import { drawPile } from "./story-scenes.js?v=1798144868";
+import { drawRig } from "./rig.js?v=1798144978";
+import { CAST } from "./story-data.js?v=1798144978";
+import { drawPile } from "./story-scenes.js?v=1798144978";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
