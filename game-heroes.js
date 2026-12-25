@@ -6,11 +6,11 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798228571";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798228571";
-import { dashPose } from "./moves.js?v=1798228571";
-import { KEEP } from "./cloud.js?v=1798228571";
-import { sfx } from "./sfx.js?v=1798228571";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798229209";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798229209";
+import { dashPose } from "./moves.js?v=1798229209";
+import { KEEP } from "./cloud.js?v=1798229209";
+import { sfx } from "./sfx.js?v=1798229209";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -488,7 +488,7 @@ function analyzeKit(char, A) {
       return false;
     },
     mv(name) { if (name === "heavy") return { t: 0.86, a0: 0.16, a1: 0.3, rx: 86, ry: 80, dmg: 1.2, kb: 90, up: 90, step: 0, cc: true, grab: true }; return null; },
-    start(name, M) { if (name === "heavy") { const P = A.P(); grabCd = A.cd(A.m().n_quick ? 1.8 : N.grabCd); P.lungeT = 0.2; P.lungeV = P.face * 260; P.lg = null; } return M; },
+    start(name, M) { if (name === "heavy") { const P = A.P(); grabCd = A.cd(A.m().n_quick ? 1.8 : N.grabCd); if (A.m().refund && Math.random() < 0.3) { grabCd = 0; A.text(P.x, P.y - 118, "余波", "#b4f9e6"); } /* 天赋·余波 */ P.lungeT = 0.2; P.lungeV = P.face * 260; P.lg = null; } return M; },
     melee(f, M) {
       if (!M.grab) return;
       const P = A.P(); rob(f);
@@ -594,7 +594,7 @@ function kingKit(char, A) {
       if (!down || S.over) return true;
       if (cmdCd > 0) { A.text(P.x, P.y - 118, `号令 ${cmdCd.toFixed(1)}`, "#d8f0e0"); return true; }
       const L = loyal(); if (!L.length) { A.text(P.x, P.y - 118, "还没有手下", "#d8f0e0"); return true; }
-      cmdCd = A.cd(A.m().k_call ? 2 : K.cmdCd); A.text(P.x, P.y - 125, "号令", char.colors.glow, true); A.B().heavy({ force: true });
+      cmdCd = A.cd(A.m().k_call ? 2 : K.cmdCd); if (A.m().refund && Math.random() < 0.3) { cmdCd = 0; A.text(P.x, P.y - 142, "余波", "#b4f9e6"); } /* 天赋·余波 */ A.text(P.x, P.y - 125, "号令", char.colors.glow, true); A.B().heavy({ force: true });
       L.forEach((m, i) => {
         A.burst(m.x, m.y - 30, char.colors.glow, 8, 140);
         m.x = clamp(P.x + (i % 2 === 0 ? 1 : -1) * P.face * (40 + 22 * Math.floor(i / 2)), 20, A.WORLD() - 20); m.y = P.y; m.face = i % 2 === 0 ? P.face : -P.face;

@@ -1,8 +1,8 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO } from "./characters.js?v=1798228571";
-import { SPELLS } from "./spells.js?v=1798228571";
-import { keysFor, keyName } from "./keybinds.js?v=1798228571";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798228571";
-import { h } from "./util.js?v=1798228571";
+import { CHARACTERS, CLASS_OF, CLASS_INFO } from "./characters.js?v=1798229209";
+import { SPELLS } from "./spells.js?v=1798229209";
+import { keysFor, keyName } from "./keybinds.js?v=1798229209";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798229209";
+import { h } from "./util.js?v=1798229209";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -61,7 +61,7 @@ export function like(a,b){ const A=grams(a),B=grams(b); if(!A.size||!B.size) ret
 const heroName = c => c.name.replace("最初的","");
 const pickedHero = () => { try { const id=localStorage.getItem("msj_char"); return CHARACTERS.find(c=>c.id===id)||null; } catch(_) { return null; } };
 const skillKey = () => { const k=keysFor("skill")[0]; return k?keyName(k):"U"; };
-const kind = c => ({ 射手:"ranged", 法师:"ranged", 重装:"tank", 剑士:"swift", 刺客:"swift" })[CLASS_OF[c.id]] || "tricky";
+const kind = c => c.style==="ranged"||c.tide?"ranged":({ 重装:"tank", 剑士:"swift", 刺客:"swift" })[CLASS_OF[c.id]] || "tricky";
 const classList = k => CHARACTERS.filter(c=>CLASS_OF[c.id]===k).map(heroName).join("、");
 const KIND_NAME = { ranged:"远远打", tank:"站得住、挨得起打", swift:"灵活、跑得快", tricky:"有花样" };
 const heroList = k => CHARACTERS.filter(c=>kind(c)===k).map(c=>heroName(c)+(c.price?"":"（不用花源晶）")).join("、");
@@ -295,7 +295,7 @@ const RULES=[
       return c.say("听起来今天不太顺。先不用急着赢回来。想聊点别的，还是挑个角色拆开练一招？",["随便聊聊","怎么练招？","讲个笑话"]);
     },
     ["我打不过人机","我好菜","又输了"]),
-  R("class",c=>c.last!=="chat"&&/职业|剑士|重装|射手|法师|刺客|谋士/.test(c.q)&&!/天赋/.test(c.q),
+  R("class",c=>c.last!=="chat"&&/职业|剑士|重装|射手|法师|刺客|辅助/.test(c.q)&&!/天赋/.test(c.q),
     c=>{
       const who=c.hero&&CLASS_OF[c.hero.id]?c.hero:null, k=who?CLASS_OF[who.id]:Object.keys(CLASS_INFO).find(x=>c.q.includes(x));
       const others=who&&CHARACTERS.filter(x=>x!==who&&CLASS_OF[x.id]===k).map(heroName).join("、");

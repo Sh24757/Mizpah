@@ -6,9 +6,9 @@
    两种伤害：「打中」= 普攻、重击、大招、手下，走 game.js 的 hitFoe，能暴击、能触发天赋；
             「法术」= 这里的 zap，不暴击、不攒能量、不算连击，也不会再触发别的天赋（不会没完没了）。
    一个天赋都没拿时，每个方法都直接回去，也不用随机数：和没有这套东西时一模一样。剧情关卡也不会用到。 */
-import { sfx } from "./sfx.js?v=1798228571";
-import { addLayer, setBase } from "./shield.js?v=1798228571";
-import { drawGhost } from "./moves.js?v=1798228571";
+import { sfx } from "./sfx.js?v=1798229209";
+import { addLayer, setBase } from "./shield.js?v=1798229209";
+import { drawGhost } from "./moves.js?v=1798229209";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 const STAND = { lean: 0.08, legA: 0.35, armA: 0.9, sy: 1 };
@@ -25,7 +25,7 @@ export function boonKit(char, A) {
   let t = 0, nightAt = 0, nights = 0, kills = 0, potions = 0, potAt = 0, shAt = 0, orbA = 0; /* potAt、shAt：药瓶、月之盾什么时候补上 */
   let swingN = 0, sweepN = 0, arrowN = 0, castN = 0, sixN = 0, wardN = 0, insN = 0, hvAct = -1;
   let debt = 0, lostBase = 0, lostPool = 0, still = 0, inArr = false, walkU = 0;
-  const last = { dagger: -9, backw: -9, quake: -9, phantom: -9, mine: -9, thorn: -9 }; /* 上一次放是什么时候 */
+  const last = { dagger: -9, backw: -9, quake: -9, phantom: -9, mbolt: -9, mbig: -9, mine: -9, thorn: -9 }; /* 上一次放是什么时候 */
   const next = { bolt: 1.5, meteor: 2.5, moon: 0.6, oil: 2, rain: 2, swords: 4, bell: 0, parry: 0, smoke: 0, split: 0 }; /* 什么时候能再放 */
   const until = { rip: 0, perf: 0, plan: 0, spree: 0, reap: 0, halt: 0, flood: 0, chase: 0, strike: 0, lost: 0, smoke: 0 }; /* 到什么时候为止 */
   const one = {}; /* 「只管一下」的加成用在哪个动作上：未结一刀分三段，三段都要算 */
@@ -227,6 +227,8 @@ export function boonKit(char, A) {
     if (m.dagger && t - last.dagger >= 0.24) { const k = clamp(t - last.dagger, 0.3, 0.8); last.dagger = t; for (let i = 0; i < m.dagger; i++) shoot({ k: "dagger", x: p.x - face * 4, y: p.y - 66, dx: face, dy: -0.55 + i * 1.0, v: 640, turn: 8, dmg: a * 0.85 * k, r: 12, life: 1.1, col: "#ffe9b0" }); }
     if (m.backw && t - last.backw >= 0.24) { const k = clamp(t - last.backw, 0.3, 0.8); last.backw = t; shoot({ k: "blade", x: p.x - face * 26, y: p.y - 46, dx: -face, dy: 0, v: 640, dmg: a * 1.15 * k, r: 26, life: 0.4, pierce: 99, kb: 60, col: "#cfe6ff", s: 0.75 }); }
     if (m.combo3 && ++swingN % 3 === 0) { shoot({ k: "blade", x: p.x + face * 34, y: p.y - 48, dx: face, dy: 0, v: 760, dmg: a * 1.05, r: 32, life: 0.62, pierce: 99, kb: 80, col: GLOW, s: 1 }); sfx.gain(0.5).shoot(char.id, "wave"); }
+    if (m.twin && !TIDE && t - last.mbolt >= 0.24) { const k = clamp(t - last.mbolt, 0.3, 0.8) / 0.4; last.mbolt = t; shoot({ k: "moon", x: p.x + face * 20, y: p.y - 58, dx: face, dy: -0.35, v: 620, turn: 8, dmg: a * 0.5 * k, r: 12, life: 1.1, col: GLOW }); } /* 双生弹：法剑版 */
+    if (m.bigshot && !TIDE && t - last.mbig >= 0.12) { last.mbig = t; if (++castN % 4 === 0) boom(p.x + face * 74, p.y - 44, 95, a * 1.6, { col: GLOW, kb: 90 }); } /* 巨弹：法剑版 */
     if (m.fourth && !CHAIN && !RANGED && !TIDE && ++sweepN % 3 === 0) sweep(p.x, p.y, 118, a * 0.95, "#ffe08a");
     if (m.stomp && p.st === "attack" && p.move === "l3") { boom(p.x, p.y - 20, 135, a, { col: "#e8d8a8", kb: 150, up: 90, quiet: true }); wave(p.x, p.y, 140); A.shake(6); }
     if (m.g_long && p.M && p.M.thrust) fx.push({ k: "line", x: p.x + face * 92, y: p.y - 50, x1: p.x + face * 146, y1: p.y - 50, t: 0, T: 0.14, col: "#fff3cf" }); /* 长矛：多刺出去的那一截 */
