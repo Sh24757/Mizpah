@@ -934,6 +934,7 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
 .mode-card.mode-art > * { position: relative; }
 .mode-card.art-normal { background-image: url(art/city/bg_city.webp); background-position: 70% 35%; }
 .mode-card.art-hard { background-image: linear-gradient(rgba(140,20,30,0.35), rgba(140,20,30,0.35)), url(art/city/bg_city.webp); background-position: center, 20% 60%; }
+.mode-card.art-abyss { background-image: linear-gradient(rgba(74,14,92,0.5), rgba(20,4,34,0.62)), url(art/city/bg_crypt.webp); background-position: center, 70% 20%; }
 .mode-card.art-endless { background-image: url(art/city/tower.webp), url(art/city/bg_city.webp); background-size: auto 150%, cover; background-position: 92% 20%, 50% 20%; }
 .mode-card.art-boss, .mode-card.art-weiyuan { background-image: url(art/city/bg_crypt.webp); background-position: center 40%; }
 .mode-card.art-baoshi { background-image: url(art/city/bg_crypt.webp); background-position: 10% 60%; filter: grayscale(0.6); }
@@ -1086,3 +1087,21 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
   .bk-cover { gap: 14px; } .bk-jacket.big { width: 112px; padding: 15px 10px 10px 19px; } .bk-jacket.big b { font-size: 15px; -webkit-line-clamp: 4; } .bk-about h1 { font-size: 22px; }
   .h-links { flex-wrap: wrap; } .h-links:has(> :nth-child(4)) .h-link { flex: 1 0 40%; }
 }
+
+/* ===== 不死长夜：加速 / 跳过、离开前的警告、通关后接着打（2026-12-26） ===== */
+.night-btns { position: absolute; z-index: 4; top: 90px; right: max(12px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+.night-btns[hidden], .nb[hidden] { display: none; }
+.night-fs .overlay { background: rgba(8,7,15,.88); }
+.nb { height: 36px; min-width: 66px; padding: 0 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,.32); background: rgba(10,8,22,.62); color: #ece8fa; font-size: 13px; font-weight: 700; cursor: pointer; }
+.nb kbd { margin-left: 6px; font-size: 11px; padding: 0 5px; opacity: .75; }
+.nb.on { background: #f3d27a; border-color: #f3d27a; color: #1c1530; } .nb.on kbd { color: #1c1530; border-color: rgba(28,21,48,.4); background: none; }
+.nb.ready { border-color: #9ff0b0; color: #b9f7c6; box-shadow: 0 0 0 1px #9ff0b0, 0 0 16px rgba(159,240,176,.45); }
+.run-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0; }
+.run-stats > div { display: grid; gap: 2px; min-width: 96px; padding: 9px 14px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+.run-stats b { font-size: 18px; color: #f1eefb; font-variant-numeric: tabular-nums; } .run-stats span { font-size: 12px; color: var(--muted); }
+.overlay.warn h2 { color: #ff8f8f; font-size: 26px; letter-spacing: 1px; } .overlay.warn .run-stats > div { border-color: rgba(255,122,122,.45); background: rgba(255,122,122,.09); }
+.btn.bad { border-color: #ff7a7a; color: #ff9d9d; }
+.go-on { display: grid; justify-items: center; gap: 6px; width: min(100%, 560px); padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(243,210,122,.5); background: rgba(243,210,122,.08); }
+.go-on b { color: var(--gold); font-size: 17px; } .go-on .muted { font-size: 13px; } .go-on .ov-btns { margin-top: 4px; }
+.bless.mid { animation: bless-mid .6s ease-out; } @keyframes bless-mid { 0%, 60% { opacity: .35; } 100% { opacity: 1; } }
+.bl-head { position: relative; } .bl-key { position: absolute; right: 0; top: 0; font-size: 11px; opacity: .7; }

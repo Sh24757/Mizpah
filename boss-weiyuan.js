@@ -49,7 +49,7 @@ export function weiyuanBoss(G) {
     const n = S().foes.filter((g) => g.kind === "feast" && g.st !== "dead").length;
     if (n >= WEIYUAN.feastMax) return;
     const g = spawnFoe("feast", x);
-    g.kind = "feast"; g.boss = boss; g.hp = g.maxHp = Math.round(WEIYUAN.feastHp * G.hpScale()); g.grow = 0;
+    g.kind = "feast"; g.boss = boss; g.hp = g.maxHp = Math.round(WEIYUAN.feastHp * (G.feastScale || G.hpScale)()); g.grow = 0;
     burst(x, GR() - 20, "#f0d9a0", 14, 180);
   }
   const feasts = () => S().foes.filter((g) => g.kind === "feast" && g.st !== "dead");
@@ -77,7 +77,7 @@ export function weiyuanBoss(G) {
     const fs = feasts();
     // 第二阶段回得慢一半，而且最多回到一半血（打掉的进度不会被整个回满）
     const cap = f.maxHp * (f.phase === 2 ? 0.5 : 1);
-    if (fs.length && f.hp < cap) { f.regenAcc += f.maxHp * WEIYUAN.regen * fs.length * (f.phase === 2 ? 0.5 : 1) * dt; if (f.regenAcc >= 1) { const r = Math.floor(f.regenAcc); f.regenAcc -= r; f.hp = Math.min(cap, f.hp + r); } }
+    if (fs.length && f.hp < cap) { f.regenAcc += f.maxHp * WEIYUAN.regen * (G.regenK ? G.regenK() : 1) * fs.length * (f.phase === 2 ? 0.5 : 1) * dt; if (f.regenAcc >= 1) { const r = Math.floor(f.regenAcc); f.regenAcc -= r; f.hp = Math.min(cap, f.hp + r); } }
     // 宴肉慢慢长回来
     f.feastT -= dt;
     if (f.feastT <= 0) { f.feastT = WEIYUAN.feastEvery * (f.phase === 2 ? 0.8 : 1); const side = Math.random() < 0.5 ? -1 : 1; addFeast(f, clamp(f.x + side * rand(300, 700), 60, WD() - 60)); }
@@ -141,7 +141,7 @@ export function weiyuanBoss(G) {
       }
       if (f.plan === "guest" && !f.fired) { // 宴客：两个吃过宴席的人爬出来
         f.fired = 1; text(f.x, f.y - f.h - 40, "宴客", "#d8c9a0");
-        for (const d of [-1, 1]) { const g = spawnFoe(Math.random() < 0.3 ? "runner" : "walker", clamp(f.x + d * rand(120, 220), 40, WD() - 40)); g.y = GR(); burst(g.x, GR() - 10, "#9fbfa8", 10, 160); }
+        for (const d of [-1, 1]) { const g = spawnFoe(Math.random() < 0.3 ? "runner" : "walker", clamp(f.x + d * rand(120, 220), 40, WD() - 40)); g.y = GR(); g.free = true; /* 叫出来的：老街区里不给源晶、不算进度 */ burst(g.x, GR() - 10, "#9fbfa8", 10, 160); }
       }
       if (f.plan === "night") { // 长夜：天黑，连接花在脚下开
         if (!f.fired) { f.fired = 1; f.nightT = 6; text(f.x, f.y - f.h - 40, "长夜", "#cdbfff", true); }

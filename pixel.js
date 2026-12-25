@@ -17,9 +17,15 @@ export function pixBegin(key, x, y, w = 300, h = 300, below = 70, force = false,
   return o;
 }
 // 结束：把小画布放大贴回真正的画面（不平滑 = 像素格子）
-export function pixEnd(real, o) {
+// box = [左右, 上, 下]：只贴脚下那个点周围这么大一块，空的地方不贴（一屏二三十只怪的时候省一大半时间）
+export function pixEnd(real, o, box) {
   real.save(); real.imageSmoothingEnabled = false;
-  real.drawImage(o.cv, o.x - o.w / 2, o.y + o.below - o.h, o.w, o.h);
+  const X = o.x - o.w / 2, Y = o.y + o.below - o.h;
+  if (box) {
+    const px = o.w / o.cv.width, cx = o.cv.width / 2, cy = (o.h - o.below) / px;
+    const x0 = Math.max(0, Math.floor(cx - box[0] / px)), x1 = Math.min(o.cv.width, Math.ceil(cx + box[0] / px)), y0 = Math.max(0, Math.floor(cy - box[1] / px)), y1 = Math.min(o.cv.height, Math.ceil(cy + box[2] / px));
+    real.drawImage(o.cv, x0, y0, x1 - x0, y1 - y0, X + x0 * px, Y + y0 * px, (x1 - x0) * px, (y1 - y0) * px);
+  } else real.drawImage(o.cv, X, Y, o.w, o.h);
   real.restore();
 }
 /* 像素皮肤的人（2026-12-25）：先在同样大小的另一张小画布上画一遍，把半透明的毛边切干净、外面描一圈深色边，再贴回来，不再糊成一团。

@@ -6,9 +6,9 @@
    两种伤害：「打中」= 普攻、重击、大招、手下，走 game.js 的 hitFoe，能暴击、能触发天赋；
             「法术」= 这里的 zap，不暴击、不攒能量、不算连击，也不会再触发别的天赋（不会没完没了）。
    一个天赋都没拿时，每个方法都直接回去，也不用随机数：和没有这套东西时一模一样。剧情关卡也不会用到。 */
-import { sfx } from "./sfx.js?v=1798181138";
-import { addLayer, setBase } from "./shield.js?v=1798181138";
-import { drawGhost } from "./moves.js?v=1798181138";
+import { sfx } from "./sfx.js?v=1798216820";
+import { addLayer, setBase } from "./shield.js?v=1798216820";
+import { drawGhost } from "./moves.js?v=1798216820";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 const STAND = { lean: 0.08, legA: 0.35, armA: 0.9, sy: 1 };
@@ -22,7 +22,7 @@ export function boonKit(char, A) {
   const S = () => A.S(), P = () => A.S().p, M = () => A.S().mods, ATK = () => A.ATK();
   const on = () => { const s = A.S(); return !!s && s.picks.length > 0; };
 
-  let t = 0, nightAt = 0, nights = 0, kills = 0, potions = 0, orbA = 0;
+  let t = 0, nightAt = 0, nights = 0, kills = 0, potions = 0, potAt = 0, shAt = 0, orbA = 0; /* potAt、shAt：药瓶、月之盾什么时候补上 */
   let swingN = 0, sweepN = 0, arrowN = 0, castN = 0, sixN = 0, wardN = 0, insN = 0, hvAct = -1;
   let debt = 0, lostBase = 0, lostPool = 0, still = 0, inArr = false, walkU = 0;
   const last = { dagger: -9, backw: -9, quake: -9, phantom: -9, mine: -9, thorn: -9 }; /* 上一次放是什么时候 */
@@ -32,7 +32,7 @@ export function boonKit(char, A) {
   let shots = [], fx = [], mines = [], patches = [], falls = [], later = [], arr = null, twist = null;
 
   /* ---------------- 找敌人 ---------------- */
-  const open = (f) => f.st !== "dead" && !(f.immortal && !(f.mortalT > 0)); /* 伪源不朽的时候法术也打不动 */
+  const open = (f) => f.st !== "dead" && !f.under && !(f.immortal && !(f.mortalT > 0)); /* 伪源不朽的时候法术也打不动 */
   const awake = () => S().foes.filter((f) => open(f) && !f.sleep);
   const touch = (f, x, y, r) => Math.abs(f.x - x) < f.w / 2 + r && y > f.y - f.h - r && y < f.y + r;
   const mid = (f) => f.y - f.h / 2;
@@ -82,8 +82,8 @@ export function boonKit(char, A) {
   }
   function zap(f, dmg, o = {}) {
     if (!f || !open(f)) return 0;
-    const v = Math.max(1, Math.round(dmg * weak(f)));
-    f.sleep = false; f.hp -= v; S().score += v; if (!o.dot) f.hitT = Math.max(f.hitT || 0, 0.07);
+    let v = dmg * weak(f); if (A.soft) { v = A.soft(f, v); if (v < 0.01) { f.hitT = Math.max(f.hitT || 0, 0.07); return 1; } } /* 新怪的护罩把这一下吃掉了 */
+    v = Math.max(1, Math.round(v)); f.sleep = false; f.hp -= v; A.pts(v); if (!o.dot) f.hitT = Math.max(f.hitT || 0, 0.07);
     tell(f, v, o.col || "#cfe6ff");
     if ((o.kb || o.up) && !f.armor && !isBig(f) && f.type !== "feast" && f.hp > 0) {
       f.st = "hurt"; f.stun = Math.max(f.stun || 0, o.stun || 0.28); f.plan = null; f.vx = (o.dir || 1) * (o.kb || 0);
@@ -134,14 +134,14 @@ export function boonKit(char, A) {
   function atk() {
     if (!on()) return 1;
     const s = S(), m = s.mods, p = s.p, K = A.kit(); let k = 1;
-    if (m.soul) k += Math.min(0.3, kills * 0.005);
+    if (m.soul) k += Math.min(0.5, Math.floor(kills / 10) * 0.01);
     if (m.whet) k += 0.05 * nights;
     if (m.rage) k += 0.5 * (1 - clamp(p.hp / p.max, 0, 1));
     if (m.combo) k += Math.min(0.3, Math.floor(s.combo / 10) * 0.05);
     if (t < until.perf) k += 0.5;
     if (t < until.plan) k += 0.3;
     if (t < until.spree) k += 0.25;
-    if (m.ready && t - nightAt < 20) k += 0.35;
+    if (m.ready && (t - nightAt) % 60 < 20) k += 0.35;
     if (inArr) k += 0.25;
     if (m.z_walk && t < walkU) k += 0.25;
     if (m.k_heart && K && K.count) k += 0.1 * K.count();
@@ -331,6 +331,8 @@ export function boonKit(char, A) {
     if (up) {
       if (m.regen) heal(p.max * 0.005 * m.regen * dt);
       if (m.potion && potions > 0 && p.hp < p.max * 0.3) { potions--; heal(p.max * 0.4); sfx.heal(); A.text(p.x, p.y - 126, "药瓶 +" + Math.round(p.max * 0.4), "#9ff0b0", true); A.burst(p.x, p.y - 46, "#9ff0b0", 18, 180); }
+      if (m.potion && potions < m.potion) { if (!potAt) potAt = t + 240; else if (t >= potAt) { potAt = 0; potions++; A.text(p.x, p.y - 126, "药瓶补上了", "#9ff0b0"); } } else potAt = 0;
+      if (m.shield && (p.shield || 0) < m.shield) { if (!shAt) shAt = t + 45; else if (t >= shAt) { shAt = 0; p.shield = (p.shield || 0) + 1; A.text(p.x, p.y - 126, "月之盾", "#f3e9cc"); } } else shAt = 0;
       if (t < until.smoke) p.inv = Math.max(p.inv, 0.06);
     }
     if (m.array) { /* 布阵：站住 1 秒 */
@@ -493,7 +495,9 @@ export function boonKit(char, A) {
     if (id === "parry") return clamp((next.parry - t) / 4, 0, 1);
     if (id === "smoke") return clamp((next.smoke - t) / 8, 0, 1);
     if (id === "guard") return clamp((P().guardCd || 0) / 5, 0, 1);
-    if (id === "potion") return potions > 0 ? 0 : 1;
+    if (id === "potion") return potions > 0 ? 0 : potAt ? clamp((potAt - t) / 240, 0, 1) : 1;
+    if (id === "shield") return (P().shield || 0) > 0 || !shAt ? 0 : clamp((shAt - t) / 45, 0, 1);
+    if (id === "ready") { const k = (t - nightAt) % 60; return k < 20 ? 0 : (60 - k) / 40; }
     if (id === "life") return P().lifeSpent ? 1 : 0;
     return 0;
   }

@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 天赋（talents.js）：通用的人人都有；职业、角色的一开始有 5 个，熟练度每升 1 级多解锁 1 个，10 级全开。只在不死长夜生效
-import { h, toast, modal } from "./util.js?v=1798181138";
-import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798181138";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798181138";
+import { h, toast, modal } from "./util.js?v=1798216820";
+import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798216820";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798216820";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -187,7 +187,7 @@ export function talRow(t, { char, cls = "", note = "", onclick, desc } = {}) {
   return h(onclick ? "button" : "div", { class: `tal-row ${KIND_CLASS[t.kind] || "k-gen"} ${cls}`, onclick },
     talIcon(t), h("span", { class: "tal-tx" }, h("b", {}, t.name, note ? h("em", { text: note }) : null), h("small", { text: desc || descOf(t, char) })));
 }
-/* 天赋：看这个角色解锁了哪些（不用选，在不死长夜里清完一夜随机出三个） */
+/* 天赋：看这个角色解锁了哪些（不用选，在不死长夜里打怪攒满进度、或者过完一夜，随机出三个） */
 export async function openTalents(api, c) {
   const p = api.user ? (await api.getPlayer().catch(() => null)) || {} : {};
   const m = { lv: 1, ...((p.mastery || {})[c.id] || {}) }, own = ownOf(c.id, c.name);
@@ -195,7 +195,7 @@ export async function openTalents(api, c) {
   const mine = (L) => L.map((t) => talRow(t, { char: c, cls: m.lv >= t.lv ? "" : "off", note: m.lv >= t.lv ? t.part || "" : `Lv ${t.lv} 解锁` }));
   const fold = (title, tip, list) => h("details", { class: "tal-tier" }, h("summary", { class: "tal-head" }, h("b", { text: title }), h("span", { class: "muted", text: tip })), h("div", { class: "tal-rows" }, list));
   const box = h("div", { class: "tal" },
-    h("p", { class: "muted", text: c.arenaOnly ? `${c.name}还不能进不死长夜，天赋先看看。` : `在不死长夜里每清完一夜，从下面这些里随机出三个，挑一个，这一局一直有效。${c.name}的熟练度现在是 Lv ${m.lv}。` }),
+    h("p", { class: "muted", text: c.arenaOnly ? `${c.name}还不能进不死长夜，天赋先看看。` : `在不死长夜里打怪攒满进度、或者过完一夜，就从下面这些里随机出三个，挑一个，这一局一直有效。${c.name}的熟练度现在是 Lv ${m.lv}。` }),
     part(`${c.name}自己的`, "只有这个角色有", mine(own)),
     part(`职业 · ${CLASS_OF[c.id] || "剑士"}`, "同职业的都有", mine(classOf(c.id))),
     fold(`通用 · ${GENERIC.length} 个`, "谁都能拿，点开看", GENERIC.map((t) => talRow(t, { char: c, note: t.max > 1 ? `最多 ${t.max} 次` : "" }))),

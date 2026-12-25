@@ -130,6 +130,7 @@ function sky(g,w,h,k){
   shade.addColorStop(0,"#090b1a00");shade.addColorStop(1,"#080a1e96");wall(g,0,0,w,h,shade);
 }
 
+export const zenith=(k)=>palettes[k][0]; /* 天顶的颜色：大街上镜头往上抬时，天空上面补这个色 */
 export function vista(g,w,h,ground,k,time,cam){
   const y=Math.max(84,Math.round(ground));
   let layer=layers.get(g);

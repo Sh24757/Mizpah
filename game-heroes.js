@@ -6,11 +6,11 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798181138";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798181138";
-import { dashPose } from "./moves.js?v=1798181138";
-import { KEEP } from "./cloud.js?v=1798181138";
-import { sfx } from "./sfx.js?v=1798181138";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798216820";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798216820";
+import { dashPose } from "./moves.js?v=1798216820";
+import { KEEP } from "./cloud.js?v=1798216820";
+import { sfx } from "./sfx.js?v=1798216820";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -29,7 +29,7 @@ export function heroKit(char, A) {
 function hitter(A) {
   return (f, dmg, o = {}) => {
     const P = A.P(), S = A.S();
-    if (!f || f.st === "dead") return false;
+    if (!f || f.st === "dead" || f.under) return false;
     const e = P.enDone, hp = f.hp; P.enDone = true;
     A.hitFoe(f, o.fixed !== false ? Math.max(1, Math.round(dmg)) : dmg, o.kb || 0, o.up || 0, o.dir || P.face, !!o.heavy, o.cc === false, !!o.noRec, o.fixed !== false, true); /* 最后一个 true：天赋照样算（不然潮琳、凯里的手下、追云吃不到） */
     P.enDone = e;
@@ -39,7 +39,7 @@ function hitter(A) {
   };
 }
 const atkUp = (A) => A.S().mods.atk * A.B().atk(); /* 写死的伤害（追云、水线）也要跟着天赋涨 */
-const alive = (S) => S.foes.filter((f) => f.st !== "dead");
+const alive = (S) => S.foes.filter((f) => f.st !== "dead" && !f.under);
 const box = (f) => ({ x0: f.x - f.w / 2, x1: f.x + f.w / 2, y0: f.y - f.h, y1: f.y });
 const stunFoe = (f, t) => { if (f.type === "boss" || f.kind === "weiyuan" || f.type === "feast" || f.st === "dead") return; f.st = "hurt"; f.stun = Math.max(f.stun || 0, t); f.plan = null; };
 const freeSt = (P) => P.st === "idle" || P.st === "run" || P.st === "jump";
