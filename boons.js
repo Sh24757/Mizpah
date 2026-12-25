@@ -6,9 +6,9 @@
    两种伤害：「打中」= 普攻、重击、大招、手下，走 game.js 的 hitFoe，能暴击、能触发天赋；
             「法术」= 这里的 zap，不暴击、不攒能量、不算连击，也不会再触发别的天赋（不会没完没了）。
    一个天赋都没拿时，每个方法都直接回去，也不用随机数：和没有这套东西时一模一样。剧情关卡也不会用到。 */
-import { sfx } from "./sfx.js?v=1798229209";
-import { addLayer, setBase } from "./shield.js?v=1798229209";
-import { drawGhost } from "./moves.js?v=1798229209";
+import { sfx } from "./sfx.js?v=1798229759";
+import { addLayer, setBase } from "./shield.js?v=1798229759";
+import { drawGhost } from "./moves.js?v=1798229759";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 const STAND = { lean: 0.08, legA: 0.35, armA: 0.9, sy: 1 };
@@ -450,6 +450,7 @@ export function boonKit(char, A) {
     else if (q.k === "arrow") { c.rotate(g); c.strokeStyle = q.col; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-22, 0); c.lineTo(2, 0); c.stroke(); c.fillStyle = "#fff"; c.beginPath(); c.moveTo(8, 0); c.lineTo(-3, -4.4); c.lineTo(-3, 4.4); c.closePath(); c.fill(); }
     else if (q.k === "ball") { c.fillStyle = "rgba(255,227,160,0.4)"; c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.fill(); c.fillStyle = "#b59cff"; c.beginPath(); c.arc(0, 0, 8, 0, TAU); c.fill(); c.strokeStyle = "#fff3cf"; c.lineWidth = 2; c.stroke(); }
     else if (q.k === "moon") { c.fillStyle = "rgba(190,212,255,0.35)"; c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fill(); c.rotate(q.age * 8); c.fillStyle = "#f2f6ff"; moonShape(c, 7.5); c.fill(); }
+    else if (q.k === "needle") { c.rotate(g); c.strokeStyle = "#e0705c"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-10, 0); c.quadraticCurveTo(-20, 5 * Math.sin(q.age * 22), -32, 0); c.stroke(); c.strokeStyle = "#f4ead0"; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-10, 0); c.lineTo(11, 0); c.stroke(); } /* 普利斯：拖着红线的针 */
     else if (q.k === "chip") { c.rotate(q.age * 14); c.fillStyle = "#c9b48a"; c.beginPath(); c.moveTo(-6, -4); c.lineTo(5, -6); c.lineTo(7, 3); c.lineTo(-3, 6); c.closePath(); c.fill(); c.strokeStyle = "#6b5a44"; c.lineWidth = 1.2; c.stroke(); }
     else if (q.k === "blade") { const s = q.s || 1; c.rotate(g); c.globalAlpha *= 0.85; c.fillStyle = q.col; moonShape(c, 34 * s); c.fill(); c.globalAlpha *= 0.9; c.translate(-3 * s, 0); c.fillStyle = "#ffffff"; moonShape(c, 26 * s); c.fill(); }
     else if (q.k === "fire") { c.scale(Math.sign(q.dx) || 1, 1); for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? "#ffdf9a" : "#ff8f4a"; flame(c, 14 - i * 11, 34, 58 - i * 9, 9, i * 2 + q.age * 9); } }

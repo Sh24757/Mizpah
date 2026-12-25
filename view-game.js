@@ -1,20 +1,20 @@
-import {avatar} from "./profile.js?v=1798229209";
-import { keyAction } from "./keybinds.js?v=1798229209";
+import {avatar} from "./profile.js?v=1798229759";
+import { keyAction } from "./keybinds.js?v=1798229759";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798229209";
-import { h, toast } from "./util.js?v=1798229209";
-import { touchControls, schemeToggle } from "./controls.js?v=1798229209";
-import { poolOf, allOf } from "./talents.js?v=1798229209";
-import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798229209";
-import { newRun, endRun, noteRun, payRun, claimRuns } from "./run-gems.js?v=1798229209";
-import { skinToggle, speedToggle } from "./skins.js?v=1798229209";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798229209";
-import { lungeToggle } from "./settings.js?v=1798229209";
-import { sfxToggle } from "./sfx.js?v=1798229209";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798229759";
+import { h, toast } from "./util.js?v=1798229759";
+import { touchControls, schemeToggle } from "./controls.js?v=1798229759";
+import { poolOf, allOf } from "./talents.js?v=1798229759";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798229759";
+import { newRun, endRun, noteRun, payRun, claimRuns } from "./run-gems.js?v=1798229759";
+import { skinToggle, speedToggle } from "./skins.js?v=1798229759";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798229759";
+import { lungeToggle } from "./settings.js?v=1798229759";
+import { sfxToggle } from "./sfx.js?v=1798229759";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798229209"), import("./charselect.js?v=1798229209")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798229759"), import("./charselect.js?v=1798229759")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 

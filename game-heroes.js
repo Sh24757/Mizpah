@@ -1,4 +1,4 @@
-/* 闯关（不死长夜，game.js）里六个后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德。
+/* 闯关（不死长夜，game.js）里七个后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯。
    竞技场（fighter.js）那套是打人的，这里是打怪的版本：数值尽量照竞技场，打怪用不上的地方做了简化。
    game.js 在固定的几个地方问这里（heroKit 返回的对象，没有的方法就跳过）：
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
@@ -6,11 +6,12 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798229209";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798229209";
-import { dashPose } from "./moves.js?v=1798229209";
-import { KEEP } from "./cloud.js?v=1798229209";
-import { sfx } from "./sfx.js?v=1798229209";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798229759";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798229759";
+import { mendOf } from "./pulis.js?v=1798229759";
+import { dashPose } from "./moves.js?v=1798229759";
+import { KEEP } from "./cloud.js?v=1798229759";
+import { sfx } from "./sfx.js?v=1798229759";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -22,6 +23,7 @@ export function heroKit(char, A) {
   if (char.analyze) return analyzeKit(char, A);
   if (char.king) return kingKit(char, A);
   if (char.guard) return guardKit(char, A);
+  if (char.mend) return mendKit(char, A);
   return null;
 }
 
@@ -758,5 +760,74 @@ function guardKit(char, A) {
       ctx.font = "11px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#ffe3a0";
       ctx.fillText(`硬化 ${hard}/${hardMax()}${cd > 0 ? " · 举盾 " + cd.toFixed(1) : ""}${wallT > 0 ? " · 盾墙 " + wallT.toFixed(1) : ""}`, x, y + 6);
     }
+  };
+}
+
+/* ---------------- 普利斯：普攻攒补丁（减伤）；重击 缝补（补丁换血）；大招 百衲衣（护盾，撑满剩下的变成血） ----------------
+   闯关里只有自己，所以没有「甩给队友」「留在里面」「替队友分担」。补丁按挥了几次算，一刀打中几只都只算一次。 */
+function mendKit(char, A) {
+  const K = mendOf({ char }), RED = "#e0705c";
+  let n = 0, hits = 0, act = -1, cd = 0, robe = null, robeV = 0, robeT = 0, soak = 0, full = 0;
+  const max = () => (A.m().p_more ? 8 : K.patchMax), dur = () => (A.m().p_wrap ? 8 : K.robeT);
+  function robeEnd(broken) { /* 衣服撑满了或者被打破了 */
+    const P = A.P(), left = robeV; robe = null; robeT = 0;
+    if (!broken && left > 0 && P.hp > 0) { const v = Math.round(left * K.robeHeal); P.hp = Math.min(P.max, P.hp + v); A.text(P.x, P.y - 112, `百衲衣 +${v}`, "#9ff0b0", true); }
+    if (A.m().p_tear && P.hp > 0) { A.B().boom(P.x, P.y - 45, 190, A.ATK() * 4 + soak * 2, { col: "#e8d9b0", kb: 320 }); A.text(P.x, P.y - 132, "裂帛", "#ffe3a0", true); } /* 天赋·裂帛 */
+  }
+  return {
+    ready() { cd = 0; },
+    noEn: () => !!robe, /* 穿着百衲衣不攒大招，不然怪一多就能一直穿着 */
+    dmg: () => (A.m().p_front ? 1 + n * 0.05 : 1) * (robe && A.m().p_wrap ? 1.25 : 1), /* 天赋·挡在前面、裹紧了 */
+    melee(f, M) {
+      const P = A.P(); void f; void M;
+      if (P.act === act || P.move === "heavy") return;
+      act = P.act; if (n >= max()) return;
+      if (++hits >= K.patchHit) { hits = 0; n++; A.text(P.x, P.y - 118, `补丁 ×${n}`, char.colors.glow); }
+    },
+    heavy(down) { /* 有补丁、血没满、不在冷却：缝补；不然就是普通重击 */
+      const P = A.P(), S = A.S();
+      if (!down || S.over) return true;
+      if (P.hp >= P.max && n > 0 && full <= 0) { full = 4; A.text(P.x, P.y - 118, "血是满的，补丁留着", "#d8f0e0"); }
+      if (!(n > 0) || cd > 0 || P.hp >= P.max || !(freeSt(P) || P.st === "attack")) return false;
+      const v = Math.round(P.max * (A.m().p_quick ? 0.06 : K.healPer) * n), used = n;
+      cd = A.cd(A.m().p_quick ? 2.5 : K.mendCd); n = 0; hits = 0; P.act = (P.act || 0) + 1;
+      P.hp = Math.min(P.max, P.hp + v); sfx.heal();
+      A.text(P.x, P.y - 112, `缝补 +${v}`, "#9ff0b0", true); A.burst(P.x, P.y - 45, char.colors.glow, 14, 180);
+      A.B().heavy({ force: true });
+      if (A.m().p_needle) for (let i = 0; i < used; i++) { /* 天赋·穿针引线：一块补丁一根针 */
+        const T = alive(S).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[i % Math.max(1, Math.min(used, alive(S).length))], d = T ? Math.sign(T.x - P.x) || P.face : P.face;
+        A.B().shoot({ k: "needle", x: P.x + d * 14, y: P.y - 50, dx: d, dy: -0.5 + 0.2 * i, v: 760, turn: 9, T, dmg: A.ATK() * 1.4, r: 12, life: 1.1, col: RED });
+      }
+      return true;
+    },
+    skill() {
+      const P = A.P(), S = A.S();
+      if (S.over || P.en < 100 || robe || ["hurt", "skill", "aim"].includes(P.st)) return true;
+      P.en -= 100; P.ultAt = P.anim; S.flash = 0.12; S.shake = Math.max(S.shake, 5); sfx.skill(char.id);
+      A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true);
+      const v = Math.round(P.max * K.robe); A.addLayer(P, v, dur()); robe = P.layers[P.layers.length - 1]; robeV = v; robeT = dur(); soak = 0;
+      A.burst(P.x, P.y - 45, char.colors.glow, 18, 200); A.B().ult();
+      return true;
+    },
+    tick(dt) {
+      const P = A.P(); cd = Math.max(0, cd - dt); full = Math.max(0, full - dt);
+      if (!robe) return;
+      const on = (P.layers || []).includes(robe);
+      if (on) { soak += Math.max(0, robeV - robe.v); robeV = robe.v; robeT = robe.t; } else robeEnd(robeT > 0.12); /* 盾没了：时间快到了算撑满，不然是被打破 */
+    },
+    hurt(dmg) { return Math.max(1, Math.round(dmg * (1 - n * K.patchDr))); },
+    drawOver(ctx, cam) { /* 身上转着的几块补丁；百衲衣：一圈针脚 */
+      const P = A.P(), COL = ["#a8553f", "#5f7a6b", "#c9a24c", "#5b6b94", "#8a6b4a", "#94607a", "#7a8a4c", "#b07a4a"];
+      if (P.hp <= 0) return;
+      ctx.save(); ctx.translate(P.x - cam, P.y - 46);
+      for (let i = 0; i < n; i++) {
+        const a = P.anim * 1.1 + (i / n) * Math.PI * 2;
+        ctx.save(); ctx.translate(Math.cos(a) * 36, Math.sin(a) * 15); ctx.rotate(Math.sin(a) * 0.4);
+        ctx.fillStyle = COL[i % 8]; ctx.fillRect(-5, -5, 10, 10); ctx.strokeStyle = "#efe2c0"; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.strokeRect(-4, -4, 8, 8); ctx.restore();
+      }
+      if (robe) { ctx.globalAlpha = 0.45 + 0.4 * Math.min(1, robeT / 1.5); ctx.strokeStyle = "#efe2c0"; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -P.anim * 20; ctx.beginPath(); ctx.ellipse(0, 0, 36, 56, 0, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.restore();
+    },
+    hud(ctx, x, y) { bar(ctx, x, y, 110, n / max(), char.colors.glow, `补丁 ${n}/${max()}${cd > 0 ? " · 缝补 " + cd.toFixed(1) : ""}${robe ? " · 百衲衣 " + robeT.toFixed(1) : ""}`); }
   };
 }

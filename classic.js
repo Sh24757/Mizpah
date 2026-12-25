@@ -1,9 +1,9 @@
 // 经典造型：每个角色照人设各画各的（2026-12-25 重画，以前是同一个小人换颜色）。竞技场 fighter.js 和不死长夜 game.js 共用。
 // 只管样子：动作、判定、武器长短都不在这里。坐标：脚底 0，胯 -24，肩 -56，头心 (2,-67) 半径 11，朝右。
 // 手臂坐标：肩在原点，手在 (0,18)，武器往 +y 伸。没登记的人（剧情里的路人）用最早那个小人的样子。
-import { drawHelmet } from "./moves.js?v=1798229209";
-import { handOf, handB, tipOf } from "./strikes.js?v=1798229209";
-import { shaftOf, holdFx } from "./holds.js?v=1798229209";
+import { drawHelmet } from "./moves.js?v=1798229759";
+import { handOf, handB, tipOf } from "./strikes.js?v=1798229759";
+import { shaftOf, holdFx } from "./holds.js?v=1798229759";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
