@@ -831,7 +831,7 @@ a.rec-card:hover { border-color: var(--gold2); }
 .nav .social-dot::after{position:absolute;top:2px;right:1px;margin:0}
 @media(max-width:560px){.nav{gap:1px}.nav a{padding:8px 2px;font-size:clamp(12px,3.55vw,14px)}}
 /* 修行（账号等级、角色熟练度） */
-.toast { white-space: pre-line; text-align: center; }
+.toast { white-space: pre-line; text-align: center; pointer-events: none; width: max-content; max-width: min(92vw, 460px); } /* 提示条只有字：点击穿过去，不挡下面的按钮和手机按键；宽度以前最多半个屏幕，手机上老是多折一行 */
 .pg { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow: auto; }
 .pg h3 { margin: 8px 0 0; font-size: 15px; }
 .pg-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -1100,6 +1100,7 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
 .run-stats > div { display: grid; gap: 2px; min-width: 96px; padding: 9px 14px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
 .run-stats b { font-size: 18px; color: #f1eefb; font-variant-numeric: tabular-nums; } .run-stats span { font-size: 12px; color: var(--muted); }
 .overlay.warn h2 { color: #ff8f8f; font-size: 26px; letter-spacing: 1px; } .overlay.warn .run-stats > div { border-color: rgba(255,122,122,.45); background: rgba(255,122,122,.09); }
+.overlay.warn .run-stats > .kept { border-color: rgba(159,240,176,.6); background: rgba(159,240,176,.1); } .run-stats .kept b { color: #b9f7c6; }
 .btn.bad { border-color: #ff7a7a; color: #ff9d9d; }
 .go-on { display: grid; justify-items: center; gap: 6px; width: min(100%, 560px); padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(243,210,122,.5); background: rgba(243,210,122,.08); }
 .go-on b { color: var(--gold); font-size: 17px; } .go-on .muted { font-size: 13px; } .go-on .ov-btns { margin-top: 4px; }

@@ -1,6 +1,6 @@
 // 百科：按时代排的时间线 + 不按时间的设定
 
-import { h, toast, modal } from "./util.js?v=1798219032";
+import { h, toast, modal } from "./util.js?v=1798221050";
 
 // 每次打开单独持有数据，退出或撤权后不向其他账号复用。
 export async function openBook(context,book,eraId) {
