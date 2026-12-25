@@ -1,21 +1,21 @@
-import {avatar} from "./profile.js?v=1798233680";
-import { keyAction } from "./keybinds.js?v=1798233680";
+import {avatar} from "./profile.js?v=1798234095";
+import { keyAction } from "./keybinds.js?v=1798234095";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798233680";
-import { h, toast } from "./util.js?v=1798233680";
-import { touchControls, schemeToggle } from "./controls.js?v=1798233680";
-import { poolOf, allOf } from "./talents.js?v=1798233680";
-import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798233680";
-import { newRun, endRun, noteRun, payRun, claimRuns, lootText } from "./run-gems.js?v=1798233680";
-import { skinToggle, speedToggle } from "./skins.js?v=1798233680";
-import { openDawn } from "./dawn.js?v=1798233680";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798233680";
-import { lungeToggle } from "./settings.js?v=1798233680";
-import { sfxToggle } from "./sfx.js?v=1798233680";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798234095";
+import { h, toast } from "./util.js?v=1798234095";
+import { touchControls, schemeToggle } from "./controls.js?v=1798234095";
+import { poolOf, allOf } from "./talents.js?v=1798234095";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798234095";
+import { newRun, endRun, noteRun, payRun, claimRuns, lootText } from "./run-gems.js?v=1798234095";
+import { skinToggle, speedToggle } from "./skins.js?v=1798234095";
+import { openDawn } from "./dawn.js?v=1798234095";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798234095";
+import { lungeToggle } from "./settings.js?v=1798234095";
+import { sfxToggle } from "./sfx.js?v=1798234095";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798233680"), import("./charselect.js?v=1798233680")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798234095"), import("./charselect.js?v=1798234095")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
