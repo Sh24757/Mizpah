@@ -1,9 +1,9 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, heroCost, wan, gemSay } from "./characters.js?v=1798232231";
-import { SKIN_PRICE } from "./skins.js?v=1798232231";
-import { SPELLS } from "./spells.js?v=1798232231";
-import { keysFor, keyName } from "./keybinds.js?v=1798232231";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798232231";
-import { h } from "./util.js?v=1798232231";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, heroCost, wan, gemSay } from "./characters.js?v=1798232570";
+import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798232570";
+import { SPELLS } from "./spells.js?v=1798232570";
+import { keysFor, keyName } from "./keybinds.js?v=1798232570";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798232570";
+import { h } from "./util.js?v=1798232570";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -224,10 +224,10 @@ const RULES=[
     c=>c.say("在好友对战里开房，把六位房间号或链接发给朋友。让对方加入同一个房间，别两个人都开房……那就各等各的了。",play,"friends"),
     ["怎么和朋友一起玩","怎么跟同学对战","能双人吗"]),
   R("dawn",c=>new RegExp(DAWN.name+"|(特殊|额外|第二种|另一种|新的?)货币").test(c.q),
-    c=>c.say(DAWN.name+"要在《不死长夜》熬完整整十夜才有："+dawnWins()+"，每打完一次都给。源晶买不到它。\n反过来可以，1 个能换"+gemSay(DAWN.rate)+"，点钱包里的 "+DAWN.icon+" 就行，换了就换不回来。\n以后有些皮肤和角色只收它，别急着全换掉。",["怎么赚源晶？","归弃难不难？","皮肤多少钱？"],"game"),
+    c=>c.say(DAWN.name+"要在《不死长夜》熬完整整十夜才有："+dawnWins()+"，每打完一次都给。源晶买不到它。\n反过来可以，1 个能换"+gemSay(DAWN.rate)+"，点钱包里的 "+DAWN.icon+" 就行，换了就换不回来。\n只收它的有"+dawnShop()+"，别急着全换掉。",["怎么赚源晶？","归弃难不难？","皮肤多少钱？"],"game"),
     [DAWN.name+"是什么",DAWN.name+"怎么拿",DAWN.name+"有什么用"]),
-  R("skin",c=>/皮肤|换装|衣服好看|换外观/.test(c.q)&&!c.topic,
-    c=>c.say("进选角界面，选中角色再点「皮肤」。经典那款不要钱，别的"+skinRange()+"，越精致越贵。记得先预览，喜欢再解锁。游客只能用经典皮肤。",["怎么赚源晶？",DAWN.name+"是什么？","怎么练招？"],"train"),
+  R("skin",c=>/皮肤|换装|衣服好看|换外观/.test(c.q)&&!c.topic||/(森林之子|源王|引潮者).*(价格|解锁|怎么(拿|得|弄|买|获得)|哪里(拿|买))/.test(c.q),
+    c=>c.say("进选角界面，选中角色再点「皮肤」。经典那款不要钱，别的"+skinRange()+"，越精致越贵。专属的只收"+DAWN.name+"："+dawnShop()+"。记得先预览，喜欢再解锁。游客只能用经典皮肤。",["怎么赚源晶？",DAWN.name+"是什么？","怎么练招？"],"train"),
     ["怎么换皮肤","皮肤在哪换","皮肤多少钱"]),
   R("coin",c=>/源晶|赚钱|攒钱|怎么赚|没钱了/.test(c.q)&&!/价格|解锁|买/.test(c.q),
     c=>c.say("先登录，免得白忙一场。打《不死长夜》可以攒源晶，困难给三倍，归弃给十倍。打到一半退出，拿到的也照样存进账号。\n赢人机对决也能拿。打完十夜拿到的"+DAWN.name+"，1 个还能换"+gemSay(DAWN.rate)+"。",["归弃难不难？",DAWN.name+"是什么？","换皮肤"],"game"),
@@ -450,7 +450,7 @@ const PERSONA = `你是「忧灵」，网页游戏《弥斯迦》（Mizpah）里
 5. 不问玩家的真实姓名、年龄、学校、住址、电话、邮箱、账号密码这些私人信息。玩家主动说了，也别重复，劝一句别发。
 6. 不说自己是哪家公司的 AI 或什么模型，你就是忧灵。`;
 
-const GUIDE = `网站里能去的地方：竞技场（2D训练场有木桩和影子陪练；2D人机对决分简单、普通、困难、归弃四档；忍斗是2.5D，没有跳跃，上下是往里往外走；好友对战开房后把六位房间号发给朋友；战绩里能看回放，回放只存在打那一局的设备上）；闯关《不死长夜》（普通、困难、归弃三档，源晶分别是1倍、3倍、10倍，另有没有尽头的无尽长夜；一夜20分钟，怪按固定的节奏慢慢出，不等玩家打完，越难的档出得越快；可以加速让怪出得快一倍，怪全部出来以后能跳过，没打完的怪会跟到下一夜、一开场就全部出来，第5夜长夜之影和第10夜伪源不能跳过；归弃第5夜起血和伤害是普通的五倍，天赋和回血球给得最少；打怪攒天赋进度，满一格当场挑一个天赋；打完普通可以留着天赋继续打困难或无尽；中途退出，这一局的夜数和天赋就没了，拿到的源晶会存进账号，要先登录）；剧情（从西蒙的第一幕看起）；百科（要站长批准）；小游戏；登录/注册；聊天频道。源晶用来解锁角色和皮肤，打不死长夜、赢人机能拿，要先登录。皮肤在选角界面选中角色后点「皮肤」，经典免费，别的${skinRange()}。${DAWN.name}是更难拿的货币：不死长夜打完整整十夜才有，${dawnWins()}，源晶买不到；反过来 1 个能换${gemSay(DAWN.rate)}（点钱包里的${DAWN.icon}），换了换不回来；以后有些皮肤和角色只收${DAWN.name}。`;
+const GUIDE = `网站里能去的地方：竞技场（2D训练场有木桩和影子陪练；2D人机对决分简单、普通、困难、归弃四档；忍斗是2.5D，没有跳跃，上下是往里往外走；好友对战开房后把六位房间号发给朋友；战绩里能看回放，回放只存在打那一局的设备上）；闯关《不死长夜》（普通、困难、归弃三档，源晶分别是1倍、3倍、10倍，另有没有尽头的无尽长夜；一夜20分钟，怪按固定的节奏慢慢出，不等玩家打完，越难的档出得越快；可以加速让怪出得快一倍，怪全部出来以后能跳过，没打完的怪会跟到下一夜、一开场就全部出来，第5夜长夜之影和第10夜伪源不能跳过；归弃第5夜起血和伤害是普通的五倍，天赋和回血球给得最少；打怪攒天赋进度，满一格当场挑一个天赋；打完普通可以留着天赋继续打困难或无尽；中途退出，这一局的夜数和天赋就没了，拿到的源晶会存进账号，要先登录）；剧情（从西蒙的第一幕看起）；百科（要站长批准）；小游戏；登录/注册；聊天频道。源晶用来解锁角色和皮肤，打不死长夜、赢人机能拿，要先登录。皮肤在选角界面选中角色后点「皮肤」，经典免费，别的${skinRange()}。${DAWN.name}是更难拿的货币：不死长夜打完整整十夜才有，${dawnWins()}，源晶买不到；反过来 1 个能换${gemSay(DAWN.rate)}（点钱包里的${DAWN.icon}），换了换不回来；只收${DAWN.name}的有${dawnShop()}。`;
 
 const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 const heroFull = (c) => `${heroName(c)}（${CLASS_OF[c.id] ? "职业" + CLASS_OF[c.id] + "，" : ""}${c.title}${c.era ? "，" + c.era : ""}）：玩法：${c.styleDesc || ""} 被动「${c.passive.name}」：${c.passive.desc} 大招「${c.skill.name}」：${c.skill.desc} 生命${c.stats.hp}、攻击${c.stats.atk}、速度${c.stats.speed}；${heroCost(c).n ? "解锁要" + heroCost(c).say : "不用花源晶"}。`;

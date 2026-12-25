@@ -1,7 +1,8 @@
 /* 曙光的窗口：有几个、怎么拿、换成源晶（2026-12-25）。数字都在 characters.js 的 DAWN。
    只有曙光换源晶这一个方向：站长要它稀有，曙光只能打通十夜拿，别加源晶买曙光 */
-import { CURRENCY, DAWN, wan, gemSay } from "./characters.js?v=1798232231";
-import { h, toast, modal } from "./util.js?v=1798232231";
+import { CURRENCY, DAWN, wan, gemSay } from "./characters.js?v=1798232570";
+import { dawnShop } from "./skins.js?v=1798232570";
+import { h, toast, modal } from "./util.js?v=1798232570";
 
 /* 拿 n 个曙光换源晶。返回 null = 换好了，否则返回一句为什么没换成 */
 export async function sellDawn(api, n) {
@@ -45,9 +46,9 @@ export function openDawn(api, onDone) {
     h("h3", { text: `${DAWN.icon} ${DAWN.name}` }), mine,
     h("h4", { text: "怎么拿" }), h("p", { class: "muted", text: "只能打完《不死长夜》整整十夜拿，每次都给：" }),
     h("div", { class: "run-stats" }, box(`${DAWN.icon} ${DAWN.win.normal}`, "普通"), box(`${DAWN.icon} ${DAWN.win.hard}`, "困难"), box(`${DAWN.icon} ${DAWN.win.abyss}`, "归弃")),
+    h("h4", { text: "买什么" }), h("p", { class: "muted", text: dawnShop() + "。在选角界面的「皮肤」里解锁。" }),
     h("h4", { text: "换成" + CURRENCY.name }), h("p", { class: "muted", text: `1 个换 ${gemSay(DAWN.rate)}。${CURRENCY.name}换不回${DAWN.name}。` }),
     h("div", { class: "dawn-buy" }, h("div", { class: "dawn-n" }, less, num, more, all), ok),
-    h("p", { class: "muted", text: `以后会有只收${DAWN.name}的皮肤和角色，别急着全换掉。` }),
     h("button", { class: "btn ghost", onclick: () => close() }, "关闭")));
   draw(); load();
 }
