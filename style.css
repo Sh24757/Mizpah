@@ -530,12 +530,8 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 body:has(.home) { overflow-x: clip; }
 .home { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
 /* 大图：左右撑满屏幕，夜城背景 + 三个角色 */
-.h-hero { position: relative; margin: -20px calc(50% - 50vw) 0; height: 410px; overflow: hidden; display: flex; align-items: flex-end;
+.h-hero { position: relative; margin: -20px calc(50% - 50vw) 0; height: 330px; overflow: hidden; display: flex; align-items: flex-end;
   background: linear-gradient(180deg, transparent 45%, rgba(12,11,22,.75) 78%, var(--bg)), url("art/city/bg_city.webp") 50% 0 / cover no-repeat; }
-.h-cast img { position: absolute; bottom: 142px; height: 140px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
-.h-cast .hc-lenie { left: 50%; transform: translateX(-58%); height: 176px; bottom: 132px; }
-.h-cast .hc-ximeng { right: calc(50% + 72px); }
-.h-cast .hc-selians { left: calc(50% + 24px); height: 178px; }
 .h-pitch { position: relative; width: min(100%, 1040px); margin: 0 auto; padding: 0 16px 8px; text-align: center; }
 .h-pitch h1 { margin: 0; font-family: var(--serif); font-size: clamp(38px, 10vw, 60px); line-height: 1.1; letter-spacing: 4px; color: var(--gold); text-shadow: 0 2px 18px #000; }
 .h-pitch p { margin: 6px 0 12px; font-size: 15px; line-height: 1.6; text-shadow: 0 1px 6px #000; }
@@ -565,11 +561,11 @@ button.me-cr { background: none; border: 0; font: inherit; cursor: pointer; padd
 .cover-t small { font-size: 13px; color: #cfc9e2; }
 /* 角色：横着滑 */
 .h-heroes { display: grid; grid-auto-flow: column; grid-auto-columns: 104px; gap: 10px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.h-char { display: grid; justify-items: center; gap: 1px; padding: 8px 4px 9px; border: 0; border-radius: 12px; color: var(--text); background: linear-gradient(180deg, #2b2650, var(--card)); }
-.h-char:hover { background: linear-gradient(180deg, #3d3470, var(--card)); }
+.h-char { display: grid; justify-items: center; gap: 1px; padding: 8px 4px 9px; border: 0; border-radius: 12px; color: var(--text); background: linear-gradient(180deg, #4a4382, #332d60); }
+.h-char:hover { background: linear-gradient(180deg, #5b52a0, #3d3672); }
 .h-char img { height: 104px; width: 100%; object-fit: contain; object-position: 50% 100%; margin-bottom: 5px; }
 .h-char b { font-size: 15px; }
-.h-char small { font-size: 12px; color: var(--muted); }
+.h-char small { font-size: 12px; color: #c3bdde; }
 img.cs-face { object-fit: contain; }
 .h-two { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
 .h-rank { list-style: none; margin: 0; padding: 0; }
@@ -589,11 +585,6 @@ img.cs-face { object-fit: contain; }
   .h-pitch { text-align: left; }
   .h-pitch p { font-size: 17px; max-width: 24em; margin: 10px 0 20px; }
   .h-btns { justify-content: flex-start; }
-  .h-cast { position: absolute; inset: 0; width: min(100%, 1040px); margin: 0 auto; }
-  .h-cast img, .h-cast .hc-lenie, .h-cast .hc-selians, .h-cast .hc-ximeng { left: auto; transform: none; bottom: 48px; height: 230px; }
-  .h-cast .hc-ximeng { right: 370px; height: 210px; bottom: 62px; }
-  .h-cast .hc-selians { right: -10px; height: 275px; bottom: 54px; }
-  .h-cast .hc-lenie { right: 190px; height: 265px; bottom: 36px; }
   .covers { gap: 14px; }
   .covers.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .covers.c3 > :first-child { grid-column: auto; }
@@ -608,9 +599,6 @@ img.cs-face { object-fit: contain; }
   .h-hero { height: 270px; }
   .h-pitch h1 { font-size: 38px; }
   .h-pitch p { font-size: 14px; margin: 4px 0 12px; }
-  .h-cast .hc-ximeng { height: 130px; right: 240px; bottom: 34px; }
-  .h-cast .hc-lenie { height: 165px; right: 120px; bottom: 22px; }
-  .h-cast .hc-selians { height: 170px; right: 0; bottom: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .cover, .cover img { transition: none; } .cover:hover img { transform: none; } }
 

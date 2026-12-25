@@ -1,13 +1,13 @@
-import { loadIllustrated } from "./illustrated.js?v=1798144978";
+import { loadIllustrated } from "./illustrated.js?v=1798160605";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798144978";
-import { h, toast } from "./util.js?v=1798144978";
-import { sfx } from "./sfx.js?v=1798144978";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798144978";
-import { Fighter } from "./fighter.js?v=1798144978";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinPrice, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798144978";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798160605";
+import { h, toast } from "./util.js?v=1798160605";
+import { sfx } from "./sfx.js?v=1798160605";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798160605";
+import { Fighter } from "./fighter.js?v=1798160605";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinPrice, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798160605";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -195,13 +195,13 @@ function openSkins(c, onDone) {
 }
 
 /* 角色卡片（看别人名片时点角色进来）：立绘、名字、定位、招式名、这个玩家的熟练度 */
-/* img：首页用，换成首页那张角色图（是皮肤造型，下面写一句说明） */
+/* img：首页用，换成首页那张角色图（经典造型） */
 export function openHeroCard(c, lv, img) {
   const back = h("div", { class: "modal-back" });
   const close = () => back.remove();
   back.append(h("div", { class: "modal hero-card" },
     h("div", { class: "hero-card-top" }, img ? h("img", { class: "cs-face big", src: img, alt: "" }) : portrait(c, "cs-face big"), h("div", {},
-      h("div", { class: "char-title", text: (c.era ? c.era + " · " : "") + (c.title || "") }), h("h3", { text: c.name }), img ? h("small", { class: "muted", text: "图中是皮肤造型，默认是经典造型。" }) : null)),
+      h("div", { class: "char-title", text: (c.era ? c.era + " · " : "") + (c.title || "") }), h("h3", { text: c.name }))),
     lv ? masteryRow(c, lv) : img ? "" : h("p", { class: "muted", text: "还没用这个角色打过。" }),
     h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: c.desc || "" })),
     h("div", { class: "skill" }, h("b", { text: "大招 · " + c.skill.name }), h("span", { text: c.skill.desc })),
