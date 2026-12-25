@@ -1,29 +1,29 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798234095";
-import { settingsCard } from "./settings.js?v=1798234095";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798234095";
-import {avatar} from "./profile.js?v=1798234095";
-import { updateSkinAccess } from "./skins.js?v=1798234095";
-import { claimRuns } from "./run-gems.js?v=1798234095";
-import { openDawn, editMoney } from "./dawn.js?v=1798234095";
-import { initKeybinds } from "./keybinds.js?v=1798234095";
-import { startBackend, ROOMS } from "./backend.js?v=1798234095";
-import { SITE_NAME } from "./firebase-config.js?v=1798234095";
-import { h, toast, fmtTime, modal } from "./util.js?v=1798234095";
-import { NEWS, newsRow } from "./news.js?v=1798234095";
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798234095";
-import { createMailbox } from "./lore-mail.js?v=1798234095";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798240000";
+import { settingsCard } from "./settings.js?v=1798240000";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798240000";
+import {avatar} from "./profile.js?v=1798240000";
+import { updateSkinAccess } from "./skins.js?v=1798240000";
+import { claimRuns } from "./run-gems.js?v=1798240000";
+import { openDawn, editMoney } from "./dawn.js?v=1798240000";
+import { initKeybinds } from "./keybinds.js?v=1798240000";
+import { startBackend, ROOMS } from "./backend.js?v=1798240000";
+import { SITE_NAME } from "./firebase-config.js?v=1798240000";
+import { h, toast, fmtTime, modal } from "./util.js?v=1798240000";
+import { NEWS, newsRow } from "./news.js?v=1798240000";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798240000";
+import { createMailbox } from "./lore-mail.js?v=1798240000";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1798234095"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1798240000"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1798234095"),
-  arena: () => import("./view-arena.js?v=1798234095"),
-  books: () => import("./view-books.js?v=1798234095"),
-  mini: () => import("./view-minis.js?v=1798234095")
+  game: () => import("./view-game.js?v=1798240000"),
+  arena: () => import("./view-arena.js?v=1798240000"),
+  books: () => import("./view-books.js?v=1798240000"),
+  mini: () => import("./view-minis.js?v=1798240000")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1798234095";
+import { installUiSounds } from "./sfx.js?v=1798240000";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -38,7 +38,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1798234095");
+    const { mountYouling } = await import("./youling.js?v=1798240000");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -123,7 +123,7 @@ const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
 /* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
 async function showHero(c) {
   try {
-    const { openHeroCard } = await import("./charselect.js?v=1798234095");
+    const { openHeroCard } = await import("./charselect.js?v=1798240000");
     const m = myMastery();
     openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
   } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
@@ -167,7 +167,7 @@ function viewHome() {
     !adminAccess() ? "" : homeSec("竞技场", "全部", "#arena", h("div", { class: "covers c3" },
       cover("#arena-2d", "c-2d", "2D 对战", "能跳、能下砸"), cover("#arena-25d", "c-25d", "2.5D 对战", "平面走位，比身法"), cover("#arena-pvp", "c-pvp", "好友对战", "开房间，和朋友打"))),
     homeSec("小游戏", "全部", "#mini", h("div", { class: "covers c4" },
-      cover("#mini-glass", "c-glass", "彩窗工坊", "画一扇会发光的窗"), cover("#mini-topdown", "c-topdown", "月下残影", "四面八方都是敌人"), cover("#mini-snake", "c-snake", "源质蛇", "越长越快"), cover("#mini-memory", "c-memory", "星之书", "翻牌配对"))),
+      cover("#mini-glide", "c-glide", "星夜滑翔", "夜空里拾星躲弹"), cover("#mini-glass", "c-glass", "彩窗工坊", "画一扇会发光的窗"), cover("#mini-topdown", "c-topdown", "月下残影", "四面八方都是敌人"), cover("#mini-snake", "c-snake", "源质蛇", "越长越快"), cover("#mini-memory", "c-memory", "星之书", "翻牌配对"))),
     homeBooks(),
     homeSec("角色", null, null, h("div", { class: "h-heroes" }, CHARACTERS.filter((c) => !c.hidden).map((c) =>
       h("button", { class: "h-char", onclick: () => showHero(c) }, h("img", { src: homeArt(c.id), alt: "", loading: "lazy" }), h("b", { text: c.name }), h("small", { text: c.title }))))),
@@ -318,7 +318,7 @@ async function route() {
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1798234095");
+      const { viewStory } = await import("./view-story.js?v=1798240000");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }

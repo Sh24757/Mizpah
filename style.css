@@ -276,6 +276,23 @@ footer.foot { text-align: center; color: var(--muted); font-size: 13px; margin-t
 .mini-main { display: grid; gap: 4px; }
 .mini-main b { font-family: var(--serif); font-size: 19px; }
 .mini-best { color: var(--gold); font-size: 13px; }
+.stage.glide { height: min(62vh, calc(100dvh - 230px - env(safe-area-inset-bottom)), 640px); min-height: 300px; }
+.stage.glide .hud { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.stage.glide canvas { cursor: grab; touch-action: none; }
+.stage.glide canvas:active { cursor: grabbing; }
+@media (max-width: 560px) {
+  #view:has(.stage.glide) .page-head { margin-bottom: 8px; }
+  #view:has(.stage.glide) .page-head h2 { font-size: 22px; }
+  #view:has(.stage.glide) .page-head .muted { display: none; }
+  .stage.glide { height: min(58dvh, calc(100dvh - 210px - env(safe-area-inset-bottom))); min-height: 280px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #view:has(.stage.glide) .back { display: none; }
+  #view:has(.stage.glide) .page-head { margin-bottom: 4px; }
+  #view:has(.stage.glide) .page-head h2 { font-size: 18px; }
+  #view:has(.stage.glide) .page-head .muted { display: none; }
+  .stage.glide { height: calc(100dvh - 112px - env(safe-area-inset-bottom)); min-height: 180px; }
+}
 .pad1 { position: absolute; right: 14px; bottom: 16px; display: none; gap: 12px; align-items: flex-end; }
 .stage.touch .pad1 { display: flex; }
 .pad1 .pb.big { grid-column: auto; grid-row: auto; }

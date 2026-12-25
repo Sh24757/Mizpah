@@ -1,11 +1,12 @@
 // 小游戏大厅。以后加新小游戏：新建一个 mini-名字.js 文件（导出 meta 和 create），再加到下面的 GAMES 里。
-import { h } from "./util.js?v=1798234095";
-import * as topdown from "./mini-topdown.js?v=1798234095";
-import * as snake from "./mini-snake.js?v=1798234095";
-import * as memory from "./mini-memory.js?v=1798234095";
-import * as glass from "./mini-glass.js?v=1798234095";
+import { h } from "./util.js?v=1798240000";
+import * as topdown from "./mini-topdown.js?v=1798240000";
+import * as snake from "./mini-snake.js?v=1798240000";
+import * as memory from "./mini-memory.js?v=1798240000";
+import * as glass from "./mini-glass.js?v=1798240000";
+import * as glide from "./mini-glide.js?v=1798240000";
 
-const GAMES = [topdown, snake, memory, glass];
+const GAMES = [glide, topdown, snake, memory, glass];
 
 const bestKey = (api, id) => `msj_best_${id}_${(api.user && api.user.uid) || "guest"}`;
 const getBest = (api, id) => { try { return Number(localStorage.getItem(bestKey(api, id))) || 0; } catch (_) { return 0; } };
@@ -29,7 +30,7 @@ export function viewMinis({ api, $view, setCleanup }, gameId) {
   const root = h("div");
   $view.append(h("a", { class: "back", href: "#mini" }, "← 所有小游戏"),
     h("div", { class: "page-head" }, h("h2", { text: g.meta.name }), h("span", { class: "muted", text: g.meta.desc })), root);
-  const inst = g.create(root, { onScore: (s) => { if (s > getBest(api, g.meta.id)) setBest(api, g.meta.id, s); } });
+  const inst = g.create(root, { api, best: getBest(api, g.meta.id), onScore: (s) => { if (s > getBest(api, g.meta.id)) setBest(api, g.meta.id, s); } });
   setCleanup(() => inst.destroy());
 }
 
