@@ -5,8 +5,8 @@
    打怪攒「天赋进度」，满一格当场挑一个天赋，接着打。连着杀怪（3 秒内）另外加进度。
    难度写在 DIFF：血、伤害、数量、源晶倍率，还有每过一夜涨多少。
    game.js 只在玩家玩的老街区用它（S.nt 有东西 = 这套规矩在管）；剧情关卡、站长的其他地图、单独挑战伪源都不走这里。 */
-import { sfx } from "./sfx.js?v=1798240000";
-import { SPECIES, OLD, infoOf, AFFIX } from "./foes.js?v=1798240000";
+import { sfx } from "./sfx.js?v=1798242491";
+import { SPECIES, OLD, infoOf, AFFIX } from "./foes.js?v=1798242491";
 
 export const NIGHT_SEC = 1200; /* 一夜 20 分钟 */
 const SPAWN_SEC = 720, BOSS_SEC = 300; /* 不加速的话，多久把怪出完：平常的夜 12 分钟，首领夜 5 分钟 */

@@ -1,9 +1,11 @@
 // 小游戏《源质蛇》：源死后碎成源质，世上出现了“蛇”。吞下源质，越长越快，别撞到自己。
-import { h } from "./util.js?v=1798240000";
+import { h } from "./util.js?v=1798242491";
+import { sfx } from "./sfx.js?v=1798242491";
+import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798242491";
 
 export const meta = { id: "snake", name: "源质蛇", desc: "操控源质里诞生的蛇，吞下发光的源质碎片。越长越快，金色碎片分数翻倍。", icon: "∿" };
 
-export function create(root, { onScore }) {
+export function create(root, { onScore, api } = {}) {
   const canvas = h("canvas"), overlay = h("div", { class: "overlay" }), sc = h("div", { class: "sc" });
   const touch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
   const btn = (t, d) => { const b = h("button", { class: "pb dir" }, t); b.addEventListener("pointerdown", (e) => { e.preventDefault(); turn(d); }); return b; };
@@ -18,10 +20,37 @@ export function create(root, { onScore }) {
     cols = 22; cell = Math.floor(Math.min(W / cols, (H - (touch ? 150 : 20)) / 16)); rows = Math.floor((H - (touch ? 150 : 20)) / cell);
     cols = Math.floor(W / cell); ox = (W - cols * cell) / 2; oy = touch ? 10 : (H - rows * cell) / 2;
   }
-  function reset() {
+  let aid = { shield: false, life: false }, revived = false;
+  function reset(pick) {
+    if (pick) { aid = pick; revived = false; }
     const cx = Math.floor(cols / 2), cy = Math.floor(rows / 2);
-    S = { body: [[cx, cy], [cx - 1, cy], [cx - 2, cy]], dir: [1, 0], queue: [], food: null, score: 0, speed: 7, t: 0 };
-    place(); alive = true; sc.textContent = "0 分";
+    S = { body: [[cx, cy], [cx - 1, cy], [cx - 2, cy]], dir: [1, 0], queue: [], food: null, score: 0, speed: 7, t: 0,
+      ward: !!aid.shield, spare: !!aid.life, inv: 0 };
+    place(); alive = true; hud();
+  }
+  function hud() {
+    if (!S) return;
+    const bits = [S.score + " 分"];
+    if (S.ward) bits.push("护盾");
+    if (S.spare) bits.push("额外生命");
+    if (S.inv > 0) bits.push("无敌");
+    sc.textContent = bits.join(" · ");
+  }
+  function crash() {
+    if (S.inv > 0) return;
+    if (S.ward) { S.ward = false; S.inv = 1.2; sfx.block(); hud(); return; }
+    if (S.spare) { S.spare = false; S.inv = AID.mini.inv; sfx.revive(); hud(); return; }
+    alive = false;
+    if (!revived) {
+      miniRevive(overlay, {
+        api, title: "蛇缠住了自己", line: `长度 ${S.body.length}，得分 ${S.score}。可以花源晶复活一次。`,
+        onRevive: () => { revived = true; alive = true; S.inv = AID.mini.inv; sfx.revive(); },
+        onGiveUp: () => { onScore && onScore(S.score); over("蛇缠住了自己", `长度 ${S.body.length}，得分 ${S.score}`, "再来一次"); }
+      });
+      return;
+    }
+    onScore && onScore(S.score);
+    over("蛇缠住了自己", `长度 ${S.body.length}，得分 ${S.score}`, "再来一次");
   }
   function place() {
     let x, y;
@@ -37,12 +66,9 @@ export function create(root, { onScore }) {
   function step() {
     if (S.queue.length) S.dir = S.queue.shift();
     const [hx, hy] = S.body[0], nx = (hx + S.dir[0] + cols) % cols, ny = (hy + S.dir[1] + rows) % rows;
-    if (S.body.some(([a, b], i) => i < S.body.length - 1 && a === nx && b === ny)) {
-      alive = false; onScore && onScore(S.score);
-      over("蛇缠住了自己", `长度 ${S.body.length}，得分 ${S.score}`, "再来一次"); return;
-    }
+    if (S.inv <= 0 && S.body.some(([a, b], i) => i < S.body.length - 1 && a === nx && b === ny)) { crash(); return; }
     S.body.unshift([nx, ny]);
-    if (nx === S.food.x && ny === S.food.y) { S.score += S.food.gold ? 30 : 10; S.speed = Math.min(16, S.speed + 0.35); sc.textContent = S.score + " 分"; place(); }
+    if (nx === S.food.x && ny === S.food.y) { S.score += S.food.gold ? 30 : 10; S.speed = Math.min(16, S.speed + 0.35); hud(); place(); }
     else S.body.pop();
   }
   function draw() {
@@ -66,10 +92,10 @@ export function create(root, { onScore }) {
     });
   }
   function loop(t) { raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t;
+    if (S && S.inv > 0) S.inv -= dt;
     if (alive) { acc += dt; while (acc > 1 / S.speed && alive) { acc -= 1 / S.speed; step(); } } draw(); }
   function over(title, text, label) {
-    overlay.replaceChildren(h("h2", { text: title }), h("p", { text }), h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; resize(); reset(); } }, label));
-    overlay.hidden = false;
+    miniPrep(overlay, { title, api, startLabel: label, lines: [text], onStart: (pick) => { resize(); reset(pick); } });
   }
   const map = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
   const kd = (e) => { if (map[e.code]) { e.preventDefault(); turn(map[e.code]); } };
