@@ -1,8 +1,8 @@
-import { keysFor, keyName } from "./keybinds.js?v=1798160605";
-import { stickSens, cancelRange } from "./settings.js?v=1798160605";
+import { keysFor, keyName } from "./keybinds.js?v=1798162006";
+import { stickSens, cancelRange } from "./settings.js?v=1798162006";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1798160605";
+import { h } from "./util.js?v=1798162006";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -81,7 +81,7 @@ export function keyLegend(opts = {}) {
     const kk = shown.map((c) => { const el = h("kbd", { text: keyName(c) }); kbds.push([el, [c]]); return el; });
     const lab = h("span", { text: label }); if (id) stat[id] = h("b", { class: "kl-stat" });
     return h("div", { class: "kl-row" }, h("span", { class: "kl-keys" }, ...kk), lab, id ? stat[id] : null);
-  }), h("div", { class: "kl-hide", text: "H 隐藏 / 显示说明 · 键位可以在竞技场的设置里改" }));
+  }), h("div", { class: "kl-hide", text: "H 隐藏 / 显示说明 · 键位可以在「更多 → 设置」里改" }));
   try { if (localStorage.getItem("msj_legend") === "0") box.classList.add("off"); } catch (_) {}
   const on = (down) => (e) => {
     if (!box.isConnected) return;

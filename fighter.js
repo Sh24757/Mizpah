@@ -1,13 +1,14 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798160605";
-import { sfx } from "./sfx.js?v=1798160605";
-import { snap8, dashPose, drawGhost, drawHelmet, multiSplit } from "./moves.js?v=1798160605";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798160605";
-import { skinOf } from "./skins.js?v=1798160605";
-import { drawFx } from "./fx.js?v=1798160605";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1798160605";
-import { spellById } from "./spells.js?v=1798160605";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798160605";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798160605";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798162006";
+import { sfx } from "./sfx.js?v=1798162006";
+import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798162006";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798162006";
+import { skinOf } from "./skins.js?v=1798162006";
+import { drawFx } from "./fx.js?v=1798162006";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1798162006";
+import { spellById } from "./spells.js?v=1798162006";
+import { classicBody, classicArm, classicWeapon } from "./classic.js?v=1798162006";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798162006";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798162006";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -63,8 +64,8 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798160605";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798160605";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798162006";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798162006";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -2023,20 +2024,10 @@ export class Fighter {
     ctx.rotate(lean);
     const shieldFront = this.char.guard && classicShieldFront(this);
     if (this.char.guard && !shieldFront) classicShield(ctx, this, bob, false); // 高尔德：盾背在身后
-    ctx.strokeStyle = "#2a2440"; ctx.lineWidth = 6; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-4, -24 - bob); ctx.lineTo(-4 + Math.sin(legA) * 14, -2); ctx.moveTo(5, -24 - bob); ctx.lineTo(5 - Math.sin(legA) * 14, -2); ctx.stroke();
-    ctx.fillStyle = C.cloakDark;
-    ctx.beginPath(); ctx.moveTo(-6, -56 - bob); ctx.quadraticCurveTo(-26, -30, -20, -18 - bob); ctx.lineTo(4, -26 - bob); ctx.fill();
-    ctx.fillStyle = C.cloak;
-    ctx.beginPath(); ctx.moveTo(-11, -24 - bob); ctx.lineTo(-9, -56 - bob); ctx.lineTo(10, -56 - bob); ctx.lineTo(12, -24 - bob); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#c9a24c"; ctx.fillRect(-11, -32 - bob, 23, 4);
-    if (this.char.look === "knight") drawHelmet(ctx, bob, C); else {
-    ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(2, -67 - bob, 11, 0, 7); ctx.fill();
-    ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(0, -71 - bob, 11.5, Math.PI * 0.95, Math.PI * 2.1); ctx.fill(); }
     const lookBack = BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2; // 回头看着身后的目标
-    ctx.fillStyle = "#1b1830"; ctx.fillRect(lookBack ? -10 : 7, -69 - bob, 3, 3);
+    classicBody(ctx, this.char, C, { bob, legA, vx: this.vx, anim: this.anim, lookBack }); /* 每个角色的样子在 classic.js */
     ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
-    ctx.strokeStyle = C.cloak; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
+    classicArm(ctx, this.char, C);
     if (BOW) { // 弓：在手上横着，弦往回拉
       const pull = this.st === "aim" ? 14 * Math.min(1, this.t) + 4 : (this.st === "attack" && this.M && this.t < this.M.a0) ? 12 * this.t / this.M.a0 : 0;
       ctx.strokeStyle = "#7a5530"; ctx.lineWidth = 4; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 && !(this.sealT > 0) ? 12 : 0;
@@ -2044,12 +2035,7 @@ export class Fighter {
       const ex = 28 * Math.cos(0.62), ey = -4 + 28 * Math.sin(0.62);
       ctx.strokeStyle = "rgba(240,235,220,0.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(0, ey - pull); ctx.lineTo(-ex, ey); ctx.stroke();
       if (pull > 0) { ctx.strokeStyle = "#d9c9a3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ey - pull); ctx.lineTo(0, 40); ctx.stroke(); } // 搭在弦上的箭
-    } else {
-    ctx.strokeStyle = "#8a6a2a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-5, 18); ctx.lineTo(5, 18); ctx.stroke();
-    ctx.strokeStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 && !(this.sealT > 0) ? 14 : 4;
-    if (this.char.look === "knight") ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, this.char.look === "knight" ? 80 : 18 + (this.char.bladeLen || 40)); ctx.stroke(); ctx.shadowBlur = 0;
-    }
+    } else classicWeapon(ctx, this.char, C, this.en >= 100 && !(this.sealT > 0), this.anim);
     ctx.restore();
     if (shieldFront) classicShield(ctx, this, bob, true); // 高尔德：盾挡在身前
     } else {
