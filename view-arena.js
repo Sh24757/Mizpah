@@ -1,18 +1,18 @@
-import {avatar} from "./profile.js?v=1798162006";
-import { keyAction } from "./keybinds.js?v=1798162006";
+import {avatar} from "./profile.js?v=1798163370";
+import { keyAction } from "./keybinds.js?v=1798163370";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1798162006";
-import { BOT_LEVELS } from "./fighter.js?v=1798162006";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798162006";
-import { h, toast } from "./util.js?v=1798162006";
-import { grantXP } from "./progress.js?v=1798162006"; /* 账号等级、角色熟练度 */
-import { touchControls, brawlControls, schemeToggle, startPadEdit } from "./controls.js?v=1798162006";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1798162006";
-import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1798162006";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798162006";
-import { sfxToggle } from "./sfx.js?v=1798162006";
-import { charButton } from "./charselect.js?v=1798162006";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1798162006";
+import { createArena } from "./arena.js?v=1798163370";
+import { BOT_LEVELS } from "./fighter.js?v=1798163370";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798163370";
+import { h, toast } from "./util.js?v=1798163370";
+import { grantXP } from "./progress.js?v=1798163370"; /* 账号等级、角色熟练度 */
+import { touchControls, brawlControls, schemeToggle, startPadEdit } from "./controls.js?v=1798163370";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1798163370";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1798163370";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798163370";
+import { sfxToggle } from "./sfx.js?v=1798163370";
+import { charButton } from "./charselect.js?v=1798163370";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1798163370";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -21,9 +21,9 @@ function goBtn(href, label, solid) {
   return h("button", { class: "btn" + (solid ? " solid" : ""), onclick: () => { if (location.hash === href) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = href; } }, label);
 }
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1798162006"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1798162006";
-import { fmtTime } from "./util.js?v=1798162006";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1798163370"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1798163370";
+import { fmtTime } from "./util.js?v=1798163370";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
