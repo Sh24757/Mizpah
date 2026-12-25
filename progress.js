@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
-// 以后的天赋树：每个角色熟练度每升 1 级给 1 个天赋点（= lv - 1），只在闯关、长夜乱斗、打 Boss 生效
-import { h, toast, modal } from "./util.js?v=1798174717";
-import { treeOf, TIER_LV, TIER_KIND, CLASS_OF } from "./talents.js?v=1798174717";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798174717";
+// 天赋（talents.js）：通用的人人都有；职业、角色的一开始有 5 个，熟练度每升 1 级多解锁 1 个，10 级全开。只在不死长夜生效
+import { h, toast, modal } from "./util.js?v=1798181138";
+import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798181138";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798181138";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -118,14 +118,14 @@ export async function openProgress(api) {
       h("div", { class: "pg-row" }, h("b", { text: `连续登录 ${p.lastLogin === today() || p.lastLogin ? (p.loginStreak || 0) : 0} 天` }), h("span", { class: "muted", text: `累计上线 ${p.loginDays || 0} 天` })),
       h("small", { class: "muted", text: `最长连续 ${p.bestStreak || 0} 天。每天在首页签到卡里领源晶：7 天一轮 ${LOGIN_REWARD.join("、")}；断一天从第 1 天重新开始。` })),
     h("div", { class: "pg-row" }, h("h3", { text: "角色熟练度" }), h("button", { class: "btn small", onclick: () => openBoard(api) }, "排行榜 ›")),
-    h("small", { class: "muted", text: "用哪个角色打就涨哪个，不死长夜和 Boss 都算。称号：Lv1 初识、Lv3 熟悉、Lv5 精通、Lv8 大师、Lv10 宗师。点角色看天赋：熟练度 2/4/6/8/10 级各解锁两个，解锁后在不死长夜的赐福里随机出现。" }),
+    h("small", { class: "muted", text: "用哪个角色打就涨哪个，不死长夜和 Boss 都算。称号：Lv1 初识、Lv3 熟悉、Lv5 精通、Lv8 大师、Lv10 宗师。点角色看天赋：一开始就有 5 个，熟练度每升一级多解锁一个，10 级全开，在不死长夜里随机出现。" }),
     h("div", { class: "pg-list" }, CHARACTERS.filter((c) => !c.hidden).map((c) => {
       const m = M[c.id] || { lv: 1, xp: 0, n: 0 }, t = masTitle(m.lv);
-      const open = TIER_LV.filter((x) => m.lv >= x).length;
+      const all = classOf(c.id).length + ownOf(c.id).length, open = poolOf(c.id, { [c.id]: m }).length;
       return h("button", { class: "pg-hero", style: `--fc:${t.col}`, onclick: () => openTalents(api, c) },
         h("div", { class: "pg-row" }, h("b", { text: c.name }), h("span", { class: "pg-title", text: `Lv ${m.lv} · ${t.name}` })),
         bar(m.xp, m.lv >= MAS_MAX ? 0 : masNeed(m.lv), t.col),
-        h("small", { class: "muted", text: `${m.n || 0} 局 · ${m.lv >= MAS_MAX ? `满级 · 熟练分 ${masPts(m)}` : `${m.xp} / ${masNeed(m.lv)}`} · 天赋 ${open * 2}/10 ›` }));
+        h("small", { class: "muted", text: `${m.n || 0} 局 · ${m.lv >= MAS_MAX ? `满级 · 熟练分 ${masPts(m)}` : `${m.xp} / ${masNeed(m.lv)}`} ${c.arenaOnly ? "" : ` · 天赋 ${open}/${all} ›`}` }));
     })));
   const close = modal(h("div", {}, h("h2", { text: "修行" }), body), h("button", { class: "btn small", onclick: () => close() }, "关闭"));
   return close;
@@ -180,19 +180,27 @@ export function dailyCard(api, onClaim) {
   return box;
 }
 
-/* 天赋：看这个角色解锁了哪些（不用选，不死长夜里随机出现在赐福中） */
+/* 天赋的小方格图标、一行说明：三选一、暂停菜单、这里的天赋页、站长选天赋都用它。哪一组是什么颜色写在 style.css 的 .k-gen / .k-cls / .k-own / .k-mix */
+export const KIND_CLASS = { 通用: "k-gen", 职业: "k-cls", 角色: "k-own", 组合: "k-mix" };
+export const talIcon = (t) => h("i", { class: "tal-ch", text: t.ch });
+export function talRow(t, { char, cls = "", note = "", onclick, desc } = {}) {
+  return h(onclick ? "button" : "div", { class: `tal-row ${KIND_CLASS[t.kind] || "k-gen"} ${cls}`, onclick },
+    talIcon(t), h("span", { class: "tal-tx" }, h("b", {}, t.name, note ? h("em", { text: note }) : null), h("small", { text: desc || descOf(t, char) })));
+}
+/* 天赋：看这个角色解锁了哪些（不用选，在不死长夜里清完一夜随机出三个） */
 export async function openTalents(api, c) {
   const p = api.user ? (await api.getPlayer().catch(() => null)) || {} : {};
-  const m = { lv: 1, ...((p.mastery || {})[c.id] || {}) }, tree = treeOf(c.id);
+  const m = { lv: 1, ...((p.mastery || {})[c.id] || {}) }, own = ownOf(c.id, c.name);
+  const part = (title, tip, list) => (list.length ? h("div", { class: "tal-tier" }, h("div", { class: "tal-head" }, h("b", { text: title }), h("span", { class: "muted", text: tip })), h("div", { class: "tal-rows" }, list)) : null);
+  const mine = (L) => L.map((t) => talRow(t, { char: c, cls: m.lv >= t.lv ? "" : "off", note: m.lv >= t.lv ? t.part || "" : `Lv ${t.lv} 解锁` }));
+  const fold = (title, tip, list) => h("details", { class: "tal-tier" }, h("summary", { class: "tal-head" }, h("b", { text: title }), h("span", { class: "muted", text: tip })), h("div", { class: "tal-rows" }, list));
   const box = h("div", { class: "tal" },
-    h("p", { class: "muted", text: `${c.name} · 职业「${CLASS_OF[c.id] || "剑士"}」· 熟练度 Lv ${m.lv}。解锁的天赋会混进不死长夜的赐福里随机出现（只会出你这个职业和你自己的专属，其他是通用赐福）。` }),
-    ...tree.map((opts, i) => {
-      const locked = m.lv < TIER_LV[i];
-      return h("div", { class: "tal-tier" + (locked ? " locked" : "") },
-        h("div", { class: "tal-head" }, h("b", { text: `${TIER_KIND[i]}天赋` }), h("span", { class: "muted", text: locked ? `熟练度 Lv ${TIER_LV[i]} 解锁` : "已进随机池" })),
-        h("div", { class: "tal-opts" }, opts.map((o) => h("div", { class: "tal-opt" + (locked ? "" : " on") }, h("b", { text: o.name }), h("small", { text: o.desc })))));
-    }));
-  const close = modal(h("div", {}, h("h2", { text: `${c.name} · 天赋` }), box), h("button", { class: "btn small", onclick: () => close() }, "关闭"));
+    h("p", { class: "muted", text: c.arenaOnly ? `${c.name}还不能进不死长夜，天赋先看看。` : `在不死长夜里每清完一夜，从下面这些里随机出三个，挑一个，这一局一直有效。${c.name}的熟练度现在是 Lv ${m.lv}。` }),
+    part(`${c.name}自己的`, "只有这个角色有", mine(own)),
+    part(`职业 · ${CLASS_OF[c.id] || "剑士"}`, "同职业的都有", mine(classOf(c.id))),
+    fold(`通用 · ${GENERIC.length} 个`, "谁都能拿，点开看", GENERIC.map((t) => talRow(t, { char: c, note: t.max > 1 ? `最多 ${t.max} 次` : "" }))),
+    fold(`组合 · ${COMBOS.length} 个`, "凑齐两样自动合成，点开看", COMBOS.map((t) => talRow(t, { char: c, note: t.need.map((id) => GENERIC.find((g) => g.id === id).name).join(" + ") }))));
+  const close = modal(h("div", { class: "tal-page" }, h("h2", { text: `${c.name} · 天赋` }), box), h("button", { class: "btn small", style: "margin-top:10px", onclick: () => close() }, "关闭"));
 }
 
 /* 首页上的账号等级：Lv + 经验条 */

@@ -6,7 +6,7 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798174717";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798181138";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -73,11 +73,11 @@ const HOLD = {
     run: (m) => ({ hand: [11, -36 + m.sn * 0.8], w: -14 + m.sn * 3, off: [-12 - m.sn * 7, -36], tail: 24, lean: 9 }),
     jump: (m) => ({ hand: [18, -47], w: -90, off: [-18, -42 + m.up * 3], tail: 20, lean: 3, tuck: 0.3 })
   },
-  /* 凯里：国王不摆架势。弯刀松松地垂在前面，一只手背在后头；跑起来刀往前一指，跳起来按住王冠 */
+  /* 凯里：国王不摆架势。王剑斜斜地垂在身前，剑尖离地一点点，一只手背在后头；跑起来剑往前一指，跳起来按住王冠 */
   kairi: {
-    idle: (m) => ({ hand: [12, -32], w: 47 + wob(m, 2.5, 1.4), off: [-13, -33], lean: -3, leg: 0.35 }),
-    run: (m) => ({ hand: [22, -56 + m.sn], w: -24 + m.sn * 3, off: [-12, -36], lean: 5 }),
-    jump: (m) => ({ hand: [-9, -34], w: 142 + m.up * 10, off: [-13, -70], lean: 0, tuck: 0.25 })
+    idle: (m) => ({ hand: [14, -37], w: 37 + wob(m, 2, 1.4), off: [-13, -33], lean: -3, leg: 0.35 }),
+    run: (m) => ({ hand: [21, -55 + m.sn], w: -27 + m.sn * 3, off: [-12, -36], lean: 5 }),
+    jump: (m) => ({ hand: [-8, -37], w: 150 + m.up * 9, off: [-13, -70], lean: 0, tuck: 0.25 })
   },
   /* 高尔德：看大门的站姿，短矛竖着杵在地上，盾背在身后。跑起来矛夹在腰边端平，跳起来朝下准备扎 */
   gaoerde: {

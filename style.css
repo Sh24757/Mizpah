@@ -293,11 +293,22 @@ footer.foot { text-align: center; color: var(--muted); font-size: 13px; margin-t
 .mem-card.open { background: #1b1933; transform: rotateY(0) scale(1.03); border-color: var(--gold2); }
 .mem-card.open .front { opacity: 1; } .mem-card.open .back { opacity: 0; }
 .mem-card.done { border-color: #5a8f6a; opacity: 0.75; }
-.bless { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; width: min(100%, 560px); margin-top: 6px; }
-.bless-card { display: grid; gap: 6px; text-align: left; background: #1b1933; border: 1px solid var(--gold2); color: var(--text); border-radius: 12px; padding: 14px; transition: transform .15s, background .15s; }
+/* 天赋：四组四种颜色（通用 金、职业 蓝、角色 紫、组合 橙），和战斗里左上角的小方格一样 */
+.k-gen { --kc: #f3d27a; --kb: rgba(243,210,122,0.12); } .k-cls { --kc: #8fc7ff; --kb: rgba(143,199,255,0.12); }
+.k-own { --kc: #d2a8ff; --kb: rgba(210,168,255,0.13); } .k-mix { --kc: #ffab6b; --kb: rgba(255,171,107,0.13); }
+.tal-ch { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--kc); background: var(--kb); color: var(--kc); font: normal bold 18px/1 var(--serif); }
+.bless { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; width: min(100%, 860px); margin-top: 6px; animation: bless-in .3s ease-out; }
+@keyframes bless-in { from { opacity: 0; transform: translateY(8px); } }
+.bless-card { display: grid; grid-template-columns: auto 1fr; align-content: start; align-items: center; gap: 8px 12px; text-align: left; background: #1b1933; border: 1px solid var(--kc); color: var(--text); border-radius: 12px; padding: 13px; transition: transform .15s, background .15s; }
 .bless-card:hover, .bless-card:focus-visible { transform: translateY(-2px); background: #2a2456; }
-.bless-card b { font-family: var(--serif); color: var(--gold); font-size: 18px; }
-.bless-card span { color: #cfc9e6; font-size: 14px; line-height: 1.6; }
+.bless-card .tal-ch { width: 44px; height: 44px; font-size: 24px; border-radius: 11px; }
+.bl-head { display: grid; gap: 2px; min-width: 0; }
+.bl-head b { font-family: var(--serif); color: var(--kc); font-size: 18px; }
+.bl-head em { font-style: normal; font-size: 12px; color: var(--muted); }
+.bl-desc { grid-column: 1 / -1; color: #dcd7ef; font-size: 14px; line-height: 1.6; }
+.bl-hint { grid-column: 1 / -1; font-size: 12px; line-height: 1.5; color: #c79a72; }
+.bl-hint.ready { color: #ffab6b; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .bless { animation: none; } .bless-card { transition: none; } }
 .train-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .train-stats div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; }
 .train-stats span { color: var(--muted); font-size: 12px; }
@@ -846,14 +857,22 @@ a.rec-card:hover { border-color: var(--gold2); }
 /* 天赋树 */
 button.pg-hero { text-align: left; color: inherit; font: inherit; cursor: pointer; }
 .tal { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow: auto; }
+.tal p { margin: 0; font-size: 13px; } .tal-page { display: flex; flex-direction: column; max-height: calc(90vh - 82px); } .tal-page h2 { margin: 0 0 8px; font-size: 20px; } .tal-page .tal { flex: 1; min-height: 0; max-height: none; } /* 天赋页：列表自己滚，关闭按钮一直看得见（手机横屏也是） */
 .tal-tier { padding: 8px 10px; border: 1px solid var(--line, #333); border-radius: 12px; }
-.tal-tier.locked { opacity: 0.45; }
 .tal-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 13px; }
-.tal-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.tal-opt { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px; border-radius: 10px; border: 1px solid var(--line, #333); background: rgba(255,255,255,0.03); color: var(--text, #eee); font: inherit; }
-.tal-opt small { color: var(--muted, #999); font-size: 11px; line-height: 1.35; }
-.tal-opt.on { border: 2px solid var(--gold, #e8c35a); background: rgba(232,195,90,0.12); }
-.tal-opt.on b { color: var(--gold, #e8c35a); }
+summary.tal-head { cursor: pointer; margin-bottom: 0; list-style: none; } summary.tal-head::-webkit-details-marker { display: none; }
+summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; transition: transform .15s; } details[open] > summary.tal-head { margin-bottom: 6px; } details[open] > summary.tal-head b::before { transform: rotate(90deg); }
+.tal-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 6px; }
+.tal-row { display: flex; align-items: center; gap: 10px; text-align: left; padding: 7px 9px; border-radius: 10px; border: 1px solid var(--line, #333); background: rgba(255,255,255,0.03); color: var(--text, #eee); font: inherit; }
+.tal-tx { display: grid; gap: 2px; min-width: 0; }
+.tal-tx b { font-size: 14px; } .tal-tx em { font-style: normal; font-weight: 400; font-size: 11px; color: var(--kc); margin-left: 6px; }
+.tal-tx small { color: var(--muted, #999); font-size: 12px; line-height: 1.4; }
+.tal-row.off { opacity: 0.5; } .tal-row.off .tal-ch { filter: grayscale(1); }
+.tal-row.on { border-color: var(--kc); background: var(--kb); } .tal-row.on .tal-tx b { color: var(--kc); }
+.tal-pick { display: flex; flex-direction: column; gap: 10px; max-width: 760px; } .tal-pick .tal { flex: 1; min-height: 0; } .tal-pick h2, .tal-pick p { margin: 0; } .tal-pick h3 { margin: 6px 0 0; font-size: 15px; }
+.tal-mine { width: min(100%, 860px); margin-top: 14px; text-align: left; } .tal-mine .tal-row { background: #1b1933; } .tal-mine h3 { margin: 0 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; }
+.tal-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: min(100%, 640px); margin-top: 14px; }
+.tal-chips span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--kc); } .tal-chips .tal-ch { width: 22px; height: 22px; font-size: 13px; border-radius: 6px; }
 /* 角色界面的熟练度、名片里的角色卡 */
 .mas-row { display: block; width: 100%; text-align: left; padding: 7px 10px; margin: 4px 0; border-radius: 10px; border: 1px solid var(--fc); background: rgba(255,255,255,0.03); color: var(--text, #eee); font: inherit; font-size: 13px; }
 .mas-row b { color: var(--fc); }

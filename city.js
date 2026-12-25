@@ -1,7 +1,7 @@
-import { genProps } from "./props.js?v=1798174717";
+import { genProps } from "./props.js?v=1798181138";
 // 不死长夜的区域皮肤：每局随机一个区域（old = 原来代码画的街区，city = 新分城·长夜，crypt = 旧新分城·大神殿地宫）
 // 图是 Gemini 画、抠好绿底放在 art/city/ 里的；图没载完之前退回原来的画法
-import { drawCastle } from "./castle-maps.js?v=1798174717";
+import { drawCastle } from "./castle-maps.js?v=1798181138";
 export const REGIONS = ["old", "city", "crypt", "castle"];
 export const REGION_NAME = { city: "新分城", crypt: "大神殿地宫", castle: "城堡地宫" };
 const NAMES = ["bg_city", "bg_crypt", "house0", "house1", "house2", "house3", "tower", "barricade", "crate", "jars", "lamp", "flag", "brokenwall", "column", "fence", "tent0", "tent1", "tent2", "t_stone", "t_roof", "t_wood", "c_moss", "c_brick", "c_column", "c_stump", "c_chain", "c_coffin", "c_crack"];

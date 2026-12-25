@@ -1,8 +1,8 @@
-import { CHARACTERS } from "./characters.js?v=1798174717";
-import { SPELLS } from "./spells.js?v=1798174717";
-import { keysFor, keyName } from "./keybinds.js?v=1798174717";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798174717";
-import { h } from "./util.js?v=1798174717";
+import { CHARACTERS } from "./characters.js?v=1798181138";
+import { SPELLS } from "./spells.js?v=1798181138";
+import { keysFor, keyName } from "./keybinds.js?v=1798181138";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798181138";
+import { h } from "./util.js?v=1798181138";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -283,7 +283,7 @@ const RULES=[
     c=>c.say("竞技场页面下面有个「设置」卡片：摇杆灵敏度、按键大小、震屏、音效、音量都在那儿。\n电脑上点「改电脑键位」就能改键，改完直接生效，登录了换设备也是同一套。",play,"arena"),
     ["怎么设置按键","怎么改键","在哪调声音","按键太小了"]),
   R("night5",c=>/第五夜|长夜之影/.test(c.q),
-    c=>c.say((/打不过|过不去|好难|太难|死/.test(c.q)?"卡在第五夜很正常，它本来就是道坎。\n":"")+"第五夜是长夜之影：会放弹、瞬移、召地刺。弹跳过去，地刺冒头前就闪开；它冒「!」的时候闪，是完美闪避。\n前四夜挑赐福时，多拿保命的，吸血、月之盾都行。",["怎么过第十夜？","怎么练招？","讲个笑话"],"game"),
+    c=>c.say((/打不过|过不去|好难|太难|死/.test(c.q)?"卡在第五夜很正常，它本来就是道坎。\n":"")+"第五夜是长夜之影：会放弹、瞬移、召地刺。弹跳过去，地刺冒头前就闪开；它冒「!」的时候闪，是完美闪避。\n前四夜挑天赋时，多拿保命的，饮夜（吸血）、月之盾都行。",["怎么过第十夜？","怎么练招？","讲个笑话"],"game"),
     ["怎么过第五夜","长夜之影怎么打","第五夜打不过"]),
   R("night10",c=>/第十夜|伪源|宴肉|分裂花/.test(c.q)&&/怎么|打不过|过不去|难|打不死|砍不动|死/.test(c.q),
     c=>c.say("第十夜先清守卫，再打伪源。连着它的宴肉会一直给它回血，先砍断。\n血掉到一半它会变得砍不动，这时去拿场上长出来的分裂花，拿到花再砍它一刀，就能接着打。",["怎么过第五夜？","伪源是什么？"],"game"),

@@ -1,23 +1,23 @@
-import {avatar} from "./profile.js?v=1798174717";
-import { keyAction } from "./keybinds.js?v=1798174717";
+import {avatar} from "./profile.js?v=1798181138";
+import { keyAction } from "./keybinds.js?v=1798181138";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798174717";
-import { h, toast } from "./util.js?v=1798174717";
-import { touchControls, schemeToggle } from "./controls.js?v=1798174717";
-import { poolOf, TIER_KIND } from "./talents.js?v=1798174717";
-import { grantXP } from "./progress.js?v=1798174717";
-import { skinToggle, speedToggle } from "./skins.js?v=1798174717";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798174717";
-import { sfxToggle } from "./sfx.js?v=1798174717";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798181138";
+import { h, toast } from "./util.js?v=1798181138";
+import { touchControls, schemeToggle } from "./controls.js?v=1798181138";
+import { poolOf, allOf } from "./talents.js?v=1798181138";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798181138";
+import { skinToggle, speedToggle } from "./skins.js?v=1798181138";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798181138";
+import { sfxToggle } from "./sfx.js?v=1798181138";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798174717"), import("./charselect.js?v=1798174717")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798181138"), import("./charselect.js?v=1798181138")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
 const MODES = [ /* 顺序：普通 → 困难 → 无尽（通关普通后开）→ 伪源 Boss（通关后开，可以反复挑战） */
-  { id: "normal", name: "普通", tag: "十夜 · 推荐", desc: "跳过断墙，沿浮阶登上屋顶，拾取生命或能量。每夜改换路线、三选一赐福。第 5 夜迎战长夜之影，第 10 夜清除守卫后挑战伪源。通关多给 50 源晶。" },
+  { id: "normal", name: "普通", tag: "十夜 · 推荐", desc: "跳过断墙，沿浮阶登上屋顶，拾取生命或能量。每夜改换路线，清完一夜挑一个天赋。第 5 夜迎战长夜之影，第 10 夜清除守卫后挑战伪源。通关多给 50 源晶。" },
   { id: "hard", name: "困难", tag: "源晶 ×2", desc: "十夜通关，但敌人更硬、下手更重。拿到的源晶翻倍。" },
   { id: "endless", name: "无尽长夜", tag: "", need: "clear", desc: "没有尽头，一夜比一夜难，看你能撑到第几夜。适合冲排行榜。" },
   { id: "boss", name: "Boss", tag: "挑战", need: "clear", desc: "看已经打过的 Boss，点进去直接挑战。以后会有更多 Boss。" }
@@ -79,7 +79,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
           h("div", { class: "gi-wallet" }, wallet, !api.user ? h("a", { href: "#login", class: "muted" }, "登录后源晶和成绩才会保存") : null))),
       h("section", { class: "gi-feats" },
         feat("一局一条命", "死了就从第一夜重来，像死亡细胞一样。"),
-        feat("每夜三选一", "清完一夜挑一份赐福：吸血、第四斩、月之盾……越叠越强。"),
+        feat("每夜挑一个天赋", "清完一夜三选一：法术、道具、职业招式、角色专属。有些凑成一对，还会自动合成更厉害的。"),
         feat("看准再闪", "闪避是朝方向冲刺，空中也能冲一次：跳、二段跳、冲刺能连成三段。敌人冒“!”时闪开会触发完美闪避。"),
         feat("长夜之影 · 伪源", "第 5 夜是长夜之影：放弹、瞬移、召地刺。第 10 夜是伪源：有存在、无灵的假源，要砍断宴肉、拿分裂花才打得死。")),
       h("section", { class: "card gi-keys" },
@@ -102,7 +102,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         if (player) { try { const q = (await api.getPlayer()) || player; player = { ...q, selected: nc.id }; await api.savePlayer(player); } catch (_) {} } /* 先重新读存档：别把在选角色 / 皮肤界面刚买的东西盖掉 */
         draw();
       }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer }));
-    const talBtn = isAdmin() ? h("button", { class: "btn small", style: "margin:-6px 0 14px", onclick: () => pickTalents(c) }, `站长 · 开局带天赋（${adminTal(c.id).length} 个）›`) : "";
+    const talBtn = isAdmin() ? h("button", { class: "btn small", style: "margin:-6px 0 14px", onclick: () => pickTalents(c) }, `站长 · 开局带天赋（${adminTal(c).length} 个）›`) : "";
     const curReg = (() => { try { return localStorage.getItem("msj_admin_region") || "old"; } catch (_) { return "old"; } })();
     const mapSeg = isAdmin() ? h("div", { style: "margin:0 0 14px" }, h("div", { class: "muted", style: "font-size:12px;margin-bottom:4px", text: "站长 · 选地图（玩家只有「原来的街区」）" }),
       h("div", { class: "seg" }, [["old", "原来的街区"], ["random", "随机"], ["city", "新分城"], ["crypt", "大神殿地宫"], ["castle", "城堡地宫"]].map(([k, n]) =>
@@ -120,20 +120,28 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
           h("span", { class: "muted", text: locked ? "先通关一次「普通」（打赢第 10 夜的伪源）才能玩。" : m.desc }));
       })));
   }
-  // 站长：开局直接带哪些天赋（这个角色的全部 10 个随便选，可以一个都不带），记在本机
-  const adminTal = (id) => { try { return JSON.parse(localStorage.getItem("msj_admin_tal_" + id) || "[]"); } catch (_) { return []; } };
+  // 站长：开局直接带哪些天赋（通用、职业、角色随便选，可以一个都不带），记在本机。能叠的多点几下，点满了再点就清掉
+  function adminTal(c) {
+    const all = allOf(c.id, c.name); let ids = [];
+    try { ids = JSON.parse(localStorage.getItem("msj_admin_tal_" + c.id) || "[]"); } catch (_) {}
+    return ids.map((id) => all.find((t) => t.id === id)).filter(Boolean); /* 改过名、删掉的旧天赋跳过 */
+  }
   function pickTalents(c) {
-    const all = poolOf(c.id, { [c.id]: { lv: 10 } });
-    let sel = new Set(adminTal(c.id));
-    const back = h("div", { class: "modal-back" }), box = h("div", { class: "modal tal" });
-    const save = () => { try { localStorage.setItem("msj_admin_tal_" + c.id, JSON.stringify([...sel])); } catch (_) {} };
-    const draw2 = () => box.replaceChildren(
-      h("h2", { text: `${c.name} · 开局带的天赋` }),
-      h("p", { class: "muted", text: `站长专用。选中的开局直接生效（${sel.size} 个），没选的照样会在赐福里随机出现。可以一个都不带。` }),
-      h("div", { class: "seg" }, h("button", { onclick: () => { sel = new Set(all.map((t) => t.id)); save(); draw2(); } }, "全选"), h("button", { onclick: () => { sel = new Set(); save(); draw2(); } }, "全不带")),
-      h("div", { class: "tal-opts" }, all.map((t) => h("button", { class: "tal-opt" + (sel.has(t.id) ? " on" : ""), onclick: () => { sel.has(t.id) ? sel.delete(t.id) : sel.add(t.id); save(); draw2(); } },
-        h("b", { text: `${t.tag}·${t.name}` }), h("small", { text: t.desc })))),
-      h("button", { class: "btn solid", onclick: () => { back.remove(); draw(); } }, "好了"));
+    const all = allOf(c.id, c.name); let sel = adminTal(c).map((t) => t.id);
+    const back = h("div", { class: "modal-back" }), box = h("div", { class: "modal tal-pick" }), num = (id) => sel.filter((x) => x === id).length;
+    const save = () => { try { localStorage.setItem("msj_admin_tal_" + c.id, JSON.stringify(sel)); } catch (_) {} };
+    const tap = (t) => { sel = num(t.id) >= (t.max || 1) ? sel.filter((x) => x !== t.id) : [...sel, t.id]; save(); draw2(); };
+    const part = (title, list) => [h("h3", { text: title }), h("div", { class: "tal-rows" }, list.map((t) => { const k = num(t.id); return talRow(t, { char: c, cls: k ? "on" : "", note: k > 1 ? "×" + k : t.max > 1 ? `最多 ${t.max} 次` : t.part || "", onclick: () => tap(t) }); }))];
+    const gen = (sub) => all.filter((t) => t.kind === "通用" && t.sub === sub), list = h("div", { class: "tal" });
+    const head = h("p", { class: "muted" });
+    const draw2 = () => {
+      const top = list.scrollTop; head.textContent = `站长专用。选中的开局直接生效（现在 ${sel.length} 个），没选的照样会随机出现。能叠的多点几下。`;
+      list.replaceChildren(...part(`${c.name}自己的`, all.filter((t) => t.kind === "角色")), ...part("职业", all.filter((t) => t.kind === "职业")), ...["强化", "护身", "法术", "道具"].flatMap((s) => part("通用 · " + s, gen(s))));
+      list.scrollTop = top;
+    };
+    box.append(h("h2", { text: `${c.name} · 开局带的天赋` }), head,
+      h("div", { class: "seg" }, h("button", { onclick: () => { sel = all.filter((t) => t.kind !== "通用").map((t) => t.id); save(); draw2(); } }, "职业和角色全带"), h("button", { onclick: () => { sel = []; save(); draw2(); } }, "全不带")),
+      list, h("button", { class: "btn solid", onclick: () => { back.remove(); draw(); } }, "好了"));
     draw2(); back.append(box); back.addEventListener("click", (e) => { if (e.target === back) { back.remove(); draw(); } }); document.body.append(back);
   }
   function bossList(list) { /* 在原地换成 Boss 列表 */
@@ -166,10 +174,14 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     fs = h("div", { class: "fs-game" + (touch() ? " touch" : "") }, canvas, pauseBtn, pad, overlay);
     document.body.append(fs); document.body.classList.add("no-scroll");
 
-    const show = (title, lines, buttons) => {
-      overlay.replaceChildren(h("h2", { text: title }), ...lines.map((t) => h("p", { text: t })), h("div", { class: "ov-btns" }, buttons));
+    const show = (title, lines, buttons, more) => {
+      overlay.replaceChildren(h("h2", { text: title }), ...lines.map((t) => h("p", { text: t })), h("div", { class: "ov-btns" }, buttons), ...(more ? [more] : []));
       overlay.hidden = false;
     };
+    /* 这一局拿到的天赋：暂停时一条一条写说明，打完了只列名字 */
+    const owned = () => (game && game.picks ? game.picks() : []);
+    const talList = () => { const L = owned(); return L.length ? h("div", { class: "tal-mine" }, h("h3", { text: `这一局的天赋（${L.length}）` }), h("div", { class: "tal-rows" }, L.map((t) => talRow(t, { note: t.n > 1 ? "×" + t.n : "", desc: t.desc })))) : null; };
+    const talChips = () => { const L = owned(); return L.length ? h("div", { class: "tal-chips" }, L.map((t) => h("span", { class: KIND_CLASS[t.kind] }, talIcon(t), t.name + (t.n > 1 ? "×" + t.n : "")))) : null; };
     const exit = (to) => { closeFs(); go(to); };
     function pause() {
       if (!game || overlay.hidden === false) return;
@@ -182,21 +194,24 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; game.setPaused(false); } }, "继续"),
         h("button", { class: "btn", onclick: () => { overlay.hidden = true; game.setPaused(false); game.start(); } }, "重新开始"),
         h("button", { class: "btn", onclick: () => exit("modes") }, "换模式"),
-        h("button", { class: "btn ghost", onclick: () => exit("intro") }, "退出")]);
+        h("button", { class: "btn ghost", onclick: () => exit("intro") }, "退出")], talList());
     }
     fs._pause = pause;
 
     game = K.createGame(canvas, c, {
       region: (() => { try { return isAdmin() ? new URLSearchParams(location.search).get("region") || localStorage.getItem("msj_admin_region") || "old" : "old"; } catch (_) { return "old"; } })(), /* 玩家只有原来的街区（左右有边界、清完怪过夜）；别的地图只有站长能在选模式页选，或者网址加 ?region=city / crypt / castle */
-      extraBless: poolOf(c.id, isAdmin() ? { [c.id]: { lv: 10 } } : player && player.mastery), /* 站长：所有天赋都在随机池里 */
-      talents: isAdmin() ? adminTal(c.id).map((id) => poolOf(c.id, { [c.id]: { lv: 10 } }).find((t) => t.id === id)).filter(Boolean) : undefined, /* 站长开局直接带的天赋 */ /* 天赋：熟练度解锁的职业/专属天赋，混进赐福随机出 */
+      extraBless: poolOf(c.id, isAdmin() ? { [c.id]: { lv: 10 } } : player && player.mastery, c.name), /* 天赋：熟练度解锁了的职业、角色天赋，和通用的一起随机出；站长全都有 */
+      talents: isAdmin() ? adminTal(c) : undefined, /* 站长开局直接带的天赋 */
       mode: mode.id,
       bottomSpace: touch() ? 170 : 0,
       onChoice: (opts, pick, meta) => {
-        overlay.replaceChildren(h("h2", { text: (meta && meta.title) || "选择一份赐福" }), /* 遗落王城的祭坛也用这个三选一 */ h("p", { text: "这一局里一直有效，可以叠加。" }),
-          h("div", { class: "bless" }, opts.map((o) => h("button", { class: "bless-card", onclick: () => { overlay.hidden = true; pick(o.id); } },
-            h("b", { text: o.name }), h("span", { text: o.desc })))));
-        overlay.hidden = false;
+        const at = performance.now(), kind = (o) => (o.kind === "角色" ? `${o.tag}自己的 · ${o.sub}` : `${o.kind} · ${o.kind === "职业" ? o.tag : o.sub}`);
+        const pickIt = (o) => { if (performance.now() - at < 350) return; overlay.hidden = true; pick(o.id); }; /* 刚弹出来的 0.35 秒不认：打怪时连点着攻击键，容易点错 */
+        overlay.replaceChildren(h("h2", { text: (meta && meta.title) || "挑一个天赋" }), /* 遗落王城的祭坛也用这个 */ h("p", { text: "这一局里一直有效。" }),
+          h("div", { class: "bless" }, opts.map((o) => h("button", { class: `bless-card ${KIND_CLASS[o.kind]}`, onclick: () => pickIt(o) },
+            talIcon(o), h("span", { class: "bl-head" }, h("b", { text: o.name }), h("em", { text: kind(o) + (o.n ? ` · 已有 ${o.n}` : "") })),
+            h("span", { class: "bl-desc", text: o.desc }), o.hint ? h("span", { class: "bl-hint" + (o.ready ? " ready" : ""), text: o.hint }) : null))));
+        overlay.hidden = false; overlay.scrollTop = 0;
       },
       onGameOver: async ({ score, night, crystals, best, won }) => {
         const lines = [won ? `熬过了全部 ${night} 夜！${score} 分` : `撑到第 ${night} 夜，${score} 分，最高 ${best} 连击`, `获得 ${CURRENCY.icon} ${crystals} ${CURRENCY.name}`];
@@ -212,7 +227,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         show(won ? "长夜已尽" : "长夜吞没了你", lines, [
           h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; game.start(); } }, "再来一局"),
           h("button", { class: "btn", onclick: () => exit("modes") }, "换模式"),
-          h("button", { class: "btn ghost", onclick: () => exit("intro") }, "退出")]);
+          h("button", { class: "btn ghost", onclick: () => exit("intro") }, "退出")], talChips());
       }
     });
     requestAnimationFrame(() => {

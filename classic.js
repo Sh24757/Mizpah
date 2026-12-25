@@ -1,9 +1,9 @@
 // 经典造型：每个角色照人设各画各的（2026-12-25 重画，以前是同一个小人换颜色）。竞技场 fighter.js 和不死长夜 game.js 共用。
 // 只管样子：动作、判定、武器长短都不在这里。坐标：脚底 0，胯 -24，肩 -56，头心 (2,-67) 半径 11，朝右。
 // 手臂坐标：肩在原点，手在 (0,18)，武器往 +y 伸。没登记的人（剧情里的路人）用最早那个小人的样子。
-import { drawHelmet } from "./moves.js?v=1798174717";
-import { handOf, handB, tipOf } from "./strikes.js?v=1798174717";
-import { shaftOf, holdFx } from "./holds.js?v=1798174717";
+import { drawHelmet } from "./moves.js?v=1798181138";
+import { handOf, handB, tipOf } from "./strikes.js?v=1798181138";
+import { shaftOf, holdFx } from "./holds.js?v=1798181138";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
@@ -201,7 +201,10 @@ export function classicWeapon(g, ch, C, ready, anim, tail, bare) {
   if (L.blade) L.blade(g, C, tip, { anim: anim || 0 });
   else if (ch.id === "lenie") { fill(g, C.blade, `M-4.5 22L-4.5 ${tip - 7}L0 ${tip}L4.5 ${tip - 7}L4.5 22Z`); g.shadowBlur = 0; line(g, C.glow, 1.6, `M0 25L0 ${tip - 10}`); line(g, "#c9a24c", 4, "M-8 21L8 21"); dot(g, "#5aa7ee", 0, 21, 2.6); }
   else if (ch.id === "weijie") { fill(g, C.blade, `M-1.7 20L0 ${tip}L1.7 20Z`); g.shadowBlur = 0; line(g, "#aebfd8", 2, "M-6 19Q0 25 6 19"); }
-  else if (ch.id === "kairi") { fill(g, C.blade, `M-3 20Q-5 ${tip - 12} 1 ${tip}Q5 ${tip - 12} 3 20Z`); g.shadowBlur = 0; line(g, "#b98a2c", 3.5, "M-6 19Q0 23 6 19"); dot(g, "#3fbf7f", 0, 20, 1.8); }
+  else if (ch.id === "kairi") { /* 王剑：宽刃弯刀，刀尖往上翘，刀背压一道金；翘起来的护手嵌着绿宝石，柄尾一颗金球（2026-12-25 加长加宽，以前像匕首） */
+    fill(g, "#f4ecca", `M3 20L3.2 ${tip - 25}Q3.4 ${tip - 11} 6.4 ${tip}Q-5.6 ${tip - 5} -7 ${tip - 18}Q-6.4 ${tip - 30} -3.4 20Z`); g.shadowBlur = 0;
+    fill(g, C.blade, `M3 20L3.2 ${tip - 25}Q3.4 ${tip - 11} 6.4 ${tip}Q0.6 ${tip - 10} 0 ${tip - 25}L-0.4 20Z`); line(g, "#b98a2c", 1.2, `M0.2 25L0.6 ${tip - 22}`);
+    line(g, "#5a3a1c", 3.4, "M0 9.5L0 18"); line(g, "#b98a2c", 4, "M-8.6 22.6Q-7 18.6 0 19.2Q7 19.8 8.8 15.8"); dot(g, "#b98a2c", 0, 8.6, 2.7); dot(g, "#3fbf7f", 0, 19.6, 2.5); dot(g, "#d8ffe8", -0.7, 18.8, 0.8); }
   else { line(g, C.blade, 4, `M0 18L0 ${tip}`); g.shadowBlur = 0; line(g, "#8a6a2a", 4, "M-5 18L5 18"); }
   g.shadowBlur = 0; if (!bare) dot(g, ch.look === "knight" ? "#6c717c" : C.skin, 0, 15.5, (L.armW || 6) * 0.52); /* 手握在柄上 */
   g.restore();

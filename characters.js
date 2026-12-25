@@ -176,11 +176,11 @@ export const CHARACTERS = [
     stats: { hp: 150, atk: 12, speed: 220, jump: 540 },
     colors: { cloak: "#3d6b4f", cloakDark: "#24402f", skin: "#eed8bc", hair: "#d8c08a", blade: "#e8d48a", glow: "#bfe8c8" },
     energy: { hit: 100 / 10, heavy: 0, max: 100 },
-    noAutoHeavy: true, bladeLen: 26, /* 闪避穿过去顺手砍一刀（和乐尼一样） */
+    noAutoHeavy: true, bladeLen: 48, /* 王剑画多长，只管样子，砍多远不看它；闪避穿过去顺手砍一刀（和乐尼一样） */
     king: { heart: 50, max: 3, hits: 2, dmg: 1.25, cmdCd: 4, ultT: 6, ultMul: 2, turnAt: 0.25 }, /* 手下的数值见 kairi.js 的 KING_DEF */
     skill: { name: "称王", desc: "立刻补满 3 个分灵手下；6 秒内手下不会倒，伤害翻倍。普攻打中 10 下攒满一次（手下打中也给一点）。" },
     passive: { name: "聚人", desc: "普攻打中攒人心，两下攒满叫来一个分灵手下，最多 3 个，跟着他自动砍人，挨两下就倒。弱点「倒戈」：凯里血量第一次掉到 25% 以下时，离他最远的一个手下会反过去打他。" },
-    styleDesc: "召唤型：自己伤害偏低，没手下时很弱。普攻用短刃连打两下，打中攒人心。重击「号令」：所有手下立刻闪回你身边（一个在前、一个在后），马上出刀护驾，冷却 4 秒。闪避穿过对手会顺手砍一刀。对手可以先砍手下：每个手下挨两下就倒，打手下不攒大招。"
+    styleDesc: "召唤型：自己伤害偏低，没手下时很弱。普攻用王剑连砍两下，打中攒人心。重击「号令」：所有手下立刻闪回你身边（一个在前、一个在后），马上出刀护驾，冷却 4 秒。闪避穿过对手会顺手砍一刀。对手可以先砍手下：每个手下挨两下就倒，打手下不攒大招。"
   },
   {
     id: "gaoerde", name: "高尔德", initial: "高", title: "看守", era: "第二时代",
