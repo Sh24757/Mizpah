@@ -3,6 +3,18 @@
 // 新角色想要完全不同的招式，可以在 game.js 的 MOVES 里按 id 加一套。
 
 export const CURRENCY = { name: "源晶", icon: "◆" };
+/* 曙光：比源晶难拿的货币（2026-12-25，站长要的），记在玩家存档的 dawn 里。win：老街区打完整整十夜，哪个难度给几个，每打完一次都给；rate：多少源晶换 1 个。
+   只收曙光的角色写 dawn: 几个（不写 price），只收曙光的皮肤在 skins.js 的 SKIN_PRICE 里写 { dawn: 几个 }。改名字、图标只改这一行 */
+export const DAWN = { name: "曙光", icon: "✦", rate: 50000, win: { normal: 1, hard: 10, abyss: 20 } };
+/* 整万的写成「10万」，零太多看着累 */
+export const wan = (n) => (n >= 10000 && n % 1000 === 0 ? n / 10000 + "万" : String(n));
+export const gemSay = (n) => (wan(n) === String(n) ? n + " " : wan(n)) + CURRENCY.name; /* 一句话里：6000 源晶、10万源晶 */
+/* 一个价格：数字 = 源晶，{ dawn: n } = 只收曙光。key 存档里的字段；tag 标价（◆6000）；say 一句话里怎么说（6000 源晶、5 个曙光） */
+export function costOf(v) {
+  const light = !!(v && v.dawn), n = light ? v.dawn : v || 0, cur = light ? DAWN : CURRENCY;
+  return { n, key: light ? "dawn" : "crystals", name: cur.name, tag: cur.icon + wan(n), say: light ? `${n} 个${cur.name}` : gemSay(n) };
+}
+export const heroCost = (c) => costOf(c.dawn ? { dawn: c.dawn } : c.price);
 
 export const CHARACTERS = [
   {

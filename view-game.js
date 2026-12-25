@@ -1,20 +1,21 @@
-import {avatar} from "./profile.js?v=1798229938";
-import { keyAction } from "./keybinds.js?v=1798229938";
+import {avatar} from "./profile.js?v=1798231252";
+import { keyAction } from "./keybinds.js?v=1798231252";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798229938";
-import { h, toast } from "./util.js?v=1798229938";
-import { touchControls, schemeToggle } from "./controls.js?v=1798229938";
-import { poolOf, allOf } from "./talents.js?v=1798229938";
-import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798229938";
-import { newRun, endRun, noteRun, payRun, claimRuns } from "./run-gems.js?v=1798229938";
-import { skinToggle, speedToggle } from "./skins.js?v=1798229938";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798229938";
-import { lungeToggle } from "./settings.js?v=1798229938";
-import { sfxToggle } from "./sfx.js?v=1798229938";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798231252";
+import { h, toast } from "./util.js?v=1798231252";
+import { touchControls, schemeToggle } from "./controls.js?v=1798231252";
+import { poolOf, allOf } from "./talents.js?v=1798231252";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798231252";
+import { newRun, endRun, noteRun, payRun, claimRuns, lootText } from "./run-gems.js?v=1798231252";
+import { skinToggle, speedToggle } from "./skins.js?v=1798231252";
+import { openDawn } from "./dawn.js?v=1798231252";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798231252";
+import { lungeToggle } from "./settings.js?v=1798231252";
+import { sfxToggle } from "./sfx.js?v=1798231252";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798229938"), import("./charselect.js?v=1798229938")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798231252"), import("./charselect.js?v=1798231252")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -27,6 +28,7 @@ const MODES = [ /* 顺序：普通 → 困难 → 归弃 → 无尽（通关后�
 ];
 const NEXT = { normal: ["hard", "endless"], hard: ["abyss", "endless"], abyss: ["endless"] }; /* 通关以后带着天赋接着打，能选哪几个 */
 const modeOf = (id) => MODES.find((m) => m.id === id);
+const dawnOf = (id) => DAWN.win[id] || 0; /* 打完整整十夜给几个曙光（无尽、单挑 Boss 没有） */
 /* Boss 一览：打过（通关普通）就能反复挑战；以后新 Boss 往这里加 */
 const BOSSES = [
   { id: "weiyuan", name: "伪源", tag: "Boss", need: "clear", desc: "直接挑战长夜的源头。先砍断连着它的宴肉，它才停止续生；打掉一半血它会变成不朽，去拿分裂花，拿着花砍它，才能把不朽分出去。" },
@@ -42,11 +44,15 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   if (sub === "modes" || sub === "board") state.screen = sub; else state.screen = "intro";
   const openRoster = sub === "roster"; // 旧的“角色”页改成直接打开选角色界面
 
-  const wallet = h("div", { class: "wallet" });
+  const wallet = h("div", { class: "wallet" }), light = h("button", { class: "wallet dawn", title: `${DAWN.name}：怎么拿、怎么换`, onclick: () => openDawn(api, loadPlayer) });
+  const purse = (gem, dawn) => { /* 钱包：源晶、曙光（点曙光能用源晶换） */
+    wallet.replaceChildren(h("span", { class: "gem", text: CURRENCY.icon }), h("b", { text: gem }), h("span", { text: " " + CURRENCY.name }));
+    light.replaceChildren(h("span", { class: "gem", text: DAWN.icon }), h("b", { text: dawn }), h("span", { text: " " + DAWN.name }), h("i", { text: "＋" }));
+  };
   async function loadPlayer() {
     try { player = api.user ? await api.getPlayer() : null; } catch (_) { player = null; }
     if (player && player.selected) state.selected = player.selected;
-    wallet.replaceChildren(h("span", { class: "gem", text: CURRENCY.icon }), h("b", { text: player ? String(player.crystals) : "—" }), h("span", { text: " " + CURRENCY.name }));
+    player ? purse(player.crystals, player.dawn || 0) : purse("—", "—");
   }
   const isAdmin = () => !!(api.user && api.user.isAdmin); /* 站长：角色全解锁、Boss 直接打、能慢放 */
   const ownedList = () => (isAdmin() ? null : (player && player.owned) || ["lenie"]);
@@ -81,14 +87,15 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
             h("button", { class: "btn solid big", onclick: () => go("modes") }, "开始"),
             h("button", { class: "btn", onclick: () => pickChar() }, "角色"),
             h("button", { class: "btn", onclick: () => go("board") }, "排行榜")),
-          h("div", { class: "gi-wallet" }, wallet, !api.user ? h("a", { href: "#login", class: "muted" }, "登录后源晶和成绩才会保存") : null))),
+          h("div", { class: "gi-wallet" }, wallet, light, !api.user ? h("a", { href: "#login", class: "muted" }, "登录后源晶、曙光和成绩才会保存") : null))),
       h("section", { class: "gi-feats" },
         feat("一局一条命", "死了就从第一夜重来，像死亡细胞一样。拿到的源晶不会丢，打到一半退出也照样存进账号。"),
         feat("一夜二十分钟", "怪按固定的节奏慢慢出，隔几分钟来一次怪潮，嫌慢可以开 ×2。全部出来以后能跳过，没打完的会追到下一夜，一开场就全部出来。"),
         feat("打怪攒天赋", "攒满一格当场三选一：法术、道具、职业招式、角色专属。连杀、精英、宝箱攒得更快，有些凑成一对还会合成。"),
         feat("会动的街区", "钟楼、古树、客栈、风车，每夜重新拼一条街。敲钟能震晕所有怪，石像会醒过来帮你打，火盆全点亮有奖。"),
         feat("看准再闪", "闪避是朝方向冲刺，空中也能冲一次：跳、二段跳、冲刺能连成三段。敌人冒“!”时闪开会触发完美闪避，能量 +30。"),
-        feat("长夜之影 · 伪源", "第 5 夜是长夜之影：放弹、瞬移、召地刺。第 10 夜是伪源：有存在、无灵的假源，要砍断宴肉、拿分裂花才打得死。")),
+        feat("长夜之影 · 伪源", "第 5 夜是长夜之影：放弹、瞬移、召地刺。第 10 夜是伪源：有存在、无灵的假源，要砍断宴肉、拿分裂花才打得死。"),
+        feat("熬到天亮", `打完整整十夜，天亮时能拿到${DAWN.name}：普通 ${dawnOf("normal")} 个，困难 ${dawnOf("hard")} 个，归弃 ${dawnOf("abyss")} 个。以后有些皮肤和角色只收它。`)),
       h("section", { class: "card gi-keys" },
         h("h3", { text: "操作" }),
         h("div", { class: "keys" },
@@ -124,7 +131,8 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         const locked = m.need === "clear" && !cleared();
         const tag = m.id === "weiyuan" && cleared() ? "已打过 · 再挑战" : m.tag;
         return h("button", { class: "mode-card mode-art art-" + m.id + (locked ? " locked" : ""), disabled: locked, onclick: () => play(m) },
-          h("span", { class: "mode-top" }, h("b", { text: (locked ? "🔒 " : "") + m.name }), tag ? h("span", { class: "badge", text: tag }) : null),
+          h("span", { class: "mode-top" }, h("b", { text: (locked ? "🔒 " : "") + m.name }), tag ? h("span", { class: "badge", text: tag }) : null,
+            dawnOf(m.id) ? h("span", { class: "badge dawn", text: `打完十夜 ${DAWN.icon}${dawnOf(m.id)}` }) : null),
           h("span", { class: "muted", text: locked ? "先通关一次（打赢第 10 夜的伪源）才能玩。" : m.desc }));
       })));
   }
@@ -197,13 +205,13 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     const talList = () => { const L = owned(); return L.length ? h("div", { class: "tal-mine" }, h("h3", { text: `这一局的天赋（${talN()}）` }), h("div", { class: "tal-rows" }, L.map((t) => talRow(t, { note: t.n > 1 ? "×" + t.n : "", desc: t.desc })))) : null; };
     const talChips = () => { const L = owned(); return L.length ? h("div", { class: "tal-chips" }, L.map((t) => h("span", { class: KIND_CLASS[t.kind] }, talIcon(t), t.name + (t.n > 1 ? "×" + t.n : "")))) : null; };
     const stats = (list) => h("div", { class: "run-stats" }, list.map(([v, t, cls]) => h("div", { class: cls || "" }, h("b", { text: String(v) }), h("span", { text: t }))));
-    /* 打到一半走人，这一局拿到的源晶也存进账号。打的时候每 3 秒在本机记一笔，网页突然没了下次进来也能补上 */
-    const note = () => { if (live && game) noteRun(api, runId, game.total()); };
+    /* 打到一半走人，这一局拿到的源晶也存进账号。打的时候每 3 秒在本机记一笔，网页突然没了下次进来也能补上。打完十夜给的曙光一起记 */
+    const note = () => { if (live && game) noteRun(api, runId, game.total(), game.dawn()); };
     const beat = setInterval(() => (canvas.isConnected ? note() : clearInterval(beat)), 3000);
     function cash() { /* 人先走，存好了说一声。没有要存的什么都不做，多调几次也不会多发 */
       note(); endRun(runId);
-      payRun(api, runId).then(({ owe }) => { if (owe) { toast(`${CURRENCY.icon} ${owe} ${CURRENCY.name}已经存进账号`); loadPlayer(); } })
-        .catch((e) => toast(`源晶没存上：${api.errText(e)}。先记在这台设备上，下次打开网站自动补`, 5000));
+      payRun(api, runId).then(({ owe, light: got }) => { if (owe || got) { toast(`${lootText(owe, got)}已经存进账号`); loadPlayer(); } })
+        .catch((e) => toast(`没存上：${api.errText(e)}。拿到的先记在这台设备上，下次打开网站自动补`, 5000));
     }
     const begin = () => { runId = newRun(); overlay.hidden = true; live = true; keep = false; now = mode.id; paid = { night: 0, kills: 0 }; game.setPaused(false); game.start(); };
     const exit = (to) => { closeFs(); go(to); };
@@ -212,7 +220,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       if (!live && !keep) return act();
       const I = game && game.info(), at = performance.now(), n = talN(), run = !keep && I && I.night, gem = !keep && game ? game.gems() : 0, bank = gem > 0 && !!api.user; /* bank：源晶能存进账号 */
       const list = [run ? [`第 ${I.night} 夜`, `一共打倒 ${I.kills} 只`] : null, n || keep ? [n, "个天赋"] : null, gem > 0 ? [`${CURRENCY.icon} ${gem}`, bank ? CURRENCY.name + "，存进账号" : CURRENCY.name, bank ? "kept" : ""] : null].filter(Boolean), end = list.length ? "：" : "。";
-      show(`${word}，进度就会消失`, [keep ? (api.user ? "通关拿到的源晶已经存好了，但是这些天赋会没有。" : "你还没登录，这一局的源晶和天赋都留不下来。")
+      show(`${word}，进度就会消失`, [keep ? (api.user ? "通关拿到的东西已经存好了，但是这些天赋会没有。" : "你还没登录，这一局的源晶和天赋都留不下来。")
         : bank ? "打到现在的进度找不回来，源晶会存进你的账号。" : api.user ? "这一局打到现在的，全都找不回来" + end : "你还没登录，这一局打到现在的都留不下来" + end], [
         h("button", { class: "btn solid", onclick: back }, keep ? "返回" : "算了，接着打"),
         h("button", { class: "btn bad", onclick: () => { if (performance.now() - at > 400) act(); } }, `确定${word}`)], null, /* 刚弹出来的 0.4 秒不认：手快连点两下不会直接没了 */
@@ -267,20 +275,21 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         overlay._pick = (i) => { if (opts[i]) pickIt(opts[i]); };
         overlay.hidden = false; overlay.scrollTop = 0;
       },
-      onGameOver: async ({ score, night, crystals, total, best, won, big, kills = 0, streak = 0, mode: at }) => {
-        const id = runId; noteRun(api, id, total); live = false; keep = !!(won && big); if (at) now = at;
-        const lines = [won ? `熬过了全部 ${night} 夜！${score} 分` : `撑到第 ${night} 夜，${score} 分` + (big ? "" : `，最高 ${best} 连击`), ...(big ? [`打倒 ${kills} 只，最高 ${best} 连击、${streak} 连杀`] : []), `获得 ${CURRENCY.icon} ${crystals} ${CURRENCY.name}`];
+      onWin: () => note(),
+      onGameOver: async ({ score, night, crystals, total, dawn = 0, dawnAll = 0, best, won, big, kills = 0, streak = 0, mode: at }) => {
+        const id = runId; noteRun(api, id, total, dawnAll); live = false; keep = !!(won && big); if (at) now = at;
+        const lines = [won ? `熬过了全部 ${night} 夜！${score} 分` : `撑到第 ${night} 夜，${score} 分` + (big ? "" : `，最高 ${best} 连击`), ...(big ? [`打倒 ${kills} 只，最高 ${best} 连击、${streak} 连杀`] : []), `获得 ${lootText(crystals, dawn)}`];
         if (api.user) {
           let stored = false;
           try {
             player = (await payRun(api, id, { selected: state.selected, ...(won ? { cleared: true } : {}) })).player; stored = true; loadPlayer();
             if (score > 0 && await api.submitScore(score, night)) lines.push("新纪录！已记入排行榜");
-          } catch (e) { lines.push(stored ? "成绩没传上去：" + api.errText(e) : `存档失败：${api.errText(e)}。源晶先记在这台设备上，下次打开网站自动补`); }
+          } catch (e) { lines.push(stored ? "成绩没传上去：" + api.errText(e) : `存档失败：${api.errText(e)}。拿到的先记在这台设备上，下次打开网站自动补`); }
           const done = won ? night : night - 1; /* 老街区一夜要打十来分钟：熬过一夜 +25，打倒一只 +0.06，通关再 +100；带着天赋继续的，前面算过的不再算。站长的其他地图照旧：每夜 +8，通关 +40 */
           const xp = big ? Math.round(20 + 25 * Math.max(0, done - paid.night) + 0.06 * Math.max(0, kills - paid.kills) + (won ? 100 : 0)) : 20 + 8 * (night || 0) + (won ? 40 : 0);
           paid = { night: done, kills };
           grantXP(api, { chars: [c.id], mode: mode.id === "weiyuan" ? "boss" : "story", won: !!won, xp: mode.id === "weiyuan" ? undefined : xp }); /* 账号经验、角色熟练度 */
-        } else lines.push("登录后源晶和成绩才会保存");
+        } else lines.push(`登录后源晶${dawn ? "、" + DAWN.name : ""}和成绩才会保存`);
         if (!game || runId !== id) return; /* 存档的时候已经退出去了，或者又开了一局 */
         const over = overlay._again = () => { unwarn(); show(won ? "长夜已尽" : "长夜吞没了你", lines, bye(over), talChips(), keep ? goOnBox() : null); };
         over();
@@ -290,10 +299,10 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     function goOnBox() {
       const on = (id) => () => { if (!game.goOn(id)) return; keep = false; live = true; now = id; overlay.hidden = true; };
       return h("div", { class: "go-on" }, h("b", { text: `留着现在的 ${talN()} 个天赋，接着打` }), h("span", { class: "muted", text: "血会回满，夜数接着数，" + ((NEXT[now] || []).includes("abyss") ? "归弃的怪直接是普通的五倍，无尽从现在的强度往上涨。" : "怪从现在的强度往上涨。") }),
-        h("div", { class: "ov-btns" }, (NEXT[now] || []).map((id, i) => h("button", { class: "btn" + (i ? "" : " solid"), onclick: on(id) }, id === "endless" ? "无尽 · 一直打下去" : `${modeOf(id).name} · 再打十夜 · ${modeOf(id).tag}`))));
+        h("div", { class: "ov-btns" }, (NEXT[now] || []).map((id, i) => h("button", { class: "btn" + (i ? "" : " solid"), onclick: on(id) }, id === "endless" ? "无尽 · 一直打下去" : `${modeOf(id).name} · 再打十夜 · ${modeOf(id).tag} · ${DAWN.icon}${dawnOf(id)}`))));
     }
     requestAnimationFrame(() => {
-      show(mode.name, [mode.desc, ...(api.user ? [] : ["你还没登录：这一局的源晶和成绩不会保存。"])], [
+      show(mode.name, [mode.desc, ...(dawnOf(mode.id) ? [`打完整整十夜，拿 ${DAWN.icon} ${dawnOf(mode.id)} 个${DAWN.name}。`] : []), ...(api.user ? [] : [`你还没登录：这一局的源晶${dawnOf(mode.id) ? "、" + DAWN.name : ""}和成绩不会保存。`])], [
         h("button", { class: "btn solid", onclick: begin }, "开打"),
         h("button", { class: "btn ghost", onclick: () => exit("modes") }, "返回")]);
     });
@@ -324,13 +333,6 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   };
   document.addEventListener("visibilitychange", onVis); addEventListener("keydown", onKey); addEventListener("popstate", onPop); addEventListener("beforeunload", onLeave);
 
-  async function unlock(c) {
-    if (!api.user || !player) return toast("先登录");
-    if (player.crystals < c.price) return toast(`${CURRENCY.name}不够，还差 ${c.price - player.crystals}`);
-    player = { ...player, crystals: player.crystals - c.price, owned: [...new Set([...(player.owned || []), c.id])] };
-    try { await api.savePlayer(player); toast(`解锁了 ${c.name}`); loadPlayer(); draw(); } catch (e) { toast(api.errText(e)); }
-  }
-
   // ---------- 排行榜 ----------
   function board() {
     const ol = h("ol", { class: "board card" }, h("li", { text: "加载中…" }));
@@ -343,7 +345,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
 
   /* 以前要先等读完存档（第一次连数据库，手机上要一两秒）才画页面，这段时间整页是空的。
      现在先画（钱包先显示「…」），存档读回来再重画一次 */
-  wallet.replaceChildren(h("span", { class: "gem", text: CURRENCY.icon }), h("b", { text: api.user ? "…" : "—" }), h("span", { text: " " + CURRENCY.name }));
+  { const t = api.user ? "…" : "—"; purse(t, t); }
   draw();
   loadHeavy().then((k) => { K = k; }).catch(() => {});
   if (openRoster) pickChar();

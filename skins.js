@@ -1,11 +1,12 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798229938";
-import { ART, ANIM } from "./art.js?v=1798229938";
-import { pixelOn, animNew } from "./pixel.js?v=1798229938";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798231252";
+import { ART, ANIM } from "./art.js?v=1798231252";
+import { pixelOn, animNew } from "./pixel.js?v=1798231252";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798229938";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798231252";
+import { costOf, heroCost } from "./characters.js?v=1798231252";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -27,9 +28,9 @@ export const SKIN_INFO = {
   classic: { name: "经典", tag: "默认", desc: (c) => `${c.name}的默认造型，照人设画的简笔小人。` }
 };
 
-/* 皮肤价格（源晶）：经典免费；其他用源晶永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
-   游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { classic: 0 }, SKIN_COST = 100000; /* 除了经典，每款都是 10 万（2026-12-25，站长定的：源晶太好赚）；想单独定价就在 SKIN_PRICE 里写 */
+/* 皮肤价格：经典免费，其他越精致越贵，1 万到 10 万源晶（2026-12-25，站长定的），永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
+   以后只收曙光的皮肤写成 { dawn: 几个 }。游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
+export const SKIN_PRICE = { forestChild: 100000, sourceKing: 100000, king: 100000, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -67,7 +68,7 @@ export function skinOwned(c, k) {
 }
 /* 现在能用的皮肤（已解锁的） */
 export function skinsFor(c) { return allSkinsFor(c).filter((k) => skinOwned(c, k)); }
-export const skinPrice = (k) => SKIN_PRICE[k] ?? SKIN_COST;
+export const skinCost = (k) => costOf(SKIN_PRICE[k] ?? 100000);
 export const isGuest = () => !signedIn;
 
 export function skinOf(c) {
@@ -99,39 +100,39 @@ export function setSkin(c, k) {
     }, 500);
   }
 }
-/* 英雄：price 0 的（乐尼、未结、塞连斯）人人都有；其他用源晶解锁（记在存档 player.owned，闯关和竞技场共用）。
+/* 英雄：不标价的（乐尼、未结、塞连斯）人人都有；其他用源晶或者曙光解锁（characters.js 的 price / dawn，记在存档 player.owned，闯关和竞技场共用）。
    站长自动拥有现在和以后的所有英雄、所有皮肤（不按清单，新加的也算）。 */
 export function heroOwned(c) {
   if (!c) return false;
-  if (canUseFrameSkin || !c.price) return true;
+  if (canUseFrameSkin || !heroCost(c).n) return true;
   return signedIn && ownedHeroes.has(c.id);
 }
 /* 直接拿一份存档判断（存档刚读回来、还没 loadSkinSave 时用） */
 export function noteHeroes(list) { if (signedIn && Array.isArray(list)) ownedHeroes = new Set(list); }
-export const heroOwnedIn = (p, c, admin) => !!c && (admin || !c.price || (Array.isArray(p && p.owned) && p.owned.includes(c.id)));
+export const heroOwnedIn = (p, c, admin) => !!c && (admin || !heroCost(c).n || (Array.isArray(p && p.owned) && p.owned.includes(c.id)));
+/* 从存档里扣钱：够就返回扣完的存档，不够返回 { why: 一句话 } */
+function pay(p, cost) {
+  const have = Number.isInteger(p[cost.key]) ? p[cost.key] : 0;
+  return have < cost.n ? { why: `${cost.name}不够，还差 ${cost.n - have}${cost.key === "dawn" ? " 个" : ""}` } : { ...p, [cost.key]: have - cost.n };
+}
 export async function buyHero(c) {
   if (!api || !api.user) return "登录后才能解锁英雄";
   if (heroOwned(c)) return null;
-  const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] };
-  const have = Number.isInteger(p.crystals) ? p.crystals : 0;
-  if (have < c.price) return `源晶不够，还差 ${c.price - have}`;
-  const np = { ...p, crystals: have - c.price, owned: [...new Set([...(Array.isArray(p.owned) ? p.owned : ["lenie"]), c.id])] };
+  const p = pay((await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, heroCost(c)); if (p.why) return p.why;
+  const np = { ...p, owned: [...new Set([...(Array.isArray(p.owned) ? p.owned : ["lenie"]), c.id])] };
   await api.savePlayer(np);
   ownedHeroes = new Set(np.owned);
   return null;
 }
 
-/* 用源晶解锁一款皮肤。返回 null = 成功，否则返回一句为什么不行 */
+/* 解锁一款皮肤（源晶或者曙光，看 SKIN_PRICE）。返回 null = 成功，否则返回一句为什么不行 */
 export async function buySkin(c, k) {
   if (!api || !api.user) return "登录后才能解锁皮肤";
   if (skinOwned(c, k)) return null;
   if (k === "anim" || !allSkinsFor(c).includes(k)) return "这款不能买";
-  const price = skinPrice(k);
-  const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] };
-  const have = Number.isInteger(p.crystals) ? p.crystals : 0;
-  if (have < price) return `源晶不够，还差 ${price - have}`;
+  const p = pay((await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, skinCost(k)); if (p.why) return p.why;
   const key = c.id + ":" + k;
-  const np = { ...p, crystals: have - price, skins: [...new Set([...(Array.isArray(p.skins) ? p.skins : []), key])] };
+  const np = { ...p, skins: [...new Set([...(Array.isArray(p.skins) ? p.skins : []), key])] };
   await api.savePlayer(np);
   ownedSkins.add(key);
   return null;

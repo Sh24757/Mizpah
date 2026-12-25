@@ -555,7 +555,7 @@ body:has(.home) { overflow-x: clip; }
 .home-me { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
 .home .daily { margin: 0; }
 .me-btn { background: none; border: 0; color: var(--text); font: inherit; display: flex; gap: 6px; align-items: center; padding: 0; cursor: pointer; }
-.me-cr { margin-left: auto; color: var(--gold); font-weight: 600; }
+.me-purse { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; } .me-cr { color: var(--gold); font-weight: 600; }
 button.me-cr { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
 .h-sec { min-width: 0; }
 .h-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
@@ -1109,3 +1109,11 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
 .go-on b { color: var(--gold); font-size: 17px; } .go-on .muted { font-size: 13px; } .go-on .ov-btns { margin-top: 4px; }
 .bless.mid { animation: bless-mid .6s ease-out; } @keyframes bless-mid { 0%, 60% { opacity: .35; } 100% { opacity: 1; } }
 .bl-head { position: relative; } .bl-key { position: absolute; right: 0; top: 0; font-size: 11px; opacity: .7; }
+
+/* 曙光（第二种货币，dawn.js）：都用暖橙色，和源晶的蓝、标价的金分开 */
+.wallet.dawn { color: #ffe0b0; font: inherit; font-size: 14px; border-color: rgba(255,180,94,.45); cursor: pointer; } .wallet.dawn .gem { color: #ffb45e; } .wallet.dawn i { font-style: normal; color: #ffb45e; margin-left: 2px; }
+.me-cr.dawn, .dawn-box .dawn b { color: #ffc47d; }
+.badge.dawn { background: #ffb45e; }
+.cs-tag.price.dawn, .sk-tag.dawn { color: #ffb45e; }
+.dawn-box { display: grid; gap: 10px; justify-items: center; text-align: center; } .dawn-box h3 { margin: 0; color: #ffc47d; } .dawn-box h4 { margin: 8px 0 0; font-size: 15px; } .dawn-box p { margin: 0; font-size: 13px; line-height: 1.7; }
+.dawn-buy { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: center; align-items: center; } .dawn-n { display: flex; gap: 8px; align-items: center; } .dawn-n b { min-width: 2em; font-size: 18px; font-variant-numeric: tabular-nums; } .dawn-n .btn { min-width: 40px; min-height: 40px; } .dawn-buy > .btn { min-width: 210px; min-height: 44px; }

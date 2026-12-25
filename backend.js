@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798229938";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798229938";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798231252";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798231252";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -342,7 +342,7 @@ async function makeFirebase() {
       if(user?.uid!==uid)throw Error("账号已切换");
       const p=snap.exists()?snap.data():{crystals:0,owned:["lenie"]};
       delete p.sentGift;delete p.giftId;
-      return {...p,[originBalance]:{uid:user.uid,value:p.crystals}};
+      return {...p,[originBalance]:{uid:user.uid,value:p.crystals,dawn:p.dawn||0}};
     },
     async savePlayer(data) { // 合并存档；键位只有键位设置自己能改（别的地方拿着旧存档保存，不会把新键位盖掉）
       if (!user) return;
@@ -351,15 +351,16 @@ async function makeFirebase() {
       const base=d[originBalance],ref=F.doc(db,"players",user.uid);
       delete d[originBalance];delete d.giftId;delete d.sentGift;
       if(base&&base.uid!==user.uid)throw Error("账号已切换，请刷新");
-      const delta=base?d.crystals-base.value:0;
-      const balance=await F.runTransaction(db,async tx=>{
-        const current=(await tx.get(ref)).data()?.crystals||0;
-        const next=current+delta;
-        if(!Number.isSafeInteger(next)||next<0)throw Error("余额有变化，请刷新再试");
-        tx.set(ref,{...d,crystals:next},{merge:true});
-        return next;
+      /* 源晶、曙光都只存「加了多少、减了多少」：别处同时在存、好友刚送了源晶，都不会互相盖掉 */
+      const delta=base?d.crystals-base.value:0,light=base?(d.dawn||0)-base.dawn:0;
+      const now=await F.runTransaction(db,async tx=>{
+        const cur=(await tx.get(ref)).data()||{};
+        const crystals=(cur.crystals||0)+delta,dawn=(cur.dawn||0)+light;
+        for(const n of [crystals,dawn])if(!Number.isSafeInteger(n)||n<0)throw Error("余额有变化，请刷新再试");
+        tx.set(ref,{...d,crystals,dawn},{merge:true});
+        return {crystals,dawn};
       });
-      data[originBalance]={uid:ref.id,value:balance};data.crystals=balance;
+      data[originBalance]={uid:ref.id,value:now.crystals,dawn:now.dawn};Object.assign(data,now);
       this.syncProfile().catch(()=>{});
     },
     // ---------- 竞技场联机（Realtime Database） ----------

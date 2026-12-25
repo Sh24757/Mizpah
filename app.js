@@ -1,28 +1,29 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798229938";
-import { settingsCard } from "./settings.js?v=1798229938";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798229938";
-import {avatar} from "./profile.js?v=1798229938";
-import { updateSkinAccess } from "./skins.js?v=1798229938";
-import { claimRuns } from "./run-gems.js?v=1798229938";
-import { initKeybinds } from "./keybinds.js?v=1798229938";
-import { startBackend, ROOMS } from "./backend.js?v=1798229938";
-import { SITE_NAME } from "./firebase-config.js?v=1798229938";
-import { h, toast, fmtTime, modal } from "./util.js?v=1798229938";
-import { NEWS, newsRow } from "./news.js?v=1798229938";
-import { CHARACTERS } from "./characters.js?v=1798229938";
-import { createMailbox } from "./lore-mail.js?v=1798229938";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798231252";
+import { settingsCard } from "./settings.js?v=1798231252";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798231252";
+import {avatar} from "./profile.js?v=1798231252";
+import { updateSkinAccess } from "./skins.js?v=1798231252";
+import { claimRuns } from "./run-gems.js?v=1798231252";
+import { openDawn } from "./dawn.js?v=1798231252";
+import { initKeybinds } from "./keybinds.js?v=1798231252";
+import { startBackend, ROOMS } from "./backend.js?v=1798231252";
+import { SITE_NAME } from "./firebase-config.js?v=1798231252";
+import { h, toast, fmtTime, modal } from "./util.js?v=1798231252";
+import { NEWS, newsRow } from "./news.js?v=1798231252";
+import { CHARACTERS, DAWN } from "./characters.js?v=1798231252";
+import { createMailbox } from "./lore-mail.js?v=1798231252";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1798229938"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1798231252"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1798229938"),
-  arena: () => import("./view-arena.js?v=1798229938"),
-  books: () => import("./view-books.js?v=1798229938"),
-  mini: () => import("./view-minis.js?v=1798229938")
+  game: () => import("./view-game.js?v=1798231252"),
+  arena: () => import("./view-arena.js?v=1798231252"),
+  books: () => import("./view-books.js?v=1798231252"),
+  mini: () => import("./view-minis.js?v=1798231252")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1798229938";
+import { installUiSounds } from "./sfx.js?v=1798231252";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -37,7 +38,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1798229938");
+    const { mountYouling } = await import("./youling.js?v=1798231252");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -139,7 +140,7 @@ const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
 /* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
 async function showHero(c) {
   try {
-    const { openHeroCard } = await import("./charselect.js?v=1798229938");
+    const { openHeroCard } = await import("./charselect.js?v=1798231252");
     const m = myMastery();
     openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
   } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
@@ -162,11 +163,13 @@ function viewHome() {
   let strip = null;
   if (api.user) {
     strip = h("div", { class: "home-me" }, h("button", { class: "me-btn", onclick: showAccount }, h("b", { text: api.user.name }), api.user.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
-    const cr = h(api.user.isAdmin ? "button" : "span", { class: "me-cr", text: "◆ …", title: api.user.isAdmin ? "站长：点一下改源晶" : null }); strip.append(cr);
+    const cr = h(api.user.isAdmin ? "button" : "span", { class: "me-cr", text: "◆ …", title: api.user.isAdmin ? "站长：点一下改源晶" : null }), purse = h("div", { class: "me-purse" }, cr); strip.append(purse);
     if (api.user.isAdmin) cr.onclick = () => crystalDialog((n) => { cr.textContent = `◆ ${n} 源晶 ✎`; });
-    const lvSlot = h("span"); strip.insertBefore(lvSlot, cr);
+    const lvSlot = h("span"); strip.insertBefore(lvSlot, purse);
+    const gem = (p) => { cr.textContent = `◆ ${(p && p.crystals) || 0} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); dw.textContent = `${DAWN.icon} ${(p && p.dawn) || 0} ${DAWN.name} ＋`; };
+    const dw = h("button", { class: "me-cr dawn", text: DAWN.icon + " …", title: `${DAWN.name}：怎么拿、怎么换`, onclick: () => openDawn(api, () => api.getPlayer().then(gem).catch(() => {})) }); purse.append(dw);
     api.getPlayer().then((p) => { lvSlot.replaceWith(accountBadge(p)); }).catch(() => lvSlot.remove()); /* 账号等级挂在首页 */
-    api.getPlayer().then((p) => { cr.textContent = `◆ ${(p && p.crystals) || 0} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }).catch(() => cr.remove());
+    api.getPlayer().then(gem).catch(() => purse.remove());
   }
   const link = (k, t) => h("a", { class: "h-link", href: "#" + k }, svgIcon(k), t);
   $view.append(h("div", { class: "home" },
@@ -332,7 +335,7 @@ async function route() {
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1798229938");
+      const { viewStory } = await import("./view-story.js?v=1798231252");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }
