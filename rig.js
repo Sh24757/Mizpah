@@ -4,6 +4,7 @@ import { drawKing } from "./king.js?v=1798165558";
 import { drawIllustrated } from "./illustrated.js?v=1798165558";
 import { drawTideIllustrated } from "./tide-illustrated.js?v=1798165558";
 import { drawCostumeLayer } from "./costumes.js?v=1798165558";
+import { rigLook, drawLook } from "./rig-looks.js?v=1798165558";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
@@ -12,6 +13,7 @@ import { drawHelmet } from "./moves.js?v=1798165558";
 import { artOf, animOf, preloadAnim } from "./art.js?v=1798165558";
 import { skinOf } from "./skins.js?v=1798165558";
 import { drawSlash } from "./fx.js?v=1798165558";
+import { pixBody } from "./pixel.js?v=1798165558";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -292,12 +294,23 @@ export function drawRig(ctx, s, C, rig) {
   if (sk === "tideIllustrated" && drawTideIllustrated(ctx, s, rig)) return;
   if (sk === "anim" && drawAnim(ctx, s, P, ch, rig, C)) return; // 逐帧动画：有这个动作的帧就画帧
   const art = sk === "art" ? artOf(ch.id) : sk === "art3d" || sk === "anim" ? artOf(ch.id + "3d") || artOf(ch.id) : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
-  const dagger = !!ch.burrow, bladeLen = knight ? 62 : ch.bladeLen || 40;
+  const dagger = !!ch.burrow, bladeLen = knight ? 62 : ch.bladeLen || 40, look = rigLook(ch, sk);
+  const place = (g) => { /* 整个人的压扁、位移、翻身 */
+    if (P.sx !== 1 || P.sy !== 1) g.scale(P.sx, P.sy);
+    g.translate(P.x || 0, P.y);
+    if (P.rot) { g.translate(0, -40); g.rotate(P.rot); g.translate(0, 40); }
+  };
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  if (P.sx !== 1 || P.sy !== 1) ctx.scale(P.sx, P.sy);
-  ctx.translate(P.x || 0, P.y);
-  if (P.rot) { ctx.translate(0, -40); ctx.rotate(P.rot); ctx.translate(0, 40); }
+  if (look) { /* 平滑、像素：每个人照人设各画各的（rig-looks.js） */
+    const c = Math.cos(P.lean), si = Math.sin(P.lean), dy = SHO - HIP, at = [2 * c - dy * si, HIP + 2 * si + dy * c];
+    const smear = P.smear && !P.bow ? (g) => drawSmear(g, at, P.smear, P.lean, UPPER + FORE * 0.6 + bladeLen, C, knight, sk !== "pixel") : null;
+    place(ctx);
+    if (sk === "pixel") { if (smear) smear(ctx); pixBody(ctx, (g, dots) => drawLook(g, s, P, C, look, null, dots)); } /* 刀光是半透明的，不进切边那一步 */
+    else drawLook(ctx, s, P, C, look, smear);
+    ctx.restore(); return;
+  }
+  place(ctx);
   const hip = [0, HIP];
   const limb = (o, a1, a2, l1, l2) => { const [x1, y1] = dir(a1, l1), [x2, y2] = dir(a2, l2); return [[o[0] + x1, o[1] + y1], [o[0] + x1 + x2, o[1] + y1 + y2]]; };
   const line = (pts, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); };
@@ -420,10 +433,10 @@ function drawBlade(ctx, hand, a, len, C, thick, glow) {
 }
 
 // 刀光拖影：从起手的角度扫到现在的角度
-function drawSmear(ctx, sho, sm, lean, R, C, thick) {
+function drawSmear(ctx, sho, sm, lean, R, C, thick, soft = true) {
   let a0 = sm.from + lean, a1 = sm.to + lean; if (Math.abs(a1 - a0) < 0.05) return;
   const ccw = a1 < a0;
-  ctx.save(); ctx.globalAlpha *= 0.55 * sm.k; ctx.fillStyle = C.glow; ctx.shadowColor = C.glow; ctx.shadowBlur = 10;
+  ctx.save(); ctx.globalAlpha *= 0.55 * sm.k; ctx.fillStyle = C.glow; ctx.shadowColor = C.glow; ctx.shadowBlur = soft ? 10 : 0;
   ctx.beginPath(); ctx.arc(sho[0], sho[1], R + (thick ? 6 : 2), a0, a1, ccw); ctx.arc(sho[0], sho[1], R * 0.45, a1, a0, !ccw); ctx.closePath(); ctx.fill();
   ctx.globalAlpha = Math.min(1, sm.k) * 0.9; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sho[0], sho[1], R + (thick ? 6 : 2), a0 + (a1 - a0) * 0.35, a1, ccw); ctx.stroke();
   ctx.restore();

@@ -7,6 +7,13 @@ import { pixelOn, animNew } from "./pixel.js?v=1798165558";
 
 import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798165558";
 
+/* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
+const LOOK_TEXT = {
+  lenie: "套着大一号的外套，浅色头发乱糟糟的，斜挎着小包", weijie: "一身蓝长衣，束着白发，浅色围巾拖在身后", selians: "全盔板甲，披着破旧的暗红披风，盔顶一簇红缨",
+  ximeng: "穿绿猎装，背着红羽箭袋，衣角缝着一块旧布", xiancai: "戴着兜帽和面罩，手里两把短刀，腰上挂着记录", yanxin: "一脸络腮胡，扛着石头护肩，系着赭色腰布",
+  chaolin: "扎着低马尾，浪花边披肩配白长裙", tengxi: "两个发髻各夹一片叶子，穿一身叶子裙", chenluo: "戴单片眼镜，长袍拖到脚踝，背着那本神阶书",
+  kairi: "尖耳朵、长头发，戴金冠披绿袍", gaoerde: "半张脸遮着旧面具，一手长盾一手短矛", pulis: "穿着一块块缝起来的百衲衣，剑像一根穿着红线的针"
+};
 export const SKIN_INFO = {
   forestChild: { name: "森林之子", tag: "藤希专属", desc: () => "白花别在发间，枝叶随风舒展。乘风时，脚下的花环随云升起。" },
   sourceKing: { name: "源王", tag: "岩心专属", desc: () => "浮石环绕金冠，熔金沿着岩甲流动。发动恒定时，岩石合拢成晶壳。" },
@@ -15,8 +22,8 @@ export const SKIN_INFO = {
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
   optimized: { name: "优化版", tag: "专属造型", desc: (c) => `${c.name}的专属优化版：${OPTIMIZED_LOOKS[c.id]}。衣服、头饰随身体动作，保留现有出招节奏。` },
   anim: { name: "逐帧动画", tag: "站长专用", desc: (c) => c.id === "selians" ? `一帧一帧画好的塞连斯（站长用 GPT 画的序列图）：站姿、跑、跳、二段跳空翻、落地、闪避、三连斩、回旋重击、空中攻击、下砸、下砸落地、大招、受伤、被击飞、眩晕、倒地、后退、蓄力都是手绘帧。` : `一帧一帧画好的${c.name}（站长用 GPT 画的序列图）：站姿、跑、后退、跳、空翻、闪避、三连斩、跳劈、冲刺斩、空中攻击、空中蓄力和剑气、下砸、破魔斩、大招破魔、受伤、被击飞、眩晕、倒地都是手绘帧；还没画的动作暂时用代码画的小人。` },
-  pixel: { name: "像素", tag: "复古", desc: (c) => `像素版的${c.name}：一格一格的复古像素小人，动作和逐帧动画一样（站姿、跑、空翻、各种出招）。` },
-  smooth: { name: "平滑", tag: "矢量", desc: (c) => `代码画的${c.name}：线条平滑的矢量小人。` },
+  pixel: { name: "像素", tag: "复古", desc: (c) => `一格一格的复古像素小人。${c.name}${LOOK_TEXT[c.id] || ""}。跑、空翻、每一招都有自己的动作。` },
+  smooth: { name: "平滑", tag: "矢量", desc: (c) => `线条干净的矢量小人。${c.name}${LOOK_TEXT[c.id] || ""}。衣摆、头发、披风会跟着动作飘。` },
   classic: { name: "经典", tag: "默认", desc: (c) => `${c.name}的默认造型，照人设画的简笔小人。` }
 };
 

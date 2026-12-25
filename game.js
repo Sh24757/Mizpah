@@ -21,7 +21,7 @@ import { holdAttack } from "./controls.js?v=1798165558";
 import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798165558";
 import { skinOf } from "./skins.js?v=1798165558";
 import { drawFx } from "./fx.js?v=1798165558";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1798165558";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798165558";
 import { weiyuanBoss } from "./boss-weiyuan.js?v=1798165558";
 import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798165558";
 import { heroKit } from "./game-heroes.js?v=1798165558"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
@@ -1354,7 +1354,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.inv > 0 && P.st !== "dodge" && P.st !== "skill" && P.st !== "burrow" && Math.sin(S.time * 40) > 0.3) ctx.globalAlpha = 0.5;
     // 影子
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, 20, 5, 0, 0, 7); ctx.fill();
-    const realCtx = ctx, po = skinOf(char) === "pixel" ? pixBegin(P, x, y, 300, 300, 70, true) : null; if (po) ctx = po.ctx; // 像素风（有立绘的角色不走像素）
+    const realCtx = ctx, po = skinOf(char) === "pixel" ? pixBegin(P, x, y, 300, 300, 70, true, PX_HERO) : null; if (po) ctx = po.ctx; // 像素风（有立绘的角色不走像素）
     // 闲材遁地：往下沉进地里，完全下去后只剩一个会走的土包
     const sink = P.st === "burrow" ? clamp(P.t / 0.18, 0, 1) : P.st === "emerge" ? clamp(1 - P.t / 0.14, 0, 1) : 0;
     if (P.st === "burrow" && sink >= 1) {

@@ -4,7 +4,7 @@ import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798165558"
 import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798165558";
 import { skinOf } from "./skins.js?v=1798165558";
 import { drawFx } from "./fx.js?v=1798165558";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1798165558";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798165558";
 import { spellById } from "./spells.js?v=1798165558";
 import { classicBody, classicArm, classicWeapon } from "./classic.js?v=1798165558";
 import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798165558";
@@ -1968,7 +1968,7 @@ export class Fighter {
       ctx.restore();
     }
     if (onCloud && skinOf(this.char) !== "forestChild") drawCloud(ctx, x, y - 3, this.anim, C.glow); // 风势满：踩着云跑
-    const realCtx = ctx, po = skinOf(this.char) === "pixel" ? pixBegin(this, x, y, 300, 300, 70, true) : null; if (po) ctx = po.ctx; // 像素风：身体先画到小画布上（有立绘的角色不走像素）
+    const realCtx = ctx, po = skinOf(this.char) === "pixel" ? pixBegin(this, x, y, 300, 300, 70, true, PX_HERO) : null; if (po) ctx = po.ctx; // 像素风：身体先画到小画布上（有立绘的角色不走像素）
     const jx = (this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0) + (this.quake && this.fx && this.fx.stop > 0 ? Math.sin(performance.now() * 0.12) * this.quake : 0); // 挨打往后一抖；顿帧时左右抖
     // 闲材遁地：往下沉进地里（地面以下的部分不画），完全下去后只剩一个会走的土包
     const sink = this.st === "burrow" ? clamp(this.t / 0.18, 0, 1) : this.st === "emerge" ? clamp(1 - this.t / 0.14, 0, 1) : 0;
