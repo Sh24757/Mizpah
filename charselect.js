@@ -1,13 +1,13 @@
-import { loadIllustrated } from "./illustrated.js?v=1798231252";
+import { loadIllustrated } from "./illustrated.js?v=1798232231";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798231252";
-import { h, toast } from "./util.js?v=1798231252";
-import { sfx } from "./sfx.js?v=1798231252";
-import { CHARACTERS, DAWN, CLASS_OF, CLASS_INFO, gemSay, heroCost } from "./characters.js?v=1798231252";
-import { Fighter } from "./fighter.js?v=1798231252";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798231252";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798232231";
+import { h, toast } from "./util.js?v=1798232231";
+import { sfx } from "./sfx.js?v=1798232231";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798232231";
+import { Fighter } from "./fighter.js?v=1798232231";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798232231";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -183,7 +183,7 @@ function openSkins(c, onDone) {
         cv,
         h("h3", { text: `${SKIN_INFO[k].name} · ${c.name}` }),
         h("p", { text: SKIN_INFO[k].desc(c) }),
-        !own ? h("p", { class: "muted", style: "font-size:13px", text: isGuest() ? "游客只能用经典皮肤。登录后可以解锁其他皮肤。" : `解锁要 ${cost.say}${cost.key === "dawn" ? `（打完十夜能拿，也能用 ${gemSay(DAWN.rate)}换 1 个）` : ""}，解锁后永久能用，换设备也在。` }) : null,
+        !own ? h("p", { class: "muted", style: "font-size:13px", text: isGuest() ? "游客只能用经典皮肤。登录后可以解锁其他皮肤。" : `解锁要 ${cost.say}${cost.key === "dawn" ? `（《不死长夜》打完十夜才有）` : ""}，解锁后永久能用，换设备也在。` }) : null,
         h("div", { class: "sk-pop-btns" },
           h("button", { class: "btn ghost", onclick: () => { pv.stop(); box.remove(); } }, "返回"),
           act)));
