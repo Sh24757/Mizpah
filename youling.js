@@ -1,9 +1,9 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, heroCost, wan, gemSay } from "./characters.js?v=1798232570";
-import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798232570";
-import { SPELLS } from "./spells.js?v=1798232570";
-import { keysFor, keyName } from "./keybinds.js?v=1798232570";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798232570";
-import { h } from "./util.js?v=1798232570";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798233680";
+import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798233680";
+import { SPELLS } from "./spells.js?v=1798233680";
+import { keysFor, keyName } from "./keybinds.js?v=1798233680";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798233680";
+import { h } from "./util.js?v=1798233680";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -302,6 +302,14 @@ const RULES=[
       return c.say("听起来今天不太顺。先不用急着赢回来。想聊点别的，还是挑个角色拆开练一招？",["随便聊聊","怎么练招？","讲个笑话"]);
     },
     ["我打不过人机","我好菜","又输了"]),
+  R("dodge-atk",c=>/闪攻|冲刺斩|冲刺攻击|(闪避|冲刺)(的时候|途中|时|中|里)能?.{0,2}(攻击|出刀|砍|打)/.test(c.q),
+    c=>{
+      const who=c.hero&&CLASS_OF[c.hero.id]?c.hero:null, have=CHARACTERS.filter(canDodgeAtk).map(heroName).join("、"), only=DODGE_ATK.join("和");
+      if(who&&canDodgeAtk(who)) return c.say(`${heroName(who)}是${CLASS_OF[who.id]}，有闪攻：闪避途中按攻击，冲着砍一刀。${who.noDodgeHit?"光闪过去没有伤害。":"闪过去碰到敌人也有伤害。"}`,[heroName(who)+"怎么玩","谁有闪攻？"],"train");
+      if(who) return c.say(`${heroName(who)}是${CLASS_OF[who.id]}，没有闪攻，只有${only}才有。\n闪避途中按了攻击也不会白按，闪完马上就出手。`,[heroName(who)+"怎么玩","谁有闪攻？"],"train");
+      return c.say(`闪攻就是闪避途中按攻击，冲着砍一刀。只有${only}有：${have}。\n别的职业闪避途中按了攻击，闪完马上就出手。`,["有哪些职业？","怎么闪避？"],"train");
+    },
+    ["闪攻是什么","谁有闪攻"]),
   R("class",c=>c.last!=="chat"&&/职业|剑士|重装|射手|法师|刺客|辅助/.test(c.q)&&!/天赋/.test(c.q),
     c=>{
       const who=c.hero&&CLASS_OF[c.hero.id]?c.hero:null, k=who?CLASS_OF[who.id]:Object.keys(CLASS_INFO).find(x=>c.q.includes(x));
@@ -450,7 +458,7 @@ const PERSONA = `你是「忧灵」，网页游戏《弥斯迦》（Mizpah）里
 5. 不问玩家的真实姓名、年龄、学校、住址、电话、邮箱、账号密码这些私人信息。玩家主动说了，也别重复，劝一句别发。
 6. 不说自己是哪家公司的 AI 或什么模型，你就是忧灵。`;
 
-const GUIDE = `网站里能去的地方：竞技场（2D训练场有木桩和影子陪练；2D人机对决分简单、普通、困难、归弃四档；忍斗是2.5D，没有跳跃，上下是往里往外走；好友对战开房后把六位房间号发给朋友；战绩里能看回放，回放只存在打那一局的设备上）；闯关《不死长夜》（普通、困难、归弃三档，源晶分别是1倍、3倍、10倍，另有没有尽头的无尽长夜；一夜20分钟，怪按固定的节奏慢慢出，不等玩家打完，越难的档出得越快；可以加速让怪出得快一倍，怪全部出来以后能跳过，没打完的怪会跟到下一夜、一开场就全部出来，第5夜长夜之影和第10夜伪源不能跳过；归弃第5夜起血和伤害是普通的五倍，天赋和回血球给得最少；打怪攒天赋进度，满一格当场挑一个天赋；打完普通可以留着天赋继续打困难或无尽；中途退出，这一局的夜数和天赋就没了，拿到的源晶会存进账号，要先登录）；剧情（从西蒙的第一幕看起）；百科（要站长批准）；小游戏；登录/注册；聊天频道。源晶用来解锁角色和皮肤，打不死长夜、赢人机能拿，要先登录。皮肤在选角界面选中角色后点「皮肤」，经典免费，别的${skinRange()}。${DAWN.name}是更难拿的货币：不死长夜打完整整十夜才有，${dawnWins()}，源晶买不到；反过来 1 个能换${gemSay(DAWN.rate)}（点钱包里的${DAWN.icon}），换了换不回来；只收${DAWN.name}的有${dawnShop()}。`;
+const GUIDE = `网站里能去的地方：竞技场（2D训练场有木桩和影子陪练；2D人机对决分简单、普通、困难、归弃四档；忍斗是2.5D，没有跳跃，上下是往里往外走；好友对战开房后把六位房间号发给朋友；战绩里能看回放，回放只存在打那一局的设备上）；闯关《不死长夜》（普通、困难、归弃三档，源晶分别是1倍、3倍、10倍，另有没有尽头的无尽长夜；一夜20分钟，怪按固定的节奏慢慢出，不等玩家打完，越难的档出得越快；可以加速让怪出得快一倍，怪全部出来以后能跳过，没打完的怪会跟到下一夜、一开场就全部出来，第5夜长夜之影和第10夜伪源不能跳过；归弃第5夜起血和伤害是普通的五倍，天赋和回血球给得最少；打怪攒天赋进度，满一格当场挑一个天赋；打完普通可以留着天赋继续打困难或无尽；中途退出，这一局的夜数和天赋就没了，拿到的源晶会存进账号，要先登录）；剧情（从西蒙的第一幕看起）；百科（要站长批准）；小游戏；登录/注册；聊天频道。只有${DODGE_ATK.join("和")}有闪攻（闪避途中按攻击，冲着砍一刀），别的职业要等闪完才出手。源晶用来解锁角色和皮肤，打不死长夜、赢人机能拿，要先登录。皮肤在选角界面选中角色后点「皮肤」，经典免费，别的${skinRange()}。${DAWN.name}是更难拿的货币：不死长夜打完整整十夜才有，${dawnWins()}，源晶买不到；反过来 1 个能换${gemSay(DAWN.rate)}（点钱包里的${DAWN.icon}），换了换不回来；只收${DAWN.name}的有${dawnShop()}。`;
 
 const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 const heroFull = (c) => `${heroName(c)}（${CLASS_OF[c.id] ? "职业" + CLASS_OF[c.id] + "，" : ""}${c.title}${c.era ? "，" + c.era : ""}）：玩法：${c.styleDesc || ""} 被动「${c.passive.name}」：${c.passive.desc} 大招「${c.skill.name}」：${c.skill.desc} 生命${c.stats.hp}、攻击${c.stats.atk}、速度${c.stats.speed}；${heroCost(c).n ? "解锁要" + heroCost(c).say : "不用花源晶"}。`;

@@ -36,7 +36,7 @@ export const CHARACTERS = [
     // 快节奏竞技，靠伤害和速度取胜
     style: "swift", look: "kid",
     resist: 0.10, // 伤害抗性：受到的伤害 -10%
-    styleDesc: "剑士：出招不锁身，边走边砍，随时跳、随时闪。竞技场里普攻打中让人僵 0.2 秒、往后滑一点（连吃 3 下以后只掉血）；重击和大招能把人打飞。普攻打中两下后，第三刀放出一道新月斩（贯穿、没有控制）；冲刺中按攻击是冲刺斩。不回血，伤害和速度更高。受到伤害 -10%。"
+    styleDesc: "剑士：出招不锁身，边走边砍，随时跳、随时闪。竞技场里普攻打中让人僵 0.2 秒、往后滑一点（连吃 3 下以后只掉血）；重击和大招能把人打飞。普攻打中两下后，第三刀放出一道新月斩（贯穿、没有控制）。闪攻：闪避途中按攻击会冲着砍一刀，闪过去碰到敌人也有伤害。不回血，伤害和速度更高。受到伤害 -10%。"
   },
   {
     id: "weijie",
@@ -48,17 +48,17 @@ export const CHARACTERS = [
     stats: { hp: 80, atk: 15, speed: 230, jump: 560 },
     colors: { cloak: "#2f5d9c", cloakDark: "#1f3f6e", skin: "#f1d9b8", hair: "#e8e1cf", blade: "#e6eefa", glow: "#9fd1ff" },
     skill: { name: "第二条命", desc: "第一次放：存下第二条命，下次被打死时原地满血站起来（一局只有一次）。之后再放：强化自身 3 秒，伤害 ×1.5、移速 ×1.25。普攻打中 14 下攒满一次。" },
-    passive: { name: "永不结束", desc: "普攻挥一刀，打出三段伤害。每刀打中回 8 点血（三段只算一次，冲刺中砍出的那一刀不回）；几秒没挨打也会慢慢回血。" },
+    passive: { name: "永不结束", desc: "普攻挥一刀，打出三段伤害。每刀打中回 8 点血（三段只算一次，闪攻那一刀不回）；几秒没挨打也会慢慢回血。" },
     lifesteal: 8,
     energy: { hit: 100 / 14, heavy: 20, max: 100 }, // 普攻打中 14 下攒满一次
     multiHit: 3,      // 普攻（含空中斩、冲刺斩）分 3 段，总伤害不变
     lifeSkill: true,
-    noDodgeHit: true,  // 闪避穿过敌人不造成伤害
+    noDodgeHit: true,  // 光闪过去没有伤害，要按攻击（闪攻）才有
     noAutoHeavy: true, // 不存重击（两下普攻后不会自动变重击）  // 大招：第一次存第二条命，之后是 3 秒强化
     // 灵动型：按下立刻出招，出招时能走、能转身、能跳，随时可以取消
     style: "swift", look: "kid",
     resist: 0.15, // 伤害抗性：受到的伤害 -15%
-    styleDesc: "剑士：出招不锁身，边走边砍，随时跳、随时闪。竞技场里普攻打中让人僵 0.2 秒、往后滑一点（连吃 3 下以后只掉血）；重击和大招能把人打飞。血少、伤害高，普攻一刀三段伤害、不存重击、闪避没有伤害；冲刺中按攻击是冲刺斩；每刀打中回 8 血。受到伤害 -15%。"
+    styleDesc: "剑士：出招不锁身，边走边砍，随时跳、随时闪。竞技场里普攻打中让人僵 0.2 秒、往后滑一点（连吃 3 下以后只掉血）；重击和大招能把人打飞。血少、伤害高，普攻一刀三段伤害、不存重击，每刀打中回 8 血。闪攻：闪避途中按攻击会冲着砍一刀（光闪过去没有伤害）。受到伤害 -15%。"
   },
   {
     id: "selians",
@@ -94,7 +94,7 @@ export const CHARACTERS = [
     grudge: { t: 4, add: 0.2 }, // 被动：挨打后 t 秒内伤害 +add
     bowSkill: true,   // 大招：蓄力重箭 + 后坐力
     weapon: "bow",
-    noAutoHeavy: true, noDodgeHit: true,
+    noAutoHeavy: true,
     energy: { hit: 100 / 15, heavy: 15, max: 100 }, // 普攻打中 15 下攒满
     style: "ranged", look: "kid",
     resist: 0.05,
@@ -122,7 +122,7 @@ export const CHARACTERS = [
     recover: 0.6,     // 普攻后摇多 0.6 秒：她靠技能打伤害，普攻只是点蜡烛（果断期间也跟着快 30%）
     style: "swift", look: "kid",
     resist: 0,
-    styleDesc: "刺客：双短刀，普攻后摇稍长（靠技能打伤害，普攻主要用来点蜡烛），跑得最快，但血非常少；闪避穿过敌人有伤害。按住攻击 = 遁地：钻进地下，无敌、移动比跑还快（用来摸到人身边）、慢慢回血，随时可以钻出来，钻出来那一下会把身边的人顶飞，自己得到 10% 护盾（出来后 3 秒才能再钻，最多在地下待 2 秒）。"
+    styleDesc: "刺客：双短刀，普攻后摇稍长（靠技能打伤害，普攻主要用来点蜡烛），跑得最快，但血非常少。闪攻：闪过去碰到敌人就有伤害，闪避途中按攻击会冲着砍一刀。按住攻击 = 遁地：钻进地下，无敌、移动比跑还快（用来摸到人身边）、慢慢回血，随时可以钻出来，钻出来那一下会把身边的人顶飞，自己得到 10% 护盾（出来后 3 秒才能再钻，最多在地下待 2 秒）。"
   },
   // 以后的新角色加在这里（上一个角色的 } 后面要有逗号），例如：
   {
@@ -149,7 +149,7 @@ export const CHARACTERS = [
     stats: { hp: 95, atk: 10, speed: 212, jump: 520, airJump: 610 },
     colors: { cloak: "#47786e", cloakDark: "#284e4b", skin: "#e8ad80", hair: "#203e49", blade: "#b2e2bd", glow: "#7fe5cf" },
     energy: { hit: 100 / 6, heavy: 0, line: 25, max: 300 },
-    noAutoHeavy: true, noDodgeHit: true, bladeLen: 25,
+    noAutoHeavy: true, bladeLen: 25,
     skill: { name: "开渠", desc: "立即向指定的一个方向推出潮浪，对前方敌人造成伤害并击退，潮浪推到头会留下一个水潭。放完可立刻行动；1.5 秒内按闪避，直接穿到这个水潭，算一次水潭传送（连线伤害、回溯回血）。最多存三格，每格需要普攻命中六次或水线命中四次。" },
     passive: { name: "归潮", desc: "每回合一次。受到致命伤时，若场上还有自己的水潭，回到最近的一个并恢复 20% 最大生命。" },
     styleDesc: "法师：轻点攻击发射远程水弹，每 0.5 秒能放一发。拖动攻击键可在当前画面和施法距离内选择水潭落点，松手发射重击，造成范围伤害并留下水潭，最多两个，敌人的空中下砸能清除；重击冷却 1.5 秒。碰到水潭会自动传到另一个，并沿两潭连线造成 20 点基础伤害；传送后 2 秒内踩进水潭不会再传送（忍斗里 1 秒，站在水潭里冷却一好就自动传）。忍斗里水弹伤害 +15%、更容易打中，大招攒得快 30%。穿越水潭时回溯：回复最近 3 秒内受到的最大一次伤害（同一下只能回一次）。传送后，走出水潭再回来，或在潭上起跳再下拉落地，都能再次触发。瞄准时，一条虚线从最早还在场的水潭连到预计落点。二段跳更高，空中下拉可压杖砸地。"
@@ -166,7 +166,7 @@ export const CHARACTERS = [
     wind: { gain: 40, decay: 30, hurtDecay: 60, hitLoss: 20, hold: 1, spd: 0.5, dmg: 0.5, pass: 50, chaseCd: 3, chaseSpd: 900, chaseMin: 120, chaseMax: 440, chaseDamage: 20, wallDmg: 0.8, wallStun: 0.6, ride: 5, rideCd: 0.5, slow: 0.3, trailLife: 1.6 },
     skill: { name: "乘风", desc: "5 秒内风势一直是满的，追云不花风势、冷却只有 0.5 秒；跑过的地上留下一道风痕，对手踩在上面移速慢 30%。普攻打中 8 下攒满一次（追云打中算 2 下）。" },
     passive: { name: "延续", desc: "头顶有一条风势条：跑起来就涨（大约 2.5 秒涨满），站着不动、挨打都会掉。风势越满跑得越快、打得越疼，满了移速 +50%（全场最快）、伤害 +50%（追云和下砸除外）。打中人之后 1 秒内风势不掉，边跑边打不会断。风势满的时候脚下踩着一朵云。" },
-    styleDesc: "刺客：血少，站着不动就慢。普攻「掠击」三连，边跑边打不减速；风势过半时第三下会从对手身边穿过去，换到对手背后。重击「追云」：花掉全部风势往前冲，冲撞伤害固定为 20，风势越多冲得越远，撞上的第一个人会被顶着一起跑，顶到场边撞墙会眩晕 0.6 秒并再受一次伤害；冷却 3 秒。忍斗里前后左右走都能攒风势，追云直接冲向对手。"
+    styleDesc: "刺客：血少，站着不动就慢。普攻「掠击」三连，边跑边打不减速；风势过半时第三下会从对手身边穿过去，换到对手背后。闪攻：闪避途中按攻击会冲着砍一刀。重击「追云」：花掉全部风势往前冲，冲撞伤害固定为 20，风势越多冲得越远，撞上的第一个人会被顶着一起跑，顶到场边撞墙会眩晕 0.6 秒并再受一次伤害；冷却 3 秒。忍斗里前后左右走都能攒风势，追云直接冲向对手。"
   },
   {
     id: "chenluo", name: "尘洛", initial: "尘", title: "六子 · 解析", era: "原初生命时代",
@@ -175,7 +175,7 @@ export const CHARACTERS = [
     stats: { hp: 105, atk: 13, speed: 220, jump: 540 },
     colors: { cloak: "#8a7448", cloakDark: "#5a4a2c", skin: "#e6c9a2", hair: "#2a2622", blade: "#d9c27a", glow: "#f2dc8a" },
     energy: { hit: 100 / 11, heavy: 20, max: 100 },
-    noAutoHeavy: true, noDodgeHit: true, bladeLen: 26,
+    noAutoHeavy: true, bladeLen: 26,
     analyze: { sightCd: 3, grabCd: 3, steal: 0.3, stealT: 5, fear: 0.3, fearSpd: 1.2, fearDodge: 0.22, fearDmg: 0.8, copyT: 8, copyPow: 0.7 },
     skill: { name: "复刻", desc: "第一次按：看透对手的大招，复刻下来（花掉这次大招的能量）。8 秒内再按一次，放出对手大招的尘洛版本，威力是原版的 70%；8 秒内不放就作废。对面也是尘洛时复刻不到，能量退回。普攻打中 11 下攒满一次。" },
     passive: { name: "看透", desc: "自动闪开敌人打来的一下，算一次完美闪避（回能量，竞技场里还会慢动作），之后冷却 3 秒。封印、必中的箭躲不掉。血量低于 30% 时「怕死」：跑得更快、闪避冷却更短，但伤害降低。" },
@@ -188,11 +188,11 @@ export const CHARACTERS = [
     stats: { hp: 150, atk: 12, speed: 220, jump: 540 },
     colors: { cloak: "#3d6b4f", cloakDark: "#24402f", skin: "#eed8bc", hair: "#d8c08a", blade: "#e8d48a", glow: "#bfe8c8" },
     energy: { hit: 100 / 10, heavy: 0, max: 100 },
-    noAutoHeavy: true, bladeLen: 48, /* 王剑画多长，只管样子，砍多远不看它；闪避穿过去顺手砍一刀（和乐尼一样） */
+    noAutoHeavy: true, bladeLen: 48, /* 王剑画多长，只管样子，砍多远不看它 */
     king: { heart: 50, max: 3, hits: 2, dmg: 1.25, cmdCd: 4, ultT: 6, ultMul: 2, turnAt: 0.25 }, /* 手下的数值见 kairi.js 的 KING_DEF */
     skill: { name: "称王", desc: "立刻补满 3 个分灵手下；6 秒内手下不会倒，伤害翻倍。普攻打中 10 下攒满一次（手下打中也给一点）。" },
     passive: { name: "聚人", desc: "普攻打中攒人心，两下攒满叫来一个分灵手下，最多 3 个，跟着他自动砍人，挨两下就倒。弱点「倒戈」：凯里血量第一次掉到 25% 以下时，离他最远的一个手下会反过去打他。" },
-    styleDesc: "法师：自己伤害偏低，没手下时很弱。普攻用王剑连砍两下，打中攒人心。重击「号令」：所有手下立刻闪回你身边（一个在前、一个在后），马上出刀护驾，冷却 4 秒。闪避穿过对手会顺手砍一刀。对手可以先砍手下：每个手下挨两下就倒，打手下不攒大招。"
+    styleDesc: "法师：自己伤害偏低，没手下时很弱。普攻用王剑连砍两下，打中攒人心。重击「号令」：所有手下立刻闪回你身边（一个在前、一个在后），马上出刀护驾，冷却 4 秒。对手可以先砍手下：每个手下挨两下就倒，打手下不攒大招。"
   },
   {
     id: "gaoerde", name: "高尔德", initial: "高", title: "看守", era: "第二时代",
@@ -201,7 +201,7 @@ export const CHARACTERS = [
     stats: { hp: 170, atk: 12, speed: 205, jump: 500 },
     colors: { cloak: "#6a5a44", cloakDark: "#40362a", skin: "#e6cfae", hair: "#8a7a62", blade: "#d9dde4", glow: "#ffe3a0" },
     energy: { hit: 100 / 8, heavy: 100 / 8, max: 100 },
-    resist: 0.05, noAutoHeavy: true, noDodgeHit: true, chain3: true, bladeLen: 46,
+    resist: 0.05, noAutoHeavy: true, chain3: true, bladeLen: 46,
     guard: { blockCut: 0.8, storeMax: 40, blockMax: 0, heavyCd: 1.2, hardPer: 0.04, hardMax: 5, hardT: 3, wallT: 6 }, /* 数值说明见 gaoerde.js 的 GUARD_DEF */
     skill: { name: "护到最后", desc: "立起一面盾墙 6 秒，正面什么都打不进来（箭、破魔、大招都挡）；盾墙方向放下时就定了，绕到背后能打。6 秒结束往前冲撞一下，把人撞飞。" },
     passive: { name: "金宫幸存者", desc: "每挨一下多一层硬化，每层减伤 4%，最多 5 层；3 秒没挨打全部掉光。" },
@@ -228,10 +228,14 @@ export const REWARDS = { walker: 2, runner: 2, brute: 6, crow: 1, boss: 40, perN
 /* 职业：全站只认这一份。选角、角色卡、玩法说明、天赋（talents.js 的 CLASS）、忧灵的回答都从这里取；加新角色要在这里写上 */
 export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师" };
 export const CLASS_INFO = {
-  剑士: "近身连砍，能攻能守，最好上手",
+  剑士: "近身连砍，有闪攻，能攻能守，最好上手",
   重装: "血厚、扛得住打，走得慢",
   射手: "离得远，一箭一箭射",
   法师: "靠法术打：放水弹、偷招、召唤手下，也有拿法剑近身的",
-  刺客: "跑得最快，血少，绕着打",
+  刺客: "跑得最快，有闪攻，血少，绕着打",
   辅助: "伤害低，靠补血和护盾撑着，还能帮队友"
 };
+/* 闪攻：闪避途中按攻击，冲着砍一刀；闪过去碰到敌人也有伤害。只有这两个职业有（2026-12-25 站长定的），以后新出的剑士、刺客自动有，别的职业什么都不用写。
+   想让某个剑士、刺客光闪过去没有伤害、按了攻击才有，给他写 noDodgeHit: true（未结、藤希就是） */
+export const DODGE_ATK = ["剑士", "刺客"];
+export const canDodgeAtk = (c) => DODGE_ATK.includes(CLASS_OF[c.id]);

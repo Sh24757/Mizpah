@@ -1,8 +1,9 @@
-import { keysFor, keyName } from "./keybinds.js?v=1798232570";
-import { stickSens, cancelRange } from "./settings.js?v=1798232570";
+import { keysFor, keyName } from "./keybinds.js?v=1798233680";
+import { stickSens, cancelRange } from "./settings.js?v=1798233680";
+import { canDodgeAtk } from "./characters.js?v=1798233680";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1798232570";
+import { h } from "./util.js?v=1798233680";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -71,7 +72,7 @@ export function keyLegend(opts = {}) {
   else rows.push(
     [K("attack"), opts.char?.tide ? "轻点发射水弹 · 长按选择水潭落点" : opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
     [K("heavy"), heavyName(opts.char) + "（或按住攻击键）"],
-    [K("dodge"), "闪避（按着方向就往那边冲）"],
+    [K("dodge"), opts.char && canDodgeAtk(opts.char) ? "闪避（途中按攻击 = 闪攻）" : "闪避（按着方向就往那边冲）"],
     [K("skill"), "大招", "skill"],
   );
   if (opts.spell) rows.push([K("spell"), "六生相 · " + opts.spell.name, "spell"]);

@@ -6,7 +6,7 @@
    max 最多拿几次（没写 = 1）；apply(m, P) 拿到时做什么，m = S.mods，P = 玩家。
    开关都记在 S.mods 上：m[开关] = 拿了几次。数值类的老开关：atk 攻击倍率、speed 移速倍率、crit 暴击率、critD 暴击伤害多多少、steal 命中回血、
    energy 大招充能倍率、cd 冷却倍率、shield 每夜月之盾层数、ember 闪避炸开、gem 源晶倍率、dr 受伤倍率、blessN 选项数 */
-import { CLASS_OF } from "./characters.js?v=1798232570";
+import { CLASS_OF } from "./characters.js?v=1798233680";
 export { CLASS_OF };
 
 const on = (flag) => (m) => { m[flag] = (m[flag] || 0) + 1; };
@@ -117,7 +117,7 @@ const CLASS = {
   重装: [
     C("hvheal", "铁", "铁血", "重击每打中一个敌人，回 3% 生命"),
     C("reflect", "反", "反震", "挨打时，把一半伤害弹回给打你的敌人（至少是一倍攻击）"),
-    C("ram", "撞", "冲撞", "闪避撞到的敌人会被撞飞，并受到伤害"),
+    C("ram", "撞", "冲撞", "闪避撞到的敌人会被撞飞"),
     C("rally", "愈", "愈战", "挨打后 5 秒内，每打中一下，拿回刚掉的血的两成"),
     C("stomp", "地", "震地", "普攻第三下砸出一圈震波，前后都打得到"),
     C("ward", "护", "护体", "每打中 8 下，得到一层护盾（10% 生命，5 秒）"),

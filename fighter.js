@@ -1,18 +1,19 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798232570";
-import { lungeOn } from "./settings.js?v=1798232570";
-import { sfx } from "./sfx.js?v=1798232570";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798232570";
-import { ride, mount, foam, KEEP } from "./cloud.js?v=1798232570";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798232570";
-import { skinOf } from "./skins.js?v=1798232570";
-import { drawFx } from "./fx.js?v=1798232570";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798232570";
-import { spellById } from "./spells.js?v=1798232570";
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798232570";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798232570";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798232570";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798232570";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798232570";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798233680";
+import { lungeOn } from "./settings.js?v=1798233680";
+import { sfx } from "./sfx.js?v=1798233680";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798233680";
+import { ride, mount, foam, KEEP } from "./cloud.js?v=1798233680";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798233680";
+import { skinOf } from "./skins.js?v=1798233680";
+import { drawFx } from "./fx.js?v=1798233680";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798233680";
+import { spellById } from "./spells.js?v=1798233680";
+import { canDodgeAtk } from "./characters.js?v=1798233680";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798233680";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798233680";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798233680";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798233680";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798233680";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -24,7 +25,7 @@ export const MOVES = {
   l3: { t: 0.42, a0: 0.12, a1: 0.22, rx: 92, ry: 90, dmg: 1.5, kb: 300, up: 320, step: 120 },
   air: { t: 0.3, a0: 0.04, a1: 0.2, rx: 70, ry: 90, dmg: 0.9, kb: 140, up: 100, step: 0 },
   heavy: { t: 0.58, a0: 0.3, a1: 0.4, rx: 104, ry: 100, dmg: 2.2, kb: 420, up: 240, step: 40 },
-  dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 乐尼冲刺斩
+  dash: { t: 0.28, a0: 0.0, a1: 0.24, rx: 96, ry: 84, dmg: 1.2, kb: 0, up: 0, step: 0 } // 闪攻
 };
 const TIDE = { basicCd: .5, /* 普攻多久能放一发（从上一发起手算）：1 秒 → 0.5 秒（2026-12-25） */ heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, basicRange: 390, /* 普攻水弹射多远：520 → 390（2026-12-19） */ radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, beltWarpCd: 1, beltShotMul: 1.15, beltShotZ: 72, beltEnMul: 1.3, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -58,8 +59,8 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798232570";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798232570";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798233680";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798233680";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -102,6 +103,7 @@ export class Fighter {
     this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
   }
   get ko() { return this.st === "ko"; }
+  get dodgeAtk() { return canDodgeAtk(this.char); } /* 有没有闪攻：看职业（characters.js） */
   dzY(f) { return this.belt && f.belt ? (f.z || 0) - (this.z || 0) : 0; } // 忍斗：前后位置会让 y 也错开，比高低时要扣掉
   zOk(f, tol = 48) { return !this.belt || !f.belt || Math.abs(f.z - this.z) <= tol; } // 平面模式：前后差太多就打不到
   // 大招能量：每个角色攒法不同（char.energy：hit = 普攻打中一次给多少，heavy = 重击打中一次给多少，max = 上限，200 就是能存两个）
@@ -465,12 +467,12 @@ export class Fighter {
       walls: (this.world.solids || []).filter((w) => this.y > G - w.h + 2 && (!this.ground || this.y - G + w.h > 32 || w.kind === "fence")).map((w) => [w.x - 14, w.x + w.w + 14]) });
   }
   attack() {
+    if (this.st === "dodge" && !this.dodgeAtk) { this.buf = "attack"; return; } /* 没有闪攻的人：先记着，闪完马上出普攻 */
     if (this.char.tide && this.anim < this.tideBasicReadyAt) { this.tideTap = this.anim + .3; return; } // 点早了先记着，到点自动放
     if (this.st === "burrow") { this.emerge(); return; } // 闲材：在地下按攻击 = 钻出来
     if (this.swift && this.st === "plunge") { this.buf = "attack"; return; } // 下砸途中按的键先记着，落地马上出
     if (this.st === "attack") { this.queued = true; return; }
-    // 乐尼：冲刺中也能出刀（这一刀不回血）
-    if (this.swift && this.st === "dodge") { const vx = this.vx || this.face * 400, vy = this.vy; this.start("dash"); this.vx = vx; this.vy = vy * 0.5; this.dashAtk = true; if (this.dodgeHit) this.hitSet = this.dodgeHit; return; }
+    if (this.st === "dodge") { /* 闪攻：闪避途中出刀（这一刀不回血） */ const vx = this.vx || this.face * 400, vy = this.vy; this.start("dash"); this.vx = vx; this.vy = vy * 0.5; this.dashAtk = true; if (this.dodgeHit) this.hitSet = this.dodgeHit; return; }
     if (this.busy()) return;
     if (this.char.tide && this.ground) { this.tideAlt = !this.tideAlt; this.start(this.tideAlt ? "l1" : "l2"); return; } // 潮琳：两个抬手的动作换着来
     this.start(this.ground ? "l1" : "air");
@@ -503,7 +505,7 @@ export class Fighter {
     this.dodgeBack = !!dx && Math.sign(dx) !== this.face;
     this.dodgeVertical = this.belt ? 0 : Math.sign(dy);
     if (dx && !this.belt) this.face = Math.sign(dx);
-    this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = DODGE_CD * (this.fear() ? this.char.analyze.fearDodge / 0.4 : 1) + (this.dodgeAdd || 0); /* 尘洛怕死：照旧快一半左右 */ /* 单挑每过 1 分钟 +0.1 秒 */ this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set();
+    this.st = "dodge"; this.t = 0; this.inv = 0.3; this.dodgeCd = DODGE_CD * (this.fear() ? this.char.analyze.fearDodge / 0.4 : 1) + (this.dodgeAdd || 0); /* 尘洛怕死：照旧快一半左右 */ /* 单挑每过 1 分钟 +0.1 秒 */ this.perfectWin = 0.16; this.perfected = false; this.dodgeHit = new Set(); this.buf = null;
     if (this.belt) { this.vx = dx * 620; this.vz = dy * 520; this.vy = 0; }
     else { this.vx = dx * 620; this.vy = dy * 600; if (dy < 0) this.ground = false; }
     this.dashPose = dashPose(dx, dy, this.face);
@@ -1588,7 +1590,7 @@ export class Fighter {
     } else if (this.st === "block") { // 高尔德举盾
       guardBlockStep(this, dt, moving, spd);
     } else if (this.st === "dodge") {
-      if (this.swift && !this.char.noDodgeHit && this.dodgeHit) { // 乐尼：闪本身就是攻击，穿过的人必定吃 1.5 倍普攻伤害（不回血、不控）
+      if (this.dodgeAtk && !this.char.noDodgeHit && this.dodgeHit) { /* 乐尼、闲材：闪本身就是攻击，穿过的人必定吃 1.5 倍普攻伤害（不回血、不控） */
         for (const f of targets) {
           if (f.ko || this.dodgeHit.has(f)) continue;
           const b = f.hurtbox();
@@ -1600,7 +1602,7 @@ export class Fighter {
         }
       }
       this.vx *= Math.pow(0.02, dt); this.vy *= Math.pow(0.02, dt);
-      if (this.t > 0.32) { this.vy *= 0.35; this.st = this.ground ? "idle" : "jump"; }
+      if (this.t > 0.32) { this.vy *= 0.35; this.st = this.ground ? "idle" : "jump"; if (this.buf === "attack") { this.buf = null; this.attack(); } } /* 闪的时候按了攻：现在出 */
     } else if (this.st === "skill") {
       const q = this.quickWave; // 普攻第三刀放的新月斩：出得快、收得快
       if (this.char.bowSkill && !q) { // 西蒙：放不下的一箭（蓄力重箭 + 后坐力把自己往后推）
