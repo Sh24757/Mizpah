@@ -1,11 +1,11 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798229759";
-import { ART, ANIM } from "./art.js?v=1798229759";
-import { pixelOn, animNew } from "./pixel.js?v=1798229759";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798229938";
+import { ART, ANIM } from "./art.js?v=1798229938";
+import { pixelOn, animNew } from "./pixel.js?v=1798229938";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798229759";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798229938";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -27,9 +27,9 @@ export const SKIN_INFO = {
   classic: { name: "经典", tag: "默认", desc: (c) => `${c.name}的默认造型，照人设画的简笔小人。` }
 };
 
-/* 皮肤价格（源晶）：经典免费；其他按品质定价，用源晶永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
+/* 皮肤价格（源晶）：经典免费；其他用源晶永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: 10000, sourceKing: 10000, king: 10000, tideIllustrated: 6000, illustrated: 6000, optimized: 4000, pixel: 2000, smooth: 1000, classic: 0 };
+export const SKIN_PRICE = { classic: 0 }, SKIN_COST = 100000; /* 除了经典，每款都是 10 万（2026-12-25，站长定的：源晶太好赚）；想单独定价就在 SKIN_PRICE 里写 */
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -67,7 +67,7 @@ export function skinOwned(c, k) {
 }
 /* 现在能用的皮肤（已解锁的） */
 export function skinsFor(c) { return allSkinsFor(c).filter((k) => skinOwned(c, k)); }
-export const skinPrice = (k) => SKIN_PRICE[k] ?? 10000;
+export const skinPrice = (k) => SKIN_PRICE[k] ?? SKIN_COST;
 export const isGuest = () => !signedIn;
 
 export function skinOf(c) {
