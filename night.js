@@ -1,24 +1,26 @@
 /* 不死长夜：一夜怎么过（2026-12-26 站长定的规矩）。
-   一夜 20 分钟。怪按时间一波一波出，隔几分钟来一次「怪潮」，最后跟着一只精英。加速 = 出怪快一倍。
-   怪全部出完才能跳过；全出完又全打光，10 秒后自己去下一夜；20 分钟到了也算熬过去。首领夜先清怪，再打首领，不能跳过。
+   一夜 20 分钟。怪一直往外出，不等前面的打完（2026-12-25 站长要的），隔几分钟来一次「怪潮」，最后跟着一只精英。加速 = 出怪快一倍。
+   怪全部出完才能跳过；全出完又全打光，10 秒后自己去下一夜；20 分钟到了也算熬过去。首领夜怪出完首领就来，也不等清光；不能跳过。
    打怪攒「天赋进度」，满一格当场挑一个天赋，接着打。连着杀怪（3 秒内）另外加进度。
    难度写在 DIFF：血、伤害、数量、源晶倍率，还有每过一夜涨多少。
    game.js 只在玩家玩的老街区用它（S.nt 有东西 = 这套规矩在管）；剧情关卡、站长的其他地图、单独挑战伪源都不走这里。 */
-import { sfx } from "./sfx.js?v=1798216820";
-import { SPECIES, OLD, infoOf, AFFIX } from "./foes.js?v=1798216820";
+import { sfx } from "./sfx.js?v=1798219032";
+import { SPECIES, OLD, infoOf, AFFIX } from "./foes.js?v=1798219032";
 
 export const NIGHT_SEC = 1200; /* 一夜 20 分钟 */
 const SPAWN_SEC = 960, BOSS_SEC = 400; /* 不加速的话，多久把怪出完：平常的夜 16 分钟，首领夜 6 分多钟 */
 
-/* hp / dmg / gem / pts / count：血、伤害、源晶、分数、数量乘多少；upHp / upDmg：每过一夜再乘多少；early：新怪提早几夜出来；
-   cap：场上同时最多几只（开头、每夜加、封顶）；affix：精英带几个词缀（前几夜、后几夜）；surge：怪潮大小 */
+/* hp / dmg / gem / pts / count：血、伤害、源晶、分数、数量乘多少；upHp / upDmg：每过一夜再乘多少（归弃开头只比困难狠一点，涨得快）；base：带着天赋从别的难度接过来时，按这个比；early：新怪提早几夜出来；
+   cap：场上同时最多几只（开头、每夜加、封顶），平常到不了；low：身边少于几只就不等了，下一只立刻来；soft：头一夜开头稀多少；affix：精英带几个词缀（前几夜、后几夜）；surge：怪潮大小 */
 export const DIFF = {
-  normal: { name: "普通", hp: 1, dmg: 0.85, gem: 1, pts: 1, count: 1, upHp: [1.48, 1.27], upDmg: 1.11, early: 0, cap: [10, 0.7, 16], affix: [1, 1], surge: 1 },
-  hard: { name: "困难", hp: 1.5, dmg: 1.25, gem: 3, pts: 1.5, count: 1.5, upHp: [1.5, 1.29], upDmg: 1.18, early: 0.8, cap: [13, 0.8, 20], affix: [1, 2], surge: 1.15 },
-  abyss: { name: "归弃", hp: 2, dmg: 1.5, gem: 10, pts: 2.5, count: 2.2, upHp: [1.52, 1.31], upDmg: 1.21, early: 2, cap: [16, 1, 25], affix: [2, 3], surge: 1.3 }
+  normal: { name: "普通", hp: 1, dmg: 0.85, gem: 1, pts: 1, count: 1, upHp: [1.48, 1.27], upDmg: 1.11, early: 0, cap: [16, 1.2, 26], low: [2, 0.25, 4], affix: [1, 1], surge: 1 },
+  hard: { name: "困难", hp: 1.5, dmg: 1.25, gem: 3, pts: 1.5, count: 1.5, upHp: [1.5, 1.29], upDmg: 1.18, early: 0.8, cap: [20, 1.3, 30], low: [3, 0.3, 5], soft: 0.5, affix: [1, 2], surge: 1.15 },
+  abyss: { name: "归弃", hp: 1.6, dmg: 1.2, base: [2, 1.5], gem: 10, pts: 2.5, count: 2.2, upHp: [1.61, 1.31], upDmg: 1.245, early: 2, cap: [22, 1.2, 30], low: [3, 0.5, 7], soft: 1, affix: [2, 3], surge: 1.3 }
 };
 DIFF.endless = { ...DIFF.normal, name: "无尽长夜" };
 
+const MAX_WAIT = 4; /* 最多隔几秒一定有新怪出来（加速减半） */
+const NUM = [400, 15]; /* 普通第一夜几只、每过一夜加几只（困难、归弃再乘 count） */
 const LATE = [1.2, 1.1]; /* 第 10 夜以后（无尽、带着天赋继续）每过一夜血、伤害再乘多少 */
 
 /* 怪潮：叫什么、从第几夜开始有、由哪些怪组成、最后那只精英是谁 */
@@ -57,8 +59,10 @@ export function nightKit(A, mode) {
   const bossK = (kind, n = S().night) => (kind === "weiyuan" ? D.wy || 9 : D.yy || 28) * Math.pow(1.8, (n - (kind === "weiyuan" ? 10 : 5)) / 5) * tough(n);
   const ptsK = () => D.pts / hpK(); /* 打掉的血换成分数：按怪的底子血算，免得后面几夜分数冲上天（排行榜最多存七位数） */
   const feastK = (n = S().night) => bossK("weiyuan", n) * 0.55; /* 宴肉的血 */
-  const need = () => Math.round(((D.need || [32, 10])[0] + (D.need || [32, 10])[1] * got) * (1 + (D.count - 1) * 0.6)); /* 下一个天赋要多少进度 */
-  const cap = () => Math.min(D.cap[2], D.cap[0] + D.cap[1] * (S().night - 1));
+  const need = () => Math.round(((D.need || [38, 12])[0] + (D.need || [38, 12])[1] * got) * (1 + (D.count - 1) * 0.6)); /* 下一个天赋要多少进度 */
+  /* 困难、归弃的头一夜手里还没天赋，先热热身：前两分半钟从少到多（soft 越大，开头越稀）。普通不用，一开局就热闹 */
+  const warm = () => (S().night === 1 ? 1 - (D.soft || 0) * 0.6 * (1 - clamp(S().nt.T / 150, 0, 1)) : 1);
+  const grow = (a) => Math.min(a[2], a[0] + a[1] * (S().night - 1)) * warm(), cap = () => Math.round(grow(D.cap)), low = () => Math.max(1, Math.floor(grow(D.low) * (FAST ? 1.5 : 1)));
 
   /* ---------------- 排这一夜的怪 ---------------- */
   const open = (L) => Object.keys(ALL).filter((k) => ALL[k].wt > 0 && ALL[k].from <= L);
@@ -67,7 +71,7 @@ export function nightKit(A, mode) {
     let v = Math.random() * list.reduce((a, k) => a + w(k), 0); return list.find((k) => (v -= w(k)) < 0) || "walker";
   }
   const plain = (L) => { const l = ["walker", "runner", ...(L >= 1.1 ? ["spider"] : []), ...(L >= 1.3 ? ["hound"] : [])]; return l[(Math.random() * l.length) | 0]; };
-  function group(L, c) { /* 一波：一两种怪；没见过的新怪先出一两只 */
+  function group(L, c) { /* 挨着出来的几只：一两种怪；没见过的新怪先出一两只 */
     const out = []; let a = debut.length ? debut.shift() : draw(L); const first = !known.has(a), b = Math.random() < 0.5 ? draw(L) : plain(L), n = { [a]: 0, [b]: 0 };
     const most = (k) => Math.min(ALL[k].max || 99, first && k === a && k !== "walker" && k !== "runner" ? Math.max(2, ALL[k].pack || 0) : 99);
     for (let i = 0; i < c; i++) { let k = i < (ALL[a].pack || 1) || Math.random() < 0.62 ? a : b; if (n[k] >= most(k)) k = plain(L); n[k] = (n[k] || 0) + 1; out.push(k); }
@@ -75,14 +79,16 @@ export function nightKit(A, mode) {
   }
   function plan() {
     const s = S(), n = s.night, boss = !!s.boss, L0 = n + D.early, Q = boss ? 2 : 4, q = (boss ? BOSS_SEC : SPAWN_SEC) / Q;
-    const total = Math.round(clamp((260 + 26 * Math.min(n - 1, 11) + 10 * Math.max(0, n - 12)) * D.count * (s.mods.greed ? 1.3 : 1) * (boss ? 0.42 : 1), 40, 1300));
-    const has = Array.from({ length: Q }, (_, i) => boss || n > 1 || D.early > 0 || i % 2 === 1), big = Math.max(8, Math.round(total * (boss ? 0.15 : 0.1) * D.surge)), calm = total - big * has.filter(Boolean).length;
-    const share = boss ? [0.45, 0.55] : [0.22, 0.24, 0.26, 0.28], list = [], surges = [], used = new Set(); let left = calm;
+    const total = Math.round(clamp(((D.num || NUM)[0] + (D.num || NUM)[1] * Math.min(n - 1, 11) + 10 * Math.max(0, n - 12)) * D.count * (s.mods.greed ? 1.3 : 1) * (boss ? 0.42 : 1), 40, 1300));
+    const has = Array.from({ length: Q }, (_, i) => boss || n > 1 || D.early > 0 || i % 2 === 1), big = Math.max(8, Math.round(total * (boss ? 0.15 : 0.1) * Math.min(D.surge, 0.85 + 0.12 * n))), calm = total - big * has.filter(Boolean).length;
+    const soft = n === 1 ? D.soft || 0 : 0, share = boss ? [0.48, 0.52] : [0.24 - 0.1 * soft, 0.25 - 0.03 * soft, 0.25 + 0.04 * soft, 0.26 + 0.09 * soft], list = [], surges = [], used = new Set(); let left = calm;
     for (let i = 0; i < Q; i++) {
       const t0 = i * q, L = L0 + 0.9 * i / Q, cnt = i === Q - 1 ? left : Math.round(calm * share[i]); left -= cnt;
       for (const k of open(L).sort((a, b) => ALL[a].from - ALL[b].from)) if (!met.has(k)) { met.add(k); if (k !== "walker" && k !== "runner") debut.push(k); }
-      const span = has[i] ? q - 52 : q - 8, m = Math.max(3, Math.min(Math.floor(span / Math.max(10.5, 15 - n * 0.45)), Math.ceil(cnt / 3)));
-      for (let w = 0; w < m; w++) { const c = Math.round(cnt * (w + 1) / m) - Math.round(cnt * w / m), at = t0 + 1 + span * w / m; group(L, c).forEach((k, j) => list.push({ at: at + j * 0.55, k })); }
+      for (let j = 0; j < cnt;) { /* 平均摊在这一段里，一只接一只，中间不停；成群的种类（尸犬）一起来 */
+        const c = Math.min(cnt - j, 4 + ((Math.random() * 3) | 0)), ks = group(L, c), pk = Math.min(c, ALL[ks[0]].pack || 1), step = (q - 2) / cnt;
+        ks.forEach((k, m) => list.push({ at: t0 + 1 + step * (m < pk ? j : Math.max(0, j + m + rnd(-0.25, 0.25))) + (m < pk ? m * 0.35 : 0), k })); j += c;
+      }
       if (!has[i]) continue;
       const pool = SURGE.filter((x) => x.from <= L && !used.has(x)), fresh = pool.slice(-5), x = (fresh.length ? fresh : SURGE.slice(0, 1))[(Math.random() * Math.max(1, fresh.length)) | 0]; used.add(x);
       const at = t0 + q - 38, bag = Object.entries(x.mix).flatMap(([k, v]) => Array(v).fill(k)), cnts = {};
@@ -129,6 +135,7 @@ export function nightKit(A, mode) {
     if (r.length && Math.random() < (I.roof ? 0.9 : ph > 60 ? 0.55 : 0.2)) f.y = A.GROUND() - r[(Math.random() * r.length) | 0].h;
     return f;
   }
+  const near = () => { const s = S(), r = A.W() * 0.5 + 260; return s.foes.reduce((v, f) => v + (f.st !== "dead" && f.type !== "thief" && Math.abs(f.x - s.p.x) < r ? 1 : 0), 0); };
   function send(e) {
     const s = S(), I = ALL[e.k], same = s.foes.filter((f) => f.type === e.k && f.st !== "dead").length; let k = e.k;
     if (same >= (I.max || 99) && !e.elite) k = plain(s.night + D.early);
@@ -152,14 +159,14 @@ export function nightKit(A, mode) {
     N.T += real;
     N.alive = s.foes.reduce((v, f) => v + (f.st !== "dead" && f.type !== "feast" && f.type !== "boss" ? 1 : 0), 0);
     if (N.i < N.total) {
-      const lim = cap() * (N.list[N.i].s ? 1.4 : 1); let room = lim - N.alive;
-      N.quiet = N.alive ? 0 : (N.quiet || 0) + dt;
-      if (room > 0) N.clock += dt * (FAST ? 2 : 1) * (N.quiet > 2.5 ? 2.5 : 1); /* 场上满了就先等着，不会越堆越多；空着没事干，下一波就来得快一点 */
+      const v = FAST ? 2 : 1; let room = cap() - N.alive;
+      N.clock = Math.min(N.clock + dt * v, N.list[N.i].at + 6); N.since = (N.since || 0) + dt * v; /* 出怪的钟一直走，前面的打没打完都照样出；真挤满了（cap）最多欠着几只，免得一腾出地方就涌进来 */
+      if (N.since > MAX_WAIT || (N.since > 0.8 && near() < low())) N.clock = Math.max(N.clock, N.list[N.i].at); /* 身边快空了，或者隔太久没有新的：下一只马上来 */
       for (const g of N.surges) if (!g.said && N.clock >= g.at - 7) { g.said = true; say("怪潮 · " + g.name, "一大群正往这边来，最后跟着一只精英", "#ff9a7a", 3.4); sfx.rumble(1.6); A.shake(5); }
-      while (N.i < N.total && N.list[N.i].at <= N.clock && room > 0) { send(N.list[N.i++]); room--; N.alive++; }
-      if (N.i >= N.total) { N.all = true; if (N.boss) say("怪全出来了", "打光它们，首领就来", "#ffb36b", 2.6); else { say("怪全出来了", "打光它们，或者点「跳过」直接去下一夜", "#9ff0b0", 3.2); sfx.go(); } }
+      while (N.i < N.total && N.list[N.i].at <= N.clock && room > 0) { send(N.list[N.i++]); room--; N.alive++; N.since = 0; }
+      if (N.i >= N.total) { N.all = true; if (N.boss) say("怪全出来了", "首领马上就到", "#ffb36b", 2.6); else { say("怪全出来了", "打光它们，或者点「跳过」直接去下一夜", "#9ff0b0", 3.2); sfx.go(); } }
     } else if (N.boss) {
-      if (!N.bossIn) { N.end += dt; if (N.alive === 0 || N.end > 45) { N.bossIn = true; N.end = 0; s.banner = 2.2; s.nt.bossAt = s.time + 1.2; rest(); } }
+      if (!N.bossIn) { N.end += dt; if (N.alive === 0 || N.end > 10) { N.bossIn = true; N.end = 0; s.banner = 2.2; s.nt.bossAt = s.time + 1.2; rest(); } }
       else if (N.bossAt) { if (s.time >= N.bossAt) { N.bossAt = 0; A.boss(); } }
       else if (!s.foes.some((f) => f.type === "boss" && f.st !== "dead")) { finish("boss"); return; }
     } else if (N.alive === 0) { N.end += dt; if (N.end >= 10) { finish("clear"); return; } } else N.end = 0;
@@ -198,7 +205,7 @@ export function nightKit(A, mode) {
   const lose = (f) => { const N = S().nt; if (N && !f.free) N.dead++; }; /* 自己炸了、跑掉了：不给东西，但也算走了一只 */
 
   /* 通关以后带着天赋继续：从现在的数值接着涨，不会一下子翻好几倍。无尽 = 难度、源晶倍率都照现在的，一直往下打 */
-  function go(id) { const n = S().night, h = hpK(n), d = dmgK(n), old = D; if (id === "endless") { D = { ...old, name: "无尽长夜" + (old.gem > 1 ? `（${old.name}）` : "") }; cont = { n, hp: h, dmg: d }; return; } D = DIFF[id] || DIFF.normal; cont = { n, hp: h * Math.pow(D.hp / old.hp, 0.6), dmg: d * Math.pow(D.dmg / old.dmg, 0.6) }; }
+  function go(id) { const n = S().night, h = hpK(n), d = dmgK(n), old = D; if (id === "endless") { D = { ...old, name: "无尽长夜" + (old.gem > 1 ? `（${old.name}）` : "") }; cont = { n, hp: h, dmg: d }; return; } D = DIFF[id] || DIFF.normal; const [h1, d1] = D.base || [D.hp, D.dmg], [h0, d0] = old.base || [old.hp, old.dmg]; cont = { n, hp: h * Math.pow(h1 / h0, 0.6), dmg: d * Math.pow(d1 / d0, 0.6) }; }
 
   /* ==================== 画 ==================== */
   const clockText = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, "0")}`;

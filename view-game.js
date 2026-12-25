@@ -1,25 +1,25 @@
-import {avatar} from "./profile.js?v=1798216820";
-import { keyAction } from "./keybinds.js?v=1798216820";
+import {avatar} from "./profile.js?v=1798219032";
+import { keyAction } from "./keybinds.js?v=1798219032";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798216820";
-import { h, toast } from "./util.js?v=1798216820";
-import { touchControls, schemeToggle } from "./controls.js?v=1798216820";
-import { poolOf, allOf } from "./talents.js?v=1798216820";
-import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798216820";
-import { skinToggle, speedToggle } from "./skins.js?v=1798216820";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798216820";
-import { sfxToggle } from "./sfx.js?v=1798216820";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798219032";
+import { h, toast } from "./util.js?v=1798219032";
+import { touchControls, schemeToggle } from "./controls.js?v=1798219032";
+import { poolOf, allOf } from "./talents.js?v=1798219032";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798219032";
+import { skinToggle, speedToggle } from "./skins.js?v=1798219032";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798219032";
+import { sfxToggle } from "./sfx.js?v=1798219032";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798216820"), import("./charselect.js?v=1798216820")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798219032"), import("./charselect.js?v=1798219032")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
 const MODES = [ /* 顺序：普通 → 困难 → 归弃 → 无尽（通关后开）→ 伪源 Boss（通关后开，可以反复挑战）。数值在 night.js 的 DIFF */
-  { id: "normal", name: "普通", tag: "十夜 · 推荐", desc: "一夜 20 分钟，怪一波一波来。打光了，或者撑到天亮，就去下一夜。第 5 夜是长夜之影，第 10 夜是伪源。通关以后，天赋可以留着接着打。" },
+  { id: "normal", name: "普通", tag: "十夜 · 推荐", desc: "一夜 20 分钟，怪一直往外出。打光了，或者撑到天亮，就去下一夜。第 5 夜是长夜之影，第 10 夜是伪源。通关以后，天赋可以留着接着打。" },
   { id: "hard", name: "困难", tag: "源晶 ×3", desc: "怪多一半，血更厚，下手更重，新怪来得更早。每只怪掉的源晶是普通的三倍。" },
-  { id: "abyss", name: "归弃", tag: "源晶 ×10", desc: "怪多一倍还不止，精英身上带两三种本事，第一夜就不好过。每只怪掉的源晶是普通的十倍。" },
+  { id: "abyss", name: "归弃", tag: "源晶 ×10", desc: "怪多一倍还不止，精英身上带两三种本事，每过一夜都狠一大截。每只怪掉的源晶是普通的十倍。" },
   { id: "endless", name: "无尽长夜", tag: "", need: "clear", desc: "没有第十夜的尽头，一夜比一夜难，看你能撑到第几夜。适合冲排行榜。" },
   { id: "boss", name: "Boss", tag: "挑战", need: "clear", desc: "看已经打过的 Boss，点进去直接挑战。以后会有更多 Boss。" }
 ];
@@ -82,7 +82,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
           h("div", { class: "gi-wallet" }, wallet, !api.user ? h("a", { href: "#login", class: "muted" }, "登录后源晶和成绩才会保存") : null))),
       h("section", { class: "gi-feats" },
         feat("一局一条命", "死了就从第一夜重来，像死亡细胞一样。"),
-        feat("一夜二十分钟", "怪一波一波来，隔几分钟来一次怪潮。嫌慢可以开 ×2，怪全部出来以后还能跳过。"),
+        feat("一夜二十分钟", "怪一直往外出，隔几分钟来一次怪潮。嫌慢可以开 ×2，怪全部出来以后还能跳过。"),
         feat("打怪攒天赋", "攒满一格当场三选一：法术、道具、职业招式、角色专属。连杀、精英、宝箱攒得更快，有些凑成一对还会合成。"),
         feat("会动的街区", "钟楼、古树、客栈、风车，每夜重新拼一条街。敲钟能震晕所有怪，石像会醒过来帮你打，火盆全点亮有奖。"),
         feat("看准再闪", "闪避是朝方向冲刺，空中也能冲一次：跳、二段跳、冲刺能连成三段。敌人冒“!”时闪开会触发完美闪避。"),
