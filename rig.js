@@ -1,19 +1,20 @@
-import { drawForestChild } from "./forest-child.js?v=1798165558";
-import { drawSourceKing } from "./source-king.js?v=1798165558";
-import { drawKing } from "./king.js?v=1798165558";
-import { drawIllustrated } from "./illustrated.js?v=1798165558";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1798165558";
-import { drawCostumeLayer } from "./costumes.js?v=1798165558";
-import { rigLook, drawLook } from "./rig-looks.js?v=1798165558";
+import { drawForestChild } from "./forest-child.js?v=1798167970";
+import { drawSourceKing } from "./source-king.js?v=1798167970";
+import { drawKing } from "./king.js?v=1798167970";
+import { drawIllustrated } from "./illustrated.js?v=1798167970";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1798167970";
+import { drawCostumeLayer } from "./costumes.js?v=1798167970";
+import { rigLook, drawLook } from "./rig-looks.js?v=1798167970";
+import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798167970";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1798165558";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1798165558";
-import { skinOf } from "./skins.js?v=1798165558";
-import { drawSlash } from "./fx.js?v=1798165558";
-import { pixBody } from "./pixel.js?v=1798165558";
+import { drawHelmet } from "./moves.js?v=1798167970";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1798167970";
+import { skinOf } from "./skins.js?v=1798167970";
+import { drawSlash } from "./fx.js?v=1798167970";
+import { pixBody } from "./pixel.js?v=1798167970";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -171,7 +172,11 @@ export function poseOf(s, rig) {
 
   // ---------- 出招 ----------
   const M = s.M;
-  if ((s.st === "attack" && M) || (s.st === "skill" && !bow)) {
+  // 平滑、像素、优化版：每个角色照自己的武器出招（strikes.js）；手绘人偶在 illustrated-action.js 里用同一份，剧情里的人不走这里
+  const K = hasStrike(ch) && STRIKE_SKINS.has(skinOf(ch)) ? s.st === "attack" && M ? strikeOf(ch, s.move, M, t, { ground: s.ground, mem: rig, anim: an, shotA: s.shotA, pow: s.empowered || s.pow })
+    : s.st === "skill" && ch.autoWave ? strikeOf(ch, "skill", WAVE_M, t, { ground: s.ground, mem: rig, anim: an }) : null : null;
+  if (K) strikePose(P, K);
+  else if ((s.st === "attack" && M) || (s.st === "skill" && !bow)) {
     const T = s.st === "skill" ? 0.5 : M.t, a0 = s.st === "skill" ? 0.08 : M.a0, a1 = s.st === "skill" ? 0.22 : M.a1;
     const mv = s.st === "skill" ? "skill" : s.move;
     let [A0, A1] = SWINGS[mv] || SWINGS.l1;
@@ -193,7 +198,8 @@ export function poseOf(s, rig) {
   }
 
   // ---------- 弓（西蒙） ----------
-  if (bow) {
+  if (bow && K) bowPose(P, K);
+  else if (bow) {
     let a = s.belt ? 0.05 : (s.st === "run" ? 0.55 : 0.75), pull = 0, draw = false;
     if (s.st === "aim") { a = s.aimA ?? 0; pull = 14 * clamp(t, 0, 1) + 4; draw = true; }
     else if ((s.st === "attack" || s.st === "skill") && s.shotA != null) { a = s.shotA; draw = true; pull = s.st === "attack" && M && t < M.a0 ? 13 * t / M.a0 : (s.st === "attack" && M && t < M.a0 + 0.08 ? 0 : 3); }
@@ -207,8 +213,9 @@ export function poseOf(s, rig) {
   }
 
   // ---------- 大动作（参考火影一类 2D 格斗）：只改画面，不改判定 ----------
-  if (!bow) flair(P, s, rig, knight);
-  if (ch.guard) guardPose(P, s); // 高尔德：矛平端、盾挡在身前
+  if (K) { if (rig) { rig.lastJ = s.jumps || 0; if (rig.flipT > 0 && (rig.flipT += s.dt || 1 / 60) > 0.6) rig.flipT = 0; } }
+  else if (!bow) flair(P, s, rig, knight);
+  if (ch.guard && !K) guardPose(P, s); // 高尔德：矛平端、盾挡在身前
   if (ch.tide && s.tideShift > 0 && s.st !== "hurt" && s.st !== "ko") {
     const w = Math.sin(PI * clamp(s.tideShift / 0.38, 0, 1));
     P.lean = lerp(P.lean, -0.3, w);
@@ -256,6 +263,27 @@ export function poseOf(s, rig) {
   return P;
 }
 
+// 把 strikes.js 算好的姿势摆到骨架上：手的位置换成两节手臂的角度，步子换成腿的角度
+export const WAVE_M = { t: 0.5, a0: 0.08, a1: 0.22 }; // 乐尼的破魔斩（skill 状态）没有招式表，时间照旧
+function strikePose(P, q) {
+  const L = q.lean, bend = (a, r) => { const u = Math.acos(clamp(r / (UPPER + FORE), 0, 1)); return [a - L + u, a - L - u]; }, l = Math.abs(q.leg), k = q.tuck;
+  P.lean = L; P.x = q.x; P.y = q.y + q.drop; P.rot = q.rot; P.head = -L * 0.45; P.wpn = q.w - L; P.ws = q.ws; P.ow = q.ow - L; P.ows = q.ows ?? 1; P.smear = null; P.strike = q;
+  [P.fa1, P.fa2] = bend(q.arm, q.r);
+  if (q.two) { /* 后手也握到剑柄上 */
+    const h = [2 + Math.cos(q.arm - L) * q.r - Math.cos(P.wpn) * 6, SHO + Math.sin(q.arm - L) * q.r - Math.sin(P.wpn) * 6], b = ik2([-3, SHO + 1], h, UPPER, FORE); if (b) [P.ba1, P.ba2] = b;
+  } else if (q.or > 2) [P.ba1, P.ba2] = bend(q.oa, q.or); else { P.ba1 = D + 0.55; P.ba2 = D + 0.2; }
+  let f = [D - 0.12 - 0.85 * l, D + 0.05 + 0.2 * l], b = [D + 0.15 + 0.75 * l, D + 0.12 + 0.6 * l]; if (q.leg < 0) [f, b] = [b, f];
+  P.fl1 = lerp(f[0], D - 1.25, k); P.fl2 = lerp(f[1], D + 0.95, k); P.bl1 = lerp(b[0], D - 0.35, k); P.bl2 = lerp(b[1], D + 1.45, k);
+}
+// 西蒙：前手举弓，后手捏着弦往后拉；放完箭往后甩开
+function bowPose(P, q) {
+  const L = q.lean, a = q.w - L, h = q.arm - L, back = Math.abs(q.w) > D; P.fa1 = P.fa2 = h; P.wpn = a;
+  const hand = [2 + Math.cos(h) * 22, SHO + Math.sin(h) * 22], nock = [hand[0] - Math.cos(a) * (8 + q.pull), hand[1] - Math.sin(a) * (8 + q.pull)], b = ik2([-3, SHO + 1], nock, UPPER, FORE) || [D, D];
+  const open = [a + PI - 0.5, a + PI + 0.1], turn = (x, y) => y + Math.round((x - y) / (2 * PI)) * 2 * PI;
+  P.ba1 = lerp(b[0], turn(b[0], open[0]), q.rel); P.ba2 = lerp(b[1], turn(b[1], open[1]), q.rel);
+  P.head = back ? 0 : q.w * 0.3 - L * 0.6; P.bow = { a, pull: q.pull, back, cant: q.cant };
+}
+
 // 挥一刀：起手 → 出手（带拖影）→ 收招
 function swing(P, t, a0, a1, T, A0, A1, heavy, mv) {
   const rest = P.wpn;
@@ -286,20 +314,24 @@ export function drawRig(ctx, s, C, rig) {
   const P = poseOf(s, rig), ch = s.char || {}, knight = ch.look === "knight";
   if (s.pose) Object.assign(P, s.pose); /* 剧情里摆固定姿势（比如坐在椅子上） */
   const sk = skinOf(ch);
-  if (sk === "forestChild" && drawForestChild(ctx,s,rig)) return;
-  if (sk === "sourceKing" && drawSourceKing(ctx,s,rig)) return;
+  if (sk === "forestChild" || sk === "sourceKing") {
+    const B = borrowed(sk, s, rig); if (B) strikeFx(ctx, "back", B.q, B.C);
+    if ((sk === "forestChild" ? drawForestChild : drawSourceKing)(ctx, s, rig)) { if (B) strikeFx(ctx, "front", B.q, B.C); return; }
+  }
   if (sk === "king" && drawKing(ctx,s,rig)) return;
   if (s.st !== "run" && rig) rig.illustratedRun = undefined;
   if (sk === "illustrated" && drawIllustrated(ctx, s, P, C, rig)) return;
   if (sk === "tideIllustrated" && drawTideIllustrated(ctx, s, rig)) return;
   if (sk === "anim" && drawAnim(ctx, s, P, ch, rig, C)) return; // 逐帧动画：有这个动作的帧就画帧
   const art = sk === "art" ? artOf(ch.id) : sk === "art3d" || sk === "anim" ? artOf(ch.id + "3d") || artOf(ch.id) : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
-  const dagger = !!ch.burrow, bladeLen = knight ? 62 : ch.bladeLen || 40, look = rigLook(ch, sk);
+  const dagger = !!ch.burrow, bladeLen = (knight ? 62 : ch.bladeLen || 40) * (P.ws ?? 1), look = rigLook(ch, sk);
+  const Q = P.strike, fx = (layer) => { if (!Q) return; ctx.save(); ctx.translate((P.x || 0) - Q.x, P.y - Q.y - Q.drop); strikeFx(ctx, layer, Q, C); ctx.restore(); }; /* 刀光画在人后面，火花、碎石、线画在人前面 */
   const place = (g) => { /* 整个人的压扁、位移、翻身 */
     if (P.sx !== 1 || P.sy !== 1) g.scale(P.sx, P.sy);
     g.translate(P.x || 0, P.y);
     if (P.rot) { g.translate(0, -40); g.rotate(P.rot); g.translate(0, 40); }
   };
+  fx("back");
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   if (look) { /* 平滑、像素：每个人照人设各画各的（rig-looks.js） */
@@ -308,7 +340,7 @@ export function drawRig(ctx, s, C, rig) {
     place(ctx);
     if (sk === "pixel") { if (smear) smear(ctx); pixBody(ctx, (g, dots) => drawLook(g, s, P, C, look, null, dots)); } /* 刀光是半透明的，不进切边那一步 */
     else drawLook(ctx, s, P, C, look, smear);
-    ctx.restore(); return;
+    ctx.restore(); fx("front"); return;
   }
   place(ctx);
   const hip = [0, HIP];
@@ -329,7 +361,7 @@ export function drawRig(ctx, s, C, rig) {
   const [bk, bf] = limb([hip[0] - 2, hip[1]], P.bl1, P.bl2, THIGH, SHIN); line([[hip[0] - 2, hip[1]], bk, bf], legDark, 6);
   const baA = P.ba1 + P.lean, baB = P.ba2 + P.lean;
   const [be, bh] = limb(shoB, baA, baB, UPPER, FORE); line([shoB, be, bh], C.cloakDark, 5);
-  if (dagger) drawBlade(ctx, bh, baB + 2.6, 22, C, false); // 闲材：后手反握第二把短刀
+  if (dagger) drawBlade(ctx, bh, Q ? P.ow + P.lean : baB + 2.6, 22 * (P.ows ?? 1), C, false); // 闲材：后手反握第二把短刀
   const shieldFront = !!ch.guard && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
   if (ch.guard && !shieldFront) drawGuardShield(ctx, bh, P.lean, C, false); // 高尔德：盾背在后手
   if (ch.analyze) { // 尘洛：后手托着神阶书（金边，书页里有一点光）
@@ -422,7 +454,7 @@ export function drawRig(ctx, s, C, rig) {
   } else if (!ch.unarmed) drawBlade(ctx, fh, P.wpn + P.lean, bladeLen, C, knight, s.glow); /* unarmed：剧情里没拿武器的人（小时候的西蒙、工人） */
   line([sho, fe, fh], C.cloak, 6);
   ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(fh[0], fh[1], 2.6, 0, 7); ctx.fill(); // 手
-  ctx.restore();
+  ctx.restore(); fx("front");
 }
 
 function drawBlade(ctx, hand, a, len, C, thick, glow) {
@@ -444,7 +476,7 @@ function drawSmear(ctx, sho, sm, lean, R, C, thick, soft = true) {
 
 function drawBow(ctx, hand, B, lean, backHand, C, s) {
   const a = B.a + lean, n = [-Math.sin(a), Math.cos(a)], fw = [Math.cos(a), Math.sin(a)];
-  const top = [hand[0] + n[0] * 26 - fw[0] * 8, hand[1] + n[1] * 26 - fw[1] * 8], bot = [hand[0] - n[0] * 26 - fw[0] * 8, hand[1] - n[1] * 26 - fw[1] * 8];
+  const R = 26 * (B.cant || 1), top = [hand[0] + n[0] * R - fw[0] * 8, hand[1] + n[1] * R - fw[1] * 8], bot = [hand[0] - n[0] * R - fw[0] * 8, hand[1] - n[1] * R - fw[1] * 8]; /* cant：弓横过来拿，看着短一截 */
   ctx.strokeStyle = "#7a5530"; ctx.lineWidth = 4; ctx.shadowColor = C.glow; ctx.shadowBlur = s.glow ? 12 : 0;
   ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.quadraticCurveTo(hand[0] + fw[0] * 12, hand[1] + fw[1] * 12, bot[0], bot[1]); ctx.stroke(); ctx.shadowBlur = 0;
   const nock = B.pull > 0 ? [hand[0] - fw[0] * (8 + B.pull), hand[1] - fw[1] * (8 + B.pull)] : [hand[0] - fw[0] * 8, hand[1] - fw[1] * 8];

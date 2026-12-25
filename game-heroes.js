@@ -4,10 +4,10 @@
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
    hurt / armored / fatal 挨打；melee / dealt 打中；dmg / spd 倍率；rig / rigSt 画人；drawUnder / drawOver / hud 画别的。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798165558";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798165558";
-import { dashPose } from "./moves.js?v=1798165558";
-import { sfx } from "./sfx.js?v=1798165558";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798167970";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798167970";
+import { dashPose } from "./moves.js?v=1798167970";
+import { sfx } from "./sfx.js?v=1798167970";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -56,6 +56,7 @@ function stoneKit(char, A) {
   const K = char.stone; let b = 0, idle = 0, empT = 0, empCd = 0, constT = 0, tip = 0, empOn = false, empHit = false;
   const add = (v) => { b = Math.min(100, b + v); idle = 3; };
   return {
+    pow: () => empOn, rig: () => ({ pow: empOn }), /* 这一刀是强化过的：石头崩得更大（strikes.js） */
     heavy(down) {
       const P = A.P();
       if (!down || constT > 0) return true;

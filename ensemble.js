@@ -1,6 +1,6 @@
-import {drawBody,drawJump} from './illustrated-jump.js?v=crown1'
-import {drawAction,poses,colors} from './illustrated-action.js?v=crown1'
-import {stride} from './tengxi-stride.js?v=crown1'
+import {drawBody,drawJump} from "./illustrated-jump.js?v=1798167970"
+import {drawAction,poses,colors} from "./illustrated-action.js?v=1798167970"
+import {stride} from "./tengxi-stride.js?v=1798167970"
 
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
@@ -145,7 +145,7 @@ export function drawEnsemble(g,s,img,rig){
  }
  if(st==='attack'||st==='dodge'){
   const moving=st==='attack'&&!airborne&&!cloud&&Math.abs(s.vx)>42&&!s.M?.grab&&s.move!=='heavy'
-  return drawAction(g,s,img,moving?locomotion(s,rig,rest):null)
+  return drawAction(g,s,img,moving?locomotion(s,rig,rest):null,rig)
  }
  if(cloud)return draw([15+Math.sin(anim*5)*2,10,7,44,-20,-23,-47,-33],{feet:[0,0],flow:.85})
  if(airborne)return drawJump(g,s,img)

@@ -10,6 +10,7 @@ const styles={
  yanxin:[[44,0,66,51,36],76,21,-32,15,32,13,47,1,39,'#554455','#322937','#d59246'],
  chaolin:[[0,0,203,150,120],74,-5,-32,24,9,11,42,-39,-72,'#609684','#336365','#a5dfbd']
 }
+export const hipOf=id=>styles[id][1]
 const limit=x=>Math.max(0,Math.min(1,x))
 export function drawJump(g,s,img,landing=false){
  return drawBody(g,s,img,landing,null)
@@ -96,6 +97,7 @@ export function drawBody(g,s,img,landing,action){
  g.restore()
  poly(rock?'#d5aa77':coat,-19,-56,9,-52,22,-37,0,-42,-33,-29)
  g.save();g.translate(X,Y);g.rotate(P?P[5]*Math.PI/180-a:((rock?angle-27*(1-lift)-32*load-36*sink:angle+load*16)-drive*(bow?6:water?12:23)+drag*(water?-22:rock?7:boy?-18:13)+sink*9)*Math.PI/180-a*.62)
+ if(action?.ws!=null&&action.ws!==1)g.scale(action.ws,1) // 横着扫的时候，武器朝着看的人，看着短一截
  if(scholar){
   line('#352436',7,-16,0,35,0);line(trim,4,23,0,30,0)
   poly(trim,30,0,43,-10,56,0,43,10);poly(dark,36,0,43,-6,50,0,43,6);dot('#fff9ce',43,0,3)
@@ -105,6 +107,10 @@ export function drawBody(g,s,img,landing,action){
  else {const W=rock?12:wind?2:6,L=rogue?40:rock?85:98
  line(boot,6,-18,0,15,0);poly(rock?'#9e8275':'#bec1d5',13,-W,L-11,-W,L,0,L-14,W,13,W);poly('#f2e6cc',13,-W,L-11,-W,L,0,13,0);line(rock?'#c69f79':'#dcaa51',5,13,-W-6,13,W+6);if(boy)dot('#4994ba',13,0,4)}
  g.restore()
+ if(rogue&&action?.off!=null){ // 闲材出招时左手也抽出一把匕首
+  g.save();g.translate(P[6],P[7]);g.rotate(action.off-a);if(action.ows!=null)g.scale(action.ows,1)
+  line(boot,6,-14,0,8,0);poly('#bec1d5',8,-6,29,-6,38,0,26,6,8,6);poly('#f2e6cc',8,-6,29,-6,38,0,8,0);line('#dcaa51',4,8,-11,8,11);g.restore()
+ }
  if(P&&boy)arm(X-15*Math.cos(P[5]*Math.PI/180-a),Y-15*Math.sin(P[5]*Math.PI/180-a),true)
  else if(scholar){
   const grab=s.st==='attack'&&s.M?.grab

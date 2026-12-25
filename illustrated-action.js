@@ -1,4 +1,5 @@
-import { drawBody } from './illustrated-jump.js?v=crown1'
+import { drawBody, hipOf } from "./illustrated-jump.js?v=1798167970"
+import { hasStrike, strikeOf, strikeFx, handOf, handB, spot, SHO, SHOB } from "./strikes.js?v=1798167970"
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const rad=Math.PI/180
@@ -14,7 +15,55 @@ export const poses={
  chaolin:[[2,0,0,40,-23,-71,-23,-6],[-14,10,8,25,-65,-89,29,-29],[13,9,16,66,-40,-9,-44,-29],[-15,12,15,40,-43,-78,49,-47]]
 }
 export const colors={chenluo:'#ffe091',tengxi:'#adffa5',lenie:'#ffc557',weijie:'#9addff',ximeng:'#daf48d',xiancai:'#df99ff',yanxin:'#ffad48',chaolin:'#65ffed'}
-export function drawAction(g,s,img,motion=null){
+// Attacks share the per-weapon key poses in strikes.js. Those are written for the
+// 90-unit rig; the painted puppet is the same body 1.16 times larger, so a
+// uniform scale about the feet maps shoulders, reach, ground and effects alike.
+const K=1.16
+// Grip-to-tip length of each painted weapon, in rig units.
+const TIP={chenluo:21.5,tengxi:26,lenie:42,weijie:42,xiancai:17,yanxin:36.5,chaolin:21.5}
+const SOFT={xiancai:'#f6d9ff'}
+// Puppet pose -> rig pose, used as the start and end of every attack.
+function toRig(id,p){
+ const a=p[0]*rad,c=Math.cos(a),n=Math.sin(a),H=hipOf(id)
+ const at=(x,y)=>[(x*c-y*n)/2/K,(x*n+y*c-H+p[1])/2/K]
+ const q={lean:a,x:0,y:p[1]/2/K,drop:0,leg:0,rot:0,tuck:0,ws:1,sh:0,w:p[5]*rad}
+ const polar=(h,S)=>[Math.atan2(h[1]-S[1],h[0]-S[0]),Math.hypot(h[0]-S[0],h[1]-S[1])]
+ ;[q.arm,q.r]=polar(at(p[3],p[4]),spot(q,SHO));[q.oa,q.or]=polar(at(p[6],p[7]),spot(q,SHOB))
+ q.ow=q.oa
+ return q
+}
+function drawStrike(g,s,img,q,motion,base,air,bow,k){
+ const id=s.char.id,a=q.lean,c=Math.cos(a),n=Math.sin(a),H=hipOf(id),sink=2*K*(q.drop+Math.max(0,q.y))
+ const flat=q.rot?{...q,rot:0}:q,X=K*q.x,Y=K*Math.min(0,q.y)
+ // Absolute rig point -> the hip-relative, leaned frame used by drawBody.
+ const local=h=>{const x=2*(K*h[0]-X),y=2*(K*h[1]-Y)+H-sink;return [x*c+y*n,y*c-x*n]}
+ const grip=local(handOf(flat)),w=q.w-a
+ let off=q.or>2?local(handB(flat)):[base[6],base[7]],pull=0
+ if(q.two)off=[grip[0]-15*Math.cos(w),grip[1]-15*Math.sin(w)]
+ if(bow){
+  pull=clamp(q.pull/15);const reach=14+48*pull
+  const nock=[grip[0]-reach*Math.cos(w),grip[1]-reach*Math.sin(w)]
+  off=[nock[0]+(-46-nock[0])*q.rel,nock[1]+(-34-nock[1])*q.rel]
+ }
+ let p=[a/rad,sink+(motion?motion.p[1]*.42:0),0,grip[0],grip[1],q.w/rad,off[0],off[1]]
+ if(bow)p=p.map((v,i)=>base[i]+(v-base[i])*k)
+ const l=Math.abs(q.leg)*(bow?k:1),tuck=q.tuck*(bow?k:1),far=[23+17*l,-23-17*l]
+ const foot=i=>[far[i]+((i?-14:24)-far[i])*tuck,Math.max(air?(i?26:14):0,(i?50:38)*tuck),(i?.8:.12)*tuck,i?-10:10]
+ const legs=motion?.legs||(q.leg<0?[[...foot(1).slice(0,3),10],[...foot(0).slice(0,3),-10]]:[foot(0),foot(1)])
+ const C={glow:colors[id],soft:SOFT[id]},fx=layer=>{g.save();g.scale(K,K);strikeFx(g,layer,q,C);g.restore()}
+ // The off-hand dagger slides out during the windup and is put away at the end.
+ const knife=clamp(Math.min((s.t||0)/.04,((s.M.t||.34)-(s.t||0))/.08))
+ g.save()
+ if(s.tideBack||bow&&s.lookBack)g.scale(-1,1)
+ fx('back')
+ g.save();g.translate(X,Y)
+ if(q.rot){g.translate(0,-40*K);g.rotate(q.rot);g.translate(0,40*K)}
+ drawBody(g,s,img,false,{p,legs,flow:Math.sin(Math.PI*Math.min(1,(s.t||0)/(s.M.t||.34))),pull,ws:q.ws,ows:(q.ows??1)*knife,off:id==='xiancai'&&knife>0?q.ow:null})
+ g.restore()
+ fx('front')
+ g.restore();return true
+}
+export function drawAction(g,s,img,motion=null,rig=null){
  const id=s.char.id
  if(!poses[id]||(!img?.naturalWidth&&id!=="tengxi"&&id!=="chenluo"))return false
  const dash=s.st==='dodge',heavy=s.move==='heavy'||s.empowered
@@ -39,6 +88,11 @@ export function drawAction(g,s,img,motion=null){
  if(water&&heavy){prep[4]=-91;end[5]=20;end[4]=-25}
  }
  const grab=!dash&&s.M.grab
+ if(!dash&&!grab&&hasStrike(s.char)){
+  const theta=Math.atan2(Math.sin(s.shotA||0),Math.abs(Math.cos(s.shotA||0))),base=motion?.p||rest
+  const q=strikeOf(s.char,s.move,s.M,t,{ground:!air,mem:rig,anim:s.anim||0,shotA:bow?theta:s.shotA,pow:s.empowered||s.pow,rest:toRig(id,base),len:TIP[id],aimY:-52/K})
+  if(q)return drawStrike(g,s,img,q,motion,base,air,bow,bow?down*(1-recover):1)
+ }
  if(grab){
   prep=[-12,12,8,31,-28,-58,-12,-27]
   end=[27,19,21,18,-11,22,65,-61]

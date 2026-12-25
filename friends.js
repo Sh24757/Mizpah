@@ -1,5 +1,5 @@
-import {h,toast,modal,fmtTime} from "./util.js?v=1798165558";
-import {avatar} from "./profile.js?v=1798165558";
+import {h,toast,modal,fmtTime} from "./util.js?v=1798167970";
+import {avatar} from "./profile.js?v=1798167970";
 
 let rows=[],owner,off,ready=false,problem=false,version=0,active="";
 const listeners=new Set(),names=new Map();

@@ -1,14 +1,15 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798165558";
-import { sfx } from "./sfx.js?v=1798165558";
-import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798165558";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798165558";
-import { skinOf } from "./skins.js?v=1798165558";
-import { drawFx } from "./fx.js?v=1798165558";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798165558";
-import { spellById } from "./spells.js?v=1798165558";
-import { classicBody, classicArm, classicWeapon } from "./classic.js?v=1798165558";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798165558";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798165558";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798167970";
+import { sfx } from "./sfx.js?v=1798167970";
+import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798167970";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798167970";
+import { skinOf } from "./skins.js?v=1798167970";
+import { drawFx } from "./fx.js?v=1798167970";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798167970";
+import { spellById } from "./spells.js?v=1798167970";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798167970";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798167970";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798167970";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798167970";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -64,8 +65,8 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798165558";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798165558";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798167970";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798167970";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -431,6 +432,10 @@ export class Fighter {
       dmg: Math.round(this.atkV * M.dmg * 2), kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: this.move === "heavy" || this.move === "l3", heavyEn: this.move === "heavy", g: this.belt ? 0 : ARROW_G, /* 忍斗没有高低，箭不往下掉 */ gy: this.world.ground, home: this.autoTarget || null }); // 自动瞄准的箭会追踪；普通箭能用闪避躲开
     if (skinOf(this.char)==="king") arrowBurst(this,this.waves.at(-1),this.x+dx*24,this.y-52+dy*24,true);
     /* 射箭的声音：sfx.js 的 watchFighter 看到新箭就放 */
+  }
+  strike() { // 经典皮肤这一刻的出招姿势（没在出招就是 null）
+    const M = this.st === "attack" ? this.M || (this.move && this.mv(this.move)) : this.st === "skill" && this.char.autoWave ? WAVE_M : null; if (!M) return null;
+    return strikeOf(this.char, this.st === "skill" ? "skill" : this.move, M, this.t, { ground: this.ground, classic: true, mem: this.rig || (this.rig = {}), anim: this.anim, shotA: this.shotA, pow: this.remote ? this.illustratedEmpower === 2 : this.empOn });
   }
   mv(name) {
     if (this.char.guard || name === "ram") { const g = guardMv(this, name); if (g) return g; } // 高尔德：矛、盾撞、还一矛、盾墙冲撞
@@ -1549,7 +1554,7 @@ export class Fighter {
         const pass = this.passing && this.move === "l3"; // 藤希穿身而过的第三下：身前身后都算
         const x0 = pass ? this.x - 50 : this.face > 0 ? this.x - back : this.x - M.rx, x1 = pass ? this.x + 50 : this.face > 0 ? this.x + M.rx : this.x + back;
         const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);
-        if (!this.slashed) { this.slashed = true; if (!this.remote) sfx.from(this).swing(this.move === "heavy", this.char.id); this.fx.slash(this.x, this.y - M.ry * 0.55, this.face, this.move === "heavy" ? "#ffe08a" : this.C.glow); }
+        if (!this.slashed) { this.slashed = true; if (!this.remote) sfx.from(this).swing(this.move === "heavy", this.char.id); if (!ownSlash(this.char, skinOf(this.char))) this.fx.slash(this.x, this.y - M.ry * 0.55, this.face, this.move === "heavy" ? "#ffe08a" : this.C.glow); } /* 以前谁出招都是同一道半圆弧光；现在刀光跟着各自的武器走，画在人身上（strikes.js） */
         for (const f of targets) {
           if (f.ko || this.hitSet.has(f)) continue;
           const b = f.hurtbox();
@@ -1985,7 +1990,13 @@ export class Fighter {
     if (this.flashT > 0) ctx.filter = "brightness(2.2)"; // 挨打闪白
     const ultAge = this.ultAt == null ? null : this.anim - this.ultAt;
     if (this.char.id === "selians" && skinOf(this.char) !== "art3d") drawOathImpact(ctx, ultAge);
-    if (skinOf(this.char) === "classic") { // 经典皮肤：旧版动作
+    const classic = skinOf(this.char) === "classic", hit = classic && hasStrike(this.char) ? this.strike() : null;
+    if (hit) { // 经典皮肤出招：每个角色照自己的武器（strikes.js）
+      const front = this.char.guard && classicShieldFront(this), back = this.char.weapon === "bow" && Math.abs(this.shotA || 0) > Math.PI / 2;
+      strikeFx(ctx, "back", hit, C);
+      classicStrike(ctx, this.char, C, hit, { vx: this.vx, anim: this.anim, ready: this.en >= 100 && !(this.sealT > 0), lookBack: back, shieldFront: front, shield: this.char.guard ? (g, sx, sy, fr) => classicShield(g, this, 0, fr, [sx, sy]) : null });
+      strikeFx(ctx, "front", hit, C);
+    } else if (classic) { // 经典皮肤：旧版动作
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
     if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = this.vx && Math.sign(this.vx) !== f ? -0.1 : 0.12; } // 倒退走：身子往后仰一点
     if (this.st === "idle") bob = Math.sin(this.anim * 3) * 1.5;
@@ -2031,12 +2042,7 @@ export class Fighter {
     ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
     classicArm(ctx, this.char, C);
     if (BOW) { // 弓：在手上横着，弦往回拉
-      const pull = this.st === "aim" ? 14 * Math.min(1, this.t) + 4 : (this.st === "attack" && this.M && this.t < this.M.a0) ? 12 * this.t / this.M.a0 : 0;
-      ctx.strokeStyle = "#7a5530"; ctx.lineWidth = 4; ctx.shadowColor = C.glow; ctx.shadowBlur = this.en >= 100 && !(this.sealT > 0) ? 12 : 0;
-      ctx.beginPath(); ctx.arc(0, -4, 28, 0.62, Math.PI - 0.62); ctx.stroke(); ctx.shadowBlur = 0;
-      const ex = 28 * Math.cos(0.62), ey = -4 + 28 * Math.sin(0.62);
-      ctx.strokeStyle = "rgba(240,235,220,0.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(0, ey - pull); ctx.lineTo(-ex, ey); ctx.stroke();
-      if (pull > 0) { ctx.strokeStyle = "#d9c9a3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ey - pull); ctx.lineTo(0, 40); ctx.stroke(); } // 搭在弦上的箭
+      classicBow(ctx, C, this.st === "aim" ? 14 * Math.min(1, this.t) + 4 : (this.st === "attack" && this.M && this.t < this.M.a0) ? 12 * this.t / this.M.a0 : 0, this.en >= 100 && !(this.sealT > 0));
     } else classicWeapon(ctx, this.char, C, this.en >= 100 && !(this.sealT > 0), this.anim);
     ctx.restore();
     if (shieldFront) classicShield(ctx, this, bob, true); // 高尔德：盾挡在身前

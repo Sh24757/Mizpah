@@ -1,30 +1,32 @@
-import { classicBody, classicArm, classicWeapon } from "./classic.js?v=1798165558";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798165558";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798165558";
-import { randomCastle } from "./room-gen.js?v=1798165558";
-import { hitProps, drawProps } from "./props.js?v=1798165558";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798165558";
-import { LOST } from "./lost-city.js?v=1798165558"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving } from "./vistas.js?v=1798165558";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798165558";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798165558";
-import { keyAction } from "./keybinds.js?v=1798165558";
-import { shakeMul } from "./settings.js?v=1798165558";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798167970";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798167970";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798167970";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798167970";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798167970";
+import { randomCastle } from "./room-gen.js?v=1798167970";
+import { hitProps, drawProps } from "./props.js?v=1798167970";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798167970";
+import { LOST } from "./lost-city.js?v=1798167970"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving } from "./vistas.js?v=1798167970";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798167970";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798167970";
+import { keyAction } from "./keybinds.js?v=1798167970";
+import { shakeMul } from "./settings.js?v=1798167970";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1798165558";
-import { sfx } from "./sfx.js?v=1798165558";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798165558";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798165558";
-import { holdAttack } from "./controls.js?v=1798165558";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798165558";
-import { skinOf } from "./skins.js?v=1798165558";
-import { drawFx } from "./fx.js?v=1798165558";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798165558";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798165558";
-import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798165558";
-import { heroKit } from "./game-heroes.js?v=1798165558"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1798167970";
+import { sfx } from "./sfx.js?v=1798167970";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798167970";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798167970";
+import { holdAttack } from "./controls.js?v=1798167970";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798167970";
+import { skinOf } from "./skins.js?v=1798167970";
+import { drawFx } from "./fx.js?v=1798167970";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798167970";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798167970";
+import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798167970";
+import { heroKit } from "./game-heroes.js?v=1798167970"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -827,7 +829,7 @@ export function createGame(canvas, char, hooks = {}) {
           return true;
         });
         if (P.move === "heavy" && char.autoWave && !P.heavyWaved) { P.heavyWaved = true; S.waves.push({ x: P.x + P.face * 30, y: P.y - 50, dx: P.face, dy: 0, dir: P.face, dist: 0, hit: P.hitSet, ctl: true }); S.shake = Math.max(S.shake, 6); } // 乐尼：重击同时放出带控制的新月斩
-        if (!P.slashed) P.slashed = true, sfx.swing(P.move === "heavy", char.id), slash(P.x, P.y - M.ry * 0.55, P.face, P.move === "heavy" ? "#ffe08a" : C.glow);
+        if (!P.slashed) P.slashed = true, sfx.swing(P.move === "heavy", char.id), ownSlash(char, skinOf(char)) || slash(P.x, P.y - M.ry * 0.55, P.face, P.move === "heavy" ? "#ffe08a" : C.glow); /* 刀光画在人身上（strikes.js），没登记的人才用那道半圆 */
       }
       if (P.t >= M.t) {
         if (P.move === "heavy" && M.multi && char.heavyShield && P.segHits && P.segHits.size >= M.hits.length) { // 塞连斯：重击三下全中 → 护盾 5 秒
@@ -1369,7 +1371,14 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.hitFlash > 0) ctx.filter = "brightness(2.2)";
     const ultAge = P.ultAt == null ? null : P.anim - P.ultAt;
     if (char.id === "selians" && skinOf(char) !== "art3d") drawOathImpact(ctx, ultAge);
-    if (skinOf(char) === "classic") { // 经典皮肤：旧版动作
+    const classic = skinOf(char) === "classic", SM = !classic || !hasStrike(char) ? null : P.st === "attack" ? P.M || (P.move && mv(P.move)) : P.st === "skill" && char.autoWave ? WAVE_M : null;
+    const hit = SM ? strikeOf(char, P.st === "skill" ? "skill" : P.move, SM, P.t, { ground: P.ground, classic: true, mem: P.rig || (P.rig = {}), anim: P.anim, shotA: P.shotA, pow: K && K.pow ? K.pow() : false }) : null;
+    if (hit) { // 经典皮肤出招：每个角色照自己的武器（strikes.js，和竞技场同一份）
+      const G = char.guard ? { C, st: P.st, move: P.move, wallT: 0 } : null;
+      strikeFx(ctx, "back", hit, C);
+      classicStrike(ctx, char, C, hit, { vx: P.vx, anim: P.anim, ready: P.en >= 100, lookBack: char.weapon === "bow" && Math.abs(P.shotA || 0) > Math.PI / 2, shieldFront: G && classicShieldFront(G), shield: G ? (g, sx, sy, fr) => classicShield(g, G, 0, fr, [sx, sy]) : null });
+      strikeFx(ctx, "front", hit, C);
+    } else if (classic) { // 经典皮肤：旧版动作
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
     if (P.st === "run") { legA = Math.sin(P.anim * 14) * 0.7; bob = Math.abs(Math.sin(P.anim * 14)) * 3; lean = 0.12; }
     if (P.st === "idle") bob = Math.sin(P.anim * 3) * 1.5;
@@ -1381,10 +1390,10 @@ export function createGame(canvas, char, hooks = {}) {
       const M = P.M || mv(P.move), k = clamp(P.t / M.a1, 0, 1);
       const MS = M.multi && !M.noLunge; // 未结的多段普攻：动作还是一刀，只是伤害分三下
       const seg = MS ? (P.t % (M.t / 3)) / (M.t / 3) : 0, odd = MS && Math.floor(P.t / (M.t / 3)) % 2 === 1;
-      armA = MS ? (odd ? 1.0 - seg * 3.2 : -2.2 + seg * 3.2) : P.move === "heavy" ? -2.6 + k * 3.6 : P.move === "l3" ? 1.2 - k * 3.4 : P.move === "l2" ? -1.6 + k * 2.8 : -2.2 + k * 3.0;
+      armA = (MS ? (odd ? 1.0 - seg * 2.4 : -1.6 + seg * 2.6) : P.move === "heavy" ? -2.6 + k * 3.9 : P.move === "l3" ? -2.2 + k * 3.6 : P.move === "l2" ? 1.0 - k * 2.4 : -1.6 + k * 2.8) - Math.PI; /* 在身前挥（以前少转半圈，武器全挥到背后去了） */
       lean = 0.15;
     }
-    if (P.st === "skill") { armA = -2.4 + clamp(P.t / 0.2, 0, 1) * 3.2; lean = 0.2; }
+    if (P.st === "skill") { armA = -1.8 + clamp(P.t / 0.2, 0, 1) * 2.0 - Math.PI; lean = 0.2; }
     if (P.st === "aim") { armA = -2.6; lean = -0.1; }
     if (P.st === "plunge") { armA = 3.0; legA = 0.3; }
     if (P.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; } // 落地蹲着收招
@@ -1409,12 +1418,7 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
     classicArm(ctx, char, C);
     if (BOW) { // 弓：拉弦
-      const pull = P.st === "aim" ? 18 : (P.st === "attack" && P.M && P.t < P.M.a0) ? 12 * P.t / P.M.a0 : 0;
-      ctx.strokeStyle = "#7a5530"; ctx.lineWidth = 4; ctx.shadowColor = C.glow; ctx.shadowBlur = P.en >= 100 ? 12 : 0;
-      ctx.beginPath(); ctx.arc(0, -4, 28, 0.62, Math.PI - 0.62); ctx.stroke(); ctx.shadowBlur = 0;
-      const ex = 28 * Math.cos(0.62), ey = -4 + 28 * Math.sin(0.62);
-      ctx.strokeStyle = "rgba(240,235,220,0.8)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(0, ey - pull); ctx.lineTo(-ex, ey); ctx.stroke();
-      if (pull > 0) { ctx.strokeStyle = "#d9c9a3"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ey - pull); ctx.lineTo(0, 40); ctx.stroke(); }
+      classicBow(ctx, C, P.st === "aim" ? 18 : (P.st === "attack" && P.M && P.t < P.M.a0) ? 12 * P.t / P.M.a0 : 0, P.en >= 100);
     } else classicWeapon(ctx, char, C, P.en >= 100, P.anim);
     ctx.shadowBlur = 0; ctx.restore();
     } else {
