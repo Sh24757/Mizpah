@@ -1,40 +1,40 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798221050";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798221050";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798221050";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798221050";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798221050";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798221050";
-import { randomCastle } from "./room-gen.js?v=1798221050";
-import { hitProps, drawProps } from "./props.js?v=1798221050";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798221050";
-import { LOST } from "./lost-city.js?v=1798221050"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798221050";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798221050";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798221050";
-import { keyAction } from "./keybinds.js?v=1798221050";
-import { shakeMul } from "./settings.js?v=1798221050";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798222740";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798222740";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798222740";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798222740";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798222740";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798222740";
+import { randomCastle } from "./room-gen.js?v=1798222740";
+import { hitProps, drawProps } from "./props.js?v=1798222740";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798222740";
+import { LOST } from "./lost-city.js?v=1798222740"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798222740";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798222740";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798222740";
+import { keyAction } from "./keybinds.js?v=1798222740";
+import { shakeMul } from "./settings.js?v=1798222740";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1798221050";
-import { sfx } from "./sfx.js?v=1798221050";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798221050";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798221050";
-import { holdAttack } from "./controls.js?v=1798221050";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798221050";
-import { skinOf } from "./skins.js?v=1798221050";
-import { drawFx } from "./fx.js?v=1798221050";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798221050";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798221050";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798221050";
-import { ride, mount, foam } from "./cloud.js?v=1798221050";
-import { heroKit } from "./game-heroes.js?v=1798221050"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798221050"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798221050"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS } from "./characters.js?v=1798222740";
+import { sfx } from "./sfx.js?v=1798222740";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798222740";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798222740";
+import { holdAttack } from "./controls.js?v=1798222740";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798222740";
+import { skinOf } from "./skins.js?v=1798222740";
+import { drawFx } from "./fx.js?v=1798222740";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798222740";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798222740";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798222740";
+import { ride, mount, foam } from "./cloud.js?v=1798222740";
+import { heroKit } from "./game-heroes.js?v=1798222740"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798222740"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798222740"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798221050";
-import { makeStreet, streetKit } from "./street.js?v=1798221050";
-import { nightKit } from "./night.js?v=1798221050";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798222740";
+import { makeStreet, streetKit } from "./street.js?v=1798222740";
+import { nightKit } from "./night.js?v=1798222740";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
 export function createGame(canvas, char, hooks = {}) {
@@ -821,7 +821,7 @@ export function createGame(canvas, char, hooks = {}) {
     text(f.x + rand(-10, 10), f.y - f.h - 10, dmg ? String(dmg) : "护罩", !dmg ? "#e9f2ff" : crit ? "#ffb347" : "#fff", crit && dmg > 0);
     burst(f.x, f.y - f.h * 0.55, crit ? "#ffcf70" : "#d8ecff", crit ? 12 : 7, 220);
     S.stop = Math.max(S.stop, heavy ? 0.09 : 0.045);
-    S.shake = Math.max(S.shake, heavy ? 7 : 3);
+    S.heat = (S.heat || 0) + 1; S.shake = Math.max(S.shake, (heavy ? 7 : 3) * clamp(1.2 - S.heat * 0.25, 0.15, 1)); /* 打中得越密晃得越轻：怪少的时候和原来一样，一大群的时候画面不会一直抖 */
     // 霸体：重甲敌人要先打掉韧性
     f.poise -= noCC ? 0 : heavy ? 40 : 12;
     if (!noCC && (f.poise <= 0 || f.armor === 0)) {
@@ -1918,7 +1918,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   function draw() {
     ctx.save();
-    if (S.shake > 0) { const sk = S.shake * shakeMul(); ctx.translate(rand(-sk, sk), rand(-sk, sk)); }
+    if (S.shake > 1) { const sk = S.shake * shakeMul(); ctx.translate(rand(-sk, sk), rand(-sk, sk)); } /* 不到一个像素的晃动看不出来，只会让画面发虚 */
     if (S.camY) ctx.translate(0, -Math.round(S.camY)); /* 往下挖的关卡：整个世界跟着镜头上下移 */
     drawBG();
     WY.drawUnder(ctx, S.cam, S.time); // 伪源：连接花的丝、肉浪、分裂花
@@ -1953,8 +1953,12 @@ export function createGame(canvas, char, hooks = {}) {
     if (!paused && S.nt && !S.choosing) S.rT = (S.rT || 0) + Math.min(0.25, (t - last) / 1000 || 0) * speed; /* 真实过了多久：night.js 的倒计时用 */
     last = t;
     if (!paused) {
+      /* 顿帧、慢动作只留在竞技场（2026-12-26 站长要的）：这边怪一多，几乎每一帧都有打中的，会一直停着（后几夜只剩六成速度）。
+         打中、挨打、完美闪避、放大招、打死首领都不停不慢，只有倒下、通关那一下还慢放 */
+      if (!S.over) S.stop = S.slow = 0;
       if (S.stop > 0) { S.stop -= dt; dt = 0; }
       if (S.slow > 0) { S.slow -= dt; dt *= 0.3; }
+      S.heat = Math.max(0, (S.heat || 0) * (1 - Math.min(1, dt * 2.5))); /* 这一会儿打中得有多密，见 hitFoe 里的 S.shake */
       if (S.aiming) dt *= 0.08; // 瞄大招时世界几乎静止
       S.flash = Math.max(0, S.flash - dt * 2);
       S.shake = Math.max(0, S.shake - (dt || 0.016) * 30);

@@ -1,19 +1,19 @@
-import {avatar} from "./profile.js?v=1798221050";
-import { keyAction } from "./keybinds.js?v=1798221050";
+import {avatar} from "./profile.js?v=1798222740";
+import { keyAction } from "./keybinds.js?v=1798222740";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798221050";
-import { h, toast } from "./util.js?v=1798221050";
-import { touchControls, schemeToggle } from "./controls.js?v=1798221050";
-import { poolOf, allOf } from "./talents.js?v=1798221050";
-import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798221050";
-import { newRun, endRun, noteRun, payRun, claimRuns } from "./run-gems.js?v=1798221050";
-import { skinToggle, speedToggle } from "./skins.js?v=1798221050";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798221050";
-import { sfxToggle } from "./sfx.js?v=1798221050";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798222740";
+import { h, toast } from "./util.js?v=1798222740";
+import { touchControls, schemeToggle } from "./controls.js?v=1798222740";
+import { poolOf, allOf } from "./talents.js?v=1798222740";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798222740";
+import { newRun, endRun, noteRun, payRun, claimRuns } from "./run-gems.js?v=1798222740";
+import { skinToggle, speedToggle } from "./skins.js?v=1798222740";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798222740";
+import { sfxToggle } from "./sfx.js?v=1798222740";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798221050"), import("./charselect.js?v=1798221050")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798222740"), import("./charselect.js?v=1798222740")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -86,7 +86,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         feat("一夜二十分钟", "怪一直往外出，隔几分钟来一次怪潮。嫌慢可以开 ×2，怪全部出来以后还能跳过。"),
         feat("打怪攒天赋", "攒满一格当场三选一：法术、道具、职业招式、角色专属。连杀、精英、宝箱攒得更快，有些凑成一对还会合成。"),
         feat("会动的街区", "钟楼、古树、客栈、风车，每夜重新拼一条街。敲钟能震晕所有怪，石像会醒过来帮你打，火盆全点亮有奖。"),
-        feat("看准再闪", "闪避是朝方向冲刺，空中也能冲一次：跳、二段跳、冲刺能连成三段。敌人冒“!”时闪开会触发完美闪避。"),
+        feat("看准再闪", "闪避是朝方向冲刺，空中也能冲一次：跳、二段跳、冲刺能连成三段。敌人冒“!”时闪开会触发完美闪避，能量 +30。"),
         feat("长夜之影 · 伪源", "第 5 夜是长夜之影：放弹、瞬移、召地刺。第 10 夜是伪源：有存在、无灵的假源，要砍断宴肉、拿分裂花才打得死。")),
       h("section", { class: "card gi-keys" },
         h("h3", { text: "操作" }),
