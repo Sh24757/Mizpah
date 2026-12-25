@@ -1,7 +1,9 @@
 // 经典造型：每个角色照人设各画各的（2026-12-25 重画，以前是同一个小人换颜色）。竞技场 fighter.js 和不死长夜 game.js 共用。
 // 只管样子：动作、判定、武器长短都不在这里。坐标：脚底 0，胯 -24，肩 -56，头心 (2,-67) 半径 11，朝右。
 // 手臂坐标：肩在原点，手在 (0,18)，武器往 +y 伸。没登记的人（剧情里的路人）用最早那个小人的样子。
-import { drawHelmet } from "./moves.js?v=1798167970";
+import { drawHelmet } from "./moves.js?v=1798172119";
+import { handOf, handB, tipOf } from "./strikes.js?v=1798172119";
+import { shaftOf, holdFx } from "./holds.js?v=1798172119";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
@@ -137,7 +139,8 @@ function posed(g, C, s, q, L, o) {
   const [lc, lw, boot] = L.legs, sp = lw > 7 ? 7 : 4.5, y0 = -2 - q.drop - Math.max(0, q.y), k = q.tuck, tilt = (f) => { g.save(); g.translate(0, -25); g.rotate(q.lean); g.translate(0, 25); f(); g.restore(); };
   tilt(() => L.back(g, C, s)); if (o.far) tilt(o.far);
   for (const [x, d] of [[-sp, -15 * q.leg], [sp + 0.5, 15 * q.leg]]) {
-    const front = x > 0, fx = x + d + ((front ? 6 : -5) - d) * k, fy = y0 + ((front ? -8 : -7) - y0 - 2) * k, kx = (x + fx) / 2 + (front ? 4.5 : 2) * Math.min(1, q.drop / 6 + k * 1.6), ky = (-24 + fy) / 2 - 1.5 * k;
+    const front = x > 0, up = q.step == null ? 0 : Math.max(0, Math.cos(q.step) * (front ? 1 : -1)); /* 跑起来：往前迈的那只脚抬起来 */
+    const fx = x + d + ((front ? 6 : -5) - d) * k, fy = y0 + ((front ? -8 : -7) - y0 - 2) * k - up * 6, kx = (x + fx) / 2 + (front ? 4.5 : 2) * Math.min(1, q.drop / 6 + k * 1.6) + up * 4, ky = (-24 + fy) / 2 - 1.5 * k;
     g.strokeStyle = lc; g.lineWidth = lw; g.beginPath(); g.moveTo(x * 0.7, -25); g.quadraticCurveTo(kx, ky, fx, fy); g.stroke();
     if (boot) { g.strokeStyle = boot; g.lineWidth = lw + 1.2; g.beginPath(); g.moveTo(kx * 0.35 + fx * 0.65, ky * 0.4 + fy * 0.6); g.lineTo(fx, fy - 0.5); g.lineTo(fx + 2.5, fy - 0.5); g.stroke(); }
   }
@@ -159,39 +162,47 @@ export function classicBow(g, C, pull, ready, cant = 1) {
   if (pull > 0) { g.strokeStyle = "#d9c9a3"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, ey - pull); g.lineTo(0, 40); g.stroke(); } /* 搭在弦上的箭 */
   g.restore();
 }
-/* 出招时的整个人。o：vx、anim、ready 大招攒满、lookBack 回头、shield(g, x, y, 在身前吗) 画盾（高尔德） */
+/* 摆好姿势的整个人：出招（strikes.js）、站着跑着跳着拿武器（holds.js）都走这里。
+   o：vx、anim、ready 大招攒满、lookBack 回头、shield(g, x, y, 在身前吗) 画盾（高尔德），x 不给就是背在背上 */
 export function classicStrike(g, ch, C, q, o) {
   const D = Math.PI / 2, L = q.lean, S = [2, -51], B = [-3, -50], bow = ch.weapon === "bow", hand = [S[0] + Math.cos(q.arm - L) * q.r, S[1] + Math.sin(q.arm - L) * q.r];
   let fa = q.oa - L, fr = q.or; /* 后手 */
-  if (q.two || bow) { /* 握在剑柄上；弓手捏着弦，放完箭往后甩开 */
-    const w = q.w - L, d = bow ? 9 + q.pull : 6, dx = hand[0] - Math.cos(w) * d - B[0], dy = hand[1] - Math.sin(w) * d - B[1]; fa = Math.atan2(dy, dx); fr = Math.min(25, Math.hypot(dx, dy));
+  if (q.two || (bow && !q.free)) { /* 握在柄上；弓手捏着弦，放完箭往后甩开 */
+    const w = q.w - L, d = bow ? 9 + q.pull : q.grip || 6, dx = hand[0] - Math.cos(w) * d - B[0], dy = hand[1] - Math.sin(w) * d - B[1]; fa = Math.atan2(dy, dx); fr = Math.min(25, Math.hypot(dx, dy));
     if (bow && q.rel) { const to = w + Math.PI - 0.25; fa += (to + Math.round((fa - to) / (2 * Math.PI)) * 2 * Math.PI - fa) * q.rel; fr += (19 - fr) * q.rel; }
   }
-  const fh = [B[0] + Math.cos(fa) * fr, B[1] + Math.sin(fa) * fr], front = !!o.shieldFront;
+  const fh = [B[0] + Math.cos(fa) * fr, B[1] + Math.sin(fa) * fr], front = !!o.shieldFront, back = o.shield && q.hold && !front; /* back：没在出招，盾背在背上 */
+  const far = () => { g.save(); g.translate(B[0], B[1]); g.rotate(fa - D); classicArm(g, ch, C, fr, true); g.restore(); };
+  const held = () => { /* 手上（或者背在背上）的武器 */
+    const p = q.stow || hand; g.save(); g.translate(p[0], p[1]); g.rotate(q.w - L - D); if (!bow && q.ws !== 1) g.scale(1, q.ws); g.translate(0, -17);
+    if (bow) classicBow(g, C, q.pull, o.ready, q.cant); else classicWeapon(g, ch, C, o.ready, o.anim, q.tail, !!q.stow); g.restore();
+  };
   g.save(); g.translate(q.x, q.y + q.drop); if (q.rot) { g.translate(0, -40); g.rotate(q.rot); g.translate(0, 40); }
-  classicBody(g, ch, C, { bob: 0, legA: 0, vx: o.vx, anim: o.anim, lookBack: o.lookBack, pose: q, far: fr > 3 ? () => {
-    if (o.shield && !front) o.shield(g, fh[0] + 3, fh[1] + 5, false);
-    g.save(); g.translate(B[0], B[1]); g.rotate(fa - D); classicArm(g, ch, C, fr, true); g.restore();
+  classicBody(g, ch, C, { bob: 0, legA: 0, vx: o.vx, anim: o.anim, lookBack: o.lookBack, pose: q, far: fr > 3 || q.behind || back ? () => {
+    if (o.shield && !front) back ? o.shield(g) : o.shield(g, fh[0] + 3, fh[1] + 5, false);
+    if (q.behind) held();
+    if (fr > 3 && !q.front) far();
     if (ch.burrow) { g.save(); g.translate(fh[0], fh[1]); g.rotate(q.ow - L); g.scale(q.ows ?? 1, 1); line(g, C.blade, 3, "M2 0L22 0"); line(g, "#8a6a2a", 3, "M2 -4L2 4"); g.restore(); }
   } : null });
   g.save(); g.translate(0, -25); g.rotate(L); g.translate(0, 25);
-  if (o.shield && front) { g.save(); g.translate(B[0], B[1]); g.rotate(fa - D); classicArm(g, ch, C, fr, true); g.restore(); }
-  g.translate(S[0], S[1]); g.rotate(q.arm - L - D); classicArm(g, ch, C, q.r);
-  if (bow) { g.translate(0, q.r); g.rotate(q.w - q.arm); g.translate(0, -17); classicBow(g, C, q.pull, o.ready, q.cant); }
-  else { g.translate(0, q.r); g.rotate(q.w - q.arm); if (q.ws !== 1) g.scale(1, q.ws); g.translate(0, -17); classicWeapon(g, ch, C, o.ready, o.anim); }
+  if (q.front || (o.shield && front)) far();
+  g.save(); g.translate(S[0], S[1]); g.rotate(q.arm - L - D); classicArm(g, ch, C, q.r); g.restore();
+  if (!q.behind) held();
   g.restore();
-  if (o.shield && front) { g.save(); g.translate(0, -25); g.rotate(L * 0.5); g.translate(0, 25); o.shield(g, fh[0] + 3 + q.sh * 0.3, fh[1] + 5, true); g.restore(); }
+  if (o.shield && front) { g.save(); g.translate(0, -25); g.rotate(L * 0.5); g.translate(0, 25); o.shield(g, fh[0] + 3 + (q.sh || 0) * 0.3, fh[1] + 5, true); g.restore(); }
   g.restore();
+  if (q.thread || q.drag) holdFx(g, q, handOf(q), handB(q), q.drag ? tipOf(q, (ch.bladeLen || 40) + 1) : null, o.anim || 0);
 }
-/* 近战武器。武器长短跟判定走：骑士 80，其他 18 + bladeLen。ready = 大招攒满，发光 */
-export function classicWeapon(g, ch, C, ready, anim) {
-  const L = lookOf(ch), tip = ch.look === "knight" ? 80 : 18 + (ch.bladeLen || 40);
-  g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowColor = C.glow; g.shadowBlur = ready ? 14 : 4;
+/* 近战武器。武器长短跟判定走：骑士 80，其他 18 + bladeLen。ready = 大招攒满，发光。tail 杖、矛在手后面露多长一截杆，bare 没拿在手上（不画手） */
+export function classicWeapon(g, ch, C, ready, anim, tail, bare) {
+  const L = lookOf(ch), tip = ch.look === "knight" ? 80 : 18 + (ch.bladeLen || 40), pole = shaftOf(ch);
+  g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (pole) { g.strokeStyle = pole[1]; g.lineWidth = pole[2]; g.beginPath(); g.moveTo(0, 14); g.lineTo(0, 17 - (tail ?? pole[0])); g.stroke(); }
+  g.shadowColor = C.glow; g.shadowBlur = ready ? 14 : 4;
   if (L.blade) L.blade(g, C, tip, { anim: anim || 0 });
   else if (ch.id === "lenie") { fill(g, C.blade, `M-4.5 22L-4.5 ${tip - 7}L0 ${tip}L4.5 ${tip - 7}L4.5 22Z`); g.shadowBlur = 0; line(g, C.glow, 1.6, `M0 25L0 ${tip - 10}`); line(g, "#c9a24c", 4, "M-8 21L8 21"); dot(g, "#5aa7ee", 0, 21, 2.6); }
   else if (ch.id === "weijie") { fill(g, C.blade, `M-1.7 20L0 ${tip}L1.7 20Z`); g.shadowBlur = 0; line(g, "#aebfd8", 2, "M-6 19Q0 25 6 19"); }
   else if (ch.id === "kairi") { fill(g, C.blade, `M-3 20Q-5 ${tip - 12} 1 ${tip}Q5 ${tip - 12} 3 20Z`); g.shadowBlur = 0; line(g, "#b98a2c", 3.5, "M-6 19Q0 23 6 19"); dot(g, "#3fbf7f", 0, 20, 1.8); }
   else { line(g, C.blade, 4, `M0 18L0 ${tip}`); g.shadowBlur = 0; line(g, "#8a6a2a", 4, "M-5 18L5 18"); }
-  g.shadowBlur = 0; dot(g, ch.look === "knight" ? "#6c717c" : C.skin, 0, 15.5, (L.armW || 6) * 0.52); /* 手握在柄上 */
+  g.shadowBlur = 0; if (!bare) dot(g, ch.look === "knight" ? "#6c717c" : C.skin, 0, 15.5, (L.armW || 6) * 0.52); /* 手握在柄上 */
   g.restore();
 }

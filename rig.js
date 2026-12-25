@@ -1,20 +1,21 @@
-import { drawForestChild } from "./forest-child.js?v=1798167970";
-import { drawSourceKing } from "./source-king.js?v=1798167970";
-import { drawKing } from "./king.js?v=1798167970";
-import { drawIllustrated } from "./illustrated.js?v=1798167970";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1798167970";
-import { drawCostumeLayer } from "./costumes.js?v=1798167970";
-import { rigLook, drawLook } from "./rig-looks.js?v=1798167970";
-import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798167970";
+import { drawForestChild } from "./forest-child.js?v=1798172119";
+import { drawSourceKing } from "./source-king.js?v=1798172119";
+import { drawKing } from "./king.js?v=1798172119";
+import { drawIllustrated } from "./illustrated.js?v=1798172119";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1798172119";
+import { drawCostumeLayer } from "./costumes.js?v=1798172119";
+import { rigLook, drawLook } from "./rig-looks.js?v=1798172119";
+import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798172119";
+import { hasHold, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798172119";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1798167970";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1798167970";
-import { skinOf } from "./skins.js?v=1798167970";
-import { drawSlash } from "./fx.js?v=1798167970";
-import { pixBody } from "./pixel.js?v=1798167970";
+import { drawHelmet } from "./moves.js?v=1798172119";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1798172119";
+import { skinOf } from "./skins.js?v=1798172119";
+import { drawSlash } from "./fx.js?v=1798172119";
+import { pixBody } from "./pixel.js?v=1798172119";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -22,7 +23,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const easeOut = (k) => 1 - (1 - k) * (1 - k);
 const easeIn = (k) => k * k;
 const easeIO = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
-const dir = (a, l) => [Math.cos(a) * l, Math.sin(a) * l];
+const dir = (a, l) => [Math.cos(a) * l, Math.sin(a) * l], go2 = (p, a, l) => [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l];
 
 // 身体尺寸
 const HIP = -26, SHO = -51, HEAD = -66, THIGH = 13, SHIN = 13, UPPER = 11, FORE = 11;
@@ -141,8 +142,8 @@ export function poseOf(s, rig) {
       break;
     }
     case "ko": case "dead": { /* 倒地：从站着往后倒下去（0.45 秒，落地轻轻弹一下），不再一下子变成躺着；没有倒地帧的角色也有死亡动画 */
-      const k = s.st === "dead" ? 1 : clamp(t / 0.45, 0, 1), e = k < 1 ? k * k * (3 - 2 * k) : 1, bounce = k >= 1 ? 0 : Math.sin(clamp((t - 0.3) / 0.15, 0, 1) * PI) * 0.06;
-      const L = { y: 6, fa1: PI - 0.3, ba1: PI + 0.2, fa2: PI, ba2: PI + 0.3, fl1: D + 0.2, bl1: D - 0.1, fl2: D + 0.2, bl2: D, wpn: PI - 0.2, head: -0.2 };
+      const k = clamp(t / 0.45, 0, 1), e = k < 1 ? k * k * (3 - 2 * k) : 1, bounce = k >= 1 ? 0 : Math.sin(clamp((t - 0.3) / 0.15, 0, 1) * PI) * 0.06;
+      const L = { y: 30, fa1: D - 0.2, ba1: D + 0.6, fa2: D + 0.1, ba2: D + 0.4, fl1: D - 0.1, bl1: D + 0.12, fl2: D + 0.2, bl2: D + 0.1, wpn: D - 0.12, head: -0.1 }; /* 躺在地上（以前横在半空），武器贴着腿 */
       for (const q in L) P[q] += (L[q] - P[q]) * e;
       P.rot = -1.45 * e + bounce;
       break;
@@ -216,6 +217,10 @@ export function poseOf(s, rig) {
   if (K) { if (rig) { rig.lastJ = s.jumps || 0; if (rig.flipT > 0 && (rig.flipT += s.dt || 1 / 60) > 0.6) rig.flipT = 0; } }
   else if (!bow) flair(P, s, rig, knight);
   if (ch.guard && !K) guardPose(P, s); // 高尔德：矛平端、盾挡在身前
+  // 站着、跑、跳、闪避、挨打、倒下、举盾：每个人照自己的拿法拿武器（holds.js）。不是站着的时候，腿和身子上下还是上面算好的；踩云、别的皮肤不动
+  const own = !K && hasHold(ch) && STRIKE_SKINS.has(skinOf(ch)), stand = s.st === "idle" || s.st === "burrow" || s.guardBlock;
+  const hold = own && !s.cloud && (stand || HOLDS.has(s.st)) ? holdOf(ch, s.guardBlock ? "block" : s.st, { anim: an, vx: s.vx, vy: s.vy, ground: s.ground, guard: s.guardUp, phase: an * (knight ? 11 : 15), bodyY: stand ? null : P.y, dash: { lean: P.lean, up: (s.vy || 0) < -150 }, mem: rig }) : null;
+  if (hold) { const head = P.head; holdPose(P, hold, stand); if (s.st !== "run" && s.st !== "jump" && !stand) P.head = head; }
   if (ch.tide && s.tideShift > 0 && s.st !== "hurt" && s.st !== "ko") {
     const w = Math.sin(PI * clamp(s.tideShift / 0.38, 0, 1));
     P.lean = lerp(P.lean, -0.3, w);
@@ -249,6 +254,11 @@ export function poseOf(s, rig) {
     P.bl2 = lerp(P.bl2, D + cast.spread * 0.27, w);
   }
 
+  if (own && rig && (!hold || cast || s.tideShift > 0)) { /* 闪避、下砸、大招起手：记下手停在哪，下一个姿势从这接着走 */
+    const f = [Math.cos(P.fa1) + Math.cos(P.fa2), Math.sin(P.fa1) + Math.sin(P.fa2)], b = [Math.cos(P.ba1) + Math.cos(P.ba2), Math.sin(P.ba1) + Math.sin(P.ba2)], L = P.lean;
+    leftAt(rig, an, Math.atan2(f[1], f[0]) + L, Math.hypot(f[0], f[1]) * UPPER, (P.bow ? P.bow.a : P.wpn) + L, L, P.y, 0.5, Math.atan2(b[1], b[0]) + L, Math.hypot(b[0], b[1]) * UPPER, P.ba2 + 2.6 + L);
+  }
+
   // ---------- 落地压扁、斗篷、头发（跟着动作慢半拍） ----------
   if (rig) {
     if (s.ground && rig.air && (rig.vyAir || 0) > 300) rig.landT = 0.14;
@@ -264,13 +274,26 @@ export function poseOf(s, rig) {
 }
 
 // 把 strikes.js 算好的姿势摆到骨架上：手的位置换成两节手臂的角度，步子换成腿的角度
-export const WAVE_M = { t: 0.5, a0: 0.08, a1: 0.22 }; // 乐尼的破魔斩（skill 状态）没有招式表，时间照旧
+export const WAVE_M = { t: 0.24, a0: 0.1, a1: 0.16 }; // 乐尼普攻第三下（破魔斩，skill 状态）没有招式表，时间写在这：0.1 秒剑到身前、剑气出去，0.24 秒收完。game.js、fighter.js 也照这个放剑气
 function strikePose(P, q) {
+  P.strike = q; stance(P, q);
+}
+const HOLDS = new Set(["run", "jump", "dodge", "hurt", "emerge", "ko", "dead"]);
+// 平时拿武器（holds.js）：站着连腿一起摆；跑、跳只管上半身，腿照骨架自己的
+function holdPose(P, q, legs) {
+  const old = legs ? null : { x: P.x, y: P.y, rot: P.rot, fl1: P.fl1, fl2: P.fl2, bl1: P.bl1, bl2: P.bl2 }, L = q.lean;
+  stance(P, q); P.wpn = near(P.wpn, -1); P.hold = q; /* 角度从前上方数起，大招起手时武器不会从背后绕一大圈 */ P.tail = q.tail; P.behind = q.behind; P.stow = q.stow; P.front = q.front; P.over = q.over;
+  if (old) { Object.assign(P, old); const k = q.tuck * 0.75; P.fl1 = lerp(P.fl1, D - 1.25, k); P.fl2 = lerp(P.fl2, D + 0.95, k); P.bl1 = lerp(P.bl1, D - 0.35, k); P.bl2 = lerp(P.bl2, D + 1.45, k); }
+  if (q.pull == null) return;
+  P.bow = { a: q.w - L, pull: q.pull, back: false, cant: 1 }; if (q.free) return; /* 西蒙：后手捏着弦，或者空着 */
+  const h = q.arm - L, a = q.w - L, b = ik2([-3, SHO + 1], [2 + Math.cos(h) * q.r - Math.cos(a) * (8 + q.pull), SHO + Math.sin(h) * q.r - Math.sin(a) * (8 + q.pull)], UPPER, FORE); if (b) [P.ba1, P.ba2] = b;
+}
+function stance(P, q) {
   const L = q.lean, bend = (a, r) => { const u = Math.acos(clamp(r / (UPPER + FORE), 0, 1)); return [a - L + u, a - L - u]; }, l = Math.abs(q.leg), k = q.tuck;
-  P.lean = L; P.x = q.x; P.y = q.y + q.drop; P.rot = q.rot; P.head = -L * 0.45; P.wpn = q.w - L; P.ws = q.ws; P.ow = q.ow - L; P.ows = q.ows ?? 1; P.smear = null; P.strike = q;
+  P.lean = L; P.x = q.x; P.y = q.y + q.drop; P.rot = q.rot; P.head = -L * 0.45; P.wpn = q.w - L; P.ws = q.ws; P.ow = q.ow - L; P.ows = q.ows ?? 1; P.smear = null;
   [P.fa1, P.fa2] = bend(q.arm, q.r);
   if (q.two) { /* 后手也握到剑柄上 */
-    const h = [2 + Math.cos(q.arm - L) * q.r - Math.cos(P.wpn) * 6, SHO + Math.sin(q.arm - L) * q.r - Math.sin(P.wpn) * 6], b = ik2([-3, SHO + 1], h, UPPER, FORE); if (b) [P.ba1, P.ba2] = b;
+    const d = q.grip || 6, h = [2 + Math.cos(q.arm - L) * q.r - Math.cos(P.wpn) * d, SHO + Math.sin(q.arm - L) * q.r - Math.sin(P.wpn) * d], b = ik2([-3, SHO + 1], h, UPPER, FORE); if (b) [P.ba1, P.ba2] = b;
   } else if (q.or > 2) [P.ba1, P.ba2] = bend(q.oa, q.or); else { P.ba1 = D + 0.55; P.ba2 = D + 0.2; }
   let f = [D - 0.12 - 0.85 * l, D + 0.05 + 0.2 * l], b = [D + 0.15 + 0.75 * l, D + 0.12 + 0.6 * l]; if (q.leg < 0) [f, b] = [b, f];
   P.fl1 = lerp(f[0], D - 1.25, k); P.fl2 = lerp(f[1], D + 0.95, k); P.bl1 = lerp(b[0], D - 0.35, k); P.bl2 = lerp(b[1], D + 1.45, k);
@@ -357,11 +380,13 @@ export function drawRig(ctx, s, C, rig) {
     drawCostumeLayer(ctx, ch.id, layer); ctx.restore();
   };
   costume("back");
+  const faA = P.fa1 + P.lean, faB = P.fa2 + P.lean, [fe, fh] = limb(sho, faA, faB, UPPER, FORE), held = P.stow ? rot(P.stow) : fh; /* 前手；武器在手上，或者背在背上 */
+  if (P.behind) weapon();
   // 后腿、后手（颜色暗一点，在身体后面）
   const [bk, bf] = limb([hip[0] - 2, hip[1]], P.bl1, P.bl2, THIGH, SHIN); line([[hip[0] - 2, hip[1]], bk, bf], legDark, 6);
   const baA = P.ba1 + P.lean, baB = P.ba2 + P.lean;
-  const [be, bh] = limb(shoB, baA, baB, UPPER, FORE); line([shoB, be, bh], C.cloakDark, 5);
-  if (dagger) drawBlade(ctx, bh, Q ? P.ow + P.lean : baB + 2.6, 22 * (P.ows ?? 1), C, false); // 闲材：后手反握第二把短刀
+  const [be, bh] = limb(shoB, baA, baB, UPPER, FORE); if (!P.front) line([shoB, be, bh], C.cloakDark, 5);
+  if (dagger) drawBlade(ctx, bh, Q || P.hold ? P.ow + P.lean : baB + 2.6, 22 * (P.ows ?? 1), C, false); // 闲材：后手反握第二把短刀
   const shieldFront = !!ch.guard && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
   if (ch.guard && !shieldFront) drawGuardShield(ctx, bh, P.lean, C, false); // 高尔德：盾背在后手
   if (ch.analyze) { // 尘洛：后手托着神阶书（金边，书页里有一点光）
@@ -418,14 +443,20 @@ export function drawRig(ctx, s, C, rig) {
   if (optimized) drawCostumeLayer(ctx, ch.id, "head");
   ctx.restore();
   // 前手 + 武器
-  const faA = P.fa1 + P.lean, faB = P.fa2 + P.lean;
-  const [fe, fh] = limb(sho, faA, faB, UPPER, FORE);
+  if (P.front) { line([shoB, be, bh], C.cloakDark, 5); ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(bh[0], bh[1], 2.6, 0, 7); ctx.fill(); } /* 尘洛扶眼镜的那只手在脸前面 */
   if (P.smear && !P.bow) drawSmear(ctx, sho, P.smear, P.lean, UPPER + FORE * 0.6 + bladeLen, C, knight);
+  if (!P.behind) weapon();
+  line([sho, fe, fh], C.cloak, 6);
+  ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(fh[0], fh[1], 2.6, 0, 7); ctx.fill(); // 手
+  if (P.hold && (P.hold.thread || P.hold.drag)) holdFx(ctx, P.hold, fh, bh, go2(fh, P.wpn + P.lean, bladeLen), s.anim || 0);
+  ctx.restore(); fx("front");
+  function weapon() {
+  const fh = held;
   if (P.bow) drawBow(ctx, fh, P.bow, P.lean, bh, C, s);
   else if (ch.wind) { // 藤希的藤杖：短木杖缠着藤，杖头一片叶子
     const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, L = bladeLen;
     const tip = [fh[0] + ux * L, fh[1] + uy * L];
-    line([[fh[0] - ux * 10, fh[1] - uy * 10], tip], "#7a5a3a", 4);
+    const tl = P.tail ?? 10; line([[fh[0] - ux * tl, fh[1] - uy * tl], tip], "#7a5a3a", 4);
     ctx.strokeStyle = "#5fa05a"; ctx.lineWidth = 1.6; ctx.beginPath();
     for (let i = 0; i <= 12; i++) { const k = -10 + (L + 10) * i / 12, w = Math.sin(i * 1.6) * 2.6; const qx = fh[0] + ux * k + px * w, qy = fh[1] + uy * k + py * w; if (i) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy); }
     ctx.stroke();
@@ -435,26 +466,24 @@ export function drawRig(ctx, s, C, rig) {
   else if (ch.analyze) { // 尘洛的短杖：深色木杖，杖头一颗金色菱形
     const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, L = bladeLen;
     const tip = [fh[0] + ux * L, fh[1] + uy * L];
-    line([[fh[0] - ux * 8, fh[1] - uy * 8], tip], "#4a3626", 3.6);
+    const tl = P.tail ?? 8; line([[fh[0] - ux * tl, fh[1] - uy * tl], tip], "#4a3626", 3.6);
     ctx.fillStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = s.glow ? 12 : 4; ctx.beginPath();
     ctx.moveTo(tip[0] + ux * 9, tip[1] + uy * 9); ctx.lineTo(tip[0] + px * 4, tip[1] + py * 4); ctx.lineTo(tip[0] - ux * 3, tip[1] - uy * 3); ctx.lineTo(tip[0] - px * 4, tip[1] - py * 4); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
   }
   else if (ch.tide) {
     const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a);
     const tip = [fh[0] + ux * 24, fh[1] + uy * 24];
-    line([[fh[0] - ux * 13, fh[1] - uy * 13], tip], "#886448", 4.4);
+    const tl = P.tail ?? 13; line([[fh[0] - ux * tl, fh[1] - uy * tl], tip], "#886448", 4.4);
     ctx.strokeStyle = C.blade; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(tip[0], tip[1], 4.4, a + 0.65, a + 2 * PI - 0.65); ctx.stroke();
   } else if (ch.guard) { // 高尔德的短矛：木杆 + 叶形矛头
     const a = P.wpn + P.lean, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, L = bladeLen;
     const tip = [fh[0] + ux * L, fh[1] + uy * L];
-    line([[fh[0] - ux * 18, fh[1] - uy * 18], tip], "#7a5c3a", 3.2);
+    const tl = P.tail ?? 18; line([[fh[0] - ux * tl, fh[1] - uy * tl], tip], "#7a5c3a", 3.2);
     ctx.fillStyle = C.blade; ctx.shadowColor = C.glow; ctx.shadowBlur = s.glow ? 10 : 0; ctx.beginPath();
     ctx.moveTo(tip[0] + ux * 13, tip[1] + uy * 13); ctx.lineTo(tip[0] + px * 3.6 + ux * 3, tip[1] + py * 3.6 + uy * 3); ctx.lineTo(tip[0] - ux * 2, tip[1] - uy * 2); ctx.lineTo(tip[0] - px * 3.6 + ux * 3, tip[1] - py * 3.6 + uy * 3); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
   } else if (!ch.unarmed) drawBlade(ctx, fh, P.wpn + P.lean, bladeLen, C, knight, s.glow); /* unarmed：剧情里没拿武器的人（小时候的西蒙、工人） */
-  line([sho, fe, fh], C.cloak, 6);
-  ctx.fillStyle = skinCol; ctx.beginPath(); ctx.arc(fh[0], fh[1], 2.6, 0, 7); ctx.fill(); // 手
-  ctx.restore(); fx("front");
+  }
 }
 
 function drawBlade(ctx, hand, a, len, C, thick, glow) {

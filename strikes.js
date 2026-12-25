@@ -9,6 +9,8 @@
 //   其它：ow 后手那把刀朝哪，rot 整个人转，tuck 收腿（跳起来），ws 武器看着多长（1 = 原样），sh 盾往前推多少
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握
+import { restHold } from "./holds.js?v=1798172119";
+
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -24,7 +26,7 @@ const STYLE = {
     l1: { hit: 1.2, cut: [0.6, 1.7], wob: 1, k: [[0.6, -118, 15, -150, -10, -4, 0, 0.35, 120, 14], [1.15, -24, 20, -34, 8, 4, 0, 0.8, 140, 16], [1.65, 42, 19, 56, 17, 11, 0, 1, 155, 18], [2.2, 52, 17, 72, 14, 11, 0, 0.95, 150, 16]] },
     l2: { hit: 1.15, cut: [0.78, 1.7], wob: 1, k: [[0.6, 74, 15, 116, 16, -3, 0, 0.75, 60, 12], [1.15, 10, 20, 18, 6, 5, 0, 0.8, 110, 15], [1.65, -60, 20, -82, -9, 10, -2, 0.6, 150, 18], [2.2, -84, 17, -116, -10, 9, 0, 0.55, 150, 16]] },
     l3: { hit: 1.32, cut: [0.7, 1.8], wob: 1, two: true, k: [[0.4, 60, 12, 100, 14, -3, 0, 0.9], [0.85, -108, 17, -160, -14, 2, -22, 0.4, 0, 0, { tuck: 0.8 }], [1.2, -44, 20, -52, 2, 9, -16, 0.5, 0, 0, { tuck: 0.6 }], [1.7, 44, 19, 50, 26, 16, 0, 1.15], [2.3, 50, 17, 60, 22, 16, 0, 1.1]] },
-    skill: { cut: [0.6, 1.8], flat: 0.3, two: true, k: [[0.6, 160, 14, 190, -8, -5, 0, 0.6], [1.1, 90, 9, 100, 4, 2, 0, 0.8], [1.6, 0, 20, -8, 16, 10, 0, 1.05], [2.4, -6, 19, -24, 12, 9, 0, 1]] },
+    skill: { hit: 1.6, cut: [0.6, 1.95], flat: 0.3, two: true, k: [[0.55, 160, 14, 190, -8, -5, 0, 0.6], [1.05, 90, 9, 100, 4, 2, 0, 0.8], [1.6, 0, 20, -8, 18, 12, 0, 1.1], [2.4, -6, 19, -24, 13, 10, 0, 1]] },
     air: { cut: [0.6, 1.9], k: [[0.6, -120, 16, -150, -8, 0, 0, 0.2, 150, 14, { tuck: 0.7 }], [1.3, 0, 20, 0, 12, 0, 0, 0.2, 170, 16, { tuck: 0.8, rot: 150 }], [2, 60, 19, 78, 18, 0, 0, 0.3, 170, 16, { tuck: 0.6, rot: 360 }]] },
     dash: { cut: [1, 1.75], k: [[1, 46, 18, 40, 44, 0, 4, 1.1, 180, 18], [1.4, -12, 21, -22, 26, 7, 3, 1.1, 186, 19], [1.75, -70, 20, -92, 6, 9, 0, 0.8, 176, 17], [2.2, -82, 18, -108, 2, 9, 0, 0.75, 170, 16]] },
     fx: "sword"
@@ -151,10 +153,10 @@ const row = (v) => {
 for (const id in STYLE) for (const n in STYLE[id]) { const m = STYLE[id][n]; if (m && m.k) m.k = m.k.map(row); }
 
 const len = (ch) => ch.look === "knight" ? 62 : ch.bladeLen || 40;
-/* 站着时手和武器在哪：出招从这里起、收回到这里。经典的手垂在身后；骨架小人把武器举在身前 */
+/* 站着时手和武器在哪：出招从这里起、收回到这里。十二个人各有各的拿法（holds.js），下面这几个是没登记的人、借刀光的皮肤用的 */
 const rest = (arm, r, w, leg, oa, or) => ({ arm: arm * RAD, r, w: w * RAD, lean: 0, x: 0, y: 0, leg, oa: oa * RAD, or, ow: oa * RAD, rot: 0, tuck: 0, ws: 1, sh: 0 });
 const REST = { classic: rest(157, 17, 157, 0, 150, 8), rig: rest(6, 19.8, -43, 0.5, 112, 21), knight: rest(27, 21, -74, 0.5, 36, 20), lenie: rest(6, 19.8, -69, 0.5, 112, 21), gaoerde: rest(23, 20.5, 11, 0.5, 100, 20) };
-export const restOf = (ch, classic) => classic ? REST.classic : ch.look === "knight" ? REST.knight : REST[ch.id] || REST.rig;
+export const restOf = (ch, classic) => restHold(ch) || (classic ? REST.classic : ch.look === "knight" ? REST.knight : REST[ch.id] || REST.rig);
 
 const near = (a, b) => a + Math.round((b - a) / TAU) * TAU; /* 同一个方向里挑离 b 最近的写法，免得多绕一圈 */
 function blend(a, b, k, turn) {
@@ -164,6 +166,7 @@ function blend(a, b, k, turn) {
 }
 /* 腿分得越开，胯越低（和 rig.js 的腿一样长） */
 const drop = (leg) => { const l = Math.abs(leg); return 26 - Math.max(13 * (Math.cos(0.12 + 0.85 * l) + Math.cos(0.05 + 0.2 * l)), 13 * (Math.cos(0.15 + 0.75 * l) + Math.cos(0.12 + 0.6 * l))); };
+export const settle = (q, ground) => { q.drop = ground ? drop(q.leg) * (1 - q.tuck) : 0; return q; };
 /* 身体上的一点挪到画面上：先跟着前倾，再跟着翻身、挪动 */
 export function spot(q, p) {
   const c = Math.cos(q.lean), s = Math.sin(q.lean), dy = p[1] - PIV; let x = p[0] * c - dy * s, y = p[0] * s + dy * c + PIV;
@@ -171,13 +174,12 @@ export function spot(q, p) {
   return [x + q.x, y + q.y + q.drop];
 }
 export const handOf = (q) => go(spot(q, SHO), q.arm + q.rot, q.r), handB = (q) => go(spot(q, SHOB), q.oa + q.rot, q.or);
-const tipOf = (q, L) => go(handOf(q), q.w + q.rot, L * q.ws);
+export const tipOf = (q, L) => go(handOf(q), q.w + q.rot, L * q.ws);
 
 function finish(q, m, ground) {
   if (m.flat) { const a = q.w; q.w = Math.atan2(m.flat * Math.sin(a), Math.cos(a)); q.ws = Math.hypot(Math.cos(a), m.flat * Math.sin(a)); q.wr = a;
     if (q.ow) { const b = q.ow; q.ow = Math.atan2(m.flat * Math.sin(b), Math.cos(b)); q.ows = Math.hypot(Math.cos(b), m.flat * Math.sin(b)); } }
-  q.drop = ground ? drop(q.leg) * (1 - q.tuck) : 0;
-  return q;
+  return settle(q, ground);
 }
 function keyed(m, u) {
   const k = m.k, n = k.length;
@@ -232,7 +234,7 @@ export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized"])
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
   const B = BORROW[skin]; if (!B || s.st !== "attack" || !s.M || !hasStrike(s.char)) return null;
-  const [move, length] = B.as(s.move), q = strikeOf(s.char, move, s.M, s.t || 0, { ground: s.ground, mem: rig, anim: s.anim, pow: s.empowered || s.pow, len: length });
+  const [move, length] = B.as(s.move), q = strikeOf(s.char, move, s.M, s.t || 0, { ground: s.ground, mem: rig, anim: s.anim, pow: s.empowered || s.pow, len: length, rest: REST.rig });
   return q && { q, C: { glow: B.glow } };
 }
 /* 站长自己试用的几款（逐帧、立绘、3D）没有自己的刀光，还用以前那道半圆 */
@@ -250,7 +252,7 @@ export function strikeOf(ch, move, M, t, o = {}) {
   if (mem) { /* 上一刀还没收完就接下一刀：从手停的地方接着走 */
     const key = ch.id + move, an = o.anim || 0;
     if (mem.sk !== key || t < mem.st - 1e-4) { mem.sf = mem.sp && an >= mem.sa && an - mem.sa < 0.12 ? mem.sp : null; mem.sk = key; }
-    mem.st = t; if (mem.sf) from = mem.sf;
+    mem.st = t; mem.hs = null; if (mem.sf) from = mem.sf;
   }
   let last = true;
   if (Array.isArray(m)) { /* 塞连斯三连：每一下用普攻里的一招，前一下的收尾接后一下的起手 */
@@ -298,7 +300,7 @@ function shoot(b, t, a0, T, o, ground) {
   q.r = 21; q.w = a - (b.kick ? 0.16 : 0.07) * rec; q.drop = ground ? drop(q.leg) * (1 - q.tuck) : 0;
   const S = spot(q, SHO), up = ((o.aimY ?? -52) + 21 * Math.sin(a) - S[1]) / 21; q.arm = Math.abs(a) < 1.1 && Math.abs(up) < 0.95 ? lerp(Math.asin(up), 0.7, end) - (a - q.w) : q.w; /* 箭总是从离地 52 的地方飞出去：蹲低了就把手抬到那么高 */
   q.pull = t < a0 ? b.pull * out(k) : 0; q.cant = lerp(b.cant || 1, 1, end);
-  q.rel = t < a0 ? 0 : go1; q.oa = 0; q.or = 0; /* 拉弦的手在哪由画弓的人算：没放箭时捏着弦，放完往后甩开 */
+  q.rel = t < a0 ? 0 : go1; q.oa = q.w + Math.PI - 0.25; q.or = 19; /* 拉弦的手在哪由画弓的人算：没放箭时捏着弦，放完往后甩开（甩到这个位置，收招时从这接着走） */
   return q;
 }
 

@@ -1,6 +1,6 @@
-import {drawBody,drawJump} from "./illustrated-jump.js?v=1798167970"
-import {drawAction,poses,colors} from "./illustrated-action.js?v=1798167970"
-import {stride} from "./tengxi-stride.js?v=1798167970"
+import {drawBody,drawJump} from "./illustrated-jump.js?v=1798172119"
+import {drawAction,poses,colors} from "./illustrated-action.js?v=1798172119"
+import {stride} from "./tengxi-stride.js?v=1798172119"
 
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
@@ -122,7 +122,7 @@ export function drawEnsemble(g,s,img,rig){
   return draw(p,{pull:bow?v:0,flow:.6})
  }
  if(st==='skill'||mobile&&ult!=null&&ult>=0&&ult<duration){
-  const age=st==='skill'?t:ult,C=s.quick?.06:contact,D=s.quick?.3:duration
+  const age=st==='skill'?t:ult,C=s.quick?.1:contact,D=s.quick?.3:duration
   const releaseK=smooth((age-C*.55)/(C*.45)),out=smooth((age-C)/(D-C))
   const p=mix(mix(mix(rest,prep,age/(C*.55)),release,releaseK),rest,out)
   if(s.quick)return draw(mix(rest,hit,Math.sin(Math.PI*clamp(age/D))))

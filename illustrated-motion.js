@@ -1,4 +1,4 @@
-import { ILLUSTRATED_MOTION_FRAMES } from "./illustrated-motion-frames.js?v=1798167970";
+import { ILLUSTRATED_MOTION_FRAMES } from "./illustrated-motion-frames.js?v=1798172119";
 
 const sheets = new Map();
 const CAST = {
@@ -66,7 +66,7 @@ export function illustratedMotion(s, basePose, rig) {
   if (st === "emerge") return t < .06 ? "rise" : t < .20 ? "heavyStrike" : "heavyRecover";
   if (st === "aim") return ground ? "castSet" : "jumpPeak";
   if (st === "skill") {
-    if (s.quick) return t < .06 ? null : t < .23 ? "altStrike" : null;
+    if (s.quick) return t < .1 ? null : t < .23 ? "altStrike" : null; // 和剑气同一刻出手（rig.js 的 WAVE_M）
     return t < .10 ? "castSet" : t < .29 ? "castFire" : "castRecover";
   }
 

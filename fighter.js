@@ -1,15 +1,16 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798167970";
-import { sfx } from "./sfx.js?v=1798167970";
-import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798167970";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798167970";
-import { skinOf } from "./skins.js?v=1798167970";
-import { drawFx } from "./fx.js?v=1798167970";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798167970";
-import { spellById } from "./spells.js?v=1798167970";
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798167970";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798167970";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798167970";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798167970";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798172119";
+import { sfx } from "./sfx.js?v=1798172119";
+import { snap8, dashPose, drawGhost, multiSplit, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798172119";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798172119";
+import { skinOf } from "./skins.js?v=1798172119";
+import { drawFx } from "./fx.js?v=1798172119";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798172119";
+import { spellById } from "./spells.js?v=1798172119";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798172119";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798172119";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798172119";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798172119";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798172119";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -65,8 +66,8 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798167970";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798167970";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798172119";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798172119";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -293,7 +294,7 @@ export class Fighter {
     if (d < -10 || d > 150) return;
     const room = this.face > 0 ? this.world.width - 20 - this.x : this.x - 20, go = Math.min(d + 55, room);
     if (go < d + 20) return; // 对手贴着墙：穿不过去，照常打
-    this.lungeT = 0.16; this.lungeV = this.face * go / 0.16; this.passing = T;
+    this.lungeT = 0.16; this.lungeV = this.face * go / 0.16; this.passing = T; this.lg = null;
     if (!this.remote) this.fx.burst(this.x, this.y - 40, this.C.glow, 6, 160);
   }
   // 追云：花掉全部风势往前冲，风势越多冲得越远、越疼；撞上的第一个人被顶着一起跑
@@ -462,14 +463,14 @@ export class Fighter {
   }
   // 出刀方向：拖了攻击键 = 朝拖的方向（手动）；没拖 = 自动朝最近的对手，够不着就往前冲一小步（自动）
   aimMelee(name) {
+    this.lg = null;
     if (this.remote || this.belt || this.char.tide || this.char.style === "ranged" || !/^(l[1-3]|air|heavy)$/.test(name)) return;
     this.faceLock = false; const m = this.input.meleeAim; this.input.meleeAim = null;
     if (m && Math.abs(m[0]) > 0.25) { this.face = Math.sign(m[0]); this.faceLock = true; return; } // 手动：这一刀锁定朝拖的方向，边走边砍也不转身
     if (this.bot) return; // 人机自己会转身
-    const T = this.nearFoe(320); if (!T) return;
-    const d = T.x - this.x, ad = Math.abs(d); if (ad > 4) { this.face = Math.sign(d); this.faceLock = true; }
-    const reach = this.mv(name).rx || 70;
-    if (ad > reach * 0.85 && ad < 230 && Math.abs(T.y - this.y) < 120) { this.lungeT = 0.14; this.lungeV = this.face * Math.min(ad - reach * 0.7, 150) / 0.14; } // 往前冲一小步贴上去
+    const air = name === "air", G = this.world.ground;
+    aimStrike(this, this._targets || [], this.mv(name), { up: 10, down: air ? 24 : 4, ground: G, hold: !air, skip: (f) => f.ko || f.st === "burrow", half: () => 0, tall: () => 78,
+      walls: (this.world.solids || []).filter((w) => this.y > G - w.h + 2 && (!this.ground || this.y - G + w.h > 32 || w.kind === "fence")).map((w) => [w.x - 14, w.x + w.w + 14]) });
   }
   attack() {
     if (this.char.tide && this.anim < this.tideBasicReadyAt) return;
@@ -1451,7 +1452,7 @@ export class Fighter {
   // ---------- 更新 ----------
   update(dt, targets) {
     const W = this.world;
-    this.anim += dt; this.t += dt;
+    this.anim += dt; this.t += lungeClock(this, this.M, dt);
     if (this.char.tide && !this.remote) this.updateTide(dt, targets);
     if (!this.remote && this.oathPending && this.anim - this.ultAt >= OATH_IMPACT_AT) {
       this.oathPending = false;
@@ -1625,11 +1626,11 @@ export class Fighter {
         this.vx *= Math.pow(0.15, dt);
         if (this.t > 0.55) this.st = this.ground ? "idle" : "jump";
       } else
-      if (this.t > (q ? 0.06 : 0.18) && !this.fired) {
+      if (this.t >= (q ? WAVE_M.a0 : 0.18) && !this.fired) { // 乐尼第三下：剑挥到身前的同一刻放出去
         this.fired = true; const [dx, dy] = this.skillDir || [this.face, 0];
         const wdy = this.belt ? 0 : dy; this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + wdy * 30, dx: this.belt ? Math.sign(dx || this.face) : dx, dy: wdy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), noCC: q, z: this.belt ? this.z : null }); this.fx.shake = q ? 4 : 8;
       }
-      if (this.t > (q ? 0.24 : 0.5)) { this.st = this.ground ? "idle" : "jump"; this.quickWave = false; }
+      if (this.t > (q ? WAVE_M.t : 0.5)) { this.st = this.ground ? "idle" : "jump"; this.quickWave = false; }
     } else if (this.st === "hover") { // 乐尼空中蓄力：停在空中
       this.vx = 0; this.vy = 0; const [hx] = this.hoverDir(); if (hx) this.face = Math.sign(hx);
       if (this.t >= HOVER_MAX) this.hoverFire();
@@ -1735,7 +1736,7 @@ export class Fighter {
       if (Math.random() < 0.8) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(10, 70), vx: -this.vx * 0.2, vy: -this.vy * 0.2, life: 0.22, col: this.C.glow, r: 3 });
     }
     const px = this.x;
-    if (this.lungeT > 0) { this.lungeT -= dt; if (this.st === "attack") this.x += this.lungeV * dt; else this.lungeT = 0; } // 自动出刀的小冲步
+    lungeStep(this, dt); // 自动出刀的小冲步
     this.x = clamp(this.x + this.vx * dt, 20, W.width - 20);
     // 实心障碍物（箱子、台阶、矮墙）：脚比它顶面低时，从侧面挡住
     for (const s of W.solids || []) {
@@ -1990,12 +1991,15 @@ export class Fighter {
     if (this.flashT > 0) ctx.filter = "brightness(2.2)"; // 挨打闪白
     const ultAge = this.ultAt == null ? null : this.anim - this.ultAt;
     if (this.char.id === "selians" && skinOf(this.char) !== "art3d") drawOathImpact(ctx, ultAge);
-    const classic = skinOf(this.char) === "classic", hit = classic && hasStrike(this.char) ? this.strike() : null;
-    if (hit) { // 经典皮肤出招：每个角色照自己的武器（strikes.js）
-      const front = this.char.guard && classicShieldFront(this), back = this.char.weapon === "bow" && Math.abs(this.shotA || 0) > Math.PI / 2;
-      strikeFx(ctx, "back", hit, C);
-      classicStrike(ctx, this.char, C, hit, { vx: this.vx, anim: this.anim, ready: this.en >= 100 && !(this.sealT > 0), lookBack: back, shieldFront: front, shield: this.char.guard ? (g, sx, sy, fr) => classicShield(g, this, 0, fr, [sx, sy]) : null });
-      strikeFx(ctx, "front", hit, C);
+    const classic = skinOf(this.char) === "classic", hit = classic && hasStrike(this.char) ? this.strike() : null, front = classic && this.char.guard && classicShieldFront(this);
+    const dash = classic && this.st === "dodge" ? this.dashPose || dashPose(this.face, 0, this.face) : null;
+    const pose = hit || (classic ? holdOf(this.char, this.st === "chase" ? "run" : this.st, { anim: this.anim, vx: this.vx * f, vy: this.vy, ground: this.ground, guard: front, mem: this.rig || (this.rig = {}), dash: dash && { lean: Math.max(dash.lean, dash.up ? -1 : 0.7), up: dash.up, leg: dash.legA }, cast: ultimatePose(this.char, this.st, ultAge, this.ground) }) : null);
+    if (pose) { // 经典皮肤：出招（strikes.js）、站着跑着跳着拿武器（holds.js），每个角色照自己的来
+      if (this.st === "ko") { const k = clamp(this.t / 0.4, 0, 1), e = k * (2 - k); ctx.translate(26 * e, 0); ctx.rotate(-1.45 * e); ctx.translate(11 * e, 0); } /* 0.4 秒倒在地上 */
+      if (dash && dash.sy !== 1) ctx.scale(1, dash.sy);
+      if (hit) strikeFx(ctx, "back", hit, C);
+      classicStrike(ctx, this.char, C, pose, { vx: this.vx, anim: this.anim, ready: this.en >= 100 && !(this.sealT > 0), lookBack: !!hit && this.char.weapon === "bow" && Math.abs(this.shotA || 0) > Math.PI / 2, shieldFront: front, shield: this.char.guard ? (g, sx, sy, fr) => classicShield(g, this, 0, fr, sx == null ? null : [sx, sy]) : null });
+      if (hit) strikeFx(ctx, "front", hit, C);
     } else if (classic) { // 经典皮肤：旧版动作
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
     if (this.st === "run") { legA = Math.sin(this.anim * 14) * 0.7; bob = Math.abs(Math.sin(this.anim * 14)) * 3; lean = this.vx && Math.sign(this.vx) !== f ? -0.1 : 0.12; } // 倒退走：身子往后仰一点
@@ -2018,7 +2022,7 @@ export class Fighter {
     if (this.st === "aim") { armA = -2.6; lean = -0.1; }
     if (this.st === "plunge") { armA = 3.0; legA = 0.3; }
     if (this.st === "land") { armA = 2.7; legA = 0.7; lean = 0.35; bob = -8; }
-    if (this.belt && (this.st === "idle" || this.st === "run")) armA = -3.3 + Math.sin(this.anim * 3) * 0.05; // 忍斗：剑一直举在身前对着对手
+    if (this.belt && (this.st === "idle" || this.st === "run")) armA = -3.3 + Math.sin(this.anim * 3) * 0.05; // 忍斗：剑一直举在身前对着对手（有自己拿法的角色不走这里）
     const cast = ultimatePose(this.char, this.st, ultAge, this.ground);
     if (cast) {
       const w = cast.weight;
@@ -2039,6 +2043,7 @@ export class Fighter {
     if (this.char.guard && !shieldFront) classicShield(ctx, this, bob, false); // 高尔德：盾背在身后
     const lookBack = BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2; // 回头看着身后的目标
     classicBody(ctx, this.char, C, { bob, legA, vx: this.vx, anim: this.anim, lookBack }); /* 每个角色的样子在 classic.js */
+    if (hasHold(this.char)) leftAt(this.rig || (this.rig = {}), this.anim, armA + Math.PI + lean, 17, armA + Math.PI + lean, lean, -bob, legA);
     ctx.save(); ctx.translate(2, -50 - bob); ctx.rotate(armA + Math.PI / 2);
     classicArm(ctx, this.char, C);
     if (BOW) { // 弓：在手上横着，弦往回拉

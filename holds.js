@@ -1,0 +1,191 @@
+// 拿武器的姿势（2026-12-25）：站着、跑、跳的时候手里的家伙怎么拿，十二个人各拿各的。以前全员共用一套：经典都拖在身后，平滑、像素、优化版都斜举在身前。
+// 只管样子，不碰判定。经典（classic.js）、平滑、像素、优化版（rig.js）共用这一份；手绘皮肤是一张一张画好的，不走这里。出招（strikes.js）从这里起手、收招也回到这里。
+//
+// 一个姿势（坐标按画面算：脚底 0，朝右，往下是正；角度：0 正前，90 正下，-90 正上，180 正后）：
+//   hand 拿武器的手在哪  w 武器朝哪  off 另一只手在哪（不写 = 自然垂着）  two 两只手一起握（grip 后手离前手多远）  lean 身子前倾  leg 步子  y 往下沉多少
+//   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
+//   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
+// m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798172119";
+
+const RAD = Math.PI / 180, TAU = Math.PI * 2;
+const wob = (m, a, f) => Math.sin(m.an * f) * a;
+
+const HOLD = {
+  /* 乐尼：跟塞连斯学的中段架势，两只手握着；剑有点沉，剑尖一直晃。跑起来扛在肩上，跳起来举过头顶准备劈 */
+  lenie: {
+    idle: (m) => ({ hand: [18, -37], w: -58 + wob(m, 4, 2.7) + wob(m, 2, 6.1), two: true, lean: 5, leg: 0.6 }),
+    run: (m) => ({ hand: [15, -43 + m.sn], w: -146 + m.sn * 4, off: [-13 - m.sn * 9, -35], lean: 12 }),
+    jump: (m) => ({ hand: [5, -72], w: -128 - m.up * 14, two: true, lean: -4, tuck: 0.5 })
+  },
+  /* 未结：击剑的预备式，剑尖平平指着对手，后手扬在脑后。跑起来把细剑竖在肩前，手背在身后 */
+  weijie: {
+    idle: (m) => ({ hand: [21, -45], w: -9 + wob(m, 1.5, 2.2), off: [-20, -63], lean: 3, leg: 0.85 }),
+    run: (m) => ({ hand: [22, -42 + m.sn * 0.8], w: -84 + m.sn * 3, dash: -14, off: [-13, -36], lean: 14 }),
+    jump: (m) => ({ hand: [19, -40], w: 56 - m.up * 16, off: [-19, -64], lean: 12, tuck: 0.35 })
+  },
+  /* 塞连斯：重剑拄在身前，两手搭在剑柄上。跑起来是重甲冲锋，剑端平了指着前面；跳起来把剑拖到肩后 */
+  selians: {
+    idle: () => ({ hand: [21, -59], w: 92, two: true, lean: 0, leg: 0.5, pin: true }),
+    run: (m) => ({ hand: [13, -36 + m.sn], w: 9 + m.sn * 3, two: true, grip: 9, lean: 19 }),
+    jump: (m) => ({ hand: [-2, -70], w: -158 - m.up * 8, two: true, lean: -8, tuck: 0.3 })
+  },
+  /* 西蒙：弓垂在身侧，另一只手搭在背后的箭袋上，随时抽箭。跑起来弓压低，跳起来朝下搭好箭 */
+  ximeng: {
+    idle: (m) => ({ hand: [17, -35], w: 28 + wob(m, 1.5, 1.7), off: [-13, -66], lean: 2, leg: 0.5 }),
+    run: (m) => ({ hand: [16, -34 + m.sn], w: 62 + m.sn * 4, off: [-11 - m.sn * 11, -37], lean: 17 }),
+    jump: (m) => ({ hand: [21, -41], w: 26 - m.up * 8, string: true, pull: 9, lean: 6, tuck: 0.6 })
+  },
+  /* 闲材：压低身子，一把刀横在脸前，一把反握在腰后。跑起来两把刀往后拖，跳起来像翅膀一样张开 */
+  xiancai: {
+    idle: (m) => ({ hand: [19, -47], w: -148 + wob(m, 2, 2.4), off: [-18, -37], ow: 165, lean: 17, leg: 1.05 }),
+    run: (m) => ({ hand: [-17, -42 + m.sn], w: 192 + m.sn * 4, off: [-24, -52 - m.sn], ow: 170, lean: 33 }),
+    jump: (m) => ({ hand: [20, -60], w: -48 + m.up * 10, off: [-22, -61], ow: -132 - m.up * 10, lean: 10, tuck: 1 })
+  },
+  /* 岩心：石剑扛在肩上，另一只拳头叉着腰。跑起来在地上拖出火星，跳起来抡到脑后 */
+  yanxin: {
+    idle: (m) => ({ hand: [12, -39], w: -152 + m.b, off: [-16, -38], over: true, lean: 0, leg: 0.65 }),
+    run: (m) => ({ hand: [-12, -34 + m.sn], w: 135, tip: true, off: [16 + m.sn * 5, -40], lean: 21 }),
+    jump: (m) => ({ hand: [1, -73], w: -170 - m.up * 8, two: true, lean: -8, tuck: 0.4 })
+  },
+  /* 潮琳：玉杖捧在胸前，两只手一上一下。跑起来杖拖在身后像一条水纹，跳起来两手舒开 */
+  chaolin: {
+    idle: (m) => ({ hand: [16, -43 + m.b * 0.6], w: -84 + wob(m, 2, 1.6), two: true, grip: 13, tail: 22, lean: 1, leg: 0.3 }),
+    run: (m) => ({ hand: [-15, -44], w: -163 + wob(m, 5, 5), off: [18, -46 + m.sn * 2], tail: 14, lean: 13 }),
+    jump: (m) => ({ hand: [20, -60], w: -46 - m.up * 12, off: [-24, -53], tail: 14, lean: 4, tuck: 0.4 })
+  },
+  /* 藤希：闲不住，藤杖别在背后两手抓着，身子一颠一颠。跑起来把杖举过头顶晃，跳起来像吊在藤上 */
+  tengxi: {
+    idle: (m) => ({ hand: [-9, -34], w: -132 + wob(m, 3, 5), off: [-14, -36], tail: 18, behind: true, lean: -3 + wob(m, 1.5, 2.5), leg: 0.35, y: 1.4 + Math.abs(Math.sin(m.an * 5)) * -1.4 }),
+    run: (m) => ({ hand: [20, -62 + m.sn], w: -66 + m.sn * 17, off: [-16, -44 + m.sn * 3], tail: 17, lean: 11 }),
+    jump: (m) => ({ hand: [9, -72], w: -86 + wob(m, 6, 4), off: [-17, -42 + m.up * 5], tail: 26, lean: -9, tuck: 0.9 })
+  },
+  /* 尘洛：杖子当手杖拄着，另一只手扶着单片眼镜。跑起来把杖夹在胳膊下面，跳起来杖竖在面前 */
+  chenluo: {
+    idle: (m) => ({ hand: [18, -36], w: -88, off: [14, -63 + m.b * 0.4], front: true, tail: 35, pin: true, lean: 1, leg: 0.3 }),
+    run: (m) => ({ hand: [11, -36 + m.sn * 0.8], w: -14 + m.sn * 3, off: [-12 - m.sn * 7, -36], tail: 24, lean: 9 }),
+    jump: (m) => ({ hand: [18, -47], w: -90, off: [-18, -42 + m.up * 3], tail: 20, lean: 3, tuck: 0.3 })
+  },
+  /* 凯里：国王不摆架势。弯刀松松地垂在前面，一只手背在后头；跑起来刀往前一指，跳起来按住王冠 */
+  kairi: {
+    idle: (m) => ({ hand: [12, -32], w: 47 + wob(m, 2.5, 1.4), off: [-13, -33], lean: -3, leg: 0.35 }),
+    run: (m) => ({ hand: [22, -56 + m.sn], w: -24 + m.sn * 3, off: [-12, -36], lean: 5 }),
+    jump: (m) => ({ hand: [-9, -34], w: 142 + m.up * 10, off: [-13, -70], lean: 0, tuck: 0.25 })
+  },
+  /* 高尔德：看大门的站姿，短矛竖着杵在地上，盾背在身后。跑起来矛夹在腰边端平，跳起来朝下准备扎 */
+  gaoerde: {
+    idle: (m) => ({ hand: [18, -39], w: -90, off: m.guard ? [17, -43] : null, tail: 38, pin: true, lean: 0, leg: 0.5 }),
+    run: (m) => ({ hand: [9, -33 + m.sn * 0.8], w: -4 + m.sn * 2, off: m.guard ? [17, -43] : null, tail: 26, lean: 16 }),
+    jump: (m) => ({ hand: [15, -58], w: 46 - m.up * 10, off: m.guard ? [17, -45] : null, tail: 24, lean: 9, tuck: 0.4 }),
+    block: () => ({ hand: [4, -34], w: -3, off: [17, -42], tail: 22, lean: 4, leg: 0.85, y: 2 }) /* 举盾：矮下身子，矛收在腰边 */
+  },
+  /* 普利斯：捏着针往下扎的手势，红线牵在另一只手上。跑起来把针斜插在背后，空出两只手；跳起来针尖朝前 */
+  pulis: {
+    idle: (m) => ({ hand: [19, -58 + m.b], w: 82 + wob(m, 2, 1.9), off: [12, -36], thread: true, lean: 5, leg: 0.45 }),
+    run: (m) => ({ hand: [6 + m.sn * 13, -35], w: 127, stow: [-8, -75], behind: true, off: [-6 - m.sn * 13, -35], lean: 17 }),
+    jump: (m) => ({ hand: [21, -45], w: 32 - m.up * 10, off: [-19, -58], thread: true, lean: 8, tuck: 0.6 })
+  }
+};
+/* 杖、矛不管什么时候手后面都露一截杆：[出招时露多长, 颜色, 粗] */
+/* 没有单独写的状态借哪一套：挨打、晕、钻地还是平时的拿法（身子另算），钻出来两把刀张开；倒下手一松，武器贴着腿（拄着武器的人抱着它倒） */
+const ALSO = { hurt: "idle", stun: "idle", burrow: "idle", emerge: "jump", ko: "down", dead: "down" };
+for (const id in HOLD) { const h = HOLD[id].idle({ b: 0, an: 0, ph: 0, sn: 0, up: 0 }); const idle = HOLD[id].idle; HOLD[id].down = h.two && h.pin ? idle : h.pin ? (m) => ({ ...idle(m), off: [-8, -31], front: false }) : () => ({ hand: [14, -33], w: 84, off: [-8, -31], ow: 96, tail: h.tail && 14, lean: 0, leg: 0.3 }); }
+const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5] };
+export const shaftOf = (ch) => SHAFT[ch.id] || null;
+
+export const hasHold = (ch) => !!(ch && HOLD[ch.id] && !ch.unarmed);
+const angle = (p, h) => { const dx = h[0] - p[0], dy = h[1] - p[1]; return [Math.atan2(dy, dx), Math.max(3, Math.min(22, Math.hypot(dx, dy)))]; };
+
+/* 照表算出一个姿势（和 strikes.js 出招的姿势一样的写法）。bodyY：骨架小人跑、跳的时候身子上下由骨架管，把现在的高低告诉这里 */
+function make(ch, name, m, ground, bodyY, tip, dash) {
+  const h = HOLD[ch.id][name](m), rig = bodyY != null;
+  const q = { arm: 0, r: 20, w: h.w * RAD, lean: ((h.lean || 0) + (tip || 0)) * RAD, x: 0, y: rig ? bodyY : h.y || 0, leg: name === "run" ? m.sn * 0.8 : h.leg ?? 0.4, oa: 150 * RAD, or: 8, ow: (h.ow ?? 150) * RAD, rot: 0, tuck: ground ? 0 : h.tuck || 0, ws: 1, sh: 0 };
+  if (ground && name !== "run" && !rig) q.y += 1.2 + m.b * 1.2; /* 呼吸：身子一沉一浮，脚不动 */
+  settle(q, ground && !rig); /* 腿分得越开胯越低 */
+  const body = h.pin && name === "idle" && !tip ? q : { ...q, x: 0, y: 0, drop: 0 }; /* 没钉住的手跟着身子一起动 */
+  [q.arm, q.r] = angle(spot(body, SHO), h.hand); if (h.off) [q.oa, q.or] = angle(spot(body, SHOB), h.off);
+  if (dash) { const t = dash.lean - q.lean; q.lean = dash.lean; q.arm += t; q.oa += t; if (h.stow) q.w += t; else if (h.dash != null) q.w = h.dash * RAD; if (!rig) { q.leg = dash.leg; q.y = 3; settle(q, ground); } } /* 闪避：上身整个扑下去。武器朝哪不变，背着的跟着身子转 */
+  if (h.tip) { const s = spot(q, SHO), l = (ch.bladeLen || 40) + 1; q.w = Math.PI - Math.asin(Math.max(-1, Math.min(1, (-2 - s[1] - Math.sin(q.arm) * q.r) / l))); } /* 武器尖贴着地拖 */
+  if (h.two) { q.two = true; q.grip = h.grip; }
+  if (ch.weapon === "bow") { q.pull = h.pull || 0; q.cant = 1; q.rel = 0; q.free = !h.string; }
+  if (h.two || h.string) [q.oa, q.or] = offHand(q);
+  q.hold = name; q.tail0 = SHAFT[ch.id] ? SHAFT[ch.id][0] : 0; q.tail = h.tail ?? q.tail0; q.behind = !!h.behind; q.stow = h.stow || null; q.thread = !!h.thread; q.front = !!h.front; q.over = !!h.over; q.drag = !!h.tip;
+  return q;
+}
+
+/* 站着时的姿势（出招从这起、收回到这）：不带呼吸，省得接招时抖 */
+const RESTS = new Map();
+export function restHold(ch) {
+  if (!hasHold(ch)) return null;
+  let q = RESTS.get(ch.id); if (!q) RESTS.set(ch.id, q = make(ch, "idle", { b: 0, an: 0, ph: 0, sn: 0, up: 0 }, true)); return q;
+}
+
+const UP = -60 * RAD; /* 大招起手：武器都从前上方抡过去，不从背后绕 */
+export const near = (a, b) => a + Math.round((b - a) / TAU) * TAU;
+const smooth = (k) => k * k * (3 - 2 * k);
+/* 后手这会儿实际在哪：两手握着的在柄上，捏着弦的在弦上 */
+export function offHand(q) {
+  if (!q.two && !(q.pull != null && !q.free && !(q.rel > 0))) return [q.oa, q.or];
+  const L = q.lean, d = q.two ? q.grip || 6 : 9 + q.pull, x = SHO[0] + Math.cos(q.arm - L) * q.r - Math.cos(q.w - L) * d - SHOB[0], y = SHO[1] + Math.sin(q.arm - L) * q.r - Math.sin(q.w - L) * d - SHOB[1];
+  return [Math.atan2(y, x) + L, Math.min(25, Math.hypot(x, y))];
+}
+const TURN = ["arm", "w", "ow"];
+/* 从 a 换到 b：手和武器走近路转过去。背在背上、画在身后的，换到一半再换层。
+   g：刚开始换的那一刻 b 的角度。往哪边转以它为准，免得跑步时手一摆就改成从另一边绕 */
+function ease(a, b, k, g) {
+  const q = { ...b, two: false, free: true }, go = (n, x, y) => { q[n] = x + (y - x) * k; }, turn = (n, x, y) => go(n, near(x, g[n]), near(y, g[n])), A = offHand(a), B = offHand(b);
+  for (const n of ["r", "lean", "x", "y", "leg", "rot", "tuck", "sh", "drop"]) go(n, a[n] || 0, b[n] || 0);
+  for (const n of TURN) turn(n, a[n] || 0, b[n]);
+  turn("oa", A[0], B[0]); go("or", A[1], B[1]); go("ws", a.ws ?? 1, 1); go("tail", a.tail ?? b.tail0, b.tail); if (b.pull != null) go("pull", a.pull || 0, b.pull);
+  if (k < 0.5) { q.behind = !!a.behind; q.stow = a.stow || null; q.front = !!a.front; q.over = !!a.over; }
+  return q;
+}
+const goal = (b) => ({ arm: b.arm, w: b.w, ow: b.ow, oa: offHand(b)[0] });
+/* 换多久：手挪得远就慢一点；闪避、挨打要快 */
+function span(st, a, b) {
+  if (st === "dodge" || st === "hurt") return 0.07; if (st === "ko" || st === "dead") return 0.25;
+  const p = handOf(a), q = handOf(b); return 0.12 + 0.07 * Math.max(0, Math.min(1, (Math.hypot(p[0] - q[0], p[1] - q[1]) - 14) / 26));
+}
+
+/* 这一刻手里的家伙怎么拿。没登记的人返回 null（照原来的画）
+   st：角色的状态（高尔德盾挡在身前时 o.guard）；o：anim、vx（朝前是正）、vy、ground、phase 跑步的步子、bodyY 见上面、cast 大招的姿势（rig.js 的 ultimatePose，只有经典要在这里混）
+   闪避另给 dash：{ lean 身子扑多低（弧度）, up 往上往下冲, leg }，照跑步（往上往下照跳起来）的拿法，整个上身跟着扑下去
+   mem 记着上一刻姿势的东西，和出招共用：换姿势、出招、收招都从手停的地方接着走 */
+export function holdOf(ch, st, o) {
+  if (!hasHold(ch)) return null;
+  const H = HOLD[ch.id], air = o.ground === false, d = st === "dodge" ? o.dash : null, name0 = d ? d.up ? "jump" : "run" : H[st] ? air ? "jump" : st : ALSO[st]; if (!name0) return null; /* 从台子边上走下去、挂在梯子上：脚下没东西，拄着的、拖着的都收起来 */
+  const an = o.anim || 0, mem = o.mem, run = !d && name0 === "run", back = run && (o.vx || 0) < -20, ph = d ? 0 : o.phase ?? an * 14, name = back ? "idle" : name0; /* 倒着走：武器还是端在身前 */
+  const m = { b: Math.sin(an * 3), an, ph, sn: Math.sin(ph), guard: !!o.guard, up: d ? 0 : Math.max(-1, Math.min(1, -(o.vy || 0) / 500)) };
+  let q = make(ch, name, m, !air, o.bodyY, back ? -5 : st === "hurt" ? -19 : st === "stun" ? Math.sin(an * 6) * 8 : 0, d); /* 挨打身子往后一仰，晕了左右晃 */
+  if (st === "hurt" && !q.two) { q.oa = -160 * RAD; q.or = 19; } /* 空着的手甩出去 */
+  if (run) { q.step = ph; if (back) { q.leg = m.sn * 0.65; settle(q, o.bodyY == null); } }
+  if (mem) {
+    if (mem.hs !== st) { /* 刚换过来 */
+      const f = mem.hf = mem.sp && an >= mem.sa && an - mem.sa < 0.12 ? mem.sp : null; mem.hs = st; mem.h0 = an;
+      if (f) { mem.hg = goal(q); mem.hT = span(st, f, q); }
+    }
+    const k = (an - mem.h0) / mem.hT; if (mem.hf && k >= 0 && k < 1) q = ease(mem.hf, q, smooth(k), mem.hg);
+  }
+  const c = o.cast; if (c && c.weight > 0) { const a = c.blade + c.lean, two = q.two, grip = q.grip; q = ease(q, { ...q, arm: a, w: a, r: 17, lean: c.lean, y: c.y, leg: c.spread, two: false }, c.weight, { arm: UP, w: UP, ow: q.ow, oa: offHand(q)[0] }); q.two = two; q.grip = grip; settle(q, !air); }
+  if (mem) { mem.sp = q; mem.sa = an; }
+  return q;
+}
+
+/* 闪避、下砸、落地这些不归这里管的姿势：画完记一下手和武器停在哪，接下来站着、出招就从那儿接着走，不会一下跳过去。
+   arm、w、oa 都是画面上的角度 */
+export function leftAt(mem, an, arm, r, w, lean, y, leg, oa = 150 * RAD, or = 8, ow = oa) {
+  mem.sp = { arm, r, w, lean, x: 0, y, leg, oa, or, ow, rot: 0, tuck: 0, ws: 1, sh: 0, drop: 0 }; mem.sa = an; mem.hs = mem.sk = null;
+}
+
+/* 姿势自带的小东西：普利斯两手之间的红线、岩心拖剑的火星。hand / off 是两只手在画面上的位置 */
+export function holdFx(g, q, hand, off, tip, an, px) {
+  if (q.thread && off) {
+    const sag = 7 + Math.sin(an * 2.2) * 1.5; g.save(); g.shadowBlur = 0; g.strokeStyle = "#d8604a"; g.lineWidth = px ? 2 : 1.4; g.lineCap = "round"; g.beginPath(); g.moveTo(hand[0], hand[1]);
+    g.quadraticCurveTo((hand[0] + off[0]) / 2 + 5, Math.max(hand[1], off[1]) + sag, off[0], off[1]); g.stroke(); g.restore();
+  }
+  if (q.drag && tip) {
+    g.save(); g.shadowBlur = 0; g.lineCap = "round";
+    for (let i = 0; i < 3; i++) { const k = (an * 3.4 + i / 3) % 1; g.strokeStyle = i === 1 ? "#ffd9a0" : "#b9ab90"; g.globalAlpha = 0.75 * (1 - k); g.lineWidth = i === 1 ? 1.6 : 2.2; const x = tip[0] - 4 - k * (15 + i * 4), y = tip[1] - 1 - Math.sin(k * Math.PI) * (5 + i * 3); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3.5, y + (k - 0.5) * 3); g.stroke(); }
+    g.restore();
+  }
+}

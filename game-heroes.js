@@ -4,10 +4,10 @@
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
    hurt / armored / fatal 挨打；melee / dealt 打中；dmg / spd 倍率；rig / rigSt 画人；drawUnder / drawOver / hud 画别的。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798167970";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798167970";
-import { dashPose } from "./moves.js?v=1798167970";
-import { sfx } from "./sfx.js?v=1798167970";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798172119";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798172119";
+import { dashPose } from "./moves.js?v=1798172119";
+import { sfx } from "./sfx.js?v=1798172119";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -434,7 +434,7 @@ function analyzeKit(char, A) {
       return false;
     },
     mv(name) { if (name === "heavy") return { t: 0.86, a0: 0.16, a1: 0.3, rx: 86, ry: 80, dmg: 1.2, kb: 90, up: 90, step: 0, cc: true, grab: true }; return null; },
-    start(name, M) { if (name === "heavy") { const P = A.P(); grabCd = N.grabCd; P.lungeT = 0.2; P.lungeV = P.face * 260; } return M; },
+    start(name, M) { if (name === "heavy") { const P = A.P(); grabCd = N.grabCd; P.lungeT = 0.2; P.lungeV = P.face * 260; P.lg = null; } return M; },
     melee(f, M) {
       if (!M.grab) return;
       const P = A.P(); steal = N.stealT;
