@@ -4,10 +4,10 @@
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
    hurt / armored / fatal 挨打；melee / dealt 打中；dmg / spd 倍率；rig / rigSt 画人；drawUnder / drawOver / hud 画别的。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798163370";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798163370";
-import { dashPose } from "./moves.js?v=1798163370";
-import { sfx } from "./sfx.js?v=1798163370";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798165558";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798165558";
+import { dashPose } from "./moves.js?v=1798165558";
+import { sfx } from "./sfx.js?v=1798165558";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -195,6 +195,7 @@ function tideKit(char, A) {
       cursor.x = clamp(cursor.x + d[0], Math.max(30, P.x - T.poolRange), Math.min(A.WORLD() - 30, P.x + T.poolRange));
       cursor.y = clamp(cursor.y + d[1], 100, A.GROUND());
     },
+    newMap() { pools = []; shots = []; cursor = null; line = null; flow = null; ultPool = null; }, /* 进下一夜，地图换了：上一张图上的水潭、水弹清掉 */
     castAim() { if (!cursor) return; const P = A.P(); if (!A.S().over && (A.canAct() || P.st === "attack")) cast(cursor); cursor = null; },
     release(dx) {
       const P = A.P(), S = A.S();
@@ -262,7 +263,7 @@ function tideKit(char, A) {
     drawUnder(ctx, cam) {
       ctx.save(); ctx.translate(-cam, 0);
       pools.forEach((p, i) => {
-        ctx.globalAlpha = Math.min(0.88, p.life); ctx.fillStyle = "#2e9e9d"; ctx.strokeStyle = "#b4f9e6"; ctx.lineWidth = 2;
+        ctx.globalAlpha = Math.min(0.88, p.life) * (cursor && i === 0 && pools.length > 1 ? 0.35 : 1); /* 已经有两个还在瞄准：最早那个变淡，新的落地就换掉它 */ ctx.fillStyle = "#2e9e9d"; ctx.strokeStyle = "#b4f9e6"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.ellipse(p.x, p.y - 1, T.radius, 10, 0, 0, 7); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#defdf6"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(String(i + 1), p.x, p.y - 5);
       });
@@ -291,8 +292,8 @@ function tideKit(char, A) {
       if (cursor) { /* 选水潭落点：从最早的水潭（没有就从自己）连一条虚线到落点 */
         const x = clamp(cursor.x, P.x - T.poolRange, P.x + T.poolRange), y = surfaceAt(A, x, cursor.y), from = pools[0] || { x: P.x, y: P.y };
         ctx.globalAlpha = 0.9; ctx.setLineDash([8, 7]); ctx.strokeStyle = "#b4f9e6"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(from.x, from.y - 19); ctx.lineTo(x, y - 19); ctx.stroke(); ctx.setLineDash([]);
-        ctx.beginPath(); ctx.ellipse(x, y - 1, T.radius, 10, 0, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(from.x, from.y - 19); ctx.lineTo(x, y - 19); ctx.stroke();
+        ctx.setLineDash([6, 5]); ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.ellipse(x, y - 1, T.radius, 10, 0, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); /* 落点用虚线圈：以前是实线，和真的水潭太像，看着像第三个（2026-12-25） */
       }
       ctx.restore();
     },

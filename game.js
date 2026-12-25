@@ -1,30 +1,30 @@
-import { classicBody, classicArm, classicWeapon } from "./classic.js?v=1798163370";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798163370";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798163370";
-import { randomCastle } from "./room-gen.js?v=1798163370";
-import { hitProps, drawProps } from "./props.js?v=1798163370";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798163370";
-import { LOST } from "./lost-city.js?v=1798163370"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving } from "./vistas.js?v=1798163370";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798163370";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798163370";
-import { keyAction } from "./keybinds.js?v=1798163370";
-import { shakeMul } from "./settings.js?v=1798163370";
+import { classicBody, classicArm, classicWeapon } from "./classic.js?v=1798165558";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798165558";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798165558";
+import { randomCastle } from "./room-gen.js?v=1798165558";
+import { hitProps, drawProps } from "./props.js?v=1798165558";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798165558";
+import { LOST } from "./lost-city.js?v=1798165558"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving } from "./vistas.js?v=1798165558";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798165558";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798165558";
+import { keyAction } from "./keybinds.js?v=1798165558";
+import { shakeMul } from "./settings.js?v=1798165558";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1798163370";
-import { sfx } from "./sfx.js?v=1798163370";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798163370";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798163370";
-import { holdAttack } from "./controls.js?v=1798163370";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798163370";
-import { skinOf } from "./skins.js?v=1798163370";
-import { drawFx } from "./fx.js?v=1798163370";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1798163370";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798163370";
-import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798163370";
-import { heroKit } from "./game-heroes.js?v=1798163370"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1798165558";
+import { sfx } from "./sfx.js?v=1798165558";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798165558";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798165558";
+import { holdAttack } from "./controls.js?v=1798165558";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798165558";
+import { skinOf } from "./skins.js?v=1798165558";
+import { drawFx } from "./fx.js?v=1798165558";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1798165558";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798165558";
+import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798165558";
+import { heroKit } from "./game-heroes.js?v=1798165558"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -146,6 +146,7 @@ export function createGame(canvas, char, hooks = {}) {
 
   // ---------------- 开局 ----------------
   function reset() {
+    K = newKit();
     S = {
       p: { x: WORLD / 2, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, hp: ST.hp, max: ST.hp, en: 0,
            st: "idle", t: 0, move: null, queued: false, hitSet: null, inv: 0, hurtCd: 0, regen: 0, anim: 0, jumps: 0 },
@@ -206,7 +207,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.route=!LV&&!S.boss&&S.region&&S.region!=="old"; /* 死亡细胞式：长关卡、上中下三层路、找传送门去下一夜 */
     S.deep=!!S.route; /* 新分城 / 地宫：往下还有地宫上层、墓穴、最深处 */
     if(!LV){ WORLD=S.route?routeW():Math.max(1400,W*2); const og=GROUND; DEPTH=deepOf(); GROUND=BASEG+DEPTH; if(!S.route&&og!==GROUND){S.p.y+=GROUND-og;} if(S.route){ S.p.x=60; S.p.vx=0; S.p.vy=0; S.cam=0; } }
-    buildRoad();
+    buildRoad(); if (K && K.newMap) K.newMap();
     if(S.route){ const sx=S.plats.startX||60; S.p.x=sx; const st=S.plats.filter((pl)=>pl.kind==="street"&&pl.x<=sx&&pl.x+pl.w>sx)[0]; S.p.y=st?GROUND-st.h:S.plats.startH!=null?GROUND-S.plats.startH:GROUND; S.p.ground=!!st; S.camY=Math.max(0,Math.min(DEPTH,S.p.y-BASEG*0.75)); }
     S.queue=wave(n,MODE==="weiyuan");
     if(S.mods.greed&&!S.boss)S.queue=S.queue.concat(S.queue.slice(0,Math.ceil(S.queue.length*0.3))); /* 天赋·贪夜：怪多三成 */
@@ -335,13 +336,14 @@ export function createGame(canvas, char, hooks = {}) {
   // ---------------- 玩家操作 ----------------
   const p = () => S.p;
   /* 后加的六个角色：机制在 game-heroes.js，这里把要用的东西递过去（其他角色 K 是 null） */
-  const K = heroKit(char, {
+  const newKit = () => heroKit(char, {
     S: () => S, P: () => S.p, GROUND: () => GROUND, WORLD: () => WORLD, input, ATK, mv: (n) => mv(n),
     hitFoe: (...a) => hitFoe(...a), hurt: (d, x) => hurtPlayer(d, x), gainEn: (v) => gainEn(v), nearFoe: (r, only) => nearFoe(r, only),
     text: (...a) => text(...a), burst: (...a) => burst(...a), slash: (...a) => slash(...a), addLayer: (...a) => addLayer(...a),
     canAct: () => canAct(), startMove: (n) => startMove(n), attack: () => doAttack(),
     props: (x0, x1, y0, y1, seen) => { if (!S.plats || !S.plats.props) return 0; const b = hitProps(S.plats.props, GROUND, x0, x1, y0, y1, seen); propsBroke(b); return b.hits; } /* 角色自己的飞行道具（潮琳的水弹）也能打碎水晶、箱子、隐藏门 */
   });
+  let K = newKit(); /* 每开一局换一份新的（reset 里），不然上一局的水潭、冷却、用掉的归潮会带到下一局 */
   function canAct() { const P = p(); return !S.over && !(K && K.busy && K.busy()) && P.st !== "hover" && P.st !== "hurt" && P.st !== "dodge" && P.st !== "skill" && P.st !== "burrow" && P.st !== "emerge" && (P.st !== "land" || SWIFT); } // 灵动型落地可以直接取消
 
   // 乐尼空中蓄力：方向 = 摇杆 > 方向键 > 面朝方向（吸到 8 个方向）
@@ -1826,7 +1828,7 @@ export function createGame(canvas, char, hooks = {}) {
       }
     },
     press,
-    setPaused(v) { paused = v; input.left = input.right = false; },
+    setPaused(v) { paused = v; input.left = input.right = false; if (v && K && K.aim) K.aim(null); /* 暂停时松手收不到：潮琳正在选的落点先取消，不然虚线圈一直留在地上 */ },
     setSpeed(k) { speed = k; },
     get paused() { return paused; },
     destroy() {

@@ -1,22 +1,26 @@
-import { vista, paving } from "./vistas.js?v=1798163370";
-import { keyAction } from "./keybinds.js?v=1798163370";
-import { shakeMul } from "./settings.js?v=1798163370";
+import { vista, paving } from "./vistas.js?v=1798165558";
+import { keyAction } from "./keybinds.js?v=1798165558";
+import { shakeMul } from "./settings.js?v=1798165558";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798163370";
-import { foesFor } from "./kairi.js?v=1798163370";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798163370";
-import { drawFx } from "./fx.js?v=1798163370";
-import { drawGhost } from "./moves.js?v=1798163370";
-import { CHARACTERS } from "./characters.js?v=1798163370";
-import { skinOf } from "./skins.js?v=1798163370";
-import { spellById, randomSpell } from "./spells.js?v=1798163370";
-import { holdAttack } from "./controls.js?v=1798163370";
-import { sfx, watchFighter } from "./sfx.js?v=1798163370";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798165558";
+import { foesFor } from "./kairi.js?v=1798165558";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798165558";
+import { drawFx } from "./fx.js?v=1798165558";
+import { drawGhost } from "./moves.js?v=1798165558";
+import { CHARACTERS } from "./characters.js?v=1798165558";
+import { skinOf } from "./skins.js?v=1798165558";
+import { spellById, randomSpell } from "./spells.js?v=1798165558";
+import { holdAttack } from "./controls.js?v=1798165558";
+import { sfx, watchFighter } from "./sfx.js?v=1798165558";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
 const ARENA_HP = 2.5; // 竞技场里血量是普通的 2.5 倍，打得久一点（选角色界面有写提醒；改这里也要改 charselect.js 那句提醒）
 const RIVAL = { cloak: "#8c2f3c", cloakDark: "#5e1f29", skin: "#f1d9b8", hair: "#2a2030", blade: "#ffe2e2", glow: "#ff9aa8" };
+
+/* 木桩：只有血和抗性，没有角色的能力。以前整份照抄你选的角色，潮琳的木桩挨打也会冒水潭（看着像多出第三、第四个，还把你推开），
+   尘洛的木桩会自己躲，岩心、高尔德的木桩越打越硬（2026-12-25） */
+const dummyChar = (c) => ({ id: "dummy", name: "木桩", style: "swift", colors: c.colors, resist: c.resist, stats: { ...c.stats, hp: 500 } });
 
 export function createArena(canvas, o) {
   // o.oppChar：对手 / 陪练用的角色（不给就和自己一样）
@@ -125,7 +129,7 @@ export function createArena(canvas, o) {
   const oppCol = (c) => (RP ? RP.head.oppCol : o.mode) === "pvp" ? { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark } : { ...RIVAL }; /* 对手的配色：联机是自己的颜色换红披风，人机整套红 */
   if (o.mode === "train") {
     if (o.trainOpp === "shadow") { opp = new Fighter({ char: o.oppChar || o.char, colors: SHADOW, name: "影子陪练", x: rightX(), face: -1, world, fx }); opp.infinite = true; opp.bot = true; bot = new Bot("easy", { training: true }); }
-    else { opp = new Dummy({ char: { ...o.char, stats: { ...o.char.stats, hp: 500 } }, name: "木桩", x: world.home, face: -1, world, fx }); }
+    else { opp = new Dummy({ char: dummyChar(o.char), name: "木桩", x: world.home, face: -1, world, fx }); }
     me.infinite = true;
   } else if (RP) { /* 回放：对手按录像摆 */
     opp = new Fighter({ hpMul: ARENA_HP, char: o.oppChar || o.char, colors: oppCol(o.oppChar || o.char), name: o.oppName || "对手", x: meLeft ? rightX() : leftX(), face: meLeft ? -1 : 1, world, fx }); opp.remote = true; me.remote = true;

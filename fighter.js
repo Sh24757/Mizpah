@@ -1,14 +1,14 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798163370";
-import { sfx } from "./sfx.js?v=1798163370";
-import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798163370";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798163370";
-import { skinOf } from "./skins.js?v=1798163370";
-import { drawFx } from "./fx.js?v=1798163370";
-import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1798163370";
-import { spellById } from "./spells.js?v=1798163370";
-import { classicBody, classicArm, classicWeapon } from "./classic.js?v=1798163370";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798163370";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798163370";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798165558";
+import { sfx } from "./sfx.js?v=1798165558";
+import { snap8, dashPose, drawGhost, multiSplit } from "./moves.js?v=1798165558";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT } from "./rig.js?v=1798165558";
+import { skinOf } from "./skins.js?v=1798165558";
+import { drawFx } from "./fx.js?v=1798165558";
+import { pixBegin, pixEnd, animNew } from "./pixel.js?v=1798165558";
+import { spellById } from "./spells.js?v=1798165558";
+import { classicBody, classicArm, classicWeapon } from "./classic.js?v=1798165558";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798165558";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798165558";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -64,8 +64,8 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798163370";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798163370";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798165558";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798165558";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -559,7 +559,7 @@ export class Fighter {
   }
   // 复刻的对手大招属于哪一类
   copyKind(C) {
-    if (!C || C.analyze) return null;
+    if (!C || C.analyze || !C.skill) return null; /* 没有大招的（木桩）也复刻不到 */
     if (C.king) return "king"; /* 凯里·称王：叫来 2 个临时手下 */
     if (C.mend) return "robe"; /* 普利斯·百衲衣：穿在自己身上 */
     if (C.guard) return "guard"; /* 高尔德·护到最后：盾墙 4.2 秒 */
@@ -600,7 +600,7 @@ export class Fighter {
       let T = null, bd = 1e9;
       for (const f of this._targets || []) { if (f.ko) continue; const d = Math.abs(f.x - this.x); if (d < bd) { bd = d; T = f; } }
       if (!T) return;
-      if (!this.copyKind(T.char)) { if (!this.remote && !this.bot) this.fx.text(this.x, this.y - 125, "看不透：对面也是尘洛", "#bfb59a"); return; } // 能量不扣
+      if (!this.copyKind(T.char)) { if (!this.remote && !this.bot) this.fx.text(this.x, this.y - 125, T.char.analyze ? "看不透：对面也是尘洛" : "看不透：木桩没有大招", "#bfb59a"); return; } // 能量不扣
       this.copyVisual = {at:this.anim, kind:"read"};
       this.copyChar = T.char; this.copyName = T.char.skill.name; this.copyT = A.copyT;
       this.fx.text(this.x, this.y - 130, `复刻 · ${T.char.skill.name}`, this.C.glow, true);
@@ -1239,12 +1239,14 @@ export class Fighter {
 
   drawTide(ctx) {
     ctx.save();
+    const foe = this.C !== this.char.colors; /* 对手也是潮琳时，他的水潭画成红的、不写号码，免得当成自己多了一个（2026-12-25） */
     for (const [index,pool] of this.tidePools.entries()) {
       ctx.globalAlpha = Math.min(.88,pool.life);
-      ctx.fillStyle = "#2e9e9d"; ctx.strokeStyle = "#b4f9e6"; ctx.lineWidth = 2;
+      ctx.fillStyle = foe ? "#8a3a4e" : "#2e9e9d"; ctx.strokeStyle = foe ? "#ffb3bf" : "#b4f9e6"; ctx.lineWidth = 2;
       ctx.save(); this.clipTideWater(ctx,pool);
       ctx.beginPath(); ctx.ellipse(pool.x,pool.y-1,this.belt?TIDE.beltRadius:TIDE.radius,this.belt?TIDE.beltDepth:10,0,0,2*Math.PI); ctx.fill(); ctx.stroke(); // 忍斗：画出来的水潭 = 能踩进去传送的范围
       ctx.restore();
+      if (foe) continue;
       ctx.fillStyle = "#defdf6"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center";
       ctx.fillText(String(index+1),pool.x,pool.y-5);
     }
