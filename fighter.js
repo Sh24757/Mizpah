@@ -1,17 +1,18 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798222740";
-import { sfx } from "./sfx.js?v=1798222740";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798222740";
-import { ride, mount, foam, KEEP } from "./cloud.js?v=1798222740";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798222740";
-import { skinOf } from "./skins.js?v=1798222740";
-import { drawFx } from "./fx.js?v=1798222740";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798222740";
-import { spellById } from "./spells.js?v=1798222740";
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798222740";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798222740";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798222740";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798222740";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798222740";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798227130";
+import { lungeOn } from "./settings.js?v=1798227130";
+import { sfx } from "./sfx.js?v=1798227130";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798227130";
+import { ride, mount, foam, KEEP } from "./cloud.js?v=1798227130";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798227130";
+import { skinOf } from "./skins.js?v=1798227130";
+import { drawFx } from "./fx.js?v=1798227130";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798227130";
+import { spellById } from "./spells.js?v=1798227130";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798227130";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798227130";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798227130";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798227130";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798227130";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -57,8 +58,8 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798222740";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798222740";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798227130";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798227130";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -458,7 +459,7 @@ export class Fighter {
     if (this.remote || this.belt || this.char.tide || this.char.style === "ranged" || !/^(l[1-3]|air|heavy)$/.test(name)) return;
     this.faceLock = false; const m = this.input.meleeAim; this.input.meleeAim = null;
     if (m && Math.abs(m[0]) > 0.25) { this.face = Math.sign(m[0]); this.faceLock = true; return; } // 手动：这一刀锁定朝拖的方向，边走边砍也不转身
-    if (this.bot) return; // 人机自己会转身
+    if (this.bot || !lungeOn()) return; // 人机自己会转身；玩家在设置里关了自动索敌突进：朝面对的方向原地打
     const air = name === "air", G = this.world.ground;
     aimStrike(this, this._targets || [], this.mv(name), { up: 10, down: air ? 24 : 4, ground: G, hold: !air, skip: (f) => f.ko || f.st === "burrow", half: () => 0, tall: () => 78,
       walls: (this.world.solids || []).filter((w) => this.y > G - w.h + 2 && (!this.ground || this.y - G + w.h > 32 || w.kind === "fence")).map((w) => [w.x - 14, w.x + w.w + 14]) });

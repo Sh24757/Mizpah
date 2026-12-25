@@ -16,6 +16,8 @@ export function pixBegin(key, x, y, w = 300, h = 300, below = 70, force = false,
   o.x = x; o.y = y; o.w = w; o.h = h; o.below = below;
   return o;
 }
+/* 这一帧不重画：上一帧画好的挪个位置再贴一次（怪挤满屏的时候隔帧用）。还没画过、像素风关着：返回 null */
+export function pixAgain(key, x, y) { const o = pool.get(key); if (!o || !pixelOn()) return null; o.x = x; o.y = y; return o; }
 // 结束：把小画布放大贴回真正的画面（不平滑 = 像素格子）
 // box = [左右, 上, 下]：只贴脚下那个点周围这么大一块，空的地方不贴（一屏二三十只怪的时候省一大半时间）
 export function pixEnd(real, o, box) {

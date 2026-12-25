@@ -4,7 +4,7 @@
      gem 打死给几个源晶，pt 给几点天赋进度，from 从第几夜开始出，wt 多常见，max 场上同时最多几只，tip 第一次见到时屏幕上那句话。
    AI 里 f.st：walk 走、wind 前摇（头上有「!」）、atk 出手、rec 收招（破绽）、hurt 挨打僵住（game.js 管）。
    几个开关：f.under 在地底下，打不到；f.tough 受到的伤害乘多少；f.face 朝哪边。 */
-import { sfx } from "./sfx.js?v=1798222740";
+import { sfx } from "./sfx.js?v=1798227130";
 
 const M = (o) => ({ atk: 0.25, rec: 0.8, armor: 0, gem: 1, pt: 1, wt: 1, max: 9, mob: true, ...o });
 export const SPECIES = {
@@ -258,9 +258,10 @@ export function foeKit(A) {
     if (f.ward > 0) { const a = Math.min(f.ward, v); f.ward -= a; v -= a; f.wardT = 5; if (f.ward <= 0) { A.burst(f.x, f.y - f.h / 2, "#e9f2ff", 18, 260); sfx.gain(0.5).shieldBreak(); } if (v <= 0) return 0.001; } else if (f.ax2 && f.ax2.ward) f.wardT = 5;
     return v;
   }
+  const shrink = (o) => { o.small = true; o.w = 32; o.h = 28; o.sc = 0.6; o.sp *= 1.25; }; /* 肉团裂出来的小肉团 */
   function onDeath(f) {
     if (f.type === "bloat" && !f.popped) haz.push({ k: "boom", x: f.x, y: f.y - 30, r: 112, warn: 0.55, life: 0.6, dmg: Math.round(f.dmg * 0.7), foe: 0.55 });
-    if (f.type === "slime" && !f.small) for (const d of f.elite ? [-1, 0, 1] : [-1, 1]) { const o = A.spawn("slime", clamp(f.x + d * 18, 30, A.WORLD() - 30)); o.small = true; o.free = true; o.y = f.y; o.w = 32; o.h = 28; o.sc = 0.6; o.hp = o.maxHp = Math.max(6, Math.round(f.maxHp * (f.elite ? 0.12 : 0.34))); o.dmg = Math.max(1, Math.round(f.dmg * 0.6)); o.sp *= 1.25; o.vx = d * 220; o.vy = -300; o.ground = false; o.st = "atk"; o.didHit = true; }
+    if (f.type === "slime" && !f.small) for (const d of f.elite ? [-1, 0, 1] : [-1, 1]) { const o = A.spawn("slime", clamp(f.x + d * 18, 30, A.WORLD() - 30)); shrink(o); o.free = true; o.y = f.y; o.hp = o.maxHp = Math.max(6, Math.round(f.maxHp * (f.elite ? 0.12 : 0.34))); o.dmg = Math.max(1, Math.round(f.dmg * 0.6)); o.vx = d * 220; o.vy = -300; o.ground = false; o.st = "atk"; o.didHit = true; }
     if (f.type === "torcher") fire(f.x, f.y, 34, 2, Math.max(2, Math.round(f.dmg * 0.3)));
     if (f.ax2 && f.ax2.blaze) { fire(f.x, f.y, 80, 3.5, Math.max(2, Math.round(f.dmg * 0.3))); A.burst(f.x, f.y - 30, "#ff9a5c", 24, 300); }
     if (f.ax2 && f.ax2.burst) for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2; shot({ look: "spark", x: f.x, y: f.y - f.h / 2, vx: Math.cos(a) * 250, vy: Math.sin(a) * 250, life: 1.5, dmg: Math.max(3, Math.round(f.dmg * 0.6)) }); }
@@ -364,5 +365,5 @@ export function foeKit(A) {
     const q = SIZE[f.type]; if (!q) return null; const k = Math.max(1, f.sc || 1) * 1.1, w = q[0] * k + 12, h = q[1] * k + 12;
     return f.st === "dead" ? [Math.max(w, h) + 8, Math.max(w, h), Math.max(w, floorAt(f.x, f.y) - f.y + 10)] : [w, h, f.fly ? Math.max(28, h * 0.6) : Math.max(16, floorAt(f.x, f.y) - f.y + 10)]; /* 倒下的会转过来；跳起来的，影子还在下面的地上 */
   }
-  return { think, box, roam, tick, guard, onDeath, promote, rise, look, under, over, shotLook, landed, eliteName, floorAt, fire, blast, reset, get haz() { return haz; } };
+  return { think, box, roam, tick, guard, onDeath, promote, shrink, rise, look, under, over, shotLook, landed, eliteName, floorAt, fire, blast, reset, get haz() { return haz; } };
 }

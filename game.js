@@ -1,40 +1,40 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798222740";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798222740";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798222740";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798222740";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798222740";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798222740";
-import { randomCastle } from "./room-gen.js?v=1798222740";
-import { hitProps, drawProps } from "./props.js?v=1798222740";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798222740";
-import { LOST } from "./lost-city.js?v=1798222740"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798222740";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798222740";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798222740";
-import { keyAction } from "./keybinds.js?v=1798222740";
-import { shakeMul } from "./settings.js?v=1798222740";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798227130";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798227130";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798227130";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798227130";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798227130";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798227130";
+import { randomCastle } from "./room-gen.js?v=1798227130";
+import { hitProps, drawProps } from "./props.js?v=1798227130";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798227130";
+import { LOST } from "./lost-city.js?v=1798227130"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798227130";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798227130";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798227130";
+import { keyAction } from "./keybinds.js?v=1798227130";
+import { shakeMul, lungeOn } from "./settings.js?v=1798227130";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1798222740";
-import { sfx } from "./sfx.js?v=1798222740";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798222740";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798222740";
-import { holdAttack } from "./controls.js?v=1798222740";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798222740";
-import { skinOf } from "./skins.js?v=1798222740";
-import { drawFx } from "./fx.js?v=1798222740";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798222740";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798222740";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798222740";
-import { ride, mount, foam } from "./cloud.js?v=1798222740";
-import { heroKit } from "./game-heroes.js?v=1798222740"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798222740"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798222740"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS } from "./characters.js?v=1798227130";
+import { sfx } from "./sfx.js?v=1798227130";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798227130";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798227130";
+import { holdAttack } from "./controls.js?v=1798227130";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798227130";
+import { skinOf } from "./skins.js?v=1798227130";
+import { drawFx } from "./fx.js?v=1798227130";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798227130";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798227130";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798227130";
+import { ride, mount, foam } from "./cloud.js?v=1798227130";
+import { heroKit } from "./game-heroes.js?v=1798227130"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798227130"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798227130"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798222740";
-import { makeStreet, streetKit } from "./street.js?v=1798222740";
-import { nightKit } from "./night.js?v=1798222740";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798227130";
+import { makeStreet, streetKit } from "./street.js?v=1798227130";
+import { nightKit } from "./night.js?v=1798227130";
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
 export function createGame(canvas, char, hooks = {}) {
@@ -411,7 +411,7 @@ export function createGame(canvas, char, hooks = {}) {
     GEM: (n) => GEM(n), gem: (n) => { S.crystals = Math.max(S.banked, S.crystals + n); if (n > 0) NT.gemPop(); }, points: (v) => NT.points(v), gainEn: (v) => gainEn(v), dmg: (n) => Math.round(n * NT.dmgK()),
     snap: () => snapCam(), clock: () => NT.clock(), ui: (o) => { hooks.onNight && hooks.onNight(o); },
     pick: (title) => { S.altarPick = true; offerBlessing(title); }, boss: () => spawnBoss(),
-    end: () => { if (S.night >= LAST_NIGHT) win(); else offerBlessing(); }
+    last: () => S.night >= LAST_NIGHT, end: () => { if (S.night >= LAST_NIGHT) win(); else offerBlessing(); }
   };
   let FO = foeKit(AX), SK = streetKit(AX), NT = nightKit(AX, MODE);
   let K = newKit(); /* 每开一局换一份新的（reset 里），不然上一局的水潭、冷却、用掉的归潮会带到下一局 */
@@ -441,6 +441,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (RANGED || !/^(l[1-3]|l4|air|heavy)$/.test(name)) return;
     P.faceLock = false; const m = input.meleeAim; input.meleeAim = null;
     if (m && Math.abs(m[0]) > 0.25) { P.face = Math.sign(m[0]); P.faceLock = true; return; } // 手动：这一刀锁定朝拖的方向
+    if (!lungeOn()) return; // 设置里关了自动索敌突进：朝面对的方向原地打
     const air = name === "air";
     aimStrike(P, S.foes, mv(name), { up: air ? 10 : 0, down: air ? 20 : 0, ground: GROUND, hold: !air, skip: (f) => f.st === "dead" || f.under, half: (f) => (f.w || 40) / 2, tall: (f) => f.h || 70,
       walls: S.plats.filter((w) => w.kind === "wall" && P.y > GROUND - w.h + 1 && !(w.base && P.y > GROUND - w.base + 1)).map((w) => [w.x - 6, w.x + w.w + 6]) });
@@ -741,6 +742,7 @@ export function createGame(canvas, char, hooks = {}) {
       absorb(P, a); text(P.x - 18, P.y - 100, "盾 -" + Math.round(a), "#e9f2ff");
       if (dmg <= 0) { P.inv = 0.3; burst(P.x, P.y - 40, "#e9f2ff", 10, 180, 0); return; }
     }
+    if (S.big && NT.D.most) dmg = Math.min(dmg, Math.round(P.max * NT.D.most)); /* 归弃：再狠的一下也最多掉四成血，不会满血被秒 */
     if (P.shield > 0) { P.shield--; P.inv = 0.6; text(P.x, P.y - 100, "月之盾", "#f3e9cc", true); burst(P.x, P.y - 40, "#f3e9cc", 16, 200, 0); return; }
     if (P.armorT > 0 || (K && K.armored && K.armored()) || (!SWIFT && P.st === "attack" && (P.move !== "heavy" || S.mods.s_armor))) { // 霸体：挨打照样掉血，但不会被打断
       P.hp -= dmg; P.inv = 0.3; P.regen = 0; S.shake = 5; B.lost(dmg);
@@ -848,7 +850,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (gem) { text(f.x, f.y - f.h - 34, "+" + gem + "◆", "#9fe7ff"); if (I) NT.gemPop(); }
     burst(f.x, f.y - f.h / 2, f.type === "boss" ? "#b59cff" : "#9fbfa8", f.type === "boss" ? 50 : 18, 300);
     if (f.type === "boss") { S.shake = 16; S.slow = 1; p().hp = Math.min(p().max, p().hp + 30); text(p().x, p().y - 140, "+30 生命", "#9ff0b0"); }
-    else if (Math.random() < (S.mods.food ? 0.22 : 0.08)) S.orbs = (S.orbs || []).concat({ x: f.x, y: (S.street ? FO.floorAt(f.x, f.y) : GROUND) - 20, life: 9 }); /* 天赋·干粮：更容易掉 */
+    else if (Math.random() < (S.mods.food ? 0.22 : 0.08) * (S.big ? NT.D.drop : 1)) S.orbs = (S.orbs || []).concat({ x: f.x, y: (S.street ? FO.floorAt(f.x, f.y) : GROUND) - 20, life: 9 }); /* 天赋·干粮：更容易掉。困难、归弃掉得少（night.js 的 drop） */
     B.kill(f);
     if (S.big) { NT.kill(f); FO.onDeath(f); } /* 天赋进度、连杀；会炸的、会裂的 */
   }
@@ -1608,7 +1610,12 @@ export function createGame(canvas, char, hooks = {}) {
     }
   }
 
-  const slots = []; let slotN = 0; /* 大街区里怪多：小画布按「这一帧第几只」轮着用，不给每只怪都新开一张 */
+  /* 大街区里怪多：小画布几十张轮着用，不给每只怪都新开一张。挤满屏的时候，样子隔一帧画一次（单双号错开），位置还是每帧都动——看不出来，省一半时间 */
+  const slots = []; let frameN = 0, seenN = 0, crowd = 0;
+  function slotOf(f) {
+    if (f.slot && f.slot.who === f) return f.slot;
+    const q = slots.find((o) => o.at < frameN - 1) || (slots[slots.length] = { n: slots.length }); q.who = f; q.at = -9; return (f.slot = q);
+  }
   function drawFoe(f) {
     const x = f.x - S.cam, y = f.y;
     if (x < -150 || x > W + 150 || (f.under && !(f.riseT > 0))) return; /* 在地底下的：foes.js 的 under 画土包 */
@@ -1618,8 +1625,12 @@ export function createGame(canvas, char, hooks = {}) {
         ctx.fillStyle = "#ffb15c"; ctx.shadowColor = "#ff9a5c"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.ellipse(cx + 2.5, cy - 3, 2, 3.5 * (1 + Math.sin(S.time * 12 + i) * 0.25), 0, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
       ctx.restore();
     }
-    const realCtx = ctx, big = f.kind === "weiyuan" ? 560 : f.type === "boss" ? 420 : 300, po = pixBegin(S.big && big === 300 ? slots[slotN] || (slots[slotN] = {}) : f, x, y, big, big, f.fly ? big / 2 : 70); if (po) ctx = po.ctx; // 像素风
-    const dead = f.st === "dead";
+    const realCtx = ctx, big = f.kind === "weiyuan" ? 560 : f.type === "boss" ? 420 : 300, dead = f.st === "dead", key = S.big && big === 300 ? slotOf(f) : f;
+    if (key !== f) {
+      const same = !dead && out === 1 && crowd > 18 && key.at === frameN - 1 && (frameN + key.n) % 2 ? pixAgain(key, x, y) : null; key.at = frameN; seenN++;
+      if (same) { pixEnd(ctx, same, FO.box(f)); foeMark(f, x, y, dead); return; }
+    }
+    const po = pixBegin(key, x, y, big, big, f.fly ? big / 2 : 70); if (po) ctx = po.ctx; // 像素风
     if (dead) realCtx.globalAlpha = Math.max(0, 1 - f.t / 0.8);
     if (!f.fly) { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, (S.street ? FO.floorAt(f.x, y) : GROUND) + 2, f.w * 0.6, 5, 0, 0, 7); ctx.fill(); }
     const warn = f.st === "wind";
@@ -1682,7 +1693,11 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.restore();
     }
     ctx.restore();
-    if (po) { ctx = realCtx; slotN++; pixEnd(ctx, po, S.big ? FO.box(f) : null); }
+    if (po) { ctx = realCtx; pixEnd(ctx, po, S.big ? FO.box(f) : null); }
+    foeMark(f, x, y, dead);
+  }
+  function foeMark(f, x, y, dead) { /* 头上的：要出手了的「!」、血条 */
+    const warn = f.st === "wind";
     // 预警
     if(warn && f.type==="sentinel"){
       ctx.fillStyle="#ff81484d";ctx.fillRect(x-112,y-5,224,5);
@@ -1750,7 +1765,9 @@ export function createGame(canvas, char, hooks = {}) {
     }
     // 飘字
     ctx.textAlign = "center";
+    let old = S.texts.length - 80; /* 字太多（一屏几十只怪一起掉血）只画最新的八十个，大字都画 */
     for (const t of S.texts) {
+      if (old-- > 0 && !t.big) continue;
       ctx.globalAlpha = Math.min(1, t.life * 2); ctx.fillStyle = t.col;
       ctx.font = t.big ? "bold 22px 'Songti SC','Noto Serif SC',serif" : t.small ? "bold 12px system-ui,sans-serif" : "bold 15px system-ui,sans-serif"; /* small：法术、持续伤害的小字 */
       ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.strokeText(t.t, t.x - S.cam, t.y); ctx.fillText(t.t, t.x - S.cam, t.y);
@@ -1923,7 +1940,7 @@ export function createGame(canvas, char, hooks = {}) {
     drawBG();
     WY.drawUnder(ctx, S.cam, S.time); // 伪源：连接花的丝、肉浪、分裂花
     if (S.big) FO.under(ctx, S.cam, W, S.time); /* 地上的火、冰锥的影子、瞄准线、土包 */
-    slotN = 0;
+    frameN++; crowd = seenN; seenN = 0;
     for (const f of S.foes) { drawFoe(f); const x = f.x - S.cam; if (x > -90 && x < W + 90 && !f.under) B.mark(ctx, f, x); } /* mark：冰、火、毒、标记 */
     if (S.big) FO.over(ctx, S.cam, W, S.time);
     B.drawUnder(ctx, S.cam); /* 天赋：阵法、灯光、陷阱、地上的火 */

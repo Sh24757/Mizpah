@@ -1,26 +1,27 @@
-import {avatar} from "./profile.js?v=1798222740";
-import { keyAction } from "./keybinds.js?v=1798222740";
+import {avatar} from "./profile.js?v=1798227130";
+import { keyAction } from "./keybinds.js?v=1798227130";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798222740";
-import { h, toast } from "./util.js?v=1798222740";
-import { touchControls, schemeToggle } from "./controls.js?v=1798222740";
-import { poolOf, allOf } from "./talents.js?v=1798222740";
-import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798222740";
-import { newRun, endRun, noteRun, payRun, claimRuns } from "./run-gems.js?v=1798222740";
-import { skinToggle, speedToggle } from "./skins.js?v=1798222740";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798222740";
-import { sfxToggle } from "./sfx.js?v=1798222740";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798227130";
+import { h, toast } from "./util.js?v=1798227130";
+import { touchControls, schemeToggle } from "./controls.js?v=1798227130";
+import { poolOf, allOf } from "./talents.js?v=1798227130";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798227130";
+import { newRun, endRun, noteRun, payRun, claimRuns } from "./run-gems.js?v=1798227130";
+import { skinToggle, speedToggle } from "./skins.js?v=1798227130";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798227130";
+import { lungeToggle } from "./settings.js?v=1798227130";
+import { sfxToggle } from "./sfx.js?v=1798227130";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798222740"), import("./charselect.js?v=1798222740")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798227130"), import("./charselect.js?v=1798227130")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
 const MODES = [ /* 顺序：普通 → 困难 → 归弃 → 无尽（通关后开）→ 伪源 Boss（通关后开，可以反复挑战）。数值在 night.js 的 DIFF */
-  { id: "normal", name: "普通", tag: "十夜 · 推荐", desc: "一夜 20 分钟，怪一直往外出。打光了，或者撑到天亮，就去下一夜。第 5 夜是长夜之影，第 10 夜是伪源。通关以后，天赋可以留着接着打。" },
-  { id: "hard", name: "困难", tag: "源晶 ×3", desc: "怪多一半，血更厚，下手更重，新怪来得更早。每只怪掉的源晶是普通的三倍。" },
-  { id: "abyss", name: "归弃", tag: "源晶 ×10", desc: "怪多一倍还不止，精英身上带两三种本事，每过一夜都狠一大截。每只怪掉的源晶是普通的十倍。" },
+  { id: "normal", name: "普通", tag: "十夜 · 推荐", desc: "一夜 20 分钟，怪一只接一只慢慢出，不等你打完。全部出来以后，打光了自己去下一夜，也可以直接跳过。第 5 夜是长夜之影，第 10 夜是伪源。通关以后，天赋可以留着接着打。" },
+  { id: "hard", name: "困难", tag: "源晶 ×3", desc: "怪出得更快，血更厚，下手更重，新怪来得更早，天赋和回血球给得少一些。每只怪掉的源晶是普通的三倍。" },
+  { id: "abyss", name: "归弃", tag: "源晶 ×10", desc: "给高手打的。怪出得最快，血和伤害一夜比一夜狠，第 5 夜起是普通的五倍，天赋和回血球给得最少。每只怪掉的源晶是普通的十倍。" },
   { id: "endless", name: "无尽长夜", tag: "", need: "clear", desc: "没有第十夜的尽头，一夜比一夜难，看你能撑到第几夜。适合冲排行榜。" },
   { id: "boss", name: "Boss", tag: "挑战", need: "clear", desc: "看已经打过的 Boss，点进去直接挑战。以后会有更多 Boss。" }
 ];
@@ -83,7 +84,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
           h("div", { class: "gi-wallet" }, wallet, !api.user ? h("a", { href: "#login", class: "muted" }, "登录后源晶和成绩才会保存") : null))),
       h("section", { class: "gi-feats" },
         feat("一局一条命", "死了就从第一夜重来，像死亡细胞一样。拿到的源晶不会丢，打到一半退出也照样存进账号。"),
-        feat("一夜二十分钟", "怪一直往外出，隔几分钟来一次怪潮。嫌慢可以开 ×2，怪全部出来以后还能跳过。"),
+        feat("一夜二十分钟", "怪按固定的节奏慢慢出，隔几分钟来一次怪潮，嫌慢可以开 ×2。全部出来以后能跳过，没打完的会追到下一夜，一开场就全部出来。"),
         feat("打怪攒天赋", "攒满一格当场三选一：法术、道具、职业招式、角色专属。连杀、精英、宝箱攒得更快，有些凑成一对还会合成。"),
         feat("会动的街区", "钟楼、古树、客栈、风车，每夜重新拼一条街。敲钟能震晕所有怪，石像会醒过来帮你打，火盆全点亮有奖。"),
         feat("看准再闪", "闪避是朝方向冲刺，空中也能冲一次：跳、二段跳、冲刺能连成三段。敌人冒“!”时闪开会触发完美闪避，能量 +30。"),
@@ -94,9 +95,10 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
           h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳（可二段跳）　", h("kbd", {}, "S"), " 从平台跳下"),
           h("div", {}, h("kbd", {}, "J"), " 攻击（连按出连招，按住是重击）　", h("kbd", {}, "I"), " 冲刺闪避（空中也行）　", h("kbd", {}, "U"), ` 大招·${c.skill.name}`),
           h("div", { class: "muted", text: `现在出战：${c.name}（${c.title}）。每个角色的连招、重击、被动都不一样，点「角色」看详细介绍。` }),
-          h("div", {}, h("kbd", {}, "F"), " 怪来得快一倍　", h("kbd", {}, "G"), " 跳过这一夜（怪全部出来以后）　", h("kbd", {}, "1"), h("kbd", {}, "2"), h("kbd", {}, "3"), " 挑天赋　", h("kbd", {}, "Esc"), " / ", h("kbd", {}, "P"), " 暂停"),
+          h("div", {}, h("kbd", {}, "F"), " 怪出得快一倍　", h("kbd", {}, "G"), " 跳过这一夜（怪全部出来以后）　", h("kbd", {}, "1"), h("kbd", {}, "2"), h("kbd", {}, "3"), " 挑天赋　", h("kbd", {}, "Esc"), " / ", h("kbd", {}, "P"), " 暂停"),
           touch() ? schemeToggle() : null,
-          h("div", { class: "muted", text: "手机：左边摇杆——左右移动，往上推跳（推两次二段跳），往下拉从平台跳下；右边 攻 / 闪 / 大招，按住「攻」是重击。闪避朝摇杆方向冲刺，空中也能冲一次。上方 ❚❚ 暂停，右上角是加速和跳过。" }))));
+          h("div", { class: "muted", text: "手机：左边摇杆——左右移动，往上推跳（推两次二段跳），往下拉从平台跳下；右边 攻 / 闪 / 大招，按住「攻」是重击。闪避朝摇杆方向冲刺，空中也能冲一次。上方 ❚❚ 暂停，右上角是加速和跳过。" }),
+          h("div", { class: "muted", text: "近战角色点攻击会自己转向最近的敌人冲过去。不喜欢就在暂停菜单或设置里关掉「自动索敌突进」。" }))));
   }
   const feat = (t, d) => h("div", { class: "feat" }, h("b", { text: t }), h("span", { text: d }));
 
@@ -231,6 +233,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         schemeToggle(swapPad),
         sfxToggle(h),
         skinToggle(h, () => c),
+        c.style !== "ranged" && !c.tide ? lungeToggle() : null, /* 近战才有 */
         isAdmin() ? speedToggle(h, () => gameSpeed, (k) => { gameSpeed = k; game && game.setSpeed && game.setSpeed(k); }) : null,
         h("button", { class: "btn solid", onclick: resume }, "继续"), ...bye(resume)], talList(),
         I && I.night ? stats([[`第 ${I.night} 夜`, `还剩 ${I.left}`], [`${I.dead}/${I.total}`, "打倒的怪"], [`${CURRENCY.icon} ${I.gems}`, "这一局的" + CURRENCY.name], [`${I.pts}/${I.need}`, "下一个天赋"]]) : null);
@@ -286,7 +289,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     /* 通关以后：留着天赋接着打 */
     function goOnBox() {
       const on = (id) => () => { if (!game.goOn(id)) return; keep = false; live = true; now = id; overlay.hidden = true; };
-      return h("div", { class: "go-on" }, h("b", { text: `留着现在的 ${talN()} 个天赋，接着打` }), h("span", { class: "muted", text: "血会回满，夜数接着数，怪从现在的强度往上涨。" }),
+      return h("div", { class: "go-on" }, h("b", { text: `留着现在的 ${talN()} 个天赋，接着打` }), h("span", { class: "muted", text: "血会回满，夜数接着数，" + ((NEXT[now] || []).includes("abyss") ? "归弃的怪直接是普通的五倍，无尽从现在的强度往上涨。" : "怪从现在的强度往上涨。") }),
         h("div", { class: "ov-btns" }, (NEXT[now] || []).map((id, i) => h("button", { class: "btn" + (i ? "" : " solid"), onclick: on(id) }, id === "endless" ? "无尽 · 一直打下去" : `${modeOf(id).name} · 再打十夜 · ${modeOf(id).tag}`))));
     }
     requestAnimationFrame(() => {

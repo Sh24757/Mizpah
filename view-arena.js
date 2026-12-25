@@ -1,18 +1,19 @@
-import {avatar} from "./profile.js?v=1798222740";
-import { keyAction } from "./keybinds.js?v=1798222740";
+import {avatar} from "./profile.js?v=1798227130";
+import { keyAction } from "./keybinds.js?v=1798227130";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1798222740";
-import { BOT_LEVELS } from "./fighter.js?v=1798222740";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798222740";
-import { h, toast } from "./util.js?v=1798222740";
-import { grantXP } from "./progress.js?v=1798222740"; /* 账号等级、角色熟练度 */
-import { touchControls, brawlControls, schemeToggle, startPadEdit } from "./controls.js?v=1798222740";
-import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1798222740";
-import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1798222740";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798222740";
-import { sfxToggle } from "./sfx.js?v=1798222740";
-import { charButton } from "./charselect.js?v=1798222740";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1798222740";
+import { createArena } from "./arena.js?v=1798227130";
+import { BOT_LEVELS } from "./fighter.js?v=1798227130";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798227130";
+import { h, toast } from "./util.js?v=1798227130";
+import { grantXP } from "./progress.js?v=1798227130"; /* 账号等级、角色熟练度 */
+import { touchControls, brawlControls, schemeToggle, startPadEdit } from "./controls.js?v=1798227130";
+import { createBrawl, BRAWL_LEVELS } from "./brawl.js?v=1798227130";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1798227130";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798227130";
+import { lungeToggle } from "./settings.js?v=1798227130";
+import { sfxToggle } from "./sfx.js?v=1798227130";
+import { charButton } from "./charselect.js?v=1798227130";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1798227130";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -21,9 +22,9 @@ function goBtn(href, label, solid) {
   return h("button", { class: "btn" + (solid ? " solid" : ""), onclick: () => { if (location.hash === href) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = href; } }, label);
 }
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1798222740"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1798222740";
-import { fmtTime } from "./util.js?v=1798222740";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1798227130"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1798227130";
+import { fmtTime } from "./util.js?v=1798227130";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -216,6 +217,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       touch() && canPause && mode !== "brawl" ? h("button", { class: "btn", onclick: () => { overlay.hidden = true; startPadEdit(pad, () => pauseMenu()); } }, "调整按键位置") : null,
         sfxToggle(h),
         skinToggle(h, () => padChar),
+        padChar && padChar.style !== "ranged" && !padChar.tide && !["ninja", "ninjatrain", "brawl"].includes(mode) && !padBelt ? lungeToggle() : null, /* 忍斗、乱斗没有这个动作 */
         canPause && mode !== "train" && mode !== "ninjatrain" && api.user && api.user.isAdmin ? adminTools() : null,
         canPause && mode !== "train" && mode !== "ninjatrain" && api.user && api.user.isAdmin ? speedToggle(h, () => arenaSpeed, (k) => { arenaSpeed = k; arena && arena.setSpeed && arena.setSpeed(k); }) : null,
       h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; if (canPause && arena && arena.setPaused) arena.setPaused(false); } }, "继续"),
