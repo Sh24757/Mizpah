@@ -513,6 +513,9 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .cs-q { width: 64px; height: 64px; display: grid; place-items: center; font-size: 30px; color: var(--muted); font-family: var(--serif); }
 .cs-name { font-weight: 600; font-size: 14px; }
 .cs-tag { font-size: 11px; color: var(--violet); }
+.cs-tag.price { color: var(--gold); }
+.cs-class { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
+.cs-class b { flex: none; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--violet); color: var(--violet); font-size: 12px; }
 .cs-side .btn.big { width: 100%; }
 @media (max-width: 760px) {
   .cs-body { grid-template-columns: 1fr; }

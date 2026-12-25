@@ -1,8 +1,8 @@
-import { CHARACTERS } from "./characters.js?v=1798227130";
-import { SPELLS } from "./spells.js?v=1798227130";
-import { keysFor, keyName } from "./keybinds.js?v=1798227130";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798227130";
-import { h } from "./util.js?v=1798227130";
+import { CHARACTERS, CLASS_OF, CLASS_INFO } from "./characters.js?v=1798228571";
+import { SPELLS } from "./spells.js?v=1798228571";
+import { keysFor, keyName } from "./keybinds.js?v=1798228571";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798228571";
+import { h } from "./util.js?v=1798228571";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -61,7 +61,8 @@ export function like(a,b){ const A=grams(a),B=grams(b); if(!A.size||!B.size) ret
 const heroName = c => c.name.replace("最初的","");
 const pickedHero = () => { try { const id=localStorage.getItem("msj_char"); return CHARACTERS.find(c=>c.id===id)||null; } catch(_) { return null; } };
 const skillKey = () => { const k=keysFor("skill")[0]; return k?keyName(k):"U"; };
-const kind = c => { const s=(c.styleDesc||"").slice(0,6); return /远程/.test(s)?"ranged":/坦克|护卫|重剑/.test(s)?"tank":/灵动|速度|刺客/.test(s)?"swift":"tricky"; };
+const kind = c => ({ 射手:"ranged", 法师:"ranged", 重装:"tank", 剑士:"swift", 刺客:"swift" })[CLASS_OF[c.id]] || "tricky";
+const classList = k => CHARACTERS.filter(c=>CLASS_OF[c.id]===k).map(heroName).join("、");
 const KIND_NAME = { ranged:"远远打", tank:"站得住、挨得起打", swift:"灵活、跑得快", tricky:"有花样" };
 const heroList = k => CHARACTERS.filter(c=>kind(c)===k).map(c=>heroName(c)+(c.price?"":"（不用花源晶）")).join("、");
 
@@ -294,6 +295,15 @@ const RULES=[
       return c.say("听起来今天不太顺。先不用急着赢回来。想聊点别的，还是挑个角色拆开练一招？",["随便聊聊","怎么练招？","讲个笑话"]);
     },
     ["我打不过人机","我好菜","又输了"]),
+  R("class",c=>c.last!=="chat"&&/职业|剑士|重装|射手|法师|刺客|谋士/.test(c.q)&&!/天赋/.test(c.q),
+    c=>{
+      const who=c.hero&&CLASS_OF[c.hero.id]?c.hero:null, k=who?CLASS_OF[who.id]:Object.keys(CLASS_INFO).find(x=>c.q.includes(x));
+      const others=who&&CHARACTERS.filter(x=>x!==who&&CLASS_OF[x.id]===k).map(heroName).join("、");
+      if(who) return c.say(`${heroName(who)}是${k}。${CLASS_INFO[k]}。`+(others?`\n同职业的还有${others}。`:""),[heroName(who)+"怎么玩","有哪些职业？"]);
+      if(k) return c.say(`${k}：${CLASS_INFO[k]}。\n有${classList(k)}。`,CHARACTERS.filter(x=>CLASS_OF[x.id]===k).slice(0,3).map(x=>heroName(x)+"怎么玩"),"train");
+      return c.say("一共六个职业。\n"+Object.keys(CLASS_INFO).map(x=>`${x}：${classList(x)}`).join("\n"),["我喜欢近战","我喜欢远程","我该玩谁？"]);
+    },
+    ["有哪些职业","刺客有谁"]),
   R("style",c=>c.style&&/近战|远程|远远|射|坦克|肉|硬|抗揍|灵活|快|速度|刺客|花样|召唤|反制/.test(c.q) || /我喜欢(近战|远程|坦克|肉)|(远程|近战|坦克|刺客|速度)(角色|型)?(有哪些|有谁|推荐|选谁|玩谁)/.test(c.q),
     c=>{
       const k=/远程|远远|射/.test(c.q)?"ranged":/坦克|肉|硬|抗揍/.test(c.q)?"tank":/花样|召唤|反制/.test(c.q)?"tricky":"swift";
@@ -436,7 +446,7 @@ const PERSONA = `你是「忧灵」，网页游戏《弥斯迦》（Mizpah）里
 const GUIDE = `网站里能去的地方：竞技场（2D训练场有木桩和影子陪练；2D人机对决分简单、普通、困难、归弃四档；忍斗是2.5D，没有跳跃，上下是往里往外走；好友对战开房后把六位房间号发给朋友；战绩里能看回放，回放只存在打那一局的设备上）；闯关《不死长夜》（普通、困难、归弃三档，源晶分别是1倍、3倍、10倍，另有没有尽头的无尽长夜；一夜20分钟，怪按固定的节奏慢慢出，不等玩家打完，越难的档出得越快；可以加速让怪出得快一倍，怪全部出来以后能跳过，没打完的怪会跟到下一夜、一开场就全部出来，第5夜长夜之影和第10夜伪源不能跳过；归弃第5夜起血和伤害是普通的五倍，天赋和回血球给得最少；打怪攒天赋进度，满一格当场挑一个天赋；打完普通可以留着天赋继续打困难或无尽；中途退出，这一局的夜数和天赋就没了，拿到的源晶会存进账号，要先登录）；剧情（从西蒙的第一幕看起）；百科（要站长批准）；小游戏；登录/注册；聊天频道。源晶用来解锁角色和皮肤，打不死长夜、赢人机能拿，要先登录。皮肤在选角界面选中角色后点「皮肤」。`;
 
 const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
-const heroFull = (c) => `${heroName(c)}（${c.title}${c.era ? "，" + c.era : ""}）：玩法：${c.styleDesc || ""} 被动「${c.passive.name}」：${c.passive.desc} 大招「${c.skill.name}」：${c.skill.desc} 生命${c.stats.hp}、攻击${c.stats.atk}、速度${c.stats.speed}；${c.price ? "解锁要" + c.price + "源晶" : "不用花源晶"}。`;
+const heroFull = (c) => `${heroName(c)}（${CLASS_OF[c.id] ? "职业" + CLASS_OF[c.id] + "，" : ""}${c.title}${c.era ? "，" + c.era : ""}）：玩法：${c.styleDesc || ""} 被动「${c.passive.name}」：${c.passive.desc} 大招「${c.skill.name}」：${c.skill.desc} 生命${c.stats.hp}、攻击${c.stats.atk}、速度${c.stats.speed}；${c.price ? "解锁要" + c.price + "源晶" : "不用花源晶"}。`;
 const heroShort = (c) => `${heroName(c)}（${c.title}）被动「${c.passive.name}」，大招「${c.skill.name}」，${c.price ? c.price + "源晶" : "免费"}`;
 
 /* 拼 system：人设 → 站内去处 → 这回问到的人（细） → 所有角色（粗） → 按进度能说的人物、设定 → 有余量再放关系。超过 6000 字从后面截。 */
