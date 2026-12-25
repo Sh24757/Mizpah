@@ -8,8 +8,9 @@
 //   角度用度、按画面算：0 正前，90 正下，-90 正上，180 正后。步子是负的 = 换另一只脚在前。后手伸 0 = 垂着不管。
 //   其它：ow 后手那把刀朝哪，rot 整个人转，tuck 收腿（跳起来），ws 武器看着多长（1 = 原样），sh 盾往前推多少
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
-//   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握
-import { restHold } from "./holds.js?v=1798172119";
+//   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
+//   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
+import { restHold } from "./holds.js?v=1798174717";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -45,7 +46,7 @@ const STYLE = {
   selians: {
     l1: { hit: 1.42, cut: [0.8, 1.9], two: true, k: [[0.75, -138, 15, -168, -14, -7, 0, 0.55], [1.25, -52, 18, -62, 2, 2, 0, 0.75], [1.8, 30, 18, 34, 19, 11, 0, 1.05], [2.35, 40, 16, 42, 18, 11, 0, 1.05]] },
     l2: { hit: 1.5, cut: [0.7, 1.9], two: true, flat: 0.3, k: [[0.7, 166, 13, 186, -6, -6, 0, 0.8], [1.2, 100, 9, 108, 4, 0, 0, 0.9], [1.75, 4, 18, -10, 14, 9, 0, 1.1], [2.35, -4, 17, -30, 10, 8, 0, 1.05]] },
-    l3: { hit: 1.38, cut: [0.85, 1.85], two: true, slam: 1.7, k: [[0.4, 60, 13, 60, 12, -4, 0, 0.85], [0.85, -100, 19, -176, -16, -2, -9, 0.45, 0, 0, { tuck: 0.25 }], [1.25, -46, 19, -58, 4, 7, -9, 0.6, 0, 0, { tuck: 0.25 }], [1.7, 42, 18, 40, 30, 15, 0, 1.25], [2.45, 44, 17, 42, 29, 15, 0, 1.25]] },
+    l3: { hit: 1.38, cut: [0.85, 1.85], two: true, slam: 1.7, skip: 1, k: [[0.4, 60, 13, 60, 12, -4, 0, 0.85], [0.85, -100, 19, -176, -16, -2, -9, 0.45, 0, 0, { tuck: 0.25 }], [1.25, -46, 19, -58, 4, 7, -9, 0.6, 0, 0, { tuck: 0.25 }], [1.7, 42, 18, 40, 30, 15, 0, 1.25], [2.45, 44, 17, 42, 29, 15, 0, 1.25]] },
     heavy: ["l1", "l2", "l3"],
     air: { hit: 1.28, cut: [0.6, 1.9], two: true, k: [[0.6, -110, 17, -165, -12, 0, 0, 0.3, 0, 0, { tuck: 0.4 }], [1.3, -20, 19, -20, 8, 4, 0, 0.4, 0, 0, { tuck: 0.5 }], [2, 56, 17, 72, 24, 6, 0, 0.5, 0, 0, { tuck: 0.4 }]] },
     dash: { cut: [1, 1.8], two: true, flat: 0.25, k: [[1, 172, 14, 190, 30, 0, 2, 1], [1.5, 30, 15, 30, 30, 5, 2, 1.1], [2, -2, 19, -16, 24, 6, 2, 1.15]] },
@@ -75,7 +76,7 @@ const STYLE = {
   yanxin: {
     l1: { hit: 1.32, cut: [0.8, 1.75], two: true, slam: 1.65, k: [[0.8, -92, 19, -138, -14, -4, -3, 0.5], [1.2, -34, 20, -36, 6, 4, -3, 0.75], [1.65, 46, 18, 44, 30, 11, 0, 1.25], [1.8, 40, 18, 36, 27, 11, 0, 1.2], [2.35, 44, 18, 43, 29, 11, 0, 1.25]] },
     l2: { hit: 1.32, cut: [0.8, 1.8], two: true, dig: 1.05, k: [[0.8, 128, 19, 152, 20, -7, 0, 1.1], [1.2, 62, 19, 56, 14, 3, 0, 1], [1.75, -48, 20, -52, -14, 12, -2, 0.65], [2.35, -58, 18, -72, -12, 11, 0, 0.6]] },
-    l3: { hit: 1.36, cut: [0.8, 1.8], two: true, slam: 1.7, big: 1, k: [[0.35, 70, 12, 80, 16, -3, 0, 1.1], [0.85, -96, 20, -150, -16, 4, -24, 0.5, 0, 0, { tuck: 0.9 }], [1.25, -40, 20, -46, 6, 11, -18, 0.6, 0, 0, { tuck: 0.7 }], [1.7, 46, 18, 46, 32, 18, 0, 1.35], [2.4, 47, 18, 46, 32, 18, 0, 1.35]] },
+    l3: { hit: 1.36, cut: [0.8, 1.8], two: true, slam: 1.7, big: 1, skip: 1, k: [[0.35, 70, 12, 80, 16, -3, 0, 1.1], [0.85, -96, 20, -150, -16, 4, -24, 0.5, 0, 0, { tuck: 0.9 }], [1.25, -40, 20, -46, 6, 11, -18, 0.6, 0, 0, { tuck: 0.7 }], [1.7, 46, 18, 46, 32, 18, 0, 1.35], [2.4, 47, 18, 46, 32, 18, 0, 1.35]] },
     heavy: "l3",
     air: { hit: 1.22, cut: [0.6, 1.9], two: true, k: [[0.6, -96, 19, -150, -14, 0, 0, 0.3, 0, 0, { tuck: 0.8 }], [1.2, -20, 20, -24, 10, 3, 0, 0.4, 0, 0, { tuck: 0.6 }], [2, 66, 18, 82, 28, 5, 0, 0.5, 0, 0, { tuck: 0.4 }]] },
     king: { cut: [0.93, 1.85], slam: 1.75, k: [[0.8, -115, 20, -150, 0, -4, 0, 0], [1.02, 30, 22, -40, 0, 4, 0, 0], [1.5, 38, 24, -8, 0, 8, 0, 0], [1.8, 50, 24, 58, 0, 8, 0, 0], [2.4, 52, 24, 62, 0, 8, 0, 0]] }, /* 「源王」皮肤：对着画好的那几帧 */
@@ -242,7 +243,8 @@ const PLAIN = new Set(["anim", "art", "art3d"]);
 export const ownSlash = (ch, skin) => hasStrike(ch) && !PLAIN.has(skin);
 
 /* 这一刻的姿势。没登记、或者没有这一招，返回 null（照原来的画）
-   o：ground 站在地上，classic 经典小人，mem 记着上一刻姿势的东西（接招时从手停的地方接着走），anim 时间，shotA 弓指着哪，pow 岩心强化 */
+   o：ground 站在地上，classic 经典小人，mem 记着上一刻姿势的东西（接招时从手停的地方接着走），anim 时间，shotA 弓指着哪，pow 岩心强化，
+      chain 已经按了下一下（坦克用）：砍完不收回站姿，剑停在收尾的地方，下一下直接从那儿起手 */
 export function strikeOf(ch, move, M, t, o = {}) {
   const S = STYLE[ch && ch.id]; if (!S || !M) return null;
   let m = pick(S, move, M); if (!m) return null;
@@ -251,8 +253,8 @@ export function strikeOf(ch, move, M, t, o = {}) {
   if (a0 >= T) { a0 = T * 0.32; a1 = T * 0.6; } /* 潮琳在闯关里：招式表没有判定时间 */
   if (mem) { /* 上一刀还没收完就接下一刀：从手停的地方接着走 */
     const key = ch.id + move, an = o.anim || 0;
-    if (mem.sk !== key || t < mem.st - 1e-4) { mem.sf = mem.sp && an >= mem.sa && an - mem.sa < 0.12 ? mem.sp : null; mem.sk = key; }
-    mem.st = t; mem.hs = null; if (mem.sf) from = mem.sf;
+    if (mem.sk !== key || t < mem.st - 1e-4) { mem.sf = mem.sp && an >= mem.sa && an - mem.sa < 0.12 ? mem.sp : null; mem.sv = mem.sf && mem.sc != null; mem.sk = key; mem.sc = null; }
+    mem.st = t; mem.hs = null; if (!o.chain) mem.sc = null; else if (mem.sc == null) mem.sc = t; /* 收到一半才按下一下：就停在那一刻 */ if (mem.sf) from = mem.sf;
   }
   let last = true;
   if (Array.isArray(m)) { /* 塞连斯三连：每一下用普攻里的一招，前一下的收尾接后一下的起手 */
@@ -260,7 +262,7 @@ export function strikeOf(ch, move, M, t, o = {}) {
     const sub = (j) => S[m[j % m.length]]; t0 = i ? H[i - 1] + w : 0; if (i) { from = finish(keyed(sub(i - 1), 2), sub(i - 1), ground); }
     a0 = H[i] - t0; a1 = a0 + w; last = i === H.length - 1; T = last ? T - t0 : a1 + 0.001; m = sub(i);
   }
-  const hit = m.hit || 1, beat = (time) => bend(phase(time - t0, a0, a1, T), hit);
+  const hit = m.hit || 1, beat = (time) => bend(phase(time - t0, a0, a1, T), hit), stop = mem && mem.sc != null ? mem.sc : Infinity;
   const raw = (time) => {
     const tt = time - t0, u = beat(time);
     if (m.stab) { const H = M.hits && M.hits.length > 1 ? M.hits : [a0, a0 + (a1 - a0) / 3, a0 + (a1 - a0) * 2 / 3]; const q = stabs(m, H, time, ground), d = H[1] - H[0], end = H[H.length - 1] + d;
@@ -268,9 +270,9 @@ export function strikeOf(ch, move, M, t, o = {}) {
       return time > end - d * 0.2 ? tie(q, R, smooth(clamp((time - end + d * 0.2) / Math.max(T - end + d * 0.2, 0.05), 0, 1)), ground) : q; }
     if (m.glyph) { const q = draws(m, u, ground, o.len || 35); return u < 0.3 ? tie(from, q, out(u / 0.3), ground) : u > 2.3 ? tie(q, R, smooth((u - 2.3) / 0.7), ground) : q; }
     if (m.bow) return shoot(m.bow, tt, a0, T, o, ground);
-    const f = finish(keyed(m, u), m, ground), k0 = m.k[0].u, k1 = m.k[m.k.length - 1].u;
+    const k0 = m.k[mem && mem.sv && m.skip || 0].u, k1 = m.k[m.k.length - 1].u, f = finish(keyed(m, Math.max(u, k0)), m, ground);
     if (u < k0) return tie(from, f, out(u / k0), ground);
-    return u > k1 && last && k1 < 3 ? tie(f, R, smooth(clamp((u - k1) / (3 - k1), 0, 1)), ground) : f;
+    return u > k1 && last && k1 < 3 ? tie(f, R, smooth(clamp(((time > stop ? beat(stop) : u) - k1) / (3 - k1), 0, 1)), ground) : f;
   };
   const at = (time) => ground && !m.bow ? above(raw(time), L) : raw(time), q = at(t), u = beat(t);
   if (m.wob && u > 1.7 && u < 2.9) q.w += Math.sin((u - 1.7) * 13) * 0.2 * (2.9 - u) / 1.2; /* 乐尼：收不住，剑尖晃两下 */

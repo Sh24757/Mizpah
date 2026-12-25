@@ -1,9 +1,9 @@
 // 经典造型：每个角色照人设各画各的（2026-12-25 重画，以前是同一个小人换颜色）。竞技场 fighter.js 和不死长夜 game.js 共用。
 // 只管样子：动作、判定、武器长短都不在这里。坐标：脚底 0，胯 -24，肩 -56，头心 (2,-67) 半径 11，朝右。
 // 手臂坐标：肩在原点，手在 (0,18)，武器往 +y 伸。没登记的人（剧情里的路人）用最早那个小人的样子。
-import { drawHelmet } from "./moves.js?v=1798172119";
-import { handOf, handB, tipOf } from "./strikes.js?v=1798172119";
-import { shaftOf, holdFx } from "./holds.js?v=1798172119";
+import { drawHelmet } from "./moves.js?v=1798174717";
+import { handOf, handB, tipOf } from "./strikes.js?v=1798174717";
+import { shaftOf, holdFx } from "./holds.js?v=1798174717";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
@@ -181,11 +181,11 @@ export function classicStrike(g, ch, C, q, o) {
   classicBody(g, ch, C, { bob: 0, legA: 0, vx: o.vx, anim: o.anim, lookBack: o.lookBack, pose: q, far: fr > 3 || q.behind || back ? () => {
     if (o.shield && !front) back ? o.shield(g) : o.shield(g, fh[0] + 3, fh[1] + 5, false);
     if (q.behind) held();
-    if (fr > 3 && !q.front) far();
+    if (fr > 3) far();
     if (ch.burrow) { g.save(); g.translate(fh[0], fh[1]); g.rotate(q.ow - L); g.scale(q.ows ?? 1, 1); line(g, C.blade, 3, "M2 0L22 0"); line(g, "#8a6a2a", 3, "M2 -4L2 4"); g.restore(); }
   } : null });
   g.save(); g.translate(0, -25); g.rotate(L); g.translate(0, 25);
-  if (q.front || (o.shield && front)) far();
+  if (o.shield && front) far();
   g.save(); g.translate(S[0], S[1]); g.rotate(q.arm - L - D); classicArm(g, ch, C, q.r); g.restore();
   if (!q.behind) held();
   g.restore();

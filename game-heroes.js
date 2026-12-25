@@ -4,10 +4,11 @@
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
    hurt / armored / fatal 挨打；melee / dealt 打中；dmg / spd 倍率；rig / rigSt 画人；drawUnder / drawOver / hud 画别的。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798172119";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798172119";
-import { dashPose } from "./moves.js?v=1798172119";
-import { sfx } from "./sfx.js?v=1798172119";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798174717";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798174717";
+import { dashPose } from "./moves.js?v=1798174717";
+import { KEEP } from "./cloud.js?v=1798174717";
+import { sfx } from "./sfx.js?v=1798174717";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -69,7 +70,7 @@ function stoneKit(char, A) {
       if (name === "heavy") return M;
       empOn = empT > 0; empHit = false;
       if (empOn) { empT = 0; return { ...M, dmg: M.dmg * K.empDmg, cc: false, t: M.a1 + K.empRec }; }
-      return { ...M, t: M.a1 + K.rec };
+      return M; /* 普攻后摇和竞技场一样，看 moves.js 的 TANK_REC */
     },
     melee() {
       const P = A.P();
@@ -124,9 +125,9 @@ function stoneKit(char, A) {
 
 /* ---------------- 潮琳：点攻 = 水弹；重击 = 水潭（最多两个，踩进去传到另一个）；大招 开渠；被动 归潮 ---------------- */
 function tideKit(char, A) {
-  const T = { heavyCd: 1.5, warpCd: 2, rewind: 3, ultDash: 1.5, line: 20, poolRange: 420, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
+  const T = { basicCd: 0.5, /* 普攻多久能放一发，和竞技场一样 */ heavyCd: 1.5, warpCd: 2, rewind: 3, ultDash: 1.5, line: 20, poolRange: 420, radius: 60, life: 8, reviveHp: 0.2, ultRange: 275 };
   const hit = hitter(A);
-  let pools = [], shots = [], cursor = null, castCd = 0, warpCd = 0, readyAt = 0, hurtLog = [], line = null, flow = null, ultPool = null, gate = 0, revived = false, shift = 0;
+  let pools = [], shots = [], cursor = null, castCd = 0, warpCd = 0, readyAt = 0, hurtLog = [], line = null, flow = null, ultPool = null, gate = 0, revived = false, shift = 0, tap = 0, alt = false;
   const en = char.energy;
   const nearest = (list, P) => list.filter((p) => p.life > 0).reduce((best, p) => (!best || Math.hypot(p.x - P.x, p.y - P.y) < Math.hypot(best.x - P.x, best.y - P.y) ? p : best), null);
   function rewind() {
@@ -169,16 +170,17 @@ function tideKit(char, A) {
     return { x: P.x + P.face * 240, y: P.ground ? P.y : A.GROUND() };
   }
   const shotPt = (s, t) => { const k = clamp(t / s.dur, 0, 1); return { x: s.ox + (s.x - s.ox) * k, y: s.oy + (s.y - s.oy) * k - Math.sin(k * Math.PI) * (s.heavy ? 50 : 0) }; };
-  return {
+  const K = {
     attack() {
       const P = A.P(), S = A.S();
-      if (S.over || !A.canAct() || P.anim < readyAt) return true;
+      if (P.anim < readyAt) { tap = P.anim + 0.3; return true; } /* 点早了先记着，到点自动放 */
+      if (S.over || !A.canAct()) return true;
       if (P.st === "attack") return true;
       const f = A.nearFoe(900), dir = f ? Math.sign(f.x - P.x) || P.face : P.face;
       const x = f ? clamp(f.x, P.x - 520, P.x + 520) : P.x + dir * 240, y = f ? f.y - f.h / 2 : P.y - 42;
-      readyAt = P.anim + 1; P.face = dir;
+      readyAt = P.anim + T.basicCd; tap = 0; alt = !alt; P.face = dir;
       shots.push({ heavy: false, ox: P.x + dir * 15, oy: P.y - 42, x, y, t: 0, dur: clamp(Math.hypot(x - P.x, y - P.y + 42) / 1400, 0.12, 0.5), dir, dmg: Math.round(A.ATK() * A.mv("l1").dmg * 2) });
-      P.act = (P.act || 0) + 1; P.st = "attack"; P.move = "l1"; P.t = 0; P.queued = false; P.hitSet = new Set(); P.slashed = true; P.lsDone = true; P.enDone = true;
+      P.act = (P.act || 0) + 1; P.st = "attack"; P.move = alt ? "l1" : "l2"; /* 两个抬手的动作换着来 */ P.t = 0; P.queued = false; P.hitSet = new Set(); P.slashed = true; P.lsDone = true; P.enDone = true;
       P.M = { t: 0.26, a0: 9, a1: 9.1, rx: 0, ry: 0, dmg: 0, kb: 0, up: 0, step: 0, cc: false };
       sfx.shoot(char.id, "arrow");
       return true;
@@ -224,6 +226,8 @@ function tideKit(char, A) {
     tick(dt) {
       const P = A.P(), S = A.S();
       castCd = Math.max(0, castCd - dt); warpCd = Math.max(0, warpCd - dt); shift = Math.max(0, shift - dt);
+      if (tap && (P.anim > tap || cursor || P.st === "hurt" || P.hp <= 0)) tap = 0;
+      if (tap && P.anim >= readyAt && P.st !== "attack" && A.canAct()) K.attack();
       if (line && (line.life -= dt) <= 0) line = null;
       pools = pools.filter((p) => (p.life -= dt) > 0);
       if (flow) { flow.t += dt; if (!flow.pooled && flow.t >= 0.24) placeUlt(); if (flow.t >= 0.42) flow = null; }
@@ -304,6 +308,7 @@ function tideKit(char, A) {
       ctx.fillText(`水潭 ${pools.length}/2${castCd > 0 ? " · 冷却 " + castCd.toFixed(1) : ""} · 开渠 ×${n}${revived ? "" : " · 归潮 ✓"}`, x, y + 6);
     }
   };
+  return K;
   function placeUlt() {
     const S = A.S(); flow.pooled = true;
     const x = clamp(flow.x + flow.dir * T.ultRange, 30, A.WORLD() - 30), y = surfaceAt(A, x, flow.y);
@@ -401,7 +406,7 @@ function windKit(char, A) {
     },
     hurt(dmg) { wind = Math.max(0, wind - W.hitLoss); return dmg; },
     rigSt(st) { return st === "chase" ? (ch && A.P().t < ch.T ? "dodge" : "idle") : st; },
-    rig() { const P = A.P(); return { cloud: wind >= 100 && P.ground && (P.st === "idle" || P.st === "run") }; },
+    cloud() { const P = A.P(); return { on: P.hp > 0 && (wind >= (P.rig && P.rig.ride ? KEEP : 99.5) || ride > 0) && !["hurt", "dodge", "chase", "dead"].includes(P.st), top: char.stats.speed * (1 + W.spd * wind / 100), big: ride > 0 }; }, /* 风势满：脚下踩着云（cloud.js），和竞技场同一份；挨打、闪避、追云时不画 */
     drawUnder(ctx, cam) {
       if (!trail.length) return;
       ctx.save(); ctx.translate(-cam, 0);

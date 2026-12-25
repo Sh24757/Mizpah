@@ -1,33 +1,34 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798172119";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798172119";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798172119";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798172119";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798172119";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798172119";
-import { randomCastle } from "./room-gen.js?v=1798172119";
-import { hitProps, drawProps } from "./props.js?v=1798172119";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798172119";
-import { LOST } from "./lost-city.js?v=1798172119"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving } from "./vistas.js?v=1798172119";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798172119";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798172119";
-import { keyAction } from "./keybinds.js?v=1798172119";
-import { shakeMul } from "./settings.js?v=1798172119";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798174717";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798174717";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798174717";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798174717";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798174717";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798174717";
+import { randomCastle } from "./room-gen.js?v=1798174717";
+import { hitProps, drawProps } from "./props.js?v=1798174717";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798174717";
+import { LOST } from "./lost-city.js?v=1798174717"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving } from "./vistas.js?v=1798174717";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798174717";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798174717";
+import { keyAction } from "./keybinds.js?v=1798174717";
+import { shakeMul } from "./settings.js?v=1798174717";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS } from "./characters.js?v=1798172119";
-import { sfx } from "./sfx.js?v=1798172119";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798172119";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798172119";
-import { holdAttack } from "./controls.js?v=1798172119";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798172119";
-import { skinOf } from "./skins.js?v=1798172119";
-import { drawFx } from "./fx.js?v=1798172119";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798172119";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798172119";
-import { snap8, dashPose, drawGhost, multiSplit, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798172119";
-import { heroKit } from "./game-heroes.js?v=1798172119"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { REWARDS } from "./characters.js?v=1798174717";
+import { sfx } from "./sfx.js?v=1798174717";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798174717";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798174717";
+import { holdAttack } from "./controls.js?v=1798174717";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798174717";
+import { skinOf } from "./skins.js?v=1798174717";
+import { drawFx } from "./fx.js?v=1798174717";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798174717";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798174717";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798174717";
+import { ride, mount, foam } from "./cloud.js?v=1798174717";
+import { heroKit } from "./game-heroes.js?v=1798174717"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难：敌人更强，源晶翻倍）
 export function createGame(canvas, char, hooks = {}) {
@@ -103,7 +104,7 @@ export function createGame(canvas, char, hooks = {}) {
       return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (MM.rx || 1), ry: L.ry * (MM.ry || 1),
         dmg: d, kb: 160, up: 0, step: 70, energy: 8, multi: true };
     }
-    const R = { ...B, t: B.t * k + (SWIFT ? 0 : 0.24) + (name !== "heavy" ? (char.recover || 0) * (S && S.p.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
+    const R = { ...B, t: !SWIFT && TANK_REC[name] ? B.a1 * k + TANK_REC[name] : B.t * k + (SWIFT ? 0 : 0.24) + (name !== "heavy" ? (char.recover || 0) * (S && S.p.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
       dmg: B.dmg * (MM.dmg || 1) * (SWIFT ? 0.9 : 1), kb: B.kb * (MM.kb || 1), step: SWIFT ? 0 : B.step,
       cc: !(SWIFT && name !== "heavy") }; // 灵动型普攻没有控制（不打僵、不击退）
     return multiSplit(R, name, char.multiHit);
@@ -372,6 +373,7 @@ export function createGame(canvas, char, hooks = {}) {
     aimStrike(P, S.foes, mv(name), { up: air ? 10 : 0, down: air ? 20 : 0, ground: GROUND, hold: !air, skip: (f) => f.st === "dead", half: (f) => (f.w || 40) / 2, tall: (f) => f.h || 70,
       walls: S.plats.filter((w) => w.kind === "wall" && P.y > GROUND - w.h + 1 && !(w.base && P.y > GROUND - w.base + 1)).map((w) => [w.x - 6, w.x + w.w + 6]) });
   }
+  const chains = (P) => !SWIFT && P.queued && P.ground && P.st === "attack" && /^l[12]$/.test(P.move); // 坦克：已经按了下一下，剑不收回去（strikes.js 的 chain）
   function startMove(name) {
     const P = p();
     aimMelee(P, name);
@@ -1369,14 +1371,16 @@ export function createGame(canvas, char, hooks = {}) {
     const sinkClip = sink > 0;
     if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
     ctx.save(); ctx.translate(x, y + sink * 96); ctx.scale(f * (char.scale || 1), char.scale || 1); /* char.scale：剧情里 12 岁的西蒙画小一点 */
+    const wind = K && K.cloud ? K.cloud() : null, cloud = wind ? ride(P.rig || (P.rig = {}), { on: wind.on, an: P.anim, vx: P.vx, vy: P.vy, face: f, ground: P.ground, top: wind.top, big: wind.big, wide: skinOf(char) === "illustrated" ? 1.15 : 1 }) : null, onCloud = cloud && skinOf(char) !== "forestChild"; // 藤希风势满：踩着云走（cloud.js）
+    if (onCloud) mount(ctx, cloud, C, !!po);
     if (P.hitFlash > 0) ctx.filter = "brightness(2.2)";
     const ultAge = P.ultAt == null ? null : P.anim - P.ultAt;
     if (char.id === "selians" && skinOf(char) !== "art3d") drawOathImpact(ctx, ultAge);
     const classic = skinOf(char) === "classic", SM = !classic || !hasStrike(char) ? null : P.st === "attack" ? P.M || (P.move && mv(P.move)) : P.st === "skill" && char.autoWave ? WAVE_M : null;
-    const hit = SM ? strikeOf(char, P.st === "skill" ? "skill" : P.move, SM, P.t, { ground: P.ground, classic: true, mem: P.rig || (P.rig = {}), anim: P.anim, shotA: P.shotA, pow: K && K.pow ? K.pow() : false }) : null;
+    const hit = SM ? strikeOf(char, P.st === "skill" ? "skill" : P.move, SM, P.t, { ground: P.ground, classic: true, mem: P.rig || (P.rig = {}), anim: P.anim, shotA: P.shotA, pow: K && K.pow ? K.pow() : false, chain: chains(P) }) : null;
     const G = classic && char.guard ? { C, st: P.st, move: P.move, wallT: K && K.rig && K.rig().guardUp ? 1 : 0, wallDir: 1, face: 1 } : null, front = G && classicShieldFront(G);
     const dash = classic && P.st === "dodge" ? P.dashPose || dashPose(P.face, 0, P.face) : null;
-    const pose = hit || (classic ? holdOf(char, P.st === "chase" ? "run" : P.st, { anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, guard: front, mem: P.rig || (P.rig = {}), dash: dash && { lean: Math.max(dash.lean, dash.up ? -1 : 0.7), up: dash.up, leg: dash.legA }, cast: ultimatePose(char, P.st, ultAge, P.ground) }) : null);
+    const pose = hit || (classic ? holdOf(char, P.st === "chase" ? "run" : P.st, { anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, guard: front, cloud, mem: P.rig || (P.rig = {}), dash: dash && { lean: Math.max(dash.lean, dash.up ? -1 : 0.7), up: dash.up, leg: dash.legA }, cast: ultimatePose(char, P.st, ultAge, P.ground) }) : null);
     if (pose) { // 经典皮肤：出招（strikes.js）、站着跑着跳着拿武器（holds.js），每个角色照自己的来，和竞技场同一份
       if (dash && dash.sy !== 1) ctx.scale(1, dash.sy);
       if (P.st === "dead") { const k = clamp(P.t / 0.4, 0, 1), e = k * (2 - k); ctx.translate(26 * e, 0); ctx.rotate(-1.45 * e); ctx.translate(11 * e, 0); } /* 0.4 秒倒在地上（以前死了还站着） */
@@ -1431,12 +1435,13 @@ export function createGame(canvas, char, hooks = {}) {
     // 骨架动画（rig.js，和竞技场共用）
     const BOW = char.weapon === "bow";
     let aimA = null; if (P.st === "aim" && BOW) { const [dx, dy] = aimVec(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
-    drawRig(ctx, { ...(K && K.rig ? K.rig() : null), face: f, st: K && K.rigSt ? K.rigSt(P.st) : P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
+    drawRig(ctx, { ...(K && K.rig ? K.rig() : null), cloud, face: f, st: K && K.rigSt ? K.rigSt(P.st) : P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, chain: chains(P), M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
       waveAge:P.waveVisual ? P.anim-P.waveVisual.at : -1, waveBack:P.waveVisual?.dx*f<0,
       waveAngle:P.waveVisual ? Math.atan2(P.waveVisual.dy,Math.abs(P.waveVisual.dx))*180/Math.PI : 0,
       char, jumps: P.jumps, quick: P.st === "skill" && !!P.quickWave, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, dodgeBack: P.dodgeBack, dodgeVertical: P.dodgeVertical, glow: P.en >= 100, ult: ultAge,
       lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2 }, C, P.rig || (P.rig = {}));
     }
+    if (onCloud) foam(ctx, cloud);
     ctx.restore(); ctx.globalAlpha = 1;
     if (sinkClip) ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;

@@ -125,10 +125,17 @@ export function drawForestChild(g,s,rig={}){
   const prevMix=rig.bobMix??Number(moving);
   const blend=rig.bobMix=prevMix+(Number(moving)-prevMix)*Math.min(1,dt*9);
   const sway=Math.sin(time*3)*(1-blend)+Math.sin(time*6)*blend;
-  const target=step?10:s.cloud?7+(1+.9*blend)*sway:hover?(strike?10:12)+2*sway:0;
+  const cloud=!!s.cloud?.on;
+  const target=step?10:cloud?7+(1+.9*blend)*sway:hover?(strike?10:12)+2*sway:0;
   const previous=rig.floatHeight??target;
   const lift=rig.floatHeight=previous+Math.max(-dt*120,Math.min(dt*90,target-previous));
-  const sprite=()=>g.drawImage(atlas,id%8*256,(id>>3)*256,256,256,-64,-108-lift,128,128);
+  // 风势满时滑起来，人跟着倾斜（cloud.js），脚下的花不动。
+  const sprite=()=>{
+    g.save();
+    if(cloud){g.translate(0,-lift);g.rotate(s.cloud.lean*.8);g.translate(0,lift);}
+    g.drawImage(atlas,id%8*256,(id>>3)*256,256,256,-64,-108-lift,128,128);
+    g.restore();
+  };
   g.save();
   if(s.chasing||s.st==="dodge"){
     for(let k=3;k>0;k--){
@@ -137,7 +144,7 @@ export function drawForestChild(g,s,rig={}){
       sprite();g.restore();
     }
   }
-  const flowers=s.cloud && s.ground!==false && s.st!=="jump";
+  const flowers=cloud && s.ground!==false && s.st!=="jump";
   // 起跳时花草留在原地，短暂压低后淡出。
   if(s.ground!==false && s.st!=="jump"){
     rig.takeoff=flowers && Number.isFinite(s.worldX) ? {x:s.worldX,y:s.worldY,time} : null;

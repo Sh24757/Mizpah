@@ -1,5 +1,5 @@
-import { drawBody, hipOf } from "./illustrated-jump.js?v=1798172119"
-import { hasStrike, strikeOf, strikeFx, handOf, handB, spot, SHO, SHOB } from "./strikes.js?v=1798172119"
+import { drawBody, hipOf } from "./illustrated-jump.js?v=1798174717"
+import { hasStrike, strikeOf, strikeFx, handOf, handB, spot, SHO, SHOB } from "./strikes.js?v=1798174717"
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const rad=Math.PI/180
@@ -90,7 +90,7 @@ export function drawAction(g,s,img,motion=null,rig=null){
  const grab=!dash&&s.M.grab
  if(!dash&&!grab&&hasStrike(s.char)){
   const theta=Math.atan2(Math.sin(s.shotA||0),Math.abs(Math.cos(s.shotA||0))),base=motion?.p||rest
-  const q=strikeOf(s.char,s.move,s.M,t,{ground:!air,mem:rig,anim:s.anim||0,shotA:bow?theta:s.shotA,pow:s.empowered||s.pow,rest:toRig(id,base),len:TIP[id],aimY:-52/K})
+  const q=strikeOf(s.char,s.move,s.M,t,{ground:!air,mem:rig,anim:s.anim||0,shotA:bow?theta:s.shotA,pow:s.empowered||s.pow,chain:s.chain,rest:toRig(id,base),len:TIP[id],aimY:-52/K})
   if(q)return drawStrike(g,s,img,q,motion,base,air,bow,bow?down*(1-recover):1)
  }
  if(grab){

@@ -1,6 +1,6 @@
-import {drawBody,drawJump} from "./illustrated-jump.js?v=1798172119"
-import {drawAction,poses,colors} from "./illustrated-action.js?v=1798172119"
-import {stride} from "./tengxi-stride.js?v=1798172119"
+import {drawBody,drawJump} from "./illustrated-jump.js?v=1798174717"
+import {drawAction,poses,colors} from "./illustrated-action.js?v=1798174717"
+import {stride} from "./tengxi-stride.js?v=1798174717"
 
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
@@ -63,7 +63,6 @@ export function drawEnsemble(g,s,img,rig){
  const cloud=s.cloud&&id==='tengxi'
  g.save()
  try{
- if(cloud)g.translate(0,-9+(ground?Math.sin(anim*5):0))
  if(rig&&(airborne||!['ko','dead'].includes(st)))delete rig.fallenAt
  if(st==='dead'||st==='ko'){
   if(rig&&!airborne)rig.fallenAt??=anim
@@ -147,7 +146,10 @@ export function drawEnsemble(g,s,img,rig){
   const moving=st==='attack'&&!airborne&&!cloud&&Math.abs(s.vx)>42&&!s.M?.grab&&s.move!=='heavy'
   return drawAction(g,s,img,moving?locomotion(s,rig,rest):null,rig)
  }
- if(cloud)return draw([15+Math.sin(anim*5)*2,10,7,44,-20,-23,-47,-33],{feet:[0,0],flow:.85})
+ if(cloud){ /* 踩在云上（cloud.js 的 ride）：停着左右晃，滑起来压低身子杖指前头，往上冲缩着，往下掉两手扬起来 */
+  const {v,air,up,sq}=s.cloud,k=smooth(Math.max(v*1.25,air)),w=Math.sin(anim*2.2)*(1-k),u=Math.max(0,up),f=Math.max(0,-up),l=(a,b)=>a+(b-a)*k
+  return draw([l(4,20)+w*4+4*u-14*f,l(3,12)+10*u-6*f+22*sq,l(6,13),l(41,47)-6*u,l(-33,-19)+14*u-30*f,l(-78,-14)+w*7+14*u-42*f,l(-42,-52),l(-24,-36)+w*4+22*u-22*f],{feet:[0,0],flow:l(.3,.9)})
+ }
  if(airborne)return drawJump(g,s,img)
  if(st!=='run'&&rig?.landT>0){
   const settle=Math.sin(Math.PI*clamp(1-rig.landT/.14)**.72)

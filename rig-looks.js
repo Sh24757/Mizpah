@@ -2,9 +2,9 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon } from "./classic.js?v=1798172119";
-import { drawHelmet } from "./moves.js?v=1798172119";
-import { holdFx } from "./holds.js?v=1798172119";
+import { classicWeapon } from "./classic.js?v=1798174717";
+import { drawHelmet } from "./moves.js?v=1798174717";
+import { holdFx } from "./holds.js?v=1798174717";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -271,7 +271,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
   g.save(); g.lineCap = "round"; g.lineJoin = "round";
   L.back(g, C, A); inT(L.backT); if (P.behind && !P.bow) weapon();
   if (L.off) L.off(g, C, A, bh, own ? P.ow + lean - 2.6 : baB, own ? P.ows : 1);
-  if (!P.front) arm(g, shoB, be, bh, sleeve, true, hand);
+  arm(g, shoB, be, bh, sleeve, true, hand);
   if (L.shield && !front) shield(g, bh, lean, C, false);
   leg(g, A.hb, bk, bf, P.bl2, L.leg, true); leg(g, A.hf, fk, ff, P.fl2, L.leg);
   L.skirt(g, C, A); inT(L.torso);
@@ -279,10 +279,9 @@ export function drawLook(g, s, P, C, L, smear, px) {
   g.save(); g.translate(neck[0], neck[1]); g.rotate(hl); g.translate(-2, -(SHO - 4)); if (flip) { g.translate(4, 0); g.scale(-1, 1); } L.head(g, C, A); g.restore();
   if (L.under) arm(g, sho, fe, fh, sleeve, false, null, "up"); /* 上臂藏在披肩下面 */
   inT(L.over);
-  if (P.front) arm(g, shoB, be, bh, sleeve, true, hand); /* 尘洛扶眼镜的那只手在脸前面 */
   if (smear) smear(g);
   if (P.bow) bow(g, fh, P.bow, lean, C, s.glow, !!px);
-  arm(g, sho, fe, fh, sleeve, false, P.bow ? hand : null, L.under ? "low" : null);
+  arm(g, sho, fe, fh, sleeve, false, P.bow || P.stow ? hand : null, L.under ? "low" : null); /* 武器不在手上（背着、搭在肩后）：手掌自己画 */
   if (px && s.glow) { /* 大招攒满：像素版没有光晕，改成武器上一闪一闪的亮点 */
     const a = P.bow ? P.bow.a + lean + D : P.wpn + lean;
     for (let i = 0; i < 4; i++) { const k = (A.an * 1.6 + i * 0.37) % 1, q = go(go(fh, a, P.bow ? (i - 1.5) * 15 : 8 + ((i * 17) % 34)), -D, 3 + k * 9); if (k < 0.75) pin(g, A, q[0], q[1], 1, k < 0.35 ? 2 : 1, C.glow); }
