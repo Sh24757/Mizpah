@@ -1,10 +1,11 @@
 // 经典造型：每个角色照人设各画各的（2026-12-25 重画，以前是同一个小人换颜色）。竞技场 fighter.js 和不死长夜 game.js 共用。
 // 只管样子：动作、判定、武器长短都不在这里。坐标：脚底 0，胯 -24，肩 -56，头心 (2,-67) 半径 11，朝右。
 // 手臂坐标：肩在原点，手在 (0,18)，武器往 +y 伸。没登记的人（剧情里的路人）用最早那个小人的样子。
-import { drawHelmet } from "./moves.js?v=1798267748";
-import { handOf, handB, tipOf } from "./strikes.js?v=1798267748";
-import { shaftOf, holdFx } from "./holds.js?v=1798267748";
-import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798267748";
+import { drawHelmet } from "./moves.js?v=1798280212";
+import { handOf, handB, tipOf } from "./strikes.js?v=1798280212";
+import { shaftOf, holdFx } from "./holds.js?v=1798280212";
+import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798280212";
+import { ximengHair, ear, xiancaiHair, ribbonBow, blush, shade } from "./hair.js?v=1798280212";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
@@ -36,7 +37,12 @@ function ribbon(g, c, s, x, y, len, w, drop = 0.5) {
   const run = Math.min(1, s.v / 180), a = Math.sin(s.anim * (3 + run * 8)) * (2 + run * 2), dx = -len * (0.35 + 0.6 * run), dy = len * (1 - run * 0.8) * drop * 1.6;
   g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + dx * 0.55, y + dy * 0.2 + a, x + dx, y + dy - a); g.stroke();
 }
-const face = (g, C) => dot(g, C.skin, 2, -67, 11);
+/* 一绺头发：先往后翘一点再垂下去，跑起来往后飘，越往尾巴越细。dx 往后偏多少。身子前倾的时候（s.lean）反着转回来，不然会飞到天上去 */
+function lock(g, c, s, x, y, len, w, dx = 0) {
+  const run = Math.min(1, s.v / 180), a = Math.sin(s.anim * (3 + run * 8)) * (1.4 + run * 2.4), ex = -len * (0.42 + 0.46 * run) - dx, ey = len * (0.9 - run * 0.62) - a, cx = -len * (0.42 + 0.06 * run) - dx * 0.6, cy = len * 0.06 + a * 0.4;
+  g.save(); g.translate(x, y); g.rotate(-(s.lean || 0) * 0.85); g.fillStyle = c; g.beginPath(); g.moveTo(1, -w * 0.5); g.quadraticCurveTo(cx - w * 0.6, cy - w * 0.4, ex, ey); g.quadraticCurveTo(cx + w * 0.7, cy + w * 0.9, 2, w * 0.5); g.closePath(); g.fill(); g.restore();
+}
+const face = (g, C) => dot(g, C.skin, 2, -67, 11), FLAT = { flat: true };
 const cap = (g, C) => { g.fillStyle = C.hair; g.beginPath(); g.arc(0, -71, 11.5, Math.PI * 0.95, Math.PI * 2.1); g.fill(); };
 const body = "M-11 -24L-9 -56L10 -56L12 -24Z";
 
@@ -60,16 +66,17 @@ const LOOKS = {
     head(g, C) { drawHelmet(g, 0, { ...C, hair: "#a3313d" }); line(g, "#6c717c", 1.5, "M9 -66L9 -59M12 -66L12 -59"); },
     over(g) { fill(g, "#b3b8c2", "M-15 -50Q-14 -60 -4 -58L-2 -50Q-8 -46 -15 -50Z"); line(g, "#c9a24c", 1.6, "M-15 -50Q-8 -46 -2 -50"); },
     noEye: true, blade(g, C, L) { line(g, "#5b3b2a", 4, "M0 13L0 22"); line(g, "#c9a24c", 5, "M-9 22L9 22"); g.fillStyle = C.blade; g.beginPath(); g.moveTo(-5, 24); g.lineTo(-5, L - 8); g.lineTo(0, L); g.lineTo(5, L - 8); g.lineTo(5, 24); g.fill(); g.shadowBlur = 0; line(g, "#a9b0bd", 1.6, `M0 26L0 ${L - 10}`); } },
-  ximeng: { legs: ["#4a3a2a", 6, "#2f251c"],
+  ximeng: { legs: ["#4a3a2a", 6, "#5a3a24"], sleeve: "#e4d9bd", fore: "#7d5632", /* 往后吹的乱发，短披肩，白衬衣外面套绿猎装 */
     back(g, C, s) { /* 箭袋背在背上 */
-      cape(g, C.cloakDark, s, { len: 32, wide: 8 }); line(g, "#e9e2cf", 1.6, "M-17 -62L-21 -73M-14 -63L-16 -75M-11 -64L-11 -75"); fill(g, "#d8604a", "M-23 -75l4 -2l1 6l-3 1zM-18 -78l4 0l0 6l-3 0zM-13 -78l4 0l0 6l-4 0z"); fill(g, "#7a5530", "M-20 -62L-9 -66L-2 -38L-11 -35Z"); fill(g, "#a87a48", "M-20 -62L-9 -66L-8 -61L-19 -57Z"); },
-    torso(g, C) { fill(g, "#6e7f4a", "M-11 -20L-9 -56L10 -56L12 -20Z"); fill(g, C.cloak, "M-11 -46L-9 -57L11 -57L13 -46L6 -42L-3 -45Z"); line(g, "#6b4a2c", 3, "M9 -52L-9 -34"); fill(g, "#6b4a2c", "M-11 -33h23v4h-23z"); fill(g, "#c98a5a", "M2 -28h7v7h-7z"); line(g, "#f0dfc0", 1, "M3 -29v2M6 -29v2M8 -26h2M8 -23h2M1 -25h2"); },
-    head(g, C) { face(g, C); cap(g, C); fill(g, C.hair, "M-11 -72L-13 -60L-8 -63L-6 -57L-3 -68ZM3 -82L16 -73L11 -71L8 -66L5 -73Z"); } },
-  xiancai: { legs: ["#241c2a", 5, "#1a141f"],
-    back: (g, C, s) => cape(g, C.cloakDark, s, { len: 38, wide: 7, hem: "rag" }),
-    torso(g, C) { fill(g, C.cloak, "M-9 -22L-8 -56L9 -56L10 -22Z"); line(g, "#33253a", 2.2, "M-8 -48L8 -40M-8 -40L9 -32"); fill(g, "#2e2033", "M-10 -31h20v4h-20z"); fill(g, "#e4d6b4", "M-12 -31h9v11h-9z"); line(g, "#8f7a56", 1, "M-10 -28h5M-10 -25h5M-10 -22h4"); },
-    head(g, C) { face(g, C); fill(g, C.cloak, "M13 -77Q4 -85 -8 -79Q-18 -74 -15 -56L-8 -53L-3 -57Q-6 -71 5 -75Z"); fill(g, C.cloakDark, "M-4 -66L14 -65L11 -57L4 -54L-3 -57Z"); },
-    eyeC: "#ff9a5c",
+      cape(g, C.cloakDark, s, { len: 34, wide: 9, hem: "rag" }); g.save(); g.translate(-6, -36); g.rotate(-0.2); g.translate(5, 38); line(g, "#e9e2cf", 1.6, "M-17 -62L-21 -73M-14 -63L-16 -75M-11 -64L-11 -75"); fill(g, "#d8604a", "M-23 -75l4 -2l1 6l-3 1zM-18 -78l4 0l0 6l-3 0zM-13 -78l4 0l0 6l-4 0z"); fill(g, "#7a5530", "M-20 -62L-9 -66L-2 -38L-11 -35Z"); fill(g, "#a87a48", "M-20 -62L-9 -66L-8 -61L-19 -57Z"); g.restore(); },
+    torso(g, C) { fill(g, "#6e7f4a", "M-12 -18.6L-9 -36L-9 -56L10 -56L10.6 -36L13 -18.6Z"); fill(g, "#e9dfc6", "M2 -56L9 -56L6 -44Z"); fill(g, C.cloak, "M-12 -45L-10 -57L11 -57L13.4 -46L8.6 -48L5.6 -43L1 -46.6L-4 -41L-7.4 -46Z"); line(g, "#6b4a2c", 3, "M8 -46L-9 -34"); fill(g, "#6b4a2c", "M-10.4 -35h22v4.4h-22z"); fill(g, "#d9b45a", "M2 -35.6h4.6v5.6h-4.6z"); fill(g, "#c98a5a", "M3 -28.6h7v7h-7z"); line(g, "#f0dfc0", 1, "M4 -29.6v2M7 -29.6v2M9 -26.6h2M9 -23.6h2M2 -25.6h2"); dot(g, "#e8c05c", 7, -52, 2); },
+    head(g, C) { ximengHair(g, C.hair, "man", "back", FLAT); face(g, C); ear(g, C.skin, true); ximengHair(g, C.hair, "man", "front", FLAT); line(g, "#33231a", 1.4, "M6.2 -71.4L11 -71.2"); } },
+  xiancai: { legs: ["#4a3b58", 5, "#2a2033"], armW: 5.4, fore: "#33273e", /* 高马尾扎橙色发带，兜帽放下来，收腰的短袍 */
+    back(g, C, s) { cape(g, C.cloakDark, s, { len: 34, wide: 6, hem: "rag" }); const dk = shade(C.hair, "#120c1e", 0.3); lock(g, dk, s, -9, -77.6, 42, 9, -3); lock(g, dk, s, -9, -78.4, 34, 8, 5); lock(g, C.hair, s, -9, -78.4, 39, 10, 1); lock(g, shade(C.hair, "#a58ad0", 0.3), s, -9, -79.4, 31, 3.4, 1.6); lock(g, C.glow, s, -10, -78, 19, 4.4, -2); lock(g, "#d9713a", s, -10, -78, 15, 4, 5); },
+    torso(g, C) { fill(g, "#8f77a4", "M-8 -33L9.4 -33L15.6 -14.6Q12 -10.6 8.8 -14.4Q5.4 -10.6 1.8 -14.4Q-2 -10.6 -5.4 -14.4Q-9 -10.6 -13 -14.6Z"); fill(g, C.cloak, "M-7.4 -56L9 -56L8.4 -36L14.2 -18.6Q10.8 -15 7.8 -18.6Q4.8 -15 1.6 -18.6Q-1.8 -15 -5 -18.6Q-8.4 -15 -11.8 -18.6L-6.8 -36Z"); fill(g, "#eadcc8", "M2 -56L8.4 -56L5.6 -47Z"); fill(g, "#c9703a", "M-7.2 -38.4L8.8 -38.4L9.8 -32L-8.2 -32Z"); fill(g, "#7a3a1c", "M3 -39h3.2v7.6h-3.2z"); fill(g, "#e9dbb8", "M-13 -34h9.4v11h-9.4z"); fill(g, "#b89a6a", "M-13.8 -35h11v2.6h-11z"); line(g, "#8f7a56", 1, "M-11 -30h5M-11 -27.4h5M-11 -25h4"); },
+    head(g, C) { face(g, C); blush(g, 5.4, -61.8, 0.36); fill(g, C.glow, "M7.2 -68h3.4v4.6h-3.4z"); fill(g, "#7a2c14", "M8.6 -67.4h2v3h-2z"); fill(g, "#1b1420", "M12 -67.2Q10.8 -70.3 8.3 -70.2Q6 -69.8 5 -67.8L2.8 -68.2Q3.6 -66.4 5.2 -65.6Q6 -67.7 8.4 -68.3Q10.6 -68.5 12 -67.2Z"); xiancaiHair(g, C.hair, FLAT); ribbonBow(g, C.glow); },
+    over(g, C) { fill(g, C.cloakDark, "M2 -58Q-8 -62.6 -15 -57.6Q-19 -52 -12.6 -45.6Q-6 -43 -1 -47Z"); fill(g, C.cloak, "M-11 -46.6Q-11.6 -59 1 -58Q12.6 -58.6 12.2 -47.4L6.4 -50L2 -45L-3.4 -49.4Z"); fill(g, C.cloakDark, "M-8.6 -58Q2 -52.4 11.8 -58L10 -53.4Q2 -50.4 -6.4 -53.6Z"); dot(g, "#e08a52", 6.2, -52, 2); },
+    noEye: true,
     off(g, C) { line(g, C.cloak, 5, "M-2 -50L-12 -36"); line(g, C.blade, 3, "M-13 -36L-24 -27"); } },
   yanxin: { legs: ["#4d4234", 10, "#6f6658"],
     back: (g, C, s) => cape(g, C.cloakDark, s, { len: 28, wide: 7, hem: "rag" }),
@@ -136,7 +143,7 @@ const lookOf = (ch) => LOOKS[ch.id] || (ch.look === "knight" ? LOOKS.selians : P
 
 /* 身体（不含拿武器的那只手）。o：bob 上下、legA 迈腿、vx 速度、anim 时间、lookBack 回头 */
 export function classicBody(g, ch, C, o) {
-  const L = lookOf(ch), s = { v: Math.abs(o.vx || 0), anim: o.anim || 0 }, b = o.bob, sw = Math.sin(o.legA) * 14, [lc, lw, boot] = L.legs, sp = lw > 7 ? 7 : 4.5;
+  const L = lookOf(ch), s = { v: Math.abs(o.vx || 0), anim: o.anim || 0, lean: o.pose ? o.pose.lean : 0 }, b = o.bob, sw = Math.sin(o.legA) * 14, [lc, lw, boot] = L.legs, sp = lw > 7 ? 7 : 4.5;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0;
   if (o.pose) return posed(g, C, s, o.pose, L, o);
   g.save(); g.translate(0, -b); L.back(g, C, s); L.off && L.off(g, C); g.restore();
@@ -161,10 +168,10 @@ function posed(g, C, s, q, L, o) {
   tilt(() => { L.torso(g, C, s); L.head(g, C, s); if (!L.noEye) { g.fillStyle = L.eyeC || "#1b1830"; g.fillRect(o.lookBack ? -10 : 7, -69, 3, L.eye || 3); } L.over && L.over(g, C, s); });
   g.restore();
 }
-/* 袖子（弓手也用）。len 手伸多远，far 远的那只手（颜色暗一点） */
+/* 袖子（弓手也用）。len 手伸多远，far 远的那只手（颜色暗一点）。sleeve 袖子另外的颜色，fore 小臂上的护腕 */
 export function classicArm(g, ch, C, len = 17, far) {
   const L = lookOf(ch), w = (L.armW || 6) - (far ? 0.8 : 0), e = len - 4; g.lineCap = "round"; g.strokeStyle = C.cloakDark; g.lineWidth = w + 1.6; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, e); g.stroke();
-  if (!far) { g.strokeStyle = C.cloak; g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, e); g.stroke(); } dot(g, ch.look === "knight" ? "#6c717c" : C.skin, 0, len, w * 0.55);
+  if (!far) { g.strokeStyle = L.sleeve || C.cloak; g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, e); g.stroke(); if (L.fore) { g.strokeStyle = L.fore; g.beginPath(); g.moveTo(0, e * 0.52); g.lineTo(0, e); g.stroke(); } } dot(g, ch.look === "knight" ? "#6c717c" : C.skin, 0, len, w * 0.55);
 }
 /* 弓：在手上横着，弦往回拉。cant 弓横过来拿（看着短一截） */
 export function classicBow(g, C, pull, ready, cant = 1) {

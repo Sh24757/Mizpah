@@ -7,12 +7,12 @@
 const C = (cloak, cloakDark, skin, hair, glow = "#ffd27a", blade = "#e8dcc0") => ({ cloak, cloakDark, skin, hair, blade, glow });
 export const CAST = {
   /* 西蒙的一辈子 */
-  ximeng: { name: "西蒙", fig: "st-kid", scale: 0.82, unarmed: true, colors: C("#8a7a5c", "#5e523e", "#e9cfa9", "#4a3626", "#a8e07a") },
-  ximengRobe: { name: "西蒙", fig: "st-kid-robe", same: "ximeng", scale: 0.82, unarmed: true, colors: C("#8a7a5c", "#54493a", "#e9cfa9", "#4a3626", "#a8e07a") },
-  ximengTeen: { name: "西蒙", fig: "st-teen", same: "ximeng", scale: 0.91, unarmed: true, colors: C("#6f6a58", "#4a4438", "#e6cba4", "#4a3626", "#a8e07a") },
-  ximengAdult: { name: "西蒙", fig: "st-ximeng", same: "ximeng", id: "ximeng", weapon: "bow", unarmed: true, colors: C("#3d5a3a", "#273b26", "#e9cfa9", "#3a2c22", "#a8e07a") },
-  ximengBare: { name: "西蒙", fig: "ximeng", same: "ximeng", id: "ximeng", weapon: "bow", unarmed: true, colors: C("#3d5a3a", "#273b26", "#e9cfa9", "#3a2c22", "#a8e07a") }, /* 没穿百衲衣的时候 */
-  ximengKing: { name: "西蒙", fig: "st-emperor", same: "ximeng", unarmed: true, colors: C("#3a5a40", "#22382a", "#e4c8a2", "#4a3a2e", "#a8e07a") },
+  ximeng: { name: "西蒙", fig: "st-kid", scale: 0.82, unarmed: true, colors: C("#8a7a5c", "#5e523e", "#e9cfa9", "#5c4230", "#a8e07a") },
+  ximengRobe: { name: "西蒙", fig: "st-kid-robe", same: "ximeng", scale: 0.82, unarmed: true, colors: C("#8a7a5c", "#54493a", "#e9cfa9", "#5c4230", "#a8e07a") },
+  ximengTeen: { name: "西蒙", fig: "st-teen", same: "ximeng", scale: 0.91, unarmed: true, colors: C("#6f6a58", "#4a4438", "#e6cba4", "#5c4230", "#a8e07a") },
+  ximengAdult: { name: "西蒙", fig: "st-ximeng", same: "ximeng", id: "ximeng", weapon: "bow", unarmed: true, colors: C("#3d5a3a", "#273b26", "#e9cfa9", "#543c2b", "#a8e07a") },
+  ximengBare: { name: "西蒙", fig: "ximeng", same: "ximeng", id: "ximeng", weapon: "bow", unarmed: true, colors: C("#3d5a3a", "#273b26", "#e9cfa9", "#543c2b", "#a8e07a") }, /* 没穿百衲衣的时候 */
+  ximengKing: { name: "西蒙", fig: "st-emperor", same: "ximeng", unarmed: true, colors: C("#3a5a40", "#22382a", "#e4c8a2", "#5c493a", "#a8e07a") },
   ximengEmperor: { name: "西蒙", fig: "st-emperor", same: "ximeng", crown: true, unarmed: true, colors: C("#3a5a40", "#22382a", "#e2c49e", "#7d7468", "#a8e07a") },
   ximengOld: { name: "西蒙", fig: "st-old", same: "ximeng", scale: 0.97, crown: true, unarmed: true, colors: C("#3a5240", "#24362b", "#dfc19c", "#d9d4c8", "#a8e07a") },
   ximengLast: { name: "西蒙", fig: "st-old", same: "ximeng", scale: 0.95, unarmed: true, colors: C("#4a5a48", "#2e3a2e", "#dfc19c", "#ece8de", "#a8e07a") },
@@ -49,8 +49,8 @@ export const CAST = {
   gaoerdeFace: { name: "高尔德", fig: "st-gaoerde-face", same: "gaoerde", unarmed: true, prop: "none", scale: 1.1, colors: C("#5a5a48", "#383a2e", "#e0c8a8", "#d6d0c2", "#ffe3a0", "#d9dde4") },
   gaoerdeOldBare: { name: "高尔德", fig: "gaoerde", same: "gaoerde", unarmed: true, scale: 1.1, colors: C("#5a5a48", "#383a2e", "#e0c8a8", "#d6d0c2", "#ffe3a0", "#d9dde4") },
 
-  xiancai: { name: "闲材", fig: "st-xiancai", unarmed: true, scale: 0.92, colors: C("#5a4664", "#38293f", "#ecd3b3", "#1f1a24", "#ff9a5c", "#d8dde6") },
-  xiancaiRobe: { name: "闲材", fig: "st-xiancai-robe", same: "xiancai", unarmed: true, scale: 0.98, colors: C("#4a3550", "#2e2033", "#ecd3b3", "#1f1a24", "#ff9a5c", "#d8dde6") },
+  xiancai: { name: "闲材", fig: "st-xiancai", unarmed: true, scale: 0.92, colors: C("#6b5480", "#41304c", "#f0d8bc", "#30264a", "#ff9a5c", "#d8dde6") },
+  xiancaiRobe: { name: "闲材", fig: "st-xiancai-robe", same: "xiancai", unarmed: true, scale: 0.98, colors: C("#574064", "#35263e", "#f0d8bc", "#30264a", "#ff9a5c", "#d8dde6") },
   xiling: { name: "喜灵", fig: "st-xiling", unarmed: true, scale: 0.84, colors: C("#d8b45a", "#a8843a", "#f2dcc0", "#f4efe2", "#fff1a8") },
   xilingRobe: { name: "喜灵", fig: "st-xiling-robe", same: "xiling", unarmed: true, scale: 0.84, colors: C("#d8b45a", "#a8843a", "#f2dcc0", "#f4efe2", "#fff1a8") },
   xilingBook: { name: "喜灵", fig: "st-xiling-book", same: "xiling", unarmed: true, scale: 0.84, colors: C("#d8b45a", "#a8843a", "#f2dcc0", "#f4efe2", "#fff1a8") },
@@ -281,15 +281,15 @@ export const CHAPTERS = [
         ],
       },
       /* 第三幕到第八幕：剧本和关卡在各自的文件里，点开那一幕才下载。pic = 目录上那张定格的画面 */
-      { id: 3, name: "新分城", year: "136—139年", load: () => import("./story-act3.js?v=1798267748"), pic: { bg: "roof", cast: [{ id: "ximengTeen", x: 0.24, face: 1, pose: "sit" }, { id: "xiancai", x: 0.44, face: 1, pose: "sit" }, { id: "xiling", x: 0.66, face: -1 }] } },
-      { id: 4, name: "战场", year: "149—153年", load: () => import("./story-act4.js?v=1798267748"), pic: { bg: "camp-night", cast: [{ id: "ximengAdult", x: 0.3, face: 1 }, { id: "xiancai", x: 0.7, face: -1 }] } },
-      { id: 5, name: "宫殿", year: "158年", load: () => import("./story-act5.js?v=1798267748"), pic: { bg: "throne", cast: [{ id: "ximengAdult", x: 0.22, face: 1, pose: "aim" }, { id: "kaili", x: 0.72, face: -1 }] } },
-      { id: 6, name: "枯荣谷", year: "195年", load: () => import("./story-act6.js?v=1798267748"), pic: { bg: "desert", cast: [{ id: "ximengEmperor", x: 0.3, face: 1 }, { id: "xiling", x: 0.7, face: -1 }] } },
-      { id: 7, name: "宫变", year: "222年", load: () => import("./story-act7.js?v=1798267748"), pic: { bg: "corridor", cast: [{ id: "ximengOld", x: 0.26, face: 1 }, { id: "gaoerdeOld", x: 0.5, face: 1, pose: "shield" }] } },
-      { id: 8, name: "封印", year: "222—238年", load: () => import("./story-act8.js?v=1798267748"), pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
+      { id: 3, name: "新分城", year: "136—139年", load: () => import("./story-act3.js?v=1798280212"), pic: { bg: "roof", cast: [{ id: "ximengTeen", x: 0.24, face: 1, pose: "sit" }, { id: "xiancai", x: 0.44, face: 1, pose: "sit" }, { id: "xiling", x: 0.66, face: -1 }] } },
+      { id: 4, name: "战场", year: "149—153年", load: () => import("./story-act4.js?v=1798280212"), pic: { bg: "camp-night", cast: [{ id: "ximengAdult", x: 0.3, face: 1 }, { id: "xiancai", x: 0.7, face: -1 }] } },
+      { id: 5, name: "宫殿", year: "158年", load: () => import("./story-act5.js?v=1798280212"), pic: { bg: "throne", cast: [{ id: "ximengAdult", x: 0.22, face: 1, pose: "aim" }, { id: "kaili", x: 0.72, face: -1 }] } },
+      { id: 6, name: "枯荣谷", year: "195年", load: () => import("./story-act6.js?v=1798280212"), pic: { bg: "desert", cast: [{ id: "ximengEmperor", x: 0.3, face: 1 }, { id: "xiling", x: 0.7, face: -1 }] } },
+      { id: 7, name: "宫变", year: "222年", load: () => import("./story-act7.js?v=1798280212"), pic: { bg: "corridor", cast: [{ id: "ximengOld", x: 0.26, face: 1 }, { id: "gaoerdeOld", x: 0.5, face: 1, pose: "shield" }] } },
+      { id: 8, name: "封印", year: "222—238年", load: () => import("./story-act8.js?v=1798280212"), pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
       /* 尾声：一直放在这一章最后（以后加幕，把它的 id 改成最大的那个） */
       {
-        id: 9, label: "尾声", name: "一生", year: "约123—238年", load: () => import("./story-act9.js?v=1798267748"),
+        id: 9, label: "尾声", name: "一生", year: "约123—238年", load: () => import("./story-act9.js?v=1798280212"),
         pic: { bg: "study", cast: [{ id: "ximengLast", x: 0.5, face: 1, pose: "sew" }] },
       },
     ],

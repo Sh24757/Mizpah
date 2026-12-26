@@ -2,7 +2,8 @@
    坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。
    story-data.js 的 CAST 里写 fig: "st-xxx" 就用这里的样子；写 fig: "gaoerde" 这种，就用角色本来的样子。
    head 画脸和头发，torso / over 画上身，skirt 画下摆，back 画背后的披风，hold 画手里拿的东西（fh 前手、bh 后手的位置）。 */
-import { addLooks, lookById, tone, fill, line, dot, seg, shaded, cloth, strand, cape, skirt, face, cap, eye, patches, RAGS, SHADE } from "./rig-looks.js?v=1798267748";
+import { addLooks, lookById, tone, fill, line, dot, seg, shaded, cloth, strand, cape, skirt, face, cap, eye, patches, simonFace, girlFace, RAGS, SHADE } from "./rig-looks.js?v=1798280212";
+import { ximengHair, ear as roundEar, xiancaiHair, hoodBack, hoodFront, HOOD, ribbonBow, blush, wisps, crown, shade } from "./hair.js?v=1798280212";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -13,7 +14,24 @@ function shawl(g, A) {
   fill(g, RAGS[3], d); g.save(); g.clip(new Path2D(d)); patches(g, -16, -60, 33, 23, 7.8, false); g.fillStyle = SHADE; g.fillRect(-16, -60, 9, 24); g.restore();
   line(g, "#f3e7c9", 1.3, "M-14 -43L-5.6 -38.6L1.4 -44.6L8 -40.4L15 -45");
 }
-const ragCape = (g, A, len = 38, w = 22) => cape(g, A, RAGS[0], len, w, { hem: "rag", n: 5, rag: true, folds: null, x0: -11, x1: 5 });
+/* 用碎布拼满一块形状 */
+function rags(g, d, x, y, w, h, veil) { g.save(); g.clip(new Path2D(d)); patches(g, x, y, w, h, 8.2, false); if (veil) { g.fillStyle = veil; g.fillRect(x, y, w, h); } g.restore(); }
+/* 披着的长发：垂到腰，几绺叠着，发尾分开；脑后系着的发带尾巴跟着飘 */
+function longHair(g, A, col, rib) {
+  const p = A.H(-7.6, -72), a = A.P.hairA - 0.44, dk = shade(col, "#120c1e", 0.3), o = { wave: 0.1, curl: 0.12 };
+  strand(g, A, dk, p, a + 0.26, 42, 11, 2, { ...o, ph: 0.9 }); strand(g, A, dk, p, a - 0.06, 49, 12, 3, { ...o, ph: 0.4 }); strand(g, A, col, p, a + 0.16, 47, 12, 3, o); strand(g, A, col, p, a + 0.02, 44, 12, 2, { ...o, ph: 0.2 }); strand(g, A, shade(col, "#a58ad0", 0.34), p, a + 0.2, 34, 3.4, 0.8, o);
+  if (rib) { const q = A.H(-11, -76); strand(g, A, shade(rib, "#8a2f12", 0.3), q, a - 0.2, 17, 3, 2.6, { wave: 0.3, ph: 1.6 }); strand(g, A, rib, q, a + 0.3, 20, 3.2, 2.8, { wave: 0.3, ph: 0.4 }); }
+}
+/* 坐在地上抱着膝盖：长裙、长袍盖住膝盖，铺到地上，后面也盖住（两条腿各画各的下摆，这个姿势会缺一块）。wave：下摆是波浪边还是平边 */
+const satDown = (A) => A.P.y > 14 && A.P.fl1 < 0 && !A.P.rot;
+function satGown(g, A, col, hem, wave = true) {
+  const y = 0.4 - A.P.y, [ax, ay] = A.T(-8.4, -33), [bx, by] = A.T(9.6, -33), k = [A.hf[0] + Math.cos(A.P.fl1) * 13, A.hf[1] + Math.sin(A.P.fl1) * 13];
+  const shape = (c, d, up) => { const l = ax - 5 - d, r = k[0] + 4.4 + d, b = y - up; g.fillStyle = c; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(ax - 1.6, b - 8, l, b); const n = 6; for (let i = 0; i < n; i++) { const p = l + (r - l) * i / n, q = l + (r - l) * (i + 1) / n; g.quadraticCurveTo((p + q) / 2, b + (wave ? (up ? 2 : 1) : 0), q, b); } g.quadraticCurveTo(k[0] + 5 + d * 0.4, k[1] + 5, k[0] + 2.6, k[1] - 2.4); g.quadraticCurveTo(k[0] - 1.4, k[1] - 5, bx, by); g.closePath(); g.fill(); };
+  shape(hem, 1.6, 0); shape(col, 0, 2.6);
+  g.fillStyle = SHADE; g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(ax - 1.6, y - 10, ax - 5, y - 2.6); g.lineTo(ax + 7, y - 2.2); g.quadraticCurveTo(ax + 5.4, y - 10, ax + 6.4, ay); g.closePath(); g.fill();
+  g.strokeStyle = SHADE; g.lineWidth = 1.5; for (const [x0, y0, cx, x1] of [[k[0] - 4, k[1] + 1, k[0] - 5, k[0] - 7.6], [k[0] + 0.6, k[1] + 1.6, k[0] + 1.2, k[0] - 0.6], [bx - 4, by + 4, bx - 5.6, bx - 8]]) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, (y0 + y) / 2, x1, y - 3.4); g.stroke(); }
+}
+const ragCape = (g, A, len = 38, w = 22) => cape(g, A, RAGS[0], len, w, { hem: "rag", n: 5, rag: true, folds: null, x0: -11, x1: 5, floor: true });
 /* 百衲衣穿在身上（袍子那一片下摆） */
 function ragSkirt(g, A, len, out = 3) {
   const S = skirt(g, A, RAGS[0], { len, out, hem: "rag", n: 5, shade: false }), c = [[1, 5], [3, 2], [4, 1], [7, 6]];
@@ -28,12 +46,10 @@ function ragTorso(g) {
 }
 /* 头发 */
 const crop = (g, C) => { cap(g, C); fill(g, C.hair, "M-11.6 -71L-12 -60L-7 -64L-4.6 -71ZM3 -81L14.4 -74.6L9.6 -73.6L4.4 -71L1.6 -75Z"); };
-const mop = (g, C) => { fill(g, C.hair, "M-10.6 -60L-14 -68L-11.6 -73L-13.4 -80L-6 -80.6L-3.6 -87L2 -81.4L8.6 -85.6L9.4 -79.4L15.6 -76.4L11.4 -73.6L8 -76L4.6 -70.6L0.6 -74.4L-4.4 -64.6Z"); line(g, "rgba(255,255,255,0.2)", 1.6, "M-7 -77Q-2 -82 4 -79"); };
 const beard = (g, col, n = 1) => { fill(g, col, `M-7 -64L-4.4 -61.6L3 -60.4L13.4 -63.4L11.4 -54L${5 + n * 0.6} ${-50 + n * 7}L-2.6 -54Z`); line(g, tone(col, 0.25), 1.1, `M8.6 -60L${6.4 + n * 0.5} ${-54 + n * 5}M3 -59.6L${3.6 + n * 0.4} ${-55 + n * 4}`); };
 const stubble = (g) => { g.fillStyle = "rgba(52,40,32,0.26)"; g.beginPath(); g.ellipse(6.4, -59.8, 6, 3.6, -0.15, 0, 7); g.fill(); };
 const wrinkle = (g) => line(g, "rgba(96,62,44,0.55)", 0.9, "M11.4 -64.4L13 -63.4M10.8 -70.4L12.8 -70.8");
 const ear = (g, C) => { fill(g, C.skin, "M-3 -69L-15.4 -75.4L-5 -61.6Z"); line(g, tone(C.skin, -0.2), 1.1, "M-5 -67L-11.4 -71.6"); };
-const crown = (g) => { fill(g, "#f3d27a", "M-10.4 -76L-11.6 -86.4L-5.8 -81L0.4 -89.4L6.2 -82L12 -86.4L10.8 -76Z"); fill(g, "#b98a2c", "M-10.6 -78h21.8v3h-21.8z"); dot(g, "#3fbf7f", 0.4, -81.4, 1.9); };
 /* 头巾、束额 */
 const band = (g, col) => { line(g, col, 3, "M-11 -73.6Q2 -78.6 13.2 -73"); fill(g, col, "M-10 -75.4L-17 -72L-15.6 -67.6L-10.4 -71Z"); };
 /* 头盔：布面铁盔，红缨 */
@@ -78,39 +94,58 @@ const FEIER = {
     over(g, C) { fill(g, tone(C.cloak, 0.14), "M-12 -46Q-12.6 -58.6 1 -58.4Q13.4 -58 13.4 -46L6 -43L-4 -43Z"); line(g, "#c8b98a", 1.4, "M-12 -46L-4 -43L6 -43L13.4 -46"); }, under: true,
     hold(g, C, A, fh) { if (A.s.char.prop === "none") return; seg(g, "#4a3424", 2.8, [fh[0] + 1, fh[1] - 5], [fh[0] + 1, -1]); dot(g, "#c8a24c", fh[0] + 1, fh[1] - 6, 3); },
   };
-/* 西蒙小时候的脸：眼睛大，头发乱 */
-const kidHead = (g, C, A) => { strand(g, A, C.hair, [-8, -66], A.hair, 9, 7, 2, { wave: 0.18 }); face(g, C); eye(g, A, { h: 2.9, w: 1.9, brow: C.hair, by: -72.6, tilt: -0.35, blush: true }); mop(g, C); };
+/* 西蒙一辈子的头：头发的轮廓在 hair.js（kid 小时候 / teen 牢里 / king 当王 / old 晚年），脸和游戏里是同一张。
+   eye 眼睛画多大，tail 后脑勺那一绺 [多长, 多宽]，tie 扎头发的绳子，beard 胡子（0 短，1 长），lines 皱纹几道 */
+const simonHead = (kind, { eye: big, tail = [12, 6], tie, beard: hairy, lines = 0, red } = {}) => (g, C, A) => {
+  strand(g, A, shade(C.hair, "#120c1e", 0.28), tie ? [-13, -70] : [-9, -66], tie ? A.hair + 0.3 : A.hair, tail[0], tail[1], 1.6, { wave: 0.18 }); if (tie) line(g, tie, 2.8, "M-15.4 -72.4L-17.4 -67.6");
+  ximengHair(g, C.hair, kind, "back"); face(g, C); roundEar(g, C.skin); if (red) blush(g, 5.2, -61.4, 0.26); simonFace(g, A, C, big);
+  if (lines) wisps(g, "rgba(96,62,44,0.55)", 0.7, lines > 1 ? "M5.6 -65.6Q4.6 -65.2 3.8 -64M5.6 -67Q4.4 -67.2 3.4 -66.6M7 -63.2Q8.6 -62.4 10.2 -62.9M10.4 -74Q11.8 -74.4 13 -73.8" : "M5.6 -65.6Q4.7 -65.3 4 -64.4M7.2 -63.3Q8.6 -62.7 10 -63.1"); if (hairy != null) simonBeard(g, C.hair, hairy);
+  ximengHair(g, C.hair, kind, "front"); if (A.s.char.crown) crown(g);
+};
+/* 胡子：贴着下巴长，上唇那一撇连到嘴角，嘴露在外面。long 1 = 晚年垂到胸口，垂下来那一截（beardTail）画在披肩外面 */
+const BEARD = ["M-5 -65.4Q-4.8 -58.4 -0.6 -54.8Q3.2 -51.2 7.8 -50.4Q11.4 -52.6 12.8 -57.4L12.6 -59.6Q10.8 -58.4 9 -59Q6.8 -59.6 5 -60.2Q1.6 -60.4 -1 -62.4Q-3 -63.4 -5 -65.4Z", "M-5.4 -66Q-6.6 -57 -3 -51L10.4 -48.6Q13.4 -53 13 -59.4Q11 -58.2 9 -58.8Q6.8 -59.4 5 -60Q1.6 -60.2 -1 -62.4Q-3.2 -63.6 -5.4 -66Z"];
+const LIP = "M13.4 -62.4Q10.6 -63.8 8 -61.9Q5.8 -60.2 3.6 -59.4Q6.4 -57.6 8.6 -59.6Q10.2 -61.4 13.4 -62.4Z";
+function simonBeard(g, col, long) {
+  fill(g, col, BEARD[long]); wisps(g, shade(col, "#120c1e", 0.26), 0.9, long ? "M-3.4 -61.6Q-2.6 -56 -0.4 -51.4" : "M-2 -61Q0 -57 2.6 -54.8"); fill(g, shade(col, "#120c1e", 0.12), LIP);
+}
+/* 下巴以下那一截 */
+const chin = (long) => (g, C) => {
+  const c = C.hair, dk = shade(c, "#120c1e", 0.26), lt = shade(c, "#ffffff", 0.32);
+  fill(g, c, long ? "M-3.6 -60.6Q-4.6 -54 -3 -50Q-2.6 -47 -0.4 -45Q-0.2 -41.4 3.6 -36.6Q5.2 -39.6 7 -40.8Q8 -44.4 10.2 -46.2Q13.4 -51 13 -59.4Q11 -58.2 9 -58.8Q6.8 -59.4 5 -60Q1.6 -60.2 -1 -62.4Z" : "M-2.6 -60Q-1.4 -56.4 0.6 -54.2Q3.6 -51.2 7.8 -50.4Q11.4 -52.6 12.8 -57.4L12.6 -59.6Q10.8 -58.4 9 -59Q6.8 -59.6 5 -60.2Q1.6 -60.4 -1 -62.4Z");
+  wisps(g, dk, 0.9, long ? "M0 -57Q0 -48.6 2.6 -42M4 -57.4Q4.6 -48 4.4 -40.6M8.8 -57Q9.6 -50 7.2 -43.6" : "M3 -58.6Q3.8 -55.6 5.8 -53M8.8 -57.4Q9.6 -55 9.4 -52.8"); wisps(g, lt, 0.8, long ? "M2 -58Q2 -49 3.4 -41.6M6.4 -57.4Q7 -50 5.8 -43" : "M0.6 -59.4Q2 -56.4 4.2 -54.2"); fill(g, shade(c, "#120c1e", 0.12), LIP);
+};
 const kidClothes = {
   leg: ["#5c5140", 5.2, "#4a3a2a", "#6f5f48"], arm: (C) => ({ col: C.cloak, w: 5.6, fore: C.skin, cuff: tone(C.cloak, 0.2) }),
   skirt: (g, C, A) => skirt(g, A, C.cloak, { len: 11, out: 2.4, hem: "rag", n: 4, folds: [0.55] }),
   torso(g, C) { shaded(g, C.cloak, "M-10.6 -27L-9 -56L10 -56L11.4 -27Z"); fill(g, C.skin, "M0 -56L6.6 -56L3.6 -50Z"); line(g, "#a08a5e", 2.8, "M-10.6 -33L11.4 -33"); line(g, "#a08a5e", 1.6, "M5 -32L4 -25"); },
 };
 
+const KID = { eye: { h: 3, w: 2.1, y: -66, by: -71.2, tilt: 0.05, bw: 1.2 }, tail: [7, 5], red: true };
 addLooks({
-  "st-kid": { ...kidClothes, back() {}, head: kidHead, over() {} },
+  "st-kid": { ...kidClothes, back() {}, head: simonHead("kid", KID), over() {} },
   /* 裹着百衲衣的小西蒙：衣服太大，拖到小腿 */
-  "st-kid-robe": { ...kidClothes, under: true, back: (g, C, A) => ragCape(g, A, 44, 25), head: kidHead, over: (g, C, A) => shawl(g, A), arm: () => ({ col: RAGS[0], w: 6, fore: RAGS[3], cuff: RAGS[1] }) },
+  "st-kid-robe": { ...kidClothes, under: true, back: (g, C, A) => ragCape(g, A, 44, 25), head: simonHead("kid", KID), over: (g, C, A) => shawl(g, A), arm: () => ({ col: RAGS[0], w: 6, fore: RAGS[3], cuff: RAGS[1] }) },
   /* 牢里长大的西蒙：衣服渐渐合身了，头发长了扎在脑后 */
   "st-teen": { ...kidClothes, under: true, back: (g, C, A) => ragCape(g, A, 36, 22), over: (g, C, A) => shawl(g, A), arm: () => ({ col: RAGS[0], w: 6, fore: RAGS[3], cuff: RAGS[1] }),
-    head(g, C, A) { strand(g, A, C.hair, A.px ? [-9, -72] : [-10, -72], A.hair - 0.1, 16, 6, 2, { wave: 0.18 }); face(g, C); eye(g, A, { h: 2.4, w: 1.8, brow: C.hair, by: -72, tilt: -0.6 }); crop(g, C); fill(g, C.hair, "M2 -82L13.4 -78L16 -71.6L11.4 -73L8.4 -68.6L4 -73.6Z"); } },
+    head: simonHead("teen", { eye: { h: 2.8, w: 2 }, tail: [19, 6.4], tie: "#a34d3f" }) },
   /* 打仗那些年的西蒙：猎装、箭袋，外面披着百衲衣 */
   "st-ximeng": { ...ximeng, under: true, back: (g, C, A) => ragCape(g, A, 36, 21), over: (g, C, A) => shawl(g, A) },
   /* 西帝国的皇帝：深绿长袍、金边、短胡子。crown: true 才戴王冠 */
   "st-emperor": {
     leg: ["#3a3a30", 6, "#4a3520", "#c9a24c"], arm: (C) => ({ col: C.cloak, w: 6.4, cuff: "#c9a24c" }), under: true,
-    back: (g, C, A) => cape(g, A, C.cloakDark, 46, 25, { trim: ["#c9a24c", 2.6], n: 3 }),
-    skirt(g, C, A) { const S = skirt(g, A, C.cloak, { len: 20, out: 3, trim: ["#c9a24c", 2.4], folds: [0.3, 0.76] }); S.fold(0.54, "#c9a24c", 2); },
+    back: (g, C, A) => cape(g, A, C.cloakDark, 46, 25, { trim: ["#c9a24c", 2.6], n: 3, floor: true }),
+    skirt(g, C, A) { if (satDown(A)) return satGown(g, A, C.cloak, "#c9a24c", false); const S = skirt(g, A, C.cloak, { len: 20, out: 3, trim: ["#c9a24c", 2.4], folds: [0.3, 0.76], floor: true }); S.fold(0.54, "#c9a24c", 2); },
     torso(g, C) { shaded(g, C.cloak, "M-11 -27L-9.6 -56L10.6 -56L12 -27Z"); line(g, "#c9a24c", 2, "M3 -55L3 -33"); fill(g, "#6b4a2c", "M-11.4 -36h23.8v4.8h-23.8z"); fill(g, "#e8c45a", "M0 -36.8h5.6v6.4h-5.6z"); },
-    head(g, C, A) { strand(g, A, C.hair, [-8, -66], A.hair, 15, 8, 3, { wave: 0.14 }); face(g, C); eye(g, A, { h: 1.9, brow: C.hair, tilt: -0.6, by: -71.4 }); beard(g, C.hair, 0.2); wrinkle(g); crop(g, C); if (A.s.char.crown) crown(g); },
-    over(g, C) { fill(g, C.cloakDark, "M-13 -44Q-13.4 -58.6 1 -58.4Q14.2 -58 14.2 -44L5 -40L-4 -40Z"); line(g, "#c9a24c", 1.8, "M-13 -44L-4 -40L5 -40L14.2 -44"); dot(g, "#e8c45a", 4, -52, 2.6); dot(g, "#3fbf7f", 4, -52, 1.3); },
+    head: simonHead("king", { eye: { h: 2.3, w: 1.8, by: -70.6 }, tail: [15, 8], beard: 0, lines: 1 }), chin: chin(0),
+    over(g, C) { fill(g, C.cloakDark, "M-13 -44Q-13.4 -58.6 1 -58.4Q14.2 -58 14.2 -44L5 -40L-4 -40Z"); line(g, "#c9a24c", 1.8, "M-13 -44L-4 -40L5 -40L14.2 -44"); dot(g, "#e8c45a", 3.4, -45.4, 2.6); dot(g, "#3fbf7f", 3.4, -45.4, 1.3); },
   },
   /* 晚年：头发胡子都白了，袍子拖到脚面 */
   "st-old": {
     leg: ["#3a3a30", 5.4, "#4a3520", "#8a7440"], arm: (C) => ({ col: C.cloak, w: 6, wide: 6.5, trim: "#c9a24c" }), under: true,
-    back: (g, C, A) => cape(g, A, C.cloakDark, 44, 23, { trim: ["#a88a44", 2] }),
-    skirt(g, C, A) { const S = skirt(g, A, C.cloak, { len: 23, out: 3, trim: ["#a88a44", 2.2], folds: [0.3, 0.76] }); S.fold(0.54, "#a88a44", 1.8); },
+    back: (g, C, A) => cape(g, A, C.cloakDark, 44, 23, { trim: ["#a88a44", 2], floor: true }),
+    skirt(g, C, A) { if (satDown(A)) return satGown(g, A, C.cloak, "#a88a44", false); const S = skirt(g, A, C.cloak, { len: 23, out: 3, trim: ["#a88a44", 2.2], folds: [0.3, 0.76], floor: true }); S.fold(0.54, "#a88a44", 1.8); },
     torso(g, C) { shaded(g, C.cloak, "M-10.4 -27L-9 -56L10 -56L11.4 -27Z"); line(g, "#a88a44", 1.8, "M3 -55L3 -33"); fill(g, "#6b4a2c", "M-10.8 -35.6h22.6v4.4h-22.6z"); },
-    head(g, C, A) { strand(g, A, C.hair, [-8, -66], A.hair, 22, 9, 4, { wave: 0.12 }); face(g, C); eye(g, A, { h: 1.7, brow: C.hair, tilt: 0.3, by: -71.2 }); beard(g, C.hair, 1.7); wrinkle(g); line(g, "rgba(96,62,44,0.45)", 0.9, "M9.6 -62.2Q12 -61 12.4 -62.8"); crop(g, C); if (A.s.char.crown) crown(g); },
+    head: simonHead("old", { eye: { h: 1.9, w: 1.7, by: -70.4, tilt: 0.14, bw: 1.7 }, tail: [23, 9], beard: 1, lines: 2 }), chin: chin(1),
     over(g, C) { fill(g, C.cloakDark, "M-12.4 -44Q-12.8 -58.6 1 -58.4Q13.6 -58 13.6 -44L5 -40L-4 -40Z"); line(g, "#a88a44", 1.6, "M-12.4 -44L-4 -40L5 -40L13.6 -44"); },
   },
 
@@ -160,18 +195,22 @@ addLooks({
   /* 面具工人：高大，一张旧面具遮住整张脸 */
   "st-mask": worker({ wide: 2.4, vest: "#3a3732", head(g, C) { fill(g, C.hair, "M-10.4 -60L-12.6 -74Q-8 -84 3 -83Q12.6 -82 14.6 -74L6 -76L-4 -73L-5 -61Z"); fill(g, "#cbbfa6", "M-2 -75.6L14 -75.6L15.2 -64L10 -54.4L3 -55.4L-2.4 -63.4Z"); fill(g, "rgba(80,62,40,0.25)", "M-2 -75.6L3.4 -75.6L3 -55.4L-2.4 -63.4Z"); line(g, "#1b1830", 2, "M4.4 -68.2h4.2M10.8 -68.2h2.8"); line(g, "#8f8268", 1.1, "M6 -60.4h6M9.6 -75L8 -70"); } }),
 
-  /* 闲材在王城里：质子穿的素净长衫，腰上挂着记录卷，手里一支炭笔 */
+  /* 闲材在王城里：质子穿的素净长衫，收腰，长发披着，只在脑后系一条橙色发带；腰上挂着记录卷，手里一支炭笔 */
   "st-xiancai": {
-    leg: ["#2c2634", 5.2, "#1a141f", "#54435a"], arm: (C) => ({ col: C.cloak, w: 5.4, wide: 4.5, trim: "#c98a5a" }),
-    back: (g, C, A) => strand(g, A, "#c9703a", A.T(-5, -54), A.P.cloak + 0.35, 22, 6, 4, { wave: 0.18 }),
-    skirt: (g, C, A) => skirt(g, A, C.cloak, { len: 20, out: 2, x0: -9.4, x1: 10, folds: [0.44, 0.72], trim: [C.cloakDark, 1.8] }),
-    torso(g, C) { shaded(g, C.cloak, "M-9.4 -27L-8.4 -56L9.4 -56L10.4 -27Z"); line(g, tone(C.cloak, 0.3), 1.4, "M7 -55L-2 -44L-2 -28"); fill(g, C.cloakDark, "M-10 -34.4h20.8v4h-20.8z"); fill(g, "#e4d6b4", "M-13.6 -33.5h9.6v11h-9.6z"); fill(g, "#b89a6a", "M-14.4 -34.6h11.2v2.6h-11.2zM-14.4 -23.4h11.2v2.6h-11.2z"); },
-    head(g, C, A) { strand(g, A, C.hair, [-8, -64], A.hair + 0.1, 11, 7, 3, { wave: 0.12 }); face(g, C); eye(g, A, { h: 1.9, w: 1.7, brow: C.hair, tilt: 0.55, by: -71.6 }); crop(g, C); fill(g, C.hair, "M2 -81L15.4 -73.4L14 -66.8L10.8 -72.4L4 -73.4Z"); },
-    over(g) { fill(g, "#c9703a", "M-10.6 -58.4Q2 -52 13 -58.4L12 -50.6Q2 -46.4 -9.6 -50.8Z"); line(g, "#e59a5c", 1.2, "M-8.6 -55Q2 -50 12 -55"); },
+    leg: ["#3f3350", 5, "#2a2033", "#8f77a4"], arm: (C) => ({ col: C.cloak, w: 5, wide: 5.4, trim: "#e0a35c" }), under: true,
+    back(g, C, A) { longHair(g, A, C.hair, C.glow); strand(g, A, "#b0603f", A.T(-7.6, -36), A.P.cloak + 0.04, 24, 4.4, 3.2, { wave: 0.2, ph: 0.6 }); },
+    skirt(g, C, A) {
+      if (satDown(A)) return satGown(g, A, C.cloak, "#a992bd");
+      skirt(g, A, "#a992bd", { len: 25, out: 4.6, x0: -8.4, x1: 9.6, hem: "wave", n: 5, floor: true }); skirt(g, A, C.cloak, { len: 21.6, out: 4.2, x0: -8.4, x1: 9.6, hem: "wave", n: 5, folds: [0.44, 0.64, 0.84], floor: true }); },
+    torso(g, C) { shaded(g, C.cloak, "M-8.8 -27Q-6.2 -37 -8 -56L9 -56Q8 -37.6 10.2 -27Z"); fill(g, "#f3e6d0", "M-1 -56.6L8.8 -56.6L4.4 -45.6L1.6 -38.6L-0.6 -38.6L3.2 -46.4Z"); line(g, shade(C.cloak, "#120c1e", 0.3), 1.1, "M-2.4 -56L3 -46.2L-0.8 -38.6"); fill(g, "#c9703a", "M-7.6 -38.8L8.8 -38.8L9.8 -31.6L-8.4 -31.6Z"); line(g, "#f0a868", 1.2, "M-7.8 -36.6L9 -36.6"); fill(g, "#f0c66a", "M2.6 -39.4h3.2v8.4h-3.2z"); fill(g, "#e9dbb8", "M-13 -34h9.6v11.6h-9.6z"); fill(g, "#b89a6a", "M-13.8 -35.2h11.2v2.7h-11.2zM-13.8 -23.6h11.2v2.6h-11.2z"); line(g, "#8f7a56", 1, "M-11 -30h5.6M-11 -27.4h5.6"); },
+    head(g, C, A) { face(g, C); girlFace(g, A, C); xiancaiHair(g, C.hair); ribbonBow(g, C.glow, -10.8, -76.6, 0.86); },
+    over(g, C) { fill(g, shade(C.cloak, "#cdb6e6", 0.2), "M-10.6 -46.4Q-11.4 -58.8 0 -57.6L2.6 -51.6L6.6 -57.8Q12.4 -57.4 11.8 -47Q7.4 -44.8 3.4 -49.4Q-2.6 -43.6 -10.6 -46.4Z"); fill(g, SHADE, "M-10.6 -46.4Q-11.4 -58.8 0 -57.6Q-5.6 -53.4 -5.6 -45.6Q-8 -45.4 -10.6 -46.4Z"); line(g, "#e0a35c", 1.2, "M-10.6 -46.4Q-2.6 -43.6 3.4 -49.4Q7.4 -44.8 11.8 -47"); dot(g, "#c9703a", 3, -50.6, 2); dot(g, "#ffd0a0", 2.7, -50.9, 1); },
     hold(g, C, A, fh) { if (A.s.char.prop === "none") return; seg(g, "#2a2028", 2, [fh[0] - 2, fh[1] + 3], [fh[0] + 6, fh[1] - 7]); },
   },
-  /* 最后那一夜的闲材：披上西蒙的百衲衣，兜帽拉起来 */
-  "st-xiancai-robe": { ...lookById("xiancai"), under: true, back: (g, C, A) => ragCape(g, A, 38, 22), over: (g, C, A) => shawl(g, A), off: null },
+  /* 最后那一夜的闲材：披上西蒙的百衲衣，碎布拼的帽子拉起来；远远看着像他，走近了，长发从帽檐里漏出来 */
+  "st-xiancai-robe": { ...lookById("xiancai"), backT: null, off: null, over: (g, C, A) => shawl(g, A),
+    back(g, C, A) { ragCape(g, A, 38, 22); const p = A.H(-6, -57); strand(g, A, shade(C.hair, "#120c1e", 0.28), p, A.P.hairA - 0.1, 27, 6, 1.4, { wave: 0.18 }); strand(g, A, C.hair, p, A.P.hairA - 0.4, 23, 5, 1.2, { wave: 0.18, ph: 1 }); },
+    head(g, C, A) { hoodBack(g, RAGS[0]); rags(g, HOOD.back, -21, -89, 38, 39, "rgba(20,12,30,0.14)"); fill(g, "rgba(26,14,34,0.3)", HOOD.dark); fill(g, "#2a1c20", HOOD.inner); face(g, C); girlFace(g, A, C); hoodFront(g, "#a37c4c", C.hair, { trim: "#e9d3a4" }); g.setLineDash([2, 1.9]); line(g, "#f3e7c9", 0.9, "M12.6 -79.4Q8.6 -83.4 3.8 -83.6Q-6 -82.4 -7.8 -71Q-8.2 -60.4 -3 -53.4"); g.setLineDash([]); } },
   /* 喜灵（还没拿到百衲衣）：披一条旧毯子，拄着弯头拐杖 */
   "st-xiling": { ...xiling, back(g, C, A) { cape(g, A, "#a8743c", 37, 22, { hem: "wave", n: 4, x0: -11, x1: 5 }); for (const [x, y, r] of [[-8, -62, 6.4], [-11, -69, 6.6], [-7.6, -76, 6.8]]) { const p = A.H(x, y); dot(g, tone(C.hair, -0.16), p[0], p[1], r); } },
     over(g) { fill(g, "#b98448", "M-14 -43Q-15 -58.6 -2 -59L9 -59Q16 -57.4 15 -45L8 -40.4L1.4 -44.6L-5.6 -38.6Z"); line(g, "#e6bf82", 1.4, "M-14 -43L-5.6 -38.6L1.4 -44.6L8 -40.4L15 -45"); dot(g, "#ffe9a8", 4, -54, 2.2); },
@@ -217,7 +256,7 @@ addLooks({
     over(g) { fill(g, "#b98448", "M-14 -43Q-15 -58.6 -2 -59L9 -59Q16 -57.4 15 -45L8 -40.4L1.4 -44.6L-5.6 -38.6Z"); line(g, "#e6bf82", 1.4, "M-14 -43L-5.6 -38.6L1.4 -44.6L8 -40.4L15 -45"); dot(g, "#ffe9a8", 4, -54, 2.2); },
     hold(g, C, A, fh) { starBook(g, fh, A); } },
   /* 西·赛维安：西蒙的养子 */
-  "st-son": { ...ximeng, backT: null, back: (g, C, A) => cape(g, A, C.cloakDark, 40, 22, { trim: ["#c9a24c", 2] }), skirt(g, C, A) { skirt(g, A, C.cloak, { len: 15, out: 2.6, trim: ["#c9a24c", 2], folds: [0.5] }); }, arm: (C) => ({ col: C.cloak, w: 6, cuff: "#c9a24c" }),
+  "st-son": { ...ximeng, under: false, leg: ["#4a3a2a", 6, "#2f251c", "#6b4a2c"], backT: null, back: (g, C, A) => cape(g, A, C.cloakDark, 40, 22, { trim: ["#c9a24c", 2] }), skirt(g, C, A) { skirt(g, A, C.cloak, { len: 15, out: 2.6, trim: ["#c9a24c", 2], folds: [0.5] }); }, arm: (C) => ({ col: C.cloak, w: 6, cuff: "#c9a24c" }),
     torso(g, C) { shaded(g, C.cloak, "M-11 -27L-9.5 -56L10.5 -56L12 -27Z"); line(g, "#c9a24c", 1.8, "M3 -55L3 -33"); fill(g, "#6b4a2c", "M-11 -35h23.4v4.4h-23.4z"); }, head(g, C, A) { face(g, C); eye(g, A, { h: 2.3, brow: C.hair, tilt: 0.3, by: -72 }); crop(g, C); }, over(g, C) { fill(g, C.cloakDark, "M-12 -46Q-12.6 -58.6 1 -58.4Q13.4 -58 13.4 -46L1 -42Z"); line(g, "#c9a24c", 1.4, "M-12 -46L1 -42L13.4 -46"); } },
   /* 剧情后半段的高尔德：头发白了，盾和面具还是原来的 */
   "st-gaoerde": gaoerde,

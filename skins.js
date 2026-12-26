@@ -1,17 +1,17 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798267748";
-import { ART, ANIM } from "./art.js?v=1798267748";
-import { pixelOn, animNew } from "./pixel.js?v=1798267748";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798280212";
+import { ART, ANIM } from "./art.js?v=1798280212";
+import { pixelOn, animNew } from "./pixel.js?v=1798280212";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798267748";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798267748";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798280212";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798280212";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
   lenie: "套着大一号的外套，浅色头发乱糟糟的，斜挎着小包", weijie: "一身蓝长衣，束着白发，浅色围巾拖在身后", selians: "全盔板甲，披着破旧的暗红披风，盔顶一簇红缨",
-  ximeng: "穿绿猎装，背着红羽箭袋，衣角缝着一块旧布", xiancai: "戴着兜帽和面罩，手里两把短刀，腰上挂着记录", yanxin: "一脸络腮胡，扛着石头护肩，系着赭色腰布",
+  ximeng: "一头往后吹的乱发，穿绿猎装，背着红羽箭袋，衣角缝着一块旧布", xiancai: "扎着高马尾，系橙色发带，手里两把短刀，腰上挂着记录", yanxin: "一脸络腮胡，扛着石头护肩，系着赭色腰布",
   chaolin: "扎着低马尾，浪花边披肩配白长裙", tengxi: "两个发髻各夹一片叶子，穿一身叶子裙", chenluo: "戴单片眼镜，长袍拖到脚踝，背着那本神阶书",
   kairi: "尖耳朵、长头发，戴金冠披绿袍", gaoerde: "半张脸遮着旧面具，一手长盾一手短矛", pulis: "穿着一块块缝起来的百衲衣，剑像一根穿着红线的针",
   xiling: "一头浅色乱发，金色长袍外面披着那件百衲衣，拄一根弯头拐杖"

@@ -4,7 +4,7 @@
      gem 打死给几个源晶，pt 给几点天赋进度，from 从第几夜开始出，wt 多常见，max 场上同时最多几只，tip 第一次见到时屏幕上那句话。
    AI 里 f.st：walk 走、wind 前摇（头上有「!」）、atk 出手、rec 收招（破绽）、hurt 挨打僵住（game.js 管）。
    几个开关：f.under 在地底下，打不到；f.tough 受到的伤害乘多少；f.face 朝哪边。 */
-import { sfx } from "./sfx.js?v=1798267748";
+import { sfx } from "./sfx.js?v=1798280212";
 
 const M = (o) => ({ atk: 0.25, rec: 0.8, armor: 0, gem: 1, pt: 1, wt: 1, max: 9, mob: true, ...o });
 export const SPECIES = {

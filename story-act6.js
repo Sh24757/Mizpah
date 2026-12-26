@@ -2,7 +2,7 @@
    照老哥定的设定写（2026-12-26 对过一遍）：枯荣谷不是国家，只是枯荣山脉中间的口子，承河从这儿穿过去，流浪的人慢慢住下来才有了这个名字；
    尘洛死后（182）西蒙远征沙漠金国，在这儿吃了败仗，头一回看见喜灵的本事；他求喜灵复活闲材，喜灵做不到，两人吵翻。196 年喜灵才明白是自己错了。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, checkpoint, sfx, clamp, hash, pushOut, banner, progress, testable, bowPose, laughRings, grad, glow, arrow } from "./story-kit.js?v=1798267748";
+import { man, say, vignette, checkpoint, sfx, clamp, hash, pushOut, banner, progress, testable, bowPose, laughRings, grad, glow, arrow } from "./story-kit.js?v=1798280212";
 
 const TRIP = { n: -1 }; /* 关卡里带出来几个人，后面的对话会用到（-1 = 没打过这一关） */
 const NUM = ["", "一个人", "两个人", "三个人", "四个人", "五个人", "六个人", "七个人", "八个人"];

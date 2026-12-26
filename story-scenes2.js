@@ -5,7 +5,8 @@
    camp 营地傍晚 / camp-night 营地夜 / camp-dawn 营地天亮 / tent 帐篷里 / forest 林子夜 /
    gate-war 攻城那夜的城门 / hall 王座厅门口（+open 门开）/ throne 王座厅夜 / throne-day 王座厅白天 / valley 枯荣谷 / desert 沙漠夜 /
    bedroom 寝宫夜 / corridor 烧过的长廊 / lake 初之海边的夜（名字还叫 lake）/ ash 烧焦的地 / study 傍晚的屋子 */
-import { addScenes, sceneScale, hash, clamp } from "./story-scenes.js?v=1798267748";
+import { addScenes, sceneScale, hash, clamp } from "./story-scenes.js?v=1798280212";
+import { crown } from "./hair.js?v=1798280212";
 
 const TAU = Math.PI * 2;
 export const since = (v, t) => (v == null ? -1 : Math.max(0, t - v));
@@ -263,7 +264,7 @@ const study = bg((g, w, h, t, fx, b) => {
   grad(g, w, -h, 0, [[0, "#4a3a34"], [1, "#6a5040"]]); g.fillStyle = "rgba(0,0,0,0.08)"; for (let x = 0; x < w; x += 26) g.fillRect(x, -h, 13, h); const wx = w * 0.6; tallWindow(g, wx, -30, 58, Math.min(h * 0.62, 118), "#e89a62", "#f7d794", "#5a4030", false); beam(g, wx, -50, 52, -w * 0.12, 60, "255,206,130", 0.32); glow(g, wx, -70, 120, "255,196,120", 0.3);
   floor(g, w, b, "#5a4032", "#80604a"); g.fillStyle = "rgba(255,220,160,0.12)"; g.beginPath(); g.moveTo(wx - 60, 2); g.lineTo(wx + 10, 2); g.lineTo(wx - 14, 20); g.lineTo(wx - 104, 20); g.fill();
   const x = w * 0.14; g.fillStyle = "#3e2a1e"; g.fillRect(x - 24, -104, 48, 104); g.fillStyle = "#5a4030"; for (let r = 0; r < 4; r++) { g.fillRect(x - 21, -100 + r * 25, 42, 21); for (let i = 0; i < 7; i++) { const c = ["#8a4038", "#4c6a50", "#b08a4c", "#4a5a7a", "#7a5a6a"][Math.floor(hash(i + r * 9) * 5)]; g.fillStyle = c; g.fillRect(x - 19 + i * 5.6, -96 + r * 25 + hash(i * 3 + r) * 4, 4.4, 17 - hash(i * 3 + r) * 4); } g.fillStyle = "#5a4030"; } /* 书架 */
-  g.fillStyle = "#4a3222"; g.fillRect(w * 0.9 - 17, -24, 34, 3.6); g.fillRect(w * 0.9 - 14, -21, 3, 21); g.fillRect(w * 0.9 + 11, -21, 3, 21); g.fillStyle = "#c9a24c"; g.beginPath(); g.moveTo(w * 0.9 - 9, -24); g.lineTo(w * 0.9 - 10, -32); g.lineTo(w * 0.9 - 5, -28.4); g.lineTo(w * 0.9, -34); g.lineTo(w * 0.9 + 5, -28.4); g.lineTo(w * 0.9 + 10, -32); g.lineTo(w * 0.9 + 9, -24); g.fill(); /* 搁在一边的王冠 */
+  g.fillStyle = "#4a3222"; g.fillRect(w * 0.9 - 17, -24, 34, 3.6); g.fillRect(w * 0.9 - 14, -21, 3, 21); g.fillRect(w * 0.9 + 11, -21, 3, 21); crown(g, w * 0.9, -23.6, 0.95); /* 搁在一边的王冠 */
 });
 
 /* 关卡的背景也用这些零件（关卡里 1 像素 = 1 个单位） */

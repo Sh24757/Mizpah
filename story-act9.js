@@ -3,7 +3,8 @@
    改字只改这几处：EVENTS（路上浮出来的字）、PEOPLE 里的 say（路边的人说的，都是前几幕的原话；凯里从头到尾一句话也没说，所以没有）、LAST（坐下以后）、ENDING（结束语）。
    背景就是前几幕对话用的那些（ZONES），走到下一段，新的背景慢慢化出来。西蒙的样子在 AGES。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { CAST, sfx, clamp, hash, man, say, ease, grad, glow, stars, starRobe, throneSeat, temple2, arrow, backdrop, dimmed, lapRobe, testable } from "./story-kit.js?v=1798267748";
+import { CAST, sfx, clamp, hash, man, say, ease, grad, glow, stars, starRobe, throneSeat, temple2, arrow, backdrop, dimmed, lapRobe, testable } from "./story-kit.js?v=1798280212";
+import { crown } from "./hair.js?v=1798280212";
 
 const D = Math.PI / 2;
 
@@ -242,9 +243,7 @@ function ximengLife() {
     ctx.strokeStyle = "#76533a"; ctx.lineWidth = 1.8; for (let i = 1; i <= 4; i++) { const k = i / 5; ctx.beginPath(); ctx.moveTo(-12.6 - 8 * k, -17 - 46 * k); ctx.lineTo(-8.4 - 8 * k, -17 - 46 * k + 2.6); ctx.stroke(); }
     ctx.strokeStyle = "#5a3e28"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-16, -34); ctx.quadraticCurveTo(0, -36, 13, -30); ctx.lineTo(13, -17); ctx.stroke(); ctx.restore();
   }
-  function drawCrown(ctx, x, y, r) { /* 王冠（原点 = 王冠底边中间） */
-    ctx.save(); ctx.translate(x, y); ctx.rotate(r || 0); ctx.fillStyle = "#e8c45a"; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-9.6, -8.6); ctx.lineTo(-4.6, -4); ctx.lineTo(0, -11); ctx.lineTo(4.6, -4); ctx.lineTo(9.6, -8.6); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#b8903a"; ctx.fillRect(-9, -2.4, 18, 2.4); ctx.fillStyle = "#3fbf7f"; ctx.beginPath(); ctx.arc(0, -4.4, 1.5, 0, 7); ctx.fill(); ctx.restore();
-  }
+  const drawCrown = (ctx, x, y, r) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r || 0); crown(ctx, 0, 0, 0.8); ctx.restore(); }; /* 跟戴在头上的是同一顶（hair.js） */
   /* k = 0 站着，1 坐好；up：0 手搭在膝盖上，1 举到头顶（摘王冠） */
   const sitPose = (k, eyes, up) => ({ y: 12 * k, lean: lerp(0, 0.08, k), head: lerp(0, 0.08, k) + (1 - eyes) * 0.24, fl1: lerp(D - 0.12, 0.05, k), fl2: lerp(D + 0.02, D, k), bl1: lerp(D + 0.14, 0.18, k), bl2: lerp(D + 0.12, D + 0.05, k),
     fa1: lerp(lerp(D - 0.2, D - 0.25, k), -1.15, up), fa2: lerp(lerp(D - 0.75, 0.4, k), -1.75, up), ba1: lerp(lerp(D + 0.25, D - 0.1, k), -1.3, up), ba2: lerp(lerp(D + 0.05, 0.5, k), -1.9, up) });

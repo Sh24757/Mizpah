@@ -2,7 +2,7 @@
    照老哥定的设定写（2026-12-26 对过一遍）：闲材是「她」，136 年跟着质子协议由森林神殿送来，其实是来盯人的探子，西蒙到死都不知道；
    喜灵的本事西蒙要到 195 年才第一次看见，所以这几幕里喜灵不在他面前忽然出现、忽然不见；药是给高尔德的（一身金宫里落下的伤）。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, alertBar, guardSet, checkpoint, restore, sfx, clamp, hash, pushOut, banner, progress, hudPos, testable, grad, stars, moon, roofs, bricks, battlement, wallTorch, temple2, glow, flag, ease } from "./story-kit.js?v=1798267748";
+import { man, say, vignette, alertBar, guardSet, checkpoint, restore, sfx, clamp, hash, pushOut, banner, progress, hudPos, testable, grad, stars, moon, roofs, bricks, battlement, wallTorch, temple2, glow, flag, ease } from "./story-kit.js?v=1798280212";
 
 const D = Math.PI / 2;
 
