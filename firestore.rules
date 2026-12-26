@@ -154,10 +154,20 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow get: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['owned','skins','crystals','streak','lv','mas','ld','ls','cf','cb','nc'])
+        && request.resource.data.keys().hasOnly(['owned','skins','crystals','streak','lv','mas','ld','ls','cf','cb','nc','tt','cab'])
         && (!('cf' in request.resource.data) || (request.resource.data.cf is string && request.resource.data.cf.size() <= 16))
         && (!('cb' in request.resource.data) || (request.resource.data.cb is string && request.resource.data.cb.size() <= 16))
         && (!('nc' in request.resource.data) || (request.resource.data.nc is string && request.resource.data.nc.size() <= 16))
+        && (!('tt' in request.resource.data) || (request.resource.data.tt is string && request.resource.data.tt.size() <= 16
+          && request.resource.data.tt in ['starwatch','nightwalk','glassmith','auroradream','crimsonbard']))
+        && (!('cab' in request.resource.data) || (request.resource.data.cab is list && request.resource.data.cab.size() <= 3
+          && request.resource.data.cab.size() > 0
+          && request.resource.data.cab[0] is string && request.resource.data.cab[0].size() <= 24
+          && request.resource.data.cab[0] in ['shard','feather','watch','vial','wick','leaf','astrolabe','compass','sachet','bell','shell','harp','prism','casket']
+          && (request.resource.data.cab.size() < 2 || (request.resource.data.cab[1] is string && request.resource.data.cab[1].size() <= 24
+            && request.resource.data.cab[1] in ['shard','feather','watch','vial','wick','leaf','astrolabe','compass','sachet','bell','shell','harp','prism','casket']))
+          && (request.resource.data.cab.size() < 3 || (request.resource.data.cab[2] is string && request.resource.data.cab[2].size() <= 24
+            && request.resource.data.cab[2] in ['shard','feather','watch','vial','wick','leaf','astrolabe','compass','sachet','bell','shell','harp','prism','casket']))))
         && (!('lv' in request.resource.data) || (request.resource.data.lv is int && request.resource.data.lv >= 1 && request.resource.data.lv <= 50))
         && (!('mas' in request.resource.data) || (request.resource.data.mas is map && request.resource.data.mas.size() <= 50))
         && (!('ld' in request.resource.data) || (request.resource.data.ld is int && request.resource.data.ld >= 0))

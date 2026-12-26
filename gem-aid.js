@@ -1,7 +1,7 @@
 // 用源晶买开局护盾、额外生命、局内复活。扣费走现有存档接口，连点只扣一次。
-import { CURRENCY, gemSay } from "./characters.js?v=1798249140";
-import { h, toast } from "./util.js?v=1798249140";
-import { sfx } from "./sfx.js?v=1798249140";
+import { CURRENCY, gemSay } from "./characters.js?v=1798250452";
+import { h, toast } from "./util.js?v=1798250452";
+import { sfx } from "./sfx.js?v=1798250452";
 
 /* 定价：签到第一天 30、小游戏一天最多几十；不死长夜一局能到几千。开局道具亲民，复活第二次略贵。 */
 export const AID = {
@@ -43,11 +43,15 @@ export async function spendGems(api, n, extra) {
     const w = await readWallet(api);
     if (!w.ok) return w;
     if (w.have < n) return { ok: false, have: w.have, short: n - w.have, why: `源晶不够，还差 ${n - w.have}` };
-    const more = typeof extra === "function" ? extra(w.player) || {} : extra || {};
-    const np = { ...w.player, ...more, crystals: w.have - n };
+    let more = typeof extra === "function" ? extra(w.player) || {} : extra || {};
+    const back = Number.isSafeInteger(more.backGems) ? Math.max(0, more.backGems) : 0;
+    if (more.backGems != null) { more = { ...more }; delete more.backGems; }
+    const leftWanted = w.have - n + back;
+    if (!Number.isSafeInteger(leftWanted) || leftWanted < 0) return { ok: false, why: "余额有变化，请刷新再试" };
+    const np = { ...w.player, ...more, crystals: leftWanted };
     await api.savePlayer(np);
     const after = await readWallet(api);
-    const left = after.ok ? after.have : w.have - n;
+    const left = after.ok ? after.have : leftWanted;
     sfx.coin();
     return { ok: true, left, demo: api.mode === "demo" };
   } catch (e) {
