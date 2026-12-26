@@ -6,7 +6,7 @@
    max 最多拿几次（没写 = 1）；apply(m, P) 拿到时做什么，m = S.mods，P = 玩家。
    开关都记在 S.mods 上：m[开关] = 拿了几次。数值类的老开关：atk 攻击倍率、speed 移速倍率、crit 暴击率、critD 暴击伤害多多少、steal 命中回血、
    energy 大招充能倍率、cd 冷却倍率、shield 每夜月之盾层数、ember 闪避炸开、gem 源晶倍率、dr 受伤倍率、blessN 选项数 */
-import { CLASS_OF } from "./characters.js?v=1798262786";
+import { CLASS_OF } from "./characters.js?v=1798263341";
 export { CLASS_OF };
 
 const on = (flag) => (m) => { m[flag] = (m[flag] || 0) + 1; };

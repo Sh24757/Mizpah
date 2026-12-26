@@ -1,6 +1,6 @@
 /* 第四幕「战场」（149—153 年）：营地、闲材回来、那一夜。上面是剧本，下面是关卡 camp-guard（守到天亮）和 burn-roll（没有人安排）。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, troop, arrow, restore, sfx, clamp, hash, banner, progress, testable, hudPos, grad, stars, moon, hills, pine, tent, fire, sparks, flag, trunk, mist, glow, ease } from "./story-kit.js?v=1798262786";
+import { man, say, vignette, troop, arrow, restore, sfx, clamp, hash, banner, progress, testable, hudPos, grad, stars, moon, hills, pine, tent, fire, sparks, flag, trunk, mist, glow, ease } from "./story-kit.js?v=1798263341";
 
 export const scenes = [
   { type: "card", title: "第二时代 · 149年 · 边境", lines: ["逃出来的第十年，西蒙身后站了很多人。", "有从工地上跑出来的，有丢了地的，有等不到人回家的。"] },

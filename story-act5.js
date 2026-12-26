@@ -1,6 +1,6 @@
 /* 第五幕「宫殿」（158 年）：费尔开门、打进王宫、那一箭、西帝国。上面是剧本，下面是关卡 palace-in（从北门进去）。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { CAST, man, say, vignette, troop, arrow, checkpoint, restore, sfx, clamp, hash, banner, progress, testable, bowPose, grad, stars, moon, hills, roofs, glow, fire, sparks, bricks, battlement, wallTorch, pillar, tallWindow, flag, temple2, ease } from "./story-kit.js?v=1798262786";
+import { CAST, man, say, vignette, troop, arrow, checkpoint, restore, sfx, clamp, hash, banner, progress, testable, bowPose, grad, stars, moon, hills, roofs, glow, fire, sparks, bricks, battlement, wallTorch, pillar, tallWindow, flag, temple2, ease } from "./story-kit.js?v=1798263341";
 
 export const scenes = [
   { type: "card", title: "第二时代 · 158年 · 新分城外", lines: ["仗打到了王城脚下。", "城里的人都说，围城的是个死人。", "死人围了三个月，没有攻城。"] },

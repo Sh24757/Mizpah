@@ -275,15 +275,15 @@ export const CHAPTERS = [
         ],
       },
       /* 第三幕到第八幕：剧本和关卡在各自的文件里，点开那一幕才下载。pic = 目录上那张定格的画面 */
-      { id: 3, name: "新分城", year: "136—139年", load: () => import("./story-act3.js?v=1798262786"), pic: { bg: "roof", cast: [{ id: "ximengTeen", x: 0.24, face: 1, pose: "sit" }, { id: "xiancai", x: 0.44, face: 1, pose: "sit" }, { id: "xiling", x: 0.66, face: -1 }] } },
-      { id: 4, name: "战场", year: "149—153年", load: () => import("./story-act4.js?v=1798262786"), pic: { bg: "camp-night", cast: [{ id: "ximengAdult", x: 0.3, face: 1 }, { id: "xiancai", x: 0.7, face: -1 }] } },
-      { id: 5, name: "宫殿", year: "158年", load: () => import("./story-act5.js?v=1798262786"), pic: { bg: "throne", cast: [{ id: "ximengAdult", x: 0.22, face: 1, pose: "aim" }, { id: "kaili", x: 0.72, face: -1 }] } },
-      { id: 6, name: "枯荣谷", year: "195年", load: () => import("./story-act6.js?v=1798262786"), pic: { bg: "desert", cast: [{ id: "ximengEmperor", x: 0.3, face: 1 }, { id: "xiling", x: 0.7, face: -1 }] } },
-      { id: 7, name: "宫变", year: "222年", load: () => import("./story-act7.js?v=1798262786"), pic: { bg: "corridor", cast: [{ id: "ximengOld", x: 0.26, face: 1 }, { id: "gaoerdeOld", x: 0.5, face: 1, pose: "shield" }] } },
-      { id: 8, name: "封印", year: "233—238年", load: () => import("./story-act8.js?v=1798262786"), pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
+      { id: 3, name: "新分城", year: "136—139年", load: () => import("./story-act3.js?v=1798263341"), pic: { bg: "roof", cast: [{ id: "ximengTeen", x: 0.24, face: 1, pose: "sit" }, { id: "xiancai", x: 0.44, face: 1, pose: "sit" }, { id: "xiling", x: 0.66, face: -1 }] } },
+      { id: 4, name: "战场", year: "149—153年", load: () => import("./story-act4.js?v=1798263341"), pic: { bg: "camp-night", cast: [{ id: "ximengAdult", x: 0.3, face: 1 }, { id: "xiancai", x: 0.7, face: -1 }] } },
+      { id: 5, name: "宫殿", year: "158年", load: () => import("./story-act5.js?v=1798263341"), pic: { bg: "throne", cast: [{ id: "ximengAdult", x: 0.22, face: 1, pose: "aim" }, { id: "kaili", x: 0.72, face: -1 }] } },
+      { id: 6, name: "枯荣谷", year: "195年", load: () => import("./story-act6.js?v=1798263341"), pic: { bg: "desert", cast: [{ id: "ximengEmperor", x: 0.3, face: 1 }, { id: "xiling", x: 0.7, face: -1 }] } },
+      { id: 7, name: "宫变", year: "222年", load: () => import("./story-act7.js?v=1798263341"), pic: { bg: "corridor", cast: [{ id: "ximengOld", x: 0.26, face: 1 }, { id: "gaoerdeOld", x: 0.5, face: 1, pose: "shield" }] } },
+      { id: 8, name: "封印", year: "233—238年", load: () => import("./story-act8.js?v=1798263341"), pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
       /* 尾声：一直放在这一章最后（以后加幕，把它的 id 改成最大的那个） */
       {
-        id: 9, label: "尾声", name: "一生", year: "约123—238年", load: () => import("./story-act9.js?v=1798262786"),
+        id: 9, label: "尾声", name: "一生", year: "约123—238年", load: () => import("./story-act9.js?v=1798263341"),
         pic: { bg: "study", cast: [{ id: "ximengLast", x: 0.5, face: 1, pose: "sew" }] },
       },
     ],

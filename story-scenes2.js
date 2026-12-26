@@ -5,7 +5,7 @@
    camp 营地傍晚 / camp-night 营地夜 / camp-dawn 营地天亮 / tent 帐篷里 / forest 林子夜 /
    gate-war 攻城那夜的城门 / hall 王座厅门口（+open 门开）/ throne 王座厅夜 / throne-day 王座厅白天 / valley 枯荣谷 / desert 沙漠夜 /
    bedroom 寝宫夜 / corridor 烧过的长廊 / lake 湖边夜 / ash 烧焦的平原 / study 傍晚的屋子 */
-import { addScenes, sceneScale, hash, clamp } from "./story-scenes.js?v=1798262786";
+import { addScenes, sceneScale, hash, clamp } from "./story-scenes.js?v=1798263341";
 
 const TAU = Math.PI * 2;
 export const since = (v, t) => (v == null ? -1 : Math.max(0, t - v));
@@ -136,11 +136,17 @@ const forest = bg((g, w, h, t, fx, b) => {
 });
 
 /* ================= 第五幕：王座厅 ================= */
-/* 王座：三级台阶，高背椅。o = 台阶和亮边的颜色；arrow = 钉在椅背上的箭 */
+/* 王座：两级台阶，高背椅。椅背是圆顶的，比人宽也比人高，坐着的人两边都露出红绒（别画成尖角的，不然像头上又戴了一顶王冠）。
+   o = 台阶和亮边的颜色；arrow = 钉在椅背上的箭 */
 function throneSeat(g, x, o = { step: "#4a4250", pilL: "#6a5e6c" }, arrow) {
-  g.fillStyle = o.step; g.fillRect(x - 40, -5, 80, 6); g.fillRect(x - 32, -10, 64, 6); g.fillStyle = o.pilL; g.fillRect(x - 40, -5, 80, 1); g.fillRect(x - 32, -10, 64, 1);
-  g.fillStyle = "#6a4a26"; g.fillRect(x - 15, -88, 30, 78); g.fillStyle = "#8a2f36"; g.fillRect(x - 11, -80, 22, 48); g.fillStyle = "#c9a24c"; g.beginPath(); g.moveTo(x - 17, -86); g.lineTo(x - 13, -104); g.lineTo(x - 5, -94); g.lineTo(x, -110); g.lineTo(x + 5, -94); g.lineTo(x + 13, -104); g.lineTo(x + 17, -86); g.fill(); g.fillRect(x - 20, -40, 6, 30); g.fillRect(x + 14, -40, 6, 30); g.fillStyle = "#8a2f36"; g.fillRect(x - 15, -32, 30, 8);
-  if (arrow) { g.strokeStyle = "#7a5a3a"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 1, -62); g.lineTo(x - 22, -65); g.stroke(); g.fillStyle = "#4c7a4a"; g.beginPath(); g.moveTo(x - 22, -65); g.lineTo(x - 28, -68.6); g.lineTo(x - 27, -62); g.fill(); } /* 钉在椅背上的箭 */
+  g.fillStyle = o.step; g.fillRect(x - 44, -5, 88, 6); g.fillRect(x - 34, -10, 68, 6); g.fillStyle = o.pilL; g.fillRect(x - 44, -5, 88, 1); g.fillRect(x - 34, -10, 68, 1);
+  const back = (hw, top, sh, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - hw, -10); g.lineTo(x - hw, sh); g.quadraticCurveTo(x - hw, top, x, top); g.quadraticCurveTo(x + hw, top, x + hw, sh); g.lineTo(x + hw, -10); g.fill(); };
+  back(26, -127, -98, "#c9a24c"); back(24, -124.6, -97, "#5a3d20"); back(18.5, -118, -94, "#8a2f36"); back(16.5, -115.6, -93, "#7a272e");
+  g.fillStyle = "#a03c42"; for (let r = 0; r < 6; r++) for (let c = r % 2 ? -1 : -0.5; c <= 1; c += 1) { g.beginPath(); g.arc(x + c * 11, -96 + r * 11, 1.1, 0, 7); g.fill(); } /* 绒面上的扣子 */
+  g.strokeStyle = "#c9a24c"; g.lineWidth = 1.8; g.beginPath(); g.arc(x, -106.5, 4, 0, 7); g.stroke(); /* 跟旗子上一样的圆 */
+  g.fillStyle = "#c9a24c"; for (const k of [-1, 1]) { g.beginPath(); g.arc(x + k * 25, -101, 3.6, 0, 7); g.fill(); g.fillRect(x + k * 26 - 3.5, -42, 7, 32); g.fillStyle = "#e0bf70"; g.fillRect(x + k * 26 - 4.5, -44, 9, 4); g.fillStyle = "#c9a24c"; }
+  g.fillStyle = "#8a2f36"; g.fillRect(x - 22, -32, 44, 8); g.fillStyle = "#5a3d20"; g.fillRect(x - 22, -24, 44, 14);
+  if (arrow) { g.strokeStyle = "#8a6a44"; g.lineWidth = 1.7; g.beginPath(); g.moveTo(x - 1, -46); g.lineTo(x - 27, -48.6); g.stroke(); g.fillStyle = "#5c8a56"; g.beginPath(); g.moveTo(x - 25, -48.4); g.lineTo(x - 32, -52.4); g.lineTo(x - 30.4, -48.9); g.lineTo(x - 31.4, -45.6); g.fill(); } /* 钉在椅背上的箭：胸口那么高，人挡住前半截 */
 }
 const throne = (o) => bg((g, w, h, t, fx, b) => {
   grad(g, w, -h, 0, o.wall); const n = Math.max(3, Math.round(w / 86));

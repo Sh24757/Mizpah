@@ -4,9 +4,9 @@
    每一句是 [after, "文字"]：after = 看完西蒙这一章第几幕才说（0 = 一开始就能说）。剧情进度读 localStorage 的 msj_story（view-story.js 存的）。
    新分城 3、战场 4、宫殿 5（建国、登基也算 5）、枯荣谷 6、宫变 7、封印 8、尾声 9。以后剧情改了，改这里的字和数字。
    喜灵没有性别、费尔没写过性别：句子里直接写名字，别写他/她。 */
-import { CHARACTERS } from "./characters.js?v=1798262786";
-import { CHAPTERS } from "./story-data.js?v=1798262786";
-import { STORY_OPEN } from "./switches.js?v=1798262786";
+import { CHARACTERS } from "./characters.js?v=1798263341";
+import { CHAPTERS } from "./story-data.js?v=1798263341";
+import { STORY_OPEN } from "./switches.js?v=1798263341";
 
 /* 剧情的幕：id → { name, open }。open = 这一幕已经能玩（不是「未完待续」） */
 export const ACTS = {};

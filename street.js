@@ -5,7 +5,7 @@
    平台 kind：deck 从下面能跳上去；wall 从旁边挡人；awn 雨棚，跳上去会弹起来。会动的带 move。高度 h 都从地面往上算。
    东西 k：打一下有反应的——bell 大钟、gun 弩炮、fire 火盆、keg 火药桶、crate 木箱、cask 酒桶、grave 墓碑；
            站住一会儿有反应的——shrine 月祠、well 许愿井、idol 守夜石像、mirror 月镜；自己起作用的——spring 月泉、vent 蒸汽口、chest 宝箱、zip 滑索。 */
-import { sfx } from "./sfx.js?v=1798262786";
+import { sfx } from "./sfx.js?v=1798263341";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 const F = 100; /* 一层楼 */

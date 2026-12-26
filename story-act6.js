@@ -1,6 +1,6 @@
 /* 第六幕「枯荣谷」（195 年）：远征、败退、喜灵笑了一下、吵翻。上面是剧本，下面是关卡 withered-valley（枯荣谷）。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, checkpoint, sfx, clamp, hash, pushOut, banner, progress, testable, bowPose, laughRings, grad, glow, arrow } from "./story-kit.js?v=1798262786";
+import { man, say, vignette, checkpoint, sfx, clamp, hash, pushOut, banner, progress, testable, bowPose, laughRings, grad, glow, arrow } from "./story-kit.js?v=1798263341";
 
 const TRIP = { n: -1 }; /* 关卡里带出来几个人，后面的对话会用到（-1 = 没打过这一关） */
 const NUM = ["", "一个人", "两个人", "三个人", "四个人", "五个人", "六个人", "七个人", "八个人"];
