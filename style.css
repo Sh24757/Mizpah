@@ -1167,3 +1167,68 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
   .overlay:has(.aid-shop) p { font-size: 12px; line-height: 1.45; }
   .stage .overlay:has(.aid-shop) > p { display: none; }
 }
+
+/* 名片与视觉装扮（looks.js） */
+.looks-page { max-width: 920px; margin: 0 auto; display: grid; gap: 12px; }
+.looks-wallet { font-size: 14px; }
+.looks-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.looks-tabs button { border: 1px solid var(--line); background: var(--card); color: var(--muted); padding: 8px 12px; border-radius: 999px; min-height: 40px; }
+.looks-tabs button.on { color: #1b1600; background: var(--gold); border-color: var(--gold); }
+.looks-preview { display: grid; place-items: center; }
+.looks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.look-item { display: grid; gap: 3px; text-align: left; min-height: 92px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: inherit; cursor: pointer; }
+.look-item b { color: #f3e9cc; } .look-item span { color: #9fe7ff; font-size: 13px; } .look-item small, .look-item em { color: var(--muted); font-size: 12px; font-style: normal; }
+.look-item.on { border-color: var(--gold2); box-shadow: inset 0 0 0 1px rgba(243,210,122,.35); }
+.look-item.lack { opacity: .6; }
+.looks-hint { margin: 0; font-size: 13px; line-height: 1.6; }
+.looks-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.look-card { position: relative; width: min(100%, 420px); border-radius: 16px; padding: 3px; background: #2a2748; }
+.look-card-in, .profile-card .profile-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 13px; background: rgba(12,11,22,.72); }
+.profile-card { width: 100%; }
+.look-card[data-bg=mist] .look-card-in, .look-card[data-bg=mist] .profile-head { background: linear-gradient(180deg, rgba(40,48,78,.82), rgba(18,16,32,.88)), radial-gradient(circle at 20% 80%, #3a4468 0 18%, transparent 40%); }
+.look-card[data-bg=lake] .look-card-in, .look-card[data-bg=lake] .profile-head { background: linear-gradient(180deg, #1a2744, #0d1a28 55%, #163044); }
+.look-card[data-bg=ember] .look-card-in, .look-card[data-bg=ember] .profile-head { background: linear-gradient(135deg, #3a2230, #1a1428 50%, #3a2a18); }
+.look-card[data-bg=galaxy] .look-card-in, .look-card[data-bg=galaxy] .profile-head { background: radial-gradient(ellipse at 70% 20%, #3a2a68, transparent 45%), linear-gradient(160deg, #12102a, #070614); }
+.look-card[data-frame=silver] { background: linear-gradient(135deg, #dfe7f2, #8b97ad 40%, #eef3fa); box-shadow: 0 0 0 1px #c5d0e0, 0 0 18px rgba(180,200,230,.25); }
+.look-card[data-frame=laurel] { background: linear-gradient(135deg, #f3d27a, #8a6a28 45%, #f6e2a4); }
+.look-card[data-frame=glass] { background: linear-gradient(90deg, #b80f2b, #f6b526, #12834a, #1c49c4, #6330a6); }
+.look-card[data-frame=abyss] { background: linear-gradient(135deg, #2a1848, #6a4a9a, #1a1030); box-shadow: 0 0 22px rgba(140,100,220,.35); }
+.nc-stardust { color: #8fd4ff !important; font-weight: 700; }
+.nc-amber { color: #ffd978 !important; font-weight: 700; }
+.nc-crimson { color: #ff9aab !important; font-weight: 700; }
+.nc-jade { color: #6eefc4 !important; font-weight: 700; }
+.nc-aurora { font-weight: 700; background: linear-gradient(90deg, #7ee7ff, #d7b4ff 50%, #ffe08a); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.chat-look { padding: 8px 12px 0; font-size: 13px; }
+.trail-pick { display: grid; gap: 6px; width: min(100%, 440px); }
+.trail-pick-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.trail-chip { border: 1px solid var(--line); background: rgba(255,255,255,.04); color: inherit; border-radius: 999px; padding: 6px 10px; min-height: 36px; font-size: 12px; }
+.trail-chip.on { border-color: #9fe7ff; background: rgba(159,231,255,.12); }
+.trail-chip.lock { opacity: .7; }
+.look-trail-demo, .look-glass-demo { width: min(100%, 420px); min-height: 88px; border-radius: 14px; border: 1px solid var(--line); display: grid; place-items: center; gap: 4px; background: #101022; padding: 12px; }
+.look-trail-demo i { width: 70%; height: 8px; border-radius: 99px; background: linear-gradient(90deg, transparent, #c8b4ff, #f3d27a); }
+.look-trail-demo[data-trail=stardust] i { background: linear-gradient(90deg, transparent, #9fe7ff, #fff); }
+.look-trail-demo[data-trail=aurora] i { background: linear-gradient(90deg, #7ee7ff, #d4a8ff, #ffe08a); height: 12px; }
+.look-trail-demo[data-trail=meteor] i { background: linear-gradient(90deg, transparent, #ff8a6a, #ffd27a); }
+.look-trail-demo[data-trail=leaf] i { background: linear-gradient(90deg, transparent, #f3d27a, #ffe9a8); }
+.look-glass-demo { justify-items: stretch; }
+.lgd-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.lgd-pane { display: block; height: 54px; min-width: 0; border-radius: 6px; }
+.lgd-pane.p1 { background: #b80f2b; } .lgd-pane.p2 { background: #1c49c4; } .lgd-pane.p3 { background: #f6b526; }
+.look-glass-demo[data-glass=pearl] .lgd-pane { box-shadow: inset 0 10px 16px rgba(255,255,255,.38); filter: saturate(.85) brightness(1.12); }
+.look-glass-demo[data-glass=sand] .lgd-pane { background-image: radial-gradient(#fff8 1px, transparent 1.4px); background-size: 7px 7px; }
+.look-glass-demo[data-glass=ice] .lgd-pane { background-image: linear-gradient(115deg, transparent 46%, #fff7 49%, transparent 52%), linear-gradient(25deg, transparent 46%, #fff5 50%, transparent 54%); }
+.look-glass-demo[data-glass=prism] .lgd-pane { box-shadow: inset 0 0 0 2px #fff4; filter: hue-rotate(18deg) saturate(1.25); }
+.look-glass-demo[data-rim=gold] { box-shadow: inset 0 0 0 4px #c9a24c; }
+.look-glass-demo[data-rim=silver] { box-shadow: inset 0 0 0 3px #c5d0e0; }
+.look-glass-demo[data-rim=copper] { box-shadow: inset 0 0 0 4px #8a5340; }
+#sg-types button.lock, #sg-rims button.lock { opacity: .72; }
+#sg-rims { margin-top: 6px; }
+.overlay:has(.trail-pick) { overflow-y: auto; }
+@media (max-width: 520px) {
+  .looks-grid { grid-template-columns: 1fr 1fr; }
+  .look-item { min-height: 84px; padding: 8px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .looks-grid { grid-template-columns: repeat(3, 1fr); }
+  .trail-chip { min-height: 32px; padding: 4px 8px; }
+}

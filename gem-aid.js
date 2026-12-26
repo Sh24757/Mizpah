@@ -1,7 +1,7 @@
 // 用源晶买开局护盾、额外生命、局内复活。扣费走现有存档接口，连点只扣一次。
-import { CURRENCY, gemSay } from "./characters.js?v=1798247091";
-import { h, toast } from "./util.js?v=1798247091";
-import { sfx } from "./sfx.js?v=1798247091";
+import { CURRENCY, gemSay } from "./characters.js?v=1798247888";
+import { h, toast } from "./util.js?v=1798247888";
+import { sfx } from "./sfx.js?v=1798247888";
 
 /* 定价：签到第一天 30、小游戏一天最多几十；不死长夜一局能到几千。开局道具亲民，复活第二次略贵。 */
 export const AID = {
@@ -29,8 +29,9 @@ export async function readWallet(api) {
   }
 }
 
-/* 扣 n 源晶。成功 { ok, left }；失败 { ok:false, why, short }。不会扣成负数，也不会连点扣两遍。 */
-export async function spendGems(api, n) {
+/* 扣 n 源晶。成功 { ok, left }；失败 { ok:false, why, short }。不会扣成负数，也不会连点扣两遍。
+   extra(player) 可带回要一起存上的字段（比如刚买的装扮），和扣费写在同一笔里。 */
+export async function spendGems(api, n, extra) {
   n = Math.round(n);
   if (!Number.isSafeInteger(n) || n <= 0) return { ok: false, why: "价格不对" };
   await waitAuth(api);
@@ -42,7 +43,8 @@ export async function spendGems(api, n) {
     const w = await readWallet(api);
     if (!w.ok) return w;
     if (w.have < n) return { ok: false, have: w.have, short: n - w.have, why: `源晶不够，还差 ${n - w.have}` };
-    const np = { ...w.player, crystals: w.have - n };
+    const more = typeof extra === "function" ? extra(w.player) || {} : extra || {};
+    const np = { ...w.player, ...more, crystals: w.have - n };
     await api.savePlayer(np);
     const after = await readWallet(api);
     const left = after.ok ? after.have : w.have - n;

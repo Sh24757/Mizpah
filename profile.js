@@ -1,10 +1,11 @@
-import {friendPanel} from "./friends.js?v=1798247091";
-import {openHeroCard} from "./charselect.js?v=1798247091";
-import {masTitle} from "./progress.js?v=1798247091";
-import {h,modal,toast} from "./util.js?v=1798247091";
-import {CHARACTERS} from "./characters.js?v=1798247091";
-import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798247091";
-import {ADMIN_ID} from "./firebase-config.js?v=1798247091";
+import {friendPanel} from "./friends.js?v=1798247888";
+import {openHeroCard} from "./charselect.js?v=1798247888";
+import {masTitle} from "./progress.js?v=1798247888";
+import {h,modal,toast} from "./util.js?v=1798247888";
+import {CHARACTERS} from "./characters.js?v=1798247888";
+import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798247888";
+import {ADMIN_ID} from "./firebase-config.js?v=1798247888";
+import {applyCardLook,nameClass,publicLooks} from "./looks.js?v=1798247888";
 
 function seal(uid,name){
   const hue=Array.from(uid).reduce((n,c)=>(n*31+c.codePointAt(0))%360,0);
@@ -39,8 +40,13 @@ export async function openProfile(api,uid,name){
     if(api.user?.uid!==viewer)return close();
     if(!account)throw Error();
     name=account.name||name;
-    body.replaceChildren(...[h("div",{class:"profile-head"},seal(uid,name),h("div",{},
-      h("strong",{},name),h("div",{class:"muted"},"账号 · "+account.num))),
+    const looks=publicLooks(stats||{});
+    const card=h("div",{class:"profile-card look-card","data-frame":looks.cf,"data-bg":looks.cb},
+      h("div",{class:"profile-head look-card-in"},seal(uid,name),h("div",{},
+        h("strong",{class:nameClass(looks.nc)||null},name),h("div",{class:"muted"},"账号 · "+account.num))));
+    applyCardLook(card,stats||{});
+    body.replaceChildren(...[card,
+      viewer===uid?h("a",{class:"btn small",href:"#looks",onclick:()=>close()},"名片与装扮"):null,
       viewer!==uid&&api.mode==="firebase"&&api.invite?friendPanel(api,uid,name):null,
       api.user.isAdmin&&viewer!==uid&&api.mode==="firebase"?
         h("button",{class:"btn small",onclick:()=>compose(api,uid,name)},"✉ 以站长身份写信"):null].filter(Boolean));

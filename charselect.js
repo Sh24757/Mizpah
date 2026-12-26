@@ -1,13 +1,13 @@
-import { loadIllustrated } from "./illustrated.js?v=1798247091";
+import { loadIllustrated } from "./illustrated.js?v=1798247888";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798247091";
-import { h, toast } from "./util.js?v=1798247091";
-import { sfx } from "./sfx.js?v=1798247091";
-import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798247091";
-import { Fighter } from "./fighter.js?v=1798247091";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798247091";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798247888";
+import { h, toast } from "./util.js?v=1798247888";
+import { sfx } from "./sfx.js?v=1798247888";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798247888";
+import { Fighter } from "./fighter.js?v=1798247888";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798247888";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {

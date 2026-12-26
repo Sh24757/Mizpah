@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798247091";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798247091";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798247888";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798247888";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -13,7 +13,14 @@ export function publicStats(p={},full=true){ /* full：带上账号等级和熟�
   if(!full)return base;
   const mas={};for(const [id,m] of Object.entries(p.mastery||{}))if(/^[a-z0-9_]{1,30}$/.test(id)&&Number.isSafeInteger(m&&m.lv))mas[id]=Math.max(1,Math.min(10,m.lv));
   const n=(v,max)=>Number.isSafeInteger(v)?Math.max(0,Math.min(max,v)):0;
-  return {...base,lv:Number.isSafeInteger(p.lv)?Math.max(1,Math.min(50,p.lv)):1,mas,ld:n(p.loginDays,100000),ls:n(p.loginStreak,100000)};
+  const look=(v,ok,fb)=>typeof v==="string"&&ok.includes(v)?v:fb;
+  const out={...base,lv:Number.isSafeInteger(p.lv)?Math.max(1,Math.min(50,p.lv)):1,mas,ld:n(p.loginDays,100000),ls:n(p.loginStreak,100000)};
+  /* 默认装扮不写进公开名片：线上规则还没加上 cf/cb/nc 时，没换装的人名片同步不会被拒 */
+  const cf=look(p.cf||(p.lookSel&&p.lookSel.frame),["plain","silver","laurel","glass","abyss"],"plain");
+  const cb=look(p.cb||(p.lookSel&&p.lookSel.bg),["night","mist","lake","ember","galaxy"],"night");
+  const nc=look(p.nc||(p.lookSel&&p.lookSel.name),["plain","stardust","amber","crimson","jade","aurora"],"plain");
+  if(cf!=="plain")out.cf=cf; if(cb!=="night")out.cb=cb; if(nc!=="plain")out.nc=nc;
+  return out;
 }
 /* 星夜滑翔的周榜：每周一 0 点（美东时间）换一周，返回这一周的名字，比如 w20261221（那周的星期一）。大家用同一个时区，不会各算各的 */
 export function weekKey(ms = Date.now()) {
@@ -191,17 +198,18 @@ async function makeFirebase() {
       return F.onSnapshot(q, (snap) => {
         const list = snap.docs.map((d) => {
           const x = d.data();
-          return { id: d.id, uid: x.uid, name: x.name, text: x.text,
+          return { id: d.id, uid: x.uid, name: x.name, text: x.text, nc: x.nc,
                    time: x.createdAt ? x.createdAt.toMillis() : Date.now() };
         }).reverse();
         cb(list);
       }, (e) => onErr && onErr(errText(e)));
     },
-    async send(room, text) {
+    async send(room, text, extra) {
       if (!user) throw new Error("先登录");
-      await F.addDoc(F.collection(db, "rooms", room, "messages"), {
-        uid: user.uid, name: user.name, text, createdAt: F.serverTimestamp()
-      });
+      const nc = extra && typeof extra.nc === "string" ? extra.nc : "";
+      const msg = { uid: user.uid, name: user.name, text, createdAt: F.serverTimestamp() };
+      if (nc && nc !== "plain") msg.nc = nc; /* 名字颜色：只记装备 id，显示时再对表，不把任意样式写进页面 */
+      await F.addDoc(F.collection(db, "rooms", room, "messages"), msg);
     },
     async deleteMessage(room, id) { await F.deleteDoc(F.doc(db, "rooms", room, "messages", id)); },
 
@@ -549,10 +557,11 @@ function makeDemo() {
       cb(store.get("room_" + room, []));
       return () => { roomSubs[room] = roomSubs[room].filter((f) => f !== cb); };
     },
-    async send(room, text) {
+    async send(room, text, extra) {
       if (!user) throw new Error("先登录");
       const list = store.get("room_" + room, []);
-      list.push({ id: uid(), uid: user.uid, name: user.name, text, time: Date.now() });
+      const nc = extra && typeof extra.nc === "string" ? extra.nc : "";
+      list.push({ id: uid(), uid: user.uid, name: user.name, text, time: Date.now(), ...(nc && nc !== "plain" ? { nc } : {}) });
       store.set("room_" + room, list.slice(-80)); fire(room);
     },
     async deleteMessage(room, id) {

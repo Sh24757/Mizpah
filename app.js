@@ -1,29 +1,30 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798247091";
-import { settingsCard } from "./settings.js?v=1798247091";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798247091";
-import {avatar} from "./profile.js?v=1798247091";
-import { updateSkinAccess } from "./skins.js?v=1798247091";
-import { claimRuns } from "./run-gems.js?v=1798247091";
-import { openDawn, editMoney } from "./dawn.js?v=1798247091";
-import { initKeybinds } from "./keybinds.js?v=1798247091";
-import { startBackend, ROOMS } from "./backend.js?v=1798247091";
-import { SITE_NAME } from "./firebase-config.js?v=1798247091";
-import { h, toast, fmtTime, modal } from "./util.js?v=1798247091";
-import { NEWS, newsRow } from "./news.js?v=1798247091";
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798247091";
-import { createMailbox } from "./lore-mail.js?v=1798247091";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798247888";
+import { settingsCard } from "./settings.js?v=1798247888";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798247888";
+import {avatar} from "./profile.js?v=1798247888";
+import { updateSkinAccess } from "./skins.js?v=1798247888";
+import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798247888";
+import { claimRuns } from "./run-gems.js?v=1798247888";
+import { openDawn, editMoney } from "./dawn.js?v=1798247888";
+import { initKeybinds } from "./keybinds.js?v=1798247888";
+import { startBackend, ROOMS } from "./backend.js?v=1798247888";
+import { SITE_NAME } from "./firebase-config.js?v=1798247888";
+import { h, toast, fmtTime, modal } from "./util.js?v=1798247888";
+import { NEWS, newsRow } from "./news.js?v=1798247888";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798247888";
+import { createMailbox } from "./lore-mail.js?v=1798247888";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1798247091"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1798247888"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1798247091"),
-  arena: () => import("./view-arena.js?v=1798247091"),
-  books: () => import("./view-books.js?v=1798247091"),
-  mini: () => import("./view-minis.js?v=1798247091")
+  game: () => import("./view-game.js?v=1798247888"),
+  arena: () => import("./view-arena.js?v=1798247888"),
+  books: () => import("./view-books.js?v=1798247888"),
+  mini: () => import("./view-minis.js?v=1798247888")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1798247091";
+import { installUiSounds } from "./sfx.js?v=1798247888";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -38,7 +39,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1798247091");
+    const { mountYouling } = await import("./youling.js?v=1798247888");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -74,6 +75,7 @@ function showAccount() {
       ...(u.isAdmin ? [CURRENCY, DAWN].map((cur) => h("div", {}, h("span", { text: cur.name }), h("button", { class: "linkish", onclick: () => { close(); editMoney(api, cur, freshPurse); } }, "改我的" + cur.name))) : [])),
     h("p", { class: "auth-hint", text: "数字账号、名字、邮箱都能用来登录，密码每次都要填。" }),
     h("div", { class: "row" },
+      h("a",{class:"btn",href:"#looks",onclick:()=>close()},"名片与装扮"),
       api.mode==="firebase"?h("a",{class:"btn",href:"#friends"},"我的好友"):null,
       h("button", { class: "btn ghost", onclick: async () => { await api.signOut(); close(); toast("已退出"); } }, "退出登录"),
       h("button", { class: "btn", onclick: () => close() }, "关闭")));
@@ -123,7 +125,7 @@ const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
 /* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
 async function showHero(c) {
   try {
-    const { openHeroCard } = await import("./charselect.js?v=1798247091");
+    const { openHeroCard } = await import("./charselect.js?v=1798247888");
     const m = myMastery();
     openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
   } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
@@ -151,6 +153,7 @@ function viewHome() {
     const lvSlot = h("span"); strip.insertBefore(lvSlot, purse);
     const gem = (p) => { cr.textContent = `◆ ${(p && p.crystals) || 0} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); dw.textContent = `${DAWN.icon} ${(p && p.dawn) || 0} ${DAWN.name} ›`; };
     const dw = h("button", { class: "me-cr dawn", text: DAWN.icon + " …", title: `${DAWN.name}：怎么拿、有什么用`, onclick: () => openDawn(api, () => api.getPlayer().then(gem).catch(() => {})) }); purse.append(dw);
+    strip.append(h("a", { class: "btn small", href: "#looks" }, "装扮"));
     api.getPlayer().then((p) => { lvSlot.replaceWith(accountBadge(p)); }).catch(() => lvSlot.remove()); /* 账号等级挂在首页 */
     api.getPlayer().then(gem).catch(() => purse.remove());
   }
@@ -255,7 +258,7 @@ function viewChat() {
     const text = input.value.trim();
     if (!text) return;
     sendBtn.disabled = true;
-    try { await api.send(currentRoom, text); input.value = ""; }
+    try { await refreshLooks(api); await api.send(currentRoom, text, { nc: myNameColor() }); input.value = ""; }
     catch (e) { toast(api.errText(e)); }
     sendBtn.disabled = false; input.focus();
   };
@@ -277,7 +280,7 @@ function viewChat() {
         h("div", { class: "msg" + (m.uid === me ? " me" : "") },
           h("div", { class: "meta" },
             avatar(api,m.uid,m.name),
-            h("span", { text: m.name || "旅人" }), h("span", { text: fmtTime(m.time) }),
+            h("span", { class: nameClass(m.nc) || null, text: m.name || "旅人" }), h("span", { text: fmtTime(m.time) }),
             admin ? h("button", { class: "del", onclick: async () => {
               try { await api.deleteMessage(currentRoom, m.id); } catch (e) { toast(api.errText(e)); }
             } }, "删除") : null),
@@ -289,13 +292,15 @@ function viewChat() {
   }
 
   $view.append(h("div", { class: "chat" }, rooms,
-    h("div", { class: "chatbox" }, msgs, h("div", { class: "composer" }, input, sendBtn))));
+    h("div", { class: "chatbox" },
+      h("div", { class: "chat-look" }, h("a", { href: "#looks" }, "名字颜色与装扮 ›")),
+      msgs, h("div", { class: "composer" }, input, sendBtn))));
   drawRooms(); join();
   cleanup = () => unsub && unsub();
 }
 
 // ---------- 路由 ----------
-const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(true))), rank: () => rankPage(api, $view) };
+const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(true))), rank: () => rankPage(api, $view) };
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
@@ -318,7 +323,7 @@ async function route() {
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1798247091");
+      const { viewStory } = await import("./view-story.js?v=1798247888");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }
@@ -403,13 +408,14 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
     watchFriends(api);
     mailbox.listen();
     updateSkinAccess(u, api);
+    updateLookAccess(u, api);
     if (booted) renderWho();
     const uid = u ? u.uid : null;
     if (uid !== lastUid || lastAdmin !== adminAccess()) {
       lastUid = uid; lastAdmin = adminAccess();
       if (!booted) return;
       const r = location.hash.replace(/^#\/?/, "");
-      if (!r || r === "home" || r.startsWith("chat") || r==="friends" || r.startsWith("dm-") || r === "mail" || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-") || /^(books?|write)(-|$)/.test(r) || (r.split("-")[0] === "arena" && !adminAccess())) route(); /* 站长在竞技场里退出登录：马上离开 */
+      if (!r || r === "home" || r.startsWith("chat") || r === "looks" || r==="friends" || r.startsWith("dm-") || r === "mail" || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-") || /^(books?|write)(-|$)/.test(r) || (r.split("-")[0] === "arena" && !adminAccess())) route(); /* 站长在竞技场里退出登录：马上离开 */
       else syncAdmin(r).catch(console.error);
     }
   });
