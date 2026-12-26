@@ -1,7 +1,8 @@
 // 用源晶买开局护盾、额外生命、局内复活。扣费走现有存档接口，连点只扣一次。
-import { CURRENCY, gemSay } from "./characters.js?v=1798250627";
-import { h, toast } from "./util.js?v=1798250627";
-import { sfx } from "./sfx.js?v=1798250627";
+import { CURRENCY, gemSay } from "./characters.js?v=1798253213";
+import { h, toast } from "./util.js?v=1798253213";
+import { sfx } from "./sfx.js?v=1798253213";
+import { miniBack } from "./mini-shell.js?v=1798253213";
 
 /* 定价：签到第一天 30、小游戏一天最多几十；不死长夜一局能到几千。开局道具亲民，复活第二次略贵。 */
 export const AID = {
@@ -66,7 +67,7 @@ export function shortText(have, price) {
 export function aidShop({ api, kind = "mini", rankNote = "" }) {
   const P = AID[kind] || AID.mini;
   const pick = { shield: false, life: false };
-  let have = 0, guest = false, ready = false, note = "读取源晶…", locking = false;
+  let have = 0, note = "读取源晶…", locking = false; /* note 有字：还在读、没登录、没读到，这时不能买 */
   const box = h("div", { class: "aid-shop" });
   const bal = h("div", { class: "aid-bal muted" });
   const hint = h("div", { class: "aid-hint muted" });
@@ -74,13 +75,13 @@ export function aidShop({ api, kind = "mini", rankNote = "" }) {
 
   const cost = () => (pick.shield ? P.shield : 0) + (pick.life ? P.life : 0);
   function paint() {
-    bal.textContent = !ready ? note : guest ? note : `可用 ${CURRENCY.icon} ${have} ${CURRENCY.name}` + (api && api.mode === "demo" ? " · 演示模式，记在这台设备上" : "");
+    bal.textContent = note || `可用 ${CURRENCY.icon} ${have} ${CURRENCY.name}` + (api && api.mode === "demo" ? " · 演示模式，记在这台设备上" : "");
     const mk = (id, title, price, desc) => {
-      const on = pick[id], lack = ready && !guest && have < price, btn = h("button", {
+      const on = pick[id], lack = !note && have < price, btn = h("button", {
         class: "aid-btn" + (on ? " on" : "") + (lack && !on ? " lack" : ""),
         type: "button",
-        disabled: !ready || guest || (lack && !on) || locking,
-        onclick: () => { if (!ready || guest || locking) return; if (!on && have < price) return; pick[id] = !on; sfx.tap(); paint(); }
+        disabled: !!note || (lack && !on) || locking,
+        onclick: () => { if (note || locking) return; if (!on && have < price) return; pick[id] = !on; sfx.tap(); paint(); }
       }, h("b", { text: title }), h("span", { text: on ? "已选 · " + gemSay(price) : gemSay(price) }), h("small", { text: lack && !on ? shortText(have, price) : desc }));
       return btn;
     };
@@ -89,16 +90,14 @@ export function aidShop({ api, kind = "mini", rankNote = "" }) {
       mk("life", "+1 额外生命", P.life, kind === "night" ? "倒下时先站起来一次" : "多一条命")
     );
     const sum = cost();
-    hint.textContent = !ready ? note : guest ? note
+    hint.textContent = note ? "" /* 上面那行已经写了，别说两遍 */
       : sum && have < sum ? `两样一起买要 ${gemSay(sum)}，${shortText(have, sum)}`
       : rankNote || (sum ? `开打时扣除 ${gemSay(sum)}` : "可以不买，直接开打");
   }
 
   async function refresh() {
     const w = await readWallet(api);
-    ready = true; guest = !w.ok && !!w.guest; have = w.have || 0;
-    note = w.ok ? "" : (w.why || "源晶暂时读不到");
-    if (!w.ok && !w.guest) guest = false;
+    have = w.have || 0; note = w.ok ? "" : (w.why || "源晶暂时读不到");
     paint();
     return w;
   }
@@ -128,7 +127,7 @@ export function reviveBar({ api, price, leftN, rankNote = "", seconds = 8, onRev
   const msg = h("p", { class: "aid-revive-msg muted" });
   const buy = h("button", { class: "btn solid", type: "button" });
   const skip = h("button", { class: "btn ghost", type: "button" }, "直接结算");
-  let t = seconds, timer = 0, done = false, have = 0, guest = true;
+  let t = seconds, timer = 0, done = false, have = 0, guest = true, paying = false;
 
   const finish = (fn) => { if (done) return; done = true; clearInterval(timer); fn && fn(); };
   skip.onclick = () => finish(onGiveUp);
@@ -148,9 +147,10 @@ export function reviveBar({ api, price, leftN, rankNote = "", seconds = 8, onRev
 
   buy.onclick = async () => {
     if (done || buy.disabled) return;
-    buy.disabled = true; skip.disabled = true;
+    paying = true; /* 付款时倒计时停住：以前最后一两秒才点，存档还没存完就到 0，源晶扣了却没复活 */
+    buy.disabled = true; skip.disabled = true; buy.textContent = "正在复活…";
     const r = await spendGems(api, price);
-    if (!r.ok) { toast(r.why); skip.disabled = false; await paint(); return; }
+    if (!r.ok) { toast(r.why); skip.disabled = false; await paint(); paying = false; return; }
     sfx.revive();
     finish(() => onRevive && onRevive(r));
   };
@@ -162,6 +162,7 @@ export function reviveBar({ api, price, leftN, rankNote = "", seconds = 8, onRev
   );
   paint();
   timer = setInterval(() => {
+    if (paying) return;
     t--; clock.textContent = String(Math.max(0, t));
     if (t <= 0) finish(onGiveUp);
   }, 1000);
@@ -176,7 +177,9 @@ export function rankHint(kind, endless) {
     : "用了源晶援助或复活的成绩不上排行榜，通关和源晶照常结算。";
 }
 
-export function miniPrep(overlay, { title, lines, api, startLabel = "开始", onStart }) {
+/* 小游戏的开局页（也当结算页用）。extra：这个小游戏自己多出来的一块（滑翔的拖尾）。
+   内容放不下时整页能滑，主按钮一直贴在底下（样式 .stage .overlay） */
+export function miniPrep(overlay, { title, lines, api, startLabel = "开始", extra = null, onStart }) {
   const shop = aidShop({ api, kind: "mini" });
   const btn = h("button", { class: "btn solid", type: "button", onclick: async () => {
     btn.disabled = true;
@@ -185,16 +188,24 @@ export function miniPrep(overlay, { title, lines, api, startLabel = "开始", on
     overlay.hidden = true;
     onStart(r.pick || { shield: false, life: false });
   } }, startLabel);
-  overlay.replaceChildren(h("h2", { text: title }), ...lines.map((t) => h("p", { text: t })), shop.el, h("div", { class: "ov-btns" }, btn));
-  overlay.hidden = false;
+  overlay.replaceChildren(miniBack(),
+    h("div", { class: "mp" + (extra ? " wide" : "") },
+      h("div", { class: "mp-a" }, h("h2", { text: title }), ...lines.map((t) => h("p", { text: t }))),
+      h("div", { class: "mp-b" }, shop.el, extra)),
+    h("div", { class: "ov-btns" }, btn));
+  overlay.hidden = false; overlay.scrollTop = 0;
 }
 
+/* 小游戏倒下时问要不要复活。没登录的人买不了，不多弹这一页，直接结算。
+   返回的 stop()：离开这个页面时叫，倒计时不再往下走 */
 export function miniRevive(overlay, { api, title, line, onRevive, onGiveUp }) {
+  if (!api || !api.user) { onGiveUp(); return null; }
   const bar = reviveBar({
     api, price: AID.mini.revive[0], leftN: 1, seconds: 8,
     onRevive: () => { overlay.hidden = true; onRevive(); },
     onGiveUp: () => { bar._stop && bar._stop(); onGiveUp(); }
   });
   overlay.replaceChildren(h("h2", { text: title }), h("p", { text: line }), h("p", { class: "muted", text: "复活后有两秒无敌。" }), bar);
-  overlay.hidden = false;
+  overlay.hidden = false; overlay.scrollTop = 0;
+  return { stop: () => bar._stop && bar._stop() };
 }

@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798250627";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798250627";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798253213";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798253213";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -400,12 +400,10 @@ async function makeFirebase() {
         if (b.uid === user.uid) throw new Error("不能给自己打赏");
         const author = F.doc(db, "players", b.uid);
         const me = (await tx.get(mine)).data() || {};
-        const other = (await tx.get(author)).data() || {};
         const have = Number.isSafeInteger(me.crystals) ? me.crystals : 0;
         if (have < amount) throw new Error("源晶不足");
-        const got = (Number.isSafeInteger(other.crystals) ? other.crystals : 0) + amount;
         tx.set(mine, { crystals: have - amount, sentTip: { to: b.uid, id: tipRef.id, book: bookId } }, { merge: true });
-        tx.set(author, { crystals: got, tipId: tipRef.id }, { merge: true });
+        tx.set(author, { crystals: F.increment(amount), tipId: tipRef.id }, { merge: true }); /* 不能先读作者的存档：规则只让本人读，读了整笔就被拒。跟好友送源晶一样直接加 */
         tx.set(tipRef, { from: user.uid, name, amount, note, at: F.serverTimestamp() });
         return have - amount;
       });

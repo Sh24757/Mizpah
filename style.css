@@ -277,24 +277,10 @@ footer.foot { text-align: center; color: var(--muted); font-size: 13px; margin-t
 .mini-main b { font-family: var(--serif); font-size: 19px; }
 .mini-best { color: var(--gold); font-size: 13px; }
 .stage.glide { height: min(62vh, calc(100dvh - 230px - env(safe-area-inset-bottom)), 640px); min-height: 300px; }
-.stage.glide .hud { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .gl-right { display: flex; align-items: flex-start; gap: 10px; }
 .gl-pause { flex: none; width: 40px; height: 40px; margin: -4px -4px 0 0; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(10,8,22,.55); color: #fff; font-size: 12px; letter-spacing: -2px; pointer-events: auto; touch-action: manipulation; }
 .stage.glide canvas { cursor: grab; touch-action: none; }
 .stage.glide canvas:active { cursor: grabbing; }
-@media (max-width: 560px) {
-  #view:has(.stage.glide) .page-head { margin-bottom: 8px; }
-  #view:has(.stage.glide) .page-head h2 { font-size: 22px; }
-  #view:has(.stage.glide) .page-head .muted { display: none; }
-  .stage.glide { height: min(58dvh, calc(100dvh - 210px - env(safe-area-inset-bottom))); min-height: 280px; }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  #view:has(.stage.glide) .back { display: none; }
-  #view:has(.stage.glide) .page-head { margin-bottom: 4px; }
-  #view:has(.stage.glide) .page-head h2 { font-size: 18px; }
-  #view:has(.stage.glide) .page-head .muted { display: none; }
-  .stage.glide { height: calc(100dvh - 112px - env(safe-area-inset-bottom)); min-height: 180px; }
-}
 .pad1 { position: absolute; right: 14px; bottom: 16px; display: none; gap: 12px; align-items: flex-end; }
 .stage.touch .pad1 { display: flex; }
 .pad1 .pb.big { grid-column: auto; grid-row: auto; }
@@ -1185,7 +1171,6 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
   .overlay:has(.aid-shop), .overlay:has(.aid-revive) { justify-content: flex-start; overflow-y: auto; padding-top: 12px; }
   .overlay:has(.aid-shop) h2, .overlay:has(.aid-revive) h2 { font-size: 22px; letter-spacing: 2px; }
   .overlay:has(.aid-shop) p { font-size: 12px; line-height: 1.45; }
-  .stage .overlay:has(.aid-shop) > p { display: none; }
 }
 
 /* 名片与视觉装扮（looks.js） */
@@ -1314,4 +1299,59 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
 @media (orientation: landscape) and (max-height: 500px) {
   .bind-chip { min-height: 84px; }
   .cheer-row .btn { min-height: 32px; }
+}
+
+/* ---------- 小游戏外壳（mini-shell.js、gem-aid.js 的 miniPrep / miniRevive）---------- */
+/* 开局、暂停、复活、结算页：放得下就上下居中，放不下就能用手指滑，主按钮一直贴在底下。
+   以前框里不让滑，内容一多「开始」就被挤到外面，手机上点不到 */
+.stage .overlay { justify-content: flex-start; background: rgba(8,7,15,.94); padding: 16px 16px 0; overscroll-behavior: contain; }
+.stage .overlay, .stage .overlay * { touch-action: pan-y; }
+.stage .overlay::before, .stage .overlay::after { content: ""; flex: none; }
+.stage .overlay::before { margin-top: auto; }
+.stage .overlay::after { margin-bottom: auto; }
+.stage .overlay > * { flex: none; }
+.stage .overlay > .ov-btns { position: sticky; bottom: 0; z-index: 1; margin-top: 0; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); }
+.stage .overlay:has(.mp) > .ov-btns { background: linear-gradient(rgba(8,7,15,0), rgba(8,7,15,.94) 12px); } /* 只有开局页会长到要滑，字从按钮底下过时别叠在一起 */
+.stage .overlay > .ov-btns .btn { min-width: 116px; min-height: 44px; }
+.stage:has(.overlay:not([hidden])) :is(.hud, .pad1, .pad-cross) { visibility: hidden; } /* 弹着页面时，底下的分数和按键别透上来 */
+.mp { display: grid; gap: 12px 28px; justify-items: center; width: 100%; }
+.mp-a, .mp-b { display: grid; gap: 10px; justify-items: center; width: min(100%, 440px); }
+.stage .aid-row { grid-template-columns: 1fr 1fr; }
+.mini-back { display: none; }
+@media (min-width: 761px) and (min-height: 521px) { .mp.wide { grid-template-columns: repeat(2, minmax(0, 420px)); justify-content: center; align-items: center; } }
+
+/* 手机（竖着、横着都算）：小游戏铺满屏幕，和不死长夜一样。以前夹在顶栏下面，横屏有大半个画面在屏幕外 */
+@media (max-width: 760px), (max-height: 520px) {
+  .stage.mini, .mem { position: fixed; inset: 0; z-index: 80; height: auto; min-height: 0; border: 0; border-radius: 0; box-shadow: 0 0 0 100vmax #08070f; }
+  @supports (height: 100svh) { .stage.mini, .mem { bottom: auto; height: 100svh; } }
+  html:has(.stage.mini, .mem), body:has(.stage.mini, .mem) { overflow: hidden; overscroll-behavior: none; }
+  .stage.mini .hud { top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); }
+  .stage.mini .pad1 { right: max(16px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); }
+  .stage.mini .pad-cross { bottom: max(14px, env(safe-area-inset-bottom)); }
+  .mini-back { display: block; position: absolute; z-index: 2; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); padding: 10px 12px; color: var(--muted); font-size: 14px; }
+  .stage.mini .overlay { padding: max(44px, calc(env(safe-area-inset-top) + 36px)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+}
+.stage.pad-right .pad-cross { left: auto; right: max(16px, env(safe-area-inset-right)); top: 54%; bottom: auto; transform: translateY(-50%); } /* 源质蛇画面横长时：方向键在右边 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stage.mini .overlay { padding-top: 14px; }
+  .mp { grid-template-columns: repeat(2, minmax(0, 380px)); justify-content: center; align-items: center; }
+  .stage .overlay > .ov-btns { padding-top: 6px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .stage .aid-shop, .stage .trail-pick, .mp-b { gap: 5px; }
+  .stage .aid-shop { margin: 0; }
+  .stage .aid-btn { gap: 0; padding: 5px 8px; }
+}
+
+/* 星之书：整副牌一屏放得下。电脑按窗口高度缩，手机铺满屏幕，横着时排成 8 × 2 */
+.mem, .mem * { touch-action: manipulation; }
+.mem-grid { width: min(100%, 460px, max(260px, calc((100vh - 340px) * .75 + 8px))); }
+.mem.won .mem-info { color: var(--gold); }
+@media (max-width: 760px), (max-height: 520px) {
+  .mem { background: var(--bg); align-content: center; gap: 14px; padding: max(44px, calc(env(safe-area-inset-top) + 36px)) 16px max(14px, env(safe-area-inset-bottom)); }
+  .mem-info { text-align: center; }
+  .mem-grid { width: min(100%, 460px, calc((100svh - 170px) * .75 + 8px)); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mem { gap: 10px; padding: 12px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+  .mem-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); width: min(100%, calc((100svh - 118px) * 3 + 40px)); }
+  .mem-card { font-size: clamp(22px, 8vh, 34px); }
 }
