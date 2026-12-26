@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798248406";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798248406";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798249140";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798249140";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -198,7 +198,7 @@ async function makeFirebase() {
       return F.onSnapshot(q, (snap) => {
         const list = snap.docs.map((d) => {
           const x = d.data();
-          return { id: d.id, uid: x.uid, name: x.name, text: x.text, nc: x.nc,
+          return { id: d.id, uid: x.uid, name: x.name, text: x.text, nc: x.nc, fx: x.fx,
                    time: x.createdAt ? x.createdAt.toMillis() : Date.now() };
         }).reverse();
         cb(list);
@@ -207,8 +207,10 @@ async function makeFirebase() {
     async send(room, text, extra) {
       if (!user) throw new Error("先登录");
       const nc = extra && typeof extra.nc === "string" ? extra.nc : "";
+      const fx = extra && typeof extra.fx === "string" ? extra.fx : "";
       const msg = { uid: user.uid, name: user.name, text, createdAt: F.serverTimestamp() };
       if (nc && nc !== "plain") msg.nc = nc; /* 名字颜色：只记装备 id，显示时再对表，不把任意样式写进页面 */
+      if (fx && room === "tavern" && ["toast", "firework", "aurora"].includes(fx)) msg.fx = fx;
       await F.addDoc(F.collection(db, "rooms", room, "messages"), msg);
     },
     async deleteMessage(room, id) { await F.deleteDoc(F.doc(db, "rooms", room, "messages", id)); },
@@ -242,11 +244,14 @@ async function makeFirebase() {
       batch.update(pair,{last:user.uid,at:F.serverTimestamp()});
       await batch.commit();
     },
-    async friendPost(uid,pair,text,amount=0){
+    async friendPost(uid,pair,text,amount=0,skin){
       const from=user.uid;
       if(uid===from||!Number.isSafeInteger(amount)||amount<0)throw Error("赠送数量无效");
       const ref=F.doc(F.collection(db,"inboxes",uid,"letters"));
       const letter={from,pair,at:F.serverTimestamp()};
+      const paper=skin&&typeof skin.paper==="string"?skin.paper:"", wax=skin&&typeof skin.wax==="string"?skin.wax:"";
+      if(paper&&paper!=="plain")letter.paper=paper;
+      if(wax&&wax!=="plain")letter.wax=wax;
       if(!amount)return F.setDoc(ref,{...letter,text});
       const mine=F.doc(db,"players",from),other=F.doc(db,"players",uid);
       await F.runTransaction(db,async tx=>{
@@ -355,7 +360,7 @@ async function makeFirebase() {
       const snap = await F.getDoc(F.doc(db, "players", uid));
       if(user?.uid!==uid)throw Error("账号已切换");
       const p=snap.exists()?snap.data():{crystals:0,owned:["lenie"]};
-      delete p.sentGift;delete p.giftId;
+      delete p.sentGift;delete p.giftId;delete p.sentTip;delete p.tipId;
       return {...p,[originBalance]:{uid:user.uid,value:p.crystals,dawn:p.dawn||0}};
     },
     async savePlayer(data) { // 合并存档；键位只有键位设置自己能改（别的地方拿着旧存档保存，不会把新键位盖掉）
@@ -363,7 +368,7 @@ async function makeFirebase() {
       const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys;
       delete d.streak; delete d.records;
       const base=d[originBalance],ref=F.doc(db,"players",user.uid);
-      delete d[originBalance];delete d.giftId;delete d.sentGift;
+      delete d[originBalance];delete d.giftId;delete d.sentGift;delete d.tipId;delete d.sentTip;
       if(base&&base.uid!==user.uid)throw Error("账号已切换，请刷新");
       /* 源晶、曙光都只存「加了多少、减了多少」：别处同时在存、好友刚送了源晶，都不会互相盖掉 */
       const delta=base?d.crystals-base.value:0,light=base?(d.dawn||0)-base.dawn:0;
@@ -376,6 +381,36 @@ async function makeFirebase() {
       });
       data[originBalance]={uid:ref.id,value:now.crystals,dawn:now.dawn};Object.assign(data,now);
       this.syncProfile().catch(()=>{});
+    },
+    /* 给公开书的作者打赏：扣自己、加对方、写下打赏记录，同一笔事务 */
+    async tipBook(bookId, amount, note) {
+      if (!user) throw new Error("先登录");
+      amount = Math.round(amount);
+      if (![100, 500, 1000, 5000].includes(amount)) throw new Error("打赏档位不对");
+      note = String(note || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const bookRef = F.doc(db, "books", bookId);
+      const tipRef = F.doc(F.collection(db, "books", bookId, "tips"));
+      const mine = F.doc(db, "players", user.uid);
+      const name = ((await F.getDoc(F.doc(db, "users", user.uid))).data() || {}).name || user.name;
+      const left = await F.runTransaction(db, async (tx) => {
+        const book = await tx.get(bookRef);
+        if (!book.exists()) throw new Error("这本书已经不在了");
+        const b = book.data();
+        if (!(b.pub && (b.pub.toMillis ? b.pub.toMillis() : b.pub) > 0)) throw new Error("公开以后才能打赏");
+        if (b.uid === user.uid) throw new Error("不能给自己打赏");
+        const author = F.doc(db, "players", b.uid);
+        const me = (await tx.get(mine)).data() || {};
+        const other = (await tx.get(author)).data() || {};
+        const have = Number.isSafeInteger(me.crystals) ? me.crystals : 0;
+        if (have < amount) throw new Error("源晶不足");
+        const got = (Number.isSafeInteger(other.crystals) ? other.crystals : 0) + amount;
+        tx.set(mine, { crystals: have - amount, sentTip: { to: b.uid, id: tipRef.id, book: bookId } }, { merge: true });
+        tx.set(author, { crystals: got, tipId: tipRef.id }, { merge: true });
+        tx.set(tipRef, { from: user.uid, name, amount, note, at: F.serverTimestamp() });
+        return have - amount;
+      });
+      this.syncProfile().catch(() => {});
+      return { ok: true, left };
     },
     // ---------- 竞技场联机（Realtime Database） ----------
     // 匹配：排队找一个也在匹配的人。等的人当房主，后来的人加入。返回 { promise（匹配到了给出连接）, cancel }
@@ -504,6 +539,8 @@ function makeDemo() {
   if (user && !user.num) user = null; // 旧版本留下的登录状态
   const listeners = new Set();
   const roomSubs = {};
+  let pairSubs = [], mailSubs = [];
+  const dmSubs = {};
   const emit = () => listeners.forEach((cb) => cb(user));
   const fire = (room) => (roomSubs[room] || []).forEach((cb) => cb(store.get("room_" + room, [])));
   const uid = () => Math.random().toString(36).slice(2, 10);
@@ -561,7 +598,8 @@ function makeDemo() {
       if (!user) throw new Error("先登录");
       const list = store.get("room_" + room, []);
       const nc = extra && typeof extra.nc === "string" ? extra.nc : "";
-      list.push({ id: uid(), uid: user.uid, name: user.name, text, time: Date.now(), ...(nc && nc !== "plain" ? { nc } : {}) });
+      const fx = extra && typeof extra.fx === "string" ? extra.fx : "";
+      list.push({ id: uid(), uid: user.uid, name: user.name, text, time: Date.now(), ...(nc && nc !== "plain" ? { nc } : {}), ...(fx && room === "tavern" && ["toast", "firework", "aurora"].includes(fx) ? { fx } : {}) });
       store.set("room_" + room, list.slice(-80)); fire(room);
     },
     async deleteMessage(room, id) {
@@ -584,6 +622,102 @@ function makeDemo() {
       return {account:entry&&{name:entry[1].name,num:entry[0]},stats:publicStats(store.get("player_"+uid,{}))};
     },
     async savePlayer(data) { if (!user) return; const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys; store.set("player_" + user.uid, { ...store.get("player_" + user.uid, {}), ...d }); },
+    async tipBook(bookId, amount, note) {
+      if (!user) throw new Error("先登录");
+      amount = Math.round(amount);
+      if (![100, 500, 1000, 5000].includes(amount)) throw new Error("打赏档位不对");
+      note = String(note || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const books = store.get("books", {}), b = books[bookId];
+      if (!b) throw new Error("这本书已经不在了");
+      if (!b.pub) throw new Error("公开以后才能打赏");
+      if (b.uid === user.uid) throw new Error("不能给自己打赏");
+      const mine = store.get("player_" + user.uid, { crystals: 0, owned: ["lenie"] });
+      const have = Number.isSafeInteger(mine.crystals) ? mine.crystals : 0;
+      if (have < amount) throw new Error("源晶不足");
+      const other = store.get("player_" + b.uid, { crystals: 0, owned: ["lenie"] });
+      mine.crystals = have - amount;
+      other.crystals = (Number.isSafeInteger(other.crystals) ? other.crystals : 0) + amount;
+      store.set("player_" + user.uid, mine);
+      store.set("player_" + b.uid, other);
+      b.tips = Array.isArray(b.tips) ? b.tips : [];
+      b.tips.unshift({ id: uid(), from: user.uid, name: user.name, amount, note, at: Date.now() });
+      store.set("books", books);
+      return { ok: true, left: mine.crystals };
+    },
+    watchPairs(next) {
+      const fire = () => next(store.get("pairs", []).filter((r) => r.members.includes(user.uid)));
+      (pairSubs.push(fire), fire());
+      return () => { pairSubs = pairSubs.filter((f) => f !== fire); };
+    },
+    async invite(uid) {
+      if (!user) throw new Error("先登录");
+      if (user.uid === uid) throw Error("不能添加自己");
+      const members = [user.uid, uid].sort(), id = members.join("_");
+      const rows = store.get("pairs", []);
+      if (rows.some((r) => r.id === id)) throw Error("已经申请过或已是好友");
+      rows.push({ id, members, from: user.uid, state: "pending", at: Date.now() });
+      store.set("pairs", rows); pairSubs.forEach((f) => f());
+    },
+    async respond(id, accept) {
+      const rows = store.get("pairs", []), i = rows.findIndex((r) => r.id === id);
+      if (i < 0) return;
+      if (accept) rows[i] = { ...rows[i], state: "friends", at: Date.now() };
+      else rows.splice(i, 1);
+      store.set("pairs", rows); pairSubs.forEach((f) => f());
+    },
+    async identity(uid) {
+      const hit = Object.entries(store.get("users3", {})).find(([, u]) => u.uid === uid);
+      return { name: (hit && hit[1].name) || "旅人", num: hit ? hit[0] : "" };
+    },
+    watchChat(id, next) {
+      const fire = () => next(store.get("dm_" + id, []));
+      ((dmSubs[id] = dmSubs[id] || []).push(fire), fire());
+      return () => { dmSubs[id] = (dmSubs[id] || []).filter((f) => f !== fire); };
+    },
+    async whisper(id, text) {
+      if (!user) throw new Error("先登录");
+      const list = store.get("dm_" + id, []);
+      list.push({ from: user.uid, text, at: Date.now() });
+      store.set("dm_" + id, list.slice(-80));
+      const rows = store.get("pairs", []), r = rows.find((x) => x.id === id);
+      if (r) { r.last = user.uid; r.at = Date.now(); store.set("pairs", rows); }
+      (dmSubs[id] || []).forEach((f) => f()); pairSubs.forEach((f) => f());
+    },
+    async friendPost(to, pair, text, amount = 0, skin) {
+      if (!user) throw new Error("先登录");
+      if (to === user.uid || !Number.isSafeInteger(amount) || amount < 0) throw Error("赠送数量无效");
+      const rows = store.get("pairs", []), r = rows.find((x) => x.id === pair);
+      if (!r || r.state !== "friends" || !r.members.includes(user.uid) || !r.members.includes(to)) throw Error("好友关系已变化");
+      const id = uid(), letter = { id, from: user.uid, pair, at: Date.now() };
+      const paper = skin && typeof skin.paper === "string" ? skin.paper : "", wax = skin && typeof skin.wax === "string" ? skin.wax : "";
+      if (paper && paper !== "plain") letter.paper = paper;
+      if (wax && wax !== "plain") letter.wax = wax;
+      if (amount) {
+        const mine = store.get("player_" + user.uid, { crystals: 0, owned: ["lenie"] });
+        const have = Number.isSafeInteger(mine.crystals) ? mine.crystals : 0;
+        if (have < amount) throw Error("源晶不足");
+        const other = store.get("player_" + to, { crystals: 0, owned: ["lenie"] });
+        mine.crystals = have - amount;
+        other.crystals = (Number.isSafeInteger(other.crystals) ? other.crystals : 0) + amount;
+        store.set("player_" + user.uid, mine); store.set("player_" + to, other);
+        letter.amount = amount;
+      } else letter.text = text;
+      const box = store.get("inbox_" + to, []);
+      box.unshift(letter); store.set("inbox_" + to, box.slice(0, 50));
+      mailSubs.forEach((f) => f.to === to && f.cb(store.get("inbox_" + to, [])));
+    },
+    watchLetters(next) {
+      const pack = { to: user.uid, cb: next };
+      mailSubs.push(pack); next(store.get("inbox_" + user.uid, []));
+      return () => { mailSubs = mailSubs.filter((f) => f !== pack); };
+    },
+    async sendLetter(to, text) {
+      if (!user || !user.isAdmin) throw new Error("仅站长可写信");
+      const box = store.get("inbox_" + to, []);
+      box.unshift({ id: uid(), text, at: Date.now() });
+      store.set("inbox_" + to, box.slice(0, 50));
+      mailSubs.forEach((f) => f.to === to && f.cb(store.get("inbox_" + to, [])));
+    },
     // 演示模式：同一台电脑开两个浏览器标签页就能互打（BroadcastChannel）
     // 演示模式的匹配：同一台电脑的两个标签页都点“匹配”，就会配到一起
     arenaMatch(key = "pt_single", cfg = null) {

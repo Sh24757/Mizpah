@@ -1,6 +1,7 @@
 // 书架：看书、写书。地址：#books 书架，#books-mine 我写的，#book-<书id> 封面和目录，#book-<书id>-<章id> 看正文，#write-<书id> 改书，#write-<书id>-<章id|new> 写一章
-import { h, toast, modal } from "./util.js?v=1798248406";
-import { LIMIT, countText } from "./books-api.js?v=1798248406";
+import { h, toast, modal } from "./util.js?v=1798249140";
+import { LIMIT, countText } from "./books-api.js?v=1798249140";
+import { bindPicker, clipBind, socialOwned, refreshSocial, tipBox, tipList } from "./social.js?v=1798249140";
 
 const get = (k, d) => { try { const v = localStorage.getItem("msj_book_" + k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
 const set = (k, v) => { try { v == null ? localStorage.removeItem("msj_book_" + k) : localStorage.setItem("msj_book_" + k, JSON.stringify(v)); return true; } catch (_) { return false; } };
@@ -10,7 +11,7 @@ const day = (ms) => { const d = new Date(ms); return ms ? `${d.getFullYear() ===
 /* 规则还没发布时 Firestore 会回 permission-denied，跟普通读者说人话 */
 const errText = (api, e) => ((e && e.code) === "permission-denied" ? (api.user && api.user.isAdmin ? "没有权限：书架要先在 Firebase 控制台发布新的 Firestore 规则" : "现在打不开。书可能被作者收回了，或者书架还没开通") : api.errText(e));
 
-const jacket = (b, cls = "") => h("span", { class: `bk-jacket bk-c${b.color} ${cls}` }, h("b", { text: b.title }), h("small", { text: b.name }));
+const jacket = (b, cls = "") => h("span", { class: `bk-jacket bk-c${b.color}${b.bind && b.bind !== "plain" ? " bk-bind-" + b.bind : ""} ${cls}` }, h("b", { text: b.title }), h("small", { text: b.name }));
 export const bookCard = (b, href = "#book-" + b.id) => h("a", { class: "bk-card", href }, jacket(b),
   h("span", { class: "bk-meta" }, h("b", { text: b.title }), h("small", { text: `${b.name} · ${b.toc.length} 章` })));
 
@@ -69,12 +70,16 @@ export async function viewBooks({ api, $view, setCleanup }, r) {
     const pick = h("div", { class: "bk-colors" }), err = h("div", { class: "err" }), ok = h("button", { class: "btn solid" }, b ? "保存" : "建好，开始写");
     const draw = () => pick.replaceChildren(...Array.from({ length: LIMIT.color }, (_, i) => h("button", { type: "button", class: `bk-dot bk-c${i}` + (i === color ? " on" : ""), "aria-label": `封面颜色 ${i + 1}`, "aria-pressed": String(i === color), onclick: () => { color = i; draw(); } })));
     draw();
+    const binds = bindPicker(api, b ? b.bind : "plain");
     const close = modal(h("h3", { text: b ? "书名和封面" : "写一本书" }), h("label", { class: "field" }, "书名", title), h("label", { class: "field" }, "简介", intro),
-      h("div", { class: "field" }, "封面颜色", pick), err, h("div", { class: "row" }, h("button", { class: "btn ghost", onclick: () => close() }, "取消"), ok));
+      h("div", { class: "field" }, "封面颜色", pick), binds.el, err, h("div", { class: "row" }, h("button", { class: "btn ghost", onclick: () => close() }, "取消"), ok));
     ok.onclick = async () => {
       ok.disabled = true; err.textContent = "";
       try {
-        const k = await api.saveBook(b && b.id, { title: title.value, intro: intro.value, color });
+        await refreshSocial(api);
+        const bind = clipBind(binds.id());
+        if (bind !== "plain" && !socialOwned("bind", bind)) throw new Error("还没解锁这款精装封面");
+        const k = await api.saveBook(b && b.id, { title: title.value, intro: intro.value, color, bind });
         close();
         if (b) { Object.assign(b, await api.getBook(b.id)); studio(b); toast("保存好了"); } else location.hash = `#write-${k}-new`;
       } catch (e) { console.error(e); err.textContent = errText(api, e); ok.disabled = false; }
@@ -86,6 +91,7 @@ export async function viewBooks({ api, $view, setCleanup }, r) {
   function cover(b) {
     const last = get("at_" + b.id, null), at = b.toc.find((c) => c.id === last);
     const own = me && me.uid === b.uid;
+    const tips = h("div", { class: "bk-tip-box" });
     root.replaceChildren(h("a", { class: "back", href: "#books" }, "← 书架"),
       h("div", { class: "bk-cover" }, jacket(b, "big"),
         h("div", { class: "bk-about" }, h("h1", { text: b.title }), h("p", { class: "muted", text: `${b.name} 著 · ${b.toc.length} 章 · ${num(total(b))}` + (b.pub ? ` · ${day(b.pub)}更新` : " · 草稿") }),
@@ -93,8 +99,16 @@ export async function viewBooks({ api, $view, setCleanup }, r) {
           h("div", { class: "bk-row" }, b.toc.length ? h("a", { class: "btn solid", href: `#book-${b.id}-${(at || b.toc[0]).id}` }, at ? "接着看" : "开始看") : null,
             own ? h("a", { class: "btn", href: "#write-" + b.id }, "去改") : null,
             !own && me && me.isAdmin ? h("button", { class: "btn bk-danger", onclick: () => removeBook(b, "#books") }, "站长 · 删除这本书") : null))),
+      b.pub ? tips : null,
       h("h2", { class: "bk-h", text: "目录" }),
       b.toc.length ? h("ol", { class: "bk-toc" }, b.toc.map((c, i) => h("li", {}, h("a", { href: `#book-${b.id}-${c.id}`, class: c === at ? "on" : "" }, h("i", { text: String(i + 1) }), h("span", { text: c.t }), h("small", { class: "muted", text: num(c.n) }))))) : h("p", { class: "muted", text: "还没有章节。" }));
+    if (b.pub) fillTips(b, tips);
+  }
+  async function fillTips(b, box) {
+    const list = h("div");
+    const reload = async () => { try { list.replaceChildren(tipList(await api.listTips(b.id))); } catch (_) { list.replaceChildren(h("p", { class: "muted", text: "打赏记录暂时读不到。" })); } };
+    box.replaceChildren(tipBox({ api, book: b, onDone: reload }).el, h("h2", { class: "bk-h", text: "近来打赏" }), list);
+    await reload();
   }
   const removeBook = (b, to) => ask(`删除《${b.title}》？`, "整本书和所有章节都会删掉，找不回来。", "删除", async () => {
     if (!await tryDo(() => api.deleteBook(b.id), "删掉了")) return false;
@@ -116,8 +130,11 @@ export async function viewBooks({ api, $view, setCleanup }, r) {
     const fit = (by) => { size = Math.max(0, Math.min(SIZES.length - 1, size + by)); body.style.fontSize = SIZES[size] + "px"; small.disabled = !size; big.disabled = size === SIZES.length - 1; if (by) set("size", size); };
     small.onclick = () => fit(-1); big.onclick = () => fit(1); fit(0);
     const go = (c, t) => (c ? h("a", { class: "btn", href: `#book-${b.id}-${c.id}` }, t) : h("span", { class: "btn ghost off", text: t === "上一章" ? "第一章了" : "看完了" }));
+    const tips = h("div", { class: "bk-tip-box" });
     root.replaceChildren(h("div", { class: "bk-bar" }, h("a", { class: "back", href: "#book-" + b.id, text: `← ${b.title}` }), h("span", { class: "bk-row" }, small, big)), body,
-      h("div", { class: "bk-turn" }, go(b.toc[i - 1], "上一章"), h("a", { class: "btn ghost", href: "#book-" + b.id }, "目录"), go(b.toc[i + 1], "下一章")));
+      h("div", { class: "bk-turn" }, go(b.toc[i - 1], "上一章"), h("a", { class: "btn ghost", href: "#book-" + b.id }, "目录"), go(b.toc[i + 1], "下一章")),
+      b.pub ? tips : null);
+    if (b.pub) fillTips(b, tips);
   }
 
   // ---------- 作者：管一本书 ----------

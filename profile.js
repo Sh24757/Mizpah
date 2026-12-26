@@ -1,11 +1,11 @@
-import {friendPanel} from "./friends.js?v=1798248406";
-import {openHeroCard} from "./charselect.js?v=1798248406";
-import {masTitle} from "./progress.js?v=1798248406";
-import {h,modal,toast} from "./util.js?v=1798248406";
-import {CHARACTERS} from "./characters.js?v=1798248406";
-import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798248406";
-import {ADMIN_ID} from "./firebase-config.js?v=1798248406";
-import {applyCardLook,nameClass,publicLooks} from "./looks.js?v=1798248406";
+import {friendPanel} from "./friends.js?v=1798249140";
+import {openHeroCard} from "./charselect.js?v=1798249140";
+import {masTitle} from "./progress.js?v=1798249140";
+import {h,modal,toast} from "./util.js?v=1798249140";
+import {CHARACTERS} from "./characters.js?v=1798249140";
+import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798249140";
+import {ADMIN_ID} from "./firebase-config.js?v=1798249140";
+import {applyCardLook,nameClass,publicLooks} from "./looks.js?v=1798249140";
 
 function seal(uid,name){
   const hue=Array.from(uid).reduce((n,c)=>(n*31+c.codePointAt(0))%360,0);
@@ -47,8 +47,8 @@ export async function openProfile(api,uid,name){
     applyCardLook(card,stats||{});
     body.replaceChildren(...[card,
       viewer===uid?h("a",{class:"btn small",href:"#looks",onclick:()=>close()},"名片与装扮"):null,
-      viewer!==uid&&api.mode==="firebase"&&api.invite?friendPanel(api,uid,name):null,
-      api.user.isAdmin&&viewer!==uid&&api.mode==="firebase"?
+      viewer!==uid&&(api.mode==="firebase"||api.mode==="demo")&&api.invite?friendPanel(api,uid,name):null,
+      api.user.isAdmin&&viewer!==uid&&(api.mode==="firebase"||api.mode==="demo")?
         h("button",{class:"btn small",onclick:()=>compose(api,uid,name)},"✉ 以站长身份写信"):null].filter(Boolean));
     if(!stats){body.append(h("p",{class:"muted"},"资料尚未同步，暂时看不到战绩和收藏。"));return}
     const admin=account.num===ADMIN_ID;

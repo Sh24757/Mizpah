@@ -1,11 +1,12 @@
-import {h,toast,modal,fmtTime} from "./util.js?v=1798248406";
-import {avatar} from "./profile.js?v=1798248406";
+import {h,toast,modal,fmtTime} from "./util.js?v=1798249140";
+import {avatar} from "./profile.js?v=1798249140";
+import {mailPicker,refreshSocial} from "./social.js?v=1798249140";
 
 let rows=[],owner,off,ready=false,problem=false,version=0,active="";
 const listeners=new Set(),names=new Map();
 const peer=r=>r.members.find(u=>u!==owner);
 const find=uid=>rows.find(r=>peer(r)===uid);
-const stamp=r=>r.at?.toMillis?.()||0;
+const stamp=r=>{const t=r&&r.at;return t==null?0:typeof t==="number"?t:t.toMillis?t.toMillis():0};
 function unread(r){
   if(r.state==="pending")return r.from!==owner;
   if(r.last!==peer(r)||active===r.id)return false;
@@ -37,7 +38,7 @@ export function watchFriends(api){
   if(off&&owner===api.user?.uid&&!problem)return;
   off?.();off=null;const v=++version;
   rows=[];owner=api.user?.uid;active="";ready=false;problem=false;names.clear();listeners.clear();friendBadge();
-  if(!owner||api.mode!=="firebase")return;
+  if(!owner||(api.mode!=="firebase"&&api.mode!=="demo"))return;
   off=api.watchPairs(list=>{
     if(v!==version)return;
     ready=true;rows=list.sort((a,b)=>stamp(b)-stamp(a));redraw();
@@ -57,16 +58,18 @@ function write(api,r,name,gift){
   const uid=peer(r),sender=owner;
   const input=gift?h("input",{inputmode:"numeric",placeholder:"输入正整数",maxlength:15}):
     h("textarea",{rows:5,maxlength:500,placeholder:"写一封信…"});
+  const picker=gift?null:mailPicker(api);
   const send=action(gift?"确认赠送":"寄出",async()=>{
     const value=input.value.trim();
     if(!value||gift&&!/^[1-9]\d{0,14}$/.test(value))return toast(gift?"请输入正整数":"请填写内容");
     if(sender!==owner||find(uid)?.state!=="friends")return toast("好友关系已变化");
     if(gift&&!confirm("确认给 "+name+" 赠送 "+value+" 源晶？到账后无法撤回。"))return;
-    await api.friendPost(uid,r.id,gift?"":value,gift?Number(value):0);
+    if(!gift)await refreshSocial(api);
+    await api.friendPost(uid,r.id,gift?"":value,gift?Number(value):0,gift?null:picker.sel());
     close();toast(gift?"已赠送 "+value+" 源晶":"信已寄出");
   });
-  const hint=h("p",{class:"muted"},gift?"正在读取余额…":"对方将在站内邮箱收到来信。");
-  const close=modal(h("h3",{},(gift?"赠送源晶给 ":"写信给 ")+name),hint,input,
+  const hint=h("p",{class:"muted"},gift?"正在读取余额…":"对方将在站内邮箱收到来信。可选用已解锁的信纸和火漆。");
+  const close=modal(h("h3",{},(gift?"赠送源晶给 ":"写信给 ")+name),hint,input,picker&&picker.el,
     h("div",{class:"row"},send,action("取消",()=>close())));
   if(gift)api.getPlayer().then(p=>hint.textContent="可用源晶 ◆ "+p.crystals).catch(()=>hint.textContent="余额暂不可用");
   input.focus();
