@@ -476,6 +476,13 @@ body.no-scroll { overflow: hidden; }
 @media (max-height: 500px) { .fs-segs { justify-content: flex-end; } }
 
 .bz-jump { position: absolute; right: 30px; bottom: 150px; width: 54px; height: 54px; pointer-events: auto; }
+/* 乱斗按键外面那一圈：--k 是好了几成（冷却、大招攒了多少） */
+.brawl-pad .cdr { position: absolute; border-radius: 50%; pointer-events: none; background: conic-gradient(var(--rc, rgba(255,255,255,.85)) calc(var(--k, 1) * 360deg), rgba(255,255,255,.12) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px)); }
+.brawl-pad .pb { position: absolute; border-color: transparent; background: rgba(18,15,38,.55); } .brawl-pad .pb .cdr { inset: -2px; }
+.az-atk .cdr { width: 100px; height: 100px; left: 50%; top: 50%; margin: -50px 0 0 -50px; --rc: #ffb347; } .az-sup .cdr { width: 78px; height: 78px; left: 50%; top: 50%; margin: -39px 0 0 -39px; --rc: #9fd1ff; }
+.brawl-pad .cool .stick-label, .brawl-pad .pb.cool > span, .bz-jump.cool { color: rgba(255,255,255,.5); }
+.az-sup[style]:not(.cool) .js-base { background: rgba(243,210,122,.34); border-color: #ffe08a; box-shadow: 0 0 18px rgba(255,214,120,.6); } .az-sup:not(.cool) .cdr { --rc: #ffe08a; } .az-sup[style]:not(.cool) .stick-label { color: #fff3cf; }
+.fs-game.watching .pad4 { display: none !important; } /* 看别人打完：按键收起来 */
 @media (max-height: 500px) { .bz-jump { right: 34px; bottom: 148px; width: 50px; height: 50px; } }
 
 /* ===== 游戏里：不缩放、不选字、不弹出复制粘贴 ===== */
@@ -1454,3 +1461,34 @@ body.mood-home[data-mood=crimson] .h-hero { filter: saturate(1.05) hue-rotate(-8
   .mem-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); width: min(100%, calc((100svh - 118px) * 3 + 40px)); }
   .mem-card { font-size: clamp(22px, 8vh, 34px); }
 }
+
+/* ===== 长夜乱斗：开局页、结算页（2026-12-26） ===== */
+.brawl-fs .overlay { background: rgba(8,7,15,.9); justify-content: flex-start; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); overscroll-behavior: contain; }
+.brawl-fs .overlay::before, .brawl-fs .overlay::after { content: ""; flex: none; } .brawl-fs .overlay::before { margin-top: auto; } .brawl-fs .overlay::after { margin-bottom: auto; }
+.brawl-fs .overlay > * { flex: none; }
+.brawl-fs .overlay > .ov-btns { position: sticky; bottom: 0; z-index: 1; margin-top: 2px; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); width: 100%; }
+.brawl-fs .overlay:has(.bm) > .ov-btns { background: linear-gradient(rgba(8,7,15,0), rgba(8,7,15,.96) 14px); } /* 开局页会长到要滑，字从按钮底下过时别叠在一起 */
+.brawl-fs:has(.overlay:not([hidden])) > :is(.pad4, .pause-btn) { visibility: hidden; } /* 弹着页面时，底下的按键别透上来 */
+.brawl-fs .overlay > .ov-btns .btn { min-width: 104px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; } .brawl-fs .overlay > .ov-btns .btn.big { min-width: 180px; }
+.bm { width: min(980px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 14px; text-align: left; }
+.bm > div { background: rgba(255,255,255,.035); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.bm h4 { margin: 14px 0 7px; font-size: 13px; font-weight: 400; color: var(--muted); } .bm h4:first-child { margin-top: 0; }
+.bm-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.bm-pic { flex: none; border-radius: 14px; background: radial-gradient(circle at 50% 62%, rgba(159,140,255,.2), rgba(255,255,255,.03) 70%); }
+.bm-who { min-width: 0; flex: 1; } .bm-who h3 { display: inline-block; margin: 0 8px 2px 0; font-family: var(--serif); font-size: 26px; color: var(--gold); }
+.bm-class { display: inline-block; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--violet); color: var(--violet); font-size: 12px; vertical-align: 5px; }
+.bm-who .stats { margin: 6px 0 10px; } .bm .stat { grid-template-columns: 3em minmax(0, 1fr); } .cs-info .stat:has(> :last-child.bar) { grid-template-columns: 3em minmax(0, 1fr); }
+.bm-say { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; align-items: start; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.bm-say i { font-style: normal; font-size: 12px; line-height: 21px; color: var(--muted); } .overlay .bm-say p { max-width: none; font-size: 13px; line-height: 21px; color: #cfc9e6; } .bm-say b { color: var(--gold); margin-right: 8px; font-weight: 600; }
+.bm-maps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.bm-maps button, .bm-levels button { display: grid; justify-items: center; gap: 5px; padding: 7px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.bm-maps img, .bm-any { width: 100%; max-width: 92px; aspect-ratio: 1; border-radius: 8px; image-rendering: pixelated; } .bm-any { display: grid; place-items: center; background: rgba(255,255,255,.05); font: 30px var(--serif); color: var(--muted); }
+.bm-maps b, .bm-levels b { font-size: 14px; font-weight: 600; } .bm-levels span { font-size: 12px; color: var(--muted); }
+.bm-maps button.on, .bm-levels button.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(243,210,122,.3); } .bm button.on b { color: var(--gold); }
+.overlay p.bm-note { max-width: none; font-size: 12px; margin: 7px 0 0; line-height: 1.5; }
+.bm-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bm-help { margin-top: 12px; font-size: 13px; color: #cfc9e6; } .bm-help summary { cursor: pointer; color: var(--gold); padding: 4px 0; } .bm-help ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.7; }
+.overlay p.bm-paid { color: var(--gold); font-size: 16px; } .overlay p.bm-last:empty { display: none; }
+@media (max-width: 480px) { .brawl-fs .run-stats { display: grid; grid-template-columns: repeat(2, 128px); } }
+@media (max-width: 720px) { .bm { grid-template-columns: minmax(0, 1fr); gap: 10px; } .bm > div { padding: 12px 13px; } }
+@media (max-height: 500px) { .brawl-fs .overlay { gap: 6px; } .brawl-fs .overlay h2 { font-size: 22px; letter-spacing: 2px; } .brawl-fs .overlay > .ov-btns { padding-top: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); } .brawl-fs .overlay > .ov-btns .btn { min-height: 40px; } .bm > div { padding: 10px 12px; } .bm-maps img, .bm-any { max-width: 64px; } }

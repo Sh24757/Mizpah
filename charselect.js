@@ -1,13 +1,13 @@
-import { loadIllustrated } from "./illustrated.js?v=1798300878";
+import { loadIllustrated } from "./illustrated.js?v=1798305750";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798300878";
-import { h, toast } from "./util.js?v=1798300878";
-import { sfx } from "./sfx.js?v=1798300878";
-import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798300878";
-import { Fighter } from "./fighter.js?v=1798300878";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798300878";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798305750";
+import { h, toast } from "./util.js?v=1798305750";
+import { sfx } from "./sfx.js?v=1798305750";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798305750";
+import { Fighter } from "./fighter.js?v=1798305750";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798305750";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -17,7 +17,7 @@ function realHit(c) {
     return { total: per * n, label: n > 1 ? `${n}×${per}` : String(per) };
   } catch (_) { return { total: c.stats.atk, label: String(c.stats.atk) }; }
 }
-function makePreview(canvas, size) {
+export function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const W = size.w, H = size.h;
@@ -84,7 +84,8 @@ export function portrait(c, cls = "cs-face") {
 
 // blocked(c)：返回一句话就表示这个模式里不能选（比如闯关还没做好的角色），按钮上显示这句话
 /* owned：不给 = 谁都能选（电脑、陪练）；"mine" / 数组 / null = 我自己用的，没解锁的英雄要先用源晶买（站长全部都有） */
-export function openCharSelect({ title = "选择角色", current, owned, onPick, onCancel, blocked, note, onBought }) {
+/* about(c)：别的玩法（长夜乱斗）用自己的一套数值和招式介绍，换掉竞技场那一套 */
+export function openCharSelect({ title = "选择角色", current, owned, onPick, onCancel, blocked, note, onBought, about }) {
   let sel = CHARACTERS.find((c) => c.id === current) || CHARACTERS[0];
   const own = (c) => owned === undefined || heroOwned(c) || owned === null || (Array.isArray(owned) && owned.includes(c.id));
   const has = (c) => own(c) && !(blocked && blocked(c));
@@ -120,13 +121,13 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       h("div", { class: "char-title", text: (sel.era ? sel.era + " · " : "") + sel.title }),
       h("h3", { text: sel.name }), classRow(sel),
       h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: sel.desc })),
-      h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200, `${sel.stats.hp}`), bar("普攻", dmg, 40, hitInfo.label), bar("速度", sel.stats.speed, 300)),
+      ...(about ? [] : [h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200, `${sel.stats.hp}`), bar("普攻", dmg, 40, hitInfo.label), bar("速度", sel.stats.speed, 300))]),
       myMastery() ? masteryRow(sel, myMastery()[sel.id]) : "",
       h("button", { class: "skin-btn", onclick: () => openSkins(sel, draw) }, h("span", { text: "皮肤" }), h("b", { text: SKIN_INFO[skinOf(sel)].name }), h("i", { text: `${skinsFor(sel).length}/${allSkinsFor(sel).length} 款 ›` })),
-      h("p", { class: "muted admin-only", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${sel.stats.hp} → ${Math.round(sel.stats.hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
+      ...(about ? about(sel) : [h("p", { class: "muted admin-only", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${sel.stats.hp} → ${Math.round(sel.stats.hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
       h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
       sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : "",
-      sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : "",
+      sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : ""]),
       note ? h("p", { class: "muted", style: "margin:6px 0 0;font-size:12px", text: note }) : "");
     list.replaceChildren(...CHARACTERS.map((c) => h("button", { class: "cs-tile" + (c === sel ? " on" : "") + (own(c) ? "" : " locked"), "data-sfx": "none", onclick: () => { sel = c; draw(); sfx.pick(c.id); /* 每个角色自己的三个音 */ } },
       portrait(c), h("span", { class: "cs-name", text: c.name }), myMastery() && myMastery()[c.id] ? h("span", { class: "cs-mas", style: `color:${masTitle(myMastery()[c.id].lv).col}`, text: `Lv${myMastery()[c.id].lv}` }) : "", h("span", { class: "cs-tag", text: CLASS_OF[c.id] || "" }), blocked && blocked(c) ? h("span", { class: "cs-tag", text: "未开放" }) : own(c) ? "" : h("span", { class: "cs-tag price" + (c.dawn ? " dawn" : ""), text: heroCost(c).tag }))),

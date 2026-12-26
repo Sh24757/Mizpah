@@ -3,9 +3,9 @@
    site-day 工地白天 / site-dusk 工地傍晚 / shed-night 工棚夜里 / site-night 工地夜里 / site-dawn 工地天亮。
    加新背景：在 BGS 里加一个同名函数就行；要画在人前面的东西，写成函数的 front。第三幕以后的背景在 story-scenes2.js。 */
 
-import { drawRig } from "./rig.js?v=1798300878";
-import { patches } from "./rig-looks.js?v=1798300878";
-import "./story-looks.js?v=1798300878"; /* 剧情里的人的样子 */
+import { drawRig } from "./rig.js?v=1798305750";
+import { patches } from "./rig-looks.js?v=1798305750";
+import "./story-looks.js?v=1798305750"; /* 剧情里的人的样子 */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 固定的伪随机：同一个种子每帧画出来一样，不会闪 */

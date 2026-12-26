@@ -1,9 +1,9 @@
-import { keysFor, keyName } from "./keybinds.js?v=1798300878";
-import { stickSens, cancelRange } from "./settings.js?v=1798300878";
-import { canDodgeAtk } from "./characters.js?v=1798300878";
+import { keysFor, keyName } from "./keybinds.js?v=1798305750";
+import { stickSens, cancelRange } from "./settings.js?v=1798305750";
+import { canDodgeAtk } from "./characters.js?v=1798305750";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1798300878";
+import { h } from "./util.js?v=1798305750";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -437,10 +437,17 @@ export function brawlControls(game) {
     : stick("js-zone" + (getScheme() === "fixed" ? " fixed" : ""), (v) => game().move(v || [0, 0]), () => game().move([0, 0]), null, getScheme() === "fixed");
   const atk = stick("aim-zone az-atk", (v) => game().preview("atk", v), (v) => game().attack(v), "攻");
   const sup = stick("aim-zone az-sup", (v) => game().preview("sup", v), (v) => game().super(v), "大招");
-  const dashBtn = h("button", { class: "pb bz-dash" }, "冲");
+  const dashT = h("span", { text: "冲" }), dashBtn = h("button", { class: "pb bz-dash" }, dashT);
   dashBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); game().dash(null); });
   const jumpBtn = h("button", { class: "pb bz-jump" }, "跳");
   jumpBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); game().jump(); });
+  /* 好没好一眼看得出来（2026-12-26）：按键外面一圈是冷却 / 大招攒了几成，没好的时候变暗，大招好了发光。喜灵的拐杖还在地上时，「冲」变成「换」 */
+  const keys = [[atk, "atk"], [sup, "sup"], [dashBtn, "dash"], [jumpBtn, "jump"]]; for (const [el] of keys) el.append(h("i", { class: "cdr" }));
+  let seen = false; const tick = setInterval(() => {
+    if (!atk.isConnected) { if (seen) clearInterval(tick); return; } seen = true; const g = game(), s = g && g.status && g.status(); if (!s) return;
+    for (const [el, k] of keys) { const v = s[k].toFixed(2); if (el._k === v) continue; el._k = v; el.style.setProperty("--k", v); el.classList.toggle("cool", s[k] < 1); }
+    const t = s.again ? "换" : "冲"; if (dashT.textContent !== t) dashT.textContent = t;
+  }, 80);
   return h("div", { class: "pad4 brawl-pad" }, move, h("div", { class: "bz-right" }, sup, atk, dashBtn, jumpBtn));
 }
 
