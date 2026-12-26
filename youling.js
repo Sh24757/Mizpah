@@ -1,10 +1,10 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798245477";
-import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798245477";
-import { SPELLS } from "./spells.js?v=1798245477";
-import { ownOf } from "./talents.js?v=1798245477";
-import { keysFor, keyName } from "./keybinds.js?v=1798245477";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798245477";
-import { h } from "./util.js?v=1798245477";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798245987";
+import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798245987";
+import { SPELLS } from "./spells.js?v=1798245987";
+import { ownOf } from "./talents.js?v=1798245987";
+import { keysFor, keyName } from "./keybinds.js?v=1798245987";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798245987";
+import { h } from "./util.js?v=1798245987";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -49,6 +49,7 @@ const SYN = [
   [/登陆/g,"登录"], [/如何|怎样|咋|怎能/g,"怎么"], [/怎么么/g,"怎么"], [/人物|英雄/g,"角色"], [/机器人对战|电脑对战|打电脑|ai对战|对战电脑/g,"人机"],
   [/键位|快捷键|改键|按钮设置/g,"按键"], [/多少钱|多少源晶|贵不贵|要钱吗|免费吗|收费/g,"价格"], [/2\.5d|25d|平面对战/g,"忍斗"],
   [/五夜|5夜/g,"第五夜"], [/第10夜/g,"第十夜"], [/第第/g,"第"], [/闪现/g,"喜游"], [/哪位|哪一个|哪个人/g,"哪个"], [/啥/g,"什么"],
+  [/可卡([了死顿住爆])/g,"很卡$1"], [/(网站|网页|页面|游戏|手机|电脑|平板|画面|起来)可卡$/g,"$1很卡"], /* 「游戏可卡了」是说很卡，不是找可卡这个人 */
 ];
 export function norm(input){
   let q=String(input||"").toLowerCase().replace(/[\s，。？！?!、,.~～…：:；;“”"'‘’（）()「」《》／]/g,"");
@@ -260,8 +261,8 @@ const RULES=[
   R("relation",c=>c.people.length>=2 && !SKILL_Q.test(c.q),
     c=>c.people.length>=2?relation(c,c.people[0],c.people[1]):null,
     ["西蒙和凯里什么关系","他们俩认识吗"]),
-  R("two-names",c=>/西怜/.test(c.q)&&(/喜灵/.test(c.q)?/关系|是不是|同一|一个人|区别|为什么|还是|就是|是喜灵|是西怜/:/名字|为什么叫|怎么叫/).test(c.q),
-    c=>c.say("西怜就是喜灵，两个名字，同一位。\n名字的来历站里还没写，我不乱讲。",["喜灵是谁？","西怜怎么玩","其他情灵呢？"])),
+  R("two-names",c=>/西怜/.test(c.q)&&(/喜灵/.test(c.q)?/关系|是不是|同一|一个人|区别|为什么|还是|就是|是喜灵|是西怜|怎么来/:/名字|为什么叫|怎么叫|怎么来|来历|由来/).test(c.q)||/喜灵|西怜/.test(c.q)&&/听错|叫错/.test(c.q),
+    c=>c.say("西怜就是喜灵，同一位。可卡把喜灵的名字听错了，那时候喜灵和西蒙的故事早就传开了，喜灵也就将错就错，这个名字用了一整个纪元。\n换我的话，光是要不要纠正，就能愁上一整个纪元。",["喜灵是谁？","西怜怎么玩","其他情灵呢？"])),
   R("me-xiling",c=>/喜灵|西怜/.test(c.q)&&/你|忧灵/.test(c.q)&&/关系|认识|喜欢|朋友/.test(c.q),
     c=>c.say("喜灵啊。每回喜灵出门我都担心，等喜灵回来，我又想听一路上的事。",["你在担心什么？","喜灵是谁？"])),
   R("who",c=>(c.people.length && (LORE_Q.test(c.q) || (!c.people[0].hero && !SKILL_Q.test(c.q)))) && !/你是谁|你叫/.test(c.q),
