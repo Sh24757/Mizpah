@@ -1,8 +1,8 @@
-import {drawEnsemble} from "./ensemble.js?v=1798250694";
-import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1798250694";
-import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1798250694";
-import { drawIllustratedRun } from "./illustrated-run.js?v=1798250694";
-import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1798250694";
+import {drawEnsemble} from "./ensemble.js?v=1798300878";
+import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1798300878";
+import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1798300878";
+import { drawIllustratedRun } from "./illustrated-run.js?v=1798300878";
+import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1798300878";
 
 export const ILLUSTRATED_LOOKS = {
   chenluo: "沙金斗篷、金边书和菱晶短杖，拆解时伸手摄取金光",
@@ -11,7 +11,7 @@ export const ILLUSTRATED_LOOKS = {
   weijie: "蓝灰风衣、长围巾和细剑，一次出剑闪出三段冷光",
   selians: "全罩铁盔、暗红破披风和双手重剑",
   ximeng: "苔绿猎装、木弓和背箭袋",
-  xiancai: "紫灰兜帽、面罩、匕首和随身笔记",
+  xiancai: "紫灰兜帽里垂下的长发、短披肩、两层裙摆、匕首和随身笔记",
   yanxin: "岩片肩甲、赭色腰布和宽刃石剑"
 };
 
@@ -63,9 +63,9 @@ export function loadIllustrated(id) {
       image.onerror = () => resolve(null);
     });
     textures.set(id, { image, ready });
-    const version = id === "weijie" ? 2 : 1;
-    image.src = new URL(`./art/illustrated/${id}.webp?v=${version}`, import.meta.url).href;
-    preloadIllustratedMotion(id);
+    const version = id === "weijie" ? 2 : 1, girl = id === "xiancai"; /* 闲材只要一张头（illustrated-jump.js 的 hoodedHead），身子全是画的，旧的整身图不用了 */
+    image.src = new URL(`./art/illustrated/${girl ? "xiancai-head" : id}.webp?v=${version}`, import.meta.url).href;
+    if (!girl) preloadIllustratedMotion(id);
     if (id === "selians") { preloadCombo(); loadSeliansMotion(); }
   }
   return textures.get(id).ready;
@@ -161,6 +161,7 @@ export function drawIllustrated(ctx, s, p, colors, rig) {
   if (id !== "selians") {
     loadIllustrated(id);
     if (drawEnsemble(ctx,s,textures.get(id)?.image,rig)) return true;
+    if (id === "xiancai") return drawEnsemble(ctx, { ...s, st: "idle" }, textures.get(id)?.image, rig);
   }
   const airAttack = s.st === "attack" && s.move === "air";
   const pose = spriteAt(s);

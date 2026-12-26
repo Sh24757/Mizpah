@@ -88,7 +88,7 @@ export const CHARACTERS = [
     price: 5000,
     desc: "对朋友几乎什么都能容，对凯里却一点都没忘。话少，心里有数，最后一箭射杀了凯里。",
     stats: { hp: 85, atk: 11, speed: 205, jump: 540 },
-    colors: { cloak: "#3d5a3a", cloakDark: "#273b26", skin: "#e9cfa9", hair: "#3a2c22", blade: "#e8dcc0", glow: "#a8e07a" },
+    colors: { cloak: "#3d5a3a", cloakDark: "#273b26", skin: "#e9cfa9", hair: "#543c2b", blade: "#e8dcc0", glow: "#a8e07a" },
     skill: { name: "放不下的一箭", desc: "按住蓄力（最多 1 秒），松手射出一支贯穿、会追踪的重箭，闪避躲不掉（闪到一半会被打断），把人远远打飞（伤害不高）；射出那一下还会把身边的人震开，自己也被后坐力往后推开一大段，用来保命。蓄得越久飞得越快。普攻打中 15 下攒满一次。" },
     passive: { name: "记仇", desc: "挨打之后 4 秒内，射出的箭伤害 +20%。" },
     grudge: { t: 4, add: 0.2 }, // 被动：挨打后 t 秒内伤害 +add
@@ -109,7 +109,7 @@ export const CHARACTERS = [
     price: 5000,
     desc: "送进凯里王城的质子，也是众多探子中的一个。一辈子都是被安排的人，做事谨慎；唯一一次自己做主，是烧掉记录、替西蒙赴死。",
     stats: { hp: 60, atk: 15, speed: 250, jump: 570 },
-    colors: { cloak: "#4a3550", cloakDark: "#2e2033", skin: "#ecd3b3", hair: "#1f1a24", blade: "#d8dde6", glow: "#ff9a5c" },
+    colors: { cloak: "#574064", cloakDark: "#35263e", skin: "#f0d8bc", hair: "#30264a", blade: "#d8dde6", glow: "#ff9a5c" },
     skill: { name: "焚卷", desc: "把对手身上的蜡烛一次烧光：身边燃起火焰，蜡烛越多伤害越高，烧满 5 根还会让对手眩晕 1 秒。每根蜡烛把自己 10% 的最大生命转成护盾（5 根 = 50%；残血也能拿满盾，血最多扣到剩 1 点）。放完立刻重置遁地（可以连着遁两次），之后 3 秒「果断」：出刀更快、不会被打断。普攻打中 10 下攒满一次。烧完之后对手身上还会着 4 秒烈火，蜡烛越多烧得越旺。" },
     passive: { name: "记录", desc: "普攻打中、从地下钻出来打中，都会在对手身上点一根蜡烛（记下一笔），最多 5 根，对手头上看得到。打中还会点着对手，灼烧 2.5 秒（持续伤害，霸体挡不住）。大招会把蜡烛全部烧掉。" },
     recorder: 5,      // 被动：最多记 5 笔

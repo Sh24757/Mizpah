@@ -1,8 +1,9 @@
 // 小游戏《星夜滑翔》：在弥斯迦的夜空里自由滑翔，拾取星光与源晶碎片，躲开暗影弹幕和裂隙。
-import { h } from "./util.js?v=1798250694";
-import { sfx } from "./sfx.js?v=1798250694";
-import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798250694";
-import { trailPicker, myTrail, refreshLooks } from "./looks.js?v=1798250694";
+import { h, toast } from "./util.js?v=1798300878";
+import { sfx } from "./sfx.js?v=1798300878";
+import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798300878";
+import { miniPause, miniBack, bestNote, fingerOnly } from "./mini-shell.js?v=1798300878";
+import { trailPicker, myTrail, refreshLooks } from "./looks.js?v=1798300878";
 
 export const meta = {
   id: "glide",
@@ -19,19 +20,18 @@ const RING_WARN = 0.5, RING_FAR = 110; /* 圆环弹散开前先闪多久（秒�
 const rand = (a, b) => a + Math.random() * (b - a);
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
 
-export function create(root, { onScore, api, best = 0 } = {}) {
+export function create(root, { onScore, api, getBest = () => 0 } = {}) {
   const canvas = h("canvas", { "aria-label": "星夜滑翔" });
   const hearts = h("div", { class: "hearts" });
   const sc = h("div", { class: "sc" });
   const overlay = h("div", { class: "overlay" });
-  const pauseBtn = h("button", { class: "gl-pause", "aria-label": "暂停", hidden: true, onclick: () => pause() }, "❚❚");
   const touch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-  root.append(h("div", { class: "stage glide" + (touch ? " touch" : "") }, canvas,
-    h("div", { class: "hud" }, hearts, h("div", { class: "gl-right" }, sc, pauseBtn)), overlay));
+  const hold = miniPause({ overlay, live: () => started && !dead, info: () => `现在 ${S.score} 分`, onHold: () => releaseAll(), onQuit: () => endRun("滑翔结束") });
+  root.append(h("div", { class: "stage mini glide" + (touch ? " touch" : "") }, canvas,
+    h("div", { class: "hud" }, hearts, h("div", { class: "gl-right" }, sc, hold.btn)), overlay));
 
   const ctx = canvas.getContext("2d");
-  let W = 0, H = 0, raf = 0, last = 0, dead = true, started = false, paused = false, S = null;
-  let bestScore = best || 0;
+  let W = 0, H = 0, raf = 0, last = 0, dead = true, started = false, S = null, asking = null; /* asking：正在问要不要复活 */
   const keys = {};
   const drag = { on: false, id: null, x: 0, y: 0 };
   const stars = [];
@@ -58,7 +58,7 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     hearts.textContent = "♥".repeat(Math.max(0, S.p.hp)) + "♡".repeat(Math.max(0, cap - S.p.hp));
     const bits = [`${S.score} 分`];
     if (S.combo > 1) bits.push(`${S.combo} 连`);
-    if (S.p.shield > 0) bits.push("护盾");
+    if (S.p.shield > 0 || S.p.ward) bits.push("护盾");
     if (S.p.magnet > 0) bits.push("磁铁");
     sc.textContent = bits.join(" · ");
   }
@@ -76,13 +76,13 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     trailId = myTrail();
     const hp = 3 + (aid.life ? 1 : 0);
     S = {
-      p: { x: W * 0.5, y: H * 0.62, vx: 0, vy: 0, r: 7, hp, maxHp: hp, inv: 1.8, shield: aid.shield ? 8 : 0, magnet: 0, face: -Math.PI / 2 },
-      bits: [], shots: [], warns: [], rifts: [], picks: [], parts: [], texts: [], trail: [],
+      p: { x: W * 0.5, y: H * 0.62, vx: 0, vy: 0, r: 7, hp, maxHp: hp, inv: 1.8, shield: 0, ward: !!aid.shield, /* ward：开局买的护盾，挡掉一下才没；shield：路上捡的，几秒就没 */ magnet: 0, face: -Math.PI / 2 },
+      bits: [], shots: [], warns: [], rifts: [], picks: [], parts: [], texts: [], trail: [], trailT: 0,
       score: 0, combo: 0, comboT: 0, time: 0, spawn: 1.1, pickT: 9, shake: 0, flash: 0, hurtFlash: 0
     };
     for (let i = 0; i < 4; i++) spawnBit("star");
     spawnBit("gem");
-    dead = false; started = true; paused = false; pauseBtn.hidden = false; hud();
+    dead = false; started = true; hud();
   }
 
   function difficulty() {
@@ -177,8 +177,9 @@ export function create(root, { onScore, api, best = 0 } = {}) {
 
   function hurt() {
     const p = S.p; if (p.inv > 0 || dead) return;
-    if (p.shield > 0) {
-      p.shield = 0; p.inv = 0.7; S.shake = 6; S.flash = 0.18;
+    if (p.shield > 0 || p.ward) {
+      if (p.shield > 0) p.shield = 0; else p.ward = false; /* 先用捡来的，那个反正几秒就没 */
+      p.inv = 0.7; S.shake = 6; S.flash = 0.18;
       burst(p.x, p.y, "#f3d27a", 18, 210); floatText(p.x, p.y - 16, "护盾碎了", "#f3d27a");
       sfx.shieldBreak(); hud(); return;
     }
@@ -189,10 +190,10 @@ export function create(root, { onScore, api, best = 0 } = {}) {
   function offerEnd() {
     dead = true; started = false;
     if (!revived) {
-      miniRevive(overlay, {
+      asking = miniRevive(overlay, {
         api, title: "夜色吞没了滑翔", line: `得分 ${S.score}。可以花源晶复活一次。`,
         onRevive: () => {
-          revived = true; dead = false; started = true; paused = false; pauseBtn.hidden = false;
+          asking = null; revived = true; dead = false; started = true;
           S.p.hp = Math.max(1, S.p.maxHp); S.p.inv = AID.mini.inv; S.p.shield = Math.max(S.p.shield, 1.2);
           S.shots = []; S.warns = []; S.rifts = []; hud();
         },
@@ -220,40 +221,29 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     } catch (_) { return "源晶没存上，检查一下网络。"; }
   }
 
-  function endRun() {
-    dead = true; started = false; pauseBtn.hidden = true;
-    onScore && onScore(S.score);
-    const isBest = S.score > bestScore;
-    if (isBest) bestScore = S.score;
-    sfx.lose();
-    const msg = h("p");
-    const title = "夜色吞没了滑翔";
-    const line = `得分 ${S.score}` + (isBest ? " · 新纪录" : ` · 最高 ${bestScore}`);
-    overlay.replaceChildren(
-      h("h2", { text: title }),
-      msg,
-      h("button", { class: "btn solid", onclick: () => { resize(); showStart("再滑一次"); } }, "再滑一次")
-    );
-    overlay.hidden = false;
-    grantGems(S.score).then((t) => { msg.textContent = line + "\n" + t; }); /* 只改这一局的那段字，存档慢也不会写到下一局的结算页上 */
+  /* 这一局算账：最高分、源晶、本周排行。一局只算一次。返回结算页要写的源晶那句 */
+  function settle() {
+    S.done = true; onScore && onScore(S.score);
     if (api && api.user && S.score > 0) api.submitGlide(S.score).catch((e) => console.warn("星夜滑翔排行没存上", e));
+    return grantGems(S.score);
+  }
+  function endRun(title = "夜色吞没了滑翔") {
+    dead = true; started = false; asking = null;
+    sfx.lose();
+    const line = `得分 ${S.score}` + bestNote(S.score, getBest()), msg = h("p", { text: line });
+    const again = () => { resize(); overlay.hidden = true; reset({ shield: false, life: false }); sfx.go(); };
+    overlay.replaceChildren(miniBack(), h("h2", { text: title }), msg,
+      h("div", { class: "ov-btns" },
+        h("button", { class: "btn solid", type: "button", onclick: again }, "再滑一次"), /* 直接开打；要买护盾、换拖尾走旁边那个 */
+        h("button", { class: "btn ghost", type: "button", onclick: () => { resize(); showStart("再滑一次"); } }, "买援助 · 换拖尾")));
+    overlay.hidden = false; overlay.scrollTop = 0;
+    settle().then((t) => { msg.textContent = line + "\n" + t; }); /* 只改这一局的那段字，存档慢也不会写到下一局的结算页上 */
   }
 
-  /* 松开所有方向键和拖拽：窗口失去焦点、暂停时用，不然收不到松开的消息，角色会一直往那边飘 */
+  /* 松开所有方向键和拖拽：暂停、切到别的窗口时用，不然收不到松开的消息，角色会一直往那边飘 */
   function releaseAll() {
     for (const k in keys) keys[k] = false;
     drag.on = false; drag.id = null;
-  }
-  function pause() {
-    if (dead || paused) return;
-    paused = true; releaseAll(); pauseBtn.hidden = true;
-    const go = h("button", { class: "btn solid", onclick: resume }, "继续");
-    overlay.replaceChildren(h("h2", { text: "暂停" }), h("p", { text: `现在 ${S.score} 分` }), go);
-    overlay.hidden = false;
-  }
-  function resume() {
-    if (!paused) return;
-    paused = false; releaseAll(); overlay.hidden = true; pauseBtn.hidden = false;
   }
 
   function update(dt) {
@@ -300,7 +290,8 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     S.flash = Math.max(0, S.flash - dt);
     S.hurtFlash = Math.max(0, S.hurtFlash - dt);
 
-    S.trail.push({ x: p.x, y: p.y, life: trailId === "plain" ? 0.42 : 0.5, a: p.face });
+    S.trailT += dt; /* 一秒最多记 60 个点：以前每帧记一个，120 帧的手机上拖尾只有一半长 */
+    if (S.trailT > 1 / 70) { S.trailT = 0; S.trail.push({ x: p.x, y: p.y, life: trailId === "plain" ? 0.42 : 0.5, a: p.face }); }
     if (S.trail.length > (trailId === "plain" ? 28 : 22)) S.trail.shift();
     for (const t of S.trail) t.life -= dt;
     S.trail = S.trail.filter((t) => t.life > 0);
@@ -354,8 +345,9 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     const g = ctx.createRadialGradient(W * 0.78, H * 0.12, 8, W * 0.5, H * 0.55, Math.max(W, H));
     g.addColorStop(0, "#2c2758"); g.addColorStop(0.45, "#141228"); g.addColorStop(1, "#07060f");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "rgba(240,230,200,0.9)"; ctx.beginPath(); ctx.arc(W * 0.84, H * 0.13, Math.min(28, W * 0.06), 0, TAU); ctx.fill();
-    ctx.fillStyle = "#151329"; ctx.beginPath(); ctx.arc(W * 0.84 + 9, H * 0.13 - 5, Math.min(24, W * 0.052), 0, TAU); ctx.fill();
+    const my = Math.max(84, H * 0.13); /* 屏幕矮时往下挪，不跟右上角的分数叠在一起 */
+    ctx.fillStyle = "rgba(240,230,200,0.9)"; ctx.beginPath(); ctx.arc(W * 0.84, my, Math.min(28, W * 0.06), 0, TAU); ctx.fill();
+    ctx.fillStyle = "#151329"; ctx.beginPath(); ctx.arc(W * 0.84 + 9, my - 5, Math.min(24, W * 0.052), 0, TAU); ctx.fill();
     const t = S ? S.time : 0;
     for (const s of stars) {
       const y = (s.y + t * 12 * s.z) % (H + 8);
@@ -392,18 +384,21 @@ export function create(root, { onScore, api, best = 0 } = {}) {
       }
     } else if (id === "leaf") {
       for (let i = 0; i < n; i++) {
-        const t = T[i], k = t.life / 0.5;
-        ctx.save(); ctx.translate(t.x, t.y); ctx.rotate((t.a || 0) + i * 0.4);
-        ctx.globalAlpha = k * 0.75; ctx.fillStyle = i % 2 ? "#f3d27a" : "#ffe9a8";
-        ctx.beginPath(); ctx.moveTo(0, -3.4 * k - 1); ctx.quadraticCurveTo(3.2, 0, 0, 3.4 * k + 1); ctx.quadraticCurveTo(-3.2, 0, 0, -3.4 * k - 1); ctx.fill();
+        const t = T[i], k = Math.max(0, t.life / 0.5), r = 3 + k * 4.6, out = 1 - k; /* 越旧的叶子越小，左右飘着往下落 */
+        ctx.save(); ctx.translate(t.x + Math.sin(t.x * 0.21 + t.y * 0.17) * 12 * out, t.y + 16 * out); ctx.rotate((t.a || 0) + t.x * 0.09 + out * 3);
+        ctx.globalAlpha = 0.25 + k * 0.7; ctx.fillStyle = ["#f3d27a", "#ffe9a8", "#e0a94a"][Math.round(t.x + t.y) % 3 | 0] || "#f3d27a";
+        ctx.beginPath(); ctx.moveTo(0, -r * 1.35); ctx.quadraticCurveTo(r, 0, 0, r * 1.35); ctx.quadraticCurveTo(-r, 0, 0, -r * 1.35); ctx.fill();
         ctx.restore();
       }
     } else if (id === "stardust") {
       for (let i = 0; i < n; i++) {
-        const t = T[i], k = t.life / 0.5;
-        ctx.globalAlpha = k * 0.8; ctx.fillStyle = i % 2 ? "#9fe7ff" : "#e8f6ff";
-        ctx.fillRect(t.x - 1, t.y - 1, 1.6 + k * 1.8, 1.6 + k * 1.8);
-        if (i % 3 === 0) { ctx.fillStyle = "#fff"; ctx.fillRect(t.x + 2, t.y - 2, 1.2, 1.2); }
+        const t = T[i], k = Math.max(0, t.life / 0.5), out = 1 - k, n3 = Math.abs(Math.round(t.x * 3 + t.y * 5)), z = 2.4 + k * 3; /* n3 按位置算，同一颗每帧都一样，不会乱闪 */
+        ctx.globalAlpha = 0.25 + k * 0.75; ctx.fillStyle = n3 % 2 ? "#9fe7ff" : "#f2fbff";
+        if (n3 % 3) ctx.fillRect(t.x - z / 2, t.y - z / 2, z, z);
+        else { const s = 3.5 + k * 5; ctx.fillRect(t.x - s, t.y - 0.8, s * 2, 1.6); ctx.fillRect(t.x - 0.8, t.y - s, 1.6, s * 2); } /* 十字星芒 */
+        const a = t.x * 0.7 + t.y * 0.4, d = 3 + out * 12; /* 旁边散开的碎光，越旧散得越开 */
+        ctx.fillStyle = "#fff"; ctx.fillRect(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, 1.8, 1.8);
+        ctx.fillStyle = "#7fd4ff"; ctx.fillRect(t.x - Math.cos(a) * d, t.y - Math.sin(a) * d * 0.8, 1.6, 1.6);
       }
     } else {
       for (let i = 0; i < n; i++) {
@@ -422,7 +417,7 @@ export function create(root, { onScore, api, best = 0 } = {}) {
       ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]);
       ctx.beginPath(); ctx.arc(p.x, p.y, 118, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     }
-    if (p.shield > 0) {
+    if (p.shield > 0 || p.ward) {
       ctx.strokeStyle = `rgba(243,210,122,${0.45 + 0.25 * Math.sin(S.time * 7)})`;
       ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(p.x, p.y, 20, 0, TAU); ctx.stroke();
       ctx.fillStyle = "rgba(243,210,122,0.08)"; ctx.fill();
@@ -445,7 +440,7 @@ export function create(root, { onScore, api, best = 0 } = {}) {
 
   function draw() {
     ctx.save();
-    if (S && S.shake > 0 && !dead && !paused) ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
+    if (S && S.shake > 0 && !dead && !hold.on) ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
     drawSky();
     if (S) {
       for (const r of S.rifts) {
@@ -498,18 +493,16 @@ export function create(root, { onScore, api, best = 0 } = {}) {
   function loop(t) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-    if (!dead && started && !paused) update(dt);
+    if (!dead && started && !hold.on) update(dt);
     if (S || W) draw();
   }
   function showStart(label = "开始") {
-    miniPrep(overlay, {
-      title: "星夜滑翔", api, startLabel: label,
-      lines: ["拖动屏幕自由走位，手指不必按在角色上。\n电脑也可以用鼠标拖，或方向键 / WASD。\n拾取星光与源晶碎片，躲开暗影弹和裂隙。\n金色护盾能挡一下，紫色磁铁会吸附近的碎片。"],
-      onStart: (pick) => { resize(); reset(pick); sfx.go(); canvas.scrollIntoView({ block: "nearest", inline: "nearest" }); }
-    });
     const pick = trailPicker(api, (id) => { trailId = id; });
-    const startBtn = overlay.querySelector(".ov-btns");
-    if (startBtn) overlay.insertBefore(pick.el, startBtn); else overlay.append(pick.el);
+    miniPrep(overlay, {
+      title: "星夜滑翔", api, startLabel: label, extra: pick.el,
+      lines: [(fingerOnly() ? "拖动屏幕走位，手指不用按在角色上。" : "方向键 / WASD 走位，也可以按住鼠标拖。Esc 暂停。") + "\n拾取星光与源晶碎片，躲开暗影弹和裂隙。\n金色「盾」能挡一下，紫色「磁」会吸附近的碎片。"],
+      onStart: (aids) => { resize(); reset(aids); sfx.go(); canvas.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    });
     refreshLooks(api).then(() => { trailId = myTrail(); pick.paint(); }).catch(() => {});
   }
 
@@ -533,12 +526,8 @@ export function create(root, { onScore, api, best = 0 } = {}) {
   const onUp = (e) => { if (e.pointerId === drag.id) { drag.on = false; drag.id = null; if (S) { S.p.vx = 0; S.p.vy = 0; } } };
   const kd = (e) => {
     if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    keys[e.code] = true;
-    if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
-    if ((e.code === "Enter" || e.code === "Space") && overlay.hidden === false) {
-      if (root.contains(e.target) || e.target === document.body) e.preventDefault(); if (e.repeat) return; /* 不然这一下还会再点到有焦点的按钮（刚继续又暂停） */
-      const btn = overlay.querySelector("button.solid") || overlay.querySelector("button"); if (btn) btn.click();
-    }
+    if (overlay.hidden) keys[e.code] = true;
+    if (e.code.startsWith("Arrow") || (e.code === "Space" && overlay.hidden)) e.preventDefault();
   };
   const ku = (e) => { keys[e.code] = false; };
 
@@ -546,15 +535,17 @@ export function create(root, { onScore, api, best = 0 } = {}) {
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
   canvas.addEventListener("pointercancel", onUp);
-  addEventListener("keydown", kd); addEventListener("keyup", ku); addEventListener("blur", releaseAll);
+  addEventListener("keydown", kd); addEventListener("keyup", ku);
   const ro = new ResizeObserver(() => { stars.length = 0; resize(); }); ro.observe(canvas);
   resize(); last = performance.now(); raf = requestAnimationFrame(loop);
   showStart();
   requestAnimationFrame(() => canvas.scrollIntoView({ block: "nearest", inline: "nearest" }));
   return {
     destroy() {
-      cancelAnimationFrame(raf);
-      removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", releaseAll);
+      cancelAnimationFrame(raf); hold.destroy(); asking && asking.stop();
+      /* 打到一半（或正在问要不要复活）就离开：到现在为止的分数和源晶照样算 */
+      if (S && !S.done && S.score > 0) { const n = S.score; settle().then((t) => /获得/.test(t) && toast(`星夜滑翔 ${n} 分，${t}`)); }
+      removeEventListener("keydown", kd); removeEventListener("keyup", ku);
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);

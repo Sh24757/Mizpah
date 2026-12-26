@@ -277,24 +277,10 @@ footer.foot { text-align: center; color: var(--muted); font-size: 13px; margin-t
 .mini-main b { font-family: var(--serif); font-size: 19px; }
 .mini-best { color: var(--gold); font-size: 13px; }
 .stage.glide { height: min(62vh, calc(100dvh - 230px - env(safe-area-inset-bottom)), 640px); min-height: 300px; }
-.stage.glide .hud { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .gl-right { display: flex; align-items: flex-start; gap: 10px; }
 .gl-pause { flex: none; width: 40px; height: 40px; margin: -4px -4px 0 0; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(10,8,22,.55); color: #fff; font-size: 12px; letter-spacing: -2px; pointer-events: auto; touch-action: manipulation; }
 .stage.glide canvas { cursor: grab; touch-action: none; }
 .stage.glide canvas:active { cursor: grabbing; }
-@media (max-width: 560px) {
-  #view:has(.stage.glide) .page-head { margin-bottom: 8px; }
-  #view:has(.stage.glide) .page-head h2 { font-size: 22px; }
-  #view:has(.stage.glide) .page-head .muted { display: none; }
-  .stage.glide { height: min(58dvh, calc(100dvh - 210px - env(safe-area-inset-bottom))); min-height: 280px; }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  #view:has(.stage.glide) .back { display: none; }
-  #view:has(.stage.glide) .page-head { margin-bottom: 4px; }
-  #view:has(.stage.glide) .page-head h2 { font-size: 18px; }
-  #view:has(.stage.glide) .page-head .muted { display: none; }
-  .stage.glide { height: calc(100dvh - 112px - env(safe-area-inset-bottom)); min-height: 180px; }
-}
 .pad1 { position: absolute; right: 14px; bottom: 16px; display: none; gap: 12px; align-items: flex-end; }
 .stage.touch .pad1 { display: flex; }
 .pad1 .pb.big { grid-column: auto; grid-row: auto; }
@@ -796,7 +782,7 @@ a.rec-card:hover { border-color: var(--gold2); }
 
 
 /* ---------- 剧情模式 ---------- */
-.story-page { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+.story-page { max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
 .story-hero h1 { font-family: var(--serif); color: var(--gold); margin: 4px 0; font-size: 30px; letter-spacing: 4px; }
 .story-hero p { color: var(--muted); margin: 0; line-height: 1.7; font-size: 14px; }
 .story-ch { padding: 16px; display: grid; gap: 10px; }
@@ -805,18 +791,35 @@ a.rec-card:hover { border-color: var(--gold2); }
 .sc-era { font-size: 12px; color: var(--muted); letter-spacing: 2px; }
 .sc-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .sc-desc { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
-.sc-acts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.sc-act { display: grid; grid-template-columns: 54px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); opacity: .5; font-size: 14px; }
-.sc-act.open { opacity: 1; cursor: pointer; }
-.sc-act.open:hover, .sc-act.open:active { border-color: var(--gold2); }
-.sa-num { color: var(--muted); font-size: 12px; }
-.sa-name { font-weight: 600; min-width: 0; }
-.sa-year { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.sa-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.sc-act.open:not(.seen) .sa-state { color: var(--gold); font-weight: 600; }
-@media (max-width: 420px) { .sc-act { grid-template-columns: 46px 1fr auto; } .sa-year { display: none; } }
+.sc-go { justify-self: start; }
+/* 每一幕一张卡片：上面一张定格的画面，下面是第几幕、名字、年份 */
+.sc-acts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sc-act { position: relative; display: grid; gap: 0; align-content: start; border-radius: 12px; overflow: hidden; background: var(--bg2); border: 1px solid var(--line); font-size: 14px; }
+.sc-act.open { cursor: pointer; transition: transform .16s, border-color .16s; }
+.sc-act.open:hover, .sc-act.open:focus-visible { border-color: var(--gold2); transform: translateY(-2px); }
+.sc-act.open:active { transform: scale(.985); }
+.sa-pic { width: 100%; height: auto; aspect-ratio: 260 / 146; display: block; background: #120e18; }
+.sc-act:not(.open) .sa-pic { filter: grayscale(.85) brightness(.42); }
+.sa-txt { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; align-items: baseline; padding: 9px 11px 11px; }
+.sa-num { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.sa-name { font-weight: 700; min-width: 0; font-size: 15px; }
+.sa-year { grid-column: 1 / -1; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.sa-state { position: absolute; right: 8px; top: 8px; padding: 3px 9px; border-radius: 999px; font-size: 12px; color: #ddd5c2; background: rgba(10,8,18,.72); white-space: nowrap; }
+.sc-act.open:not(.seen) .sa-state, .sc-act.mid .sa-state { color: #1a1530; background: var(--gold); font-weight: 700; }
+.sc-act:not(.open) .sa-name, .sc-act:not(.open) .sa-num, .sc-act:not(.open) .sa-year { opacity: .6; }
+@media (max-width: 620px) {
+  .sc-acts { grid-template-columns: 1fr; gap: 8px; }
+  .sc-act { grid-template-columns: 132px 1fr; align-items: center; }
+  .sa-pic { height: 100%; object-fit: cover; }
+  .sa-txt { padding: 8px 12px; gap: 2px 8px; }
+  .sa-state { top: auto; bottom: 8px; }
+}
+.story-ask { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(6,5,12,.66); }
+.story-ask-in { width: min(360px, 100%); padding: 18px; text-align: center; display: grid; gap: 6px; }
+.story-ask-in h3 { margin: 0; color: var(--gold); font-family: var(--serif); } .story-ask-in p { margin: 0; }
 .story-fs canvas { width: 100%; height: 100%; display: block; }
 .story-fs canvas.story-lv { position: absolute; inset: 0; }
+.story-fs.cine .pad4, .story-fs.cine .key-legend { opacity: 0; visibility: hidden; transition: opacity .7s, visibility 0s .7s; } /* 关卡里放画面的时候不要按键 */
 .story-tap { position: absolute; inset: 0; z-index: 1; }
 .story-card { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 30px; background: #050409; text-align: center; pointer-events: none; }
 .story-card .sc-title { font-family: var(--serif); color: var(--gold); font-size: 15px; letter-spacing: 4px; opacity: 0; animation: stFade 1s forwards; }
@@ -834,18 +837,35 @@ a.rec-card:hover { border-color: var(--gold2); }
 .story-dlg.note .sd-text { color: #cfc6b2; font-style: italic; font-size: 15px; }
 .sd-more { position: absolute; right: 16px; bottom: 8px; font-size: 11px; color: var(--gold); animation: stBob 1s ease-in-out infinite alternate; }
 @keyframes stBob { from { transform: translateY(0); } to { transform: translateY(3px); } }
-.story-tools { position: absolute; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 6px; }
+.story-tools { position: absolute; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 46px); height: 38px; align-items: center; display: flex; gap: 6px; }
 .st-btn { background: rgba(10,8,18,.6); color: #d8d0bd; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 6px 11px; font-size: 13px; cursor: pointer; }
 .st-btn.on { color: #1a1530; background: var(--gold); border-color: var(--gold); }
 .story-jump { display: flex; flex-direction: column; gap: 6px; } /* 站长跳转列表 */
 .story-jump .sj-btn { text-align: left; font-size: 14px; padding: 8px 12px; }
 .story-jump .sj-btn.on { border-color: var(--gold); color: var(--gold); }
-.story-fs .pause-btn { z-index: 4; }
+.story-fs .pause-btn { z-index: 4; left: auto; right: max(10px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); transform: none; width: 38px; height: 38px; } /* 和「记录 自动 跳过」排成一排，不会挤在一起 */
+.story-fs .overlay .sa-pic { width: min(320px, 78vw); border-radius: 10px; margin-top: 6px; }
+/* 关卡里的操作提示：放在画面上方，过几秒自己淡掉（以前压在主角身上） */
+.story-fs .p4-tip { right: auto; left: 50%; transform: translateX(-50%); bottom: auto; position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 118px); width: max-content; max-width: calc(100vw - 32px); padding: 5px 12px; border-radius: 999px; font-size: 12px; text-align: center; color: #efe6d0; background: rgba(8,6,14,.62); animation: stTip 9s forwards; }
+.story-fs .p4-right .p4-jbig { border-color: rgba(255,255,255,.4); color: #fff; font-size: 18px; }
+/* 电脑上的按键说明：剧情里横着排在地面底下，不挡右边来的人；按 H 收起来 */
+.story-fs .key-legend { left: 50%; right: auto; bottom: 8px; transform: translateX(-50%); flex-flow: row wrap; justify-content: center; gap: 3px 16px; width: max-content; max-width: min(820px, 94vw); padding: 7px 14px; background: rgba(12,10,22,.4); border-color: rgba(255,255,255,.05); font-size: 12px; }
+.story-fs .key-legend .kl-keys { min-width: 0; }
+.story-fs .key-legend .kl-hide { opacity: .6; }
+@keyframes stTip { 0%, 78% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+/* 按住不放的一段（拉弓） */
+.story-hold { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.story-hold::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 46%; background: linear-gradient(rgba(8,6,16,.62), rgba(8,6,16,.34) 60%, transparent); pointer-events: none; } /* 天亮着的时候字也看得清 */
+.sh-beats { position: absolute; left: 50%; top: max(70px, calc(env(safe-area-inset-top) + 58px)); transform: translateX(-50%); width: min(620px, calc(100% - 40px)); display: grid; gap: 8px; text-align: center; }
+.sh-beats p { margin: 0; color: #f1eadb; font-family: var(--serif); font-size: 17px; line-height: 1.7; text-shadow: 0 1px 8px #000, 0 0 2px #000; animation: stFade .9s both; }
+.sh-foot { position: absolute; left: 50%; bottom: max(34px, calc(env(safe-area-inset-bottom) + 22px)); transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; }
+.sh-tip { color: #e8dfca; font-size: 16px; letter-spacing: 3px; text-shadow: 0 1px 6px #000; } .sh-tip.on { color: var(--gold); font-size: 20px; font-weight: 700; animation: stBob .5s ease-in-out infinite alternate; }
+.sh-bar { width: min(260px, 60vw); height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; } .sh-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
 .story-log { max-height: 60vh; overflow: auto; width: min(560px, 100%); text-align: left; display: grid; gap: 8px; padding: 4px 6px; }
 .story-log p { margin: 0; color: #e8e0cc; font-size: 14px; line-height: 1.7; max-width: none; }
 .story-log b { color: var(--gold); margin-right: 6px; } .story-log i { color: var(--muted); font-style: normal; margin-right: 4px; }
 .story-log .lg-note { color: var(--muted); font-style: italic; }
-@media (orientation: landscape) and (max-height: 520px) { .story-dlg { min-height: 92px; padding: 10px 16px 18px; } .sd-text { font-size: 15px; } .story-card p { font-size: 16px; } }
+@media (orientation: landscape) and (max-height: 520px) { .sh-beats { gap: 2px; top: max(54px, env(safe-area-inset-top)); } .sh-beats p { font-size: 15px; line-height: 1.55; } .sh-foot { bottom: max(14px, env(safe-area-inset-bottom)); gap: 6px; } .story-fs .p4-tip { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); max-width: calc(100vw - 400px); border-radius: 14px; } .story-dlg { min-height: 92px; padding: 10px 16px 18px; } .sd-text { font-size: 15px; } .story-card p { font-size: 16px; } }
 
 #lore-post {position:relative;white-space:nowrap;padding:7px 5px;color:var(--gold)}
 #lore-post.has-mail::after {content:"";position:absolute;top:2px;right:-1px;width:9px;height:9px;background:#ff5669;border-radius:50%;box-shadow:0 0 0 2px var(--bg)}
@@ -1185,7 +1205,6 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
   .overlay:has(.aid-shop), .overlay:has(.aid-revive) { justify-content: flex-start; overflow-y: auto; padding-top: 12px; }
   .overlay:has(.aid-shop) h2, .overlay:has(.aid-revive) h2 { font-size: 22px; letter-spacing: 2px; }
   .overlay:has(.aid-shop) p { font-size: 12px; line-height: 1.45; }
-  .stage .overlay:has(.aid-shop) > p { display: none; }
 }
 
 /* 名片与视觉装扮（looks.js） */
@@ -1380,3 +1399,58 @@ body.mood-home[data-mood=crimson] .h-hero { filter: saturate(1.05) hue-rotate(-8
   .wish-slot { min-height: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { .wish-fx-star { animation: none; } }
+
+/* ---------- 小游戏外壳（mini-shell.js、gem-aid.js 的 miniPrep / miniRevive）---------- */
+/* 开局、暂停、复活、结算页：放得下就上下居中，放不下就能用手指滑，主按钮一直贴在底下。
+   以前框里不让滑，内容一多「开始」就被挤到外面，手机上点不到 */
+.stage .overlay { justify-content: flex-start; background: rgba(8,7,15,.94); padding: 16px 16px 0; overscroll-behavior: contain; }
+.stage .overlay, .stage .overlay * { touch-action: pan-y; }
+.stage .overlay::before, .stage .overlay::after { content: ""; flex: none; }
+.stage .overlay::before { margin-top: auto; }
+.stage .overlay::after { margin-bottom: auto; }
+.stage .overlay > * { flex: none; }
+.stage .overlay > .ov-btns { position: sticky; bottom: 0; z-index: 1; margin-top: 0; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); }
+.stage .overlay:has(.mp) > .ov-btns { background: linear-gradient(rgba(8,7,15,0), rgba(8,7,15,.94) 12px); } /* 只有开局页会长到要滑，字从按钮底下过时别叠在一起 */
+.stage .overlay > .ov-btns .btn { min-width: 116px; min-height: 44px; }
+.stage:has(.overlay:not([hidden])) :is(.hud, .pad1, .pad-cross) { visibility: hidden; } /* 弹着页面时，底下的分数和按键别透上来 */
+.mp { display: grid; gap: 12px 28px; justify-items: center; width: 100%; }
+.mp-a, .mp-b { display: grid; gap: 10px; justify-items: center; width: min(100%, 440px); }
+.stage .aid-row { grid-template-columns: 1fr 1fr; }
+.mini-back { display: none; }
+@media (min-width: 761px) and (min-height: 521px) { .mp.wide { grid-template-columns: repeat(2, minmax(0, 420px)); justify-content: center; align-items: center; } }
+
+/* 手机（竖着、横着都算）：小游戏铺满屏幕，和不死长夜一样。以前夹在顶栏下面，横屏有大半个画面在屏幕外 */
+@media (max-width: 760px), (max-height: 520px) {
+  .stage.mini, .mem { position: fixed; inset: 0; z-index: 80; height: auto; min-height: 0; border: 0; border-radius: 0; box-shadow: 0 0 0 100vmax #08070f; }
+  @supports (height: 100svh) { .stage.mini, .mem { bottom: auto; height: 100svh; } }
+  html:has(.stage.mini, .mem), body:has(.stage.mini, .mem) { overflow: hidden; overscroll-behavior: none; }
+  .stage.mini .hud { top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); }
+  .stage.mini .pad1 { right: max(16px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); }
+  .stage.mini .pad-cross { bottom: max(14px, env(safe-area-inset-bottom)); }
+  .mini-back { display: block; position: absolute; z-index: 2; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); padding: 10px 12px; color: var(--muted); font-size: 14px; }
+  .stage.mini .overlay { padding: max(44px, calc(env(safe-area-inset-top) + 36px)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+}
+.stage.pad-right .pad-cross { left: auto; right: max(16px, env(safe-area-inset-right)); top: 54%; bottom: auto; transform: translateY(-50%); } /* 源质蛇画面横长时：方向键在右边 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stage.mini .overlay { padding-top: 14px; }
+  .mp { grid-template-columns: repeat(2, minmax(0, 380px)); justify-content: center; align-items: center; }
+  .stage .overlay > .ov-btns { padding-top: 6px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .stage .aid-shop, .stage .trail-pick, .mp-b { gap: 5px; }
+  .stage .aid-shop { margin: 0; }
+  .stage .aid-btn { gap: 0; padding: 5px 8px; }
+}
+
+/* 星之书：整副牌一屏放得下。电脑按窗口高度缩，手机铺满屏幕，横着时排成 8 × 2 */
+.mem, .mem * { touch-action: manipulation; }
+.mem-grid { width: min(100%, 460px, max(260px, calc((100vh - 340px) * .75 + 8px))); }
+.mem.won .mem-info { color: var(--gold); }
+@media (max-width: 760px), (max-height: 520px) {
+  .mem { background: var(--bg); align-content: center; gap: 14px; padding: max(44px, calc(env(safe-area-inset-top) + 36px)) 16px max(14px, env(safe-area-inset-bottom)); }
+  .mem-info { text-align: center; }
+  .mem-grid { width: min(100%, 460px, calc((100svh - 170px) * .75 + 8px)); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mem { gap: 10px; padding: 12px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+  .mem-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); width: min(100%, calc((100svh - 118px) * 3 + 40px)); }
+  .mem-card { font-size: clamp(22px, 8vh, 34px); }
+}

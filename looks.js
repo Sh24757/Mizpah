@@ -1,8 +1,8 @@
 // 名片与视觉装扮：源晶购买、预览、装备。扣费走 gem-aid.js 的同一套余额校验。
-import { CURRENCY, gemSay } from "./characters.js?v=1798250694";
-import { h, toast } from "./util.js?v=1798250694";
-import { sfx } from "./sfx.js?v=1798250694";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798250694";
+import { CURRENCY, gemSay } from "./characters.js?v=1798300878";
+import { h, toast } from "./util.js?v=1798300878";
+import { sfx } from "./sfx.js?v=1798300878";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798300878";
 
 /* 定价：不死长夜普通十夜大约 7000 源晶，另有 1 曙光可换 50000。英雄 5000～6000，皮肤 10000～60000。装扮是高档永久外观，2000～10000。 */
 export const LOOKS = {
@@ -318,7 +318,7 @@ export function trailPicker(api0, onChange) {
   api = api0 || api;
   const box = h("div", { class: "trail-pick" });
   const row = h("div", { class: "trail-pick-row" });
-  let sure = "";
+  let sure = "", sureAt = 0;
   const paint = () => {
     row.replaceChildren(...LOOKS.trail.map((item) => {
       const own = lookOwned("trail", item.id), on = equipped("trail") === item.id;
@@ -328,7 +328,7 @@ export function trailPicker(api0, onChange) {
         onclick: async () => {
           if (!own) {
             if (!api || !api.user) return toast("登录后才能解锁拖尾");
-            if (sure !== item.id) { sure = item.id; return toast(`再点一次，花 ${item.price} 源晶解锁「${item.name}」`); }
+            if (sure !== item.id || Date.now() - sureAt > 6000) { sure = item.id; sureAt = Date.now(); return toast(`再点一次，花 ${item.price} 源晶解锁「${item.name}」`, 6000); } /* 6 秒内再点才算确认 */
             sure = "";
             const err = await buyLook("trail", item.id);
             if (err) return toast(err);

@@ -1,5 +1,5 @@
-import { drawBody, hipOf } from "./illustrated-jump.js?v=1798250694"
-import { hasStrike, strikeOf, strikeFx, handOf, handB, spot, SHO, SHOB } from "./strikes.js?v=1798250694"
+import { drawBody, hipOf } from "./illustrated-jump.js?v=1798300878"
+import { hasStrike, strikeOf, strikeFx, handOf, handB, spot, SHO, SHOB } from "./strikes.js?v=1798300878"
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const rad=Math.PI/180
@@ -65,7 +65,7 @@ function drawStrike(g,s,img,q,motion,base,air,bow,k){
 }
 export function drawAction(g,s,img,motion=null,rig=null){
  const id=s.char.id
- if(!poses[id]||(!img?.naturalWidth&&id!=="tengxi"&&id!=="chenluo"))return false
+ if(!poses[id]||(!img?.naturalWidth&&id!=="tengxi"&&id!=="chenluo"&&id!=="xiancai"))return false
  const dash=s.st==='dodge',heavy=s.move==='heavy'||s.empowered
  if(!dash&&(s.st!=='attack'||!s.M))return false
  const vertical=dash?(s.tideDash||s.dodgeVertical||0):0

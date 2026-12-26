@@ -1,7 +1,7 @@
 // 小游戏《彩窗工坊》：画铅条、选玻璃上色，看阳光透过彩窗照到地上。没有分数，做好的窗存在这台设备（localStorage msj_glass_*）。
-import { h } from "./util.js?v=1798250694";
-import { LOOKS, lookOwned, buyLook, glassTypeOf, myRim, refreshLooks, equipLook } from "./looks.js?v=1798250694";
-import { gemSay } from "./characters.js?v=1798250694";
+import { h, toast } from "./util.js?v=1798300878";
+import { LOOKS, lookOwned, buyLook, glassTypeOf, myRim, refreshLooks, equipLook } from "./looks.js?v=1798300878";
+import { gemSay } from "./characters.js?v=1798300878";
 
 export const meta = { id: "glass", name: "彩窗工坊", desc: "画出铅条，挑选玻璃，看阳光透过你的彩窗洒在地上。", icon: "❖" };
 
@@ -28,6 +28,7 @@ const TAU=Math.PI*2;
 const SH={arch:[768,1024,384,430],rose:[896,896,448,448],panel:[1024,768,512,384]};
 const CLEAR='#e9f1ee';
 const GLASS=[['宝石红','#b80f2b'],['石榴红','#6f0f2c'],['玫瑰粉','#e0668f'],['珊瑚','#ee6a48'],['橘色','#f0861c'],['金色','#f6b526'],['麦黄','#f7dd80'],['嫩绿','#9cc63c'],['翠绿','#12834a'],['深林绿','#0e5138'],['水青','#39b9b0'],['天蓝','#7cc4ea'],['钴蓝','#1c49c4'],['夜蓝','#182a78'],['紫罗兰','#6330a6'],['浅紫','#b592dc'],['棕褐','#8d4a22'],['奶白','#f8ecd9'],['透明',CLEAR],['烟灰','#6d7482']];
+/* 纹理编号乘 20 存进贴图的一个字节（upload 里写、ROOM 里读），最多到 12 号。以前乘 40，7、8 号超过 255 绕回去，冰裂纹、虹彩棱镜画出来跟气泡、锤纹一样 */
 const TYPES=['光面','气泡','锤纹','云絮','水波','珠光琉璃','星砂碎晶','冰裂纹','虹彩棱镜'];
 const RIMS=LOOKS.rim;
 const TOOLS=[['draw','手绘','M4 19c3-9 6 3 9-5s4-8 7-9','画铅条，线头会自动接到旁边的铅条上。'],['line','直线','M5 19 19 5','拖出一条直的铅条。'],['circle','圆','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 12h.01','从圆心往外拖。'],['glass','上色','M12 3 20 9l-3 11H7L4 9zM4 9l8 4 8-4M12 13v7','点一块玻璃，或者一路划过去上色。'],['pick','取色','m14 6 4 4M4 20l1-4 9-9 3 3-9 9zM15 5l2-2 4 4-2 2','点一块玻璃，取它的颜色和纹理。'],['cut','拆除','M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13','点一条铅条，把它拆掉。']];
@@ -138,20 +139,20 @@ float ht(vec2 p,int t,float r){float a=r*6.28;p=mat2(cos(a),sin(a),-sin(a),cos(a
  if(t==4)return .5+.55*sin(p.y*62.+ns(p*7.)*7.);
  if(t==5)return .42+.38*fb(p*3.2)+.22*ns(p*11.);
  if(t==6){float s=0.;for(int k=0;k<3;k++){vec2 q=p*(18.+11.*float(k)),i=floor(q);s+=h1(i+float(k)*7.)>.82?smoothstep(.18,.02,length(fract(q)-.5)):0.;}return s*.85+ns(p*8.)*.25;}
- if(t==7){float c=abs(sin(p.x*22.+ns(p*5.)*4.))+abs(sin(p.y*19.-ns(p*6.)*3.));return smoothstep(1.55,1.92,c);}
+ if(t==7){vec2 q=p*13.+vec2(ns(p*7.),ns(p*7.+9.))*.7,i=floor(q),f=fract(q),b=vec2(0);float m=9.,s=9.,n=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),k=i+g,c=g+vec2(h1(k+11.),h1(k+53.));float d=length(c-f);if(d<m){s=m;m=d;b=c-f;n=h1(k+7.);}else s=min(s,d);}return smoothstep(.0,.1,s-m)+dot(b,vec2(cos(n*40.),sin(n*40.)))*.28;}
  if(t==8)return .5+.5*sin((p.x+p.y)*28.+fb(p*4.)*6.);
  return fb(p*vec2(9.,2.5));}
 void main(){vec2 f=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),w=wallAt(f);float px=1./view.z,H=sin(day*3.1416);vec3 amb=mix(vec3(.075,.052,.082),vec3(.17,.155,.158),H),c;
  vec3 mean=textureLod(T,vec2(.5),9.).rgb*sun;
  if(w.y>=0.){float d=sd(w);
   if(d<0.){vec2 u=uvOf(w);float ld=max(0.,log2(1024./view.z)-.2);vec4 t=textureLod(T,u,ld);ivec2 sz=textureSize(G,0);vec4 g=texelFetch(G,clamp(ivec2(u*vec2(sz)),ivec2(0),sz-1),0);
-   int ty=int(g.r*255./40.+.5);float r=g.g,e=.0035,a=ht(w,ty,r),dx=ht(w+vec2(e,0),ty,r)-a,dy=ht(w+vec2(0,e),ty,r)-a;vec2 n=vec2(dx,dy);
+   int ty=int(g.r*255./20.+.5);float r=g.g,e=.0035,a=ht(w,ty,r),dx=ht(w+vec2(e,0),ty,r)-a,dy=ht(w+vec2(0,e),ty,r)-a;vec2 n=vec2(dx,dy);
    vec2 q=w+n*.13;vec2 spot=vec2(-L.x*.24,B+win.y*(.3+.42*H));float glow=exp(-dot(q-spot,q-spot)*5.5);
    vec3 sky=mix(vec3(.5,.55,.66),vec3(.92,.95,1.),H)*(.62+.3*(q.y-B)/win.y+.22*fb(q*3.+4.))+sun*glow*1.15;
    vec3 gl=pow(t.rgb,vec3(1.+.35*(a-.5)))*(.86+.28*r);if(ty==3)gl=mix(gl,vec3(.85,.82,.76),smoothstep(.62,1.05,a)*.55);
    if(ty==5){gl=mix(gl,gl*1.22+vec3(.16,.14,.20),smoothstep(.2,.85,a)*.7);gl+=vec3(.08,.07,.1)*a;}
    if(ty==6)gl+=vec3(.18,.16,.12)*smoothstep(.55,1.,a);
-   if(ty==7)gl=mix(gl,gl*vec3(.82,.92,1.05)+vec3(.08),smoothstep(.4,.95,a)*.5);
+   if(ty==7)gl=gl*(.88+.2*a)+vec3(.30,.34,.38)*(1.-smoothstep(.1,.7,a));
    if(ty==8){float hue=fract(a*.7+w.x*.15+w.y*.1);gl+=.16*vec3(abs(hue*6.-3.)-1.,2.-abs(hue*6.-2.),2.-abs(hue*6.-4.));}
    float bd=textureLod(G,u,0.).b*255.-128.;gl*=mix(.5,1.,smoothstep(0.,60.,bd));
    vec3 lit=gl*sky*(1.2+dot(n,vec2(-.6,.8))*.9);
@@ -190,7 +191,7 @@ function initGL(){gl=cv.getContext('webgl2',{antialias:false,alpha:false});if(!g
 let flat=null;
 function upload(all){if(!gl){flat=picture(B);return draw()}
  const N=B.lab.length,a=new Uint8Array(N*4),g=new Uint8Array(N*4),C=B.P.map(p=>p?rgb(p.c):[0,0,0]),R=B.P.map((p,i)=>p?(p.x*13+p.y*29)%256:0);
- for(let i=0;i<N;i++){const k=B.near[i],q=C[k],j=i*4;a[j]=q[0];a[j+1]=q[1];a[j+2]=q[2];a[j+3]=B.cov[i];g[j]=k?B.P[k].t*40:0;g[j+1]=R[k];g[j+2]=Math.max(0,Math.min(255,128+(B.lab[i]?B.dl[i]:-B.dg[i])*8));g[j+3]=255}
+ for(let i=0;i<N;i++){const k=B.near[i],q=C[k],j=i*4;a[j]=q[0];a[j+1]=q[1];a[j+2]=q[2];a[j+3]=B.cov[i];g[j]=k?B.P[k].t*20:0;g[j+1]=R[k];g[j+2]=Math.max(0,Math.min(255,128+(B.lab[i]?B.dl[i]:-B.dg[i])*8));g[j+3]=255}
  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.bindTexture(gl.TEXTURE_2D,tex.T);gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,B.W,B.H,0,gl.RGBA,gl.UNSIGNED_BYTE,a);gl.generateMipmap(gl.TEXTURE_2D);
  gl.bindTexture(gl.TEXTURE_2D,tex.G);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,B.W,B.H,0,gl.RGBA,gl.UNSIGNED_BYTE,g);draw()}
 function layout(){const r=cv.parentElement.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),cw=Math.max(1,r.width),ch=Math.max(1,r.height),[W,H]=SH[S.shape],b=.15,ww=W/1024,wh=H/1024;
@@ -262,11 +263,12 @@ const setTool=t=>{U.tool=t;hot=-1;sync();over();later()};
 $('tools').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.k)};
 $('sw').onclick=e=>{const c=e.target.dataset.c;if(c){U.c=c;setTool('glass')}};
 $('own').oninput=e=>{U.c=e.target.value;setTool('glass')};
-let glassSure='';
+/* 买玻璃和镶边的话都用屏幕底下的提示条：写在窗上的那行字（say）会被 sync 马上换掉，而且手机上往下滑就看不见了，以前等于没提示就扣钱 */
+let glassSure='',sureAt=0;
 async function unlockGlass(kind,id,price,name){
- if(!api||!api.user){say('登录后才能用源晶解锁');return false}
- const mark=kind+':'+id;if(glassSure!==mark){glassSure=mark;say(`再点一次，花 ${gemSay(price)} 解锁「${name}」`);return false}
- glassSure='';const err=await buyLook(kind,id);if(err){say(err);return false}say('已解锁「'+name+'」');return true}
+ if(!api||!api.user){toast('登录后才能用源晶解锁');return false}
+ const mark=kind+':'+id;if(glassSure!==mark||Date.now()-sureAt>6000){glassSure=mark;sureAt=Date.now();toast(`再点一次，花 ${gemSay(price)}解锁「${name}」`,6000);return false}
+ glassSure='';const err=await buyLook(kind,id);if(err){toast(err);return false}toast('已解锁「'+name+'」');return true}
 $('types').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t,g=glassTypeOf(t);
  if(g&&!lookOwned('glass',g.id)){if(await unlockGlass('glass',g.id,g.price,g.name)){U.t=t;setTool('glass')}else sync();return}
  U.t=t;setTool('glass')};

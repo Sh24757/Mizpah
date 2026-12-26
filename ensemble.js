@@ -1,6 +1,6 @@
-import {drawBody,drawJump} from "./illustrated-jump.js?v=1798250694"
-import {drawAction,poses,colors} from "./illustrated-action.js?v=1798250694"
-import {stride} from "./tengxi-stride.js?v=1798250694"
+import {drawBody,drawJump} from "./illustrated-jump.js?v=1798300878"
+import {drawAction,poses,colors} from "./illustrated-action.js?v=1798300878"
+import {stride} from "./tengxi-stride.js?v=1798300878"
 
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
@@ -54,7 +54,7 @@ function locomotion(s,rig,rest){
 }
 export function drawEnsemble(g,s,img,rig){
  const {st,char:{id},anim=0,t=0,vy=0,ult,ground}=s
- if(!poses[id]||(!img?.naturalWidth&&id!=='tengxi'&&id!=='chenluo'))return false
+ if(!poses[id]||(!img?.naturalWidth&&id!=='tengxi'&&id!=='chenluo'&&id!=='xiancai'))return false
  const [rest,ready,hit]=poses[id],color=colors[id],bow=id==='ximeng',water=id==='chaolin'
  const [duration,contact,prep,release]=casts[id]
  const mobile=['run','idle','jump'].includes(st)
