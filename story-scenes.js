@@ -3,9 +3,9 @@
    site-day 工地白天 / site-dusk 工地傍晚 / shed-night 工棚夜里 / site-night 工地夜里 / site-dawn 工地天亮。
    加新背景：在 BGS 里加一个同名函数就行；要画在人前面的东西，写成函数的 front。第三幕以后的背景在 story-scenes2.js。 */
 
-import { drawRig } from "./rig.js?v=1798263341";
-import { patches } from "./rig-looks.js?v=1798263341";
-import "./story-looks.js?v=1798263341"; /* 剧情里的人的样子 */
+import { drawRig } from "./rig.js?v=1798267748";
+import { patches } from "./rig-looks.js?v=1798267748";
+import "./story-looks.js?v=1798267748"; /* 剧情里的人的样子 */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 固定的伪随机：同一个种子每帧画出来一样，不会闪 */
@@ -52,9 +52,9 @@ export function drawFigure(ctx, def, x, gy, k, face, anim, rig, opt = {}) {
   let pose = base; if (opt.talk && !base) pose = { fa1: D - 0.55 + 0.12 * Math.sin(anim * 5.3), fa2: D - 1.35 + 0.2 * Math.sin(anim * 7.1), head: 0.03 * Math.sin(anim * 6) }; /* 说话的时候手跟着动一动 */
   ctx.save();
   ctx.translate(x, gy);
-  ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.beginPath(); ctx.ellipse(lying ? 0 : 0, 2, (lying ? 34 : 18) * sc, 4 * sc, 0, 0, 7); ctx.fill();
+  if (!opt.air) { ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.beginPath(); ctx.ellipse(0, 2, (lying ? 34 : 18) * sc, 4 * sc, 0, 0, 7); ctx.fill(); }
   ctx.scale(face * sc, sc);
-  drawRig(ctx, { face, st: (base && base.st) || opt.st || "idle", t: opt.t || 0, anim, vx: opt.vx || 0, vy: 0, ground: true, char: charOf(def), belt: false, glow: false, pose, eyes: opt.eyes ?? blink(anim, Math.round(x)), guardUp: base && base.guardUp, guardBlock: base && base.guardBlock }, def.colors, rig || {});
+  drawRig(ctx, { face, st: (base && base.st) || opt.st || "idle", t: opt.t || 0, anim, vx: opt.vx || 0, vy: opt.vy || 0, ground: !opt.air, char: charOf(def), belt: false, glow: false, pose, eyes: opt.eyes ?? blink(anim, Math.round(x)), guardUp: base && base.guardUp, guardBlock: base && base.guardBlock }, def.colors, rig || {});
   if (opt.pose === "sew") lapRobe(ctx, anim);
   ctx.restore();
 }
@@ -84,7 +84,7 @@ export function moveCast(now, list, CAST, cut) {
   for (const c of list) {
     let best = null; for (const o of left) if (key(o) === key(c) && (!best || Math.abs(o.x - c.x) < Math.abs(best.x - c.x))) best = o;
     if (best) left.splice(left.indexOf(best), 1);
-    next.push({ ...c, cx: best ? best.cx : cut || c.pop ? c.x : c.x < 0.5 ? -0.14 : 1.14, rig: best ? best.rig : {}, dim: best ? best.dim : 0, seed: best ? best.seed : Math.random() * 5, popT: c.pop && !best ? 0.6 : 0 });
+    next.push({ ...c, cx: best ? best.cx : cut || c.pop ? c.x : (c.from ? c.from < 0 : c.x < 0.5) ? -0.14 : 1.14, uy: best ? best.uy : c.up || 0, uv: best ? best.uv : 0, air: best ? best.air : false, rig: best ? best.rig : {}, dim: best ? best.dim : 0, seed: best ? best.seed : Math.random() * 5, popT: c.pop && !best ? 0.6 : 0 });
   }
   if (!cut) for (const o of now.filter((c) => c.out).concat(left)) if (!o.gone) next.push(o.vanish ? { ...o, out: true, goneT: 0.35 } : { ...o, pose: null, out: true, x: o.cx < 0.5 ? -0.16 : 1.16 });
   return next;
@@ -362,17 +362,19 @@ export function drawScene(ctx, W, H, t, st, CAST) {
     if (walk) c.cx += Math.sign(gap) * Math.min(Math.abs(gap), step * (1 + Math.abs(gap) * 1.8)); /* 离得远就走快一点 */
     if (c.out && (!walk || c.goneT != null)) { if (c.goneT != null) { c.goneT -= dt; if (c.goneT <= 0) c.gone = true; } else c.gone = true; }
     if (c.popT > 0) c.popT -= dt;
+    const up = c.up || 0; if (c.uy == null) c.uy = up; if (c.uy !== up && !c.air) { if (Math.abs(up - c.uy) < 20) c.uy = up; else { c.air = true; c.uv = Math.sqrt(1520 * (Math.max(0, up - c.uy) + 14)); } } /* 站的高度变了（从墙头跳下来）：跳一下，别一下子就到 */
+    if (c.air) { c.uv -= 760 * dt; c.uy += c.uv * dt; if (c.uv < 0 && c.uy <= up) { c.uy = up; c.uv = 0; c.air = false; } }
     const target = !st.who || st.who === c.id || (def.same || c.id) === ((CAST[st.who] || {}).same || st.who) ? 0 : 1; c.dim += (target - c.dim) * Math.min(1, dt * 7);
   }
   if (st.cast) st.cast = cast.filter((c) => !c.gone);
   (st.cast || []).forEach((c, i) => {
     const def = CAST[c.id]; if (!def) return;
     const x = c.cx * W, gap = c.x - c.cx, walk = Math.abs(gap) > 0.004, face = walk && !c.pose ? Math.sign(gap) : c.face || 1, me = st.who === c.id;
-    const y = gy + (c.up ? -c.up * k : 0);
+    const y = gy - (c.uy || 0) * k;
     if (c.popT > 0 || c.goneT > 0) sparkle(ctx, x, y - 36 * k, k, clamp((c.popT > 0 ? c.popT / 0.6 : c.goneT / 0.35), 0, 1));
     if (c.goneT != null && c.goneT < 0.2) return;
     dimmed(ctx, x, y, k, c.dim * night, (g) => {
-      drawFigure(g, def, x, y, k, face, t * (walk ? 0.8 : 1) + c.seed, c.rig, { st: walk ? "run" : "idle", vx: walk ? face * 95 : 0, pose: walk && !c.slide ? null : c.pose, talk: me && st.typing, eyes: c.eyes });
+      drawFigure(g, def, x, y, k, face, t * (walk ? 0.8 : 1) + c.seed, c.rig, { st: c.air ? "jump" : walk ? "run" : "idle", vx: walk ? face * 95 : 0, vy: c.air ? -c.uv : 0, air: c.air, pose: (walk || c.air) && !c.slide ? null : c.pose, talk: me && st.typing && !c.air, eyes: c.eyes });
       if (c.hide) drawPile(g, x + (c.face || 1) * 6 * k, y + 2, 62 * k, 44 * k, i + 3);
     });
   });

@@ -36,6 +36,11 @@ export const CAST = {
   soldierGold3: { name: "金国士兵", fig: "st-soldier-gold", unarmed: true, prop: "none", scale: 1.04, colors: C("#94704a", "#6e5030", "#d0a478", "#2a1c14") },
   soldierGold: { name: "金国士兵", fig: "st-soldier-gold", unarmed: true, prop: "none", colors: C("#8a6a48", "#6a4c30", "#c99a6c", "#2a1c14") },
 
+  /* 神殿的人：森林神殿在林子里埋伏的、火焰神殿来送东西的 */
+  senlin: { name: "蒙着脸的人", fig: "st-forest", unarmed: true, colors: C("#3a4438", "#263026", "#dcbf98", "#2a2018") },
+  senlin2: { name: "蒙着脸的人", fig: "st-forest", unarmed: true, prop: "none", scale: 1.05, colors: C("#48503c", "#2c3428", "#cfae86", "#1e1814") },
+  huoyan: { name: "送东西的人", fig: "st-fire", unarmed: true, colors: C("#8a3a30", "#5e2722", "#e4c6a0", "#2a1a16") },
+
   /* 看守。guard: 手里有盾和短矛 */
   gaoerde: { name: "高尔德", fig: "gaoerde", id: "gaoerde", guard: {}, scale: 1.1, colors: C("#6a5a44", "#40362a", "#e6cfae", "#8a7a62", "#ffe3a0", "#d9dde4") },
   gaoerdeBare: { name: "高尔德", fig: "gaoerde", same: "gaoerde", unarmed: true, scale: 1.1, colors: C("#6a5a44", "#40362a", "#e6cfae", "#8a7a62", "#ffe3a0", "#d9dde4") },
@@ -52,6 +57,7 @@ export const CAST = {
 
   kaili: { name: "凯里", fig: "st-kaili", unarmed: true, scale: 0.98, colors: C("#2f6b4f", "#1f4a36", "#e8cfae", "#d3cdbd", "#ffe08a", "#e8c45a") },
   feier: { name: "费尔", fig: "st-feier", unarmed: true, scale: 0.95, colors: C("#3f4c68", "#2a3348", "#e2c8a6", "#c9c4b8") },
+  feierLamp: { name: "费尔", fig: "st-feier-lamp", same: "feier", unarmed: true, scale: 0.95, colors: C("#3f4c68", "#2a3348", "#e2c8a6", "#c9c4b8") }, /* 提着灯来的那一夜 */
   jiugui: { name: "救归的人", fig: "st-jiugui", unarmed: true, scale: 0.96, colors: C("#5f8a86", "#3f5f5c", "#e8cba6", "#5a4030", "#bff5e4") },
   chaolin: { name: "潮琳", fig: "st-chaolin", unarmed: true, scale: 0.96, colors: C("#2f8f86", "#1f5f5c", "#eccba4", "#dfe6e2", "#9ff0dc", "#bfe8d8") },
   jinyi: { name: "烬伊", fig: "st-jinyi", unarmed: true, scale: 0.98, colors: C("#3a2028", "#241318", "#ecd0b4", "#1c1418", "#ff8a45", "#ffb36b") },
@@ -70,7 +76,7 @@ export const CAST = {
        { note: "旁白 / 舞台说明" }
        任何一句都可以带：bg 换背景、cast 换站位（整组替换，人会自己走过去）、set 只改几个人（见下）、
        fx 特效（shake 震一下 / quake 一直轻震 / calm 停震 / crack 柱子裂开、黑影 / collapse 神殿塌下去 / flash 闪白 / laugh 喜灵大笑 / dark 暗一下（过了一阵子）/ +名字 背景自己的开关，比如 +gate 城门打开 / sfx:名字 放个声音）
-     站位还能写：pose 姿势（story-scenes.js 的 POSES：sit seat kneel crouch lie give point face down sew bow aim shield）、up 站在多高的地方、pop 忽然出现（喜灵）、hide 躲在石料后面、eyes 眼睛睁多大（0 闭上）
+     站位还能写：pose 姿势（story-scenes.js 的 POSES：sit seat kneel crouch lie give point face down sew bow aim shield）、up 站在多高的地方（改了会跳上去 / 跳下来）、from 从哪边走进来（-1 左 1 右，不写就从近的那边）、pop 忽然出现（喜灵；西蒙要到 195 年才看见这个本事，在那以前别用）、hide 躲在石料后面、eyes 眼睛睁多大（0 闭上）
      set: { 谁: { 要改的 } }，谁: null = 走了，谁: "vanish" = 忽然不见了，谁: { as: "另一身打扮的 id" } = 换衣服；还没上场的人写进去就是上场
    - level：横版关卡（不死长夜的引擎），id 对应关卡名，name 标题，intro 开始前的一句话，how 怎么玩，hero 玩家用哪个 CAST 人物（不写 = 裹着百衲衣的西蒙），hp 血量（不写 = 60），armed 拿着弓（atk 每箭多疼）。
    - hold：按住不放的一段（拉弓）。lines 按住时一句一句浮出来，全出来了才能松手；each 每句几秒，tip / keep / early / release 四种提示字，beat / done 按着时、松手后的特效（不写 = 拉弓、放箭的声音），draw 额外画的东西。 */
@@ -275,15 +281,15 @@ export const CHAPTERS = [
         ],
       },
       /* 第三幕到第八幕：剧本和关卡在各自的文件里，点开那一幕才下载。pic = 目录上那张定格的画面 */
-      { id: 3, name: "新分城", year: "136—139年", load: () => import("./story-act3.js?v=1798263341"), pic: { bg: "roof", cast: [{ id: "ximengTeen", x: 0.24, face: 1, pose: "sit" }, { id: "xiancai", x: 0.44, face: 1, pose: "sit" }, { id: "xiling", x: 0.66, face: -1 }] } },
-      { id: 4, name: "战场", year: "149—153年", load: () => import("./story-act4.js?v=1798263341"), pic: { bg: "camp-night", cast: [{ id: "ximengAdult", x: 0.3, face: 1 }, { id: "xiancai", x: 0.7, face: -1 }] } },
-      { id: 5, name: "宫殿", year: "158年", load: () => import("./story-act5.js?v=1798263341"), pic: { bg: "throne", cast: [{ id: "ximengAdult", x: 0.22, face: 1, pose: "aim" }, { id: "kaili", x: 0.72, face: -1 }] } },
-      { id: 6, name: "枯荣谷", year: "195年", load: () => import("./story-act6.js?v=1798263341"), pic: { bg: "desert", cast: [{ id: "ximengEmperor", x: 0.3, face: 1 }, { id: "xiling", x: 0.7, face: -1 }] } },
-      { id: 7, name: "宫变", year: "222年", load: () => import("./story-act7.js?v=1798263341"), pic: { bg: "corridor", cast: [{ id: "ximengOld", x: 0.26, face: 1 }, { id: "gaoerdeOld", x: 0.5, face: 1, pose: "shield" }] } },
-      { id: 8, name: "封印", year: "233—238年", load: () => import("./story-act8.js?v=1798263341"), pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
+      { id: 3, name: "新分城", year: "136—139年", load: () => import("./story-act3.js?v=1798267748"), pic: { bg: "roof", cast: [{ id: "ximengTeen", x: 0.24, face: 1, pose: "sit" }, { id: "xiancai", x: 0.44, face: 1, pose: "sit" }, { id: "xiling", x: 0.66, face: -1 }] } },
+      { id: 4, name: "战场", year: "149—153年", load: () => import("./story-act4.js?v=1798267748"), pic: { bg: "camp-night", cast: [{ id: "ximengAdult", x: 0.3, face: 1 }, { id: "xiancai", x: 0.7, face: -1 }] } },
+      { id: 5, name: "宫殿", year: "158年", load: () => import("./story-act5.js?v=1798267748"), pic: { bg: "throne", cast: [{ id: "ximengAdult", x: 0.22, face: 1, pose: "aim" }, { id: "kaili", x: 0.72, face: -1 }] } },
+      { id: 6, name: "枯荣谷", year: "195年", load: () => import("./story-act6.js?v=1798267748"), pic: { bg: "desert", cast: [{ id: "ximengEmperor", x: 0.3, face: 1 }, { id: "xiling", x: 0.7, face: -1 }] } },
+      { id: 7, name: "宫变", year: "222年", load: () => import("./story-act7.js?v=1798267748"), pic: { bg: "corridor", cast: [{ id: "ximengOld", x: 0.26, face: 1 }, { id: "gaoerdeOld", x: 0.5, face: 1, pose: "shield" }] } },
+      { id: 8, name: "封印", year: "222—238年", load: () => import("./story-act8.js?v=1798267748"), pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
       /* 尾声：一直放在这一章最后（以后加幕，把它的 id 改成最大的那个） */
       {
-        id: 9, label: "尾声", name: "一生", year: "约123—238年", load: () => import("./story-act9.js?v=1798263341"),
+        id: 9, label: "尾声", name: "一生", year: "约123—238年", load: () => import("./story-act9.js?v=1798267748"),
         pic: { bg: "study", cast: [{ id: "ximengLast", x: 0.5, face: 1, pose: "sew" }] },
       },
     ],

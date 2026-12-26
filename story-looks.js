@@ -2,7 +2,7 @@
    坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。
    story-data.js 的 CAST 里写 fig: "st-xxx" 就用这里的样子；写 fig: "gaoerde" 这种，就用角色本来的样子。
    head 画脸和头发，torso / over 画上身，skirt 画下摆，back 画背后的披风，hold 画手里拿的东西（fh 前手、bh 后手的位置）。 */
-import { addLooks, lookById, tone, fill, line, dot, seg, shaded, cloth, strand, cape, skirt, face, cap, eye, patches, RAGS, SHADE } from "./rig-looks.js?v=1798263341";
+import { addLooks, lookById, tone, fill, line, dot, seg, shaded, cloth, strand, cape, skirt, face, cap, eye, patches, RAGS, SHADE } from "./rig-looks.js?v=1798267748";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -68,6 +68,16 @@ function soldier({ tabard, trim, metal, plume, scarf }) {
 }
 
 const ximeng = lookById("ximeng"), pulis = lookById("pulis"), kairi = lookById("kairi"), chaolin = lookById("chaolin"), xiling = lookById("xiling"), gaoerde = lookById("gaoerde");
+/* 费尔的样子（下面拄手杖、提灯两种都用它） */
+const FEIER = {
+    leg: ["#2a3040", 5.4, "#1c202c", "#5a6a8a"], arm: (C) => ({ col: C.cloak, w: 6, cuff: "#c8b98a" }),
+    back(g, C, A) { cape(g, A, C.cloakDark, 42, 22, { trim: ["#c8b98a", 2] }); strand(g, A, C.hair, A.H(-10, -68), A.P.hairA - 0.3, 22, 6.5, 3, { wave: 0.12 }); },
+    skirt: (g, C, A) => skirt(g, A, C.cloak, { len: 21, out: 2.4, trim: ["#c8b98a", 2], folds: [0.42, 0.7] }),
+    torso(g, C) { shaded(g, C.cloak, "M-10.4 -27L-9 -56L10 -56L11.4 -27Z"); fill(g, "#e6dfcc", "M-0.6 -56L6.6 -56L3.4 -46Z"); line(g, "#c8b98a", 1.4, "M3.4 -46L3.4 -34"); fill(g, C.cloakDark, "M-10.8 -35.4h22.6v4.2h-22.6z"); dot(g, "#c8b98a", 3.4, -33.4, 2.2); },
+    head(g, C, A) { face(g, C); eye(g, A, { h: 1.7, brow: C.hair, tilt: 0.5, by: -71.2, mouth: "M9 -60.8L12 -60.6" }); wrinkle(g); cap(g, C); fill(g, C.hair, "M-11.6 -72L-12 -62L-6.6 -65L-4 -71.6ZM3 -81L14 -75L12 -72L5 -74.6Z"); ear(g, C); },
+    over(g, C) { fill(g, tone(C.cloak, 0.14), "M-12 -46Q-12.6 -58.6 1 -58.4Q13.4 -58 13.4 -46L6 -43L-4 -43Z"); line(g, "#c8b98a", 1.4, "M-12 -46L-4 -43L6 -43L13.4 -46"); }, under: true,
+    hold(g, C, A, fh) { if (A.s.char.prop === "none") return; seg(g, "#4a3424", 2.8, [fh[0] + 1, fh[1] - 5], [fh[0] + 1, -1]); dot(g, "#c8a24c", fh[0] + 1, fh[1] - 6, 3); },
+  };
 /* 西蒙小时候的脸：眼睛大，头发乱 */
 const kidHead = (g, C, A) => { strand(g, A, C.hair, [-8, -66], A.hair, 9, 7, 2, { wave: 0.18 }); face(g, C); eye(g, A, { h: 2.9, w: 1.9, brow: C.hair, by: -72.6, tilt: -0.35, blush: true }); mop(g, C); };
 const kidClothes = {
@@ -130,6 +140,16 @@ addLooks({
   "st-soldier": soldier({ tabard: "#5a2f38", trim: "#c9a24c", metal: "#8d94a4", plume: "#a8404a" }),        /* 凯里的兵 */
   "st-soldier-west": soldier({ tabard: "#3d5a3a", trim: "#c9b27a", metal: "#8f8f86", plume: "#6f8f58" }),   /* 西蒙这边的兵 */
   "st-soldier-gold": soldier({ tabard: "#a8743a", trim: "#f0dca0", metal: "#c9a45a", scarf: "#e6d2a4" }),   /* 沙漠金国的兵 */
+  "st-forest": soldier({ tabard: "#2b4232", trim: "#7d9a62", metal: "#4c4a3a", scarf: "#38543e" }),        /* 森林神殿的人：蒙着脸 */
+  /* 火焰神殿来送东西的人：红袍、兜帽，胸口绣着一团火 */
+  "st-fire": {
+    leg: ["#3a2a28", 5.4, "#241a18", "#c9642c"], arm: (C) => ({ col: C.cloak, w: 5.8, wide: 5, trim: "#e08a3c" }),
+    back: (g, C, A) => cape(g, A, C.cloakDark, 36, 21, { trim: ["#e08a3c", 1.8] }),
+    skirt: (g, C, A) => skirt(g, A, C.cloak, { len: 22, out: 2.6, folds: [0.4, 0.7], trim: ["#e08a3c", 2] }),
+    torso(g, C) { shaded(g, C.cloak, "M-10.4 -27L-9 -56L10 -56L11.4 -27Z"); fill(g, "#f0a24a", "M5 -36.4Q-2.4 -38.4 0.4 -45Q2.6 -43.4 2.6 -46Q3.4 -50.6 7 -52.4Q6 -48 8.6 -45.4Q11.4 -39.4 5 -36.4Z"); fill(g, "#ffe6ac", "M5 -37.6Q2.2 -39.4 3.8 -42.6Q5.6 -45 6.2 -43Q8.4 -40 5 -37.6Z"); fill(g, C.cloakDark, "M-10.8 -34.6h22.6v3.6h-22.6z"); },
+    head(g, C, A) { face(g, C); eye(g, A, { h: 1.9, brow: C.hair, tilt: 0.3 }); fill(g, C.hair, "M2 -79L13.4 -74.6L9 -72.6L3 -70.8Z"); fill(g, C.cloakDark, "M-12.6 -56.6Q-15.4 -84.8 1.4 -85.6Q14.4 -85.2 15 -76.4Q3 -79.6 -3.6 -71L-5.8 -57Z"); line(g, "#e08a3c", 1.6, "M15 -76.4Q3 -79.6 -3.6 -71L-5.8 -57"); },
+    over(g, C) { fill(g, C.cloakDark, "M-12.4 -46.4Q-13 -58.8 1 -58.6Q13.8 -58.2 13.8 -47.4L6.6 -44L-4.6 -44Z"); line(g, "#e08a3c", 1.3, "M-12.4 -46.4L-4.6 -44L6.6 -44L13.8 -47.4"); },
+  },
   "st-herald": {
     leg: ["#3a2a26", 5.6, "#241a18", "#c9a24c"], arm: (C) => ({ col: C.cloak, w: 6, wide: 5.5, trim: "#c9a24c" }), back() {},
     skirt: (g, C, A) => skirt(g, A, C.cloak, { len: 20, out: 2.6, trim: ["#c9a24c", 2], folds: [0.5] }),
@@ -162,15 +182,8 @@ addLooks({
   "st-kaili": { ...kairi, head(g, C, A) { face(g, C); eye(g, A, { h: 1.7, brow: C.hair, tilt: 0.8, by: -71.2 }); beard(g, C.hair, 0.9); wrinkle(g); cap(g, C); fill(g, C.hair, "M-11.6 -72L-12.6 -55L-6 -58L-4 -71ZM2 -80L14.8 -73.4L9 -73.4L4 -70.6Z"); fill(g, C.skin, "M-3 -69L-17.4 -76.6L-5 -61.6Z"); line(g, tone(C.skin, -0.2), 1.2, "M-5 -67L-12.4 -72.4");
       fill(g, "#f3d27a", "M-11 -76L-12.4 -88.4L-6 -82L0 -91.4L6 -83L12.4 -88.4L11 -76Z"); fill(g, "#b98a2c", "M-11.2 -78.2h22.4v3.2h-22.4z"); dot(g, "#3fbf7f", 0, -82, 2.1); } },
   /* 费尔：封地上的老领主。灰发束在脑后，深蓝长衣，拄着一根有铜头的手杖 */
-  "st-feier": {
-    leg: ["#2a3040", 5.4, "#1c202c", "#5a6a8a"], arm: (C) => ({ col: C.cloak, w: 6, cuff: "#c8b98a" }),
-    back(g, C, A) { cape(g, A, C.cloakDark, 42, 22, { trim: ["#c8b98a", 2] }); strand(g, A, C.hair, A.H(-10, -68), A.P.hairA - 0.3, 22, 6.5, 3, { wave: 0.12 }); },
-    skirt: (g, C, A) => skirt(g, A, C.cloak, { len: 21, out: 2.4, trim: ["#c8b98a", 2], folds: [0.42, 0.7] }),
-    torso(g, C) { shaded(g, C.cloak, "M-10.4 -27L-9 -56L10 -56L11.4 -27Z"); fill(g, "#e6dfcc", "M-0.6 -56L6.6 -56L3.4 -46Z"); line(g, "#c8b98a", 1.4, "M3.4 -46L3.4 -34"); fill(g, C.cloakDark, "M-10.8 -35.4h22.6v4.2h-22.6z"); dot(g, "#c8b98a", 3.4, -33.4, 2.2); },
-    head(g, C, A) { face(g, C); eye(g, A, { h: 1.7, brow: C.hair, tilt: 0.5, by: -71.2, mouth: "M9 -60.8L12 -60.6" }); wrinkle(g); cap(g, C); fill(g, C.hair, "M-11.6 -72L-12 -62L-6.6 -65L-4 -71.6ZM3 -81L14 -75L12 -72L5 -74.6Z"); ear(g, C); },
-    over(g, C) { fill(g, tone(C.cloak, 0.14), "M-12 -46Q-12.6 -58.6 1 -58.4Q13.4 -58 13.4 -46L6 -43L-4 -43Z"); line(g, "#c8b98a", 1.4, "M-12 -46L-4 -43L6 -43L13.4 -46"); }, under: true,
-    hold(g, C, A, fh) { if (A.s.char.prop === "none") return; seg(g, "#4a3424", 2.8, [fh[0] + 1, fh[1] - 5], [fh[0] + 1, -1]); dot(g, "#c8a24c", fh[0] + 1, fh[1] - 6, 3); },
-  },
+  "st-feier": FEIER,
+  "st-feier-lamp": { ...FEIER, hold(g, C, A, fh) { const q = Math.sin(A.an * 17) * 1.1 + Math.sin(A.an * 29) * 0.6, x = fh[0] + 1 + q, y = fh[1] + 11; line(g, "#c8a24c", 1.6, `M${fh[0]} ${fh[1] - 1}L${x} ${y - 6}`); g.fillStyle = "rgba(255,206,120,0.3)"; g.beginPath(); g.arc(x, y + 2, 17 + q, 0, 7); g.fill(); fill(g, "#ffe6a4", `M${x - 4.4} ${y - 5}h8.8v13h-8.8z`); line(g, "#8a6a34", 1.8, `M${x - 5.4} ${y - 5.4}h10.8M${x - 5.4} ${y + 8}h10.8M${x - 4.4} ${y - 5}v13M${x + 4.4} ${y - 5}v13`); } },
   /* 救归的人：白围裙，头巾上绣着一道浪 */
   "st-jiugui": {
     leg: ["#4c5a5c", 5.2, "#3a3a34", "#7fb8ae"], arm: (C) => ({ col: C.cloak, w: 5.6, fore: C.skin, cuff: "#e4efe6" }), back() {},

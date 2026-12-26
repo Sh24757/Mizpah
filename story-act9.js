@@ -1,9 +1,9 @@
 /* 尾声「一生」：从左一直走到右，西蒙就长大了，也老了。前面几幕的人站在路边，走过去的时候各说一句自己说过的话；
    走到尽头坐下，故事讲完；最后一个画面是喜灵接着缝那件衣服。
-   改字只改这几处：EVENTS（路上浮出来的字）、PEOPLE 里的 say（路边的人说的，都是前几幕的原话）、LAST（坐下以后）、ENDING（结束语）。
+   改字只改这几处：EVENTS（路上浮出来的字）、PEOPLE 里的 say（路边的人说的，都是前几幕的原话；凯里从头到尾一句话也没说，所以没有）、LAST（坐下以后）、ENDING（结束语）。
    背景就是前几幕对话用的那些（ZONES），走到下一段，新的背景慢慢化出来。西蒙的样子在 AGES。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { CAST, sfx, clamp, hash, man, say, ease, grad, glow, stars, starRobe, throneSeat, temple2, arrow, backdrop, dimmed, lapRobe, testable } from "./story-kit.js?v=1798263341";
+import { CAST, sfx, clamp, hash, man, say, ease, grad, glow, stars, starRobe, throneSeat, temple2, arrow, backdrop, dimmed, lapRobe, testable } from "./story-kit.js?v=1798267748";
 
 const D = Math.PI / 2;
 
@@ -28,7 +28,7 @@ function ximengLife() {
     [4330, 4780, "forest", {}, ["#141d20", "#26343a", "grass", "#22343a"]],
     [4780, 5320, "throne", { bare: 1 }, ["#332a36", "#574858", "carpet", "#6a2630"]],
     [5320, 6120, "throne-day", { bare: 1 }, ["#8a7c74", "#b8a894", "carpet", "#3d6a4a"]],
-    [6120, 6920, "valley", {}, ["#8a7a5c", "#b8a478", "crack", "#6c5d44"]],
+    [6120, 6920, "valley", {}, ["#927a58", "#bfa478", "crack", "#6c5a40"]],
     [6920, 7720, "corridor", {}, ["#2c2024", "#5a3630", "tile", "#1a1216"]],
     [7720, 8320, "ash", { seal: -99, bare: 1 }, ["#241820", "#4a3a4c", "crack", "#3a2a3c"]],
     [8320, 9900, "dusk"],
@@ -49,7 +49,7 @@ function ximengLife() {
     { x: 5970, text: "那件百衲衣，他收着，不再穿。" },
     { x: 6180, text: "远征沙漠金国，在枯荣谷吃了败仗。" },
     { x: 6590, text: "他求喜灵复活闲材。喜灵做不到，两人吵翻了。" },
-    { x: 6980, text: "他用潮琳的死讯引烬伊出来，埋伏失败了。" },
+    { x: 6980, text: "他用潮琳的死引烬伊出来，埋伏失败了。" },
     { x: 7400, text: "那一夜，高尔德护着他死了。" },
     { x: 7780, text: "喜灵回到他身边，两人用星之书封印了烬伊。" },
   ];
@@ -78,12 +78,12 @@ function ximengLife() {
     { id: "gaoerde", x: 3520, away: true, say: "猫。" },
     { id: "chaolin", x: 4040, say: "躺下了都一样。", pose: "kneel", face: 1 }, { id: "soldierWest", x: 4092, pose: "lie", face: -1, eyes: 0 },
     { id: "xiancaiRobe", x: 4560, say: "借一下。", walk: 64 },
-    { id: "kaili", x: 5120, up: 11, face: -1, pose: "seat", say: "坐上来，你就知道了。", r: 236 },
-    { id: "minister", x: 5480, say: "……等你说句话。" }, { id: "feier", x: 5640, say: "国号呢？" },
+    { id: "kaili", x: 5120, up: 11, face: -1, pose: "seat", r: 236 },
+    { id: "feier", x: 5480, say: "国号写什么？" }, { id: "minister", x: 5640, say: "西工的西。" },
     { id: "soldierWest", x: 5706, pose: "kneel", face: 1 }, { id: "soldierWest", x: 5880, pose: "kneel", face: -1 },
     { id: "soldierWest", x: 6290, pose: "lie", face: 1, eyes: 0 }, { id: "gaoerdeOld", x: 6420, say: "后面没有路。" }, { id: "soldierWest", x: 6520, pose: "lie", face: -1, eyes: 0 },
-    { id: "xiling", x: 6750, say: "我只会这个呀。", fade: true },
-    { id: "jinyi", x: 7150, say: "别挡着。" },
+    { id: "xiling", x: 6750, say: "……我不会。", fade: true },
+    { id: "jinyi", x: 7150, say: "我要他们回来。" },
     { id: "gaoerdeOld", x: 7510, say: "站我后面！", pose: "shield", face: 1 },
     { id: "xiling", x: 7930, say: "在呀！" }, { id: "jinyi", x: 8130, pose: "sit", face: -1, eyes: 0 },
   ];
@@ -208,7 +208,7 @@ function ximengLife() {
     prop(ctx, env, KAILI, (g, x) => { g.translate(0, G); throneSeat(g, x, undefined, shot > 0.12); });
     prop(ctx, env, CROWN_X + 10, (g, x) => { g.translate(0, G); throneSeat(g, x, { step: "#a89c94", pilL: "#cfc4b4" }); });
     prop(ctx, env, 6020, (g, x) => box(g, x, G)); /* 收着百衲衣的箱子 */
-    prop(ctx, env, SEAL, (g, x) => { const m = 0.86 + 0.14 * Math.sin(t * 1.3); glow(g, x, G - 40, 78, "255,238,180", 0.34 * m); starRobe(g, (u, v) => [x + (u - 0.5) * 84, G - 4 - v * 92], 7, m, 1.7, 13); }, true);
+    prop(ctx, env, SEAL, (g, x) => { const m = 0.86 + 0.14 * Math.sin(t * 1.3); glow(g, x, G - 40, 78, "255,238,180", 0.34 * m); starRobe(g, (u, v) => [x + (u - 0.5) * 84, G - 4 - v * 92], 7, m, 1.7, 13); g.fillStyle = "#e9dfc4"; g.fillRect(x - 34, G - 3.4, 16.4, 3.4); g.fillStyle = "#26305e"; g.fillRect(x - 35, G - 5, 18, 2); g.fillRect(x - 35, G - 0.4, 18, 1.6); g.fillRect(x - 35, G - 5, 2.2, 6); }, true); /* 星星披在烬伊身上，书合着放在脚边 */
     for (const p of people) { const a = alphaOf(p), x = p.x + p.dx - cam; if (a <= 0 || x < -90 || x > W + 90) continue; person(ctx, env, p, x, 1, a); }
     if (CHAIR - cam < W + 60) { ctx.save(); ctx.translate(CHAIR - cam, G); drawChair(ctx); ctx.restore(); }
   };

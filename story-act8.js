@@ -1,116 +1,129 @@
-/* 第八幕「封印」（233—238 年）：湖边看懂了书，喜灵被叫了回来，两个人封住烬伊，最后是一件没缝完的衣服，接到尾声。
-   上面是剧本，下面是关卡 still-water（静水）和 star-seal（七颗星）。写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, sfx, clamp, hash, banner, progress, hudPos, testable, grad, glow, stars, moon, hills, pine, trunk, sparks, STAR7, starRobe, ease } from "./story-kit.js?v=1798263341";
+/* 第八幕「封印」（222—238 年）：初之海边，喜灵学看星之书；十一年里一点一点回到西蒙身边；两个人封住烬伊；最后是一件没缝完的衣服，接到尾声。
+   上面是剧本，下面是关卡 still-water（静水）和 star-seal（七颗星）。
+   照老哥定的设定写（2026-12-26 对过一遍）：潮琳 222 年已经老死了；东星家住在国度外面、初之海北岸，看静水里映出来的星认路，孙女是救归出身，不上朝；
+   222—233 年喜灵跟她学；233 年是普通的封印，不另设地点、不说在哪儿；封印以后书留在烬伊那里，有人看守；238 年西蒙和喜灵彻底和好，百衲衣交给喜灵（交衣服在尾声里）。
+   喜灵和烬伊早年就认识（那时候烬伊还没变）。喜灵答应月恩的是什么，设定里没写，这里也不说。
+   写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
+import { man, say, vignette, sfx, clamp, hash, banner, progress, hudPos, testable, grad, glow, stars, moon, hills, pine, trunk, sparks, STAR7, starRobe, ease } from "./story-kit.js?v=1798267748";
 
 const D = Math.PI / 2;
 
 export const scenes = [
-  { type: "card", title: "第二时代 · 233年 · 湖边", lines: ["宫变以后，又过了十一年。", "烬伊没有再出现过。", "喜灵带着那本书，走到了一个湖边。"] },
-  { type: "talk", bg: "lake", cast: [{ id: "star", x: 0.28, face: 1 }], lines: [
-    { note: "湖边住着一户看星星认路的人家。" },
-    { who: "star", text: "你是喜灵？", set: { xilingBook: { x: 0.64, face: -1 } } },
+  { type: "card", title: "第二时代 · 222年 · 初之海", lines: ["宫变以后，谁也没有再见过烬伊。", "西边有一片海，叫初之海。北岸住着一户认路的人家。", "喜灵抱着一本看不懂的书，找到了他们。"] },
+  { type: "talk", bg: "lake", fx: "+tub", cast: [{ id: "star", x: 0.26, face: 1, pose: "crouch" }], lines: [
+    { note: "天黑了。有人蹲在水盆边上，看水里的星星。" },
+    { who: "star", mood: "抬起头", text: "你是喜灵？", set: { xilingBook: { x: 0.64, face: -1 }, star: { pose: null } } },
     { who: "xilingBook", text: "你怎么知道呀？" },
     { who: "star", text: "奶奶说过。她小时候，家里来过一个一直在笑的人。" },
     { who: "star", text: "她说，你肯定一点都没变。" },
     { who: "xilingBook", text: "你奶奶呢？" },
     { who: "star", mood: "指了指天上", text: "那颗。" },
     { note: "喜灵冲那颗星星挥了挥手。" },
+    { who: "star", text: "潮琳也说起过你。我是救归的。" },
+    { who: "xilingBook", text: "潮琳呢？" },
+    { who: "star", mood: "又指了指天上", text: "那颗。" },
+    { note: "喜灵又挥了挥手。这一次，挥了很久。" },
     { who: "xilingBook", mood: "把书递过去", text: "你会看这个吗？", set: { xiling: { x: 0.5, pose: "give" } } },
     { note: "书翻开来，一个字也没有，全是点。", set: { star: { as: "starBook", pose: "read" }, xiling: { as: "xiling", x: 0.6, pose: null } } },
     { who: "starBook", text: "你看了多久了？" },
-    { who: "xiling", text: "三十七年！" },
+    { who: "xiling", text: "二十六年！" },
     { who: "starBook", text: "看懂了吗？" },
     { who: "xiling", text: "没有！" },
+    { who: "starBook", text: "谁写的？" },
+    { who: "xiling", text: "月恩！月恩以前住在月亮上，想说什么，就往水里照个影子。" },
+    { who: "xiling", text: "现在住在书里。" },
     { note: "她把书转过来，又转过去。" },
     { who: "starBook", text: "……这是星星。" },
     { who: "starBook", text: "可是上下不对。" },
-    { note: "她抬头看天，低头看书。最后，她看了看湖。" },
+    { note: "她抬头看天，低头看书。最后，她看了看那盆水。" },
     { who: "starBook", text: "书没有反。" },
     { who: "starBook", text: "它是照着水里画的。" },
     { who: "xiling", text: "那去水里看呀！" },
+    { note: "海就在脚边。喜灵一脚踩了进去，星星全散了。", fx: "sfx:emerge" },
     { who: "starBook", text: "水得是静的。走一步，星星就散了。" },
     { who: "xiling", text: "那我慢慢走。" },
     { who: "starBook", text: "你会慢慢走吗？" },
     { who: "xiling", text: "不会！" },
+    { who: "starBook", text: "……那得学好多年。" },
   ] },
+  { type: "talk", bg: "roof", fx: "+done", cast: [{ id: "ximengOld", x: 0.32, face: 1, pose: "sit" }], lines: [
+    { note: "新分城，屋顶上。西蒙一百岁了，爬上来用了一顿饭的工夫。" },
+    { note: "旁边空着三块瓦。中间那块上，放着一个贝壳。", fx: "+shell" },
+    { who: "ximengOld", text: "……谁放的？" },
+    { note: "没有人回答。这儿离海很远。" },
+    { note: "第二年，又多了一个。", fx: "dark +shell2" },
+    { note: "第三年，是一只螃蟹。", fx: "dark +crab" },
+    { who: "ximengOld", text: "……活的？" },
+    { note: "烟囱后面，有人没忍住，笑了一声。", fx: "sfx:joy:giggle" },
+    { who: "ximengOld", text: "出来吧。" },
+    { who: "xiling", text: "不行呀。你说不想再看见我笑了。" },
+    { who: "xiling", text: "我现在就在笑呢。" },
+    { who: "ximengOld", text: "听见了。" },
+    { note: "过了一会儿，喜灵走了出来，背过身去，在旁边坐下了。", set: { xiling: { x: 0.68, face: 1, pose: "sit", from: 1 } } },
+    { who: "xiling", text: "这样你就看不见啦！" },
+    { note: "西蒙低着头，半天没有说话。" },
+    { who: "xiling", text: "那年的事，我想明白啦。" },
+    { who: "ximengOld", text: "想明白什么？" },
+    { who: "xiling", text: "难过是你的。我不该拿。" },
+    { note: "风从瓦上吹过去。" },
+    { who: "ximengOld", text: "……我也不该逼你。" },
+    { who: "xiling", text: "嗯！" },
+    { note: "那天夜里，就说了这么几句。" },
+    { note: "后来，喜灵每年都来几回。每一回，都背对着西蒙坐。", fx: "dark" },
+    { note: "到了第十一年，喜灵是跑着上来的，忘了背过身去。西蒙也没有提。", fx: "dark", set: { xiling: { x: 0.58, face: -1, pose: null } } },
+    { who: "xiling", text: "我学会慢慢走啦！" },
+    { who: "ximengOld", text: "……你刚才是跑上来的。" },
+    { who: "xiling", text: "那本书，就剩最后一页啦。你来不来看？" },
+    { who: "ximengOld", text: "写的什么？" },
+    { who: "xiling", text: "怎么让走得太远的人，停下来。" },
+    { note: "西蒙很久没有说话。" },
+    { who: "ximengOld", text: "弓在楼下。" },
+  ] },
+  { type: "card", title: "233年", lines: ["西蒙一百一十岁。", "从新分城到初之海，路上走了一个多月。", "那天夜里，海上没有风。"] },
   { type: "level", id: "still-water", name: "静水", hero: "xiling", intro: "照着书，把水里的星一颗一颗点亮。", how: "走快了，水就皱了，星星就散了。停下来，等水静。", tip: "慢慢走 · 停在最亮的那颗旁边" },
-  { type: "talk", bg: "lake", fx: "+lit", cast: [{ id: "starBook", x: 0.28, face: 1, pose: "read" }, { id: "xiling", x: 0.6, face: -1 }], lines: [
+  { type: "talk", bg: "lake", fx: "+lit", cast: [{ id: "starBook", x: 0.18, face: 1, pose: "read" }, { id: "ximengOld", x: 0.38, face: 1 }, { id: "xiling", x: 0.72, face: -1 }], lines: [
     { note: "七颗星都亮了，在水里连成了一个形状。" },
     { who: "xiling", text: "像一件衣服！" },
     { who: "starBook", text: "……像一只船。" },
-    { note: "过了一会儿，她又看了一眼。" },
-    { who: "starBook", text: "是衣服。" },
-    { who: "starBook", mood: "手指顺着星星往下", text: "这一页写的是，怎么让走得太远的人，停下来。" },
-    { who: "xiling", text: "停下来以后呢？" },
-    { who: "starBook", text: "就停在那儿。像冬天的湖。" },
-    { who: "starBook", text: "要两个人。一个拿着书，一步也不能动。" },
-    { who: "starBook", text: "一个把星星，一颗一颗钉上去。" },
+    { note: "西蒙看了很久。" },
+    { who: "ximengOld", text: "是衣服。" },
+    { who: "ximengOld", text: "补过很多次的那种。" },
+    { who: "starBook", mood: "手指顺着星星往下", text: "把它披到她身上，她就停在那儿了。像冬天的海。" },
+    { who: "ximengOld", text: "会死吗？" },
+    { who: "starBook", text: "不会。只是不再往前走了。" },
+    { who: "starBook", text: "要两个人。一个把星星，一颗一颗钉上去。" },
     { who: "xiling", text: "用什么钉呀？" },
-    { who: "starBook", text: "……箭吧。" },
-    { who: "xiling", text: "我认识一个射箭的！" },
-    { who: "starBook", text: "那你去叫他呀。" },
-    { who: "xiling", text: "不行。得他叫我。" },
-    { who: "starBook", text: "他多久没叫你了？" },
-    { who: "xiling", text: "三十八年。" },
-    { who: "starBook", text: "……他是不是忘了？" },
-    { who: "xiling", text: "他记性可好啦。" },
-    { note: "湖上没有风。喜灵在石头上坐下来，等着。", set: { xiling: { pose: "sit", face: 1 } } },
-  ] },
-  { type: "talk", bg: "roof", fx: "+done", cast: [{ id: "ximengOld", x: 0.34, face: 1, pose: "sit" }], lines: [
-    { note: "新分城，屋顶上。西蒙一百一十岁了，爬上来用了一顿饭的工夫。" },
-    { note: "旁边空着三块瓦。" },
-    { who: "chaolin", text: "东边那片平原，烧了三个月。", set: { chaolin: { x: 0.84, face: -1 } } },
-    { who: "ximengOld", text: "是她。" },
-    { who: "chaolin", text: "我让那儿下过雨。落不到地上。" },
-    { who: "ximengOld", text: "她在烧什么？" },
-    { who: "chaolin", text: "一条路。她说，亮一点，祂就看得见。" },
-    { who: "ximengOld", text: "那儿有人住吗？" },
-    { who: "chaolin", text: "以前有。" },
-    { note: "两个人看着东边。天边有一点红。" },
-    { who: "ximengOld", text: "你去吗？" },
-    { who: "chaolin", text: "不去。" },
-    { who: "chaolin", text: "去了，我又会叫她走。" },
-    { note: "潮琳下去了。", set: { chaolin: null } },
-    { note: "灯一盏一盏灭了。西蒙一个人坐了很久。" },
-    { who: "ximengOld", text: "……喜灵。" },
-    { note: "声音很轻，不像是要谁听见。" },
-    { who: "xiling", text: "在呀！", set: { xiling: { x: 0.62, face: -1, pop: true } }, fx: "sfx:joy:blink" },
-    { note: "西蒙差一点从屋顶上掉下去。" },
-    { who: "xiling", text: "你怎么才叫呀。" },
-    { who: "xiling", mood: "凑近了看", text: "你头发怎么白啦！", set: { xiling: { x: 0.52 } } },
-    { who: "ximengOld", text: "老了。" },
-    { who: "xiling", text: "好看！" },
-    { note: "西蒙低着头，半天没有说话。" },
-    { who: "ximengOld", text: "那年，我说不想再看见你笑。" },
-    { who: "xiling", text: "嗯。" },
-    { who: "xiling", text: "现在呢？" },
-    { who: "ximengOld", text: "……想。" },
-    { note: "喜灵笑了。这一次，西蒙没有把头转过去。", fx: "laugh" },
-    { who: "xiling", text: "我还是不会让人活过来。", set: { xiling: { x: 0.6, pose: "sit" } } },
-    { who: "ximengOld", text: "我知道。" },
-    { who: "xiling", text: "可是我会一个新的啦！" },
-    { who: "xiling", text: "能让走得太远的人，停下来。" },
-    { note: "西蒙看着东边那点红光。" },
-    { who: "ximengOld", text: "弓在楼下。" },
+    { who: "ximengOld", text: "箭。" },
+    { who: "starBook", text: "一个拿着书，一步也不能动。" },
+    { who: "xiling", text: "我来！我学了十一年啦！" },
+    { who: "ximengOld", text: "她在哪儿？" },
+    { who: "starBook", text: "认路是我们家的事。" },
+    { note: "她伸出手，指了一颗星星。" },
   ] },
   { type: "talk", bg: "ash", cast: [{ id: "jinyi", x: 0.74, face: 1 }, { id: "ximengOld", x: 0.14, face: 1, pose: "bow" }, { id: "xilingBook", x: 0.32, face: 1 }], lines: [
-    { note: "东边的平原。地是黑的，缝里还亮着。" },
+    { note: "跟着那颗星星走到头，地是黑的，缝里还亮着。" },
     { who: "jinyi", mood: "没有回头", text: "今天躲在谁后面？" },
     { who: "ximengOld", text: "后面没有人了。" },
-    { note: "烬伊转过身，看见了喜灵手里的书。", set: { jinyi: { face: -1 } } },
-    { who: "jinyi", text: "……那是月恩。" },
+    { who: "xilingBook", text: "烬伊！" },
+    { note: "烬伊转过身。先看见了喜灵，又看见了那本书。", set: { jinyi: { face: -1 } } },
+    { who: "jinyi", text: "……你还是老样子。" },
+    { who: "xilingBook", text: "你不是啦。" },
+    { who: "jinyi", text: "那是月恩。" },
     { who: "xilingBook", text: "月恩是我的朋友。" },
-    { who: "jinyi", text: "也是我的。" },
+    { who: "jinyi", text: "也是我弟弟。" },
     { note: "风把灰吹起来，又放下。" },
+    { who: "jinyi", text: "那天夜里，姐姐叫我了吗？" },
+    { who: "ximengOld", text: "没有。" },
+    { who: "ximengOld", text: "她是睡着走的。" },
+    { note: "烬伊很久没有说话。" },
     { who: "jinyi", text: "以前一张桌子，坐六个人。" },
     { who: "jinyi", text: "祂回来，他们就都回来。" },
     { who: "jinyi", text: "你有没有想要回来的人？" },
     { who: "ximengOld", text: "有。" },
     { who: "jinyi", text: "那你为什么拦我？" },
-    { who: "ximengOld", text: "他是自己走进去的。" },
-    { who: "ximengOld", text: "他这辈子，就自己定过这一件事。" },
-    { who: "ximengOld", text: "我不能替他改。" },
-    { note: "烬伊很久没有说话。" },
+    { who: "ximengOld", text: "她是自己走进去的。" },
+    { who: "ximengOld", text: "她这辈子，就自己定过这一件事。" },
+    { who: "ximengOld", text: "我不能替她改。" },
     { who: "jinyi", text: "……他们不是自己走的。" },
     { note: "地上的缝，一条一条亮了起来。", fx: "quake" },
     { who: "xilingBook", mood: "翻开书", text: "西蒙，我不能动啦。", set: { xiling: { pose: "read" } } },
@@ -129,26 +142,30 @@ export const scenes = [
       she.face = q > 0.14 && q < 0.86 ? 1 : -1; she.eyes = fired ? 0 : 1; she.pose = q > 0.14 && q < 0.86 ? { fa1: 0.05, fa2: -0.12, ba1: D + 0.2, ba2: D, head: -0.08, lean: 0.06 } : q >= 0.86 ? { head: 0.12, fa1: D - 0.1, fa2: D - 0.3, ba1: D + 0.1, ba2: D } : { fa1: -0.9, fa2: -1.3, ba1: -1.0, ba2: -1.4, head: -0.1 };
       me.pose = "read"; glow(ctx, me.cx * W + 14 * k, gy - 34 * k, 30 * k, "255,240,190", 0.3 + 0.5 * q);
     } },
-  { type: "talk", bg: "ash", fx: "+seal", cast: [{ id: "ximengOld", x: 0.18, face: 1 }, { id: "xiling", x: 0.4, face: 1 }, { id: "jinyi", x: 0.74, face: -1, eyes: 0, pose: { head: 0.12, fa1: D - 0.1, fa2: D - 0.3, ba1: D + 0.1, ba2: D } }], lines: [
+  { type: "talk", bg: "ash", fx: "+seal", cast: [{ id: "ximengOld", x: 0.18, face: 1 }, { id: "xilingBook", x: 0.4, face: 1 }, { id: "jinyi", x: 0.74, face: -1, eyes: 0, pose: { head: 0.12, fa1: D - 0.1, fa2: D - 0.3, ba1: D + 0.1, ba2: D } }], lines: [
     { note: "火停在了那儿。不是灭了，是停住了，像画上去的。" },
-    { who: "xiling", text: "她冷不冷呀？" },
+    { who: "xilingBook", text: "她冷不冷呀？" },
     { who: "ximengOld", text: "……披着呢。" },
     { note: "西蒙坐了下来。腿不听使唤了。", set: { ximeng: { pose: "sit" } } },
+    { note: "喜灵把书合上，放在了烬伊脚边。", fx: "+book", set: { xiling: { as: "xiling", x: 0.56 } } },
+    { who: "ximengOld", text: "不带走？" },
+    { who: "xiling", text: "带走了，星星就掉下来啦。", set: { xiling: { x: 0.4, face: -1 } } },
+    { who: "ximengOld", text: "月恩一个人，留在这儿？" },
+    { who: "xiling", text: "两个人呀。" },
+    { who: "xiling", text: "烬伊跟月恩，又坐在一块儿啦。" },
+    { note: "西蒙看了看披着星星的烬伊，又看了看那本书。" },
     { who: "ximengOld", text: "你答应月恩的，就是这件事？" },
-    { who: "xiling", text: "不是呀。", set: { xiling: { face: -1 } } },
+    { who: "xiling", text: "不是呀。" },
     { who: "ximengOld", text: "那是什么？" },
     { who: "xiling", text: "说好了不能说的。" },
-    { note: "西蒙点了点头。过了一会儿，又点了一下。" },
-    { who: "ximengOld", text: "那天夜里，你也是答应了他。" },
-    { who: "xiling", text: "嗯。" },
-    { who: "ximengOld", text: "……你没做错。" },
-    { note: "喜灵在旁边坐了下来。两个人谁也没再说话。", set: { xiling: { pose: "sit", face: 1 } } },
-    { note: "天快亮的时候，潮琳来了。", set: { chaolin: { x: 0.9, face: -1 } } },
-    { note: "她在妹妹旁边坐了很久，把那缕头发别到了耳朵后面。", set: { chaolin: { pose: "kneel" } } },
-    { note: "那天，平原上下了一场雨。", fx: "+rain" },
-    { note: "这一次，落到了地上。" },
+    { note: "西蒙点了点头，没有再问。" },
+    { who: "ximengOld", text: "得有人在这儿看门。" },
+    { note: "他说完，往身后看了一眼。身后没有人。" },
+    { note: "喜灵在旁边坐了下来。谁也没再说话。", set: { xiling: { pose: "sit", face: 1 } } },
+    { note: "天快亮的时候，下了一场雨。", fx: "+rain" },
+    { note: "雨不大，落在烬伊脸上，像有人在给她擦脸。" },
   ] },
-  { type: "card", title: "238年", lines: ["喜灵带着书，又到处走去了。", "西蒙一百一十五岁。", "他屋子里的门，还是一直开着。"] },
+  { type: "card", title: "238年", lines: ["书留在了烬伊那儿。西蒙派了人，一直守着。", "又过了五年，西蒙一百一十五岁。", "他屋子里的门，还是一直开着。"] },
   { type: "talk", bg: "study", cast: [{ id: "ximengLast", x: 0.42, face: 1, pose: "sew" }], lines: [
     { note: "傍晚，西蒙在缝那件衣服。" },
     { who: "saiweian", text: "父亲。", set: { saiweian: { x: 0.76, face: -1 } } },
@@ -175,13 +192,21 @@ export const scenes = [
     { note: "西蒙穿针，穿了好几次。" },
     { who: "ximengLast", text: "……喜灵。" },
     { who: "xiling", text: "在呀！", set: { xiling: { x: 0.7, face: -1, pop: true } }, fx: "sfx:joy:blink" },
-    { who: "xiling", text: "你缝得好丑呀。" },
+    { who: "xiling", text: "你总算叫我啦！" },
+    { who: "ximengLast", text: "嗯。叫晚了。" },
+    { who: "xiling", mood: "凑近了看", text: "你缝得好丑呀。" },
     { who: "ximengLast", text: "嗯。针线活一直不太行。" },
     { who: "xiling", text: "还没缝完？" },
     { who: "ximengLast", text: "没有人缝完过。" },
     { who: "xiling", text: "那我干什么呀？" },
     { who: "ximengLast", text: "坐着就行。" },
     { note: "喜灵坐了下来。太阳还剩一点。", set: { xiling: { pose: "sit" } } },
+    { who: "xiling", text: "你还难过吗？" },
+    { who: "ximengLast", text: "有一点。" },
+    { who: "xiling", text: "那你留着。" },
+    { note: "西蒙手里的针停住了。过了一会儿，他笑了一下。" },
+    { who: "xiling", text: "你笑啦！" },
+    { who: "ximengLast", text: "嗯。这回是我在笑。" },
     { who: "xiling", text: "你讲个故事吧。好笑的。" },
     { who: "ximengLast", text: "有的地方好笑。" },
     { who: "xiling", text: "从哪儿讲起呀？" },
@@ -196,7 +221,7 @@ function stillWater() {
   const L = { length: 1900, startX: 120, unarmed: true, noHp: true }, N = 7, ST = STAR7.map(([u, v]) => ({ x: 420 + u * 1080, h: 84 + v * 78, d: 20 + v * 30 }));
   const FISH = [{ x: 820, p: 5.6, o: 1 }, { x: 1300, p: 6.4, o: 3.4 }, { x: 1010, p: 7.3, o: 5 }];
   let t, c, th, lit, k, rings, air, step, endT, words, wordT, rig, girl, tutor;
-  L.init = (env) => { t = 0; c = 0.2; th = 0; lit = 0; k = 0; rings = []; air = false; step = env.P.x; endT = 0; words = "慢一点。"; wordT = 3.2; rig = {}; girl = { rig: {}, x: 52 }; tutor = 0; for (const s of ST) s.on = null; for (const f of FISH) f.air = false; };
+  L.init = (env) => { t = 0; c = 0.2; th = 0; lit = 0; k = 0; rings = []; air = false; step = env.P.x; endT = 0; words = "慢一点。"; wordT = 3.2; rig = {}; girl = { rig: {}, x: 70, king: {} }; tutor = 0; for (const s of ST) s.on = null; for (const f of FISH) f.air = false; };
   const splash = (env, x, big) => { rings.push({ x, t: 0, r: big ? 1.5 : 0.6 }); if (big) { env.burst(x, env.GROUND, "#cfe0ff", 9, 170); sfx.emerge(); } };
   L.update = (dt, env) => {
     t += dt; wordT -= dt; const P = env.P, v = Math.abs(P.vx); for (const r of rings) r.t += dt; rings = rings.filter((r) => r.t < 2.2); if (env.S.lvDone) return;
@@ -214,7 +239,9 @@ function stillWater() {
   L.drawBG = (ctx, env) => {
     const { W, H, GROUND: G, cam } = env, a = seen(), dp = H - G; ctx.save(); ctx.translate(0, G);
     grad(ctx, W, -G, 0, [[0, "#060a1e"], [0.6, "#121d46"], [1, "#3a4884"]]); stars(ctx, W, G, t, Math.round((W * G) / 3600), 0.85); for (let i = 0; i < (W * G) / 9000; i++) { const tw = 0.5 + 0.5 * Math.sin(t * (0.8 + hash(i) * 1.6) + i * 2.3), r = 0.9 + hash(i + 71) * 1.1; ctx.fillStyle = `rgba(236,240,255,${0.35 + 0.5 * tw})`; ctx.beginPath(); ctx.arc(hash(i + 17) * W, -G * (0.1 + hash(i + 33) * 0.9), r, 0, 7); ctx.fill(); } const mx = W * 0.8 - cam * 0.04, my = -Math.min(G * 0.72, 220); glow(ctx, mx, my, 90, "220,230,255", 0.24); moon(ctx, mx, my, 17);
-    const far = () => { ctx.save(); ctx.translate(-cam * 0.12, 0); hills(ctx, W + L.length * 0.12, 0, 58, "#101a3e", 3, 20); ctx.restore(); ctx.save(); ctx.translate(-cam * 0.3, 0); for (let i = 0; i < (W + L.length * 0.3) / 74; i++) pine(ctx, i * 74 + hash(i) * 50, 26 + hash(i + 9) * 34, "#0c1431"); ctx.restore(); }; far();
+    /* 海湾里一座一座的小岛，近的上面长着松树 */
+    const isles = (off, step, amp, col, trees, seed) => { for (let i = Math.floor((off - 260) / step); i <= (off + W + 260) / step; i++) { const cx = i * step + hash(i + seed) * step * 0.4 - off, wd = step * (0.24 + hash(i + seed + 3) * 0.2), hh = amp * (0.5 + hash(i + seed + 5) * 0.5); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(cx - wd, 1); ctx.bezierCurveTo(cx - wd * 0.62, -hh * 0.2, cx - wd * 0.5, -hh, cx - wd * 0.06, -hh); ctx.bezierCurveTo(cx + wd * 0.34, -hh, cx + wd * 0.6, -hh * 0.3, cx + wd, 1); ctx.fill(); if (trees) for (let j = -2; j < 3; j++) { ctx.save(); ctx.translate(cx + j * wd * 0.17 - 4, -hh * (1 - Math.abs(j) * 0.16) + 3); pine(ctx, 0, 20 + hash(i * 7 + j + seed) * 24, col); ctx.restore(); } } };
+    const far = () => { isles(cam * 0.1 + 90, 560, 40, "#172250", false, 3); isles(cam * 0.28 + 40, 470, 34, "#0e1636", true, 11); }; far();
     /* 水里：天、山、树都倒过来，水皱的时候看不清 */
     grad(ctx, W, 0, dp, [[0, "#33427c"], [0.3, "#1a2656"], [1, "#080d28"]]); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, dp); ctx.clip(); ctx.save(); ctx.globalAlpha = 0.25 + 0.5 * c; ctx.scale(1, -0.62); far(); ctx.restore();
     for (let i = 0; i < W / 9; i++) { const x = ((hash(i + 3) * 1.4 * W - cam * 0.1) % W + W) % W, y = 6 + hash(i + 40) * Math.min(dp, 150); ctx.fillStyle = `rgba(226,234,255,${(0.25 + 0.4 * hash(i + 8)) * a})`; ctx.fillRect(x, y, 1.6, 1.6); }
@@ -236,7 +263,7 @@ function stillWater() {
     const { W, GROUND: G, cam, P } = env; const x = P.x - cam, run = P.st === "run"; /* 喜灵的倒影 */
     if (P.y > G - 150) { ctx.save(); ctx.globalAlpha = 0.16 + 0.34 * c; ctx.translate(x + Math.sin(t * 9) * 3 * (1 - c), G + 5 + (G - P.y) * 0.62); ctx.scale(1, -0.62); man(ctx, "xiling", 0, 0, { face: P.face, st: run ? "run" : "idle", vx: P.vx, anim: t, rig, k: 1 }); ctx.restore(); }
     const nx = ST[lit]; if (nx) { const a = seen(), sx = nx.x - cam, sy = G + nx.d, p = 0.75 + 0.25 * Math.sin(t * 4); if (a > 0.02 && sx > -60 && sx < W + 60) { glow(ctx, sx, sy, 32 + 8 * p, "200,220,255", 0.85 * a * p); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); for (let j = 0; j < 8; j++) { const R = j % 2 ? 2.8 : 10 * p, w = (j * Math.PI) / 4; ctx.lineTo(sx + Math.cos(w) * R, sy + Math.sin(w) * R * 0.7); } ctx.fill(); } if (k > 0) { ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.ellipse(sx, sy, 20, 12, 0, -D, -D + Math.PI * 2 * k); ctx.stroke(); } }
-    if (cam < 140) { man(ctx, "starBook", girl.x - cam, G - 5, { face: 1, anim: t, rig: girl.rig, pose: "read" }); if (wordT > 0) say(ctx, Math.max(46, girl.x - cam), G - 96, words, clamp(wordT * 3, 0, 1)); }
+    if (cam < 160) { man(ctx, "ximengOld", 28 - cam, G - 5, { face: 1, anim: t + 2, rig: girl.king }); man(ctx, "starBook", girl.x - cam, G - 5, { face: 1, anim: t, rig: girl.rig, pose: "read" }); if (wordT > 0) say(ctx, Math.max(46, girl.x - cam), G - 96, words, clamp(wordT * 3, 0, 1)); }
     for (const f of FISH) if (f.u < 1) { const q = f.u, fx = f.x - 34 + 68 * q - cam, fy = G - Math.sin(q * Math.PI) * 52, an = Math.atan2(-Math.cos(q * Math.PI) * 163, 68); if (fx < -30 || fx > W + 30) continue; ctx.save(); ctx.translate(fx, fy); ctx.rotate(an); ctx.fillStyle = "#c9d8f4"; ctx.beginPath(); ctx.ellipse(0, 0, 10, 4.4, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-16, -5); ctx.lineTo(-14, 5); ctx.fill(); ctx.fillStyle = "#1c2750"; ctx.fillRect(5, -1.6, 1.8, 1.8); ctx.restore(); }
     const s = ST[lit]; if (s && c > 0.62 && Math.abs(s.x - P.x) > 60) { const d = Math.sign(s.x - P.x), off = s.x - cam < 16 || s.x - cam > W - 16; if (off) { const ax = d > 0 ? W - 26 : 26, q = 4 * Math.sin(t * 5); ctx.fillStyle = `rgba(255,240,190,${seen()})`; ctx.beginPath(); ctx.moveTo(ax + d * (10 + q), G + 26); ctx.lineTo(ax - d * (4 - q), G + 18); ctx.lineTo(ax - d * (4 - q), G + 34); ctx.fill(); } }
   };
@@ -256,7 +283,7 @@ function stillWater() {
 const flame = (c, x, y, w, h, t, col) => { const s = Math.sin(t * 6) * w * 0.5, e = Math.sin(t * 4.3 + 1) * w * 0.7; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * 0.7, y); c.bezierCurveTo(x - w * 1.35, y - h * 0.34, x - w * 0.2 + s, y - h * 0.5, x + e, y - h); c.bezierCurveTo(x + w * 0.5 + s, y - h * 0.62, x + w * 1.35, y - h * 0.32, x + w * 0.7, y); c.closePath(); c.fill(); };
 function starSeal(mem) {
   const L = { length: 1400, startX: 430, deathText: "西蒙倒下了" }, N = 7, HITS = 3, BX = 560, PAGES = 6, ST = STAR7.map(([u, v]) => ({ x: 420 + u * 560, h: 70 + v * 84 }));
-  const SAY = ["桌子边上，有六个位子。", null, "岩心坐这儿。", "尘洛坐那儿。", "月恩坐在窗边。", "……都空着。", "你们不懂。"], JOY = [null, "第一颗！", null, "书在翻页啦！", null, "还有两颗！", "最后一颗！"];
+  const SAY = ["桌子边上，有六个位子。", "藤希坐我旁边。", "岩心坐这儿。", "尘洛坐那儿。", "月恩坐在窗边。", "姐姐的，也空了。", "你们不懂。"], JOY = [null, "第一颗！", null, "书在翻页啦！", null, "还有两颗！", "最后一颗！"];
   let t, lit, star, read, openT, her, waves, rain, balls, pages, cd, ballCd, turn, words, wordT, joy, joyT, joyRig, endT;
   const phase = () => (lit < 2 ? 0 : lit < 5 ? 1 : 2);
   L.init = (env) => { t = 0; lit = mem.cp || 0; her = { x: 800, h: 30, rig: {}, cast: 0, face: -1 }; waves = []; rain = []; balls = []; pages = PAGES; cd = 2.6; ballCd = 4; turn = 0; joyRig = {}; endT = 0; read = 0; openT = 0; ST.forEach((s, i) => { s.on = i < lit ? -9 : null; s.n = 0; }); star = null; talk(); };

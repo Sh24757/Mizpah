@@ -4,16 +4,16 @@
    进度：localStorage 的 msj_story = { ximeng: 看完第几幕, at: { ximeng: [第几幕, 第几段, 什么时候] }, who: 账号 }。
    登录了就跟账号走（账号存档里的 story 字段），一幕看完、退出时存一次；没登录只存在这台设备上。
    对玩家开不开放：switches.js 的 STORY_OPEN。看完第几幕，下一幕才打开；站长全部能看。中途退出，下次从退出的那一段接着看。 */
-import { keyAction } from "./keybinds.js?v=1798263341";
-import { sfx } from "./sfx.js?v=1798263341";
-import { createGame } from "./game.js?v=1798263341";
-import { h, toast } from "./util.js?v=1798263341";
-import { touchControls } from "./controls.js?v=1798263341";
-import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1798263341";
-import { drawScene, moveCast } from "./story-scenes.js?v=1798263341";
-import "./story-scenes2.js?v=1798263341"; /* 第三幕以后的背景 */
-import { LEVELS, storyHero } from "./story-levels.js?v=1798263341";
-import { STORY_OPEN } from "./switches.js?v=1798263341";
+import { keyAction } from "./keybinds.js?v=1798267748";
+import { sfx } from "./sfx.js?v=1798267748";
+import { createGame } from "./game.js?v=1798267748";
+import { h, toast } from "./util.js?v=1798267748";
+import { touchControls } from "./controls.js?v=1798267748";
+import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1798267748";
+import { drawScene, moveCast } from "./story-scenes.js?v=1798267748";
+import "./story-scenes2.js?v=1798267748"; /* 第三幕以后的背景 */
+import { LEVELS, storyHero } from "./story-levels.js?v=1798267748";
+import { STORY_OPEN } from "./switches.js?v=1798267748";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };
@@ -208,7 +208,7 @@ export function viewStory({ api, $view, setCleanup }) {
         else if (f === "flash") { fx.flashT = 1; sfx.flash(); }
         else if (f === "laugh") { fx.laugh = V.t; sfx.joy("laugh"); } /* 喜灵大笑：一圈一圈金色的光 */
         else if (f === "dark") V.dim = 1; /* 暗一下再亮起来（过了一阵子） */
-        else if (f.startsWith("sfx:")) { const [, k, a] = f.split(":"); if (sfx[k]) sfx[k](a); }
+        else if (f.startsWith("sfx:")) { const [, k, a, b] = f.split(":"); if (sfx[k]) sfx[k](a, b); }
       }
     }
     /* 换站位。cast：整组换；set：只改写到的人（null = 走了，"vanish" = 一下子不见了，{ as: "xxx" } = 换一身打扮） */
