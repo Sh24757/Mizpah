@@ -1,13 +1,13 @@
-import { loadIllustrated } from "./illustrated.js?v=1798245987";
+import { loadIllustrated } from "./illustrated.js?v=1798246598";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798245987";
-import { h, toast } from "./util.js?v=1798245987";
-import { sfx } from "./sfx.js?v=1798245987";
-import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798245987";
-import { Fighter } from "./fighter.js?v=1798245987";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798245987";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798246598";
+import { h, toast } from "./util.js?v=1798246598";
+import { sfx } from "./sfx.js?v=1798246598";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798246598";
+import { Fighter } from "./fighter.js?v=1798246598";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798246598";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -23,7 +23,7 @@ function makePreview(canvas, size) {
   const W = size.w, H = size.h;
   canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + "px"; canvas.style.height = H + "px";
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const world = { ground: H - 24, width: W, plats: [] };
+  const world = { ground: H - (size.k ? 34 : 24), width: W, plats: [] }; /* 脚下多留一点，乐尼脚下那排小记号才露得全 */
   const fx = { parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0, burst() {}, text() {}, slash(x, y, face, col) { this.parts.push({ x, y, face, col, life: 0.16 }); } };
   let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false;
   const set = (c) => {
@@ -31,7 +31,7 @@ function makePreview(canvas, size) {
     f.name = ""; f.inv = 0; step = 0; t = 0;
     showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c));
   };
-  const scale = Math.min(1.8, H / 120);
+  const scale = size.k || Math.min(1.8, H / 120);
   function loop(ts) {
     if (canvas.isConnected) shown = true; else if (shown) return; /* 界面已经被收走了（按返回换页）：自己停下 */
     raf = requestAnimationFrame(loop);
@@ -93,18 +93,29 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
   const info = h("div", { class: "cs-info" });
   const list = h("div", { class: "cs-list" });
   const okBtn = h("button", { class: "btn solid big" }, "选这个");
+  const stage = h("div", { class: "cs-stage" }, previewCv, info);
   const root = h("div", { class: "cs-root" },
     h("div", { class: "cs-head" }, h("button", { class: "linkish", onclick: () => close(true) }, "← 返回"), h("h2", { text: title }), h("span")),
     h("div", { class: "cs-body" },
-      h("div", { class: "cs-stage" }, previewCv, info),
+      stage,
       h("div", { class: "cs-side" }, list, okBtn)));
   document.body.append(root);
-  const small = innerWidth < 640, short = innerHeight < 520;
-  const pv = makePreview(previewCv, short ? { w: 200, h: 150 } : { w: small ? Math.min(innerWidth - 40, 340) : 360, h: small ? 170 : 240 });
+  /* 预览画多大，看左边这一栏实际有多宽：图和名字左右并排时占一半左右，上下排时占满。转屏、改窗口大小会重新量 */
+  let pv = null, pvKey = "";
+  const fit = () => {
+    const cs = getComputedStyle(stage), room = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const beside = getComputedStyle(info).display === "contents", short = matchMedia("(max-height: 520px)").matches, small = innerWidth < 640;
+    const w = Math.floor(beside ? (short ? Math.min(room * 0.5, 220) : Math.min(room * 0.56, 340)) : Math.min(room, small ? 340 : 360)), ph = beside ? (short ? 200 : 264) : small ? 170 : 240;
+    if (pvKey === w + "x" + ph) return;
+    pvKey = w + "x" + ph; if (pv) pv.stop();
+    pv = makePreview(previewCv, { w, h: ph, k: beside ? Math.min(1.8, w / (short ? 175 : 200)) : 0 }); pv.set(sel); /* k 放大几倍：并排时图窄，按宽度算，不然挥出去的武器会被切掉 */
+  };
+  const onSize = () => (root.isConnected ? fit() : removeEventListener("resize", onSize)); /* 按返回换页时界面是被直接收走的，这里自己解绑 */
+  addEventListener("resize", onSize);
 
   const bar = (n, v, max, label) => h("div", { class: "stat" }, h("span", { text: n }), h("div", { class: "bar" }, h("i", { style: `width:${Math.min(100, v / max * 100)}%` })), h("b", { text: label || String(v) }));
   function draw() {
-    pv.set(sel);
+    if (pv) pv.set(sel);
     const hitInfo = realHit(sel), dmg = hitInfo.total; // 跟实际打出来的一样：竞技场 Fighter.mv 算出来的普攻第一刀
     info.replaceChildren(
       h("div", { class: "char-title", text: (sel.era ? sel.era + " · " : "") + sel.title }),
@@ -135,8 +146,8 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
     if (why) toast(why); else { toast(`解锁了 ${c.name}`); try { onBought && await onBought(c); } catch (_) {} }
     if (root.isConnected) draw();
   });
-  function close(cancel) { pv.stop(); root.remove(); if (cancel && onCancel) onCancel(); }
-  draw();
+  function close(cancel) { pv.stop(); removeEventListener("resize", onSize); root.remove(); if (cancel && onCancel) onCancel(); }
+  draw(); fit(); /* 先把文字放进去再量：文字长了右边会多出滚动条 */
   return { close: () => close(true) };
 }
 
