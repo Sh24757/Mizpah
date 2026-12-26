@@ -1,13 +1,13 @@
-import { loadIllustrated } from "./illustrated.js?v=1798234095";
+import { loadIllustrated } from "./illustrated.js?v=1798240000";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798234095";
-import { h, toast } from "./util.js?v=1798234095";
-import { sfx } from "./sfx.js?v=1798234095";
-import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798234095";
-import { Fighter } from "./fighter.js?v=1798234095";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798234095";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798240000";
+import { h, toast } from "./util.js?v=1798240000";
+import { sfx } from "./sfx.js?v=1798240000";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798240000";
+import { Fighter } from "./fighter.js?v=1798240000";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798240000";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -25,7 +25,7 @@ function makePreview(canvas, size) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const world = { ground: H - 24, width: W, plats: [] };
   const fx = { parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0, burst() {}, text() {}, slash(x, y, face, col) { this.parts.push({ x, y, face, col, life: 0.16 }); } };
-  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false;
+  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false;
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
     f.name = ""; f.inv = 0; step = 0; t = 0;
@@ -33,6 +33,7 @@ function makePreview(canvas, size) {
   };
   const scale = Math.min(1.8, H / 120);
   function loop(ts) {
+    if (canvas.isConnected) shown = true; else if (shown) return; /* 界面已经被收走了（按返回换页）：自己停下 */
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; t += dt;
     if (!f) return;

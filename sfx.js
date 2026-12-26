@@ -98,7 +98,8 @@ const VOICE = {
   chenluo: { sw: 2800, q: 1.2, ring: 0,               tint: "square",   pitch: 740, el: "dust",  motif: [1, 1.41, 1.06] },           /* 尘洛：细碎的沙粒声、像在“读取” */
   kairi:   { sw: 2000, q: 1.0, ring: 1760, rv: 0.02,  tint: "triangle", pitch: 587, el: "crown", motif: [1, 1.5, 1.33] },           /* 凯里：轻的刀鸣，像精灵的铃 */
   gaoerde: { sw: 900,  q: 0.8, ring: 1100, rv: 0.03,  tint: "triangle", pitch: 262, el: "",      motif: [1, 1, 1.5] },              /* 高尔德：矛刺破风、盾牌的铁声 */
-  pulis:   { sw: 1400, q: 0.6, ring: 0,               tint: "sine",     pitch: 392, el: "",      motif: [1, 1.2, 1.5] }             /* 普利斯：布条抽过去的软声 */
+  pulis:   { sw: 1400, q: 0.6, ring: 0,               tint: "sine",     pitch: 392, el: "",      motif: [1, 1.2, 1.5] },            /* 普利斯：布条抽过去的软声 */
+  xiling:  { sw: 1500, q: 0.7, ring: 0,               tint: "sine",     pitch: 698, el: "joy",   motif: [1, 1.26, 1.68] }            /* 喜灵：小铃铛、一串往上跳的笑声 */
 };
 const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", motif: [1, 1.25, 1.5] };
 const vo = (id) => VOICE[id] || DEF;
@@ -112,7 +113,10 @@ function tail(el, k = 1) {
   else if (el === "life") tn({ dur: 0.14, f: 660, f1: 990, vol: 0.025 * k, a: 0.02 });
   else if (el === "stone") nz({ dur: 0.09, f: 700, type: "lowpass", vol: 0.12 * k });
   else if (el === "crown") tn({ dur: 0.1, f: 1568, f1: 1760, vol: 0.02 * k, a: 0.01 });
+  else if (el === "joy") tn({ dur: 0.09, f: 1397, f1: 1865, type: "triangle", vol: 0.02 * k, a: 0.01 });
 }
+/* 笑声：一串越来越低的「哈」。n 几声，f 第一声多高 */
+function haha(n, f, vol, at = 0) { for (let i = 0; i < n; i++) { const t = at + i * 0.095, q = f * (1 - i * 0.05) * rnd(0.98, 1.02); tn({ at: t, dur: 0.075, f: q * 1.25, f1: q, type: "sawtooth", lp: 1700, vol, a: 0.012 }); nz({ at: t, dur: 0.05, f: 1900, q: 1.4, vol: vol * 0.9, a: 0.008 }); } }
 
 // 大招：每种元素一段（尘洛复刻别人时，用被复刻的那种）
 function ult(el, id) {
@@ -127,6 +131,7 @@ function ult(el, id) {
   else if (el === "wind") { nz({ dur: 0.9, f: 500, f1: 3000, q: 0.6, vol: 0.22, a: 0.3 }); tn({ at: 0.1, dur: 0.55, f: 784, f1: 1175, vol: 0.045, a: 0.08, vib: [6, 12] }); }
   else if (el === "dust") { for (let i = 0; i < 6; i++) tn({ at: i * 0.05, dur: 0.05, f: [740, 988, 1109, 1480][(Math.random() * 4) | 0], type: "square", lp: 3000, vol: 0.03 }); nz({ dur: 0.4, f: 3000, q: 1.5, vol: 0.07 }); }
   else if (el === "crown") { notes([392, 523, 659, 784], { dur: 0.32, type: "sawtooth", lp: 1400, vol: 0.05, step: 0.09 }); tn({ at: 0.36, dur: 0.8, f: 1047, type: "triangle", vol: 0.06 }); ring(784, 1.0, 0.05, 0.36); }
+  else if (el === "joy") { notes([698, 880, 1175, 1397], { dur: 0.28, type: "triangle", vol: 0.05, step: 0.05 }); haha(6, 520, 0.045, 0.14); haha(5, 390, 0.03, 0.22); nz({ dur: 0.4, f: 2600, type: "highpass", vol: 0.06, a: 0.02 }); }
   else if (el === "wave") { nz({ dur: 0.35, f: 1500, f1: 600, vol: 0.18, a: 0.02 }); ring(P * 2, 0.5, 0.04); }
   else { tn({ dur: 0.35, f: 220, f1: 880, type: "sawtooth", lp: 2000, vol: 0.12 }); nz({ dur: 0.3, f: 1500, q: 0.5, vol: 0.18 }); }
 }
@@ -184,10 +189,20 @@ export const sfx = {
   empower: ev(() => { tn({ dur: 0.28, f: 110, f1: 220, type: "sawtooth", lp: 700, vol: 0.09 }); nz({ dur: 0.12, f: 600, type: "lowpass", vol: 0.14 }); }), /* 岩心强化 */
   burrow: ev(() => { nz({ dur: 0.32, f: 600, f1: 180, type: "lowpass", vol: 0.2 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0, 0.25), dur: 0.02, f: 1500, q: 2, vol: 0.06 }); }),
   emerge: ev(() => { nz({ dur: 0.22, f: 200, f1: 900, type: "lowpass", vol: 0.3 }); tn({ dur: 0.18, f: 160, f1: 60, vol: 0.2 }); }),
+  joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走、laugh 一片大笑、giggle 笑出声 */
+    if (throttle("joy-" + k, k === "giggle" ? 160 : 60)) return;
+    if (k === "blink") { tn({ dur: 0.16, f: 520, f1: 1560, vol: 0.06 }); nz({ dur: 0.14, f: 2800, type: "highpass", vol: 0.08 }); tn({ at: 0.04, dur: 0.05, f: 210, f1: 120, type: "square", lp: 900, vol: 0.1 }); } /* 最后一声：拐杖戳在地上 */
+    else if (k === "swap") { tn({ dur: 0.12, f: 1560, f1: 620, vol: 0.05 }); tn({ at: 0.07, dur: 0.14, f: 620, f1: 1860, vol: 0.055 }); nz({ dur: 0.16, f: 3000, type: "highpass", vol: 0.07 }); }
+    else if (k === "robe") { nz({ dur: 0.16, f: 700, f1: 2200, q: 0.6, vol: 0.2, a: 0.02 }); nz({ at: 0.18, dur: 0.2, f: 1800, f1: 600, q: 0.6, vol: 0.16, a: 0.02 }); tn({ at: 0.18, dur: 0.16, f: 880, f1: 1320, type: "triangle", vol: 0.04 }); } /* 布裹起来、再抖开 */
+    else if (k === "laugh") { haha(7, 440, 0.03, 0.3); haha(6, 600, 0.026, 0.42); }
+    else haha(3, 620, 0.045);
+  }),
   // 飞出去的东西：arrow 箭、big 西蒙大招的箭、blade 恐·备的飞刃、wave 乐尼的新月斩、water 潮琳的水弹、pool 潮琳的水潭
   shoot: ev((id, kind) => {
     if (kind === "arrow") { if (throttle("arrow", 50)) return; tn({ dur: 0.12, f: 330, f1: 170, type: "triangle", vol: 0.09 }); tn({ dur: 0.07, f: 700, f1: 300, vol: 0.03 }); nz({ dur: 0.16, f: 3000, f1: 1500, q: 1, vol: 0.06, a: 0.01 }); }
     else if (kind === "big") { tn({ dur: 0.3, f: 220, f1: 100, type: "triangle", vol: 0.16 }); nz({ dur: 0.45, f: 800, f1: 260, vol: 0.22, a: 0.005 }); tn({ dur: 0.35, f: 90, f1: 42, vol: 0.22 }); nz({ dur: 0.5, f: 4000, f1: 1500, q: 0.8, vol: 0.07, a: 0.03 }); }
+    else if (kind === "orb") { if (throttle("orb", 50)) return; tn({ dur: 0.13, f: 620, f1: 1240, type: "triangle", vol: 0.075 }); tn({ at: 0.03, dur: 0.12, f: 1240, f1: 1560, vol: 0.03 }); nz({ dur: 0.09, f: 2600, q: 0.9, vol: 0.05, a: 0.008 }); } /* 喜灵的光球；orb2 是拐杖自己丢的，轻一点 */
+    else if (kind === "orb2") { if (throttle("orb2", 90)) return; tn({ dur: 0.1, f: 780, f1: 1320, type: "triangle", vol: 0.032 }); }
     else if (kind === "blade") { nz({ dur: 0.28, f: 2200, f1: 1400, q: 2, vol: 0.1, a: 0.02 }); ring(1800, 0.15, 0.025); }
     else if (kind === "water") { if (throttle("water", 50)) return; tn({ dur: 0.09, f: 260, f1: 900, vol: 0.09 }); nz({ dur: 0.1, f: 1400, q: 1.2, vol: 0.07 }); }
     else if (kind === "pool") { nz({ dur: 0.35, f: 2000, f1: 380, type: "lowpass", vol: 0.22 }); tn({ dur: 0.14, f: 180, f1: 600, vol: 0.09 }); tn({ at: 0.12, dur: 0.1, f: 300, f1: 1000, vol: 0.05 }); }
@@ -250,7 +265,7 @@ function multiHits(f) {
   if (f.st !== "attack" || f.netT == null || typeof f.mv !== "function") return 0;
   try { const M = f.mv(f.move); return M && M.multi && !M.noLunge && M.hits ? M.hits.filter((h0) => f.netT >= h0).length : 0; } catch (_) { return 0; }
 }
-const shotKind = (w) => (w.blade ? "blade" : w.arrow ? (w.big ? "big" : "arrow") : "wave");
+const shotKind = (w) => (w.blade ? "blade" : w.orb ? (w.cane ? "orb2" : "orb") : w.arrow ? (w.big ? "big" : "arrow") : "wave");
 export function watchFighter(f, mode = "local") {
   const R = mode !== "local", id = f.char && f.char.id;
   const now = {

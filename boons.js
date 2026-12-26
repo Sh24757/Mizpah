@@ -6,9 +6,10 @@
    两种伤害：「打中」= 普攻、重击、大招、手下，走 game.js 的 hitFoe，能暴击、能触发天赋；
             「法术」= 这里的 zap，不暴击、不攒能量、不算连击，也不会再触发别的天赋（不会没完没了）。
    一个天赋都没拿时，每个方法都直接回去，也不用随机数：和没有这套东西时一模一样。剧情关卡也不会用到。 */
-import { sfx } from "./sfx.js?v=1798234095";
-import { addLayer, setBase } from "./shield.js?v=1798234095";
-import { drawGhost } from "./moves.js?v=1798234095";
+import { sfx } from "./sfx.js?v=1798240000";
+import { addLayer, setBase } from "./shield.js?v=1798240000";
+import { drawGhost } from "./moves.js?v=1798240000";
+import { drawOrb } from "./xiling.js?v=1798240000";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 const STAND = { lean: 0.08, legA: 0.35, armA: 0.9, sy: 1 };
@@ -18,7 +19,7 @@ export const isBig = (f) => f.type === "boss" || f.kind === "weiyuan";
 export function boonKit(char, A) {
   const RANGED = char.style === "ranged", TIDE = !!char.tide, CHAIN = char.style === "heavy" || !!char.chain3;
   const NO_CD = ["lenie", "weijie", "selians"].includes(char.id), GLOW = char.colors.glow;
-  const HV = { ximeng: 5, xiancai: 3, yanxin: 1.5, chaolin: 1.5, tengxi: 3, chenluo: 3, kairi: 4 }[char.id] || 1.2; /* 重击大约几秒一次：震荡按这个算伤害，谁拿都不亏 */
+  const HV = { ximeng: 5, xiancai: 3, yanxin: 1.5, chaolin: 1.5, tengxi: 3, chenluo: 3, kairi: 4, xiling: 5 }[char.id] || 1.2; /* 重击大约几秒一次：震荡按这个算伤害，谁拿都不亏 */
   const S = () => A.S(), P = () => A.S().p, M = () => A.S().mods, ATK = () => A.ATK();
   const on = () => { const s = A.S(); return !!s && s.picks.length > 0; };
 
@@ -447,6 +448,7 @@ export function boonKit(char, A) {
   function shotLook(c, q) {
     const g = Math.atan2(q.dy, q.dx); c.save(); c.translate(q.x, q.y); c.globalAlpha = Math.min(1, q.life * 6);
     if (q.k === "dagger") { c.rotate(g); c.fillStyle = "#fff6dc"; c.beginPath(); c.moveTo(15, 0); c.lineTo(-3, -3.6); c.lineTo(-3, 3.6); c.closePath(); c.fill(); c.fillStyle = "#c9a35a"; c.fillRect(-5, -5, 3, 10); c.fillStyle = "#7a5a34"; c.fillRect(-12, -1.7, 8, 3.4); }
+    else if (q.k === "arrow" && char.joy) drawOrb(c, 0, 0, 8, 0);
     else if (q.k === "arrow") { c.rotate(g); c.strokeStyle = q.col; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-22, 0); c.lineTo(2, 0); c.stroke(); c.fillStyle = "#fff"; c.beginPath(); c.moveTo(8, 0); c.lineTo(-3, -4.4); c.lineTo(-3, 4.4); c.closePath(); c.fill(); }
     else if (q.k === "ball") { c.fillStyle = "rgba(255,227,160,0.4)"; c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.fill(); c.fillStyle = "#b59cff"; c.beginPath(); c.arc(0, 0, 8, 0, TAU); c.fill(); c.strokeStyle = "#fff3cf"; c.lineWidth = 2; c.stroke(); }
     else if (q.k === "moon") { c.fillStyle = "rgba(190,212,255,0.35)"; c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fill(); c.rotate(q.age * 8); c.fillStyle = "#f2f6ff"; moonShape(c, 7.5); c.fill(); }
@@ -484,6 +486,7 @@ export function boonKit(char, A) {
       if (q.t < 0) continue; const k = q.t / q.dur;
       if (q.k === "meteor") { const x = q.x - (1 - k) * 190, y = q.y - (1 - k) * 430; for (const [col, al, w, L] of [["#ff8a3c", 0.35, 13, 170], ["#ffb06a", 0.6, 10, 112], ["#ffe9b8", 0.85, 6, 62]]) { c.globalAlpha = al; c.fillStyle = col; c.beginPath(); c.moveTo(x - 0.404 * L, y - 0.915 * L); c.lineTo(x + 0.915 * w, y - 0.404 * w); c.lineTo(x - 0.915 * w, y + 0.404 * w); c.closePath(); c.fill(); } /* 尾焰：三层火舌，越往后越细 */ c.globalAlpha = 1; c.fillStyle = "#ffd9a0"; c.beginPath(); c.arc(x, y, 13, 0, TAU); c.fill(); c.fillStyle = "#a8683a"; c.beginPath(); c.arc(x + 2, y + 2, 8.5, 0, TAU); c.fill(); }
       else if (q.k === "oil") { const x = q.x0 + (q.x - q.x0) * k, y = q.y0 + (q.y - q.y0) * k - Math.sin(k * Math.PI) * 70; c.save(); c.translate(x, y); c.rotate(k * 9); c.globalAlpha = 1; c.fillStyle = "#c9793a"; c.beginPath(); c.ellipse(0, 2, 6, 7, 0, 0, TAU); c.fill(); c.fillStyle = "#f3e2b0"; c.fillRect(-2, -10, 4, 6); c.fillStyle = "#ffb347"; c.beginPath(); c.arc(0, -12, 3.4, 0, TAU); c.fill(); c.restore(); }
+      else if (q.k === "rain" && char.joy) { c.globalAlpha = 0.95; for (let i = 0; i < 6; i++) drawOrb(c, q.x - q.r + ((i * 37 + q.s) % (q.r * 2)), q.y - 6 - (1 - k) * 260 - (i % 3) * 22, 6.5, i); } /* 喜灵：落下来的是光球 */
       else if (q.k === "rain") { c.globalAlpha = 0.95; c.strokeStyle = "#e6f7c8"; c.lineWidth = 2.4; c.beginPath(); for (let i = 0; i < 7; i++) { const x = q.x - q.r + ((i * 37 + q.s) % (q.r * 2)), y = q.y - (1 - k) * 260 - (i % 3) * 22; c.moveTo(x - 6, y - 34); c.lineTo(x, y); } c.stroke(); }
       else if (q.k === "sword") { const y = q.y - (1 - k) * 260; c.save(); c.translate(q.x, y); c.globalAlpha = Math.min(1, k * 3); c.fillStyle = "#f4f8ff"; c.beginPath(); c.moveTo(0, 16); c.lineTo(-5, -26); c.lineTo(0, -34); c.lineTo(5, -26); c.closePath(); c.fill(); c.strokeStyle = "#8fa8e6"; c.lineWidth = 1.2; c.stroke(); c.fillStyle = "#c9a35a"; c.fillRect(-9, -37, 18, 3.4); c.fillRect(-1.6, -48, 3.2, 12); c.restore(); }
     }

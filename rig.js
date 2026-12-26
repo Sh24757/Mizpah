@@ -1,21 +1,21 @@
-import { drawForestChild } from "./forest-child.js?v=1798234095";
-import { drawSourceKing } from "./source-king.js?v=1798234095";
-import { drawKing } from "./king.js?v=1798234095";
-import { drawIllustrated } from "./illustrated.js?v=1798234095";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1798234095";
-import { drawCostumeLayer } from "./costumes.js?v=1798234095";
-import { rigLook, drawLook } from "./rig-looks.js?v=1798234095";
-import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798234095";
-import { hasHold, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798234095";
+import { drawForestChild } from "./forest-child.js?v=1798240000";
+import { drawSourceKing } from "./source-king.js?v=1798240000";
+import { drawKing } from "./king.js?v=1798240000";
+import { drawIllustrated } from "./illustrated.js?v=1798240000";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1798240000";
+import { drawCostumeLayer } from "./costumes.js?v=1798240000";
+import { rigLook, drawLook } from "./rig-looks.js?v=1798240000";
+import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798240000";
+import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798240000";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1798234095";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1798234095";
-import { skinOf } from "./skins.js?v=1798234095";
-import { drawSlash } from "./fx.js?v=1798234095";
-import { pixBody } from "./pixel.js?v=1798234095";
+import { drawHelmet } from "./moves.js?v=1798240000";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1798240000";
+import { skinOf } from "./skins.js?v=1798240000";
+import { drawSlash } from "./fx.js?v=1798240000";
+import { pixBody } from "./pixel.js?v=1798240000";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -174,7 +174,7 @@ export function poseOf(s, rig) {
   // ---------- 出招 ----------
   const M = s.M;
   // 平滑、像素、优化版：每个角色照自己的武器出招（strikes.js）；手绘人偶在 illustrated-action.js 里用同一份，剧情里的人不走这里
-  const K = hasStrike(ch) && STRIKE_SKINS.has(skinOf(ch)) ? s.st === "attack" && M ? strikeOf(ch, s.move, M, t, { ground: s.ground, mem: rig, anim: an, shotA: s.shotA, pow: s.empowered || s.pow, chain: s.chain })
+  const K = hasStrike(ch) && STRIKE_SKINS.has(skinOf(ch)) ? s.st === "attack" && M ? strikeOf(ch, s.move, M, t, { ground: s.ground, mem: rig, anim: an, shotA: s.shotA, bare: s.bare, pow: s.empowered || s.pow, chain: s.chain })
     : s.st === "skill" && ch.autoWave ? strikeOf(ch, "skill", WAVE_M, t, { ground: s.ground, mem: rig, anim: an }) : null : null;
   if (K) strikePose(P, K);
   else if ((s.st === "attack" && M) || (s.st === "skill" && !bow)) {
@@ -219,7 +219,7 @@ export function poseOf(s, rig) {
   if (ch.guard && !K) guardPose(P, s); // 高尔德：矛平端、盾挡在身前
   // 站着、跑、跳、闪避、挨打、倒下、举盾：每个人照自己的拿法拿武器（holds.js）。不是站着的时候，腿和身子上下还是上面算好的；别的皮肤不动
   const own = !K && hasHold(ch) && STRIKE_SKINS.has(skinOf(ch)), stand = s.st === "idle" || s.st === "burrow" || s.guardBlock || (s.cloud && (s.st === "run" || s.st === "jump")); /* 踩在云上：腿也照 holds.js 的来，不跑步 */
-  const hold = own && (stand || HOLDS.has(s.st)) ? holdOf(ch, s.guardBlock ? "block" : s.st, { anim: an, vx: s.vx, vy: s.vy, ground: s.ground, guard: s.guardUp, cloud: s.cloud, phase: an * (knight ? 11 : 15), bodyY: stand ? null : P.y, dash: { lean: P.lean, up: (s.vy || 0) < -150 }, mem: rig }) : null;
+  const hold = own && (stand || HOLDS.has(s.st) || (s.st === "aim" && holdsAim(ch))) ? holdOf(ch, s.guardBlock ? "block" : s.st, { anim: an, vx: s.vx, vy: s.vy, ground: s.ground, guard: s.guardUp, bare: s.bare, cloud: s.cloud, phase: an * (knight ? 11 : 15), bodyY: stand ? null : P.y, dash: { lean: P.lean, up: (s.vy || 0) < -150 }, mem: rig }) : null;
   if (hold) { const head = P.head; holdPose(P, hold, stand); if (s.st !== "run" && s.st !== "jump" && !stand) P.head = head; if (hold.hold === "cloud") P.y -= hold.y * 0.6; /* 骨架的脚跟着身子沉，少沉一点，免得穿到云下面 */ }
   if (ch.tide && s.tideShift > 0 && s.st !== "hurt" && s.st !== "ko") {
     const w = Math.sin(PI * clamp(s.tideShift / 0.38, 0, 1));

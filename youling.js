@@ -1,9 +1,10 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798234095";
-import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798234095";
-import { SPELLS } from "./spells.js?v=1798234095";
-import { keysFor, keyName } from "./keybinds.js?v=1798234095";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798234095";
-import { h } from "./util.js?v=1798234095";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798240000";
+import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798240000";
+import { SPELLS } from "./spells.js?v=1798240000";
+import { ownOf } from "./talents.js?v=1798240000";
+import { keysFor, keyName } from "./keybinds.js?v=1798240000";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798240000";
+import { h } from "./util.js?v=1798240000";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -79,6 +80,13 @@ function styleLines(c,key){
   if(s[i+1] && (text+s[i+1]).length<=90) text+=s[i+1];
   return text;
 }
+
+/* 招式名 → 是谁的：大招、被动、招式说明里「」括起来的名字从角色表里取，再加几个玩家常叫的。问「追云是什么」「留杖怎么用」，不用先说是哪个角色 */
+const MORE_MOVES = { xiling:["拐杖","光球","换位","换位置"], ximeng:["跳射","跳步射击"], xiancai:["遁地","蜡烛"], tengxi:["风势"], pulis:["补丁"], lenie:["新月斩"], gaoerde:["盾墙","硬化"] };
+const MOVES = CHARACTERS.flatMap(c=>[["大招",c.skill.name],["被动",c.passive.name],...[...(c.styleDesc||"").matchAll(/「([^」]+)」/g)].map(m=>["",m[1]]),...(MORE_MOVES[c.id]||[]).map(n=>["",n])].map(([kind,name])=>({kind,name,c})));
+const MOVE_ASK = /是什么|什么是|是啥|啥是|怎么(用|放|按|打|玩|弄)|有(什么|啥)用|什么意思|(什么|啥)效果|是?谁的|多久(一次)?|冷却(多久|时间)?|(这个|这一?)?(招|技能|大招|被动)|[呢啊吗的]$/g;
+const movesOf = q => { const w=q.replace(MOVE_ASK,"").replace(/的$/,""); return w.length>1?MOVES.filter(m=>m.name===w):[]; };
+const upTo = (text,n=90) => { let t=""; for(const x of text.split(/(?<=。)/)){ if(t && (t+x).length>n) break; t+=x; } return t; };
 
 const LORE_Q = /是谁|是什么人|谁啊|什么人|介绍一下|介绍下|讲讲|说说|聊聊|故事|背景|身世|经历|来历|过去|后来|结局|最后怎么|怎么死|死了|死没死|还活着|生平|性格|干什么的|做过什么|是哪的|哪里人|知道.*吗|了解/;
 const REL_Q = /关系|认识|朋友|熟吗|敌人|仇|恩怨|之间|什么交情|怎么认识|是一伙|哪边|对头/;
@@ -164,13 +172,21 @@ function relation(ctx,a,b){
 function aboutTopic(ctx,t){
   const {say,prog}=ctx;
   const {ok,hidden}=gate(t.know,prog);
-  if(!ok.length) return say(`${t.name}……这个现在说还早。\n${gateLine(hidden,true)}`,loreChips,ACTS[hidden]?.open?"story":undefined);
+  const mv=MOVES.filter(m=>m.name===t.name&&m.kind), chips=mv.length?mv.map(m=>heroName(m.c)+"的"+m.kind).concat("讲个笑话"):loreChips; /* 百衲衣：剧情里的衣服，也是普利斯的大招、喜灵的被动 */
+  const also=mv.length?`\n招式里也有它：${mv.map(m=>heroName(m.c)+"的"+m.kind).join("、")}。`:"";
+  if(!ok.length) return say(`${t.name}……${mv.length?"它的来历":"这个"}现在说还早。\n${gateLine(hidden,true)}${also}`,chips,ACTS[hidden]?.open?"story":undefined);
   let text=t.name+"\n"+ok.slice(0,3).join("\n");
   if(hidden) text+="\n"+gateLine(hidden); else if(t.dunno) text+="\n"+t.dunno;
-  return say(text,loreChips,hidden&&ACTS[hidden]?.open?"story":undefined);
+  return say(text+also,chips,hidden&&ACTS[hidden]?.open?"story":undefined);
 }
 
 /* ---------- 角色招式 ---------- */
+/* 只报了招式名：说是谁的、干什么的。同名的（百衲衣）都说 */
+function moveAnswer(ctx,list){
+  const {say,setHero}=ctx, line=({kind,name,c})=>kind==="大招"?c.skill.desc:kind==="被动"?c.passive.desc:styleLines(c,name);
+  if(list.length===1){ const m=list[0]; setHero(m.c); return say(`${heroName(m.c)} · ${m.kind?m.kind+"「"+m.name+"」\n":""}${line(m)}`,["怎么操作？",m.kind==="被动"?"大招呢？":"被动呢？","换个角色"],"train"); }
+  return say(list.map(m=>`${heroName(m.c)}的${m.kind||"招式"}「${m.name}」：${upTo(line(m))}`).join("\n"),list.map(m=>heroName(m.c)+"怎么玩").slice(0,3),"train");
+}
 function heroAnswer(ctx){
   const {q,say,hero,ctxHero,pending,state,setHero}=ctx;
   const follow=/^(那|他|她|它|这个|这角色)/.test(q)||/呢$/.test(q)||q.length<=4;
@@ -192,7 +208,8 @@ function heroAnswer(ctx){
     return info(c.skill.name+"\n"+c.skill.desc+how,["被动呢？","怎么操作？","换个角色"]);
   }
   if(/血量|攻击力|属性/.test(ask))return info("生命 "+c.stats.hp+"，攻击 "+c.stats.atk+"，速度 "+c.stats.speed+"。");
-  if(/解锁|价格|怎么买/.test(ask))return info(heroCost(c).n?"解锁需要 "+heroCost(c).say+"。":"初始角色，无需购买。");
+  if(/天赋/.test(ask)){ const L=ownOf(c.id); if(L.length) return info("专属天赋有"+L.map(t=>"「"+t.name+"」").join("")+"，只在《不死长夜》里随机出。\n前两个一开始就有，后面的练高熟练度才解锁。每个是干什么的，选角界面点那条「熟练度」就能看。",["被动呢？","大招呢？","打怪怎么攒天赋？"]); }
+  if(/解锁|价格|怎么买/.test(ask))return info(heroCost(c).n?"解锁需要 "+heroCost(c).say+"。"+(heroCost(c).key==="dawn"?DAWN.name+"要在《不死长夜》打完十夜才有。":""):"初始角色，无需购买。");
   if(c.id==="ximeng"&&/重击|跳步|位移/.test(ask))return info("按住攻击键跳步射击，方向键控制跳跃方向。位移和击退各有 5 秒冷却，冷却中按住会继续普通射击。");
   const key=ask.match(/重击|普攻|传送门|连招|冷却/)?.[0];
   if(key||/操作|怎么玩|教我|伤害|怎么打|好用|强不强|厉害/.test(ask)) return info(styleLines(c,key),["被动呢？","大招呢？","换个角色"]);
@@ -332,6 +349,9 @@ const RULES=[
       return c.say("看你喜欢怎么打。\n不花源晶的有乐尼、未结、塞连斯：乐尼灵活，塞连斯一刀顶两刀，未结伤害高但血少。\n想远远打就攒源晶换西蒙或潮琳，想站得住就看岩心、高尔德。",["我喜欢近战","我喜欢远程","肉一点的"],"train");
     },
     ["我该玩谁","选什么角色好","新手用哪个"]),
+  R("newest",c=>!c.hero&&!c.people.length&&/新(出的?|来的|上的)?(角色|人物|英雄)|最新.{0,4}(角色|人物|英雄)|刚出的.{0,3}(角色|人物)/.test(c.q)&&!/皮肤/.test(c.q),
+    c=>{ const x=CHARACTERS[CHARACTERS.length-1]; c.setHero(x); return c.say(`最新来的是${heroName(x)}，${CLASS_OF[x.id]}。${heroCost(x).n?"解锁要 "+heroCost(x).say+"。":""}\n${upTo((x.styleDesc||"").replace(/^[^：。]{1,4}：/,""))}`,[heroName(x)+"的大招",heroName(x)+"的被动",heroName(x)+"是谁？"],"train"); },
+    ["有新角色吗","新角色是谁"]),
   R("first",c=>!c.hero&&!c.q.startsWith("你")&&/第一次|萌新|新手|干什么|干嘛|从哪开始|怎么玩$|推荐|刚来|不会玩/.test(c.q)&&!/长夜|十夜|闯关|剧情|人机|忍斗/.test(c.q)&&(!c.ctxHero||!c.q.includes("怎么玩")),
     c=>{ c.state.hero=null; return c.say("先去2D训练场，选个顺眼的角色，对着木桩试试普攻和重击。\n想直接冒险也行。或者……你更想听故事？",["去练招","想冒险","看故事"],"train"); },
     ["我是新手","刚来不知道干什么","这游戏怎么玩"]),
@@ -398,6 +418,8 @@ const RULES=[
     ["你最近怎么样"]),
   R("good",c=>/还不错|挺好|好开心|太棒了|好高兴|开心/.test(c.q)&&!/不开心/.test(c.q),
     c=>c.say("那就好。今天的清单上，终于有一件可以放心了。",talk)),
+  R("move",c=>!c.people.length&&movesOf(c.q).length>0,
+    c=>{ const L=movesOf(c.q); return L.length?moveAnswer(c,L):null; }),
   R("hero",c=>c.hero || (SKILL_Q.test(c.q)&&!/你/.test(c.q)) || (c.ctxHero&&/^(那|他|她)?(呢|的)?(被动|大招|技能|操作|血量|攻击力|重击|普攻)/.test(c.q)),
     heroAnswer,
     ["怎么放大招","西蒙怎么玩","乐尼的被动"]),

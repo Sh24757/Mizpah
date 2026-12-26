@@ -1,4 +1,4 @@
-/* 闯关（不死长夜，game.js）里七个后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯。
+/* 闯关（不死长夜，game.js）里八个后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵。
    竞技场（fighter.js）那套是打人的，这里是打怪的版本：数值尽量照竞技场，打怪用不上的地方做了简化。
    game.js 在固定的几个地方问这里（heroKit 返回的对象，没有的方法就跳过）：
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
@@ -6,12 +6,13 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798234095";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798234095";
-import { mendOf } from "./pulis.js?v=1798234095";
-import { dashPose } from "./moves.js?v=1798234095";
-import { KEEP } from "./cloud.js?v=1798234095";
-import { sfx } from "./sfx.js?v=1798234095";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798240000";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798240000";
+import { mendOf } from "./pulis.js?v=1798240000";
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_T, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot } from "./xiling.js?v=1798240000";
+import { dashPose } from "./moves.js?v=1798240000";
+import { KEEP } from "./cloud.js?v=1798240000";
+import { sfx } from "./sfx.js?v=1798240000";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -24,6 +25,7 @@ export function heroKit(char, A) {
   if (char.king) return kingKit(char, A);
   if (char.guard) return guardKit(char, A);
   if (char.mend) return mendKit(char, A);
+  if (char.joy) return joyKit(char, A);
   return null;
 }
 
@@ -829,5 +831,137 @@ function mendKit(char, A) {
       ctx.restore();
     },
     hud(ctx, x, y) { bar(ctx, x, y, 110, n / max(), char.colors.glow, `补丁 ${n}/${max()}${cd > 0 ? " · 缝补 " + cd.toFixed(1) : ""}${robe ? " · 百衲衣 " + robeT.toFixed(1) : ""}`); }
+  };
+}
+
+/* ---------------- 喜灵：普攻 光球（飞和弹在 game.js 的 fireArrow / flyOn）；重击 留杖、换位；大招 哄堂大笑；被动 百衲衣 ----------------
+   数值和画法在 xiling.js。J 挂在 P.joy 上，画人的地方靠它知道拐杖在不在手里。 */
+function joyKit(char, A) {
+  const D = joyOf(char), COL = char.colors.glow, hit = hitter(A), EMPTY = new Set();
+  const J = { cane: null, cd: 0, robe: 0, two: 0, quick: 0, hold: 0, rush: 0, robeT: 1, wrap: null, trails: [], rings: [], aim: null, nth: 0, saved: -1 };
+  const nap = (k, dt) => { J[k] = Math.max(0, J[k] - dt); };
+  const free = (P) => freeSt(P) || P.st === "attack" || P.st === "dodge" || P.st === "land" || P.st === "plunge";
+  const held = () => dir8(A.input, A.P().y >= A.GROUND() - 1); /* 按着的方向；没按 = null */
+  /* 往 d 走 dist；没按方向时那边是墙，就换另一边 */
+  function reach(d, dist, own) { const P = A.P(), far = (q) => Math.hypot(q.x - P.x, q.y - P.y); let q = A.hop(d[0], d[1], dist); if (!own && far(q) < dist * 0.4) { const b = A.hop(-d[0], d[1], dist); if (far(b) > far(q)) q = b; } return q; }
+  function put(q) { /* 人放到新地方 */
+    const P = A.P(); P.act = (P.act || 0) + 1; Object.assign(P, { x: q.x, y: q.y, vx: 0, vy: 0, ground: !!q.ground, st: q.ground ? "idle" : "jump", t: 0, move: null, M: null, queued: false, buf: null, climb: null, lungeT: 0, lg: null, dropT: 0 });
+    if (q.ground) { P.jumps = 0; P.airDash = false; P.airLeap = false; } J.rush = 0.4;
+  }
+  function trail(a, b) { J.trails.push({ x0: a.x, y0: a.y, x1: b.x, y1: b.y, t: 0, T: 0.32 }); }
+  function plant(a, t) { /* 拐杖留在 a */
+    const m = A.m(); if (J.cane) A.burst(J.cane.x, J.cane.y - 40, "#c99a5c", 8, 120, 0);
+    J.cane = { x: a.x, y: a.y, face: a.face, air: !a.ground, t: 0, T: t, gap: 0.3, swaps: D.swaps + (m.j_quick ? 1 : 0) };
+  }
+  const here = () => { const P = A.P(); return { x: P.x, y: P.y, ground: P.ground, face: P.face }; };
+  const moved = () => { /* 天赋：瞬移、换位以后 */ const m = A.m(), P = A.P(); if (m.j_quick) J.quick = 3; if (m.retreat) P.dblShot = true; };
+  const look = () => { const P = A.P(), T = A.nearFoe(700, true); if (T) P.face = Math.sign(T.x - P.x) || P.face; };
+  function blink() { /* 留杖：闪走，拐杖留在原地 */
+    const P = A.P(); let d = held(); const own = !!d;
+    if (!d) { const m = A.aimed(), T = m ? null : A.nearFoe(700, true); d = [m && Math.abs(m[0]) > 0.2 ? -Math.sign(m[0]) : T ? Math.sign(P.x - T.x) || -P.face : -P.face, 0]; } /* 没按方向：拖着瞄就往反方向，不然离最近的怪远一点 */
+    A.flush(); const a = here(), q = reach(d, D.blink, own); plant(a, D.caneT); J.cd = A.cd(D.caneCd); J.hold = HOLD_T; put(q); trail(a, q); look();
+    P.inv = Math.max(P.inv, 0.2); sfx.joy("blink"); moved(); A.B().heavy({ force: true, x: a.x, y: a.y });
+  }
+  function swap() { /* 换位：人和拐杖对调，下一下普攻两颗光球 */
+    const P = A.P(), c = J.cane; A.flush(); const a = here(), to = { x: c.x, y: c.y, ground: !c.air };
+    c.swaps--; Object.assign(c, { x: a.x, y: a.y, face: a.face, air: !a.ground, t: Math.min(c.t, c.T - 2) }); put(to); trail(a, to); look(); /* 换完至少还插两秒 */
+    J.two = D.twoT; J.hold = HOLD_T; P.inv = Math.max(P.inv, 0.2); sfx.joy("swap"); A.text(P.x, P.y - 118, A.m().j_two ? "换位 · 下一下三颗" : "换位 · 下一下两颗", COL); moved(); A.B().heavy({ force: true });
+  }
+  function laugh(f, sec) { /* 笑得停下来；首领笑不停，只会慢一阵 */
+    if (f.st === "dead" || f.type === "feast") return; A.B().stun(f, sec); f.dizT = 0; f.laughT = Math.max(f.laughT || 0, sec); f.laughN = f.laughN || Math.random() * 9;
+  }
+  /* 笑会传染（天赋）：被光球打中憋一次，憋满三次笑出声：炸一下、停一下，旁边的跟着憋一次 */
+  function giggle(f, seen = new Set()) {
+    if (f.st === "dead" || f.type === "feast" || seen.has(f) || (f.laughT > 0 && f.st === "hurt")) return; f.gig = (f.gig || 0) + 1; if (f.gig < 3) return;
+    f.gig = 0; seen.add(f); const big = f.type === "boss" || f.kind === "weiyuan", y = f.y - f.h / 2; sfx.joy("giggle");
+    hit(f, A.ATK() * (big ? 3.2 : 2), { heavy: true, cc: false }); laugh(f, 1.2); J.rings.push({ x: f.x, y, R: 78, t: 0, T: 0.35 }); A.text(f.x, f.y - f.h - 30, "笑出声", COL, true);
+    if (seen.size < 8) for (const o of alive(A.S())) if (o !== f && Math.abs(o.x - f.x) < 170 && Math.abs(o.y - f.y) < 130) giggle(o, seen);
+  }
+  /* 大招落在哪：手指拖、摇杆推 = 方向加远近；方向键 = 光标自己走过去；都没碰 = 挑人最多的地方 */
+  function crowd() {
+    const P = A.P(), L = alive(A.S()).filter((f) => Math.hypot(f.x - P.x, f.y - P.y) < D.range); let best = null, bn = 0;
+    for (const f of L) { let n = 0; for (const o of L) if (Math.hypot(o.x - f.x, o.y - f.y) < D.laughR) n += o.type === "boss" ? 2 : 1; n -= Math.abs(f.x - P.x) / 4000; if (n > bn) { bn = n; best = f; } }
+    return best ? { x: best.x, y: Math.min(A.GROUND(), best.fly ? best.y + 40 : best.y) } : { x: P.x + P.face * D.range * 0.7, y: P.y };
+  }
+  function aiming() {
+    const P = A.P(), S = A.S(), q = A.input, now = performance.now(), a = J.aim || (J.aim = { ...crowd(), at: now }), dt = Math.min(0.05, (now - a.at) / 1000); a.at = now;
+    const v = S.aimVec && Math.hypot(S.aimVec[0], S.aimVec[1]) >= 0.3 ? S.aimVec : null, st = Math.hypot(q.ax || 0, q.ay || 0) >= 0.3 ? [q.ax, q.ay] : null;
+    if (v) { const k = D.range * (v[2] ?? 1); a.x = P.x + v[0] * k; a.y = P.y + v[1] * k; }
+    else if (st) { const l = Math.max(1, Math.hypot(st[0], st[1])); a.x = P.x + st[0] / l * D.range; a.y = P.y + st[1] / l * D.range; }
+    else { const kx = (q.right ? 1 : 0) - (q.left ? 1 : 0), ky = (q.down ? 1 : 0) - (q.up ? 1 : 0); a.x += kx * 760 * dt; a.y += ky * 760 * dt; }
+    const dx = a.x - P.x, dy = a.y - P.y, l = Math.hypot(dx, dy), k = l > D.range ? D.range / l : 1; a.x = P.x + dx * k; a.y = Math.min(A.GROUND(), P.y + dy * k);
+    const l2 = Math.hypot(a.x - P.x, a.y - P.y) || 1; a.to = A.hop((a.x - P.x) / l2, (a.y - P.y) / l2, l2, true); if (a.to.x !== P.x) P.face = Math.sign(a.to.x - P.x);
+    return a;
+  }
+  const inRing = (q) => alive(A.S()).filter((f) => Math.hypot(Math.max(0, Math.abs(f.x - q.x) - f.w / 2), f.y - f.h / 2 - (q.y - 46)) < D.laughR);
+  return {
+    ready() { J.cd = 0; },
+    haste: () => (J.quick > 0 ? 2 / 3 : 1), /* 天赋·乐此不疲 */
+    rig: () => ({ bare: !!J.cane }),
+    arrow() { /* 普攻丢几颗、光球什么样 */
+      const m = A.m(); let n = 1; if (J.two > 0) { n = m.j_two ? 3 : 2; J.two = 0; } else if (m.j_two && ++J.nth % 4 === 0) n = 2;
+      return { n, x: { orb: true, flat: true, spd: 880, r: 18, hop: D.hop, hopK: D.hopK, hopR: D.hopR } };
+    },
+    orbHit(a, f) { if (A.m().j_spread) giggle(f); },
+    boost: (f) => (f.laughT > 0 && A.m().j_laugh ? 1.35 : 1), /* 天赋·前仰后合 */
+    heavy(down) {
+      const P = A.P(); if (!down || A.S().over || !free(P)) return true;
+      if (J.cane && J.cane.swaps > 0) swap(); else if (J.cd <= 0) blink(); else A.attack();
+      return true;
+    },
+    release() { /* 哄堂大笑 */
+      const P = A.P(), S = A.S(), q = aiming().to, a = here(), m = A.m(), sec = D.laugh * (m.j_laugh ? 1.5 : 1); J.aim = null;
+      plant(a, D.caneT); J.cd = Math.max(J.cd, 0.4); put(q); trail(a, q); P.en -= 100; P.ultAt = P.anim; P.inv = Math.max(P.inv, 0.6);
+      S.flash = 0.2; S.shake = Math.max(S.shake, 9); sfx.skill(char.id); sfx.joy("laugh");
+      J.rings.push({ x: P.x, y: P.y - 46, R: D.laughR, t: 0, T: 0.6 }); A.burst(P.x, P.y - 46, COL, 30, 320, 0);
+      const L = inRing(P); for (const f of L) { hit(f, A.ATK() * D.ult, { heavy: true, cc: false, dir: Math.sign(f.x - P.x) || P.face }); laugh(f, sec); }
+      S.shots = S.shots.filter((s) => Math.hypot(s.x - P.x, s.y - (P.y - 46)) > D.laughR); /* 圈里飞着的弹也没了 */
+      A.text(P.x, P.y - 130, L.length > 1 ? `${char.skill.name} · ${L.length} 个` : char.skill.name, COL, true); moved(); look(); A.B().ult();
+    },
+    hurt(dmg, fromX) { /* 百衲衣：挨打的那一下裹走 */
+      const P = A.P(), S = A.S(); if (J.robe > 0 || !(dmg > 0) || S.over || P.st === "skill") return dmg;
+      const d = held() || [Math.sign(P.x - (fromX ?? P.x - P.face)) || -P.face, 0], a = here(), q = reach(d, D.robeD, !!held()), was = P.st === "aim";
+      J.robe = J.robeT = A.cd(A.m().j_sew ? D.robeCd * 0.6 : D.robeCd); put(q); if (was) { P.st = "aim"; J.aim = null; } look(); P.inv = Math.max(P.inv, 0.5);
+      J.wrap = { x0: a.x, y0: a.y, x1: q.x, y1: q.y, t: 0 }; sfx.joy("robe"); A.text(a.x, a.y - 118, "百衲衣", "#f3e7c9", true);
+      if (A.m().j_sew) { A.B().boom(a.x, a.y - 46, 130, A.ATK() * 2.4, { col: "#e8d9b0", kb: 260, up: 160 }); for (let i = 0; i < 10; i++) A.burst(a.x + rand(-20, 20), a.y - rand(10, 80), RAGS[i % 8], 2, 260); } /* 天赋·接着缝 */
+      if (A.m().j_quick) J.quick = 3; return null;
+    },
+    fatal() { /* 天赋·看不透：拐杖插着的时候倒下的是拐杖，一夜一次 */
+      const P = A.P(), S = A.S(), c = J.cane; if (!A.m().j_decoy || !c || J.saved === S.night) return false; J.saved = S.night;
+      const a = here(); put({ x: c.x, y: c.y, ground: !c.air }); J.cane = null; J.cd = 0; P.hp = Math.max(1, Math.round(P.max * 0.4)); P.inv = 1.2; P.regen = 0; trail(a, P);
+      for (let i = 0; i < 12; i++) A.burst(a.x + rand(-10, 10), a.y - rand(0, 70), "#a86d3a", 2, 240); A.text(P.x, P.y - 130, "看不透 · 倒下的是拐杖", COL, true); sfx.joy("swap"); return true;
+    },
+    lure(f) { /* 天赋·看不透：拐杖附近的怪朝拐杖去（人就在跟前的还是打人）。返回一个站在拐杖那儿的假人 */
+      const c = J.cane, P = A.P(); if (!c || !A.m().j_decoy || f.type === "boss" || f.kind === "weiyuan" || Math.hypot(f.x - c.x, f.y - c.y) > 380 || Math.hypot(f.x - P.x, f.y - P.y) < 80) return null;
+      const T = c.dummy || (c.dummy = { inv: 0, vx: 0, vy: 0, st: "idle", t: 0, hp: 1, max: 1, en: 0, barrier: 0, shield: 0, stand: () => { if (!(c.hitT > 0)) { c.hitT = 0.3; A.burst(c.x, c.y - 40, "#c99a5c", 6, 140); } } }); return Object.assign(T, { x: c.x, y: c.y, ground: !c.air, face: c.face, me: P });
+    },
+    tick(dt) {
+      const P = A.P(), S = A.S(); P.joy = J; for (const k of ["cd", "robe", "two", "quick", "hold", "rush"]) nap(k, dt);
+      for (const t of J.trails) t.t += dt; J.trails = J.trails.filter((t) => t.t < t.T); for (const r of J.rings) r.t += dt; J.rings = J.rings.filter((r) => r.t < r.T); if (J.wrap && (J.wrap.t += dt) > WRAP_T) J.wrap = null;
+      for (const f of S.foes) if (f.laughT > 0) { f.laughT -= dt; if (f.st !== "hurt" && f.type !== "boss" && f.kind !== "weiyuan") f.laughT = 0; }
+      if (P.st === "aim") aiming(); else J.aim = null;
+      const c = J.cane; if (!c) return; c.t += dt; c.gap -= dt; c.hitT = (c.hitT || 0) - dt; if (c.t >= c.T || P.hp <= 0) { J.cane = null; A.burst(c.x, c.y - 40, "#c99a5c", 10, 140, 0); return; }
+      if (c.gap > 0) return; const [x, y] = caneHead(c), T = A.B().near(x, y, D.caneR, EMPTY); if (!T) return; /* 拐杖自己丢球 */
+      const vx = T.x - x, vy = T.y - T.h / 2 - y, l = Math.hypot(vx, vy) || 1, m = A.m(); c.gap = D.caneGap; c.face = Math.sign(vx) || c.face;
+      S.arrows.push({ x, y, dx: vx / l, dy: vy / l, spd: 760, dist: 0, range: 760, r: 18, home: T, dmg: A.ATK() * 1.56 * D.caneDmg, kb: 0, up: 0, cc: false, noEn: true, hit: new Set(), orb: true, flat: true, size: 8.5, hop: D.hop, hopK: D.hopK, hopR: D.hopR, bounce: !!m.bounce, pn: m.pierce || 0 }); sfx.shoot(char.id, "orb2");
+    },
+    newMap() { J.cane = null; J.wrap = null; J.trails = []; J.rings = []; J.aim = null; },
+    cam(W, t) { /* 镜头。瞄大招：往落点那边挪，落点至少离屏幕边一截（手机竖着拿，半个屏幕还没有大招远）；瞬移完：跟得快一点 */
+      const q = J.aim && J.aim.to, m = Math.min(180, W * 0.32); return q ? [clamp(t, q.x - W + m, q.x - m), 9] : J.rush > 0 ? [t, 12] : null;
+    },
+    place() { const w = J.wrap; return !w || w.t >= WRAP_IN + 0.1 ? null : w.t < WRAP_IN ? { x: w.x0, y: w.y0 } : { x: w.x1, y: w.y1, hide: true }; },
+    drawUnder(ctx, cam) { const c = J.cane, P = A.P(); if (c) drawCane(ctx, c.x - cam, c.y, P.anim, { face: c.face, left: 1 - c.t / c.T, ball: 1 - Math.max(0, c.gap) / D.caneGap, air: c.air, born: c.t, swap: c.swaps > 0, gone: clamp((c.t - c.T + 0.3) / 0.3, 0, 1) }); },
+    drawOver(ctx, cam) {
+      const S = A.S(), at = (q) => ({ ...q, x0: q.x0 - cam, x1: q.x1 - cam }); for (const r of J.rings) drawBurst(ctx, r.x - cam, r.y, r.R, r.t / r.T); for (const t of J.trails) drawBlink(ctx, at(t)); if (J.wrap) drawWrap(ctx, at(J.wrap));
+      for (const f of S.foes) { if (f.st === "dead" || f.under) continue; if (f.laughT > 0) drawLaugh(ctx, f.x - cam, f.y - f.h - 6, S.time + (f.laughN || 0), Math.min(1, f.laughT * 3), f.h > 100 ? 1.35 : 1);
+        else if (f.gig > 0) { ctx.save(); ctx.textAlign = "center"; ctx.font = "bold 11px 'Songti SC','Noto Serif SC',serif"; ctx.fillStyle = "#ffe38a"; ctx.globalAlpha = 0.85; ctx.fillText("噗".repeat(f.gig), f.x - cam, f.y - f.h - 14); ctx.restore(); } }
+    },
+    drawAim(ctx, cam) { const P = A.P(), a = J.aim || aiming(), q = a.to; ctx.fillStyle = "rgba(8,6,20,0.45)"; ctx.fillRect(-20, -3000, 9000, 6000); drawAimSpot(ctx, P.x - cam, P.y, q.x - cam, q.y, D.laughR, D.range, performance.now() / 1000, inRing(q).length); },
+    hud(ctx, x, y) {
+      const c = J.cane, two = J.two > 0 ? (A.m().j_two ? " · 三颗" : " · 两颗") : ""; /* 分两行写：手机竖着拿，一行太长会钻到「加速」按钮底下 */
+      if (c) bar(ctx, x, y, 110, 1 - c.t / c.T, COL, `拐杖 ${(c.T - c.t).toFixed(1)}${two || (c.swaps > 0 ? " · 可换位" : "")}`);
+      else bar(ctx, x, y, 110, 1 - J.cd / Math.max(0.1, A.cd(D.caneCd)), COL, (J.cd > 0 ? "留杖 " + J.cd.toFixed(1) : "留杖好了") + two);
+      bar(ctx, x, y + 15, 110, 1 - J.robe / Math.max(0.1, J.robeT), "#f3e7c9", J.robe > 0 ? "百衲衣 " + J.robe.toFixed(1) : "百衲衣好了");
+    }
   };
 }

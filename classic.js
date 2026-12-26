@@ -1,9 +1,10 @@
 // 经典造型：每个角色照人设各画各的（2026-12-25 重画，以前是同一个小人换颜色）。竞技场 fighter.js 和不死长夜 game.js 共用。
 // 只管样子：动作、判定、武器长短都不在这里。坐标：脚底 0，胯 -24，肩 -56，头心 (2,-67) 半径 11，朝右。
 // 手臂坐标：肩在原点，手在 (0,18)，武器往 +y 伸。没登记的人（剧情里的路人）用最早那个小人的样子。
-import { drawHelmet } from "./moves.js?v=1798234095";
-import { handOf, handB, tipOf } from "./strikes.js?v=1798234095";
-import { shaftOf, holdFx } from "./holds.js?v=1798234095";
+import { drawHelmet } from "./moves.js?v=1798240000";
+import { handOf, handB, tipOf } from "./strikes.js?v=1798240000";
+import { shaftOf, holdFx } from "./holds.js?v=1798240000";
+import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798240000";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
@@ -12,7 +13,7 @@ const line = (g, c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(path
 const dot = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 
 /* 披风：从肩往后垂，跑起来往后飘。hem 是下摆的样子：flat 平、rag 破、wave 浪、leaf 叶 */
-function cape(g, c, s, { len = 34, wide = 14, hem = "flat", top = -56, x = 6 } = {}) {
+function cape(g, c, s, { len = 34, wide = 14, hem = "flat", top = -56, x = 6, rag = false } = {}) {
   const fl = Math.min(16, s.v * 0.05), sw = Math.sin(s.anim * (s.v > 40 ? 11 : 2.4)) * (s.v > 40 ? 2.5 : 1), y = top + len - fl * 0.5;
   const ax = -9 - wide - fl, ay = y + sw, bx = 3, by = y + 1;
   g.fillStyle = c; g.beginPath(); g.moveTo(x, top); g.lineTo(-8, top); g.quadraticCurveTo(-13 - wide * 0.5 - fl * 0.6, top + len * 0.45, ax, ay);
@@ -23,7 +24,12 @@ function cape(g, c, s, { len = 34, wide = 14, hem = "flat", top = -56, x = 6 } =
     else if (hem === "wave" || hem === "leaf") g.quadraticCurveTo(xm, y1 + (hem === "leaf" ? 11 : 7), x1, y1);
     else g.lineTo(x1, y1);
   }
-  g.closePath(); g.fill();
+  g.closePath(); g.fill(); if (rag) { g.save(); g.clip(); rags(g, ax - 4, top - 1, 4 - ax + 14, len + 14); g.restore(); }
+}
+/* 百衲衣的布：从 (x,y) 起拼一片，w 宽 h 高，针脚是浅色虚线 */
+function rags(g, x, y, w, h, z = 8.5) {
+  for (let r = 0; r * z < h; r++) for (let c = -1; c * z < w; c++) { g.fillStyle = RAGS[(r * 3 + c * 2 + 16 + (r % 3)) % 8]; g.fillRect(x + c * z + (r % 2) * z * 0.5, y + r * z, z + 0.4, z + 0.4); }
+  g.strokeStyle = "rgba(243,231,201,0.85)"; g.lineWidth = 0.9; g.setLineDash([2, 1.8]); g.beginPath(); for (let r = 1; r * z < h; r++) { g.moveTo(x, y + r * z); g.lineTo(x + w, y + r * z); } for (let r = 0; r * z < h; r++) for (let c = 0; c * z < w; c++) { const X = x + c * z + (r % 2) * z * 0.5; g.moveTo(X, y + r * z); g.lineTo(X, y + r * z + z); } g.stroke(); g.setLineDash([]);
 }
 /* 飘带：围巾、发尾 */
 function ribbon(g, c, s, x, y, len, w, drop = 0.5) {
@@ -115,7 +121,15 @@ const LOOKS = {
       line(g, "#e8d9b0", 2.4, "M-11 -31L12 -31M8 -31L10 -22"); },
     head(g, C) { face(g, C); cap(g, C); fill(g, C.hair, "M-9 -78L-17 -80L-15 -70L-10 -69ZM-11 -71L-11 -60L-6 -67ZM5 -82L15 -72L9 -73L7 -69L3 -75Z"); line(g, "#e8d9b0", 2, "M-10 -74Q2 -77 13 -73"); dot(g, "#f3d27a", 9, -74.5, 1.8); },
     blade(g, C, L, s) { /* 像一根缝衣针，针眼里穿着红线 */
-      g.fillStyle = C.blade; g.beginPath(); g.moveTo(-3, 17); g.lineTo(0, L); g.lineTo(3, 17); g.quadraticCurveTo(0, 9, -3, 17); g.fill(); g.shadowBlur = 0; dot(g, "#4a3b30", 0, 17, 1.3); ribbon(g, "#d8604a", { v: 0, anim: s.anim }, 0, 16, 20, 1.5, 0.6); } }
+      g.fillStyle = C.blade; g.beginPath(); g.moveTo(-3, 17); g.lineTo(0, L); g.lineTo(3, 17); g.quadraticCurveTo(0, 9, -3, 17); g.fill(); g.shadowBlur = 0; dot(g, "#4a3b30", 0, 17, 1.3); ribbon(g, "#d8604a", { v: 0, anim: s.anim }, 0, 16, 20, 1.5, 0.6); } },
+  xiling: { legs: ["#6a4c30", 5, "#c07f3c"], /* 一头白卷毛、眯着眼笑；金色的短袍，百衲衣当披风披着 */
+    back(g, C, s) { cape(g, RAGS[0], s, { len: 40, wide: 11, hem: "rag", rag: true }); fill(g, C.hair, "M-6 -78Q-19 -79 -18 -67Q-22 -58 -13 -54Q-7 -51 -4 -58Z"); },
+    torso(g, C) { fill(g, C.cloak, "M-12 -18L-9 -56L10 -56L13 -18L8 -22L4 -16L-1 -22L-6 -16Z"); fill(g, "#f7efda", "M0 -56L8 -56L6 -36L3 -36Z"); line(g, C.cloakDark, 1.6, "M0 -56L3 -36L6 -36L8 -56"); fill(g, "#8a4a35", "M-11 -35h23.4v4.6h-23.4z"); dot(g, "#ffe9a8", 4, -32.7, 2.6); line(g, C.cloakDark, 1.6, "M-7 -30L-9 -20M9 -30L10.5 -22"); },
+    head(g, C) { face(g, C); fill(g, "rgba(236,132,96,0.45)", "M8 -63a2.6 1.7 0 1 0 5 0a2.6 1.7 0 1 0 -5 0Z");
+      line(g, "#5a3a22", 1.7, "M4.6 -67.4Q6.8 -70.8 9 -67.4"); line(g, "#5a3a22", 1.5, "M4.6 -61.6Q8 -58.2 11.2 -62.2");
+      fill(g, C.hair, "M-12 -62Q-17 -70 -12 -77Q-12 -86 -3 -83Q3 -90 9 -83Q17 -82 14.6 -74Q15 -71 11 -72Q8 -77 3 -74Q0 -69 -4 -71Q-7 -66 -6 -60Q-10 -58 -12 -62Z"); line(g, C.hair, 2.2, "M3 -83Q5 -93 11 -91Q14 -88 10 -87"); line(g, "#cfc4ae", 1.2, "M-9 -76Q-4 -80 1 -78M-11 -68Q-9 -72 -6 -72"); },
+    over(g, C, s) { g.save(); const p = path("M-14 -44Q-15 -57 -3 -59L8 -59Q15 -57 14 -47L7 -42L1 -46L-6 -40Z"); g.fillStyle = RAGS[3]; g.fill(p); g.clip(p); rags(g, -16, -60, 32, 22, 7.6); g.restore(); line(g, "#f3e7c9", 1.1, "M-14 -44L-6 -40L1 -46L7 -42L14 -47"); dot(g, "#d8604a", 9.5, -56, 2.3); void s; },
+    noEye: true, blade(g, C, L, s) { g.shadowBlur = 0; caneShape(g, L, s.ball ?? 1, s.anim); } }
 };
 const PLAIN = { legs: ["#2a2440", 6, null], back: (g, C, s) => cape(g, C.cloakDark, s, { len: 38, wide: 11 }), torso(g, C) { fill(g, C.cloak, body); fill(g, "#c9a24c", "M-11 -32h23v4h-23z"); }, head(g, C) { face(g, C); cap(g, C); } };
 const lookOf = (ch) => LOOKS[ch.id] || (ch.look === "knight" ? LOOKS.selians : PLAIN);
@@ -174,8 +188,9 @@ export function classicStrike(g, ch, C, q, o) {
   const fh = [B[0] + Math.cos(fa) * fr, B[1] + Math.sin(fa) * fr], front = !!o.shieldFront, back = o.shield && q.hold && !front; /* back：没在出招，盾背在背上 */
   const far = () => { g.save(); g.translate(B[0], B[1]); g.rotate(fa - D); classicArm(g, ch, C, fr, true); g.restore(); };
   const held = () => { /* 手上（或者背在背上）的武器 */
-    const p = q.stow || hand; g.save(); g.translate(p[0], p[1]); g.rotate(q.w - L - D); if (!bow && q.ws !== 1) g.scale(1, q.ws); g.translate(0, -17);
-    if (bow) classicBow(g, C, q.pull, o.ready, q.cant); else classicWeapon(g, ch, C, o.ready, o.anim, q.tail, !!q.stow); g.restore();
+    const p = q.stow || hand; if (o.bare) { g.save(); g.translate(p[0], p[1]); g.rotate(-L); palmOrb(g, q, o.anim); g.restore(); return; } /* 喜灵：拐杖插在别处，手里只托着一团光 */
+    g.save(); g.translate(p[0], p[1]); g.rotate(q.w - L - D); if (!bow && q.ws !== 1) g.scale(1, q.ws); g.translate(0, -17 - (q.slide || 0));
+    if (bow) classicBow(g, C, q.pull, o.ready, q.cant); else classicWeapon(g, ch, C, o.ready, o.anim, q.tail, !!q.stow, q); g.restore();
   };
   g.save(); g.translate(q.x, q.y + q.drop); if (q.rot) { g.translate(0, -40); g.rotate(q.rot); g.translate(0, 40); }
   classicBody(g, ch, C, { bob: 0, legA: 0, vx: o.vx, anim: o.anim, lookBack: o.lookBack, pose: q, far: fr > 3 || q.behind || back ? () => {
@@ -193,12 +208,16 @@ export function classicStrike(g, ch, C, q, o) {
   g.restore();
   if (q.thread || q.drag) holdFx(g, q, handOf(q), handB(q), q.drag ? tipOf(q, (ch.bladeLen || 40) + 1) : null, o.anim || 0);
 }
+/* 喜灵：杖头那团光还剩多大。出手那一刻丢出去，收招的时候再长回来 */
+export function ballOf(q) { const u = q && q.fx ? q.fx.u : 0; return !u || u < 1 ? 1 : u < 2 ? 0 : (u - 2) * 0.8; }
+/* 喜灵空着手：手心上面托着一团光，站着的时候一上一下抛着玩。原点是手，不跟着身子歪 */
+export function palmOrb(g, q, an = 0) { const b = ballOf(q); if (b > 0.02) drawOrb(g, 2, -9 - (q && q.fx ? 0 : Math.abs(Math.sin(an * 3.2)) * 9), 6.4 * b, Math.sin(an * 3.2) * 0.4); }
 /* 近战武器。武器长短跟判定走：骑士 80，其他 18 + bladeLen。ready = 大招攒满，发光。tail 杖、矛在手后面露多长一截杆，bare 没拿在手上（不画手） */
-export function classicWeapon(g, ch, C, ready, anim, tail, bare) {
+export function classicWeapon(g, ch, C, ready, anim, tail, bare, q) {
   const L = lookOf(ch), tip = ch.look === "knight" ? 80 : 18 + (ch.bladeLen || 40), pole = shaftOf(ch);
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (pole) { g.strokeStyle = pole[1]; g.lineWidth = pole[2]; g.beginPath(); g.moveTo(0, 14); g.lineTo(0, 17 - (tail ?? pole[0])); g.stroke(); }
   g.shadowColor = C.glow; g.shadowBlur = ready ? 14 : 4;
-  if (L.blade) L.blade(g, C, tip, { anim: anim || 0 });
+  if (L.blade) L.blade(g, C, tip, { anim: anim || 0, ball: ballOf(q) });
   else if (ch.id === "lenie") { fill(g, C.blade, `M-4.5 22L-4.5 ${tip - 7}L0 ${tip}L4.5 ${tip - 7}L4.5 22Z`); g.shadowBlur = 0; line(g, C.glow, 1.6, `M0 25L0 ${tip - 10}`); line(g, "#c9a24c", 4, "M-8 21L8 21"); dot(g, "#5aa7ee", 0, 21, 2.6); }
   else if (ch.id === "weijie") { fill(g, C.blade, `M-1.7 20L0 ${tip}L1.7 20Z`); g.shadowBlur = 0; line(g, "#aebfd8", 2, "M-6 19Q0 25 6 19"); }
   else if (ch.id === "kairi") { /* 王剑：宽刃弯刀，刀尖往上翘，刀背压一道金；翘起来的护手嵌着绿宝石，柄尾一颗金球（2026-12-25 加长加宽，以前像匕首） */
@@ -206,6 +225,6 @@ export function classicWeapon(g, ch, C, ready, anim, tail, bare) {
     fill(g, C.blade, `M3 20L3.2 ${tip - 25}Q3.4 ${tip - 11} 6.4 ${tip}Q0.6 ${tip - 10} 0 ${tip - 25}L-0.4 20Z`); line(g, "#b98a2c", 1.2, `M0.2 25L0.6 ${tip - 22}`);
     line(g, "#5a3a1c", 3.4, "M0 9.5L0 18"); line(g, "#b98a2c", 4, "M-8.6 22.6Q-7 18.6 0 19.2Q7 19.8 8.8 15.8"); dot(g, "#b98a2c", 0, 8.6, 2.7); dot(g, "#3fbf7f", 0, 19.6, 2.5); dot(g, "#d8ffe8", -0.7, 18.8, 0.8); }
   else { line(g, C.blade, 4, `M0 18L0 ${tip}`); g.shadowBlur = 0; line(g, "#8a6a2a", 4, "M-5 18L5 18"); }
-  g.shadowBlur = 0; if (!bare) dot(g, ch.look === "knight" ? "#6c717c" : C.skin, 0, 15.5, (L.armW || 6) * 0.52); /* 手握在柄上 */
+  g.shadowBlur = 0; if (!bare) dot(g, ch.look === "knight" ? "#6c717c" : C.skin, 0, 15.5 + ((q && q.slide) || 0), (L.armW || 6) * 0.52); /* 手握在柄上 */
   g.restore();
 }

@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1798234095";
-import { keyAction } from "./keybinds.js?v=1798234095";
-import { shakeMul } from "./settings.js?v=1798234095";
+import { vista, paving } from "./vistas.js?v=1798240000";
+import { keyAction } from "./keybinds.js?v=1798240000";
+import { shakeMul } from "./settings.js?v=1798240000";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798234095";
-import { foesFor } from "./kairi.js?v=1798234095";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798234095";
-import { drawFx } from "./fx.js?v=1798234095";
-import { drawGhost } from "./moves.js?v=1798234095";
-import { CHARACTERS } from "./characters.js?v=1798234095";
-import { skinOf } from "./skins.js?v=1798234095";
-import { spellById, randomSpell } from "./spells.js?v=1798234095";
-import { holdAttack } from "./controls.js?v=1798234095";
-import { sfx, watchFighter } from "./sfx.js?v=1798234095";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798240000";
+import { foesFor } from "./kairi.js?v=1798240000";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798240000";
+import { drawFx } from "./fx.js?v=1798240000";
+import { drawGhost } from "./moves.js?v=1798240000";
+import { CHARACTERS } from "./characters.js?v=1798240000";
+import { skinOf } from "./skins.js?v=1798240000";
+import { spellById, randomSpell } from "./spells.js?v=1798240000";
+import { holdAttack } from "./controls.js?v=1798240000";
+import { sfx, watchFighter } from "./sfx.js?v=1798240000";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -529,14 +529,15 @@ export function createArena(canvas, o) {
     ann.msg = R.msg; ann.sub = R.sub; ann.phase = R.phase;
   }
   function camUpdate(dt) {
-    if (TRAIN && !CINE) { const want = Math.max(0, Math.min(world.width - W, me.x - W / 2)); cam += (want - cam) * Math.min(1, dt * 8); }
+    const spot = me.char.joy && me.joy && me.joy.aim && me.joy.aim.to; /* 喜灵瞄大招：落点也要在画面里 */
+    if (TRAIN && !CINE) { let want = me.x - W / 2; if (spot) { const m = Math.min(180, W * 0.32); want = Math.max(spot.x - W + m, Math.min(spot.x - m, want)); } want = Math.max(0, Math.min(world.width - W, want)); cam += (want - cam) * Math.min(1, dt * 8); }
     if (CAM) {
       if (CINE && !TRAIN && !dc.on) for (const f of ALL) { if (f._en != null && f._en - f.en >= 99) { cineT = 0.75; cineF = f; fx.slow = Math.max(fx.slow, 0.3); } f._en = f.en; } // 有人放大招：特写（忍斗训练场不拉近、不慢放，看得清技能打到哪）
       cineT -= dt;
       let tx, tz;
       if (cineT > 0 && cineF) { tx = cineF.x; tz = 1.75; }
       else {
-        const cs = DUO ? (ALL.some((f) => !f.ko) ? ALL.filter((f) => !f.ko) : ALL) : [me, opp], xs = cs.map((f) => f.x); /* 2 对 2：镜头看还站着的人 */
+        const cs = DUO ? (ALL.some((f) => !f.ko) ? ALL.filter((f) => !f.ko) : ALL) : [me, opp], xs = cs.map((f) => f.x); if (spot) xs.push(spot.x); /* 2 对 2：镜头看还站着的人 */
         const dist = Math.max(...xs) - Math.min(...xs), up = world.ground - Math.min(...cs.map((f) => f.y));
         tx = (Math.max(...xs) + Math.min(...xs)) / 2;
         tz = WIDE ? Math.max(0.42, Math.min(1, W * 0.8 / (dist + 220), (world.ground - 20) / (up + 150))) // 大场地：最多拉回原来的大小（1 倍）
