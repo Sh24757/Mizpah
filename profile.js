@@ -1,11 +1,12 @@
-import {friendPanel} from "./friends.js?v=1798280212";
-import {openHeroCard} from "./charselect.js?v=1798280212";
-import {masTitle} from "./progress.js?v=1798280212";
-import {h,modal,toast} from "./util.js?v=1798280212";
-import {CHARACTERS} from "./characters.js?v=1798280212";
-import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798280212";
-import {ADMIN_ID} from "./firebase-config.js?v=1798280212";
-import {applyCardLook,nameClass,publicLooks} from "./looks.js?v=1798280212";
+import {friendPanel} from "./friends.js?v=1798300878";
+import {openHeroCard} from "./charselect.js?v=1798300878";
+import {masTitle} from "./progress.js?v=1798300878";
+import {h,modal,toast} from "./util.js?v=1798300878";
+import {CHARACTERS} from "./characters.js?v=1798300878";
+import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798300878";
+import {ADMIN_ID} from "./firebase-config.js?v=1798300878";
+import {applyCardLook,nameClass,publicLooks} from "./looks.js?v=1798300878";
+import {publicWish,titleOf,relicOf,wishIcon} from "./wish.js?v=1798300878";
 
 function seal(uid,name){
   const hue=Array.from(uid).reduce((n,c)=>(n*31+c.codePointAt(0))%360,0);
@@ -41,12 +42,19 @@ export async function openProfile(api,uid,name){
     if(!account)throw Error();
     name=account.name||name;
     const looks=publicLooks(stats||{});
+    const wish=publicWish(stats||{});
+    const title=wish.tt&&titleOf(wish.tt);
+    const cab=(wish.cab||[]).map(id=>relicOf(id)).filter(Boolean);
     const card=h("div",{class:"profile-card look-card","data-frame":looks.cf,"data-bg":looks.cb},
       h("div",{class:"profile-head look-card-in"},seal(uid,name),h("div",{},
-        h("strong",{class:nameClass(looks.nc)||null},name),h("div",{class:"muted"},"账号 · "+account.num))));
+        h("strong",{class:nameClass(looks.nc)||null},name),
+        title?h("div",{class:"wish-title-tag",text:title.name}):null,
+        h("div",{class:"muted"},"账号 · "+account.num))),
+      cab.length?h("div",{class:"wish-cab profile-cab"},cab.map(item=>h("span",{class:"wish-cab-item",title:item.name},wishIcon(item.id),h("small",{text:item.name})))):null);
     applyCardLook(card,stats||{});
     body.replaceChildren(...[card,
       viewer===uid?h("a",{class:"btn small",href:"#looks",onclick:()=>close()},"名片与装扮"):null,
+      viewer===uid?h("a",{class:"btn small",href:"#wish",onclick:()=>close()},"星愿与陈列柜"):null,
       viewer!==uid&&(api.mode==="firebase"||api.mode==="demo")&&api.invite?friendPanel(api,uid,name):null,
       api.user.isAdmin&&viewer!==uid&&(api.mode==="firebase"||api.mode==="demo")?
         h("button",{class:"btn small",onclick:()=>compose(api,uid,name)},"✉ 以站长身份写信"):null].filter(Boolean));

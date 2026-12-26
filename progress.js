@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 天赋（talents.js）：通用的人人都有；职业、角色的一开始有 5 个，熟练度每升 1 级多解锁 1 个，10 级全开。只在不死长夜生效
-import { h, toast, modal } from "./util.js?v=1798280212";
-import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798280212";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798280212";
+import { h, toast, modal } from "./util.js?v=1798300878";
+import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798300878";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798300878";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多

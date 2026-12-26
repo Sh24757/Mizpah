@@ -3,7 +3,7 @@
    费尔认得喜灵（当年起事的六个人里都有），西蒙不知道。凯里死前一句话也没有说，西蒙也没有走近。高尔德一直跟着西蒙。
    国号是西工、西蒙的「西」；只有南边一半，北边留给皇裔；救归这一年搬进来。那时候没有铁闸门，也没有蜡烛吊灯。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { CAST, man, say, vignette, troop, arrow, checkpoint, restore, sfx, clamp, hash, banner, progress, testable, bowPose, grad, stars, moon, hills, roofs, glow, fire, sparks, bricks, battlement, wallTorch, pillar, tallWindow, flag, temple2, ease } from "./story-kit.js?v=1798280212";
+import { CAST, man, say, vignette, troop, arrow, checkpoint, restore, sfx, clamp, hash, banner, progress, testable, bowPose, grad, stars, moon, hills, roofs, glow, fire, sparks, bricks, battlement, wallTorch, pillar, tallWindow, flag, temple2, ease } from "./story-kit.js?v=1798300878";
 
 export const scenes = [
   { type: "card", title: "第二时代 · 158年 · 新分城外", lines: ["仗打到了王城脚下。", "城墙里面，是西蒙十六岁那年逃出来的地方。", "围了三个月，他没有攻城。"] },

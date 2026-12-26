@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798280212";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798280212";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798300878";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798300878";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -20,6 +20,14 @@ export function publicStats(p={},full=true){ /* full：带上账号等级和熟�
   const cb=look(p.cb||(p.lookSel&&p.lookSel.bg),["night","mist","lake","ember","galaxy"],"night");
   const nc=look(p.nc||(p.lookSel&&p.lookSel.name),["plain","stardust","amber","crimson","jade","aurora"],"plain");
   if(cf!=="plain")out.cf=cf; if(cb!=="night")out.cb=cb; if(nc!=="plain")out.nc=nc;
+  /* 称号和陈列柜：默认空不写，免得没抽过的人也被新字段卡住 */
+  const titles=["starwatch","nightwalk","glassmith","auroradream","crimsonbard"];
+  const relics=["shard","feather","watch","vial","wick","leaf","astrolabe","compass","sachet","bell","shell","harp","prism","casket"];
+  const tt=look(p.tt||p.titleSel,titles,"");
+  if(tt)out.tt=tt;
+  const cab=[];
+  if(Array.isArray(p.cab))for(const id of p.cab){if(typeof id==="string"&&relics.includes(id)&&!cab.includes(id))cab.push(id);if(cab.length>=3)break}
+  if(cab.length)out.cab=cab;
   return out;
 }
 /* 星夜滑翔的周榜：每周一 0 点（美东时间）换一周，返回这一周的名字，比如 w20261221（那周的星期一）。大家用同一个时区，不会各算各的 */

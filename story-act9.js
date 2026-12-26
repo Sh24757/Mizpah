@@ -3,8 +3,8 @@
    改字只改这几处：EVENTS（路上浮出来的字）、PEOPLE 里的 say（路边的人说的，都是前几幕的原话；凯里从头到尾一句话也没说，所以没有）、LAST（坐下以后）、ENDING（结束语）。
    背景就是前几幕对话用的那些（ZONES），走到下一段，新的背景慢慢化出来。西蒙的样子在 AGES。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { CAST, sfx, clamp, hash, man, say, ease, grad, glow, stars, starRobe, throneSeat, temple2, arrow, backdrop, dimmed, lapRobe, testable } from "./story-kit.js?v=1798280212";
-import { crown } from "./hair.js?v=1798280212";
+import { CAST, sfx, clamp, hash, man, say, ease, grad, glow, stars, starRobe, throneSeat, temple2, arrow, backdrop, dimmed, lapRobe, testable } from "./story-kit.js?v=1798300878";
+import { crown } from "./hair.js?v=1798300878";
 
 const D = Math.PI / 2;
 

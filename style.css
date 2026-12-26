@@ -1335,6 +1335,71 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
   .cheer-row .btn { min-height: 32px; }
 }
 
+/* 首页氛围与星愿扭蛋（mood.js / wish.js） */
+.mood-fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+body.mood-home main { position: relative; z-index: 1; }
+body.mood-home .top { z-index: 20; }
+body.mood-home .demo-bar { position: relative; z-index: 5; }
+body.mood-home[data-mood=rain] { background: radial-gradient(900px 480px at 82% 8%, rgba(243,210,122,.12), transparent 55%), linear-gradient(180deg, #101624, #0c0b16); }
+body.mood-home[data-mood=snow] { background: radial-gradient(800px 420px at 20% 0%, rgba(210,226,255,.12), transparent 55%), linear-gradient(180deg, #12182a, #0c0b16); }
+body.mood-home[data-mood=aurora] { background: radial-gradient(900px 380px at 50% -8%, rgba(126,231,255,.14), transparent 50%), radial-gradient(700px 320px at 80% 0%, rgba(215,180,255,.12), transparent 50%), var(--bg); }
+body.mood-home[data-mood=crimson] { background: radial-gradient(700px 360px at 80% 6%, rgba(255,120,140,.16), transparent 55%), linear-gradient(180deg, #1a1018, #0c0b16); }
+body.mood-home[data-mood=rain] .h-hero { filter: saturate(.92) brightness(.92); }
+body.mood-home[data-mood=snow] .h-hero { filter: saturate(.85) brightness(1.05); }
+body.mood-home[data-mood=aurora] .h-hero { filter: saturate(1.08); }
+body.mood-home[data-mood=crimson] .h-hero { filter: saturate(1.05) hue-rotate(-8deg); }
+.wish-page { max-width: 920px; }
+.wish-body { display: grid; gap: 12px; }
+.mood-preview { position: relative; overflow: hidden; min-height: 108px; border-radius: 14px; border: 1px solid var(--line); display: grid; place-items: center; gap: 4px; padding: 16px; background: #101022; }
+.mood-preview-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mood-preview b, .mood-preview small { position: relative; z-index: 1; }
+.mood-preview[data-mood=rain] { background: linear-gradient(180deg, #1a2438, #10141c); box-shadow: inset 0 0 40px rgba(243,210,122,.12); }
+.mood-preview[data-mood=snow] { background: linear-gradient(180deg, #1c2740, #101624); }
+.mood-preview[data-mood=aurora] { background: linear-gradient(120deg, #163044, #2a1848, #1a2430); }
+.mood-preview[data-mood=crimson] { background: linear-gradient(180deg, #3a1824, #140e16); }
+.wish-altar { display: grid; justify-items: center; gap: 10px; padding: 18px 12px; border: 1px solid var(--line); border-radius: 16px; background: radial-gradient(circle at 50% 0%, rgba(243,210,122,.12), transparent 55%), var(--card); text-align: center; }
+.wish-altar-star { font-size: 36px; color: var(--gold); text-shadow: 0 0 18px rgba(243,210,122,.45); }
+.wish-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.wish-info { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.wish-info h3, .wish-h { margin: 0; font-family: var(--serif); font-size: 18px; }
+.wish-rates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.wish-rates li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg2); }
+.wish-book, .wish-titles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.wish-slot { display: grid; gap: 4px; justify-items: start; text-align: left; min-height: 120px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: inherit; }
+.wish-slot.lock { opacity: .55; }
+.wish-slot.on { border-color: var(--gold2); box-shadow: inset 0 0 0 1px rgba(243,210,122,.35); }
+.wish-slot p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.wish-ico { width: 36px; height: 36px; display: block; }
+.wish-ico svg { width: 100%; height: 100%; display: block; }
+.wish-show { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.wish-show-title, .wish-title-tag { color: var(--gold); font-size: 13px; }
+.wish-cab { display: flex; flex-wrap: wrap; gap: 8px; }
+.wish-cab-item { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line); }
+.wish-cab-item .wish-ico { width: 22px; height: 22px; }
+.wish-cab-item small { font-size: 12px; }
+.profile-cab { margin-top: 10px; padding: 0 4px 4px; }
+.wish-fx { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; gap: 10px; background: rgba(8,7,16,.72); color: var(--text); text-align: center; padding: 20px; }
+.wish-fx-star { font-size: 56px; color: var(--gold); animation: wishPulse 1s ease-in-out infinite alternate; }
+@keyframes wishPulse { from { transform: scale(.92); opacity: .7; } to { transform: scale(1.08); opacity: 1; } }
+.wish-result { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-height: 56vh; overflow: auto; }
+.wish-card { display: grid; gap: 3px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.wish-card.rare-rare { border-color: #7aa0d8; }
+.wish-card.rare-relic { border-color: var(--gold2); }
+.wish-card.rare-title { border-color: #d7b4ff; }
+.wish-card em { font-style: normal; font-size: 12px; color: #9fe7ff; }
+.wish-card.neu em { color: #b6f0c2; }
+.wish-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.modal:has(.wish-result) { max-width: 640px; max-height: 90vh; overflow: auto; }
+@media (max-width: 520px) {
+  .wish-book, .wish-titles, .wish-result { grid-template-columns: 1fr 1fr; }
+  .wish-rates { grid-template-columns: 1fr; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .wish-book, .wish-titles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wish-slot { min-height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { .wish-fx-star { animation: none; } }
+
 /* ---------- 小游戏外壳（mini-shell.js、gem-aid.js 的 miniPrep / miniRevive）---------- */
 /* 开局、暂停、复活、结算页：放得下就上下居中，放不下就能用手指滑，主按钮一直贴在底下。
    以前框里不让滑，内容一多「开始」就被挤到外面，手机上点不到 */

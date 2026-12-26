@@ -3,7 +3,7 @@
    伏击是森林神殿布的（弱的凯里比强的新王好对付），有人不留名字把消息递给闲材（是烬伊，剧里不说破），她烧掉暗子名册、来往的信和伏击图，自己走进去；
    西蒙到死都不知道伏击是闲材那边布的，也不知道她当初是来盯自己的。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, troop, arrow, restore, sfx, clamp, hash, banner, progress, testable, hudPos, grad, stars, moon, hills, pine, tent, fire, sparks, flag, trunk, mist, glow, ease } from "./story-kit.js?v=1798280212";
+import { man, say, vignette, troop, arrow, restore, sfx, clamp, hash, banner, progress, testable, hudPos, grad, stars, moon, hills, pine, tent, fire, sparks, flag, trunk, mist, glow, ease } from "./story-kit.js?v=1798300878";
 
 export const scenes = [
   { type: "card", title: "第二时代 · 149年 · 边境", lines: ["逃出来的第十年，西蒙身后站了很多人。", "有从工地上跑出来的，有丢了地的，有等不到人回家的。", "这一年，他们不打算再逃了。"] },

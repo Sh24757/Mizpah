@@ -4,7 +4,7 @@
    222—233 年喜灵跟她学；233 年是普通的封印，不另设地点、不说在哪儿；封印以后书留在烬伊那里，有人看守；238 年西蒙和喜灵彻底和好，百衲衣交给喜灵（交衣服在尾声里）。
    喜灵和烬伊早年就认识（那时候烬伊还没变）。喜灵答应月恩的是什么，设定里没写，这里也不说。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, sfx, clamp, hash, banner, progress, hudPos, testable, grad, glow, stars, moon, hills, pine, trunk, sparks, STAR7, starRobe, ease } from "./story-kit.js?v=1798280212";
+import { man, say, vignette, sfx, clamp, hash, banner, progress, hudPos, testable, grad, glow, stars, moon, hills, pine, trunk, sparks, STAR7, starRobe, ease } from "./story-kit.js?v=1798300878";
 
 const D = Math.PI / 2;
 

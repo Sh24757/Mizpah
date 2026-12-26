@@ -4,16 +4,16 @@
    进度：localStorage 的 msj_story = { ximeng: 看完第几幕, at: { ximeng: [第几幕, 第几段, 什么时候] }, who: 账号 }。
    登录了就跟账号走（账号存档里的 story 字段），一幕看完、退出时存一次；没登录只存在这台设备上。
    对玩家开不开放：switches.js 的 STORY_OPEN。看完第几幕，下一幕才打开；站长全部能看。中途退出，下次从退出的那一段接着看。 */
-import { keyAction } from "./keybinds.js?v=1798280212";
-import { sfx } from "./sfx.js?v=1798280212";
-import { createGame } from "./game.js?v=1798280212";
-import { h, toast } from "./util.js?v=1798280212";
-import { touchControls } from "./controls.js?v=1798280212";
-import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1798280212";
-import { drawScene, moveCast } from "./story-scenes.js?v=1798280212";
-import "./story-scenes2.js?v=1798280212"; /* 第三幕以后的背景 */
-import { LEVELS, storyHero } from "./story-levels.js?v=1798280212";
-import { STORY_OPEN } from "./switches.js?v=1798280212";
+import { keyAction } from "./keybinds.js?v=1798300878";
+import { sfx } from "./sfx.js?v=1798300878";
+import { createGame } from "./game.js?v=1798300878";
+import { h, toast } from "./util.js?v=1798300878";
+import { touchControls } from "./controls.js?v=1798300878";
+import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1798300878";
+import { drawScene, moveCast } from "./story-scenes.js?v=1798300878";
+import "./story-scenes2.js?v=1798300878"; /* 第三幕以后的背景 */
+import { LEVELS, storyHero } from "./story-levels.js?v=1798300878";
+import { STORY_OPEN } from "./switches.js?v=1798300878";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };

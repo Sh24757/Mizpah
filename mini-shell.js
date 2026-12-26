@@ -1,6 +1,6 @@
 // 会动的小游戏（星夜滑翔、月下残影、源质蛇）共用的外壳：暂停、切出去自动停、回车开始、手机铺满屏幕时的「返回」。
 // 手机上铺满屏幕只靠样式（style.css「小游戏外壳」的 .stage.mini），这里不管尺寸。
-import { h } from "./util.js?v=1798280212";
+import { h } from "./util.js?v=1798300878";
 
 /* 只能用手指点的设备：玩法说明里就不提键盘了 */
 export const fingerOnly = () => !!window.matchMedia && matchMedia("(hover: none) and (pointer: coarse)").matches;
