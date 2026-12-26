@@ -1019,7 +1019,7 @@ summary.tal-head b::before { content: "›"; display: inline-block; width: 1em; 
 .news-row .news-env { flex: none; opacity: .55; }
 .news-row.unread .news-title { font-weight: 700; }
 .news-row.unread .news-env { opacity: 1; color: #ff8a8a; }
-.news-body { text-align: left; margin: 10px 0 14px; padding-left: 18px; max-height: 60vh; overflow: auto; }
+.news-body { text-align: left; margin: 10px 0 14px; padding-left: 18px; max-height: min(60vh, calc(90vh - 170px)); overflow: auto; } /* 170：标题、日期、「关闭」加边距，手机横屏时按钮也留在屏幕里 */
 .news-body li { margin: 4px 0; }
 
 /* 小游戏：彩窗工坊（mini-glass.js） */
