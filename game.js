@@ -1,41 +1,42 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798247091";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798247091";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798247091";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798247091";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798247091";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798247091";
-import { randomCastle } from "./room-gen.js?v=1798247091";
-import { hitProps, drawProps } from "./props.js?v=1798247091";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798247091";
-import { LOST } from "./lost-city.js?v=1798247091"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798247091";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798247091";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798247091";
-import { keyAction } from "./keybinds.js?v=1798247091";
-import { shakeMul, lungeOn } from "./settings.js?v=1798247091";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798247246";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798247246";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798247246";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798247246";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798247246";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798247246";
+import { randomCastle } from "./room-gen.js?v=1798247246";
+import { hitProps, drawProps } from "./props.js?v=1798247246";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798247246";
+import { LOST } from "./lost-city.js?v=1798247246"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798247246";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798247246";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798247246";
+import { keyAction } from "./keybinds.js?v=1798247246";
+import { shakeMul, lungeOn } from "./settings.js?v=1798247246";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798247091";
-import { sfx } from "./sfx.js?v=1798247091";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798247091";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798247091";
-import { holdAttack } from "./controls.js?v=1798247091";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798247091";
-import { skinOf } from "./skins.js?v=1798247091";
-import { drawFx } from "./fx.js?v=1798247091";
-import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798247091";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798247091";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798247091";
-import { ride, mount, foam } from "./cloud.js?v=1798247091";
-import { heroKit } from "./game-heroes.js?v=1798247091"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { bareHand, drawBall } from "./xiling.js?v=1798247091";
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798247091"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798247091"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798247246";
+import { sfx } from "./sfx.js?v=1798247246";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798247246";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798247246";
+import { holdAttack } from "./controls.js?v=1798247246";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798247246";
+import { skinOf } from "./skins.js?v=1798247246";
+import { drawFx } from "./fx.js?v=1798247246";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798247246";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798247246";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798247246";
+import { ride, mount, foam } from "./cloud.js?v=1798247246";
+import { heroKit } from "./game-heroes.js?v=1798247246"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { bareHand, drawBall } from "./xiling.js?v=1798247246";
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798247246"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798247246"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798247091";
-import { makeStreet, streetKit } from "./street.js?v=1798247091";
-import { nightKit } from "./night.js?v=1798247091";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798247246";
+import { makeStreet, streetKit } from "./street.js?v=1798247246";
+import { nightKit } from "./night.js?v=1798247246";
+
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
 export function createGame(canvas, char, hooks = {}) {
@@ -193,7 +194,15 @@ export function createGame(canvas, char, hooks = {}) {
     S.seed=Math.floor(Math.random()*2147483647);
     { const rg=hooks.region==="random"?REGIONS[Math.floor(Math.random()*REGIONS.length)]:hooks.region||"old", m=/^castle([1-7]|T|C)$/.exec(rg); S.region=m?"castle":rg; S.castleFix=m?(m[1]==="T"?-2:m[1]==="C"?-3:+m[1]-1):null; } /* castle1~castle7：只玩城堡地宫的某一关（第 7 关是遗落王城） */ loadCity(); /* 每局随机一个区域：原来的街区 / 新分城 / 大神殿地宫 */
     S.big = BIG && S.region === "old";
+    applyPaidStart();
     nextNight();
+  }
+  function applyPaidStart() { /* 开局花源晶买的护盾 / 额外生命，剧情关卡不用 */
+    if (LV || !S) return;
+    S.paidHelp = !!(hooks.startShield || hooks.extraLife); S.paidRevives = 0; S.awaitRevive = false;
+    const P = S.p;
+    if (hooks.startShield) { setBase(P, Math.round(P.max * 0.4), 99999); text(P.x, P.y - 130, "开局护盾", "#e9f2ff", true); }
+    if (hooks.extraLife) { P.paidLife = true; text(P.x, P.y - 108, "额外生命", "#9fd1ff", true); }
   }
 
   function win() {
@@ -203,7 +212,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (light) text(S.p.x, S.p.y - 172, `${DAWN.icon} ${DAWN.name} +${light}`, "#ffcf8a", true);
     hooks.onWin && hooks.onWin(); /* 马上记一笔：结算还要等 1.5 秒，这时候网页没了也不会白打 */
     text(S.p.x, S.p.y - 140, "长夜已尽", "#ffe08a", true); const run = S; /* 结算晚一点才来：这中间点了重新开始，就不报旧的那局了 */
-    setTimeout(() => S === run && hooks.onGameOver && hooks.onGameOver({ score: finalScore(S.score + 1000 * (S.big ? S.night : 1)), night: S.night, crystals: S.crystals - S.banked, total: S.crystals, dawn: light, dawnAll: S.dawn, best: S.best, won: true, kills: NT.kills, streak: NT.streakBest, big: S.big, mode: MODE }), 1500);
+    setTimeout(() => S === run && hooks.onGameOver && hooks.onGameOver({ score: finalScore(S.score + 1000 * (S.big ? S.night : 1)), night: S.night, crystals: S.crystals - S.banked, total: S.crystals, dawn: light, dawnAll: S.dawn, best: S.best, won: true, kills: NT.kills, streak: NT.streakBest, big: S.big, mode: MODE, paidHelp: !!S.paidHelp }), 1500);
   }
   /* 通关以后带着现在的天赋换个难度接着打：血回满，夜数接着数，怪从现在的强度往上涨 */
   function goOn(id) {
@@ -792,14 +801,43 @@ export function createGame(canvas, char, hooks = {}) {
     P.hp -= dmg; P.regen = 0; text(P.x + rand(-12, 12), P.y - 84, "-" + dmg, "#ffab6b"); burst(P.x, P.y - 6, "#ff9a5c", 4, 120);
     if (P.hp <= 0) fallen(); void x;
   }
-  function fallen() { /* 血没了：第二条命 → 归潮 → 回光，都没有才真的倒下 */
+  function fallen() { /* 血没了：第二条命 → 归潮 → 回光 → 源晶额外生命，都没有才问要不要复活 */
     const P = p();
     if (P.spareLife) { revive(); return; }
     if (K && K.fatal && K.fatal()) return; /* 潮琳·归潮 */
     if (S.mods.life && !P.lifeSpent) { P.lifeSpent = true; revive("回光"); return; } /* 天赋·回光 */
+    if (P.paidLife) { P.paidLife = false; revive("额外生命"); P.hp = Math.max(1, Math.round(P.max * 0.55)); P.inv = 2.2; return; }
     P.hp = 0; P.st = "dead"; S.over = true; S.slow = 0.8; sfx.ko(char.id);
-    if (LV) { lvEnd(false, LV.deathText || "倒下了"); return; } const run = S;
-    setTimeout(() => S === run && hooks.onGameOver && hooks.onGameOver({ score: finalScore(S.score), night: S.night, crystals: S.crystals - S.banked, total: S.crystals, best: S.best, kills: NT.kills, streak: NT.streakBest, big: S.big, mode: MODE }), 1200);
+    if (LV) { lvEnd(false, LV.deathText || "倒下了"); return; }
+    const maxR = 2, used = S.paidRevives || 0;
+    if (!LV && hooks.onOfferRevive && used < maxR) {
+      S.awaitRevive = true; const run = S;
+      hooks.onOfferRevive({
+        used, left: maxR - used, endless: MODE === "endless",
+        revive: () => S === run && paidRevive(),
+        giveUp: () => S === run && finishFall()
+      });
+      return;
+    }
+    finishFall();
+  }
+  function finishFall() {
+    if (!S || S.won) return;
+    S.awaitRevive = false; S.over = true; const run = S;
+    setTimeout(() => S === run && hooks.onGameOver && hooks.onGameOver({ score: finalScore(S.score), night: S.night, crystals: S.crystals - S.banked, total: S.crystals, best: S.best, kills: NT.kills, streak: NT.streakBest, big: S.big, mode: MODE, paidHelp: !!S.paidHelp }), 400);
+  }
+  function paidRevive() { /* 花源晶站起来：满血、两秒无敌、身边的怪被震开 */
+    if (!S || !S.awaitRevive) return false;
+    const P = p(); S.awaitRevive = false; S.over = false; S.slow = 0; S.paidHelp = true; S.paidRevives = (S.paidRevives || 0) + 1;
+    P.hp = P.max; P.st = "idle"; P.t = 0; P.move = null; P.inv = 2.2; P.vx = 0; P.vy = 0; P.regen = 0;
+    for (const f of S.foes) {
+      if (f.st === "dead") continue;
+      const dx = f.x - P.x; if (Math.abs(dx) > 260) continue;
+      f.vx = (Math.sign(dx) || 1) * 480; f.hit = 0.2;
+    }
+    S.flash = 0.35; sfx.revive();
+    text(P.x, P.y - 130, "源晶复活", "#9fe7ff", true); burst(P.x, P.y - 40, "#9fe7ff", 28, 280, 0);
+    return true;
   }
 
   // 未结的第二条命：血归零时原地满血站起来
@@ -1939,6 +1977,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.en >= 100) { ctx.fillStyle = C.glow; ctx.fillText(`${(char.pveSkillName || char.skill.name)} 就绪`, pad, pad + 54 + dy); }
     if (P.shield > 0) { ctx.fillStyle = "#f3e9cc"; ctx.fillText("月之盾 ×" + P.shield, pad + 110, pad + 38 + dy); }
     if (P.spareLife) { ctx.fillStyle = "#9fd1ff"; ctx.fillText("第二条命 ✓", pad + 110, pad + 54 + dy); }
+    else if (P.paidLife) { ctx.fillStyle = "#9fd1ff"; ctx.fillText("额外生命 ✓", pad + 110, pad + 54 + dy); }
     if (P.buffT > 0) { ctx.fillStyle = "#ffe08a"; ctx.fillText("强化 " + P.buffT.toFixed(1) + "s", pad + 190, pad + 54 + dy); }
     let ih = S.picks.length ? drawPicks(pad, pad + 61 + dy) : 0;
     if (S.big) for (const [ch, name, sec, col] of SK.hud()) { ctx.font = "bold 13px 'Songti SC','Noto Serif SC',serif"; ctx.textAlign = "left"; ctx.fillStyle = "rgba(12,10,26,0.72)"; ctx.fillRect(pad, pad + 62 + dy + ih, 98, 18); ctx.fillStyle = col; ctx.fillRect(pad, pad + 78 + dy + ih, 98 * sec / 30, 2); ctx.fillText(`${ch} ${name} ${Math.ceil(sec)}`, pad + 5, pad + 75 + dy + ih); ih += 22; } /* 月祠求来的 */
@@ -2098,6 +2137,7 @@ export function createGame(canvas, char, hooks = {}) {
     gems: () => (S ? S.crystals - S.banked : 0), total: () => (S ? S.crystals : 0), dawn: () => (S ? S.dawn : 0), /* 这一局的源晶：还没存的、一共的；一共几个曙光（run-gems.js） */
     info: () => (S && S.big && !S.won ? { ...NT.info(), over: S.over } : null), /* 这一局到哪了：暂停菜单、离开前的警告 */
     fast: () => NT.fast(), skip: () => NT.skip(), goOn,
+    paidHelp: () => !!(S && S.paidHelp), awaitRevive: () => !!(S && S.awaitRevive),
     get paused() { return paused; },
     picks() { /* 暂停菜单：这一局拿到的天赋 */
       const out = new Map(); for (const id of (S && S.picks) || []) { const b = TAL[id]; if (!b) continue; const q = out.get(id); if (q) q.n++; else out.set(id, { ...cardOf(b), n: 1 }); }

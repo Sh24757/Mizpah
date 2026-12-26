@@ -1,10 +1,10 @@
 // 小游戏大厅。以后加新小游戏：新建一个 mini-名字.js 文件（导出 meta 和 create），再加到下面的 GAMES 里。
-import { h } from "./util.js?v=1798247091";
-import * as topdown from "./mini-topdown.js?v=1798247091";
-import * as snake from "./mini-snake.js?v=1798247091";
-import * as memory from "./mini-memory.js?v=1798247091";
-import * as glass from "./mini-glass.js?v=1798247091";
-import * as glide from "./mini-glide.js?v=1798247091";
+import { h } from "./util.js?v=1798247246";
+import * as topdown from "./mini-topdown.js?v=1798247246";
+import * as snake from "./mini-snake.js?v=1798247246";
+import * as memory from "./mini-memory.js?v=1798247246";
+import * as glass from "./mini-glass.js?v=1798247246";
+import * as glide from "./mini-glide.js?v=1798247246";
 
 const GAMES = [glide, topdown, snake, memory, glass];
 
@@ -22,7 +22,7 @@ export function viewMinis({ api, $view, setCleanup }, gameId) {
           h("span", { class: "mini-icon", text: meta.icon }),
           h("span", { class: "mini-main" },
             h("b", { text: meta.name }),
-            h("span", { class: "muted", text: meta.desc }),
+            h("span", { class: "muted", text: meta.brief || meta.desc }),
             getBest(api, meta.id) ? h("span", { class: "mini-best", text: `最高 ${getBest(api, meta.id)} 分` }) : null)))),
       h("p", { class: "muted", style: "margin-top:16px", text: "更多小游戏陆续加入。" }));
     return;

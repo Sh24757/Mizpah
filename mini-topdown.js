@@ -1,9 +1,11 @@
 // 小游戏《月下残影》：最早的俯视版。乐尼在神月下击退不死者。
-import { h } from "./util.js?v=1798247091";
+import { h } from "./util.js?v=1798247246";
+import { sfx } from "./sfx.js?v=1798247246";
+import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798247246";
 
 export const meta = { id: "topdown", name: "月下残影", desc: "俯视视角，四面八方涌来的不死者。挥砍、冲刺，撑过一夜又一夜。", icon: "☾" };
 
-export function create(root, { onScore }) {
+export function create(root, { onScore, api } = {}) {
   const canvas = h("canvas");
   const hearts = h("div", { class: "hearts" }), sc = h("div", { class: "sc" });
   const overlay = h("div", { class: "overlay" });
@@ -25,11 +27,15 @@ export function create(root, { onScore }) {
     canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function hud() {
-    hearts.textContent = "♥".repeat(S.p.hp) + "♡".repeat(Math.max(0, 5 - S.p.hp));
+    const cap = S.p.maxHp || 5;
+    hearts.textContent = "♥".repeat(Math.max(0, S.p.hp)) + "♡".repeat(Math.max(0, cap - S.p.hp));
     sc.textContent = `第 ${S.wave} 夜 · ${S.score} 分`;
   }
-  function reset() {
-    S = { p: { x: W / 2, y: H / 2, r: 14, hp: 5, fx: 1, fy: 0, inv: 0, atkCd: 0, atkT: 0, dashCd: 0, dashT: 0, regen: 0 },
+  let aid = { shield: false, life: false }, revived = false;
+  function reset(pick) {
+    if (pick) { aid = pick; revived = false; }
+    const hp = 5 + (aid.life ? 1 : 0);
+    S = { p: { x: W / 2, y: H / 2, r: 14, hp, maxHp: hp, fx: 1, fy: 0, inv: aid.shield ? 2.4 : 0, atkCd: 0, atkT: 0, dashCd: 0, dashT: 0, regen: 0, ward: !!aid.shield },
       foes: [], shots: [], parts: [], orbs: [], texts: [], wave: 0, toSpawn: 0, spawnT: 0, score: 0, combo: 0, comboT: 0, shake: 0, banner: 0, time: 0 };
     dead = false; nextWave(); hud();
   }
@@ -63,9 +69,18 @@ export function create(root, { onScore }) {
   function dash() { const p = S.p; if (p.dashCd > 0 || dead) return; p.dashCd = 0.9; p.dashT = 0.16; p.inv = Math.max(p.inv, 0.25); burst(p.x, p.y, "#e9e2c9", 8, 90); }
   function hurt(n) {
     const p = S.p; if (p.inv > 0 || dead) return;
+    if (p.ward) { p.ward = false; p.inv = 0.8; burst(p.x, p.y, "#f3d27a", 16, 180); hud(); return; }
     p.hp -= n; p.inv = 1; S.combo = 0; S.shake = 8; burst(p.x, p.y, "#ff6b6b", 14, 200);
-    if (p.hp <= 0) { p.hp = 0; dead = true; onScore && onScore(S.score);
-      over("长夜吞没了你", `撑到了第 ${S.wave} 夜，得分 ${S.score}`, "再来一次"); }
+    if (p.hp <= 0) {
+      p.hp = 0; dead = true;
+      if (!revived) {
+        miniRevive(overlay, {
+          api, title: "长夜吞没了你", line: `撑到了第 ${S.wave} 夜，得分 ${S.score}。可以花源晶复活一次。`,
+          onRevive: () => { revived = true; dead = false; p.hp = Math.max(2, Math.ceil((p.maxHp || 5) * 0.6)); p.inv = AID.mini.inv; S.foes = S.foes.filter((e) => dist(e, p) > 90); hud(); sfx.revive(); },
+          onGiveUp: () => { onScore && onScore(S.score); over("长夜吞没了你", `撑到了第 ${S.wave} 夜，得分 ${S.score}`, "再来一次"); }
+        });
+      } else { onScore && onScore(S.score); over("长夜吞没了你", `撑到了第 ${S.wave} 夜，得分 ${S.score}`, "再来一次"); }
+    }
     hud();
   }
   function update(dt) {
@@ -78,7 +93,7 @@ export function create(root, { onScore }) {
     const sp = p.dashT > 0 ? 560 : 190; if (p.dashT > 0) { mx = mx || p.fx; my = my || p.fy; }
     p.x = clamp(p.x + mx * sp * dt, p.r, W - p.r); p.y = clamp(p.y + my * sp * dt, p.r, H - p.r);
     p.atkCd -= dt; p.atkT -= dt; p.dashCd -= dt; p.dashT -= dt; p.inv -= dt;
-    if (p.hp < 5) { p.regen += dt; if (p.regen > 14) { p.regen = 0; p.hp++; hud(); } }
+    if (p.hp < (p.maxHp || 5)) { p.regen += dt; if (p.regen > 14) { p.regen = 0; p.hp++; hud(); } }
     if (S.toSpawn > 0) { S.spawnT -= dt; if (S.spawnT <= 0) { spawn(pick()); S.toSpawn--; S.spawnT = Math.max(0.25, 1.1 - S.wave * 0.06); } }
     else if (!S.foes.length) { nextWave(); hud(); }
     for (const e of S.foes) {
@@ -103,7 +118,7 @@ export function create(root, { onScore }) {
     S.comboT -= dt; if (S.comboT <= 0) S.combo = 0;
     for (const b of S.shots) { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; if (Math.hypot(b.x - p.x, b.y - p.y) < p.r + 5) { b.life = 0; hurt(1); } }
     S.shots = S.shots.filter((b) => b.life > 0);
-    S.orbs = S.orbs.filter((o) => { o.life -= dt; if (Math.hypot(o.x - p.x, o.y - p.y) < p.r + 10) { p.hp = Math.min(5, p.hp + 1); hud(); return false; } return o.life > 0; });
+    S.orbs = S.orbs.filter((o) => { o.life -= dt; if (Math.hypot(o.x - p.x, o.y - p.y) < p.r + 10) { p.hp = Math.min(p.maxHp || 5, p.hp + 1); hud(); return false; } return o.life > 0; });
     for (const q of S.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.9; q.vy *= 0.9; q.life -= dt; }
     S.parts = S.parts.filter((q) => q.life > 0);
     for (const t of S.texts) { t.y -= 30 * dt; t.life -= dt; } S.texts = S.texts.filter((t) => t.life > 0);
@@ -127,6 +142,7 @@ export function create(root, { onScore }) {
     if (p.inv > 0 && Math.sin(S.time * 40) > 0) ctx.globalAlpha = 0.45;
     const fa = Math.atan2(p.fy, p.fx);
     if (p.atkT > 0) { ctx.strokeStyle = `rgba(220,240,255,${p.atkT / 0.14})`; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(p.x, p.y, 48, fa - 1.1, fa + 1.1); ctx.stroke(); }
+    if (p.ward) { ctx.strokeStyle = "rgba(243,210,122,0.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 7, 0, 7); ctx.stroke(); }
     ctx.fillStyle = "#3a5a8c"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
     ctx.fillStyle = "#e9d9b4"; ctx.beginPath(); ctx.arc(p.x + p.fx * 4, p.y + p.fy * 4 - 2, 7, 0, 7); ctx.fill();
     ctx.globalAlpha = 1;
@@ -140,8 +156,7 @@ export function create(root, { onScore }) {
   }
   function loop(t) { raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (!dead) update(dt); if (S) draw(); }
   function over(title, text, btn) {
-    overlay.replaceChildren(h("h2", { text: title }), h("p", { text }), h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; resize(); reset(); } }, btn));
-    overlay.hidden = false;
+    miniPrep(overlay, { title, api, startLabel: btn, lines: [text], onStart: (pick) => { resize(); reset(pick); } });
   }
   const kd = (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; keys[e.code] = true;
     if (e.code === "KeyJ" || e.code === "Space") { attack(); e.preventDefault(); }
