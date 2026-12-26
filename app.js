@@ -1,30 +1,30 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798247937";
-import { settingsCard } from "./settings.js?v=1798247937";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798247937";
-import {avatar} from "./profile.js?v=1798247937";
-import { updateSkinAccess } from "./skins.js?v=1798247937";
-import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798247937";
-import { claimRuns } from "./run-gems.js?v=1798247937";
-import { openDawn, editMoney } from "./dawn.js?v=1798247937";
-import { initKeybinds } from "./keybinds.js?v=1798247937";
-import { startBackend, ROOMS } from "./backend.js?v=1798247937";
-import { SITE_NAME } from "./firebase-config.js?v=1798247937";
-import { h, toast, fmtTime, modal } from "./util.js?v=1798247937";
-import { NEWS, newsRow } from "./news.js?v=1798247937";
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798247937";
-import { createMailbox } from "./lore-mail.js?v=1798247937";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798248406";
+import { settingsCard } from "./settings.js?v=1798248406";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798248406";
+import {avatar} from "./profile.js?v=1798248406";
+import { updateSkinAccess } from "./skins.js?v=1798248406";
+import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798248406";
+import { claimRuns } from "./run-gems.js?v=1798248406";
+import { openDawn, editMoney } from "./dawn.js?v=1798248406";
+import { initKeybinds } from "./keybinds.js?v=1798248406";
+import { startBackend, ROOMS } from "./backend.js?v=1798248406";
+import { SITE_NAME } from "./firebase-config.js?v=1798248406";
+import { h, toast, fmtTime, modal } from "./util.js?v=1798248406";
+import { NEWS, newsRow } from "./news.js?v=1798248406";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798248406";
+import { createMailbox } from "./lore-mail.js?v=1798248406";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1798247937"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1798248406"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1798247937"),
-  arena: () => import("./view-arena.js?v=1798247937"),
-  books: () => import("./view-books.js?v=1798247937"),
-  mini: () => import("./view-minis.js?v=1798247937")
+  game: () => import("./view-game.js?v=1798248406"),
+  arena: () => import("./view-arena.js?v=1798248406"),
+  books: () => import("./view-books.js?v=1798248406"),
+  mini: () => import("./view-minis.js?v=1798248406")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1798247937";
+import { installUiSounds } from "./sfx.js?v=1798248406";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -39,7 +39,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1798247937");
+    const { mountYouling } = await import("./youling.js?v=1798248406");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -125,7 +125,7 @@ const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
 /* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
 async function showHero(c) {
   try {
-    const { openHeroCard } = await import("./charselect.js?v=1798247937");
+    const { openHeroCard } = await import("./charselect.js?v=1798248406");
     const m = myMastery();
     openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
   } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
@@ -323,7 +323,7 @@ async function route() {
   else if (top === "story") {
     if (!adminAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1798247937");
+      const { viewStory } = await import("./view-story.js?v=1798248406");
       if (version !== routeVersion || !adminAccess()) return;
       viewStory(ctx());
     }

@@ -1,10 +1,10 @@
 // 小游戏大厅。以后加新小游戏：新建一个 mini-名字.js 文件（导出 meta 和 create），再加到下面的 GAMES 里。
-import { h } from "./util.js?v=1798247937";
-import * as topdown from "./mini-topdown.js?v=1798247937";
-import * as snake from "./mini-snake.js?v=1798247937";
-import * as memory from "./mini-memory.js?v=1798247937";
-import * as glass from "./mini-glass.js?v=1798247937";
-import * as glide from "./mini-glide.js?v=1798247937";
+import { h } from "./util.js?v=1798248406";
+import * as topdown from "./mini-topdown.js?v=1798248406";
+import * as snake from "./mini-snake.js?v=1798248406";
+import * as memory from "./mini-memory.js?v=1798248406";
+import * as glass from "./mini-glass.js?v=1798248406";
+import * as glide from "./mini-glide.js?v=1798248406";
 
 const GAMES = [glide, topdown, snake, memory, glass];
 

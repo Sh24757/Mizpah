@@ -1,51 +1,51 @@
 // 名片与视觉装扮：源晶购买、预览、装备。扣费走 gem-aid.js 的同一套余额校验。
-import { CURRENCY, gemSay } from "./characters.js?v=1798247937";
-import { h, toast } from "./util.js?v=1798247937";
-import { sfx } from "./sfx.js?v=1798247937";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798247937";
+import { CURRENCY, gemSay } from "./characters.js?v=1798248406";
+import { h, toast } from "./util.js?v=1798248406";
+import { sfx } from "./sfx.js?v=1798248406";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798248406";
 
-/* 定价：签到一天几十、小游戏一天最多几十、英雄 5000 起、皮肤上万。装扮是永久外观，比开局援助贵、比英雄便宜。 */
+/* 定价：不死长夜普通十夜大约 7000 源晶，另有 1 曙光可换 50000。英雄 5000～6000，皮肤 10000～60000。装扮是高档永久外观，2000～10000。 */
 export const LOOKS = {
   frame: [
     { id: "plain", name: "素框", price: 0, desc: "默认的细边框" },
-    { id: "silver", name: "星辉银框", price: 180, desc: "冷银描边，角上缀着细星" },
-    { id: "laurel", name: "月桂金纹", price: 260, desc: "金线绕成月桂，偏暖" },
-    { id: "glass", name: "彩窗琉璃", price: 340, desc: "彩窗一样的分色边" },
-    { id: "abyss", name: "深渊星雾", price: 420, desc: "暗紫雾边，星点慢慢闪" }
+    { id: "silver", name: "星辉银框", price: 4000, desc: "冷银描边，角上缀着细星" },
+    { id: "laurel", name: "月桂金纹", price: 6000, desc: "金线绕成月桂，偏暖" },
+    { id: "glass", name: "彩窗琉璃", price: 8000, desc: "彩窗一样的分色边" },
+    { id: "abyss", name: "深渊星雾", price: 10000, desc: "暗紫雾边，星点慢慢闪" }
   ],
   bg: [
     { id: "night", name: "夜色", price: 0, desc: "默认的深夜底" },
-    { id: "mist", name: "夜城薄雾", price: 160, desc: "城影浮在薄雾里" },
-    { id: "lake", name: "月下湖光", price: 220, desc: "湖面倒着一轮月亮" },
-    { id: "ember", name: "彩窗余晖", price: 300, desc: "暖光从窗格漏下来" },
-    { id: "galaxy", name: "深空星河", price: 380, desc: "一条淡淡的星河斜过" }
+    { id: "mist", name: "夜城薄雾", price: 3500, desc: "城影浮在薄雾里" },
+    { id: "lake", name: "月下湖光", price: 5000, desc: "湖面倒着一轮月亮" },
+    { id: "ember", name: "彩窗余晖", price: 7000, desc: "暖光从窗格漏下来" },
+    { id: "galaxy", name: "深空星河", price: 9000, desc: "一条淡淡的星河斜过" }
   ],
   name: [
     { id: "plain", name: "本色", price: 0, desc: "聊天里原来的名字颜色" },
-    { id: "stardust", name: "星尘蓝", price: 120, desc: "亮蓝，深浅底都清楚" },
-    { id: "amber", name: "琥珀金", price: 150, desc: "暖金，夜里也醒目" },
-    { id: "crimson", name: "绯月红", price: 150, desc: "柔红，不刺眼" },
-    { id: "jade", name: "翡翠青", price: 180, desc: "青绿，和气泡底分得开" },
-    { id: "aurora", name: "极光渐变", price: 280, desc: "青、紫、金慢慢过渡" }
+    { id: "stardust", name: "星尘蓝", price: 3000, desc: "亮蓝，深浅底都清楚" },
+    { id: "amber", name: "琥珀金", price: 3500, desc: "暖金，夜里也醒目" },
+    { id: "crimson", name: "绯月红", price: 3500, desc: "柔红，不刺眼" },
+    { id: "jade", name: "翡翠青", price: 4500, desc: "青绿，和气泡底分得开" },
+    { id: "aurora", name: "极光渐变", price: 8000, desc: "青、紫、金慢慢过渡" }
   ],
   trail: [
     { id: "plain", name: "星屑", price: 0, desc: "原来的细碎星点" },
-    { id: "stardust", name: "星尘流光", price: 80, desc: "细碎蓝白光点拖在身后" },
-    { id: "aurora", name: "极光缎带", price: 120, desc: "一条淡彩带子跟着飞" },
-    { id: "meteor", name: "绯红流星", price: 160, desc: "短促的红金尾焰" },
-    { id: "leaf", name: "金叶碎光", price: 200, desc: "金色小叶片旋着落下" }
+    { id: "stardust", name: "星尘流光", price: 2000, desc: "细碎蓝白光点拖在身后" },
+    { id: "aurora", name: "极光缎带", price: 3000, desc: "一条淡彩带子跟着飞" },
+    { id: "meteor", name: "绯红流星", price: 4500, desc: "短促的红金尾焰" },
+    { id: "leaf", name: "金叶碎光", price: 6000, desc: "金色小叶片旋着落下" }
   ],
   glass: [
-    { id: "pearl", name: "珠光琉璃", price: 90, t: 5, desc: "表面一层柔和珠光" },
-    { id: "sand", name: "星砂碎晶", price: 120, t: 6, desc: "细碎亮点像星砂" },
-    { id: "ice", name: "冰裂纹", price: 150, t: 7, desc: "冰面裂开的细纹" },
-    { id: "prism", name: "虹彩棱镜", price: 180, t: 8, desc: "斜光里泛出虹色" }
+    { id: "pearl", name: "珠光琉璃", price: 2000, t: 5, desc: "表面一层柔和珠光" },
+    { id: "sand", name: "星砂碎晶", price: 3000, t: 6, desc: "细碎亮点像星砂" },
+    { id: "ice", name: "冰裂纹", price: 4000, t: 7, desc: "冰面裂开的细纹" },
+    { id: "prism", name: "虹彩棱镜", price: 5000, t: 8, desc: "斜光里泛出虹色" }
   ],
   rim: [
     { id: "lead", name: "铅条", price: 0, desc: "原来的深色铅条窗框" },
-    { id: "gold", name: "鎏金镶边", price: 160, desc: "窗框换成暖金" },
-    { id: "silver", name: "银星细边", price: 140, desc: "细银边，角上有星点" },
-    { id: "copper", name: "夜铜镶边", price: 180, desc: "偏暗的赤铜边" }
+    { id: "gold", name: "鎏金镶边", price: 4000, desc: "窗框换成暖金" },
+    { id: "silver", name: "银星细边", price: 3000, desc: "细银边，角上有星点" },
+    { id: "copper", name: "夜铜镶边", price: 5000, desc: "偏暗的赤铜边" }
   ]
 };
 
