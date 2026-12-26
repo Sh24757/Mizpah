@@ -1,10 +1,11 @@
-import {avatar} from "./profile.js?v=1798248406";
-import { newsUnread, newsLetters } from "./news.js?v=1798248406";
-import {h,toast} from "./util.js?v=1798248406";
+import {avatar} from "./profile.js?v=1798249140";
+import { newsUnread, newsLetters } from "./news.js?v=1798249140";
+import {h,toast} from "./util.js?v=1798249140";
+import {letterCard} from "./social.js?v=1798249140";
 
 const labels={pending:"等待审批",approved:"已同意",denied:"已拒绝",revoked:"已撤销"};
 const day=86400000;
-const stamp=m=>m?.at?.toMillis?.()||0;
+const stamp=m=>{const t=m&&m.at;return t==null?0:typeof t==="number"?t:t.toMillis?t.toMillis():0};
 const link=(href,text)=>h("a",{class:"btn small",href},text);
 const card=(title,...body)=>h("section",{class:"card lore-letter"},h("h3",{},title),...body);
 
@@ -30,11 +31,11 @@ export function createMailbox(api,redraw){
   }
   function listen(){
     const u=api.user;
-    if(owner===u?.uid && stop && !failed){badge();return}
+    if(owner===u?.uid && (stop || stopDirect) && !failed){badge();return}
     const current=++epoch;
     stopDirect?.();stopDirect=null;direct=[];lastRead="";unavailable=false;
     stop?.();stop=null;letters=null;owner=u?.uid;failed=false;seen="";
-    if(!u||api.mode!=="firebase")return;
+    if(!u)return;
     try{seen=localStorage.getItem(key())||""}catch{}
     const receive=(items,error=false)=>{
       if(current!==epoch||api.user?.uid!==owner)return;
@@ -51,7 +52,7 @@ export function createMailbox(api,redraw){
       };
       stopDirect=api.watchLetters(rows=>update(rows),()=>update([],true));
     }
-    stop=api.watchLoreMail(rows=>receive(rows),()=>receive(null,true));
+    if(api.mode==="firebase"&&api.watchLoreMail)stop=api.watchLoreMail(rows=>receive(rows),()=>receive(null,true));
   }
   function action(label,fn,solid=false,confirmation="已提交"){
     const b=h("button",{class:"btn small"+(solid?" solid":"")},label);
@@ -77,27 +78,27 @@ export function createMailbox(api,redraw){
       h("p",{class:"muted"},"用此片段替换旧的 match /lore/{id} 整段。保留其他规则，发布后刷新，再进百科导入文件。"));
   }
   function inbox(){
-    if(api.mode!=="firebase")return approval();
+    if(api.mode!=="firebase"&&api.mode!=="demo")return approval();
     if(direct.length){
       lastRead=direct[0].id;
       try{localStorage.setItem(readKey(),lastRead)}catch{}
       badge();
     }
-    const news=newsLetters(api,badge); /* 站长公告：一封一行，点开才算看过 */
+    const news=api.mode==="firebase"?newsLetters(api,badge):null; /* 站长公告：一封一行，点开才算看过 */
     const reply=admin()||mine()&&mine().status!=="pending";
     return h("div",{class:"lore-inbox"},
       h("h2",{},"站内邮箱"),link("#friends","我的好友"),h("p",{class:"muted"},"收件箱 · 最近 50 封来信与百科申请动态"),
       unavailable?card("来信暂未连接","百科审批通知仍在下方显示。"):null,
       news,
-      !unavailable&&letters&&!reply&&!direct.length&&!news?
+      !unavailable&&!reply&&!direct.length&&!news&&(api.mode!=="firebase"||letters)?
         card("✉　暂无邮件","信箱里还没有来信。有新消息时，顶栏邮箱会亮起红点。"):null,
       direct.map(d=>{
         const title=h("span",{},d.from?"好友来信":"站长来信");
         if(d.from)api.identity(d.from).then(u=>title.replaceChildren(avatar(api,d.from,u.name)," "+u.name+" · "+(d.amount?"好友赠礼":"好友来信"))).catch(()=>{});
-        return card(title,h("small",{class:"muted"},new Date(stamp(d)).toLocaleString()),
+        return letterCard(d,title,h("small",{class:"muted"},new Date(stamp(d)).toLocaleString()),
           h("p",{style:"white-space:pre-wrap;overflow-wrap:anywhere"},d.amount?"◆ "+d.amount+" 源晶已到账":d.text));
       }),
-      approval());
+      api.mode==="firebase"?approval():null);
   }
   function approval(){
     if(api.mode!=="firebase")return card("百科暂不可用","需要连接正式账号服务，请稍后刷新。");
@@ -136,7 +137,7 @@ export function createMailbox(api,redraw){
     /* 以前是一样一样排队：读完正文→下页面代码→读改动→读存档，每一步都要等一来一回。
        现在四样同时开始，等最慢的那一样就行 */
     const quiet=p=>(p.catch(()=>{}),p);
-    const lorePage=quiet(import("./view-lore.js?v=1798248406"));
+    const lorePage=quiet(import("./view-lore.js?v=1798249140"));
     const pre={overrides:quiet(api.loreOverrides()),me:api.getPlayer().catch(()=>null)};
     try{
       const book=await api.loreBook();

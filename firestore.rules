@@ -39,7 +39,9 @@ service cloud.firestore {
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 500
         && request.resource.data.name is string
-        && request.resource.data.name.size() <= 20;
+        && request.resource.data.name.size() <= 20
+        && (!('fx' in request.resource.data) || (room == 'tavern'
+          && request.resource.data.fx in ['toast', 'firework', 'aurora']));
       allow update: if false;
       allow delete: if isAdmin();
     }
@@ -48,14 +50,23 @@ service cloud.firestore {
     match /books/{book} {
       function mine() { return signedIn() && resource.data.uid == request.auth.uid; }
       function open() { return resource.data.pub > timestamp.value(0); }
+      function ownsSocial(key) {
+        let p = get(/databases/$(database)/documents/players/$(request.auth.uid)).data;
+        return isAdmin() || (p.social is list && key in p.social);
+      }
+      function okBind(d) {
+        return !('bind' in d) || d.bind == 'plain'
+          || (d.bind in ['gilt','moon','velvet','mithril','glass'] && ownsSocial('bind:' + d.bind));
+      }
       function okBook() {
         let d = request.resource.data;
         return signedIn() && d.uid == request.auth.uid
-          && d.keys().hasOnly(['uid','name','title','intro','color','toc','pub','at','up'])
+          && d.keys().hasOnly(['uid','name','title','intro','color','bind','toc','pub','at','up'])
           && d.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
           && d.title is string && d.title.size() > 0 && d.title.size() <= 30
           && d.intro is string && d.intro.size() <= 300
           && d.color is int && d.color >= 0 && d.color < 8
+          && okBind(d)
           && d.toc is list && d.toc.size() <= 200
           && d.up == request.time;
       }
@@ -76,6 +87,30 @@ service cloud.firestore {
           && request.resource.data.text is string && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 20000;
         allow delete: if author() || (isAdmin() && parent().pub > timestamp.value(0));
+      }
+
+      match /tips/{tip} {
+        function parent() { return get(/databases/$(database)/documents/books/$(book)).data; }
+        function paidTip(d) {
+          let me = /databases/$(database)/documents/players/$(request.auth.uid);
+          let after = getAfter(me).data;
+          return d.amount in [100, 500, 1000, 5000]
+            && after.sentTip.to == parent().uid && after.sentTip.id == tip && after.sentTip.book == book
+            && after.crystals == get(me).data.crystals - d.amount && after.crystals >= 0;
+        }
+        allow read: if parent().pub > timestamp.value(0) || (signedIn() && parent().uid == request.auth.uid);
+        allow create: if signedIn()
+          && parent().pub > timestamp.value(0)
+          && parent().uid != request.auth.uid
+          && request.resource.data.keys().hasOnly(['from','name','amount','note','at'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+          && request.resource.data.note is string && request.resource.data.note.size() <= 40
+          && request.resource.data.at == request.time
+          && paidTip(request.resource.data)
+          && getAfter(/databases/$(database)/documents/players/$(parent().uid)).data.tipId == tip;
+        allow update: if false;
+        allow delete: if (signedIn() && parent().uid == request.auth.uid) || (isAdmin() && parent().pub > timestamp.value(0));
       }
     }
 
@@ -180,11 +215,22 @@ service cloud.firestore {
         && after.crystals == get(me).data.crystals - amount && after.crystals >= 0;
     }
     match /inboxes/{uid}/letters/{id} {
+      function ownsMail(kind, id) {
+        let p = get(/databases/$(database)/documents/players/$(request.auth.uid)).data;
+        return isAdmin() || (p.social is list && (kind + ':' + id) in p.social);
+      }
+      function okSkin(d) {
+        return (!('paper' in d) || (d.paper in ['parchment','stardust','vine','cedar'] && ownsMail('paper', d.paper)))
+          && (!('wax' in d) || (d.wax in ['laurel','star','rose','owl'] && ownsMail('wax', d.wax)));
+      }
+      function letterKeys(d, extra) {
+        return d.keys().hasOnly(['from','pair','at', extra, 'paper', 'wax']);
+      }
       function validLetter(d) {
-        return d.from == request.auth.uid && d.at == request.time && friends(d.pair,uid)
-          && ((d.keys().hasOnly(['from','pair','at','text']) && d.text is string
+        return d.from == request.auth.uid && d.at == request.time && friends(d.pair,uid) && okSkin(d)
+          && ((letterKeys(d, 'text') && d.text is string
             && d.text.size() > 0 && d.text.size() <= 500)
-          || (d.keys().hasOnly(['from','pair','at','amount']) && paid(uid,id,d.amount)
+          || (letterKeys(d, 'amount') && paid(uid,id,d.amount)
             && getAfter(/databases/$(database)/documents/players/$(uid)).data.giftId == id));
       }
       allow create: if signedIn() && validLetter(request.resource.data);
@@ -197,11 +243,30 @@ service cloud.firestore {
           && friends(d.pair,uid) && paid(uid,id,d.amount)
           && request.resource.data.crystals == previous + d.amount;
       }
-      allow create: if signedIn() && request.resource.data.keys().hasOnly(['crystals','giftId'])
-        && credit(request.resource.data.giftId,0);
-      allow update: if signedIn() && request.auth.uid != uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crystals','giftId'])
-        && credit(request.resource.data.giftId,resource.data.crystals);
+      function creditTip(id,previous) {
+        let me = /databases/$(database)/documents/players/$(request.auth.uid);
+        let book = getAfter(me).data.sentTip.book;
+        let path = /databases/$(database)/documents/books/$(book)/tips/$(id);
+        let d = getAfter(path).data;
+        let b = get(/databases/$(database)/documents/books/$(book)).data;
+        return !exists(path) && d.at == request.time && d.from == request.auth.uid
+          && b.uid == uid && b.pub > timestamp.value(0) && uid != request.auth.uid
+          && d.amount in [100, 500, 1000, 5000]
+          && getAfter(me).data.sentTip.to == uid && getAfter(me).data.sentTip.id == id
+          && getAfter(me).data.crystals == get(me).data.crystals - d.amount
+          && getAfter(me).data.crystals >= 0
+          && request.resource.data.crystals == previous + d.amount;
+      }
+      allow create: if signedIn() && (
+        (request.resource.data.keys().hasOnly(['crystals','giftId'])
+          && credit(request.resource.data.giftId,0))
+        || (request.resource.data.keys().hasOnly(['crystals','tipId'])
+          && creditTip(request.resource.data.tipId,0)));
+      allow update: if signedIn() && request.auth.uid != uid && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crystals','giftId'])
+          && credit(request.resource.data.giftId,resource.data.crystals))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crystals','tipId'])
+          && creditTip(request.resource.data.tipId,resource.data.crystals)));
     }
     // 玩家存档仅本人可读取。好友只能按上方规则增加源晶。
     // 注意：网页端存档理论上能被懂技术的人改；以后要做抽卡/商城，建议改用 Cloud Functions 发货
