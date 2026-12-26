@@ -1,6 +1,6 @@
 /* 第七幕「宫变」（222 年）：潮琳放出快死的消息，烬伊来了，埋伏失败，高尔德最后一次看门。上面是剧本，下面是关卡 behind-shield（站我后面）。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, sfx, clamp, hash, banner, progress, testable, grad, glow, sparks, pillar, tallWindow, mist } from "./story-kit.js?v=1798258711";
+import { man, say, vignette, sfx, clamp, hash, banner, progress, testable, grad, glow, sparks, pillar, tallWindow, mist } from "./story-kit.js?v=1798262786";
 
 export const scenes = [
   { type: "card", title: "第二时代 · 222年 · 新分城", lines: ["西蒙九十九岁。", "凯里死的那一年，差不多也是这个年纪。", "高尔德还在看门。"] },

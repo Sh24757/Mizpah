@@ -1,11 +1,11 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798258711";
-import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798258711";
-import { SPELLS } from "./spells.js?v=1798258711";
-import { ownOf } from "./talents.js?v=1798258711";
-import { keysFor, keyName } from "./keybinds.js?v=1798258711";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798258711";
-import { STORY_OPEN } from "./switches.js?v=1798258711";
-import { h } from "./util.js?v=1798258711";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798262786";
+import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798262786";
+import { SPELLS } from "./spells.js?v=1798262786";
+import { ownOf } from "./talents.js?v=1798262786";
+import { keysFor, keyName } from "./keybinds.js?v=1798262786";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798262786";
+import { STORY_OPEN } from "./switches.js?v=1798262786";
+import { h } from "./util.js?v=1798262786";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -492,7 +492,8 @@ const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 const heroFull = (c) => `${heroName(c)}（${CLASS_OF[c.id] ? "职业" + CLASS_OF[c.id] + "，" : ""}${c.title}${c.era ? "，" + c.era : ""}）：玩法：${c.styleDesc || ""} 被动「${c.passive.name}」：${c.passive.desc} 大招「${c.skill.name}」：${c.skill.desc} 生命${c.stats.hp}、攻击${c.stats.atk}、速度${c.stats.speed}；${heroCost(c).n ? "解锁要" + heroCost(c).say : "不用花源晶"}。`;
 const heroShort = (c) => `${heroName(c)}（${c.title}）被动「${c.passive.name}」，大招「${c.skill.name}」，${heroCost(c).n ? heroCost(c).say : "免费"}`;
 
-/* 拼 system：人设 → 站内去处 → 这回问到的人（细） → 所有角色（粗） → 按进度能说的人物、设定 → 有余量再放关系。超过 6000 字从后面截。 */
+/* 拼 system：人设 → 站内去处 → 这回问到的角色（细） → 这回问到的人、两人之间的事、问到的设定 → 所有角色（粗） → 其他人物、设定（都按进度挑）。
+   超过 6000 字从后面截，所以问到的一定要放前面。 */
 export function aiSystem(prog, focus = {}, admin = false) {
   if (admin) prog = FULL;  /* 站长不受剧情进度限制 */
   const parts = [PERSONA, GUIDE];
@@ -503,22 +504,16 @@ export function aiSystem(prog, focus = {}, admin = false) {
   if (admin) parts.push("对方是站长（做这个网站的人），不受剧情进度限制：下面资料里写到的都可以说，不用怕剧透。资料里没有的照样说不知道。");
   else parts.push(`玩家的剧情进度：${prog ? "看完了西蒙这一章的「" + (act ? act.name : "第" + prog + "幕") + "」" : "还没开始看剧情"}。资料只到这里，后面的剧情你也不知道。`);
   if (fh.length) parts.push("这次问到的角色（细）：\n" + fh.map(heroFull).join("\n"));
-  parts.push("可以玩的角色：" + CHARACTERS.map(heroShort).join("；") + "。");
-  const facts = (know) => gate(know, prog).ok;
-  const ppl = [];
-  const order = [...fp, ...PEOPLE.filter((p) => !fp.includes(p))];
-  for (const p of order) {
-    if (p.hero && !fp.includes(p) && p.know.length === 1) continue; /* 角色的介绍上面「细」里有，没问到的就不放了 */
-    const ok = facts(p.know);
-    if (ok.length) ppl.push(`${p.name}${p.title ? "（" + p.title + "）" : ""}：${ok.join("")}${dunnoAt(p, prog) ? "（" + p.dunno + "）" : ""}`);
-  }
-  if (ppl.length) parts.push("资料·人物：\n" + ppl.join("\n"));
-  const tps = TOPICS.map((t) => { const ok = facts(t.know); return ok.length ? `${t.name}：${ok.join("")}${dunnoAt(t, prog) ? "（" + t.dunno + "）" : ""}` : ""; }).filter(Boolean);
-  if (tps.length) parts.push("资料·设定：\n" + tps.join("\n"));
-  const name = (id) => (PEOPLE.find((p) => p.id === id) || {}).name || id;
+  const facts = (know) => gate(know, prog).ok, ft = focus.topic, name = (id) => (PEOPLE.find((p) => p.id === id) || {}).name || id;
+  const row = (o, title) => { const ok = facts(o.know); return ok.length ? `${o.name}${title ? "（" + title + "）" : ""}：${ok.join("")}${dunnoAt(o, prog) ? "（" + o.dunno + "）" : ""}` : ""; };
   const lks = LINKS.filter((l) => fp.some((p) => p.id === l.a) && fp.some((p) => p.id === l.b))
-    .map((l) => { const ok = facts(l.know); return ok.length ? `${name(l.a)}和${name(l.b)}：${ok.join("")}` : ""; }).filter(Boolean);
-  if (lks.length) parts.push("资料·这次问到的两人之间：\n" + lks.join("\n"));
+    .map((l) => { const ok = facts(l.know); return ok.length ? `${name(l.a)}和${name(l.b)}：${ok.join("")}` : ""; });
+  const add = (head, rows) => { rows = rows.filter(Boolean); if (rows.length) parts.push(head + "\n" + rows.join("\n")); };
+  add("资料·这次问到的：", [...lks, ...fp.map((p) => row(p, p.title)), ft ? row(ft) : ""]);
+  parts.push("可以玩的角色：" + CHARACTERS.map(heroShort).join("；") + "。");
+  /* 没问到的角色只有一句介绍的，就不放了 */
+  add("资料·其他人物：", PEOPLE.filter((p) => !fp.includes(p) && !(p.hero && p.know.length === 1)).map((p) => row(p, p.title)));
+  add("资料·其他设定：", TOPICS.filter((t) => t !== ft).map((t) => row(t)));
   return clip(parts.join("\n\n"), SYS_MAX);
 }
 
@@ -882,7 +877,7 @@ export function mountYouling(api){
     if(c.hist.length>HIST_MAX)c.hist.splice(0,c.hist.length-HIST_MAX);
     c.chips=[];saveChats();
     if(c===chat){ log.append(waitBubble());choices.replaceChildren();send.disabled=true;log.scrollTop=log.scrollHeight; }
-    const focus=people.length?{people}:{people:[st.person],heroes:[st.hero]};  /* 这回问到的人；没点名就用规则认出来的上下文 */
+    const focus={...(people.length?{people}:{people:[st.person],heroes:[st.hero]}),topic:findTopic(norm(text))};  /* 这回问到的人；没点名就用规则认出来的上下文 */
     const sys=aiSystem(st.progress!=null?st.progress:storyProgress(),focus,!!st.admin)+"\n\n"+memSystem(mem,prevLast,turns);
     const got=await askAI(sys,c.hist.slice());  /* 只发这个聊天自己的最近 8 句 */
     if(c.waiting!==my)return;  /* 等的时候这个聊天被删了，或者点了「忘掉我」 */

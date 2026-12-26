@@ -1,12 +1,12 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798258711";
-import { ART, ANIM } from "./art.js?v=1798258711";
-import { pixelOn, animNew } from "./pixel.js?v=1798258711";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798262786";
+import { ART, ANIM } from "./art.js?v=1798262786";
+import { pixelOn, animNew } from "./pixel.js?v=1798262786";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798258711";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798258711";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798262786";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798262786";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {

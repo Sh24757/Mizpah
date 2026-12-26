@@ -4,16 +4,16 @@
    进度：localStorage 的 msj_story = { ximeng: 看完第几幕, at: { ximeng: [第几幕, 第几段, 什么时候] }, who: 账号 }。
    登录了就跟账号走（账号存档里的 story 字段），一幕看完、退出时存一次；没登录只存在这台设备上。
    对玩家开不开放：switches.js 的 STORY_OPEN。看完第几幕，下一幕才打开；站长全部能看。中途退出，下次从退出的那一段接着看。 */
-import { keyAction } from "./keybinds.js?v=1798258711";
-import { sfx } from "./sfx.js?v=1798258711";
-import { createGame } from "./game.js?v=1798258711";
-import { h, toast } from "./util.js?v=1798258711";
-import { touchControls } from "./controls.js?v=1798258711";
-import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1798258711";
-import { drawScene, moveCast } from "./story-scenes.js?v=1798258711";
-import "./story-scenes2.js?v=1798258711"; /* 第三幕以后的背景 */
-import { LEVELS, storyHero } from "./story-levels.js?v=1798258711";
-import { STORY_OPEN } from "./switches.js?v=1798258711";
+import { keyAction } from "./keybinds.js?v=1798262786";
+import { sfx } from "./sfx.js?v=1798262786";
+import { createGame } from "./game.js?v=1798262786";
+import { h, toast } from "./util.js?v=1798262786";
+import { touchControls } from "./controls.js?v=1798262786";
+import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1798262786";
+import { drawScene, moveCast } from "./story-scenes.js?v=1798262786";
+import "./story-scenes2.js?v=1798262786"; /* 第三幕以后的背景 */
+import { LEVELS, storyHero } from "./story-levels.js?v=1798262786";
+import { STORY_OPEN } from "./switches.js?v=1798262786";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };
@@ -333,7 +333,7 @@ export function viewStory({ api, $view, setCleanup }) {
       const lvCanvas = h("canvas", { class: "story-lv" });
       const hero = storyHero(CAST[sc.hero || "ximengRobe"], sc.hp || 60, sc.speed, sc);
       R.mem = {};
-      const level = make(R.mem);
+      const level = make(R.mem); let fails = 0;
       level.hero = hero; /* 关卡里可以改主角的样子（尾声：西蒙一路长大） */
       level.onCine = (on) => fs.classList.toggle("cine", !!on); /* 关卡里放一段画面的时候，把按键收起来（尾声坐上椅子以后） */
       R.level = level;
@@ -345,8 +345,10 @@ export function viewStory({ api, $view, setCleanup }) {
         onLevelEnd: ({ won, why }) => {
           if (R.dead) return;
           if (won) { endLevel(); next(); return; }
+          fails++;
           show(why || "失败了", [R.mem.cp ? "从上次记下的位置重来。" : "从头再来。"], [
             h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; R.game.start(); } }, "再试一次"),
+            fails >= 3 ? h("button", { class: "btn", onclick: () => { overlay.hidden = true; endLevel(); next(); } }, "跳过这一关") : null, /* 卡关三次：可以先看后面的 */
             h("button", { class: "btn ghost", onclick: () => exitRun() }, "退出")]);
         }
       });

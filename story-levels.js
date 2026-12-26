@@ -5,9 +5,9 @@
      unarmed 不能攻击  noHp 不显示血条（被发现就算失败的关）  deathText 倒下时的话
      init(env) 开始时  update(dt, env) 每帧  drawBG / drawPlat / drawFront / drawOver / hud 画东西
    env 里有：S P W H GROUND WORLD cam input  hurt(伤害, 从哪个 x 打来)  text burst shake win() fail(原因) */
-import { drawRig } from "./rig.js?v=1798258711";
-import { CAST } from "./story-data.js?v=1798258711";
-import { drawPile } from "./story-scenes.js?v=1798258711";
+import { drawRig } from "./rig.js?v=1798262786";
+import { CAST } from "./story-data.js?v=1798262786";
+import { drawPile } from "./story-scenes.js?v=1798262786";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -37,12 +37,16 @@ function hudPos(env) {
   const s = safe(), short = env.W > env.H && env.H <= 520;
   return short ? { short, al: "left", x: 12 + s.l, y: s.t + (env.noHp ? 24 : 58) } : { short, al: "center", x: env.W / 2, y: 78 + Math.max(0, s.t - 12) };
 }
+/* sub 可以是一句，也可以是几句的数组（一句一行） */
 function banner(ctx, env, text, sub, dy = 0) {
-  const q = hudPos(env), y = q.y + dy;
+  const q = hudPos(env), y = q.y + dy, rows = (Array.isArray(sub) ? sub : [sub]).filter(Boolean), big = "bold 15px system-ui,sans-serif", small = "12px system-ui,sans-serif";
   ctx.textAlign = q.al;
-  ctx.font = "bold 15px system-ui,sans-serif"; ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillText(text, q.x + 1, y + 1);
-  ctx.fillStyle = "#f3e6c8"; ctx.fillText(text, q.x, y);
-  if (sub) { ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillText(sub, q.x + 1, y + 20); ctx.fillStyle = "rgba(243,230,200,0.8)"; ctx.fillText(sub, q.x, y + 19); }
+  /* 字后面垫一块半透明的深底：白天的天空、火光上也看得清 */
+  ctx.font = big; let w = ctx.measureText(text).width; ctx.font = small; for (const r of rows) w = Math.max(w, ctx.measureText(r).width);
+  const bw = Math.min(env.W, w + 18), bx = q.short ? q.x - 9 : q.x - bw / 2, by = y - 16, bh = 23 + rows.length * 18;
+  ctx.fillStyle = "rgba(14,10,22,0.46)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 9); else ctx.rect(bx, by, bw, bh); ctx.fill();
+  ctx.font = big; ctx.fillStyle = "#f7ecd2"; ctx.fillText(text, q.x, y);
+  ctx.font = small; ctx.fillStyle = "rgba(247,238,214,0.88)"; rows.forEach((r, i) => ctx.fillText(r, q.x, y + 19 + i * 18));
 }
 /* row = 1：再往下一条（快被发现了的那种） */
 function progress(ctx, env, k, col, row = 0, dy = 0) {
@@ -209,7 +213,7 @@ function siteHide(mem) {
   const GOAL = 4480;
   const FIRE = 3480; /* 从这里往后是烧起来的仓库：火光亮，士兵看得更远 */
   L.plats = [
-    { x: 1460, w: 120, h: 90 }, { x: 1600, w: 560, h: 170 },
+    { x: 1460, w: 120, h: 62 }, { x: 1600, w: 560, h: 122 }, /* 别超过 125，见 templeWalk */
   ];
   const PILES = [{ x: 520, w: 84 }, { x: 905, w: 84 }, { x: 1300, w: 84 }, { x: 2330, w: 84 }, { x: 2660, w: 84 }, { x: 3040, w: 84 }, { x: 3330, w: 84 }, { x: 3720, w: 84 }, { x: 4060, w: 84 }, { x: 4330, w: 84 }];
   const SOLDIERS = () => [
@@ -231,6 +235,7 @@ function siteHide(mem) {
   function sees(s, env) {
     const P = env.P, G = env.GROUND, [ox, oy] = coneO(s, G), px = P.x, py = P.y - 36;
     const dx = px - ox, dy = py - oy, d = Math.hypot(dx, dy);
+    if (P.ground && P.y < G - 100) return false; /* 站在脚手架高处：木板挡着，下面照不到 */
     if (d < NEAR) return true;
     if (d > (s.range || RANGE) || dx * s.face <= 0) return false;
     return Math.abs(Math.atan2(dy, Math.abs(dx))) < HALF;
@@ -349,8 +354,8 @@ function templeWalk() {
   L.plats = [
     { x: 420, w: 80, h: 44, solid: true },
     { x: 700, w: 90, h: 44, solid: true },
-    { x: 1000, w: 110, h: 80 },                 /* 木板：从下面能跳穿，站上去再跳 */
-    { x: 1150, w: 140, h: 150, solid: true },   /* 高墙：要先上木板 */
+    { x: 1000, w: 110, h: 62 },                 /* 木板：从下面能跳穿，站上去再跳 */
+    { x: 1150, w: 140, h: 122, solid: true },   /* 高墙：先上木板，或者空中再跳一次。别超过 125：手机横着拿、带浏览器栏的时候，人最高只能到 134 */
     { x: 1480, w: 90, h: 44, solid: true },
     { x: 2200, w: 100, h: 44, solid: true },
   ];
@@ -403,12 +408,13 @@ function templeWalk() {
     const G = env.GROUND;
     if (!pl.solid) { /* 搭在架子上的木板 */
       ctx.fillStyle = "#6b4a30"; ctx.fillRect(x, y, pl.w, 8); ctx.fillStyle = "#4a3220"; ctx.fillRect(x + 6, y + 8, 5, G - y - 8); ctx.fillRect(x + pl.w - 11, y + 8, 5, G - y - 8);
-      return;
+      return true; /* 自己画了，game.js 就不用再画它的木板 */
     }
     ctx.fillStyle = "#6a5a4a"; ctx.fillRect(x, y, pl.w, G - y);
     ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(x, y, pl.w, 4);
     ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 1;
     for (let yy = y + 22; yy < G; yy += 22) { ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + pl.w, yy); ctx.stroke(); }
+    return true;
   };
   L.drawOver = (ctx, env) => { /* 进了神殿越走越暗 */
     const k = clamp((env.P.x - DOOR) / 700, 0, 1) * 0.45;
@@ -419,7 +425,7 @@ function templeWalk() {
     let a, b;
     if (x < 380) { a = "往神殿走"; b = touchy ? "摇杆左右走" : "A / D 走"; }
     else if (x < 900) { a = "石头挡路，跳过去"; b = touchy ? "摇杆往上推跳，可以跳两下" : "W 跳，按两下二段跳"; }
-    else if (x < 1310) { a = "墙太高：先跳上木板，再从木板上跳"; b = "木板从下面能穿上去"; }
+    else if (x < 1310) { a = "墙太高：先跳上木板，再从木板上跳"; b = "也可以在空中再跳一次"; }
     else if (x < DOOR) { a = "快到侧门了"; b = touchy ? "按「冲」能冲一小段" : "I 冲刺"; }
     else { a = "神殿里面"; b = "往里走，到大殿去"; }
     banner(ctx, env, a, b);
@@ -498,7 +504,7 @@ function siteWater() {
     ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(30,20,10,0.7)"; ctx.fillText("井", wx, G - 110);
   };
   L.drawPlat = (ctx, pl, x, y, env) => { /* 堆着的石料 */
-    drawPile(ctx, x + pl.w / 2, env.GROUND, pl.w, pl.h, pl.x, 0);
+    drawPile(ctx, x + pl.w / 2, env.GROUND, pl.w, pl.h, pl.x, 0); return true;
   };
   L.drawFront = (ctx, env) => {
     const { GROUND: G, cam, W } = env, T = env.S.time;
@@ -526,9 +532,7 @@ function siteWater() {
   L.hud = (ctx, env) => {
     const left = workers.filter((w) => !w.done).length, sec = Math.max(0, Math.ceil(TIME - t));
     const touchy = "ontouchstart" in window;
-    banner(ctx, env, water > 0 ? `手里有 ${water} 份水：送给头上有水滴的工人` : "去井边打水（一次两份）", touchy ? "监工面前别停：从他头上跳过去" : "监工面前别停：W 跳过他头上");
-    ctx.textAlign = "center"; ctx.font = "13px system-ui,sans-serif"; ctx.fillStyle = "#3a2a1c";
-    ctx.fillText(`还有 ${left} 个人没喝上水　${sec} 秒后天黑`, env.W / 2, 116);
+    banner(ctx, env, water > 0 ? `手里有 ${water} 份水：送给头上有水滴的工人` : "去井边打水（一次两份）", [`还有 ${left} 个人没喝上水 · ${sec} 秒后天黑`, touchy ? "监工面前别停：从他头上跳过去" : "监工面前别停：W 跳过他头上"]);
   };
   return L;
 }

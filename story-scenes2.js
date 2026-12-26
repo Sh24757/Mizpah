@@ -5,7 +5,7 @@
    camp 营地傍晚 / camp-night 营地夜 / camp-dawn 营地天亮 / tent 帐篷里 / forest 林子夜 /
    gate-war 攻城那夜的城门 / hall 王座厅门口（+open 门开）/ throne 王座厅夜 / throne-day 王座厅白天 / valley 枯荣谷 / desert 沙漠夜 /
    bedroom 寝宫夜 / corridor 烧过的长廊 / lake 湖边夜 / ash 烧焦的平原 / study 傍晚的屋子 */
-import { addScenes, sceneScale, hash, clamp } from "./story-scenes.js?v=1798258711";
+import { addScenes, sceneScale, hash, clamp } from "./story-scenes.js?v=1798262786";
 
 const TAU = Math.PI * 2;
 export const since = (v, t) => (v == null ? -1 : Math.max(0, t - v));

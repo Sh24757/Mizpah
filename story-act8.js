@@ -1,6 +1,6 @@
 /* 第八幕「封印」（233—238 年）：湖边看懂了书，喜灵被叫了回来，两个人封住烬伊，最后是一件没缝完的衣服，接到尾声。
    上面是剧本，下面是关卡 still-water（静水）和 star-seal（七颗星）。写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, sfx, clamp, hash, banner, progress, hudPos, testable, grad, glow, stars, moon, hills, pine, trunk, sparks, STAR7, starRobe, ease } from "./story-kit.js?v=1798258711";
+import { man, say, vignette, sfx, clamp, hash, banner, progress, hudPos, testable, grad, glow, stars, moon, hills, pine, trunk, sparks, STAR7, starRobe, ease } from "./story-kit.js?v=1798262786";
 
 const D = Math.PI / 2;
 

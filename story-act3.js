@@ -1,6 +1,6 @@
 /* 第三幕「新分城」（136—139 年）：牢里、三个人、出逃。上面是剧本，下面是关卡 roof-run（屋顶）和 night-escape（出逃）。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, alertBar, guardSet, checkpoint, restore, sfx, clamp, hash, pushOut, banner, progress, hudPos, testable, grad, stars, moon, roofs, bricks, battlement, wallTorch, temple2, glow, flag } from "./story-kit.js?v=1798258711";
+import { man, say, vignette, alertBar, guardSet, checkpoint, restore, sfx, clamp, hash, pushOut, banner, progress, hudPos, testable, grad, stars, moon, roofs, bricks, battlement, wallTorch, temple2, glow, flag } from "./story-kit.js?v=1798262786";
 
 export const scenes = [
   { type: "card", title: "第二时代 · 136年 · 王城新分城", lines: ["城墙里面，关着一些王上不想杀、也不想放的人。", "西蒙十三岁，是最小的一个。"] },

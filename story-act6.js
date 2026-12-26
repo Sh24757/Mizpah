@@ -1,6 +1,6 @@
 /* 第六幕「枯荣谷」（195 年）：远征、败退、喜灵笑了一下、吵翻。上面是剧本，下面是关卡 withered-valley（枯荣谷）。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, checkpoint, sfx, clamp, hash, pushOut, banner, progress, testable, bowPose, laughRings, grad, glow, arrow } from "./story-kit.js?v=1798258711";
+import { man, say, vignette, checkpoint, sfx, clamp, hash, pushOut, banner, progress, testable, bowPose, laughRings, grad, glow, arrow } from "./story-kit.js?v=1798262786";
 
 const TRIP = { n: -1 }; /* 关卡里带出来几个人，后面的对话会用到（-1 = 没打过这一关） */
 const NUM = ["", "一个人", "两个人", "三个人", "四个人", "五个人", "六个人", "七个人", "八个人"];
@@ -23,7 +23,7 @@ export const scenes = [
     { who: "soldierGold", text: "放箭！" },
   ] },
   { type: "level", id: "withered-valley", name: "枯荣谷", hero: "ximengEmperor", hp: 100, intro: "往谷口退。路上还有人，带走几个算几个。", how: "荣的时候藤叶能踩，荆棘会扎人；枯的时候反过来。箭来了就站着别动，高尔德会举盾。", tip: "藤叶搭在流沙上面 · 荆棘枯了再过" },
-  { type: "talk", bg: "valley", cast: [{ id: "ximengEmperor", x: 0.36, face: 1 }, { id: "gaoerdeOld", x: 0.52, face: 1, pose: "shield" }, { id: "soldierWest", x: 0.18, face: -1, pose: "crouch" }, { id: "soldierGold", x: 0.92, face: -1, pose: "aim" }, { id: "soldierGold2", x: 0.04, face: 1, pose: "aim" }], lines: [
+  { type: "talk", bg: "valley", cast: [{ id: "ximengEmperor", x: 0.32, face: 1 }, { id: "gaoerdeOld", x: 0.46, face: 1, pose: "shield" }, { id: "soldierWest", x: 0.17, face: -1, pose: "crouch" }, { id: "soldierGold", x: 0.93, face: -1, pose: "aim" }, { id: "soldierGold2", x: 0.04, face: 1, pose: "aim" }], lines: [
     { get note() { return "谷口让石头堵死了。" + (TRIP.n > 0 ? `跟出来的，一共${NUM[TRIP.n] || TRIP.n + "个人"}。` : "跟出来的，没有几个人。"); } },
     { who: "gaoerdeOld", text: "站我后面。" },
     { who: "soldierGold", text: "放下东西，跪下。" },

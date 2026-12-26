@@ -3,9 +3,9 @@
    site-day 工地白天 / site-dusk 工地傍晚 / shed-night 工棚夜里 / site-night 工地夜里 / site-dawn 工地天亮。
    加新背景：在 BGS 里加一个同名函数就行；要画在人前面的东西，写成函数的 front。第三幕以后的背景在 story-scenes2.js。 */
 
-import { drawRig } from "./rig.js?v=1798258711";
-import { patches } from "./rig-looks.js?v=1798258711";
-import "./story-looks.js?v=1798258711"; /* 剧情里的人的样子 */
+import { drawRig } from "./rig.js?v=1798262786";
+import { patches } from "./rig-looks.js?v=1798262786";
+import "./story-looks.js?v=1798262786"; /* 剧情里的人的样子 */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 固定的伪随机：同一个种子每帧画出来一样，不会闪 */
@@ -127,6 +127,11 @@ function column(ctx, x, top, gy, w, body, shade, crack) {
     ctx.stroke();
   }
 }
+/* 一团烟、灰：中间浓，边上散开 */
+function puff(ctx, x, y, r, rgb, a) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.5, `rgba(${rgb},${a * 0.62})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
 function dust(ctx, W, H, t, n, col, speed) {
   ctx.fillStyle = col;
   for (let i = 0; i < n; i++) {
@@ -197,7 +202,7 @@ const BGS = {
     const list = [[0.0, 90, 64], [0.14, 76, 54], [0.3, 100, 70], [0.5, 84, 58], [0.66, 96, 66], [0.84, 88, 60]];
     for (const [fx, w, hh] of list) shack(ctx, fx * W, gy, w, hh, "#6b4e3a", "#4a3226");
     /* 炊烟 */
-    for (let i = 0; i < 4; i++) { const x = W * (0.2 + i * 0.22), y = gy - 110 - ((t * 10 + i * 30) % 90); ctx.fillStyle = "rgba(220,200,190,0.18)"; ctx.beginPath(); ctx.arc(x + Math.sin(t + i) * 8, y, 16 + ((t * 10 + i * 30) % 90) * 0.2, 0, 7); ctx.fill(); }
+    for (let i = 0; i < 4; i++) { for (let j = 0; j < 3; j++) { const e = ((t * 9 + i * 30 + j * 34) % 102) / 102; puff(ctx, W * (0.2 + i * 0.22) + Math.sin(t * 0.8 + i + j * 2) * 7 + e * 16, gy - 92 - e * 110, 13 + e * 26, "226,206,196", 0.3 * Math.sin(e * Math.PI)); } }
     /* 晾衣绳，会晃 */
     const sw = Math.sin(t * 1.6) * 3;
     ctx.strokeStyle = "#3a2a20"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(W * 0.6, gy - 92); ctx.quadraticCurveTo(W * 0.75, gy - 80 + sw, W * 0.9, gy - 92); ctx.stroke();
@@ -276,7 +281,7 @@ const BGS = {
     if (k > 0) {
       for (let i = 0; i < 26; i++) {
         const a = hash(i), r = (60 + a * 220) * k, x = tx + (hash(i + 3) - 0.5) * tw * 1.2, y = gy - 40 - hash(i + 7) * 80 * k;
-        ctx.fillStyle = `rgba(120,110,100,${0.25 * (1 - k * 0.6)})`; ctx.beginPath(); ctx.arc(x, y, r * 0.35, 0, 7); ctx.fill();
+        puff(ctx, x, y, r * 0.55, "128,118,108", 0.42 * (1 - k * 0.55));
       }
     }
     /* 台阶 */
@@ -320,7 +325,7 @@ const BGS = {
     sky(ctx, W, H, "#5b6178", "#b9a0a0", "#d8b9a2");
     siteBack(ctx, W, gy, "#6a5f62", "#4a3f40");
     /* 烟 */
-    for (let i = 0; i < 5; i++) { const x = W * (0.3 + i * 0.15), y = gy - 160 - ((t * 12 + i * 40) % 120); ctx.fillStyle = "rgba(70,64,70,0.25)"; ctx.beginPath(); ctx.arc(x + Math.sin(t + i) * 10, y, 30 + i * 4, 0, 7); ctx.fill(); }
+    for (let i = 0; i < 5; i++) { for (let j = 0; j < 3; j++) { const e = ((t * 11 + i * 40 + j * 62) % 186) / 186; puff(ctx, W * (0.3 + i * 0.15) + Math.sin(t * 0.7 + i + j * 2) * 9 + e * 26, gy - 96 - e * 190, 24 + e * 46 + i * 3, "66,60,68", 0.4 * Math.sin(e * Math.PI)); } }
     ground(ctx, W, H, gy, "#6e6258", "#4e443c");
     blocks(ctx, W, gy, [[0.05, 80, 38], [0.84, 70, 30]], "#857a6c", "#a3988a");
   },
@@ -331,7 +336,7 @@ export const addScenes = (o, dark) => { Object.assign(BGS, o); Object.assign(DAR
 export const bgNames = () => Object.keys(BGS); /* 检查剧本用 */
 /* 只画背景（尾声边走边换背景用）。fx.u = 画多大，不给就跟对话里一样大（前两幕的背景不看这个） */
 export const backdrop = (name, ctx, W, H, gy, t, fx = {}) => BGS[name](ctx, W, H, gy, t, fx);
-export { clamp, hash, torch, dust, sky, ground, column, shack };
+export { clamp, hash, torch, dust, puff, sky, ground, column, shack };
 
 /* 画一整个对话场景。
    st = { bg, cast: moveCast 给的站位, who（正在说话的 id，没有 = 全亮）, typing 正在打字, dt, fx: { quake, crackT, collapseT, flashT, shakeT }, draw(ctx, W, H, gy, k, t) 额外画的东西 }
@@ -352,6 +357,7 @@ export function drawScene(ctx, W, H, t, st, CAST) {
   const cast = st.cast || [], night = DARK[st.bg] ?? 0.42, step = Math.max(0.34, 150 / W) * dt;
   for (const c of cast) {
     const def = CAST[c.id]; if (!def) continue;
+    if (!c.out && c.x >= 0 && c.x <= 1) { const m = Math.min(0.12, 29 * k / W), q = clamp(c.x, m, 1 - m); if (q !== c.x) { if (c.cx === c.x) c.cx = q; c.x = q; } } /* 屏幕窄：站在边上的人往里让一点，别切掉半个 */
     const gap = c.x - c.cx, walk = Math.abs(gap) > 0.004;
     if (walk) c.cx += Math.sign(gap) * Math.min(Math.abs(gap), step * (1 + Math.abs(gap) * 1.8)); /* 离得远就走快一点 */
     if (c.out && (!walk || c.goneT != null)) { if (c.goneT != null) { c.goneT -= dt; if (c.goneT <= 0) c.gone = true; } else c.gone = true; }
