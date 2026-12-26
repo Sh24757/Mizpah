@@ -1,7 +1,7 @@
 // 凯里（精灵王）：分灵手下。竞技场专用（characters.js 里 king: {...}）。
 // 手下在凯里自己那台设备上算（人机、走位、出手、号令召回、倒戈）；联机对面只看快照（snap 里的 mn），
 // 对面打到手下时发 { k: "mhit", id } 事件回来，由凯里这边结算（arena.js）。
-import { sfx } from "./sfx.js?v=1798244015";
+import { sfx } from "./sfx.js?v=1798245477";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

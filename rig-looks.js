@@ -2,9 +2,9 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb } from "./classic.js?v=1798244015";
-import { drawHelmet } from "./moves.js?v=1798244015";
-import { holdFx } from "./holds.js?v=1798244015";
+import { classicWeapon, palmOrb } from "./classic.js?v=1798245477";
+import { drawHelmet } from "./moves.js?v=1798245477";
+import { holdFx } from "./holds.js?v=1798245477";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -103,6 +103,8 @@ function arm(g, S, E, H, { col, w = 6, cuff, fore, wide, trim }, far, hand, part
 
 /* 像素皮肤：切完边再点上去的点（位置按当前坐标，宽高按像素格） */
 const pin = (g, A, x, y, w, h, c, under) => { const m = g.getTransform(); A.px.push([m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f, w, h, c, under]); };
+/* 好几格拼成一个形状（喜灵的笑眼）：先定好中间那一格，旁边的按整格挪；各取各的整会歪 */
+const pins = (g, A, x, y, cells, c, under) => { const m = g.getTransform(), X = Math.floor(m.a * x + m.c * y + m.e) + 0.5, Y = Math.floor(m.b * x + m.d * y + m.f) + 0.5; for (const [i, j] of cells) A.px.push([X + i, Y + j, 1, 1, c, under]); };
 /* 脸 */
 const face = (g, C) => { dot(g, C.skin, 2, -67, 11); g.fillStyle = "rgba(120,50,40,0.13)"; g.beginPath(); g.arc(2, -67, 11, 0.75, 2.6); g.fill(); };
 const cap = (g, C) => { g.fillStyle = C.hair; g.beginPath(); g.arc(0.4, -70.5, 12, PI * 0.93, PI * 1.96); g.fill(); g.strokeStyle = "rgba(255,255,255,0.2)"; g.lineWidth = 1.8; g.beginPath(); g.arc(0.5, -70.5, 8.6, PI * 1.32, PI * 1.72); g.stroke(); };
@@ -247,11 +249,11 @@ const LOOKS = {
     back(g, C, A) { cape(g, A, RAGS[0], 39, 23, { hem: "rag", n: 5, rag: true, folds: null, x0: -11, x1: 5 }); for (const [x, y, r] of [[-8, -62, 6.4], [-11, -69, 6.6], [-7.6, -76, 6.8]]) { const p = A.H(x, y); dot(g, tone(C.hair, -0.16), p[0], p[1], r); } strand(g, A, tone(C.hair, -0.1), A.H(-10, -62), A.P.hairA - 0.2, 12, 8, 3, { wave: 0.2 }); },
     skirt(g, C, A) { const S = skirt(g, A, C.cloak, { len: 13, out: 3, x0: -10, x1: 11, hem: "wave", n: 4, trim: [C.cloakDark, 1.7] }); S.fold(0.42, C.cloakDark, 1.4, 0.2, 0.92); S.fold(0.7, C.cloakDark, 1.4, 0.2, 0.92); },
     torso(g, C) { shaded(g, C.cloak, "M-10 -28L-9 -56L10 -56L11.2 -28Z"); fill(g, "#f7efda", "M-0.6 -56L8.4 -56L6.6 -37L3.4 -37Z"); line(g, C.cloakDark, 1.5, "M-0.6 -56L3.4 -37L6.6 -37L8.4 -56"); fill(g, "#8a4a35", "M-10.6 -36h22.8v5h-22.8z"); dot(g, "#ffe9a8", 4.4, -33.6, 2.7); },
-    head(g, C, A) { face(g, C); g.fillStyle = "rgba(236,120,90,0.4)"; g.beginPath(); g.ellipse(8.6, -62.4, 2.7, 1.7, 0, 0, 7); g.fill();
-      if (A.px) { pin(g, A, 6.4, -66.4, 1, 1, "#4a2c1a", C.skin); pin(g, A, 8.4, -68.4, 1, 1, "#4a2c1a", C.skin); pin(g, A, 10.4, -66.4, 1, 1, "#4a2c1a", C.skin); } else { line(g, "#4a2c1a", 1.8, "M5.4 -66.4Q8 -70.4 10.4 -66.4"); line(g, "#8a4030", 1.4, "M6 -60.4Q9 -57.4 12 -61"); }
+    head(g, C, A) { face(g, C); g.fillStyle = "rgba(236,120,90,0.4)"; g.beginPath(); g.ellipse(1.6, -63.2, 2.7, 1.7, 0, 0, 7); g.fill(); /* 腮红在脸颊上，别挨着嘴 */
+      if (A.px) { pins(g, A, 7.6, -68.2, [[-1, 1], [0, 0], [1, 1]], "#4a2c1a", C.skin); } else { line(g, "#4a2c1a", 1.8, "M5.4 -66.4Q8 -70.4 10.4 -66.4"); line(g, "#5a3a22", 1.4, "M6 -60.8Q8.8 -57.8 11.6 -61.4"); }
       const w = Math.sin(A.an * 4) * 0.8 * (1 + A.run); for (const [x, y, r] of [[-7.4, -73.4, 6], [-1.6, -79, 6.6], [6, -80, 6], [11.6, -75.6, 4.4], [-10.6, -67, 4.6]]) dot(g, C.hair, x, y - (y < -78 ? w : 0), r); fill(g, C.hair, "M-11 -72L12 -76L10 -73Q7 -75.6 4 -72.6Q0 -76 -4 -71L-6.6 -62L-11 -64Z");
       line(g, tone(C.hair, -0.2), 1.3, "M-6 -78Q-2 -75 -4 -72M3 -82Q7 -80 5 -76"); line(g, C.hair, 2.4, "M2 -84Q3 -91 8.6 -90Q12 -87 8 -86"); },
-    over(g, C, A) { const d = "M-14 -43Q-15 -58.6 -2 -59L9 -59Q16 -57.4 15 -45L8 -40.4L1.4 -44.6L-5.6 -38.6Z"; fill(g, RAGS[3], d); g.save(); g.clip(path(d)); patches(g, -16, -60, 33, 23, A.px ? 10.5 : 7.8, A.px); g.fillStyle = SHADE; g.fillRect(-16, -60, 9, 24); g.restore(); line(g, "#f3e7c9", 1.3, "M-14 -43L-5.6 -38.6L1.4 -44.6L8 -40.4L15 -45"); fill(g, "#c9503e", "M7 -58l5 -1.6l1.6 4.2l-5 1.6z"); } }
+    over(g, C, A) { const d = "M-14 -43Q-15 -58.6 -2 -59L9 -59Q16 -57.4 15 -45L8 -40.4L1.4 -44.6L-5.6 -38.6Z"; fill(g, RAGS[3], d); g.save(); g.clip(path(d)); patches(g, -16, -60, 33, 23, A.px ? 10.5 : 7.8, A.px); g.fillStyle = SHADE; g.fillRect(-16, -60, 9, 24); g.restore(); line(g, "#f3e7c9", 1.3, "M-14 -43L-5.6 -38.6L1.4 -44.6L8 -40.4L15 -45"); dot(g, "#7a5230", 7.6, -50.4, 2.4); dot(g, "#e8c98a", 7.6, -50.4, 1); } }
 };
 
 /* 弓（长短和 rig.js 的 drawBow 一样）：反曲弓梢、缠着皮的弓把，箭带红箭羽 */

@@ -4,8 +4,8 @@
    每一句是 [after, "文字"]：after = 看完西蒙这一章第几幕才说（0 = 一开始就能说）。剧情进度读 localStorage 的 msj_story（view-story.js 存的）。
    第 3~8 幕还没写，那几幕的句子是按尾声路上的顺序和年份对到幕上的：新分城 3、战场 4、宫殿 5（建国、登基也算 5）、枯荣谷 6、宫变 7、封印 8、尾声 9。
    以后剧情改了，改这里的数字就行。 */
-import { CHARACTERS } from "./characters.js?v=1798244015";
-import { CHAPTERS } from "./story-data.js?v=1798244015";
+import { CHARACTERS } from "./characters.js?v=1798245477";
+import { CHAPTERS } from "./story-data.js?v=1798245477";
 
 /* 剧情的幕：id → { name, open }。open = 这一幕已经能玩（不是「未完待续」） */
 export const ACTS = {};
@@ -66,7 +66,7 @@ export const PEOPLE = [
     [4, "他烧掉名册，替西蒙走进了伏击。那是他唯一一次自己做主。"],
     [6, "后来西蒙求喜灵复活他，喜灵做不到。"],
   ] },
-  { id: "xiling", name: "喜灵", title: "七情灵之一", alias: ["喜灵"], know: [
+  { id: "xiling", name: "西怜／喜灵", title: "七情灵之一 · 第一纪元", alias: ["喜灵", "西怜"], know: [
     [0, "七位情灵之一，「喜」。六生相里的「喜·游」就是喜灵的：闪现。"],
     [3, "西蒙在新分城认识了喜灵，怎么也看不透喜灵。"],
     [6, "西蒙求喜灵复活闲材。喜灵做不到，两人吵翻了。"],

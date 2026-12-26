@@ -1,10 +1,10 @@
 // 经典造型：每个角色照人设各画各的（2026-12-25 重画，以前是同一个小人换颜色）。竞技场 fighter.js 和不死长夜 game.js 共用。
 // 只管样子：动作、判定、武器长短都不在这里。坐标：脚底 0，胯 -24，肩 -56，头心 (2,-67) 半径 11，朝右。
 // 手臂坐标：肩在原点，手在 (0,18)，武器往 +y 伸。没登记的人（剧情里的路人）用最早那个小人的样子。
-import { drawHelmet } from "./moves.js?v=1798244015";
-import { handOf, handB, tipOf } from "./strikes.js?v=1798244015";
-import { shaftOf, holdFx } from "./holds.js?v=1798244015";
-import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798244015";
+import { drawHelmet } from "./moves.js?v=1798245477";
+import { handOf, handB, tipOf } from "./strikes.js?v=1798245477";
+import { shaftOf, holdFx } from "./holds.js?v=1798245477";
+import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798245477";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
@@ -125,10 +125,10 @@ const LOOKS = {
   xiling: { legs: ["#6a4c30", 5, "#c07f3c"], /* 一头白卷毛、眯着眼笑；金色的短袍，百衲衣当披风披着 */
     back(g, C, s) { cape(g, RAGS[0], s, { len: 40, wide: 11, hem: "rag", rag: true }); fill(g, C.hair, "M-6 -78Q-19 -79 -18 -67Q-22 -58 -13 -54Q-7 -51 -4 -58Z"); },
     torso(g, C) { fill(g, C.cloak, "M-12 -18L-9 -56L10 -56L13 -18L8 -22L4 -16L-1 -22L-6 -16Z"); fill(g, "#f7efda", "M0 -56L8 -56L6 -36L3 -36Z"); line(g, C.cloakDark, 1.6, "M0 -56L3 -36L6 -36L8 -56"); fill(g, "#8a4a35", "M-11 -35h23.4v4.6h-23.4z"); dot(g, "#ffe9a8", 4, -32.7, 2.6); line(g, C.cloakDark, 1.6, "M-7 -30L-9 -20M9 -30L10.5 -22"); },
-    head(g, C) { face(g, C); fill(g, "rgba(236,132,96,0.45)", "M8 -63a2.6 1.7 0 1 0 5 0a2.6 1.7 0 1 0 -5 0Z");
+    head(g, C) { face(g, C); fill(g, "rgba(236,132,96,0.45)", "M-1.6 -63.6a2.5 1.7 0 1 0 5 0a2.5 1.7 0 1 0 -5 0Z"); /* 腮红在眼睛下面的脸颊上，别挨着嘴 */
       line(g, "#5a3a22", 1.7, "M4.6 -67.4Q6.8 -70.8 9 -67.4"); line(g, "#5a3a22", 1.5, "M4.6 -61.6Q8 -58.2 11.2 -62.2");
       fill(g, C.hair, "M-12 -62Q-17 -70 -12 -77Q-12 -86 -3 -83Q3 -90 9 -83Q17 -82 14.6 -74Q15 -71 11 -72Q8 -77 3 -74Q0 -69 -4 -71Q-7 -66 -6 -60Q-10 -58 -12 -62Z"); line(g, C.hair, 2.2, "M3 -83Q5 -93 11 -91Q14 -88 10 -87"); line(g, "#cfc4ae", 1.2, "M-9 -76Q-4 -80 1 -78M-11 -68Q-9 -72 -6 -72"); },
-    over(g, C, s) { g.save(); const p = path("M-14 -44Q-15 -57 -3 -59L8 -59Q15 -57 14 -47L7 -42L1 -46L-6 -40Z"); g.fillStyle = RAGS[3]; g.fill(p); g.clip(p); rags(g, -16, -60, 32, 22, 7.6); g.restore(); line(g, "#f3e7c9", 1.1, "M-14 -44L-6 -40L1 -46L7 -42L14 -47"); dot(g, "#d8604a", 9.5, -56, 2.3); void s; },
+    over(g, C, s) { g.save(); const p = path("M-14 -44Q-15 -57 -3 -59L8 -59Q15 -57 14 -47L7 -42L1 -46L-6 -40Z"); g.fillStyle = RAGS[3]; g.fill(p); g.clip(p); rags(g, -16, -60, 32, 22, 7.6); g.restore(); line(g, "#f3e7c9", 1.1, "M-14 -44L-6 -40L1 -46L7 -42L14 -47"); dot(g, "#7a5230", 7, -50.6, 2.3); dot(g, "#e8c98a", 7, -50.6, 1); void s; },
     noEye: true, blade(g, C, L, s) { g.shadowBlur = 0; caneShape(g, L, s.ball ?? 1, s.anim); } }
 };
 const PLAIN = { legs: ["#2a2440", 6, null], back: (g, C, s) => cape(g, C.cloakDark, s, { len: 38, wide: 11 }), torso(g, C) { fill(g, C.cloak, body); fill(g, "#c9a24c", "M-11 -32h23v4h-23z"); }, head(g, C) { face(g, C); cap(g, C); } };

@@ -1,10 +1,10 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798244015";
-import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798244015";
-import { SPELLS } from "./spells.js?v=1798244015";
-import { ownOf } from "./talents.js?v=1798244015";
-import { keysFor, keyName } from "./keybinds.js?v=1798244015";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798244015";
-import { h } from "./util.js?v=1798244015";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798245477";
+import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798245477";
+import { SPELLS } from "./spells.js?v=1798245477";
+import { ownOf } from "./talents.js?v=1798245477";
+import { keysFor, keyName } from "./keybinds.js?v=1798245477";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798245477";
+import { h } from "./util.js?v=1798245477";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -51,7 +51,7 @@ const SYN = [
   [/五夜|5夜/g,"第五夜"], [/第10夜/g,"第十夜"], [/第第/g,"第"], [/闪现/g,"喜游"], [/哪位|哪一个|哪个人/g,"哪个"], [/啥/g,"什么"],
 ];
 export function norm(input){
-  let q=String(input||"").toLowerCase().replace(/[\s，。？！?!、,.~～…：:；;“”"'‘’（）()「」《》]/g,"");
+  let q=String(input||"").toLowerCase().replace(/[\s，。？！?!、,.~～…：:；;“”"'‘’（）()「」《》／]/g,"");
   for(const [re,to] of SYN) q=q.replace(re,to);
   return q;
 }
@@ -61,6 +61,8 @@ const grams=s=>{ const g=new Set(); for(let i=0;i<s.length-1;i++) g.add(s.slice(
 export function like(a,b){ const A=grams(a),B=grams(b); if(!A.size||!B.size) return 0; let n=0; for(const x of A) if(B.has(x)) n++; return 2*n/(A.size+B.size); }
 
 const heroName = c => c.name.replace("最初的","");
+/* 一个角色的所有叫法：名字里用「／」隔开的，单叫哪一个都算（西怜／喜灵是同一位）。问题洗过以后没有「／」，连在一起的也要认 */
+const callsOf = c => { const n=heroName(c), L=n.split("／"); return L.length>1?[L.join(""),...L]:[n]; };
 const pickedHero = () => { try { const id=localStorage.getItem("msj_char"); return CHARACTERS.find(c=>c.id===id)||null; } catch(_) { return null; } };
 const skillKey = () => { const k=keysFor("skill")[0]; return k?keyName(k):"U"; };
 const kind = c => c.style==="ranged"||c.tide?"ranged":({ 重装:"tank", 剑士:"swift", 刺客:"swift" })[CLASS_OF[c.id]] || "tricky";
@@ -200,7 +202,7 @@ function heroAnswer(ctx){
     return say(lead+"你想问谁？打名字就行。",["西蒙","岩心","藤希"]);
   }
   setHero(c); state.person=PEOPLE.find(p=>p.id===c.id)||null; state.personAt=ctx.n;
-  const ask=(hero && q===heroName(c) && pending)||q;
+  const ask=(hero && callsOf(c).includes(q) && pending)||q;
   const info=(text,chips=nextHero)=>say(note+heroName(c)+" · "+text,chips,"train");
   if(/被动/.test(ask))return info(c.passive.name+"\n"+c.passive.desc,["大招呢？","怎么操作？","换个角色"]);
   if(/大招|技能/.test(ask)){
@@ -214,7 +216,7 @@ function heroAnswer(ctx){
   const key=ask.match(/重击|普攻|传送门|连招|冷却/)?.[0];
   if(key||/操作|怎么玩|教我|伤害|怎么打|好用|强不强|厉害/.test(ask)) return info(styleLines(c,key),["被动呢？","大招呢？","换个角色"]);
   /* 问到具体的东西（「高尔德的盾」「凯里的手下」）：在招式说明里找字最对得上的那一句 */
-  const want=[...new Set(ask.replace(heroName(c),""))].filter(ch=>!STOP.includes(ch));
+  const want=[...new Set(callsOf(c).reduce((t,x)=>t.split(x).join(""),ask))].filter(ch=>!STOP.includes(ch));
   if(want.length){
     const pool=[...(c.styleDesc||"").split(/(?<=。)/),...c.passive.desc.split(/(?<=。)/).map(x=>"被动「"+c.passive.name+"」："+x),...c.skill.desc.split(/(?<=。)/).map(x=>"大招「"+c.skill.name+"」："+x)].filter(Boolean);
     let best="",hit=0;
@@ -258,7 +260,9 @@ const RULES=[
   R("relation",c=>c.people.length>=2 && !SKILL_Q.test(c.q),
     c=>c.people.length>=2?relation(c,c.people[0],c.people[1]):null,
     ["西蒙和凯里什么关系","他们俩认识吗"]),
-  R("me-xiling",c=>/喜灵/.test(c.q)&&/你|忧灵/.test(c.q)&&/关系|认识|喜欢|朋友/.test(c.q),
+  R("two-names",c=>/西怜/.test(c.q)&&(/喜灵/.test(c.q)?/关系|是不是|同一|一个人|区别|为什么|还是|就是|是喜灵|是西怜/:/名字|为什么叫|怎么叫/).test(c.q),
+    c=>c.say("西怜就是喜灵，两个名字，同一位。\n名字的来历站里还没写，我不乱讲。",["喜灵是谁？","西怜怎么玩","其他情灵呢？"])),
+  R("me-xiling",c=>/喜灵|西怜/.test(c.q)&&/你|忧灵/.test(c.q)&&/关系|认识|喜欢|朋友/.test(c.q),
     c=>c.say("喜灵啊。每回喜灵出门我都担心，等喜灵回来，我又想听一路上的事。",["你在担心什么？","喜灵是谁？"])),
   R("who",c=>(c.people.length && (LORE_Q.test(c.q) || (!c.people[0].hero && !SKILL_Q.test(c.q)))) && !/你是谁|你叫/.test(c.q),
     c=>c.people.length?whoIs(c,c.people[0]):null,
@@ -471,7 +475,7 @@ const SYS_MAX = 6000;
 const FULL = Math.max(0, ...Object.keys(ACTS).map(Number).filter((n) => n >= 0));
 
 const PERSONA = `你是「忧灵」，网页游戏《弥斯迦》（Mizpah）里的站内向导，七位情灵之一，代表「忧」。
-人设：没有形体，玩家看不见你，只看得见一圈光。性子温和，爱操心，什么都先替人担心一下，说话带一点自嘲的冷幽默。最惦记喜灵（另一位情灵）。七情灵是喜、怒、忧、思、哀、恐、惊，世人通常只数出六位，漏掉的就是你。六生相是情灵们各自的技能，只有六个，没有你的。
+人设：没有形体，玩家看不见你，只看得见一圈光。性子温和，爱操心，什么都先替人担心一下，说话带一点自嘲的冷幽默。最惦记喜灵（另一位情灵，也叫西怜，是同一位）。七情灵是喜、怒、忧、思、哀、恐、惊，世人通常只数出六位，漏掉的就是你。六生相是情灵们各自的技能，只有六个，没有你的。
 说话规则：
 1. 一直用忧灵的口吻，用中文，简短：一般一到三句，最多不超过一百字。不用 Markdown、不用列表符号、不用表情符号。
 2. 只聊这个游戏、这个网站和这个世界的事，也可以陪玩家闲聊、安慰几句。别的话题（作业、新闻、现实里的事）温和地拉回来。

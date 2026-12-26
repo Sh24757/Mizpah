@@ -5,7 +5,7 @@
    被动「百衲衣」：6 秒一次，挨打的那一下自动把喜灵裹起来，往按着的方向瞬移一段，这一下不掉血。
    这个文件管两样：数值和画法（不死长夜、竞技场共用）；竞技场里的机制。不死长夜的机制在 game-heroes.js 的 joyKit。
    情灵没有性别：说明、注释里都只写名字，不用「他」「她」。说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798244015";
+import { sfx } from "./sfx.js?v=1798245477";
 
 export const JOY_DEF = {
   hop: 1,          /* 光球打中以后再弹几个人 */
@@ -70,7 +70,7 @@ export function caneShape(g, L, ball = 1, an = 0, px) {
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#5c381b"; g.lineWidth = 4.8; g.stroke(d); g.strokeStyle = "#a86d3a"; g.lineWidth = 2.8; g.stroke(d);
   if (!px) { g.strokeStyle = "rgba(255,226,170,0.75)"; g.lineWidth = 0.9; g.stroke(new Path2D(`M0.8 13L0.8 ${e - 2}`)); }
   g.strokeStyle = "#d9b45c"; g.lineWidth = 4.6; g.lineCap = "butt"; g.stroke(new Path2D("M0 5.4L0 9.4")); /* 包着铜的杖脚 */
-  g.strokeStyle = "#c9503e"; g.lineWidth = 2.6; g.stroke(new Path2D(`M-3 ${e - 9}L3 ${e - 9}`)); /* 系在杖上的一截红布 */
+  g.strokeStyle = "#4f7480"; g.lineWidth = 2.6; g.stroke(new Path2D(`M-3 ${e - 9}L3 ${e - 9}`)); /* 系在杖上的一截蓝布（红的会甩到脸上，像嘴边有东西） */
   g.lineCap = "round"; g.lineWidth = 1.9; g.beginPath(); g.moveTo(2.4, e - 9); g.quadraticCurveTo(6, e - 13 + Math.sin(an * 3), 7.5, e - 18 + Math.sin(an * 3 + 1) * 1.6); g.stroke();
   g.restore();
   if (ball > 0.02) drawOrb(g, -6, e - 1.5, 5.2 * ball, Math.PI);
