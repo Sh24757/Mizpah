@@ -167,7 +167,7 @@ function viewHome() {
     !adminAccess() ? "" : homeSec("竞技场", "全部", "#arena", h("div", { class: "covers c3" },
       cover("#arena-2d", "c-2d", "2D 对战", "能跳、能下砸"), cover("#arena-25d", "c-25d", "2.5D 对战", "平面走位，比身法"), cover("#arena-pvp", "c-pvp", "好友对战", "开房间，和朋友打"))),
     homeSec("小游戏", "全部", "#mini", h("div", { class: "covers c4" },
-      cover("#mini-glass", "c-glass", "彩窗工坊", "画一扇会发光的窗"), cover("#mini-topdown", "c-topdown", "月下残影", "四面八方都是敌人"), cover("#mini-snake", "c-snake", "源质蛇", "越长越快"), cover("#mini-memory", "c-memory", "星之书", "翻牌配对"))),
+      cover("#mini-glide", "c-glide", "星夜滑翔", "夜空里拾星躲弹"), cover("#mini-glass", "c-glass", "彩窗工坊", "画一扇会发光的窗"), cover("#mini-topdown", "c-topdown", "月下残影", "四面八方都是敌人"), cover("#mini-snake", "c-snake", "源质蛇", "越长越快"), cover("#mini-memory", "c-memory", "星之书", "翻牌配对"))),
     homeBooks(),
     homeSec("角色", null, null, h("div", { class: "h-heroes" }, CHARACTERS.filter((c) => !c.hidden).map((c) =>
       h("button", { class: "h-char", onclick: () => showHero(c) }, h("img", { src: homeArt(c.id), alt: "", loading: "lazy" }), h("b", { text: c.name }), h("small", { text: c.title }))))),
