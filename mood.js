@@ -1,7 +1,7 @@
 // 首页氛围主题：永久解锁、切换、轻量粒子。扣费走 gem-aid.js，站长免买。
-import { h } from "./util.js?v=1798305750";
-import { sfx } from "./sfx.js?v=1798305750";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798305750";
+import { h } from "./util.js?v=1798306433";
+import { sfx } from "./sfx.js?v=1798306433";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798306433";
 
 /* 定价：不死长夜普通十夜大约 7000 源晶，英雄 5000～6000，第 2、3 批永久外观 2000～10000。本批首页氛围 4000～8000。 */
 export const MOODS = [

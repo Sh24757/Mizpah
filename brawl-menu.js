@@ -1,9 +1,9 @@
 /* 长夜乱斗的开局页和结算页（2026-12-26）。场上的一切在 brawl.js；这里只管选角色、选场地、选难度、看结果。 */
-import { h } from "./util.js?v=1798305750";
-import { CLASS_OF, CURRENCY } from "./characters.js?v=1798305750";
-import { makePreview, openCharSelect } from "./charselect.js?v=1798305750";
-import { BRAWL_LEVELS, BRAWL_MAPS, BRAWL_KITS } from "./brawl.js?v=1798305750";
-import { makeMap, miniMap } from "./brawl-map.js?v=1798305750";
+import { h } from "./util.js?v=1798306433";
+import { CLASS_OF, CURRENCY } from "./characters.js?v=1798306433";
+import { makePreview, openCharSelect } from "./charselect.js?v=1798306433";
+import { BRAWL_LEVELS, BRAWL_MAPS, BRAWL_KITS } from "./brawl.js?v=1798306433";
+import { makeMap, miniMap } from "./brawl-map.js?v=1798306433";
 
 const KEY = "msj_brawl", COUNTS = [4, 6, 8];
 /* 上次选的：场地（空 = 随机）、几个人、难度。存在这台设备上 */

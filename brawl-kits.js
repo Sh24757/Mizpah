@@ -9,7 +9,7 @@
      tick 每一帧；hurt 挨打前（改 h.dmg，返回 false = 这一下不算）；deal 打中以后；mul 伤害倍数；down 要倒下时（返回 true = 没倒）；land 冲完
      wantSup 人机什么时候放大招（返回 [角度, 落点偏移]），wantDash 人机什么时候冲
    E 是 brawl.js 给的工具箱（打扇形、打一条线、丢东西、地上留一片、击退、眩晕、减速、灼烧、护盾、特效……） */
-import { drawBall, drawOrb } from "./xiling.js?v=1798305750";
+import { drawBall, drawOrb } from "./xiling.js?v=1798306433";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k);
 const HAND = 27; /* 出手的地方离地多高 */

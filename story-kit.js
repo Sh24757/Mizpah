@@ -1,14 +1,14 @@
 /* 剧情第三幕以后的关卡共用的小工具（2026-12-26）：画人、巡逻的守卫、飘在头上的一句话、四周压暗。
    关卡怎么写看 story-levels.js 开头；背景零件在 story-scenes2.js（关卡里 1 像素 = 那边的 1 个单位）。
    高度别超过 125：手机横着拿、带浏览器栏的时候，人最高只能站到离地 134。 */
-import { CAST } from "./story-data.js?v=1798305750";
-import { drawFigure } from "./story-scenes.js?v=1798305750";
-import { sfx } from "./sfx.js?v=1798305750";
-import { clamp, progress } from "./story-levels.js?v=1798305750";
+import { CAST } from "./story-data.js?v=1798306433";
+import { drawFigure } from "./story-scenes.js?v=1798306433";
+import { sfx } from "./sfx.js?v=1798306433";
+import { clamp, progress } from "./story-levels.js?v=1798306433";
 export { CAST, sfx };
-export { clamp, hash, pushOut, banner, progress, testable, hudPos, safe } from "./story-levels.js?v=1798305750";
-export * from "./story-scenes2.js?v=1798305750";
-export { drawFigure, drawPile, bowPose, laughRings, backdrop, dimmed, lapRobe } from "./story-scenes.js?v=1798305750";
+export { clamp, hash, pushOut, banner, progress, testable, hudPos, safe } from "./story-levels.js?v=1798306433";
+export * from "./story-scenes2.js?v=1798306433";
+export { drawFigure, drawPile, bowPose, laughRings, backdrop, dimmed, lapRobe } from "./story-scenes.js?v=1798306433";
 
 /* 画一个剧情人物，原点在脚底，和主角一样大。id = CAST 里的名字 */
 export function man(ctx, id, x, y, o = {}) {

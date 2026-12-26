@@ -2,8 +2,8 @@
    坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。
    story-data.js 的 CAST 里写 fig: "st-xxx" 就用这里的样子；写 fig: "gaoerde" 这种，就用角色本来的样子。
    head 画脸和头发，torso / over 画上身，skirt 画下摆，back 画背后的披风，hold 画手里拿的东西（fh 前手、bh 后手的位置）。 */
-import { addLooks, lookById, tone, fill, line, dot, seg, shaded, cloth, strand, cape, skirt, face, cap, eye, patches, simonFace, girlFace, RAGS, SHADE } from "./rig-looks.js?v=1798305750";
-import { ximengHair, ear as roundEar, xiancaiHair, hoodBack, hoodFront, HOOD, ribbonBow, blush, wisps, crown, shade } from "./hair.js?v=1798305750";
+import { addLooks, lookById, tone, fill, line, dot, seg, shaded, cloth, strand, cape, skirt, face, cap, eye, patches, simonFace, girlFace, RAGS, SHADE } from "./rig-looks.js?v=1798306433";
+import { ximengHair, ear as roundEar, xiancaiHair, hoodBack, hoodFront, HOOD, ribbonBow, blush, wisps, crown, shade } from "./hair.js?v=1798306433";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

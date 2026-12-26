@@ -3,7 +3,7 @@
    222 年局是西蒙布的，失败是因为烬伊太强；高尔德护着西蒙死了，金宫留下的旧伤是主要原因之一；潮琳是老死的，就在这一夜，不是死在烬伊手里。
    西蒙一直不知道：闲材当年走进伏击，是因为烬伊递来的消息 → 这一幕谁也不能提。
    写法看 story-data.js 里的说明；关卡的写法看 story-levels.js 和 story-kit.js 开头。 */
-import { man, say, vignette, sfx, clamp, hash, banner, progress, testable, grad, glow, sparks, pillar, tallWindow, mist } from "./story-kit.js?v=1798305750";
+import { man, say, vignette, sfx, clamp, hash, banner, progress, testable, grad, glow, sparks, pillar, tallWindow, mist } from "./story-kit.js?v=1798306433";
 
 export const scenes = [
   { type: "card", title: "第二时代 · 222年 · 新分城", lines: ["西蒙九十九岁。", "凯里死的那一年，差不多也是这个年纪。", "高尔德还在看门。"] },

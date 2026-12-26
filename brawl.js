@@ -4,15 +4,15 @@
    电脑：WASD 走，鼠标瞄准；左键 / J 攻击（按住连着打），右键 / U 大招（按住看范围，松手放），空格 / Shift 冲刺，K / E 跳
    手机：左摇杆走；「攻」「大招」点一下自动瞄，拖着自己瞄、松手出手；「冲」冲刺，「跳」跳
    跳起来：地上的招打不到，能翻过矮墙、水、箱子；空中再按攻击 = 往下砸（远程角色是在空中放，能打过矮墙） */
-import { sfx } from "./sfx.js?v=1798305750";
-import { Fighter } from "./fighter.js?v=1798305750";
-import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798305750";
-import { dashPose } from "./moves.js?v=1798305750";
-import { drawMinions } from "./kairi.js?v=1798305750";
-import { drawCane, drawBlink, drawWrap, drawBurst, WRAP_T } from "./xiling.js?v=1798305750";
-import { TILE, SIZE, EDGE, MAPS, makeMap, paintMap, paste } from "./brawl-map.js?v=1798305750";
-import { KITS, hoop } from "./brawl-kits.js?v=1798305750";
-import { makeBot, think } from "./brawl-bot.js?v=1798305750";
+import { sfx } from "./sfx.js?v=1798306433";
+import { Fighter } from "./fighter.js?v=1798306433";
+import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798306433";
+import { dashPose } from "./moves.js?v=1798306433";
+import { drawMinions } from "./kairi.js?v=1798306433";
+import { drawCane, drawBlink, drawWrap, drawBurst, WRAP_T } from "./xiling.js?v=1798306433";
+import { TILE, SIZE, EDGE, MAPS, makeMap, paintMap, paste } from "./brawl-map.js?v=1798306433";
+import { KITS, hoop } from "./brawl-kits.js?v=1798306433";
+import { makeBot, think } from "./brawl-bot.js?v=1798306433";
 
 export { MAPS as BRAWL_MAPS, KITS as BRAWL_KITS };
 /* react 多久想一次，aim 瞄歪多少，dodge 躲开的机会，lead 会不会算提前量，pow 人机的伤害倍数（自己打人是 1：几下就能打倒一个，人机互相打得慢一点，一局才不会太快结束）；reward 第 1～4 名的源晶 */
@@ -392,7 +392,7 @@ export function createBrawl(canvas, o) {
       g.lineWidth = u.me ? 2.6 : 1.8; g.strokeStyle = u.me ? "rgba(243,210,122,.95)" : "rgba(255,120,130,.6)"; g.beginPath(); g.ellipse(0, 1, 22, 9.5, 0, 0, TAU); g.stroke(); const c = u.K.aura && u.K.aura(u, S.time); if (c) { g.globalAlpha = a * (0.5 + 0.3 * Math.sin(S.time * 9)); g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 1, 27, 12, 0, 0, TAU); g.stroke(); g.globalAlpha = a; }
       if (u.armorT > 0 || u.lockT > 0) { g.globalAlpha = a * (0.5 + 0.25 * Math.sin(S.time * 12)); g.strokeStyle = u.lockT > 0 ? "#c3e9ff" : "#ffd9a0"; g.lineWidth = 3.4; g.beginPath(); g.ellipse(0, -34, 27, 43, 0, 0, TAU); g.stroke(); g.globalAlpha = a; }
     }
-    if (u.jolt > 0) g.translate(Math.cos(u.joltA) * 5, Math.sin(u.joltA) * 3); g.scale(FIG, FIG); f.draw(g); if (u.flashT > 0) { g.globalCompositeOperation = "lighter"; g.globalAlpha = a * 0.75; f.draw(g); } g.restore(); /* 挨打闪白：叠着再画一遍。不用 filter，那个在手机上一帧要一百多毫秒 */
+    if (u.jolt > 0) g.translate(Math.cos(u.joltA) * 5, Math.sin(u.joltA) * 3); g.scale(FIG, FIG); f.draw(g); if (u.flashT > 0) { g.beginPath(); g.rect(-120, f.y - 195, 240, 240); g.clip(); g.globalCompositeOperation = "lighter"; g.globalAlpha = a * 0.75; f.draw(g); } g.restore(); /* 挨打闪白：叠着再画一遍。先圈住人的这一小块：不圈的话浏览器每一笔都动整张画布，一个人就要十几二十毫秒；也不用 filter，更慢 */
     if (u.guardT > 0 && !u.dead) wallOf(g, u); if (u.rockT > 0) shell(g, u); if (u.shieldKind === "robe" && u.shield > 0) robe(g, u);
   }
   function posture(u, dt) { /* 把这一刻的状态交给人物模型 */
