@@ -206,7 +206,7 @@ function campGuard(mem) {
     if (st.hp <= 0) { env.fail("担架没送到"); return; } if (st.x >= GOAL) env.win();
   };
   L.points = [{ name: "起点", x: 240, w: 0 }, { name: "弓手", x: 960, w: 2 }, { name: "盾兵", x: 1680, w: 4 }, { name: "快到了", x: 2360, w: 6 }, { name: "白帐篷", x: 2900, w: 8 }];
-  L.jump = (pt) => { st.x = pt.x; wi = pt.w; for (const f of T.list) f.hp = f.st = "dead"; T.list.length = 0; const e = L._env; for (const f of e.S.foes) f.st = "dead"; e.P.x = pt.x + 90; };
+  L.jump = (pt) => { st.x = pt.x; wi = pt.w; T.list.length = 0; const e = L._env; for (const f of e.S.foes) f.st = "dead"; e.P.x = pt.x + 90; };
   L.debug = () => ({ st, wi, T, GOAL, WAVES });
   L.drawBG = (ctx, env) => {
     const { W, H, GROUND: G, cam } = env, t = env.S.time, k = clamp((st.x - 240) / (GOAL - 240), 0, 1), mix = (a, b) => { const q = (i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k); return `rgb(${q(1)},${q(3)},${q(5)})`; };

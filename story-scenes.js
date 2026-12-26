@@ -60,20 +60,21 @@ export function drawFigure(ctx, def, x, gy, k, face, anim, rig, opt = {}) {
 }
 /* 缝衣服的时候，搭在膝盖上的那件百衲衣，和手里一上一下的针 */
 const LAP = typeof Path2D === "function" ? new Path2D("M2 -19Q10 -23 16 -32L23 -32Q21 -23 26 -15Q30 -7 28 0L21 -3L15 0L9 -4L3 -7Z") : null;
-function lapRobe(g, t) {
-  if (!LAP) return; g.save(); g.clip(LAP); patches(g, 0, -34, 32, 36, 7.4, false); g.fillStyle = "rgba(20,12,30,0.16)"; g.fillRect(0, -34, 9, 36); g.restore(); g.strokeStyle = "#f3e7c9"; g.lineWidth = 1.1; g.stroke(LAP);
+export function lapRobe(g, t, needle = true) {
+  if (!LAP) return; g.save(); g.clip(LAP); patches(g, 0, -34, 32, 36, 7.4, false); g.fillStyle = "rgba(20,12,30,0.16)"; g.fillRect(0, -34, 9, 36); g.restore(); g.strokeStyle = "#f3e7c9"; g.lineWidth = 1.1; g.stroke(LAP); if (!needle) return;
   const u = (t % 2.4) / 2.4, up = u < 0.5 ? u * 2 : 2 - u * 2, y = -33 - 9 * up; g.strokeStyle = "#c0392b"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(20, -31); g.quadraticCurveTo(26, y - 1, 23, y); g.stroke(); g.strokeStyle = "#eef2f8"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(23, y); g.lineTo(25.4, y + 4.6); g.stroke();
 }
 /* 没在说话的人暗下去：先画在一张小画布上，盖一层夜色，再贴回来（不用半透明，不然后面的背景会透过来） */
+/* a = 整个人有多淡（尾声里人慢慢出来、慢慢不见），tint = 盖上去的颜色 */
 let off = null;
-function dimmed(ctx, x, gy, k, dark, draw) {
-  if (dark < 0.02) { draw(ctx); return; }
+export function dimmed(ctx, x, gy, k, dark, draw, a = 1, tint = "14,10,22") {
+  if (a <= 0.01) return; if (dark < 0.02 && a > 0.99) { draw(ctx); return; }
   const r = ctx.getTransform().a || 1, w = Math.ceil(210 * k * r), h = Math.ceil(190 * k * r), foot = 36 * k * r;
   off = off || document.createElement("canvas"); if (off.width < w || off.height < h) { off.width = Math.max(off.width, w); off.height = Math.max(off.height, h); }
   const g = off.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, w, h);
   g.setTransform(r, 0, 0, r, w / 2 - x * r, h - foot - gy * r); draw(g);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(14,10,22,${dark})`; g.fillRect(0, 0, w, h);
-  ctx.drawImage(off, 0, 0, w, h, x - w / 2 / r, gy - (h - foot) / r, w / r, h / r);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(${tint},${dark})`; g.fillRect(0, 0, w, h);
+  const ga = ctx.globalAlpha; ctx.globalAlpha = ga * a; ctx.drawImage(off, 0, 0, w, h, x - w / 2 / r, gy - (h - foot) / r, w / r, h / r); ctx.globalAlpha = ga;
 }
 
 /* 换站位：同一个人从原来的地方走过去，新来的人从屏幕边上走进来，走了的人走出去。
@@ -328,6 +329,8 @@ const BGS = {
 /* 后面几幕的背景写在 story-scenes2.js，用这里的小工具，写好了登记进来。dark = 没在说话的人暗多少 */
 export const addScenes = (o, dark) => { Object.assign(BGS, o); Object.assign(DARK, dark || {}); };
 export const bgNames = () => Object.keys(BGS); /* 检查剧本用 */
+/* 只画背景（尾声边走边换背景用）。fx.u = 画多大，不给就跟对话里一样大（前两幕的背景不看这个） */
+export const backdrop = (name, ctx, W, H, gy, t, fx = {}) => BGS[name](ctx, W, H, gy, t, fx);
 export { clamp, hash, torch, dust, sky, ground, column, shack };
 
 /* 画一整个对话场景。

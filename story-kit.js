@@ -8,7 +8,7 @@ import { clamp, progress } from "./story-levels.js?v=1798258711";
 export { CAST, sfx };
 export { clamp, hash, pushOut, banner, progress, testable, hudPos, safe } from "./story-levels.js?v=1798258711";
 export * from "./story-scenes2.js?v=1798258711";
-export { drawFigure, drawPile, bowPose, laughRings } from "./story-scenes.js?v=1798258711";
+export { drawFigure, drawPile, bowPose, laughRings, backdrop, dimmed, lapRobe } from "./story-scenes.js?v=1798258711";
 
 /* 画一个剧情人物，原点在脚底，和主角一样大。id = CAST 里的名字 */
 export function man(ctx, id, x, y, o = {}) {

@@ -11,7 +11,7 @@ const TAU = Math.PI * 2;
 export const since = (v, t) => (v == null ? -1 : Math.max(0, t - v));
 const ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const bg = (fn, front) => {
-  const wrap = (f) => (ctx, W, H, gy, t, fx) => { const u = sceneScale(W, H); ctx.save(); ctx.translate(0, gy); ctx.scale(u, u); f(ctx, W / u, gy / u, t, fx || {}, (H - gy) / u); ctx.restore(); };
+  const wrap = (f) => (ctx, W, H, gy, t, fx) => { const u = (fx && fx.u) || sceneScale(W, H); ctx.save(); ctx.translate(0, gy); ctx.scale(u, u); f(ctx, W / u, gy / u, t, fx || {}, (H - gy) / u); ctx.restore(); };
   const o = wrap(fn); if (front) o.front = wrap(front); return o;
 };
 
@@ -136,15 +136,19 @@ const forest = bg((g, w, h, t, fx, b) => {
 });
 
 /* ================= 第五幕：王座厅 ================= */
+/* 王座：三级台阶，高背椅。o = 台阶和亮边的颜色；arrow = 钉在椅背上的箭 */
+function throneSeat(g, x, o = { step: "#4a4250", pilL: "#6a5e6c" }, arrow) {
+  g.fillStyle = o.step; g.fillRect(x - 40, -5, 80, 6); g.fillRect(x - 32, -10, 64, 6); g.fillStyle = o.pilL; g.fillRect(x - 40, -5, 80, 1); g.fillRect(x - 32, -10, 64, 1);
+  g.fillStyle = "#6a4a26"; g.fillRect(x - 15, -88, 30, 78); g.fillStyle = "#8a2f36"; g.fillRect(x - 11, -80, 22, 48); g.fillStyle = "#c9a24c"; g.beginPath(); g.moveTo(x - 17, -86); g.lineTo(x - 13, -104); g.lineTo(x - 5, -94); g.lineTo(x, -110); g.lineTo(x + 5, -94); g.lineTo(x + 13, -104); g.lineTo(x + 17, -86); g.fill(); g.fillRect(x - 20, -40, 6, 30); g.fillRect(x + 14, -40, 6, 30); g.fillStyle = "#8a2f36"; g.fillRect(x - 15, -32, 30, 8);
+  if (arrow) { g.strokeStyle = "#7a5a3a"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 1, -62); g.lineTo(x - 22, -65); g.stroke(); g.fillStyle = "#4c7a4a"; g.beginPath(); g.moveTo(x - 22, -65); g.lineTo(x - 28, -68.6); g.lineTo(x - 27, -62); g.fill(); } /* 钉在椅背上的箭 */
+}
 const throne = (o) => bg((g, w, h, t, fx, b) => {
   grad(g, w, -h, 0, o.wall); const n = Math.max(3, Math.round(w / 86));
   for (let i = 0; i < n; i++) { const x = (i + 0.5) * w / n; tallWindow(g, x, -44, 26, Math.min(h * 0.62, 116), o.win[0], o.win[1], o.frame, !o.day); if (o.day) beam(g, x, -44 - 60, 24, 46, 108, "255,236,190", 0.2); }
   for (let i = 0; i <= n; i++) pillar(g, i * w / n, 17, h, o.pil, o.pilL, o.pilD);
   if (!o.day) for (let i = 1; i < n; i++) wallTorch(g, i * w / n, -78, t + i, 0.9);
   floor(g, w, b, o.floor, o.line); g.fillStyle = o.carpet; g.beginPath(); g.moveTo(-2, 5); g.lineTo(w * 0.8, 5); g.lineTo(w * 0.8, 14); g.lineTo(-2, 14); g.fill(); g.fillStyle = "#c9a24c"; g.fillRect(-2, 5, w * 0.8 + 2, 1); g.fillRect(-2, 13, w * 0.8 + 2, 1);
-  const x = w * 0.85, s = 1; /* 王座：三级台阶，高背椅 */ g.fillStyle = o.step; g.fillRect(x - 40 * s, -5, 80, 6); g.fillRect(x - 32, -10, 64, 6); g.fillStyle = o.pilL; g.fillRect(x - 40, -5, 80, 1); g.fillRect(x - 32, -10, 64, 1);
-  g.fillStyle = "#6a4a26"; g.fillRect(x - 15, -88, 30, 78); g.fillStyle = "#8a2f36"; g.fillRect(x - 11, -80, 22, 48); g.fillStyle = "#c9a24c"; g.beginPath(); g.moveTo(x - 17, -86); g.lineTo(x - 13, -104); g.lineTo(x - 5, -94); g.lineTo(x, -110); g.lineTo(x + 5, -94); g.lineTo(x + 13, -104); g.lineTo(x + 17, -86); g.fill(); g.fillRect(x - 20, -40, 6, 30); g.fillRect(x + 14, -40, 6, 30); g.fillStyle = "#8a2f36"; g.fillRect(x - 15, -32, 30, 8);
-  if (fx.arrow != null) { g.strokeStyle = "#7a5a3a"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 1, -62); g.lineTo(x - 22, -65); g.stroke(); g.fillStyle = "#4c7a4a"; g.beginPath(); g.moveTo(x - 22, -65); g.lineTo(x - 28, -68.6); g.lineTo(x - 27, -62); g.fill(); } /* 钉在椅背上的箭 */
+  if (fx.bare == null) throneSeat(g, w * 0.85, o, fx.arrow != null); /* fx.bare：不画王座（尾声里王座跟着脚步走） */
 });
 
 const hall = bg((g, w, h, t, fx, b) => { /* 王座厅门口：长廊尽头的两扇大门 */
@@ -210,7 +214,7 @@ const lake = bg((g, w, h, t, fx, b) => {
 const ash = bg((g, w, h, t, fx, b) => {
   const s = since(fx.seal, t), k = clamp(s / 2.4, 0, 1); grad(g, w, -h, 0, [[0, "#0e0a1a"], [0.55, "#3a1a2a"], [1, "#a8482c"]]); if (k) { g.globalAlpha = k; grad(g, w, -h, 0, [[0, "#070c22"], [0.6, "#16224c"], [1, "#3c4a80"]]); g.globalAlpha = 1; } stars(g, w, h, t, 40 + Math.round(k * 80), 0.7);
   hills(g, w, -14, 40, "#2a1420", 5, 18); for (let i = 0; i < 5; i++) trunk(g, (i + 0.3 + hash(i) * 0.5) * w / 4.6, 5, -46 - hash(i + 2) * 34, "#1c1018", i + 90); if (!k) for (let i = 0; i < 5; i++) glow(g, hash(i + 8) * w, -4, 60, "255,120,50", 0.34 + 0.1 * Math.sin(t * 4 + i));
-  if (k) { const x = w * 0.74, m = 0.86 + 0.14 * Math.sin(t * 1.3); glow(g, x, -40, 74, "255,238,180", 0.32 * k * m); starRobe(g, (u, v) => [x + (u - 0.5) * 84, -4 - v * 92], 7, k * m, 1.7, 13); } /* 星星像一件衣服，披在她身上 */
+  if (k && fx.bare == null) { const x = w * 0.74, m = 0.86 + 0.14 * Math.sin(t * 1.3); glow(g, x, -40, 74, "255,238,180", 0.32 * k * m); starRobe(g, (u, v) => [x + (u - 0.5) * 84, -4 - v * 92], 7, k * m, 1.7, 13); } /* 星星像一件衣服，披在她身上 */
   floor(g, w, b, "#241820", "#5a2f2a"); g.strokeStyle = `rgba(255,130,60,${(0.55 + 0.25 * Math.sin(t * 3)) * (1 - k)})`; g.lineWidth = 1.1; g.beginPath(); for (let i = 0; i < 9; i++) { let x = hash(i + 14) * w, y = 4 + hash(i + 24) * 14; g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += 6 + hash(i * 5 + j) * 9; y += (hash(i * 7 + j) - 0.4) * 6; g.lineTo(x, y); } } g.stroke(); if (k < 1) sparks(g, w / 2, 2, t, Math.round(30 * (1 - k)), w * 1.1, 170, "255,140,70");
   const rn = since(fx.rain, t); if (rn >= 0) { const a = clamp(rn / 1.6, 0, 1); g.fillStyle = `rgba(20,28,48,${0.34 * a})`; g.fillRect(-2, -h, w + 4, h + b); g.strokeStyle = `rgba(190,210,240,${0.42 * a})`; g.lineWidth = 0.8; g.beginPath(); for (let i = 0; i < 90; i++) { const x = hash(i + 7) * (w + 60) - 30, y = -h + ((hash(i + 31) * h * 1.2 + t * (230 + hash(i) * 90)) % (h + 10)); g.moveTo(x, y); g.lineTo(x - 2.4, y + 11); } g.stroke(); g.strokeStyle = `rgba(200,220,245,${0.5 * a})`; g.beginPath(); for (let i = 0; i < 16; i++) { const q = (t * 1.6 + hash(i + 3)) % 1, x = hash(i + 60 + Math.floor(t * 1.6 + hash(i + 3)) * 7) * w, r = 1 + q * 4; g.moveTo(x + r, 4 + hash(i) * 12); g.ellipse(x, 4 + hash(i) * 12, r, r * 0.35, 0, 0, 7); } g.stroke(); } /* 雨落到了地上 */
 });
@@ -222,7 +226,7 @@ const study = bg((g, w, h, t, fx, b) => {
 });
 
 /* 关卡的背景也用这些零件（关卡里 1 像素 = 1 个单位） */
-export { grad, glow, stars, moon, hills, fire, sparks, wallTorch, bricks, battlement, flag, tent, trunk, pine, mist, pillar, tallWindow, beam, temple2, roofs, ease, STAR7, starRobe };
+export { throneSeat, grad, glow, stars, moon, hills, fire, sparks, wallTorch, bricks, battlement, flag, tent, trunk, pine, mist, pillar, tallWindow, beam, temple2, roofs, ease, STAR7, starRobe };
 
 const DAY = { sky: [[0, "#9fb4c8"], [0.6, "#c9cdc4"], [1, "#ded3b4"]], far: "#8e8f98", scaf: "#6f6e78", k: 0.6, wall: "#8f8676", wallD: "#80776a", wallL: "#a39a86", tree: "#4a3a2e", leaf: "#c08a3c", leaf2: "#a8662e", floor: "#9a8f76", line: "#b8ac8c" };
 addScenes({

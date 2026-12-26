@@ -1,9 +1,9 @@
 /* 《剧情模式》页面：章节列表 → 一幕一幕地看（开场黑屏写年份 → 对话 → 横版关卡 → 对话）。
-   剧本和关卡都是数据：story-data.js（目录、前两幕、尾声）、story-act3.js ~ story-act8.js（后面每一幕一个文件，点开才下载）、story-levels.js（前两幕和尾声的关卡）、
+   剧本和关卡都是数据：story-data.js（目录、前两幕）、story-act3.js ~ story-act9.js（后面每一幕一个文件，点开才下载；9 是尾声）、story-levels.js（前两幕的关卡）、
    story-scenes.js / story-scenes2.js（背景和小人）、story-looks.js（剧情里的人长什么样）。
    进度：localStorage 的 msj_story = { ximeng: 看完第几幕, at: { ximeng: [第几幕, 第几段, 什么时候] }, who: 账号 }。
    登录了就跟账号走（账号存档里的 story 字段），一幕看完、退出时存一次；没登录只存在这台设备上。
-   看完第几幕，下一幕才打开；站长全部能看。中途退出，下次从退出的那一段接着看。 */
+   对玩家开不开放：switches.js 的 STORY_OPEN。看完第几幕，下一幕才打开；站长全部能看。中途退出，下次从退出的那一段接着看。 */
 import { keyAction } from "./keybinds.js?v=1798258711";
 import { sfx } from "./sfx.js?v=1798258711";
 import { createGame } from "./game.js?v=1798258711";
@@ -13,6 +13,7 @@ import { CAST, CHAPTERS, ACT_NUM } from "./story-data.js?v=1798258711";
 import { drawScene, moveCast } from "./story-scenes.js?v=1798258711";
 import "./story-scenes2.js?v=1798258711"; /* 第三幕以后的背景 */
 import { LEVELS, storyHero } from "./story-levels.js?v=1798258711";
+import { STORY_OPEN } from "./switches.js?v=1798258711";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const loadProg = () => { try { return JSON.parse(localStorage.getItem("msj_story") || "{}") || {}; } catch (_) { return {}; } };
@@ -56,7 +57,7 @@ async function pushProg(api) {
 
 export function viewStory({ api, $view, setCleanup }) {
   const isAdmin = () => !!(api.user && api.user.isAdmin);
-  if (!isAdmin()) return;
+  if (!STORY_OPEN && !isAdmin()) return;
   let run = null; /* 正在看的那一幕 */
   const wrap = h("div", { class: "story-page" }); $view.append(wrap);
 
@@ -334,6 +335,7 @@ export function viewStory({ api, $view, setCleanup }) {
       R.mem = {};
       const level = make(R.mem);
       level.hero = hero; /* 关卡里可以改主角的样子（尾声：西蒙一路长大） */
+      level.onCine = (on) => fs.classList.toggle("cine", !!on); /* 关卡里放一段画面的时候，把按键收起来（尾声坐上椅子以后） */
       R.level = level;
       const pad = touchControls((a, d) => R.game && R.game.press(a, d), { unarmed: !sc.armed, ranged: !!sc.armed, noUlt: true, char: hero, tip: sc.tip || (sc.armed ? "点「攻」射箭，自动瞄准；拖着「攻」自己瞄 · 按住 = 往后跳着射" : "摇杆左右走 · 上推或按「跳」跳，空中再跳一次 · 「冲」冲刺") });
       fs.insertBefore(lvCanvas, overlay); fs.insertBefore(pad, overlay);
@@ -352,6 +354,7 @@ export function viewStory({ api, $view, setCleanup }) {
         h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; R.game.start(); } }, "开始")]); });
     }
     function endLevel() {
+      fs.classList.remove("cine");
       if (R.game) { R.game.destroy(); R.game = null; }
       if (R.pad) { R.pad.remove(); R.pad = null; }
       if (R.lvCanvas) { R.lvCanvas.remove(); R.lvCanvas = null; }

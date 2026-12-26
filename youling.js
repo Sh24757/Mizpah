@@ -3,7 +3,8 @@ import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798258711";
 import { SPELLS } from "./spells.js?v=1798258711";
 import { ownOf } from "./talents.js?v=1798258711";
 import { keysFor, keyName } from "./keybinds.js?v=1798258711";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate } from "./youling-kb.js?v=1798258711";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798258711";
+import { STORY_OPEN } from "./switches.js?v=1798258711";
 import { h } from "./util.js?v=1798258711";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
@@ -154,13 +155,13 @@ function whoIs(ctx,p,from=0){
   }
   if(!ok.length){
     if(hidden) return say(`${p.name}……这个名字现在提还早。\n${gateLine(hidden,true)}`,chips,ACTS[hidden]?.open?"story":undefined);
-    return say(p.dunno||`${p.name}？我没听说过。也可能是我漏记了……回头再担心一下。`,chips);
+    return say(dunnoAt(p,prog)||`${p.name}？我没听说过。也可能是我漏记了……回头再担心一下。`,chips);
   }
   const lines=later?ok.slice(-2):ok.slice(0,3);
   let text=head+"\n"+lines.join("\n");
   if(!later && ok.length>3){ state.more={p,at:3}; return say(text,["后来呢？",...chips.slice(0,2)]); }
   if(hidden) text+="\n"+gateLine(hidden);
-  else if(p.dunno && /是谁|来历|哪来|从哪|头盔|名字/.test(q)) text+="\n"+p.dunno;
+  else if(dunnoAt(p,prog) && /是谁|来历|哪来|从哪|头盔|名字/.test(q)) text+="\n"+p.dunno;
   return say(text,chips,hidden&&ACTS[hidden]?.open?"story":undefined);
 }
 function relation(ctx,a,b){
@@ -179,7 +180,7 @@ function aboutTopic(ctx,t){
   const also=mv.length?`\n招式里也有它：${mv.map(m=>heroName(m.c)+"的"+m.kind).join("、")}。`:"";
   if(!ok.length) return say(`${t.name}……${mv.length?"它的来历":"这个"}现在说还早。\n${gateLine(hidden,true)}${also}`,chips,ACTS[hidden]?.open?"story":undefined);
   let text=t.name+"\n"+ok.slice(0,3).join("\n");
-  if(hidden) text+="\n"+gateLine(hidden); else if(t.dunno) text+="\n"+t.dunno;
+  if(hidden) text+="\n"+gateLine(hidden); else if(dunnoAt(t,prog)) text+="\n"+t.dunno;
   return say(text+also,chips,hidden&&ACTS[hidden]?.open?"story":undefined);
 }
 
@@ -295,7 +296,7 @@ const RULES=[
       const a=ACTS[c.prog]; return c.say(c.prog?`你看完了「${a?a.name:"第"+c.prog+"幕"}」。我只说到这儿，再往后……你自己去看。`:"你还没开始看呢。从西蒙的第一幕开始吧，我陪你。",["剧情从哪看？","西蒙是谁？"],"story"); },
     ["我剧情看到哪了"]),
   R("story",c=>/剧情|看故事|听故事|故事模式|主线/.test(c.q),
-    c=>c.say("从首页进入「剧情」，从西蒙的第一幕开始。后面的事……还是你自己看吧。",["怎么登录？","西蒙是谁？"],"story"),
+    c=>STORY_OPEN||c.state.admin?c.say("从首页进入「剧情」，从西蒙的第一幕开始，一共八幕，还有一段尾声。后面的事……还是你自己看吧。",["怎么登录？","西蒙是谁？"],"story"):c.say("剧情还没开放。我先替你占着座，开了就叫你。",home),
     ["剧情在哪","怎么看故事","故事在哪看"]),
   R("lore",c=>/百科|世界观|设定集/.test(c.q),
     c=>c.say("百科要先获得站长批准，站长可以直接打开。我会从「宇宙之前」读起。那时还挺安静的。\n想先听我讲几句也行：问我「普利斯是谁」「六子是谁」。",more,"lore"),
@@ -509,10 +510,10 @@ export function aiSystem(prog, focus = {}, admin = false) {
   for (const p of order) {
     if (p.hero && !fp.includes(p) && p.know.length === 1) continue; /* 角色的介绍上面「细」里有，没问到的就不放了 */
     const ok = facts(p.know);
-    if (ok.length) ppl.push(`${p.name}${p.title ? "（" + p.title + "）" : ""}：${ok.join("")}${p.dunno ? "（" + p.dunno + "）" : ""}`);
+    if (ok.length) ppl.push(`${p.name}${p.title ? "（" + p.title + "）" : ""}：${ok.join("")}${dunnoAt(p, prog) ? "（" + p.dunno + "）" : ""}`);
   }
   if (ppl.length) parts.push("资料·人物：\n" + ppl.join("\n"));
-  const tps = TOPICS.map((t) => { const ok = facts(t.know); return ok.length ? `${t.name}：${ok.join("")}${t.dunno ? "（" + t.dunno + "）" : ""}` : ""; }).filter(Boolean);
+  const tps = TOPICS.map((t) => { const ok = facts(t.know); return ok.length ? `${t.name}：${ok.join("")}${dunnoAt(t, prog) ? "（" + t.dunno + "）" : ""}` : ""; }).filter(Boolean);
   if (tps.length) parts.push("资料·设定：\n" + tps.join("\n"));
   const name = (id) => (PEOPLE.find((p) => p.id === id) || {}).name || id;
   const lks = LINKS.filter((l) => fp.some((p) => p.id === l.a) && fp.some((p) => p.id === l.b))

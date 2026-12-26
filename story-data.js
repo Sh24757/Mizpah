@@ -1,4 +1,4 @@
-/* 剧情模式的数据：章节、幕、每一幕里的场景。加新的一幕只要改这个文件（关卡在 story-levels.js）。
+/* 剧情模式的数据：人物、章节、目录，还有前两幕的场景（关卡在 story-levels.js）。第三幕以后每一幕一个文件：story-act3.js ~ story-act9.js（9 是尾声），台词和关卡都在里面。
    格式说明见 开发说明.md 的「剧情模式」一节。每个对象、每一行后面都要有逗号，少一个整个网站会白屏。 */
 
 /* 出场人物：对话场景里用代码画的小人。
@@ -283,12 +283,8 @@ export const CHAPTERS = [
       { id: 8, name: "封印", year: "233—238年", load: () => import("./story-act8.js?v=1798258711"), pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
       /* 尾声：一直放在这一章最后（以后加幕，把它的 id 改成最大的那个） */
       {
-        id: 9, label: "尾声", name: "一生", year: "约123—238年", pic: { bg: "study", cast: [{ id: "ximengLast", x: 0.5, face: 1, pose: "sew" }] },
-        scenes: [
-          { type: "card", title: "第二时代 · 西蒙", lines: ["从大神殿工地上的孩子，", "到西帝国的皇帝。"] },
-          { type: "level", id: "ximeng-life", hero: "ximeng", speed: 130, intro: "按着往右走。走着走着，西蒙就长大了，也老了。" },
-          /* 结束语在关卡最后（ximengLife 的 ENDING），不再另放黑屏 */
-        ],
+        id: 9, label: "尾声", name: "一生", year: "约123—238年", load: () => import("./story-act9.js?v=1798258711"),
+        pic: { bg: "study", cast: [{ id: "ximengLast", x: 0.5, face: 1, pose: "sew" }] },
       },
     ],
   },

@@ -26,13 +26,15 @@ const PAGES = {
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
 import { installUiSounds } from "./sfx.js?v=1798258711";
+import { STORY_OPEN } from "./switches.js?v=1798258711";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
+const storyAccess = () => STORY_OPEN || adminAccess(); /* 剧情开不开放：switches.js */
 let guide, guideVersion = 0, routeVersion = 0;
 async function syncAdmin(r) {
   const version = ++guideVersion;
-  document.querySelectorAll('.nav [data-r="story"], .nav [data-r="arena"]').forEach((a) => { a.hidden = !adminAccess(); }); /* 剧情、竞技场只有站长看得到 */
+  document.querySelectorAll('.nav [data-r="story"], .nav [data-r="arena"]').forEach((a) => { a.hidden = !(a.dataset.r === "story" ? storyAccess() : adminAccess()); }); /* 竞技场只有站长看得到；剧情看 switches.js */
   document.body.classList.toggle("is-admin", adminAccess()); /* 配合 style.css 的 .admin-only */
   if (!adminAccess()) {
     guide?.destroy();
@@ -170,7 +172,7 @@ function viewHome() {
         h("div", { class: "h-btns" }, h("a", { class: "btn solid", href: "#game" }, "开始游戏"), adminAccess() ? h("a", { class: "btn", href: "#arena" }, "去竞技场") : null))),
     strip,
     api.user ? dailyCard(api, (n) => { const c = strip.querySelector(".me-cr"); if (c) c.textContent = `◆ ${n} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }) : "",
-    adminAccess() ? h("div", { class: "h-links" }, link("story", "剧情"), h("a", { class: "h-link", href: "#arena-brawl" }, svgIcon("arena"), "长夜乱斗")) : "", /* 只有站长看得到 */
+    storyAccess() ? h("div", { class: "h-links" }, link("story", "剧情"), adminAccess() ? h("a", { class: "h-link", href: "#arena-brawl" }, svgIcon("arena"), "长夜乱斗") : null) : "", /* 乱斗只有站长看得到 */
     !adminAccess() ? "" : homeSec("竞技场", "全部", "#arena", h("div", { class: "covers c3" },
       cover("#arena-2d", "c-2d", "2D 对战", "能跳、能下砸"), cover("#arena-25d", "c-25d", "2.5D 对战", "平面走位，比身法"), cover("#arena-pvp", "c-pvp", "好友对战", "开房间，和朋友打"))),
     homeSec("小游戏", "全部", "#mini", h("div", { class: "covers c4" },
@@ -334,10 +336,10 @@ async function route() {
   }
   if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
   else if (top === "story") {
-    if (!adminAccess()) viewHome();
+    if (!storyAccess()) viewHome();
     else {
       const { viewStory } = await import("./view-story.js?v=1798258711");
-      if (version !== routeVersion || !adminAccess()) return;
+      if (version !== routeVersion || !storyAccess()) return;
       viewStory(ctx());
     }
   }
