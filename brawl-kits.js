@@ -42,7 +42,7 @@ kit("lenie", {
   },
   tick(E, u, dt) { if (u.k.moon > 0) u.k.moon -= dt; },
   aura: (u) => (u.k.moon > 0 ? "#ffd24a" : null),
-  sup(E, u, a, v, pw) { E.later(u, 0.13, () => { E.shake(u, 7); E.shot({ u, ...muzzle(u, a, 46), ang: a, spd: 880, range: 760, w: 66, dmg: 1200 * pw, pierce: true, thru: true, smash: 44, kb: 420, heavy: true, eat: true, charge: 0, hit: (t) => { t.sealT = 6; t.shield = 0; t.guardT = 0; E.text(t.x, t.y, 126, "破魔", "#e2c8ff"); }, draw: (g, s, e) => F.moon(g, s.x, s.y, s.z, s.ang, 78, "#ffffff", "#ffb52e", e) }); }); },
+  sup(E, u, a, v, pw) { E.later(u, 0.13, () => { E.shake(u, 7); E.shot({ u, ...muzzle(u, a, 46), ang: a, spd: 880, range: 760, w: 66, dmg: 1200 * pw, pierce: true, thru: true, smash: 44, kb: 420, heavy: true, eat: true, charge: 0, hit: (t) => { t.sealT = 6; t.shield = 0; t.guardT = 0; E.tag(t, "破魔", "#e2c8ff"); }, draw: (g, s, e) => F.moon(g, s.x, s.y, s.z, s.ang, 78, "#ffffff", "#ffb52e", e) }); }); },
   wantSup: within(520), wantDash: "in"
 });
 
@@ -152,7 +152,7 @@ kit("chaolin", {
     let best = null, bs = 0.15; for (const z of pools(E, u)) { const d = E.dist(u, z); if (d < 70 || d > 560) continue; const s = cos(E.ang(u, z) - a); if (s > bs) { bs = s; best = z; } }
     if (best) { E.blink(u, best.x, best.y, "water"); E.heal(u, u.max * 0.1); best.t = Math.min(best.t, 0.4); } else E.run(u, a, 175, 0.22, { trail: "#7fe4ff" });
   },
-  down(E, u) { if (u.k.back) return false; const z = pools(E, u).sort((p, q) => E.dist(u, q) - E.dist(u, p))[0]; if (!z) return false; u.k.back = 1; E.blink(u, z.x, z.y, "water"); u.hp = Math.round(u.max * 0.25); u.inv = 0.9; E.text(u.x, u.y, 150, "归潮", "#7fe5cf", true); E.fx({ t: 0.7, draw: (g, k) => F.beam(g, u.x, u.y, 34, k, "#7fe4ff") }); return true; },
+  down(E, u) { if (u.k.back) return false; const z = pools(E, u).sort((p, q) => E.dist(u, q) - E.dist(u, p))[0]; if (!z) return false; u.k.back = 1; E.blink(u, z.x, z.y, "water"); u.hp = Math.round(u.max * 0.25); u.inv = 0.9; E.tag(u, "归潮", "#7fe5cf", true); E.fx({ t: 0.7, draw: (g, k) => F.beam(g, u.x, u.y, 34, k, "#7fe4ff") }); return true; },
   sup(E, u, a, v, pw) {
     E.later(u, 0.14, () => { E.shake(u, 6); const wet = new Set([u]); E.shot({ u, ...muzzle(u, a, 40), z: 0, ang: a, spd: 640, range: 640, w: 92, dmg: 980 * pw, pierce: true, carry: 0.92, charge: 0, end: (x, y) => { addPool(E, u, x, y, 5.5); E.burst(x, y, "#c8f6ff", 24, 260, 26); }, step: (s) => { for (const m of E.allies(u, 1e9)) if (!wet.has(m) && E.dist(m, s) < 110) { wet.add(m); E.heal(m, 1100 * pw); } }, draw(g, s, e) { F.put(g, "wave", s.x, s.y, 0, s.ang, 1, {}, 0.3 + 0.7 * Math.min(e, Math.min(1, s.d / 90))); g.disc(s.x, s.y, 104, ink("#5fd0f4", 0.35 * e), 0.3); for (let i = 0; i < 7; i++) { const q = (i - 3) * 27, X = s.x - cos(s.ang) * (46 + 12 * sin(i * 3)) - sin(s.ang) * q, Y = s.y - sin(s.ang) * (46 + 12 * sin(i * 3)) + cos(s.ang) * q; F.strip(g, X, Y, 40, 6, s.ang, ink("#e8fbff", 0.6 * e)); } } }); });
   },
@@ -190,10 +190,10 @@ kit("chenluo", {
     S.forEach(([da, off], i) => { const q = a + da, m = muzzle(u, q, n === 2 ? 30 : 36); if (n === 1) { const o = i < 3 ? off : 0, f = i === 3 ? 30 : i ? 0 : 16; m.x += -sin(a) * o + cos(a) * f; m.y += cos(a) * o + sin(a) * f; } E.shot({ u, ...m, ang: q, spd: 860, range: n === 2 ? 245 : 340, r: 10, dmg: n === 2 ? 400 : n ? 232 : 295, kb: 60, charge: n === 2 ? 0.7 : 0.45, tail: 7, draw: (g, s) => { F.spin(g, "shard" + (n === 2 ? 4 : c), s.x, s.y, s.z, s.d * 0.05 + i, 0.9 + 0.4 * sin(s.d * 0.02), 0.86); F.trail(g, s.T, 6, "#ffd24a", 0.7); } }); });
   },
   tick(E, u, dt) { if (u.k.sight > 0) u.k.sight -= dt; if (u.stealT > 0) u.stealT -= dt; },
-  hurt(E, u, h) { if (h.dot || u.k.sight > 0 || h.dmg < 120) return; u.k.sight = 8; E.text(u.x, u.y, 126, "看透", "#ffe07a"); E.fx({ t: 0.45, draw: (g, k) => F.sign(g, u.x, u.y, 34, 38, 8, k * 0.8, k, u.ang) }); return false; },
+  hurt(E, u, h) { if (h.dot || u.k.sight > 0 || h.dmg < 120) return; u.k.sight = 8; E.tag(u, "看透", "#ffe07a"); E.fx({ t: 0.45, draw: (g, k) => F.sign(g, u.x, u.y, 34, 38, 8, k * 0.8, k, u.ang) }); return false; },
   mul: (E, u) => (u.stealT > 0 ? 1.3 : 1) * (u.hp < u.max * 0.3 ? 0.9 : 1), fast: (u) => (u.hp < u.max * 0.3 ? 1.2 : 1),
   aura: (u) => (u.stealT > 0 ? "#ffd24a" : null),
-  go(E, u, a) { E.run(u, a, 185, 0.21, { dmg: 190, trail: "#ffd24a", pass: (t) => { t.weakT = 4; u.stealT = 4; E.text(t.x, t.y, 126, "被拆解", "#ffd98a"); } }); },
+  go(E, u, a) { E.run(u, a, 185, 0.21, { dmg: 190, trail: "#ffd24a", pass: (t) => { t.weakT = 4; u.stealT = 4; E.tag(t, "被拆解", "#ffd98a"); } }); },
   model: (E, u) => E.near(u, 900, false, (q) => !q.minion && q.char.id !== "chenluo"), /* 学谁 */
   cry: (E, u) => `复刻 · ${(KITS.chenluo.model(E, u) || { name0: "乐尼" }).name0}`,
   sup(E, u, a, v, pw) {
