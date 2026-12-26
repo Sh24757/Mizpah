@@ -106,7 +106,7 @@ export class Mesh {
     this.data = buf; this.idx = n > 65535 ? new Uint32Array(this.I) : new Uint16Array(this.I); this.count = this.I.length; this.P = this.I = null; return this;
   }
   /* 把第 a 到 b 个点压没：这一块就看不见了 */
-  wipe(a, b) { const f = new Float32Array(this.data); for (let i = a; i < b; i++) { f[i * 7] = f[i * 7 + 1] = f[i * 7 + 2] = 0; } this.dirty = [a, b]; }
+  wipe(a, b) { const f = new Float32Array(this.data); for (let i = a; i < b; i++) { f[i * 7] = f[i * 7 + 1] = f[i * 7 + 2] = 0; } (this.dirty || (this.dirty = [])).push([a, b]); }
 }
 /* 把一个多边形切成三角形 */
 function ears(p) {
@@ -160,7 +160,7 @@ export class Stage {
   constructor(canvas) {
     this.cv = canvas; const o = { antialias: true, alpha: false, stencil: true, depth: true, powerPreference: "high-performance" }; this.gl = canvas.getContext("webgl2", o) || canvas.getContext("webgl", o); if (!this.gl) throw new Error("no-webgl");
     this.gen = 1; this.cam = { x: 0, y: 0, tile: 40, pitch: 1.0, fov: 0.46 }; this.time = 0; this.L = norm(-0.42, 1, 0.5); this.sky = [0.12, 0.11, 0.2]; this.sun = [1.0, 0.98, 0.94]; this.shade = [0.62, 0.6, 0.76]; this.ink = [0.02, 0.015, 0.05]; this.deep = [0.13, 0.42, 0.62]; this.light = [0.42, 0.78, 0.88]; this.shadowA = 0.3; this.scale = 1;
-    this.solid = []; this.statics = []; this.under = new Batch(4200); this.over = new Batch(9000); this.glow = new Batch(7200); this.oneBone = Aff.id();
+    this.solid = []; this.statics = []; this.under = new Batch(6000); this.over = new Batch(15000); this.glow = new Batch(9000); this.oneBone = Aff.id();
     this.onLost = (e) => { e.preventDefault(); this.dead = true; }; this.onBack = () => { this.gen++; this.dead = false; this.setup(); }; canvas.addEventListener("webglcontextlost", this.onLost); canvas.addEventListener("webglcontextrestored", this.onBack); this.setup();
   }
   setup() {
@@ -186,10 +186,12 @@ export class Stage {
   use(k) { if (this.kind === k) return this.P[k].U; const g = this.gl, P = this.P[k]; this.kind = k; g.useProgram(P.p); const U = P.U; g.uniformMatrix4fv(U.VP, false, this.VP); if (U.L) g.uniform3fv(U.L, this.L); if (U.E) g.uniform3fv(U.E, this.eye); if (U.shade) g.uniform3fv(U.shade, this.shade); if (U.sun) g.uniform3fv(U.sun, this.sun); if (U.t) g.uniform1f(U.t, this.time); if (U.ink) g.uniform3fv(U.ink, this.ink); if (U.hole) g.uniform4f(U.hole, 0, 0, 0, 0); if (U.deep) { g.uniform3fv(U.deep, this.deep); g.uniform3fv(U.light, this.light); } return U; }
   bind(m) {
     const g = this.gl; if (!m.vb || m.gen !== this.gen || m.owner !== this) { m.vb = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, m.vb); g.bufferData(g.ARRAY_BUFFER, m.data, g.STATIC_DRAW); m.ib = g.createBuffer(); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.ib); g.bufferData(g.ELEMENT_ARRAY_BUFFER, m.idx, g.STATIC_DRAW); m.gen = this.gen; m.owner = this; m.dirty = null; (this.used || (this.used = new Set())).add(m); this.last = null; }
-    if (this.last === m && !m.dirty) return; g.bindBuffer(g.ARRAY_BUFFER, m.vb); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.ib); if (m.dirty) { const [a, b] = m.dirty; g.bufferSubData(g.ARRAY_BUFFER, a * STRIDE, new Uint8Array(m.data, a * STRIDE, (b - a) * STRIDE)); m.dirty = null; }
+    if (this.last === m && !m.dirty) return; g.bindBuffer(g.ARRAY_BUFFER, m.vb); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.ib); if (m.dirty) { for (const [a, b] of m.dirty) g.bufferSubData(g.ARRAY_BUFFER, a * STRIDE, new Uint8Array(m.data, a * STRIDE, (b - a) * STRIDE)); m.dirty = null; }
     for (let i = 0; i < 5; i++) g.enableVertexAttribArray(i); g.vertexAttribPointer(0, 3, g.FLOAT, false, STRIDE, 0); g.vertexAttribPointer(1, 4, g.BYTE, true, STRIDE, 12); g.vertexAttribPointer(2, 4, g.BYTE, true, STRIDE, 16); g.vertexAttribPointer(3, 4, g.UNSIGNED_BYTE, true, STRIDE, 20); g.vertexAttribPointer(4, 3, g.UNSIGNED_BYTE, true, STRIDE, 24); this.last = m;
   }
-  go(m) { const w = m.idx instanceof Uint32Array; if (m.count) this.gl.drawElements(this.gl.TRIANGLES, m.count, w ? this.gl.UNSIGNED_INT : this.gl.UNSIGNED_SHORT, (m.from || 0) * (w ? 4 : 2)); }
+  /* 不要的模型（上一局的场地）：把显卡里那份删掉 */
+  free(m) { if (!m || !m.vb || m.owner !== this) return; if (m.gen === this.gen) { this.gl.deleteBuffer(m.vb); this.gl.deleteBuffer(m.ib); } m.vb = null; this.used.delete(m); if (this.last === m) this.last = null; }
+  go(m) { const g = this.gl, w = m.idx instanceof Uint32Array, T = w ? g.UNSIGNED_INT : g.UNSIGNED_SHORT, b = w ? 4 : 2; if (m.parts) for (const [a, n] of m.parts) g.drawElements(g.TRIANGLES, n, T, a * b); else if (m.count) g.drawElements(g.TRIANGLES, m.count, T, 0); } /* parts：只画这几段（场地） */
 
   /* 排队画一个会动的东西。bones：骨头（没有就写一个 Aff）；o：flash [r,g,b,a] 盖一层颜色、alpha、line 描边多粗（0 不描）、shadow 有没有影子 */
   add(m, bones, o = {}) { this.solid.push({ m, B: bones, flash: o.flash || null, alpha: o.alpha ?? 1, line: o.line ?? 1, shadow: o.shadow !== false }); }
@@ -197,14 +199,14 @@ export class Stage {
   /* 画一帧。S：{ ground, sea, wall, bush, deco } 不动的几块，hole：草丛哪里变透明 [x, y, 半径, 透明度] */
   render(S) {
     if (this.dead) return; const g = this.gl; this.kind = ""; this.last = null; g.viewport(0, 0, this.cv.width, this.cv.height); g.clearColor(this.sky[0], this.sky[1], this.sky[2], 1); g.clearStencil(0); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); g.depthMask(true); g.colorMask(true, true, true, true); g.disable(g.BLEND); g.disable(g.STENCIL_TEST); g.depthFunc(g.LEQUAL); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT | g.STENCIL_BUFFER_BIT);
-    const one = this.oneBone, still = (k, m) => { const U = this.use(k); g.uniform4fv(U.B, one); if (U.T) g.uniform4f(U.T, 0, 0, 0, 0); if (U.A) g.uniform1f(U.A, 1); if (U.w) g.uniform1f(U.w, 1.7 / this.px * 0 + this.lineW(1)); this.bind(m); this.go(m); }, bones = (U, B) => { g.uniform4fv(U.B, B); };
+    const one = this.oneBone, still = (k, m) => { const U = this.use(k); g.uniform4fv(U.B, one); if (U.T) g.uniform4f(U.T, 0, 0, 0, 0); if (U.A) g.uniform1f(U.A, 1); if (U.w) g.uniform1f(U.w, this.lineW(1)); this.bind(m); this.go(m); }, bones = (U, B) => { g.uniform4fv(U.B, B); };
     if (S.ground) still("lit", S.ground); if (S.sea) still("sea", S.sea);
     /* 影子：压扁在地上，用模板保证叠在一起也不会更黑 */
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); g.enable(g.STENCIL_TEST); g.stencilFunc(g.EQUAL, 0, 255); g.stencilOp(g.KEEP, g.KEEP, g.INCR); g.disable(g.CULL_FACE);
-    { const U = this.use("shad"), a = this.shadowA; g.uniform4f(U.K, 0.03 * a, 0.02 * a, 0.1 * a, a); for (const m of [S.wall, S.deco, S.bush]) if (m) { g.uniform4fv(U.B, one); this.bind(m); this.go(m); } for (const s of this.solid) if (s.shadow && s.alpha > 0.5) { bones(U, s.B); this.bind(s.m); this.go(s.m); } }
+    { const U = this.use("shad"), a = this.shadowA; g.uniform4f(U.K, 0.03 * a, 0.02 * a, 0.1 * a, a); for (const m of S.lite ? [S.wall] : [S.wall, S.deco, S.bush]) if (m) { g.uniform4fv(U.B, one); this.bind(m); this.go(m); } for (const s of this.solid) if (s.shadow && s.alpha > 0.5) { bones(U, s.B); this.bind(s.m); this.go(s.m); } }
     g.disable(g.STENCIL_TEST); this.flush(this.under); g.enable(g.CULL_FACE); g.depthMask(true); g.disable(g.BLEND);
     for (const m of [S.wall, S.deco]) if (m) still("lit", m);
-    g.cullFace(g.FRONT); for (const m of [S.wall, S.deco]) if (m) still("line", m); g.cullFace(g.BACK);
+    g.cullFace(g.FRONT); for (const m of S.lite ? [S.wall] : [S.wall, S.deco]) if (m) still("line", m); g.cullFace(g.BACK);
     /* 人和东西 */
     const L = this.solid.filter((s) => s.alpha >= 0.99), T = this.solid.filter((s) => s.alpha < 0.99); { const U = this.use("lit"); g.uniform1f(U.A, 1); for (const s of L) { bones(U, s.B); const f = s.flash; g.uniform4f(U.T, f ? f[0] : 0, f ? f[1] : 0, f ? f[2] : 0, f ? f[3] : 0); this.bind(s.m); this.go(s.m); } }
     { const U = this.use("line"); g.cullFace(g.FRONT); g.uniform1f(U.A, 1); for (const s of L) if (s.line > 0) { bones(U, s.B); g.uniform1f(U.w, this.lineW(s.line)); this.bind(s.m); this.go(s.m); } g.cullFace(g.BACK); }

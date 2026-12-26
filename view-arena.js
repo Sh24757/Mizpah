@@ -1,20 +1,18 @@
-import {avatar} from "./profile.js?v=1798306433";
-import { keyAction } from "./keybinds.js?v=1798306433";
+import {avatar} from "./profile.js?v=1798322546";
+import { keyAction } from "./keybinds.js?v=1798322546";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1798306433";
-import { BOT_LEVELS } from "./fighter.js?v=1798306433";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798306433";
-import { h, toast } from "./util.js?v=1798306433";
-import { grantXP } from "./progress.js?v=1798306433"; /* 账号等级、角色熟练度 */
-import { touchControls, brawlControls, schemeToggle, startPadEdit } from "./controls.js?v=1798306433";
-import { createBrawl } from "./brawl.js?v=1798306433";
-import { brawlMenu, brawlResult } from "./brawl-menu.js?v=1798306433"; /* 长夜乱斗的开局页、结算页 */
-import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1798306433";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798306433";
-import { lungeToggle } from "./settings.js?v=1798306433";
-import { sfxToggle } from "./sfx.js?v=1798306433";
-import { charButton } from "./charselect.js?v=1798306433";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1798306433";
+import { createArena } from "./arena.js?v=1798322546";
+import { BOT_LEVELS } from "./fighter.js?v=1798322546";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798322546";
+import { h, toast } from "./util.js?v=1798322546";
+import { grantXP } from "./progress.js?v=1798322546"; /* 账号等级、角色熟练度 */
+import { touchControls, brawlControls, schemeToggle, startPadEdit } from "./controls.js?v=1798322546";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1798322546";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798322546";
+import { lungeToggle } from "./settings.js?v=1798322546";
+import { sfxToggle } from "./sfx.js?v=1798322546";
+import { charButton } from "./charselect.js?v=1798322546";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1798322546";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -23,9 +21,9 @@ function goBtn(href, label, solid) {
   return h("button", { class: "btn" + (solid ? " solid" : ""), onclick: () => { if (location.hash === href) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = href; } }, label);
 }
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1798306433"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1798306433";
-import { fmtTime } from "./util.js?v=1798306433";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1798322546"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1798322546";
+import { fmtTime } from "./util.js?v=1798322546";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -78,10 +76,10 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   arenaApi = api;
   const [mode, arg] = (sub || "").split("-");
   let arena = null, conn = null;
-  let fs = null;
+  let fs = null, bye = null; /* bye：长夜乱斗离开时要收的东西 */
   const onPageHide = () => { try { conn && conn.close(); } catch (_) {} }; /* 关页面 / 切走：马上告诉对面我走了，不用等服务器发现断线 */
   addEventListener("pagehide", onPageHide);
-  setCleanup(() => { removeEventListener("pagehide", onPageHide); arena && arena.destroy(); conn && conn.close(); if (fs) { fs.remove(); document.body.classList.remove("no-scroll"); } });
+  setCleanup(() => { removeEventListener("pagehide", onPageHide); arena && arena.destroy(); conn && conn.close(); bye && bye(); if (fs) { fs.remove(); document.body.classList.remove("no-scroll"); } });
   const head = (title, desc) => [h("a", { class: "back", href: "#arena" }, "← 竞技场"),
     h("div", { class: "page-head" }, h("h2", { text: title }), desc ? h("span", { class: "muted", text: desc }) : null)];
   const myName = (api.user && api.user.name) || "旅人";
@@ -113,7 +111,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         mcard("#arena-25d", "d25", "2.5D 对战（忍斗）", "平面走位：没有跳跃，上下是往里往外走，前后对不齐就打不到。里面有训练场和人机对决。"),
         mcard("#arena-pvp", "pvp", "好友对战", "开一个房间把房间号发给朋友，或者输入朋友的房间号加入。2D、2.5D 都可以。"),
         mcard("#arena-records", "rec", "战绩", "最近 10 场，可以看回放。"),
-        api.user && api.user.isAdmin && mcard("#arena-brawl", "brawl", "长夜乱斗 · 站长", "从上往下看的大乱斗：13 个角色、三张场地，活到最后的赢。暂时只有站长能玩。")));
+        api.user && api.user.isAdmin && mcard("#arena-brawl", "brawl", "长夜乱斗 · 站长", "3D 乱斗：13 个角色，四种玩法（十人求生，三对三抢源晶、足球、守灯）。暂时只有站长能玩。")));
     return;
   }
   if (mode === "2d" || mode === "25d") { /* 2D / 2.5D 合在一起：先选角色，再选训练场或人机对决 */
@@ -210,7 +208,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   let arenaSpeed = 1; /* 站长慢放 */
   let moreMenu = null; /* 暂停菜单里多出来的按钮（长夜乱斗：重开、换设置） */
   function pauseMenu() {
-    if (overlay.hidden === false) return;
+    if (overlay.hidden === false || fs.classList.contains("lobby")) return; /* 长夜乱斗的大厅、结算开着：没东西要暂停 */
     if (arena && arena.deathCam && arena.deathCam()) return; /* 死亡特写还在放：放完才能暂停 / 退出（切到后台时画面本来就停着，回来接着放） */
     const canPause = mode !== "pvp" && mode !== "join";
     if (canPause && arena && arena.setPaused) arena.setPaused(true);
@@ -218,7 +216,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
       touch() ? schemeToggle(swapPad) : null,
       touch() && canPause && mode !== "brawl" ? h("button", { class: "btn", onclick: () => { overlay.hidden = true; startPadEdit(pad, () => pauseMenu()); } }, "调整按键位置") : null,
         sfxToggle(h),
-        skinToggle(h, () => padChar),
+        mode === "brawl" ? null : skinToggle(h, () => padChar), /* 乱斗的样子在它自己的选角色页里换 */
         padChar && padChar.style !== "ranged" && !padChar.tide && !["ninja", "ninjatrain", "brawl"].includes(mode) && !padBelt ? lungeToggle() : null, /* 忍斗、乱斗没有这个动作 */
         canPause && !["train", "ninjatrain", "brawl"].includes(mode) && api.user && api.user.isAdmin ? adminTools() : null, /* 乱斗没有单挑计时 */
         canPause && mode !== "train" && mode !== "ninjatrain" && api.user && api.user.isAdmin ? speedToggle(h, () => arenaSpeed, (k) => { arenaSpeed = k; arena && arena.setSpeed && arena.setSpeed(k); }) : null,
@@ -248,25 +246,28 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   // ---------- 长夜乱斗（俯视） ----------
   if (mode === "brawl" && !(api.user && api.user.isAdmin)) { $view.append(h("div", { class: "card" }, h("h2", { text: "长夜乱斗" }), h("p", { class: "muted", text: "这个模式还在完善，暂时只有站长能玩。" }), h("a", { class: "btn", href: "#arena" }, "返回竞技场"))); return; } /* 长夜乱斗还没完善，先只给站长 */
   if (mode === "brawl") {
-    let last = null; /* 这一局的设置：再来一局用 */
-    const menu = () => { fs.classList.remove("watching"); if (arena) arena.destroy(); arena = null; brawlMenu(overlay, { char, touch: touch(), onChar: (c) => { char = padChar = c; saveMyChar(c.id); }, go }); };
-    const pay = async (n) => { /* 源晶进存档，返回一句话 */
-      if (!n) return ""; if (!api.user) return `登录后能拿 ${CURRENCY.icon} ${n}`;
-      try { const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }; await api.savePlayer({ ...p, crystals: (p.crystals || 0) + n }); return `获得 ${CURRENCY.icon} ${n} ${CURRENCY.name}`; } catch (e) { return "源晶没存上：" + api.errText(e); }
-    };
+    $view.append(...head("长夜乱斗")); fs.classList.add("lobby"); const exit = () => h("a", { class: "btn solid", href: "#arena" }, "返回"); let B = null; overlay.hidden = true; /* 3D 那几个文件大，进来了才下载 */
+    try { B = await Promise.all([import("./brawl.js?v=1798322546"), import("./brawl-menu.js?v=1798322546"), import("./brawl-view.js?v=1798322546")]); } catch (e) { console.warn("乱斗没下载完", e); show("没下载下来", ["网断了一下，退出去再进来试试。"], [exit()]); return; }
+    if (!fs.isConnected) return; const [{ createBrawl }, { brawlLobby, brawlPay }, { closeStage }] = B; let L = null, last = null;
+    const stop = () => { fs.classList.remove("watching"); overlay.hidden = true; if (arena) arena.destroy(); arena = null; };
+    const setting = () => show("设置", [], [touch() ? schemeToggle(swapPad) : null, sfxToggle(h), h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; } }, "好了")]);
     const go = (q) => {
-      last = q; fs.classList.remove("watching"); if (arena) arena.destroy(); overlay.hidden = true; char = padChar = ownOr(char.id); let page = null;
-      const G = arena = createBrawl(canvas, { char, myName, ...q, touch: touch(), hooks: {
-        onEnd: (r, gone) => { /* gone：结算还没出来人就走了，源晶照发 */
-          const paid = pay(r.reward); paid.then(() => grantXP(api, { chars: [char.id], mode: "brawl", won: r.rank <= Math.max(1, Math.ceil(r.total / 3)) })); if (gone) return;
-          const open = () => { fs.classList.remove("watching"); G.setQuiet(true); page = brawlResult(overlay, r, { paid, again: () => go(last), menu, watch: () => { overlay.hidden = true; fs.classList.add("watching"); G.setQuiet(false); } }); }; open();
-          G.onOver((name) => { if (arena !== G) return; page.done(name); if (fs.classList.contains("watching")) open(); }); /* 看完了：结算页再出来，写上谁赢了 */
-        } } });
-      G.setSpeed(arenaSpeed); G.start();
+      last = q; stop(); L.enter(q); /* 先让进场画面亮出来，再搭场地（要半秒左右） */
+      requestAnimationFrame(() => setTimeout(() => {
+        if (!fs.isConnected || L.page !== "enter") return; const me = L.char; let page = null;
+        const G = arena = createBrawl(canvas, { char: me, myName, ...q, touch: touch(), hooks: {
+          onEnd: (r, gone) => { /* gone：结算还没出来人就走了，源晶和奖杯照存 */
+            const paid = brawlPay(api, r, me.id); paid.then(() => grantXP(api, { chars: [me.id], mode: "brawl", won: r.mode === "solo" ? r.rank <= 3 : r.win > 0 })); if (gone) return;
+            const open = () => { fs.classList.remove("watching"); G.setQuiet(true); G.setHidden(true); page = L.result(r, { paid, again: () => go(last), watch: () => { fs.classList.add("watching"); G.setHidden(false); G.setQuiet(false); } }); }; open();
+            G.onOver((name) => { if (arena !== G) return; page.done(name); if (fs.classList.contains("watching")) open(); }); /* 看完了：结算页再出来，写上谁赢了 */
+          } } });
+        G.setSpeed(arenaSpeed); G.start(); G.setPaused(true); L.lineup(G.lineup(), G.info(), () => { if (arena === G) G.setPaused(false); });
+      }, 30));
     };
-    moreMenu = () => [h("button", { class: "btn", onclick: () => go(last) }, "重开"), h("button", { class: "btn", onclick: menu }, "换设置")];
-    $view.append(...head("长夜乱斗"));
-    menu(); return;
+    try { L = brawlLobby(fs, canvas, { api, char: ownOr(char.id), name: myName, touch: touch(), onChar: (c) => { char = padChar = c; saveMyChar(c.id); }, play: go, setting, leave: stop, quit: () => { location.hash = "#arena"; } }); }
+    catch (e) { console.warn("开不了 3D", e); show("这个浏览器开不了 3D", ["长夜乱斗是 3D 的。换新一点的 Chrome、Edge 或者 Safari 打开就行。", "本来用的就是它们的话，看看浏览器设置里的「硬件加速」是不是关了。"], [exit()]); return; }
+    bye = () => { L.close(); closeStage(); }; moreMenu = () => [h("button", { class: "btn", onclick: () => go(last) }, "重开"), h("button", { class: "btn", onclick: () => { stop(); L.home(); } }, "回大厅")];
+    L.home(); return;
   }
 
   // ---------- 训练场 ----------

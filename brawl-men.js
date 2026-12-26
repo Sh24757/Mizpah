@@ -1,7 +1,7 @@
 /* 长夜乱斗的 13 个 3D 小人（2026-12-26）：样子、拿武器的姿势、走路、每一下攻击的动作。照各人的经典造型做，不用外部模型。
    坐标：X 往右、Y 往上、Z 朝前，人面朝 +Z，所以右手在 -X。站着连头发大约 70 高（一格地是 60）。
    一个人是一整块模型，每个点跟着一两根骨头走；Figure 每一帧算出 22 根骨头的位置，交给 brawl-gl.js 画。 */
-import { Mesh, Aff, BONES, rgb, tone, mix } from "./brawl-gl.js?v=1798306433";
+import { Mesh, Aff, BONES, rgb, tone, mix } from "./brawl-gl.js?v=1798322546";
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 /* 骨头：胯、胸、头，右 / 左的上臂和前臂，右 / 左的腿和脚，右 / 左手的武器，披风上下，头发上下，裙摆，头顶的小东西，另外三根随便用 */
@@ -383,7 +383,12 @@ const DASHES = {
   tengxi: { up: 9, ln: 0.7, R: [-17, 27, -6], a: [-2.6, 0.2, 0], L: [17, 27, -6] }, chenluo: { ln: 0.45, L: [5, 26, 19], R: [-15, 22, -8], a: [-2.8, 0.3, 0], tw: -0.4 }, kairi: { ln: 0.4, R: [-4, 28, 19], a: [0, 0.05, 0], L: [14, 20, -6], st: 0.8 },
   gaoerde: { L: [2, 24, 18], b: [0, 1.5, 0], R: [-15, 21, -6], a: [0, 0.1, 0], ln: 0.45, hy: -2, tw: -0.3 }, pulis: { ln: 0.5, R: [-16, 22, -9], a: [-2.8, 0.1, 0], L: [14, 26, 8] }
 };
-for (const id in MEN) { const M = MEN[id], A = (M.acts = ACTS[id]); if (!A[1]) A[1] = A[0]; if (!A[2]) A[2] = A[0]; M.holds = { dash: DASHES[id] || DASH, win: (A.sup.poses || A.sup)[1], ...M.holds }; }
+/* 赢了以后摆的姿势；没写的用大招打出去那一下 */
+const WINS = {
+  lenie: { R: [-17, 30, 8], a: [-0.75, 1.0, 0.3], L: [15, 36, 7], ln: -0.1, tw: -0.12, st: 0.4 }, selians: { R: [-3, 25, 16], a: [0, 1.5, 0], L: [4, 22, 15], th: 1, ln: -0.06 }, ximeng: { L: [20, 36, 8], b: [-1.1, 1.3, 0], R: [-15, 17, 3], ln: -0.1, tw: -0.1 },
+  yanxin: { R: [-20, 38, 4], a: [0.6, 1.4, 1.4], L: [20, 38, 4], ln: -0.14, hy: -1, st: 0.5 }, gaoerde: { R: [-16, 38, 4], a: [0.12, 1.42, 0], L: [13, 21, 11], b: [0.2, 1.5, 0], ln: -0.1 }, pulis: { R: [-18, 32, 6], a: [-0.4, 1.12, 0], L: [14, 17, 1], ln: -0.12 }
+};
+for (const id in MEN) { const M = MEN[id], A = (M.acts = ACTS[id]); if (!A[1]) A[1] = A[0]; if (!A[2]) A[2] = A[0]; M.holds = { dash: DASHES[id] || DASH, win: WINS[id] || (A.sup.poses || A.sup)[1], ...M.holds }; }
 
 /* ================= 动起来 =================
    一个姿势是 23 个数：右手、左手在哪（胸前的坐标），右 / 左武器朝哪（[左右, 上下, 自转]，0 是正前方，左边为正），胸扭多少 tw、前倾 ln、侧歪 rl、整个人转 sp、胯升降 hy、胯前后 hz、头 hd、弓步 st（正的是右脚在前）、离地 up、左手有几成也握在武器上 th */
@@ -425,7 +430,7 @@ export class Figure {
     this.run += (clamp(sp / 150, 0, 1) - this.run) * Math.min(1, dt * 14); const r = this.run, f = G.f || 1; this.ph = (this.ph + dt * 12.5 * f * clamp(sp / 210, 0.5, 1.5) * (sp > 8 ? 1 : 0)) % TAU; const ph = this.ph;
     /* 平时的姿势：站着喘气，跑起来手跟着摆 */
     const L = blend(this.live, P.idle, P.run, r), br = sin(t * 2.1) * (1 - r); L[1] += br * 0.7; L[4] += br * 0.7; L[7] += br * 0.04; const sw = cos(ph) * r * (G.arm ?? 1); L[2] -= sw * 3.4; L[5] += sw * 5; L[4] += abs(sw) * 1.2; L[AT.tw] -= cos(ph) * r * (G.twist ?? 0.16); L[AT.rl] += sin(ph) * r * (G.sway || 0); if (lz < -0.2) L[AT.ln] *= 0.2;
-    if (s.hold && P.holds[s.hold]) { this.held = P.holds[s.hold]; this.hw = Math.min(1, this.hw + dt * 9); } else this.hw = Math.max(0, this.hw - dt * 6); if (this.hw > 0) blend(L, L, this.held, easeIO(this.hw));
+    if (s.hold && P.holds[s.hold]) { this.held = P.holds[s.hold]; this.hw = Math.min(1, this.hw + dt * 9); } else this.hw = Math.max(0, this.hw - dt * 6); if (this.hw > 0 && this.held) blend(L, L, this.held, easeIO(this.hw));
     /* 出招：先往后收（wind），打出去（hit），甩过头（thru），再回到平时 */
     const a = s.act, Q = a && P.acts[a.n]; if (a !== this.act) { this.act = a; p[15] -= TAU * Math.round(p[15] / TAU); this.from.set(p); }
     if (Q && Q.when && a.k < 1) { const T = Q.when; let i = 0; while (i < T.length && a.k > T[i]) i++; if (i === 0) blend(p, this.from, Q[0], easeOut(a.k / T[0])); else if (i < T.length) blend(p, Q[i - 1], Q[i], easeIO((a.k - T[i - 1]) / (T[i] - T[i - 1]))); else blend(p, Q[i - 1], L, easeIO((a.k - T[i - 1]) / (1 - T[i - 1]))); }
