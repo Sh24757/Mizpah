@@ -6,7 +6,7 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798246986";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798247091";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;

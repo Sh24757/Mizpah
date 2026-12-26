@@ -1,6 +1,7 @@
 // 小游戏《星夜滑翔》：在弥斯迦的夜空里自由滑翔，拾取星光与源晶碎片，躲开暗影弹幕和裂隙。
-import { h } from "./util.js?v=1798246986";
-import { sfx } from "./sfx.js?v=1798246986";
+import { h } from "./util.js?v=1798247091";
+import { sfx } from "./sfx.js?v=1798247091";
+import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798247091";
 
 export const meta = {
   id: "glide",
@@ -52,7 +53,8 @@ export function create(root, { onScore, api, best = 0 } = {}) {
   }
   function hud() {
     if (!S) return;
-    hearts.textContent = "♥".repeat(S.p.hp) + "♡".repeat(Math.max(0, 3 - S.p.hp));
+    const cap = S.p.maxHp || 3;
+    hearts.textContent = "♥".repeat(Math.max(0, S.p.hp)) + "♡".repeat(Math.max(0, cap - S.p.hp));
     const bits = [`${S.score} 分`];
     if (S.combo > 1) bits.push(`${S.combo} 连`);
     if (S.p.shield > 0) bits.push("护盾");
@@ -67,9 +69,12 @@ export function create(root, { onScore, api, best = 0 } = {}) {
   }
   function floatText(x, y, t, col) { S.texts.push({ x, y, t, col, life: 0.85 }); }
 
-  function reset() {
+  let aid = { shield: false, life: false }, revived = false;
+  function reset(pick) {
+    if (pick) { aid = pick; revived = false; }
+    const hp = 3 + (aid.life ? 1 : 0);
     S = {
-      p: { x: W * 0.5, y: H * 0.62, vx: 0, vy: 0, r: 7, hp: 3, inv: 1.8, shield: 0, magnet: 0, face: -Math.PI / 2 },
+      p: { x: W * 0.5, y: H * 0.62, vx: 0, vy: 0, r: 7, hp, maxHp: hp, inv: 1.8, shield: aid.shield ? 8 : 0, magnet: 0, face: -Math.PI / 2 },
       bits: [], shots: [], warns: [], rifts: [], picks: [], parts: [], texts: [], trail: [],
       score: 0, combo: 0, comboT: 0, time: 0, spawn: 1.1, pickT: 9, shake: 0, flash: 0, hurtFlash: 0
     };
@@ -177,7 +182,23 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     }
     p.hp--; p.inv = 1.15; S.combo = 0; S.comboT = 0; S.shake = 10; S.hurtFlash = 0.28;
     burst(p.x, p.y, "#ff7a8a", 18, 220); sfx.hurt(); hud();
-    if (p.hp <= 0) endRun();
+    if (p.hp <= 0) offerEnd();
+  }
+  function offerEnd() {
+    dead = true; started = false;
+    if (!revived) {
+      miniRevive(overlay, {
+        api, title: "夜色吞没了滑翔", line: `得分 ${S.score}。可以花源晶复活一次。`,
+        onRevive: () => {
+          revived = true; dead = false; started = true; paused = false; pauseBtn.hidden = false;
+          S.p.hp = Math.max(1, S.p.maxHp); S.p.inv = AID.mini.inv; S.p.shield = Math.max(S.p.shield, 1.2);
+          S.shots = []; S.warns = []; S.rifts = []; hud();
+        },
+        onGiveUp: () => endRun()
+      });
+      return;
+    }
+    endRun();
   }
 
   /* 按分数发源晶，返回结算页要写的那句话 */
@@ -209,7 +230,7 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     overlay.replaceChildren(
       h("h2", { text: title }),
       msg,
-      h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; resize(); reset(); sfx.go(); canvas.scrollIntoView({ block: "nearest", inline: "nearest" }); } }, "再滑一次")
+      h("button", { class: "btn solid", onclick: () => { resize(); showStart("再滑一次"); } }, "再滑一次")
     );
     overlay.hidden = false;
     grantGems(S.score).then((t) => { msg.textContent = line + "\n" + t; }); /* 只改这一局的那段字，存档慢也不会写到下一局的结算页上 */
@@ -439,13 +460,12 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     if (!dead && started && !paused) update(dt);
     if (S || W) draw();
   }
-  function showStart() {
-    overlay.replaceChildren(
-      h("h2", { text: "星夜滑翔" }),
-      h("p", { text: "拖动屏幕自由走位，手指不必按在角色上。\n电脑也可以用鼠标拖，或方向键 / WASD。\n拾取星光与源晶碎片，躲开暗影弹和裂隙。\n金色护盾能挡一下，紫色磁铁会吸附近的碎片。" }),
-      h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; resize(); reset(); sfx.go(); canvas.scrollIntoView({ block: "nearest", inline: "nearest" }); } }, "开始")
-    );
-    overlay.hidden = false;
+  function showStart(label = "开始") {
+    miniPrep(overlay, {
+      title: "星夜滑翔", api, startLabel: label,
+      lines: ["拖动屏幕自由走位，手指不必按在角色上。\n电脑也可以用鼠标拖，或方向键 / WASD。\n拾取星光与源晶碎片，躲开暗影弹和裂隙。\n金色护盾能挡一下，紫色磁铁会吸附近的碎片。"],
+      onStart: (pick) => { resize(); reset(pick); sfx.go(); canvas.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    });
   }
 
   const pos = (e) => ({ x: e.clientX, y: e.clientY });
@@ -472,7 +492,7 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if ((e.code === "Enter" || e.code === "Space") && overlay.hidden === false) {
       if (root.contains(e.target) || e.target === document.body) e.preventDefault(); if (e.repeat) return; /* 不然这一下还会再点到有焦点的按钮（刚继续又暂停） */
-      const btn = overlay.querySelector("button"); if (btn) btn.click();
+      const btn = overlay.querySelector("button.solid") || overlay.querySelector("button"); if (btn) btn.click();
     }
   };
   const ku = (e) => { keys[e.code] = false; };
