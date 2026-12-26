@@ -1,5 +1,7 @@
 // 小游戏《彩窗工坊》：画铅条、选玻璃上色，看阳光透过彩窗照到地上。没有分数，做好的窗存在这台设备（localStorage msj_glass_*）。
-import { h } from "./util.js?v=1798247246";
+import { h } from "./util.js?v=1798248406";
+import { LOOKS, lookOwned, buyLook, glassTypeOf, myRim, refreshLooks, equipLook } from "./looks.js?v=1798248406";
+import { gemSay } from "./characters.js?v=1798248406";
 
 export const meta = { id: "glass", name: "彩窗工坊", desc: "画出铅条，挑选玻璃，看阳光透过你的彩窗洒在地上。", icon: "❖" };
 
@@ -7,6 +9,7 @@ const HTML = `<div class="sg-stage"><canvas id="sg-gl"></canvas><canvas id="sg-o
 <div class="sg-panel">
 <div class="sg-bar"><div id="sg-tools" role="group" aria-label="工具"></div><button id="sg-undo" aria-label="撤销" title="撤销（Ctrl Z）"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button id="sg-redo" aria-label="重做" title="重做（Ctrl Shift Z）"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></div>
 <section><div id="sg-sw"></div><p id="sg-name"></p><div class="sg-row" id="sg-types" role="group" aria-label="玻璃纹理"></div>
+<div class="sg-row" id="sg-rims" role="group" aria-label="金属镶边"></div>
 <div class="sg-row"><button id="sg-recolour">换一套颜色</button><button id="sg-fillall">透明的全上色</button></div></section>
 <section><h3>光</h3><label class="sg-slide"><span>时间 <output id="sg-timeo"></output></span><input type="range" id="sg-time" min="0" max="1" step="0.005"></label>
 <label class="sg-slide"><span>空气里的灰尘 <output id="sg-hazeo"></output></span><input type="range" id="sg-haze" min="0" max="1" step="0.01"></label>
@@ -18,14 +21,15 @@ const HTML = `<div class="sg-stage"><canvas id="sg-gl"></canvas><canvas id="sg-o
 <section><h3>我的彩窗</h3><div class="sg-shelf" id="sg-mine"></div><p class="muted" id="sg-none">把做好的窗收在这里，以后还能打开。只存在这台设备的浏览器里。</p><div class="sg-row"><button id="sg-keep">收藏这扇窗</button></div></section>
 </div>`;
 
-export function create(root) {
+export function create(root, { api } = {}) {
 const box=h("div",{class:"sg"});box.innerHTML=HTML;root.append(box);
 const $=i=>box.querySelector("#sg-"+i);
 const TAU=Math.PI*2;
 const SH={arch:[768,1024,384,430],rose:[896,896,448,448],panel:[1024,768,512,384]};
 const CLEAR='#e9f1ee';
 const GLASS=[['宝石红','#b80f2b'],['石榴红','#6f0f2c'],['玫瑰粉','#e0668f'],['珊瑚','#ee6a48'],['橘色','#f0861c'],['金色','#f6b526'],['麦黄','#f7dd80'],['嫩绿','#9cc63c'],['翠绿','#12834a'],['深林绿','#0e5138'],['水青','#39b9b0'],['天蓝','#7cc4ea'],['钴蓝','#1c49c4'],['夜蓝','#182a78'],['紫罗兰','#6330a6'],['浅紫','#b592dc'],['棕褐','#8d4a22'],['奶白','#f8ecd9'],['透明',CLEAR],['烟灰','#6d7482']];
-const TYPES=['光面','气泡','锤纹','云絮','水波'];
+const TYPES=['光面','气泡','锤纹','云絮','水波','珠光琉璃','星砂碎晶','冰裂纹','虹彩棱镜'];
+const RIMS=LOOKS.rim;
 const TOOLS=[['draw','手绘','M4 19c3-9 6 3 9-5s4-8 7-9','画铅条，线头会自动接到旁边的铅条上。'],['line','直线','M5 19 19 5','拖出一条直的铅条。'],['circle','圆','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 12h.01','从圆心往外拖。'],['glass','上色','M12 3 20 9l-3 11H7L4 9zM4 9l8 4 8-4M12 13v7','点一块玻璃，或者一路划过去上色。'],['pick','取色','m14 6 4 4M4 20l1-4 9-9 3 3-9 9zM15 5l2-2 4 4-2 2','点一块玻璃，取它的颜色和纹理。'],['cut','拆除','M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13','点一条铅条，把它拆掉。']];
 
 /* ---------- 图样：一层层形状叠起来，上面的挡住下面的铅条 ---------- */
@@ -97,13 +101,13 @@ const PNAME={Sunrise:'日出',Rose:'玫瑰窗',Tulips:'郁金香',Prairie:'几�
 
 /* ---------- 当前这扇窗、撤销、存档 ---------- */
 let S=null,B=null,past=[],next=[],V={};
-const U={tool:'glass',c:'#b80f2b',t:0,sym:1,lead:9,time:.36,haze:.45};
+const U={tool:'glass',c:'#b80f2b',t:0,sym:1,lead:9,time:.36,haze:.45,rim:'lead'};
 const get=k=>{try{return JSON.parse(localStorage.getItem('msj_glass_'+k))}catch{return null}},put=(k,v)=>{try{localStorage.setItem('msj_glass_'+k,JSON.stringify(v));return 1}catch{return 0}};
 const ok=d=>d&&SH[d.shape]&&Array.isArray(d.s)&&Array.isArray(d.seeds)&&d.s.every(s=>Array.isArray(s.p)&&s.p.length>3)&&d.seeds.every(s=>/^#[0-9a-f]{6}$/i.test(s[2]));
 let saveT;const flush=()=>{clearTimeout(saveT);if(S){put('now',S);put('ui',U)}},later=()=>{clearTimeout(saveT);saveT=setTimeout(flush,400)};
-const show=d=>{S=d;B=build(d.shape,d.s);seedIn(B,d.seeds);upload(1);layout();sync();later()};
+const show=d=>{S=d;if(!S.rim)S.rim=U.rim||'lead';U.rim=S.rim;B=build(d.shape,d.s);seedIn(B,d.seeds);upload(1);layout();sync();later()};
 const mark=()=>{past.push(S);if(past.length>80)past.shift();next=[]};
-const setLines=s=>{const O=B,shape=S.shape;mark();B=build(shape,s);inherit(B,O);S={shape,s,seeds:seedsOf(B)};upload(1);sync();later()};
+const setLines=s=>{const O=B,shape=S.shape,rim=S.rim||U.rim;mark();B=build(shape,s);inherit(B,O);S={shape,s,seeds:seedsOf(B),rim};upload(1);sync();later()};
 const painted=()=>{S={...S,seeds:seedsOf(B)};upload(0);sync();later()};
 const undo=()=>{if(past.length){next.push(S);show(past.pop())}},redo=()=>{if(next.length){past.push(S);show(next.pop())}};
 const load=d=>{if(S)mark();show(d)};
@@ -113,7 +117,7 @@ const VS=`#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0,1);}`;
 const COM=`#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D T,G,R;uniform vec2 res,L,win;uniform vec4 view;uniform vec3 eye,sun;uniform float B,day,haze;uniform int shape;out vec4 o;
+uniform sampler2D T,G,R;uniform vec2 res,L,win;uniform vec4 view;uniform vec3 eye,sun;uniform float B,day,haze;uniform int shape;uniform int rim;out vec4 o;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 float fb(vec2 p){return ns(p)*.5+ns(p*2.1+7.)*.27+ns(p*4.3+3.)*.15+ns(p*8.7)*.08;}
@@ -132,6 +136,10 @@ float ht(vec2 p,int t,float r){float a=r*6.28;p=mat2(cos(a),sin(a),-sin(a),cos(a
  if(t==2){vec2 q=p*30.,i=floor(q);float m=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y);vec2 c=g+vec2(h1(i+g),h1(i+g+31.));m=min(m,length(c-fract(q)));}return m*1.9;}
  if(t==3)return fb(p*vec2(5.,2.)+fb(p*4.)*2.5)*1.3;
  if(t==4)return .5+.55*sin(p.y*62.+ns(p*7.)*7.);
+ if(t==5)return .42+.38*fb(p*3.2)+.22*ns(p*11.);
+ if(t==6){float s=0.;for(int k=0;k<3;k++){vec2 q=p*(18.+11.*float(k)),i=floor(q);s+=h1(i+float(k)*7.)>.82?smoothstep(.18,.02,length(fract(q)-.5)):0.;}return s*.85+ns(p*8.)*.25;}
+ if(t==7){float c=abs(sin(p.x*22.+ns(p*5.)*4.))+abs(sin(p.y*19.-ns(p*6.)*3.));return smoothstep(1.55,1.92,c);}
+ if(t==8)return .5+.5*sin((p.x+p.y)*28.+fb(p*4.)*6.);
  return fb(p*vec2(9.,2.5));}
 void main(){vec2 f=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),w=wallAt(f);float px=1./view.z,H=sin(day*3.1416);vec3 amb=mix(vec3(.075,.052,.082),vec3(.17,.155,.158),H),c;
  vec3 mean=textureLod(T,vec2(.5),9.).rgb*sun;
@@ -141,10 +149,16 @@ void main(){vec2 f=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),w=wallAt(f);float p
    vec2 q=w+n*.13;vec2 spot=vec2(-L.x*.24,B+win.y*(.3+.42*H));float glow=exp(-dot(q-spot,q-spot)*5.5);
    vec3 sky=mix(vec3(.5,.55,.66),vec3(.92,.95,1.),H)*(.62+.3*(q.y-B)/win.y+.22*fb(q*3.+4.))+sun*glow*1.15;
    vec3 gl=pow(t.rgb,vec3(1.+.35*(a-.5)))*(.86+.28*r);if(ty==3)gl=mix(gl,vec3(.85,.82,.76),smoothstep(.62,1.05,a)*.55);
+   if(ty==5){gl=mix(gl,gl*1.22+vec3(.16,.14,.20),smoothstep(.2,.85,a)*.7);gl+=vec3(.08,.07,.1)*a;}
+   if(ty==6)gl+=vec3(.18,.16,.12)*smoothstep(.55,1.,a);
+   if(ty==7)gl=mix(gl,gl*vec3(.82,.92,1.05)+vec3(.08),smoothstep(.4,.95,a)*.5);
+   if(ty==8){float hue=fract(a*.7+w.x*.15+w.y*.1);gl+=.16*vec3(abs(hue*6.-3.)-1.,2.-abs(hue*6.-2.),2.-abs(hue*6.-4.));}
    float bd=textureLod(G,u,0.).b*255.-128.;gl*=mix(.5,1.,smoothstep(0.,60.,bd));
    vec3 lit=gl*sky*(1.2+dot(n,vec2(-.6,.8))*.9);
    vec2 k=1.6/vec2(sz);vec2 gr=vec2(textureLod(G,u+vec2(k.x,0),0.).b-textureLod(G,u-vec2(k.x,0),0.).b,textureLod(G,u-vec2(0,k.y),0.).b-textureLod(G,u+vec2(0,k.y),0.).b);
-   vec3 lead=vec3(.034,.033,.038)*(.7+.6*ns(w*60.))+vec3(.2,.2,.23)*max(0.,dot(gr,vec2(-.55,.8)))*3.*amb.g*4.+textureLod(T,u,4.).rgb*.035;
+   vec3 rimc=rim==1?vec3(.62,.46,.16):rim==2?vec3(.62,.66,.74):rim==3?vec3(.48,.28,.18):vec3(.034,.033,.038);
+   vec3 lead=rimc*(.7+.6*ns(w*60.))+vec3(.2,.2,.23)*max(0.,dot(gr,vec2(-.55,.8)))*3.*amb.g*4.+textureLod(T,u,4.).rgb*.035;
+   if(rim>0)lead+=rimc*.18;
    c=mix(lead,lit,t.a);
   }else{vec2 e=vec2(.002,0);vec2 n=normalize(vec2(sd(w+e)-d,sd(w+e.yx)-d)+1e-5);
    float row=floor(w.y/.17),off=mod(row,2.)*.19+h1(vec2(row,3.))*.08;vec2 b=vec2((w.x+off)/.38,w.y/.17),id=floor(b),q=fract(b);vec2 m=min(q,1.-q)*vec2(.38,.17);
@@ -154,7 +168,7 @@ void main(){vec2 f=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),w=wallAt(f);float p
    c=st*amb*(1.-.28*smoothstep(.3,1.6,length(w-vec2(0,.6))));
    c+=st*near*exp(-d*7.)*.34+st*mean*exp(-w.y*2.6)*.55*exp(-w.x*w.x*.7);
    float s1=.045,s2=.085;vec3 pl=vec3(.66,.59,.52)*(.8+.3*fb(w*19.));float side=dot(n,vec2(-.3,-.8));
-   if(d<s1){float k=d/s1;c=pl*(amb*(.45+.35*k+.3*side)+near*(1.05-.7*k));}
+   if(d<s1){float k=d/s1;c=pl*(amb*(.45+.35*k+.3*side)+near*(1.05-.7*k));if(rim>0)c=mix(c,(rim==1?vec3(.72,.54,.2):rim==2?vec3(.7,.74,.82):vec3(.55,.32,.2))*(amb*.8+near*.7), .72);}
    else if(d<s2){float k=(d-s1)/(s2-s1),nn=cos(k*3.1416);c=pl*(amb*(1.05-nn*side*.55)+near*max(nn,0.)*.33);c*=smoothstep(0.,.12,k)*.5+.5;}
    else c*=1.-.45*exp(-(d-s2)*50.);
    c*=smoothstep(-.01,.05,w.y)*.35+.65;}
@@ -170,7 +184,7 @@ void main(){vec2 f=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y),w=wallAt(f);float p
 const cv=$('gl'),ov=$('over'),ox=ov.getContext('2d');let gl,pr,ps,tex={},fbo,u={},dirty=0;
 function initGL(){gl=cv.getContext('webgl2',{antialias:false,alpha:false});if(!gl)return;
  const prog=fs=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)&&!gl.isContextLost())console.error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){gl=null;return}
-  const m={};for(const n of['T','G','R','res','L','win','view','eye','sun','B','day','haze','shape'])m[n]=gl.getUniformLocation(p,n);u[fs]=m;return p};
+  const m={};for(const n of['T','G','R','res','L','win','view','eye','sun','B','day','haze','shape','rim'])m[n]=gl.getUniformLocation(p,n);u[fs]=m;return p};
  pr=prog(ROOM);if(!gl)return;ps=prog(SHAFT);if(!gl)return;for(const k of['T','G','R']){tex[k]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,k=='T'?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)}
  fbo=gl.createFramebuffer();gl.bindVertexArray(gl.createVertexArray())}
 let flat=null;
@@ -186,7 +200,7 @@ function layout(){const r=cv.parentElement.getBoundingClientRect(),dpr=Math.min(
 const draw=()=>{if(!dirty)dirty=requestAnimationFrame(render)};
 function render(){cancelAnimationFrame(dirty);dirty=0;if(!gl)return over();if(!V.s||gl.isContextLost())return;const t=U.time,h=Math.sin(t*Math.PI),l=[(.5-t)*1.9,.95+1.15*h],w=Math.pow(h,.7),f=.42+.58*w,sun=[1.12*f,(.56+.44*w)*f,(.3+.6*w)*f];
  const pass=(p,fs,W,H,k)=>{const m=u[fs];gl.useProgram(p);gl.viewport(0,0,W,H);['T','G','R'].forEach((n,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,p==ps&&n=='R'?null:tex[n]);gl.uniform1i(m[n],i)});gl.activeTexture(gl.TEXTURE0);
-  gl.uniform2f(m.res,W,H);gl.uniform2f(m.L,...l);gl.uniform2f(m.win,V.ww,V.wh);gl.uniform4f(m.view,V.x*k,V.y*k,V.s*k,0);gl.uniform3f(m.eye,0,.95,2.6);gl.uniform3f(m.sun,...sun);gl.uniform1f(m.B,V.b);gl.uniform1f(m.day,t);gl.uniform1f(m.haze,U.haze*2.4);gl.uniform1i(m.shape,{arch:0,rose:1,panel:2}[S.shape]);gl.drawArrays(gl.TRIANGLES,0,3)};
+  gl.uniform2f(m.res,W,H);gl.uniform2f(m.L,...l);gl.uniform2f(m.win,V.ww,V.wh);gl.uniform4f(m.view,V.x*k,V.y*k,V.s*k,0);gl.uniform3f(m.eye,0,.95,2.6);gl.uniform3f(m.sun,...sun);gl.uniform1f(m.B,V.b);gl.uniform1f(m.day,t);gl.uniform1f(m.haze,U.haze*2.4);gl.uniform1i(m.shape,{arch:0,rose:1,panel:2}[S.shape]);gl.uniform1i(m.rim,{lead:0,gold:1,silver:2,copper:3}[U.rim]||0);gl.drawArrays(gl.TRIANGLES,0,3)};
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex.R,0);pass(ps,SHAFT,V.rw,V.rh,V.rw/V.cw);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);pass(pr,ROOM,cv.width,cv.height,cv.width/V.cw)}
 
@@ -211,7 +225,7 @@ ov.onpointerdown=e=>{if(live||e.button)return;const[x,y,sx]=pos(e);ov.setPointer
  if(!inside(x,y)){stop();live={id:e.pointerId,sun:1,x:sx,t:U.time};ov.style.cursor='grabbing';return}
  if(U.tool=='pick'||(U.tool=='glass'&&e.altKey)){const p=B.P[pieceAt(x,y)];if(p){U.c=p.c;U.t=p.t;setTool('glass')}return}
  if(U.tool=='cut'){const k=hitLine(x,y);hot=-1;if(k>=0){const g=S.s[k].g;setLines(S.s.filter((s,i)=>i!=k&&!(g&&s.g==g)))}over();return}
- live={id:e.pointerId,x,y};if(U.tool=='glass'){live.old=S;live.p=null;live.l=[x,y];tint(x,y)}else live.p=[x,y];over()};
+ live={id:e.pointerId,x,y};if(U.tool=='glass'){if(!glassOpen(U.t)){say('这种玻璃还没解锁');return}live.old=S;live.p=null;live.l=[x,y];tint(x,y)}else live.p=[x,y];over()};
 ov.onpointermove=e=>{const[x,y,sx]=pos(e),inn=inside(x,y);at=inn&&e.pointerType!='touch'?[x,y]:null;
  if(!live){ov.style.cursor=inn?(U.tool=='cut'?'pointer':'crosshair'):'grab';if(U.tool=='cut')hot=inn?hitLine(x,y):-1;return over()}
  if(e.pointerId!=live.id)return;
@@ -232,27 +246,43 @@ ov.onpointerup=ov.onpointercancel=up;ov.onpointerleave=()=>{at=null;hot=-1;over(
 $('tools').innerHTML=TOOLS.map(([k,n,d])=>`<button data-k="${k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}</button>`).join('');
 $('sw').innerHTML=GLASS.map(([n,c])=>`<button data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join('')+'<label for="sg-own">调色<input type="color" id="sg-own" value="#d94f9b"></label>';
 $('types').innerHTML=TYPES.map((n,i)=>`<button data-t="${i}">${n}</button>`).join('');
+$('rims').innerHTML=RIMS.map(r=>`<button data-r="${r.id}">${r.name}</button>`).join('');
 const press=(id,f)=>{for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',f(b))};
 const light=()=>{$('time').value=U.time;$('haze').value=U.haze;const m=Math.round((6+U.time*14)*12)*5;$('timeo').textContent=`${m/60|0}:${String(m%60).padStart(2,'0')}`;$('hazeo').textContent=U.haze<.04?'没有':U.haze<.35?'一点':U.haze<.7?'朦胧':'很浓'};
 let hintT,said;const say=t=>{if(t==said)return;said=t;$('hint').textContent=t;$('hint').className='';clearTimeout(hintT);hintT=setTimeout(()=>{$('hint').className='off';said=''},6000)};
-function sync(){press('tools',b=>b.dataset.k==U.tool);press('sw',b=>b.dataset.c==U.c);press('types',b=>b.dataset.t==U.t);const g=GLASS.find(v=>v[1]==U.c),n=B?B.P.length-1:0;
- $('name').textContent=`${g?g[0]:'自调色 '+U.c} · ${TYPES[U.t]} · 这扇窗共 ${n} 块玻璃`;$('undo').disabled=!past.length;$('redo').disabled=!next.length;$('sym').value=U.sym;$('lead').value=U.lead;$('leado').textContent=U.lead<8?'细':U.lead<14?'中':'粗';if(S)$('shape').value=S.shape;light();
+function glassOpen(t){const g=glassTypeOf(t);return !g||lookOwned('glass',g.id)}
+function rimOpen(id){return lookOwned('rim',id)}
+function markLocks(){for(const b of $('types').querySelectorAll('button')){const t=+b.dataset.t,g=glassTypeOf(t);b.classList.toggle('lock',!!g&&!lookOwned('glass',g.id));b.textContent=g&&!lookOwned('glass',g.id)?TYPES[t]+' · '+g.price:TYPES[t]}
+ for(const b of $('rims').querySelectorAll('button')){const r=RIMS.find(x=>x.id===b.dataset.r);b.classList.toggle('lock',r&&!rimOpen(r.id));b.textContent=r&&!rimOpen(r.id)?r.name+' · '+r.price:r.name}
+ press('rims',b=>b.dataset.r==U.rim)}
+function sync(){press('tools',b=>b.dataset.k==U.tool);press('sw',b=>b.dataset.c==U.c);press('types',b=>b.dataset.t==U.t);markLocks();const g=GLASS.find(v=>v[1]==U.c),n=B?B.P.length-1:0;
+ $('name').textContent=`${g?g[0]:'自调色 '+U.c} · ${TYPES[U.t]||'光面'} · ${(RIMS.find(r=>r.id==U.rim)||RIMS[0]).name} · 这扇窗共 ${n} 块玻璃`;$('undo').disabled=!past.length;$('redo').disabled=!next.length;$('sym').value=U.sym;$('lead').value=U.lead;$('leado').textContent=U.lead<8?'细':U.lead<14?'中':'粗';if(S)$('shape').value=S.shape;light();
  say(B&&n==1&&/glass|pick|cut/.test(U.tool)?'现在是一整块玻璃，先选「手绘」画几条铅条。':TOOLS.find(t=>t[0]==U.tool)[3]+(U.sunned?'':'拖动地板可以移动太阳。'))}
 const setTool=t=>{U.tool=t;hot=-1;sync();over();later()};
 $('tools').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.k)};
 $('sw').onclick=e=>{const c=e.target.dataset.c;if(c){U.c=c;setTool('glass')}};
 $('own').oninput=e=>{U.c=e.target.value;setTool('glass')};
-$('types').onclick=e=>{const b=e.target.closest('button');if(b){U.t=+b.dataset.t;setTool('glass')}};
+let glassSure='';
+async function unlockGlass(kind,id,price,name){
+ if(!api||!api.user){say('登录后才能用源晶解锁');return false}
+ const mark=kind+':'+id;if(glassSure!==mark){glassSure=mark;say(`再点一次，花 ${gemSay(price)} 解锁「${name}」`);return false}
+ glassSure='';const err=await buyLook(kind,id);if(err){say(err);return false}say('已解锁「'+name+'」');return true}
+$('types').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const t=+b.dataset.t,g=glassTypeOf(t);
+ if(g&&!lookOwned('glass',g.id)){if(await unlockGlass('glass',g.id,g.price,g.name)){U.t=t;setTool('glass')}else sync();return}
+ U.t=t;setTool('glass')};
+$('rims').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const r=RIMS.find(x=>x.id===b.dataset.r);if(!r)return;
+ if(!rimOpen(r.id)){if(!(await unlockGlass('rim',r.id,r.price,r.name))){sync();return}}
+ U.rim=r.id;if(S)S.rim=r.id;if(r.price)equipLook('rim',r.id);sync();draw();later()};
 $('undo').onclick=undo;$('redo').onclick=redo;
 $('sym').onchange=e=>{U.sym=+e.target.value;if(!/draw|line|circle/.test(U.tool))U.tool='draw';sync();over();later()};
 $('lead').oninput=e=>{U.lead=+e.target.value;sync();later()};
 $('time').oninput=e=>{stop();U.time=+e.target.value;light();draw();later()};
 $('haze').oninput=e=>{U.haze=+e.target.value;light();draw();later()};
-$('shape').onchange=e=>{const a=SH[S.shape],b=SH[e.target.value],x=(b[0]-a[0])/2,y=(b[1]-a[1])/2;load({shape:e.target.value,s:S.s.map(s=>({...s,p:s.p.map((v,i)=>Math.round(v+(i%2?y:x)))})),seeds:S.seeds.map(([p,q,c,t])=>[p+x,q+y,c,t]).filter(([p,q])=>p>=0&&q>=0&&p<b[0]&&q<b[1])})};
+$('shape').onchange=e=>{const a=SH[S.shape],b=SH[e.target.value],x=(b[0]-a[0])/2,y=(b[1]-a[1])/2;load({shape:e.target.value,rim:S.rim||U.rim,s:S.s.map(s=>({...s,p:s.p.map((v,i)=>Math.round(v+(i%2?y:x)))})),seeds:S.seeds.map(([p,q,c,t])=>[p+x,q+y,c,t]).filter(([p,q])=>p>=0&&q>=0&&p<b[0]&&q<b[1])})};
 const SETS=[['#b80f2b','#f0861c','#f6b526','#f7dd80','#6f0f2c','#e0668f','#8d4a22'],['#182a78','#1c49c4','#7cc4ea','#39b9b0','#f8ecd9','#6330a6','#f6b526'],['#0e5138','#12834a','#9cc63c','#f7dd80','#39b9b0','#8d4a22','#ee6a48'],['#e0668f','#b592dc','#f8ecd9','#7cc4ea','#ee6a48','#6330a6','#f7dd80'],['#1c49c4','#b80f2b','#f6b526','#12834a','#6330a6','#7cc4ea','#f8ecd9'],['#39b9b0','#ee6a48','#f7dd80','#182a78','#e9f1ee','#f0861c','#6f0f2c']];
 const shuf=a=>{a=[...a];for(let i=a.length;--i>0;){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};let set=0;
 $('recolour').onclick=()=>{mark();set=(set+1+(Math.random()*(SETS.length-1)|0))%SETS.length;const c=shuf(SETS[set]),m={},ks=[...new Set(B.P.slice(1).map(p=>p.c))];ks.forEach((k,i)=>m[k]=c[i%c.length]);const flatOne=ks.length<3;for(const p of B.P)if(p)p.c=flatOne?c[Math.random()*c.length|0]:m[p.c];painted()};
-$('fillall').onclick=()=>{const q=B.P.filter(p=>p&&p.c==CLEAR);if(!q.length)return say('每一块都已经上过色了。');mark();for(const p of q){p.c=U.c;p.t=U.t}painted()};
+$('fillall').onclick=()=>{if(!glassOpen(U.t))return say('这种玻璃还没解锁');const q=B.P.filter(p=>p&&p.c==CLEAR);if(!q.length)return say('每一块都已经上过色了。');mark();for(const p of q){p.c=U.c;p.t=U.t}painted()};
 let playing=0;const stop=()=>{if(playing){cancelAnimationFrame(playing);playing=0;$('play').textContent='看一天的光';$('play').setAttribute('aria-pressed',false);later()}};
 $('play').onclick=()=>{if(playing)return stop();$('play').textContent='停';$('play').setAttribute('aria-pressed',true);if(U.time>.97)U.time=0;let l=performance.now();const f=n=>{U.time+=Math.min(60,n-l)/16000;l=n;if(U.time>=1){U.time=1;light();draw();return stop()}light();draw();playing=requestAnimationFrame(f)};playing=requestAnimationFrame(f)};
 const card=(n,d,thumb,go,del)=>{const w=document.createElement('div'),b=document.createElement('button');b.className='pick';b.append(thumb,n);b.setAttribute('aria-label','打开 '+n);b.onclick=go;w.append(b);if(del){const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','删掉 '+n);x.onclick=del;w.append(x)}return w};
@@ -263,7 +293,9 @@ const onKey=e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type
 
 /* ---------- 开始 / 收尾 ---------- */
 Object.assign(U,get('ui')||{});if(!TOOLS.some(t=>t[0]==U.tool))U.tool='glass';
+if(!TYPES[U.t])U.t=0;if(!glassOpen(U.t))U.t=0;if(!RIMS.some(r=>r.id==U.rim)||!rimOpen(U.rim))U.rim=myRim();
 initGL();const last=get('now');show(ok(last)?last:fromPreset('Sunrise'));
+refreshLooks(api).then(()=>{if(!glassOpen(U.t))U.t=0;if(!rimOpen(U.rim))U.rim='lead';sync()}).catch(()=>{});
 const ro=new ResizeObserver(()=>{layout();if(gl)render()});ro.observe(cv.parentElement);
 let cardT;const names=Object.keys(PRE);const one=()=>{const k=names.shift();if(!k)return shelf();const p=fromPreset(k);$('pats').append(card(PNAME[k],p,thumb(p),()=>{load(k=='Blank'?fromPreset(k):p);if(k=='Blank')setTool('draw')}));cardT=setTimeout(one,20)};cardT=setTimeout(one,60);
 const lost=e=>e.preventDefault(),back=()=>{initGL();upload(1);layout()};cv.addEventListener('webglcontextlost',lost);cv.addEventListener('webglcontextrestored',back);

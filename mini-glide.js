@@ -1,7 +1,8 @@
 // 小游戏《星夜滑翔》：在弥斯迦的夜空里自由滑翔，拾取星光与源晶碎片，躲开暗影弹幕和裂隙。
-import { h } from "./util.js?v=1798247246";
-import { sfx } from "./sfx.js?v=1798247246";
-import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798247246";
+import { h } from "./util.js?v=1798248406";
+import { sfx } from "./sfx.js?v=1798248406";
+import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798248406";
+import { trailPicker, myTrail, refreshLooks } from "./looks.js?v=1798248406";
 
 export const meta = {
   id: "glide",
@@ -69,9 +70,10 @@ export function create(root, { onScore, api, best = 0 } = {}) {
   }
   function floatText(x, y, t, col) { S.texts.push({ x, y, t, col, life: 0.85 }); }
 
-  let aid = { shield: false, life: false }, revived = false;
+  let aid = { shield: false, life: false }, revived = false, trailId = "plain";
   function reset(pick) {
     if (pick) { aid = pick; revived = false; }
+    trailId = myTrail();
     const hp = 3 + (aid.life ? 1 : 0);
     S = {
       p: { x: W * 0.5, y: H * 0.62, vx: 0, vy: 0, r: 7, hp, maxHp: hp, inv: 1.8, shield: aid.shield ? 8 : 0, magnet: 0, face: -Math.PI / 2 },
@@ -298,8 +300,8 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     S.flash = Math.max(0, S.flash - dt);
     S.hurtFlash = Math.max(0, S.hurtFlash - dt);
 
-    S.trail.push({ x: p.x, y: p.y, life: 0.42 });
-    if (S.trail.length > 28) S.trail.shift();
+    S.trail.push({ x: p.x, y: p.y, life: trailId === "plain" ? 0.42 : 0.5, a: p.face });
+    if (S.trail.length > (trailId === "plain" ? 28 : 22)) S.trail.shift();
     for (const t of S.trail) t.life -= dt;
     S.trail = S.trail.filter((t) => t.life > 0);
 
@@ -368,14 +370,53 @@ export function create(root, { onScore, api, best = 0 } = {}) {
     ctx.lineTo(W, H); ctx.fill();
   }
 
-  function drawPlayer() {
-    const p = S.p;
-    for (let i = 0; i < S.trail.length; i++) {
-      const t = S.trail[i], k = t.life / 0.42;
-      ctx.globalAlpha = k * 0.55; ctx.fillStyle = i % 2 ? "#f3d27a" : "#c8b4ff";
-      ctx.beginPath(); ctx.arc(t.x, t.y, 2.2 + k * 3.2, 0, TAU); ctx.fill();
+  function drawTrail() {
+    const T = S.trail, n = T.length; if (!n) return;
+    const id = trailId || "plain";
+    if (id === "aurora" && n > 1) {
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (let i = 1; i < n; i++) {
+        const a = T[i - 1], b = T[i], k = b.life / 0.5;
+        ctx.globalAlpha = 0.18 + k * 0.45;
+        ctx.strokeStyle = i % 3 === 0 ? "#7ee7ff" : i % 3 === 1 ? "#d4a8ff" : "#ffe08a";
+        ctx.lineWidth = 2.2 + k * 5.5;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    } else if (id === "meteor") {
+      for (let i = 0; i < n; i++) {
+        const t = T[i], k = t.life / 0.5, ang = t.a || 0;
+        ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(ang);
+        ctx.globalAlpha = k * 0.7; ctx.fillStyle = i % 2 ? "#ff8a6a" : "#ffd27a";
+        ctx.beginPath(); ctx.ellipse(0, 0, 3.2 + k * 7, 1.4 + k * 1.6, 0, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+    } else if (id === "leaf") {
+      for (let i = 0; i < n; i++) {
+        const t = T[i], k = t.life / 0.5;
+        ctx.save(); ctx.translate(t.x, t.y); ctx.rotate((t.a || 0) + i * 0.4);
+        ctx.globalAlpha = k * 0.75; ctx.fillStyle = i % 2 ? "#f3d27a" : "#ffe9a8";
+        ctx.beginPath(); ctx.moveTo(0, -3.4 * k - 1); ctx.quadraticCurveTo(3.2, 0, 0, 3.4 * k + 1); ctx.quadraticCurveTo(-3.2, 0, 0, -3.4 * k - 1); ctx.fill();
+        ctx.restore();
+      }
+    } else if (id === "stardust") {
+      for (let i = 0; i < n; i++) {
+        const t = T[i], k = t.life / 0.5;
+        ctx.globalAlpha = k * 0.8; ctx.fillStyle = i % 2 ? "#9fe7ff" : "#e8f6ff";
+        ctx.fillRect(t.x - 1, t.y - 1, 1.6 + k * 1.8, 1.6 + k * 1.8);
+        if (i % 3 === 0) { ctx.fillStyle = "#fff"; ctx.fillRect(t.x + 2, t.y - 2, 1.2, 1.2); }
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        const t = T[i], k = t.life / 0.42;
+        ctx.globalAlpha = k * 0.55; ctx.fillStyle = i % 2 ? "#f3d27a" : "#c8b4ff";
+        ctx.beginPath(); ctx.arc(t.x, t.y, 2.2 + k * 3.2, 0, TAU); ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
+  }
+  function drawPlayer() {
+    const p = S.p;
+    drawTrail();
     if (p.magnet > 0) {
       ctx.strokeStyle = `rgba(200,180,255,${0.25 + 0.2 * Math.sin(S.time * 8)})`;
       ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]);
@@ -466,6 +507,10 @@ export function create(root, { onScore, api, best = 0 } = {}) {
       lines: ["拖动屏幕自由走位，手指不必按在角色上。\n电脑也可以用鼠标拖，或方向键 / WASD。\n拾取星光与源晶碎片，躲开暗影弹和裂隙。\n金色护盾能挡一下，紫色磁铁会吸附近的碎片。"],
       onStart: (pick) => { resize(); reset(pick); sfx.go(); canvas.scrollIntoView({ block: "nearest", inline: "nearest" }); }
     });
+    const pick = trailPicker(api, (id) => { trailId = id; });
+    const startBtn = overlay.querySelector(".ov-btns");
+    if (startBtn) overlay.insertBefore(pick.el, startBtn); else overlay.append(pick.el);
+    refreshLooks(api).then(() => { trailId = myTrail(); pick.paint(); }).catch(() => {});
   }
 
   const pos = (e) => ({ x: e.clientX, y: e.clientY });
