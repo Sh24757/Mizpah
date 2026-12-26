@@ -1,9 +1,9 @@
-import { keysFor, keyName } from "./keybinds.js?v=1798253213";
-import { stickSens, cancelRange } from "./settings.js?v=1798253213";
-import { canDodgeAtk } from "./characters.js?v=1798253213";
+import { keysFor, keyName } from "./keybinds.js?v=1798258711";
+import { stickSens, cancelRange } from "./settings.js?v=1798258711";
+import { canDodgeAtk } from "./characters.js?v=1798258711";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1798253213";
+import { h } from "./util.js?v=1798258711";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -74,7 +74,7 @@ export function keyLegend(opts = {}) {
     [K("attack"), opts.char?.tide ? "轻点发射水弹 · 长按选择水潭落点" : opts.ranged ? `${opts.char?.joy ? "丢光球" : "射箭"}（自动瞄准最近的人）` : "攻击（自动朝最近的人）"],
     [K("heavy"), heavyName(opts.char) + "（或按住攻击键）"],
     [K("dodge"), opts.char && canDodgeAtk(opts.char) ? "闪避（途中按攻击 = 闪攻）" : "闪避（按着方向就往那边冲）"],
-    [K("skill"), opts.char?.joy ? "大招（按住选落点）" : "大招", "skill"],
+    ...(opts.noUlt ? [] : [[K("skill"), opts.char?.joy ? "大招（按住选落点）" : "大招", "skill"]]), /* 剧情里没有大招 */
   );
   if (opts.spell) rows.push([K("spell"), "六生相 · " + opts.spell.name, "spell"]);
   rows.push([K("pause"), "暂停"]);
@@ -384,7 +384,7 @@ export function touchControls(press, opts = {}) {
   if (opts.dodgeCd) { let seen = false; const tick = setInterval(() => { if (!dodgeBtn.isConnected) { if (seen) clearInterval(tick); return; } seen = true; dodgeBtn.classList.toggle("cd", opts.dodgeCd() > 0); }, 60); }
   return applyPadLayout(h("div", { class: "ctrl-wrap" }, keyLegend(opts), h("div", { class: "pad4" }, left,
     h("div", { class: "p4-right" + (opts.unarmed ? " unarmed" : "") },
-      ...(opts.unarmed ? [btn("跳", "jump", "p4-at"), aimBtn("冲", "p4-dg", "dodge")] : [aimBtn("大招", "p4-sk", "skill"), dodgeBtn, opts.ranged ? rangedAtk() : meleeAtk(), spellBtn, opts.belt ? null : btn("跳", "jump", "p4-jmini")])), /* 攻右下角的小跳键（2026-12-16）；忍斗没有跳 */
+      ...(opts.unarmed ? [btn("跳", "jump", "p4-at"), aimBtn("冲", "p4-dg", "dodge")] : [opts.noUlt ? btn("跳", "jump", "p4-sk p4-jbig") : aimBtn("大招", "p4-sk", "skill"), dodgeBtn, opts.ranged ? rangedAtk() : meleeAtk(), spellBtn, opts.belt || opts.noUlt ? null : btn("跳", "jump", "p4-jmini")])), /* 攻右下角的小跳键（2026-12-16）；忍斗没有跳；剧情里没有大招，跳键放到大招的位置、大一点 */
     h("div", { class: "p4-tip", text: opts.tip ? opts.tip : opts.char?.tide ? "点攻发射水弹 · 长按并滑动移动落点 · 松手发射" : opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
       : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" }))));
 }

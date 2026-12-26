@@ -1,8 +1,10 @@
 /* 剧情模式的画面：对话场景的背景（全用代码画）、人物小人、石料堆。
    背景的名字（bg）在 story-data.js 里用：camp-dusk 工棚区傍晚 / temple 神殿内 / temple-gate 神殿门外 / temple-crowd 神殿门外站满人 / home-night 家里夜里 /
    site-day 工地白天 / site-dusk 工地傍晚 / shed-night 工棚夜里 / site-night 工地夜里 / site-dawn 工地天亮。
-   加新背景：在 BGS 里加一个同名函数就行。 */
-import { drawRig } from "./rig.js?v=1798253213";
+   加新背景：在 BGS 里加一个同名函数就行；要画在人前面的东西，写成函数的 front。第三幕以后的背景在 story-scenes2.js。 */
+
+import { drawRig } from "./rig.js?v=1798258711";
+import "./story-looks.js?v=1798258711"; /* 剧情里的人的样子 */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 固定的伪随机：同一个种子每帧画出来一样，不会闪 */
@@ -11,21 +13,71 @@ const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 /* 对话场景里人物画多大：按屏幕高、宽取小的那个 */
 export function sceneScale(W, H) { return clamp(Math.min(H / 300, W / 230), 1.15, 2.6); }
 
-/* 画一个人：原点在脚底。def = story-data.js 里 CAST 的一项 */
+/* 固定的姿势：站位里写 pose: "sit" 就用。角度都是 rig.js 的骨架角度（0 朝前，D 朝下，PI 朝后） */
+const D = Math.PI / 2;
+export const POSES = {
+  sit: { y: 17, lean: 0.1, head: 0.05, fl1: -0.5, fl2: D + 0.25, bl1: -0.3, bl2: D + 0.42, fa1: 0.75, fa2: 0.05, ba1: 0.95, ba2: 0.2 },                       /* 坐在地上，抱着膝盖 */
+  seat: { y: 12, lean: 0.06, head: 0.05, fl1: 0.05, fl2: D, bl1: 0.18, bl2: D + 0.05, fa1: D - 0.2, fa2: 0.45, ba1: D - 0.1, ba2: 0.55 },                    /* 坐在椅子、台阶上 */
+  kneel: { y: 11.5, lean: 0.16, head: 0.2, fl1: 0.1, fl2: D, bl1: D + 0.25, bl2: Math.PI - 0.08, fa1: 0.85, fa2: 0.5, ba1: D + 0.3, ba2: D + 0.1 },         /* 单膝跪下 */
+  crouch: { y: 9, lean: 0.34, head: -0.1, fl1: 0.28, fl2: D + 0.62, bl1: D - 0.5, bl2: PI(0.82), fa1: 0.9, fa2: 0.3, ba1: 1.2, ba2: 0.5 },                   /* 蹲着、猫着腰 */
+  lie: { y: 31, rot: -D, lean: 0, head: 0.1, fl1: D - 0.05, fl2: D + 0.05, bl1: D + 0.12, bl2: D + 0.2, fa1: D + 0.1, fa2: D - 0.1, ba1: D + 0.3, ba2: D + 0.3, cloak: D + 0.1, hairA: D + 0.2 }, /* 躺着 */
+  give: { fa1: 0.35, fa2: -0.1, ba1: D + 0.15, ba2: D - 0.2, head: 0.06 },                                                                                  /* 把东西递过去 */
+  point: { fa1: -0.05, fa2: -0.12, ba1: D + 0.25, ba2: D },
+  face: { fa1: 0.35, fa2: -2.2, ba1: 0.6, ba2: -2.0, head: 0.3, lean: 0.16 },                                                                               /* 捂着脸 */
+  down: { head: 0.34, lean: 0.12, fa1: D + 0.05, fa2: D - 0.1, ba1: D + 0.12, ba2: D },                                                                     /* 低着头 */
+  sew: { y: 12, lean: 0.24, head: 0.22, fl1: 0.05, fl2: D, bl1: 0.18, bl2: D + 0.05, fa1: 0.85, fa2: -0.5, ba1: 0.95, ba2: -0.15 },                          /* 坐着缝衣服 */
+  bow: { bow: { a: 1.05, pull: 0, cant: 1 }, fa1: 0.9, fa2: 1.15 },                                                                                         /* 弓拿在手里，没拉开 */
+  aim: { bow: { a: 0, pull: 13, cant: 1 }, fa1: 0, fa2: 0, ba1: 0.9, ba2: PI(1) - 0.25, lean: -0.04, fl1: D - 0.35, fl2: D - 0.2, bl1: D + 0.4, bl2: D + 0.45 }, /* 拉满了弓 */
+  shield: { st: "idle", guardUp: true, guardBlock: true },                                                                                                  /* 举盾（要有 guard 的人） */
+};
+function PI(k) { return Math.PI * k; }
+
+/* 画一个人：原点在脚底。def = story-data.js 里 CAST 的一项。空着手的人不套用角色拿武器的姿势 */
 const charCache = new Map();
-function charOf(def) {
+export function charOf(def) {
   let c = charCache.get(def);
-  if (!c) { c = { ...def, id: def.id || "story", _skin: "smooth" }; charCache.set(def, c); }
+  if (!c) { c = { ...def, id: (!def.unarmed && def.id) || "story", _skin: "smooth", ...(def.unarmed ? { weapon: null } : {}) }; /* 空着手：弓只在 bow / aim 姿势里出现 */ charCache.set(def, c); }
   return c;
 }
+/* 隔几秒眨一下眼 */
+const blink = (t, n) => { const k = (t + n * 1.37) % (3.1 + (n % 3) * 0.7); return k < 0.13 ? 0 : 1; };
+/* 弓拉开了多少：k 0 = 垂在手里，1 = 拉满（按住拉弓那一段用） */
+export function bowPose(k) {
+  const m = (a, b) => a + (b - a) * k, A = POSES.aim; return { bow: { a: m(1.05, 0), pull: 13 * k, cant: 1 }, fa1: m(0.9, A.fa1), fa2: m(1.15, A.fa2), ba1: m(1.75, A.ba1), ba2: m(1.6, A.ba2), lean: m(0, A.lean), fl1: m(1.5, A.fl1), fl2: m(1.55, A.fl2), bl1: m(1.66, A.bl1), bl2: m(1.6, A.bl2) };
+}
 export function drawFigure(ctx, def, x, gy, k, face, anim, rig, opt = {}) {
-  const sc = k * (def.scale || 1);
+  const sc = k * (def.scale || 1), base = opt.pose ? (typeof opt.pose === "string" ? POSES[opt.pose] : opt.pose) || null : null, lying = opt.pose === "lie";
+  let pose = base; if (opt.talk && !base) pose = { fa1: D - 0.55 + 0.12 * Math.sin(anim * 5.3), fa2: D - 1.35 + 0.2 * Math.sin(anim * 7.1), head: 0.03 * Math.sin(anim * 6) }; /* 说话的时候手跟着动一动 */
   ctx.save();
   ctx.translate(x, gy);
-  ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.beginPath(); ctx.ellipse(0, 2, 18 * sc, 4 * sc, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.beginPath(); ctx.ellipse(lying ? 0 : 0, 2, (lying ? 34 : 18) * sc, 4 * sc, 0, 0, 7); ctx.fill();
   ctx.scale(face * sc, sc);
-  drawRig(ctx, { face, st: opt.st || "idle", t: opt.t || 0, anim, vx: opt.vx || 0, vy: 0, ground: true, char: charOf(def), belt: false, glow: false }, def.colors, rig || {});
+  drawRig(ctx, { face, st: (base && base.st) || opt.st || "idle", t: opt.t || 0, anim, vx: opt.vx || 0, vy: 0, ground: true, char: charOf(def), belt: false, glow: false, pose, eyes: opt.eyes ?? blink(anim, Math.round(x)), guardUp: base && base.guardUp, guardBlock: base && base.guardBlock }, def.colors, rig || {});
   ctx.restore();
+}
+/* 没在说话的人暗下去：先画在一张小画布上，盖一层夜色，再贴回来（不用半透明，不然后面的背景会透过来） */
+let off = null;
+function dimmed(ctx, x, gy, k, dark, draw) {
+  if (dark < 0.02) { draw(ctx); return; }
+  const r = ctx.getTransform().a || 1, w = Math.ceil(210 * k * r), h = Math.ceil(190 * k * r), foot = 36 * k * r;
+  off = off || document.createElement("canvas"); if (off.width < w || off.height < h) { off.width = Math.max(off.width, w); off.height = Math.max(off.height, h); }
+  const g = off.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, w, h);
+  g.setTransform(r, 0, 0, r, w / 2 - x * r, h - foot - gy * r); draw(g);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(14,10,22,${dark})`; g.fillRect(0, 0, w, h);
+  ctx.drawImage(off, 0, 0, w, h, x - w / 2 / r, gy - (h - foot) / r, w / r, h / r);
+}
+
+/* 换站位：同一个人从原来的地方走过去，新来的人从屏幕边上走进来，走了的人走出去。
+   list = 新的站位；now = 台上现在的人；cut = 直接换（刚开场、换了背景） */
+export function moveCast(now, list, CAST, cut) {
+  const key = (c) => (CAST[c.id] && CAST[c.id].same) || c.id, left = cut ? [] : now.filter((c) => !c.out), next = [];
+  for (const c of list) {
+    let best = null; for (const o of left) if (key(o) === key(c) && (!best || Math.abs(o.x - c.x) < Math.abs(best.x - c.x))) best = o;
+    if (best) left.splice(left.indexOf(best), 1);
+    next.push({ ...c, cx: best ? best.cx : cut || c.pop ? c.x : c.x < 0.5 ? -0.14 : 1.14, rig: best ? best.rig : {}, dim: best ? best.dim : 0, seed: best ? best.seed : Math.random() * 5, popT: c.pop && !best ? 0.6 : 0 });
+  }
+  if (!cut) for (const o of now.filter((c) => c.out).concat(left)) if (!o.gone) next.push(o.vanish ? { ...o, out: true, goneT: 0.35 } : { ...o, pose: null, out: true, x: o.cx < 0.5 ? -0.16 : 1.16 });
+  return next;
 }
 
 /* 石料堆：西蒙躲在后面 */
@@ -122,6 +174,9 @@ function crowd(ctx, W, gy, t) {
   }
   for (const [fx, k] of [[0.56, 0], [0.74, 1], [0.97, 2]]) torch(ctx, W * fx, gy - 120, t + k, 0.9);
 }
+
+/* 没在说话的人暗多少：亮的地方少暗一点 */
+const DARK = { "site-day": 0.3, "camp-dusk": 0.36, "site-dusk": 0.36, "site-dawn": 0.34 };
 
 const BGS = {
   "camp-dusk"(ctx, W, H, gy, t) {
@@ -261,25 +316,57 @@ const BGS = {
   },
 };
 
+/* 后面几幕的背景写在 story-scenes2.js，用这里的小工具，写好了登记进来。dark = 没在说话的人暗多少 */
+export const addScenes = (o, dark) => { Object.assign(BGS, o); Object.assign(DARK, dark || {}); };
+export const bgNames = () => Object.keys(BGS); /* 检查剧本用 */
+export { clamp, hash, torch, dust, sky, ground, column, shack };
+
 /* 画一整个对话场景。
-   st = { bg, cast: [{ id, x, face, hide }], who（正在说话的 id，没有 = 全亮）, fx: { quake, crackT, collapseT, flashT, shakeT }, rigs（每个人自己的动画状态） }
+   st = { bg, cast: moveCast 给的站位, who（正在说话的 id，没有 = 全亮）, typing 正在打字, dt, fx: { quake, crackT, collapseT, flashT, shakeT }, draw(ctx, W, H, gy, k, t) 额外画的东西 }
+   手机横着拿的时候地面往上抬一点，脚别被对话框挡住（still = 目录上的小图，不用抬）
    CAST = story-data.js 里的人物表 */
+/* 喜灵大笑：一圈一圈金色的光从身上往外推。e = 笑了几秒，a = 有多亮 */
+export function laughRings(ctx, x, y, k, e, R, a = 1, glow = true) {
+  if (glow) { ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(x, y, 0, x, y, 120 * k); g.addColorStop(0, `rgba(255,226,140,${0.34 * a})`); g.addColorStop(1, "rgba(255,226,140,0)"); ctx.fillStyle = g; ctx.fillRect(x - 130 * k, y - 130 * k, 260 * k, 260 * k); ctx.restore(); }
+  for (let i = 0; i < 9; i++) { const q = (e - i * 0.34) / 1.9; if (q <= 0 || q >= 1) continue; const r = 14 * k + R * q * (2 - q) * 0.7, w = (1 - q) * a; ctx.strokeStyle = `rgba(255,224,130,${0.62 * w})`; ctx.lineWidth = (3.4 - q * 2) * k; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.strokeStyle = `rgba(255,248,214,${0.5 * w})`; ctx.lineWidth = 1.1 * k; ctx.beginPath(); ctx.arc(x, y, r - 4 * k, 0, 7); ctx.stroke(); }
+}
 export function drawScene(ctx, W, H, t, st, CAST) {
-  const gy = Math.round(H * (W < H ? 0.6 : 0.7)), k = sceneScale(W, H), fx = st.fx || {};
+  const gy = Math.round(W < H ? H * 0.6 : H < 520 && !st.still ? Math.min(H * 0.7, H - 122) : H * 0.7), k = sceneScale(W, H), fx = st.fx || {}, dt = st.dt || 0;
   let ox = 0, oy = 0;
   if (fx.quake) { ox += Math.sin(t * 37) * 1.6; oy += Math.cos(t * 41) * 1.2; }
   if (fx.shakeT > 0) { const s = fx.shakeT * 14; ox += (Math.random() - 0.5) * s; oy += (Math.random() - 0.5) * s; }
   ctx.save(); ctx.translate(ox, oy);
-  (BGS[st.bg] || BGS.temple)(ctx, W, H, gy, t, fx);
-  const cast = st.cast || [];
-  cast.forEach((c, i) => {
+  const bg = BGS[st.bg] || BGS.temple; bg(ctx, W, H, gy, t, fx);
+  const cast = st.cast || [], night = DARK[st.bg] ?? 0.42, step = Math.max(0.34, 150 / W) * dt;
+  for (const c of cast) {
+    const def = CAST[c.id]; if (!def) continue;
+    const gap = c.x - c.cx, walk = Math.abs(gap) > 0.004;
+    if (walk) c.cx += Math.sign(gap) * Math.min(Math.abs(gap), step * (1 + Math.abs(gap) * 1.8)); /* 离得远就走快一点 */
+    if (c.out && (!walk || c.goneT != null)) { if (c.goneT != null) { c.goneT -= dt; if (c.goneT <= 0) c.gone = true; } else c.gone = true; }
+    if (c.popT > 0) c.popT -= dt;
+    const target = !st.who || st.who === c.id || (def.same || c.id) === ((CAST[st.who] || {}).same || st.who) ? 0 : 1; c.dim += (target - c.dim) * Math.min(1, dt * 7);
+  }
+  if (st.cast) st.cast = cast.filter((c) => !c.gone);
+  (st.cast || []).forEach((c, i) => {
     const def = CAST[c.id]; if (!def) return;
-    const x = c.x * W, speaking = !st.who || st.who === c.id;
-    ctx.globalAlpha = speaking ? 1 : 0.62;
-    drawFigure(ctx, def, x, gy, k, c.face || 1, t + i * 0.7, (st.rigs || [])[i]);
-    ctx.globalAlpha = 1;
-    if (c.hide) drawPile(ctx, x + (c.face || 1) * 6 * k, gy + 2, 62 * k, 44 * k, i + 3);
+    const x = c.cx * W, gap = c.x - c.cx, walk = Math.abs(gap) > 0.004, face = walk && !c.pose ? Math.sign(gap) : c.face || 1, me = st.who === c.id;
+    const y = gy + (c.up ? -c.up * k : 0);
+    if (c.popT > 0 || c.goneT > 0) sparkle(ctx, x, y - 36 * k, k, clamp((c.popT > 0 ? c.popT / 0.6 : c.goneT / 0.35), 0, 1));
+    if (c.goneT != null && c.goneT < 0.2) return;
+    dimmed(ctx, x, y, k, c.dim * night, (g) => {
+      drawFigure(g, def, x, y, k, face, t * (walk ? 0.8 : 1) + c.seed, c.rig, { st: walk ? "run" : "idle", vx: walk ? face * 95 : 0, pose: walk && !c.slide ? null : c.pose, talk: me && st.typing, eyes: c.eyes });
+      if (c.hide) drawPile(g, x + (c.face || 1) * 6 * k, y + 2, 62 * k, 44 * k, i + 3);
+    });
   });
+  if (bg.front) bg.front(ctx, W, H, gy, t, fx);
+  if (fx.laugh != null && t - fx.laugh < 5) { const c = (st.cast || []).find((q) => (CAST[q.id] || {}).fig && /xiling/.test(CAST[q.id].fig)); if (c) laughRings(ctx, c.cx * W, gy - 44 * k, k, t - fx.laugh, Math.max(W, H) * 0.8, clamp((5 - (t - fx.laugh)) / 1.5, 0, 1)); }
+  if (st.draw) st.draw(ctx, W, H, gy, k, t);
   ctx.restore();
   if (fx.flashT > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(fx.flashT, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
+}
+/* 喜灵说来就来、说走就走：一圈金色的光点 */
+function sparkle(ctx, x, y, k, q) {
+  ctx.save(); ctx.globalAlpha *= q; const g = ctx.createRadialGradient(x, y, 2, x, y, 60 * k); g.addColorStop(0, "rgba(255,236,170,0.8)"); g.addColorStop(1, "rgba(255,220,120,0)"); ctx.fillStyle = g; ctx.fillRect(x - 60 * k, y - 60 * k, 120 * k, 120 * k);
+  ctx.fillStyle = "#fff3c4"; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + 0.4, r = (1.1 - q) * 58 * k + 8; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, 2.4 * q + 0.6, 0, 7); ctx.fill(); }
+  ctx.restore();
 }

@@ -5,9 +5,9 @@
      unarmed 不能攻击  noHp 不显示血条（被发现就算失败的关）  deathText 倒下时的话
      init(env) 开始时  update(dt, env) 每帧  drawBG / drawPlat / drawFront / drawOver / hud 画东西
    env 里有：S P W H GROUND WORLD cam input  hurt(伤害, 从哪个 x 打来)  text burst shake win() fail(原因) */
-import { drawRig } from "./rig.js?v=1798253213";
-import { CAST } from "./story-data.js?v=1798253213";
-import { drawPile } from "./story-scenes.js?v=1798253213";
+import { drawRig } from "./rig.js?v=1798258711";
+import { CAST } from "./story-data.js?v=1798258711";
+import { drawPile } from "./story-scenes.js?v=1798258711";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -24,15 +24,29 @@ function pushOut(env, plats) {
     }
   }
 }
-function banner(ctx, env, text, sub) {
-  const W = env.W;
-  ctx.textAlign = "center";
-  ctx.font = "bold 15px system-ui,sans-serif"; ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillText(text, W / 2 + 1, 79);
-  ctx.fillStyle = "#f3e6c8"; ctx.fillText(text, W / 2, 78);
-  if (sub) { ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = "rgba(243,230,200,0.7)"; ctx.fillText(sub, W / 2, 97); }
+/* 刘海（safe-area）占掉的边：量一次记一秒，转屏以后自己更新 */
+const SAFE = { l: 0, t: 0, at: -1e9, el: null };
+export function safe() {
+  const now = performance.now(); if (now - SAFE.at < 1000) return SAFE; SAFE.at = now;
+  if (!SAFE.el) { SAFE.el = document.createElement("i"); SAFE.el.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) 0 0 env(safe-area-inset-left)"; }
+  if (!SAFE.el.isConnected) document.body.append(SAFE.el);
+  const c = getComputedStyle(SAFE.el); SAFE.l = parseFloat(c.paddingLeft) || 0; SAFE.t = parseFloat(c.paddingTop) || 0; return SAFE;
 }
-function progress(ctx, env, k, col) {
-  const W = env.W, bw = Math.min(220, W * 0.5), x = W / 2 - bw / 2, y = 106;
+/* 关卡上方的提示放哪儿：竖屏、电脑在正中间；手机横着拿的时候挪到左上角，不然会压在站得高的人身上 */
+function hudPos(env) {
+  const s = safe(), short = env.W > env.H && env.H <= 520;
+  return short ? { short, al: "left", x: 12 + s.l, y: s.t + (env.noHp ? 24 : 58) } : { short, al: "center", x: env.W / 2, y: 78 + Math.max(0, s.t - 12) };
+}
+function banner(ctx, env, text, sub, dy = 0) {
+  const q = hudPos(env), y = q.y + dy;
+  ctx.textAlign = q.al;
+  ctx.font = "bold 15px system-ui,sans-serif"; ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillText(text, q.x + 1, y + 1);
+  ctx.fillStyle = "#f3e6c8"; ctx.fillText(text, q.x, y);
+  if (sub) { ctx.font = "12px system-ui,sans-serif"; ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillText(sub, q.x + 1, y + 20); ctx.fillStyle = "rgba(243,230,200,0.8)"; ctx.fillText(sub, q.x, y + 19); }
+}
+/* row = 1：再往下一条（快被发现了的那种） */
+function progress(ctx, env, k, col, row = 0, dy = 0) {
+  const q = hudPos(env), bw = q.short ? 180 : row ? Math.min(160, env.W * 0.4) : Math.min(220, env.W * 0.5), x = q.short ? q.x : q.x - bw / 2, y = q.y + 28 + dy + row * 11;
   ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(x, y, bw, 5);
   ctx.fillStyle = col; ctx.fillRect(x, y, bw * clamp(k, 0, 1), 5);
 }
@@ -320,7 +334,7 @@ function siteHide(mem) {
     const fire = env.P.x > FIRE - 150;
     banner(ctx, env, fire ? "仓库烧起来了：火光照得更远" : "找父亲：别被火把照到", hidden ? "藏好了。等士兵走开再出来" : fire ? "这里士兵看得更远，在石料堆之间等好时机" : "躲进石料堆后面，或者从脚手架上面过去");
     progress(ctx, env, (env.P.x - 140) / (GOAL - 140), "#ffb36b");
-    if (alert > 0) { const W = env.W, bw = Math.min(160, W * 0.4); ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(W / 2 - bw / 2, 118, bw, 6); ctx.fillStyle = "#ff6b5a"; ctx.fillRect(W / 2 - bw / 2, 118, bw * alert, 6); }
+    if (alert > 0) progress(ctx, env, alert, "#ff6b5a", 1);
   };
   return L;
 }
@@ -948,7 +962,8 @@ function ximengLife() {
 function testable(make) {
   return (mem) => {
     const L = make(mem), init = L.init, upd = L.update;
-    L.init = (env) => { globalThis.__mizpahLevel = L; L._env = env; if (init) init(env); };
+    L.safe = safe; L.plats = L.plats || [];
+    L.init = (env) => { globalThis.__mizpahLevel = L; L._env = env; env.noHp = !!L.noHp; if (init) init(env); };
     L.update = (dt, env) => { if (L.skip && !env.S.lvDone) { L.skip = false; env.win(); return; } if (upd) upd(dt, env); };
     return L;
   };
@@ -961,12 +976,14 @@ export const LEVELS = {
   "ximeng-life": testable(ximengLife),
 };
 
-/* 关卡里玩家用的角色：十二岁的西蒙，没有弓、不能攻击，只能跑、跳、闪 */
-export function storyHero(def, hp, speed) {
-  return {
-    id: "story-ximeng", name: def.name, title: "", look: def.look, scale: def.scale, unarmed: true, belt: def.belt, patched: def.patched, weapon: def.weapon,
-    colors: { ...def.colors }, _skin: "smooth", style: "swift", noAutoHeavy: true, noRegen: true, grudge: null,
-    stats: { hp, atk: 1, speed: speed || 205, jump: 540 },
-    skill: { name: "" }, energy: { hit: 0, heavy: 0 },
+/* 关卡里玩家用的角色。平时没有弓、不能攻击，只能跑、跳、闪；opt.armed = 拿着弓的西蒙（atk 每箭多疼）。没有大招，打中也不攒能量 */
+export function storyHero(def, hp, speed, opt = {}) {
+  const base = {
+    name: def.name, title: "", fig: def.fig, look: def.look, scale: def.scale, belt: def.belt, crown: def.crown, prop: def.prop,
+    colors: { ...def.colors }, _skin: "smooth", noAutoHeavy: true, noRegen: true, grudge: null,
+    stats: { hp, atk: opt.atk || 1, speed: speed || 205, jump: 540 }, skill: { name: "" }, energy: { hit: 0, heavy: 0 },
   };
+  return opt.armed ? { ...base, id: "ximeng", weapon: "bow", style: "ranged" } : { ...base, id: "story-ximeng", unarmed: true, style: "swift" };
 }
+/* 后面几幕的关卡（story-act3.js ~ story-act8.js）也用这些小工具 */
+export { clamp, hash, pushOut, banner, progress, testable, hudPos };

@@ -1,7 +1,7 @@
 // 小游戏《星之书》：翻开书页，把相同的符号配成一对。步数越少越好。
-import { h } from "./util.js?v=1798253213";
-import { sfx } from "./sfx.js?v=1798253213";
-import { miniBack, bestNote } from "./mini-shell.js?v=1798253213";
+import { h } from "./util.js?v=1798258711";
+import { sfx } from "./sfx.js?v=1798258711";
+import { miniBack, bestNote } from "./mini-shell.js?v=1798258711";
 
 export const meta = { id: "memory", name: "星之书", desc: "月恩把自己写进了书里。翻开书页，把七情灵与源的符号两两配对，用最少的步数读完整本书。", icon: "✦" };
 

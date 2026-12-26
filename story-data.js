@@ -1,64 +1,84 @@
 /* 剧情模式的数据：章节、幕、每一幕里的场景。加新的一幕只要改这个文件（关卡在 story-levels.js）。
    格式说明见 开发说明.md 的「剧情模式」一节。每个对象、每一行后面都要有逗号，少一个整个网站会白屏。 */
 
-/* 出场人物：对话场景里用代码画的小人（rig.js 的 drawRig）。
-   name 是对话框里显示的名字；look "kid" = 小孩的脸；scale 画多大；unarmed = 不拿武器；mask = 脸上戴面具；patched = 百衲衣的补丁 [x, y, 宽, 高, 颜色] */
-const ROBE = [[-8, -49, 7, 6, "#8a6e4c"], [1, -44, 8, 7, "#5f6e58"], [-7, -36, 9, 6, "#8c5a44"], [3, -33, 7, 6, "#665a78"], [-2, -47, 4, 4, "#a08a5a"]];
+/* 出场人物：对话场景里用代码画的小人。
+   name 是对话框里显示的名字；fig = 长什么样（story-looks.js 里登记的名字，或者角色本来的 id）；scale 画多大；colors 衣服、头发的颜色；
+   unarmed = 不拿武器；crown = 戴王冠；prop: "none" = 手里不拿东西（枪、拐杖、灯……）；same = 和谁是同一个人（换了身打扮，换站位时会接着走，不会重新出场）。 */
+const C = (cloak, cloakDark, skin, hair, glow = "#ffd27a", blade = "#e8dcc0") => ({ cloak, cloakDark, skin, hair, blade, glow });
 export const CAST = {
-  ximeng: { name: "西蒙", look: "kid", scale: 0.82, unarmed: true, belt: "#5a4a36",
-    colors: { cloak: "#6d6656", cloakDark: "#4a4538", skin: "#e9cfa9", hair: "#3a2c22", blade: "#e8dcc0", glow: "#a8e07a" } },
-  ximengRobe: { name: "西蒙", look: "kid", scale: 0.82, unarmed: true, belt: "#5a4a36", patched: ROBE,
-    colors: { cloak: "#77684f", cloakDark: "#54493a", skin: "#e9cfa9", hair: "#3a2c22", blade: "#e8dcc0", glow: "#a8e07a" } },
-  pulis: { name: "普利斯", unarmed: true, belt: "#c9a24c", patched: ROBE,
-    colors: { cloak: "#77684f", cloakDark: "#54493a", skin: "#efd8b8", hair: "#5a4632", blade: "#e8dcc0", glow: "#f3d27a" } },
-  pulisPlain: { name: "普利斯", unarmed: true, belt: "#c9a24c",
-    colors: { cloak: "#d8cfb6", cloakDark: "#a89c7c", skin: "#efd8b8", hair: "#5a4632", blade: "#e8dcc0", glow: "#f3d27a" } },
-  xigong: { name: "西工", unarmed: true, belt: "#4a3a28",
-    colors: { cloak: "#6a5a46", cloakDark: "#46392b", skin: "#d9b88f", hair: "#2e241c", blade: "#e8dcc0", glow: "#ffd27a" } },
-  workerA: { name: "工人甲", unarmed: true, belt: "#4a3a28",
-    colors: { cloak: "#5d5a4c", cloakDark: "#3e3c32", skin: "#d6b48c", hair: "#2a2420", blade: "#e8dcc0", glow: "#ffd27a" } },
-  workerB: { name: "工人乙", unarmed: true, belt: "#4a3a28",
-    colors: { cloak: "#6b5c52", cloakDark: "#473c35", skin: "#e0c29c", hair: "#1e1a18", blade: "#e8dcc0", glow: "#ffd27a" } },
-  overseer: { name: "监工", unarmed: true, belt: "#2a2018",
-    colors: { cloak: "#6b3f3a", cloakDark: "#472824", skin: "#e2c6a0", hair: "#1e1814", blade: "#e8dcc0", glow: "#ffd27a" } },
-  soldier: { name: "士兵", belt: "#8a7a5a",
-    colors: { cloak: "#4a4f63", cloakDark: "#30344a", skin: "#e2c6a0", hair: "#1e1814", blade: "#d8dde6", glow: "#ffd27a" } },
-  laogong: { name: "老工头", unarmed: true, belt: "#4a3a28",
-    colors: { cloak: "#5f5446", cloakDark: "#40382e", skin: "#d2b08a", hair: "#8d867a", blade: "#e8dcc0", glow: "#ffd27a" } },
-  mask: { name: "面具工人", unarmed: true, mask: true, scale: 1.08, belt: "#3a3026",
-    colors: { cloak: "#4e4b44", cloakDark: "#35332e", skin: "#d6b48c", hair: "#2a2622", blade: "#e8dcc0", glow: "#ffd27a" } },
-  herald: { name: "传令官", unarmed: true, belt: "#c9a24c",
-    colors: { cloak: "#7a3c34", cloakDark: "#552822", skin: "#e2c6a0", hair: "#1e1814", blade: "#e8dcc0", glow: "#ffd27a" } },
-  /* 第三幕（长大的那段路）里路过的人 */
-  ximengAdult: { name: "西蒙", look: "kid", weapon: "bow", unarmed: true, belt: "#5a4a36",
-    colors: { cloak: "#3d5a3a", cloakDark: "#273b26", skin: "#e9cfa9", hair: "#3a2c22", blade: "#e8dcc0", glow: "#a8e07a" } },
-  gaoerde: { name: "高尔德", mask: true, guard: {}, scale: 1.08, belt: "#3a3026",
-    colors: { cloak: "#6a5a44", cloakDark: "#40362a", skin: "#e6cfae", hair: "#8a7a62", blade: "#d9dde4", glow: "#ffe3a0" } },
-  xiancai: { name: "闲材", unarmed: true, scale: 0.92, belt: "#2e2033",
-    colors: { cloak: "#4a3550", cloakDark: "#2e2033", skin: "#ecd3b3", hair: "#1f1a24", blade: "#d8dde6", glow: "#ff9a5c" } },
-  xiling: { name: "喜灵", unarmed: true, scale: 0.95, belt: "#c98a3a",
-    colors: { cloak: "#d8b45a", cloakDark: "#a8843a", skin: "#f0dcc0", hair: "#e8e2d4", blade: "#e8dcc0", glow: "#fff1a8" } },
-  kaili: { name: "凯里", unarmed: true, scale: 0.94, belt: "#e0c070",
-    colors: { cloak: "#6a2f3a", cloakDark: "#481e26", skin: "#e8cfae", hair: "#cfc8b8", blade: "#e8dcc0", glow: "#ffd27a" } },
+  /* 西蒙的一辈子 */
+  ximeng: { name: "西蒙", fig: "st-kid", scale: 0.82, unarmed: true, colors: C("#8a7a5c", "#5e523e", "#e9cfa9", "#4a3626", "#a8e07a") },
+  ximengRobe: { name: "西蒙", fig: "st-kid-robe", same: "ximeng", scale: 0.82, unarmed: true, colors: C("#8a7a5c", "#54493a", "#e9cfa9", "#4a3626", "#a8e07a") },
+  ximengTeen: { name: "西蒙", fig: "st-teen", same: "ximeng", scale: 0.91, unarmed: true, colors: C("#6f6a58", "#4a4438", "#e6cba4", "#4a3626", "#a8e07a") },
+  ximengAdult: { name: "西蒙", fig: "st-ximeng", same: "ximeng", id: "ximeng", weapon: "bow", unarmed: true, colors: C("#3d5a3a", "#273b26", "#e9cfa9", "#3a2c22", "#a8e07a") },
+  ximengBare: { name: "西蒙", fig: "ximeng", same: "ximeng", id: "ximeng", weapon: "bow", unarmed: true, colors: C("#3d5a3a", "#273b26", "#e9cfa9", "#3a2c22", "#a8e07a") }, /* 没穿百衲衣的时候 */
+  ximengKing: { name: "西蒙", fig: "st-emperor", same: "ximeng", unarmed: true, colors: C("#3a5a40", "#22382a", "#e4c8a2", "#4a3a2e", "#a8e07a") },
+  ximengEmperor: { name: "西蒙", fig: "st-emperor", same: "ximeng", crown: true, unarmed: true, colors: C("#3a5a40", "#22382a", "#e2c49e", "#7d7468", "#a8e07a") },
+  ximengOld: { name: "西蒙", fig: "st-old", same: "ximeng", scale: 0.97, crown: true, unarmed: true, colors: C("#3a5240", "#24362b", "#dfc19c", "#d9d4c8", "#a8e07a") },
+  ximengLast: { name: "西蒙", fig: "st-old", same: "ximeng", scale: 0.95, unarmed: true, colors: C("#4a5a48", "#2e3a2e", "#dfc19c", "#ece8de", "#a8e07a") },
+
+  pulis: { name: "普利斯", fig: "pulis", unarmed: true, colors: C("#77684f", "#54493a", "#efd8b8", "#5a4632", "#f3d27a") },
+  pulisPlain: { name: "普利斯", fig: "st-pulis-plain", same: "pulis", unarmed: true, colors: C("#d8cfb6", "#a89c7c", "#efd8b8", "#5a4632", "#f3d27a") },
+  xigong: { name: "西工", fig: "st-xigong", unarmed: true, scale: 1.03, colors: C("#7d6a50", "#46392b", "#d9b88f", "#3a2c22") },
+  workerA: { name: "工人甲", fig: "st-worker-a", unarmed: true, colors: C("#6a7466", "#3e3c32", "#d6b48c", "#2a2420") },
+  workerB: { name: "工人乙", fig: "st-worker-b", unarmed: true, scale: 1.02, colors: C("#8a7568", "#473c35", "#e0c29c", "#1e1a18") },
+  overseer: { name: "监工", fig: "st-overseer", unarmed: true, scale: 1.04, colors: C("#7d3f38", "#472824", "#e2c6a0", "#1e1814") },
+  laogong: { name: "老工头", fig: "st-laogong", unarmed: true, colors: C("#75664e", "#40382e", "#d2b08a", "#a39c8e") },
+  laogongOld: { name: "老工头", fig: "st-laogong", same: "laogong", unarmed: true, scale: 0.97, colors: C("#6f6450", "#40382e", "#cfae8a", "#e0dccf") },
+  minister: { name: "老工头", fig: "st-minister", same: "laogong", unarmed: true, scale: 0.97, colors: C("#5f6a52", "#3e4636", "#cfae8a", "#e0dccf") },
+  mask: { name: "面具工人", fig: "st-mask", unarmed: true, scale: 1.1, colors: C("#5a564d", "#35332e", "#d6b48c", "#8a7a62") },
+  herald: { name: "传令官", fig: "st-herald", unarmed: true, colors: C("#7a3c34", "#552822", "#e2c6a0", "#1e1814") },
+
+  /* 兵：凯里的、西蒙这边的、沙漠金国的 */
+  soldier: { name: "士兵", fig: "st-soldier", unarmed: true, colors: C("#4a4f63", "#30344a", "#e2c6a0", "#1e1814") },
+  soldierWest: { name: "士兵", fig: "st-soldier-west", unarmed: true, colors: C("#5a5a48", "#3a3e30", "#dfc09a", "#2a2018") },
+  soldierGold2: { name: "金国士兵", fig: "st-soldier-gold", unarmed: true, prop: "none", scale: 0.96, colors: C("#7d6450", "#5a4636", "#b98a60", "#2a1c14") },
+  soldierGold3: { name: "金国士兵", fig: "st-soldier-gold", unarmed: true, prop: "none", scale: 1.04, colors: C("#94704a", "#6e5030", "#d0a478", "#2a1c14") },
+  soldierGold: { name: "金国士兵", fig: "st-soldier-gold", unarmed: true, prop: "none", colors: C("#8a6a48", "#6a4c30", "#c99a6c", "#2a1c14") },
+
+  /* 看守。guard: 手里有盾和短矛 */
+  gaoerde: { name: "高尔德", fig: "gaoerde", id: "gaoerde", guard: {}, scale: 1.1, colors: C("#6a5a44", "#40362a", "#e6cfae", "#8a7a62", "#ffe3a0", "#d9dde4") },
+  gaoerdeBare: { name: "高尔德", fig: "gaoerde", same: "gaoerde", unarmed: true, scale: 1.1, colors: C("#6a5a44", "#40362a", "#e6cfae", "#8a7a62", "#ffe3a0", "#d9dde4") },
+  gaoerdeOld: { name: "高尔德", fig: "gaoerde", same: "gaoerde", id: "gaoerde", guard: {}, scale: 1.1, colors: C("#5a5a48", "#383a2e", "#e0c8a8", "#d6d0c2", "#ffe3a0", "#d9dde4") },
+  gaoerdeRobe: { name: "高尔德", fig: "st-gaoerde-robe", same: "gaoerde", unarmed: true, prop: "none", scale: 1.1, colors: C("#5a5a48", "#383a2e", "#e0c8a8", "#d6d0c2", "#ffe3a0", "#d9dde4") },
+  gaoerdeFace: { name: "高尔德", fig: "st-gaoerde-face", same: "gaoerde", unarmed: true, prop: "none", scale: 1.1, colors: C("#5a5a48", "#383a2e", "#e0c8a8", "#d6d0c2", "#ffe3a0", "#d9dde4") },
+  gaoerdeOldBare: { name: "高尔德", fig: "gaoerde", same: "gaoerde", unarmed: true, scale: 1.1, colors: C("#5a5a48", "#383a2e", "#e0c8a8", "#d6d0c2", "#ffe3a0", "#d9dde4") },
+
+  xiancai: { name: "闲材", fig: "st-xiancai", unarmed: true, scale: 0.92, colors: C("#5a4664", "#38293f", "#ecd3b3", "#1f1a24", "#ff9a5c", "#d8dde6") },
+  xiancaiRobe: { name: "闲材", fig: "st-xiancai-robe", same: "xiancai", unarmed: true, scale: 0.98, colors: C("#4a3550", "#2e2033", "#ecd3b3", "#1f1a24", "#ff9a5c", "#d8dde6") },
+  xiling: { name: "喜灵", fig: "st-xiling", unarmed: true, scale: 0.84, colors: C("#d8b45a", "#a8843a", "#f2dcc0", "#f4efe2", "#fff1a8") },
+  xilingRobe: { name: "喜灵", fig: "st-xiling-robe", same: "xiling", unarmed: true, scale: 0.84, colors: C("#d8b45a", "#a8843a", "#f2dcc0", "#f4efe2", "#fff1a8") },
+
+  kaili: { name: "凯里", fig: "st-kaili", unarmed: true, scale: 0.98, colors: C("#2f6b4f", "#1f4a36", "#e8cfae", "#d3cdbd", "#ffe08a", "#e8c45a") },
+  feier: { name: "费尔", fig: "st-feier", unarmed: true, scale: 0.95, colors: C("#3f4c68", "#2a3348", "#e2c8a6", "#c9c4b8") },
+  jiugui: { name: "救归的人", fig: "st-jiugui", unarmed: true, scale: 0.96, colors: C("#5f8a86", "#3f5f5c", "#e8cba6", "#5a4030", "#bff5e4") },
+  chaolin: { name: "潮琳", fig: "st-chaolin", unarmed: true, scale: 0.96, colors: C("#2f8f86", "#1f5f5c", "#eccba4", "#dfe6e2", "#9ff0dc", "#bfe8d8") },
+  jinyi: { name: "烬伊", fig: "st-jinyi", unarmed: true, scale: 0.98, colors: C("#3a2028", "#241318", "#ecd0b4", "#1c1418", "#ff8a45", "#ffb36b") },
+  star: { name: "东星家的孙女", fig: "st-star", unarmed: true, scale: 0.84, colors: C("#3f4f86", "#2a3560", "#f0d6b6", "#5a3c2a", "#ffe9a8") },
+  saiweian: { name: "赛维安", fig: "st-son", unarmed: true, scale: 0.98, colors: C("#4a6a50", "#2e4634", "#e9cfa9", "#6a4a30", "#a8e07a") },
 };
 
 /* 一章 = 一个人物；一幕 = 一段时代里的事。
    幕没有 scenes（或者 locked: true）就显示「未完待续」。
+   act.load = 剧本在单独的文件里（story-act3.js ~ story-act8.js：export scenes 和 levels）；act.pic = 目录上那张定格的画面 { bg, cast, fx, t }。
    场景 type：
    - card：黑屏打字。lines 一行一句，title 可选（时代 · 年份 · 地点）。
    - talk：对话。bg 背景，cast 一开始站着的人 [{ id, x: 0~1 屏幕横向位置, face: 1 朝右 / -1 朝左 }]，lines 一句一句：
-       { who: "CAST 的 id", text: "台词", mood: "（动作 / 神情）" }
+       { who: "CAST 的 id", text: "台词", mood: "（动作 / 神情）", name: "对话框里另外显示的名字（还不知道是谁的时候）" }
        { note: "旁白 / 舞台说明" }
-       任何一句都可以带：bg 换背景、cast 换站位（整组替换）、fx 特效（shake 震一下 / quake 一直轻震 / calm 停震 / crack 柱子裂开、黑影 / collapse 神殿塌下去 / flash 闪白）
-   - level：横版关卡（不死长夜的引擎），id 对应 story-levels.js 里的关卡，intro 开始前的一句话，hero 玩家用哪个 CAST 人物（不写 = 裹着百衲衣的西蒙），hp 血量（不写 = 60）。
-   - fight：（以后用）关键一战进忍斗，还没接。 */
+       任何一句都可以带：bg 换背景、cast 换站位（整组替换，人会自己走过去）、set 只改几个人（见下）、
+       fx 特效（shake 震一下 / quake 一直轻震 / calm 停震 / crack 柱子裂开、黑影 / collapse 神殿塌下去 / flash 闪白 / laugh 喜灵大笑 / dark 暗一下（过了一阵子）/ +名字 背景自己的开关，比如 +gate 城门打开 / sfx:名字 放个声音）
+     站位还能写：pose 姿势（story-scenes.js 的 POSES：sit seat kneel crouch lie give point face down sew bow aim shield）、up 站在多高的地方、pop 忽然出现（喜灵）、hide 躲在石料后面、eyes 眼睛睁多大（0 闭上）
+     set: { 谁: { 要改的 } }，谁: null = 走了，谁: "vanish" = 忽然不见了，谁: { as: "另一身打扮的 id" } = 换衣服；还没上场的人写进去就是上场
+   - level：横版关卡（不死长夜的引擎），id 对应关卡名，name 标题，intro 开始前的一句话，how 怎么玩，hero 玩家用哪个 CAST 人物（不写 = 裹着百衲衣的西蒙），hp 血量（不写 = 60），armed 拿着弓（atk 每箭多疼）。
+   - hold：按住不放的一段（拉弓）。lines 按住时一句一句浮出来，全出来了才能松手；each 每句几秒，tip / keep / early / release 四种提示字，beat / done 按着时、松手后的特效（不写 = 拉弓、放箭的声音），draw 额外画的东西。 */
 export const CHAPTERS = [
   {
     id: "ximeng", name: "西蒙", title: "放不下的人", era: "第二时代", hero: "ximeng",
     desc: "第一代大神殿塌下去的那一夜，太子普利斯把一件百衲衣裹在了一个工匠的儿子身上。",
     acts: [
       {
-        id: 1, name: "第一代大神殿", year: "135年",
+        id: 1, name: "第一代大神殿", year: "135年", pic: { bg: "temple", cast: [{ id: "ximengRobe", x: 0.36, face: 1 }, { id: "pulisPlain", x: 0.6, face: -1, pose: "give" }] },
         scenes: [
           { type: "card", title: "第二时代 · 135年 · 新分城，第一代大神殿工地", lines: ["源王与精灵王分治大陆的年代。", "精灵王凯里修起大神殿，想让造物主看见自己。", "这座神殿，已经修了快二十年。"] },
           { type: "talk", bg: "camp-dusk", cast: [{ id: "ximeng", x: 0.26, face: 1 }], lines: [
@@ -155,7 +175,7 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: 2, name: "大神殿叛乱", year: "135—136年",
+        id: 2, name: "大神殿叛乱", year: "135—136年", pic: { bg: "site-dusk", cast: [{ id: "ximengRobe", x: 0.2, face: 1 }, { id: "xigong", x: 0.4, face: 1 }, { id: "overseer", x: 0.72, face: -1 }] },
         scenes: [
           { type: "card", title: "第二时代 · 135—136年 · 第二代大神殿工地", lines: ["普利斯死后，凯里下令在废墟上重修大神殿。", "十几年的工程，限期五年。", "第一代神殿，就压在新地基底下。"] },
           { type: "talk", bg: "site-day", cast: [{ id: "ximengRobe", x: 0.2, face: 1 }, { id: "workerA", x: 0.62, face: -1 }, { id: "workerB", x: 0.8, face: -1 }], lines: [
@@ -252,15 +272,16 @@ export const CHAPTERS = [
           { type: "card", lines: ["西工起义，失败身死。", "他的儿子被押往王城新分城。"] },
         ],
       },
-      { id: 3, name: "新分城", year: "136—139年", locked: true },
-      { id: 4, name: "战场", year: "149—153年", locked: true },
-      { id: 5, name: "宫殿", year: "158年", locked: true },
-      { id: 6, name: "枯荣谷", year: "195年", locked: true },
-      { id: 7, name: "宫变", year: "222年", locked: true },
-      { id: 8, name: "封印", year: "233—238年", locked: true },
+      /* 第三幕到第八幕：剧本和关卡在各自的文件里，点开那一幕才下载。pic = 目录上那张定格的画面 */
+      { id: 3, name: "新分城", year: "136—139年", load: () => import("./story-act3.js?v=1798258711"), pic: { bg: "roof", cast: [{ id: "ximengTeen", x: 0.24, face: 1, pose: "sit" }, { id: "xiancai", x: 0.44, face: 1, pose: "sit" }, { id: "xiling", x: 0.66, face: -1 }] } },
+      { id: 4, name: "战场", year: "149—153年", load: () => import("./story-act4.js?v=1798258711"), pic: { bg: "camp-night", cast: [{ id: "ximengAdult", x: 0.3, face: 1 }, { id: "xiancai", x: 0.7, face: -1 }] } },
+      { id: 5, name: "宫殿", year: "158年", load: () => import("./story-act5.js?v=1798258711"), pic: { bg: "throne", cast: [{ id: "ximengAdult", x: 0.22, face: 1, pose: "aim" }, { id: "kaili", x: 0.72, face: -1 }] } },
+      { id: 6, name: "枯荣谷", year: "195年", load: () => import("./story-act6.js?v=1798258711"), pic: { bg: "desert", cast: [{ id: "ximengEmperor", x: 0.3, face: 1 }, { id: "xiling", x: 0.7, face: -1 }] } },
+      { id: 7, name: "宫变", year: "222年", load: () => import("./story-act7.js?v=1798258711"), pic: { bg: "corridor", cast: [{ id: "ximengOld", x: 0.26, face: 1 }, { id: "gaoerdeOld", x: 0.5, face: 1, pose: "shield" }] } },
+      { id: 8, name: "封印", year: "233—238年", locked: true, pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
       /* 尾声：一直放在这一章最后（以后加幕，把它的 id 改成最大的那个） */
       {
-        id: 9, label: "尾声", name: "一生", year: "约123—238年",
+        id: 9, label: "尾声", name: "一生", year: "约123—238年", pic: { bg: "study", cast: [{ id: "ximengLast", x: 0.5, face: 1, pose: "sew" }] },
         scenes: [
           { type: "card", title: "第二时代 · 西蒙", lines: ["从大神殿工地上的孩子，", "到西帝国的皇帝。"] },
           { type: "level", id: "ximeng-life", hero: "ximeng", speed: 130, intro: "按着往右走。走着走着，西蒙就长大了，也老了。" },

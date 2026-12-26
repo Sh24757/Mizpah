@@ -2,9 +2,9 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb } from "./classic.js?v=1798253213";
-import { drawHelmet } from "./moves.js?v=1798253213";
-import { holdFx } from "./holds.js?v=1798253213";
+import { classicWeapon, palmOrb } from "./classic.js?v=1798258711";
+import { drawHelmet } from "./moves.js?v=1798258711";
+import { holdFx } from "./holds.js?v=1798258711";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -110,6 +110,7 @@ const face = (g, C) => { dot(g, C.skin, 2, -67, 11); g.fillStyle = "rgba(120,50,
 const cap = (g, C) => { g.fillStyle = C.hair; g.beginPath(); g.arc(0.4, -70.5, 12, PI * 0.93, PI * 1.96); g.fill(); g.strokeStyle = "rgba(255,255,255,0.2)"; g.lineWidth = 1.8; g.beginPath(); g.arc(0.5, -70.5, 8.6, PI * 1.32, PI * 1.72); g.stroke(); };
 /* 眼睛：h 多高，brow 眉毛（颜色、斜度），blush 脸红，mouth 嘴 */
 function eye(g, A, { x = 8.6, y = -67.4, w = 1.7, h = 2.3, col = "#1b1830", brow, tilt = 0, by = -72, blush, mouth } = {}) {
+  if (A.s.eyes != null && !A.px) { h *= clamp(A.s.eyes, 0, 1); if (h < 0.7) { line(g, col, 1.4, `M${x - 2.4} ${y + 0.4}Q${x} ${y + 1.6} ${x + 2.2} ${y + 0.3}`); if (brow) seg(g, brow, 1.4, [x - 3, by + tilt + 1], [x + 2.4, by - tilt + 1]); return; } } /* 剧情：闭眼、眨眼 */
   if (blush) { g.fillStyle = "rgba(228,110,96,0.3)"; g.beginPath(); g.ellipse(x - 0.8, -62.6, 2.6, 1.6, 0, 0, 7); g.fill(); }
   g.fillStyle = col;
   if (A.px) pin(g, A, x, y, 1, 2, col, A.C.skin);
@@ -271,7 +272,12 @@ function shield(g, h, lean, C, front) {
   const d = "M-6 -20Q0 -27.4 6 -20L6 16Q0 28 -6 16Z"; fill(g, "#6f6a62", d); fill(g, "#857f75", "M0 -23.6Q3.6 -23 6 -20L6 16Q3.6 20.6 0 22Z"); line(g, tone(C.blade || "#d9dde4", -0.1), 2.2, d); line(g, "#5a554d", 1.3, "M-5 -9h10M-5 8h10"); dot(g, "#c9a24c", 0, 0, 3.4); dot(g, C.glow || "#ffe3a0", 0, 0, 1.8); g.restore();
 }
 
-export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.id]) || null;
+/* fig：剧情里的人（story-looks.js）长相另外指定，动作还是按 id 来 */
+export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || null;
+/* 剧情里的人的样子写在 story-looks.js，用这里的画法，画好了登记进来 */
+export const addLooks = (o) => Object.assign(LOOKS, o);
+export const lookById = (id) => LOOKS[id];
+export { tone, fill, line, dot, seg, shaded, cloth, strand, cape, skirt, face, cap, eye, patches, RAGS, SHADE };
 
 /* 画整个人。P 是 rig.js 算好的姿势；smear 画刀光（在身体和武器中间）；px 只有像素皮肤有：切完边再点的点（见 pixel.js 的 pixBody），太细的东西也不画 */
 export function drawLook(g, s, P, C, L, smear, px) {
@@ -284,20 +290,20 @@ export function drawLook(g, s, P, C, L, smear, px) {
   const [bk, bf] = limb(A.hb, P.bl1, P.bl2, 13), [fk, ff] = limb(A.hf, P.fl1, P.fl2, 13), sho = T(2, SHO), shoB = T(-3, SHO + 1);
   const baB = P.ba2 + lean, [be, bh] = limb(shoB, P.ba1 + lean, baB, 11), [fe, fh] = limb(sho, P.fa1 + lean, P.fa2 + lean, 11);
   const inT = (fn) => { if (!fn) return; g.save(); g.translate(0, HIP); g.rotate(lean); g.translate(0, -HIP); fn(g, C, A); g.restore(); };
-  const sleeve = L.arm(C), hand = L.hand || C.skin, front = L.shield && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
+  const sleeve = L.arm(C), hand = L.hand || C.skin, none = !!ch.unarmed, plate = L.shield && !none, front = plate && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
   const own = ch.burrow && (P.strike || P.hold), over = !P.bow && (P.over || (ch.stone && P.strike)); /* own：后手那把刀朝哪由姿势说了算。over：岩心的石剑、小臂压在肩甲上面 */
   const pose = P.strike || P.hold;
   const weapon = () => { /* 武器：在手上，或者背在背上（P.stow） */
-    const p = P.stow ? T(P.stow[0], P.stow[1]) : fh; g.save(); g.translate(p[0], p[1]); if (s.bare) { palmOrb(g, pose, A.an); g.restore(); return; } /* 喜灵：拐杖插在别处，手心托着一团光 */
+    if (none) return; const p = P.stow ? T(P.stow[0], P.stow[1]) : fh; g.save(); g.translate(p[0], p[1]); if (s.bare) { palmOrb(g, pose, A.an); g.restore(); return; } /* 喜灵：拐杖插在别处，手心托着一团光 */
     g.rotate(P.wpn + lean - D); if (P.ws != null && P.ws !== 1) g.scale(1, P.ws); g.translate(0, -18 - ((pose && pose.slide) || 0));
     if (px && L.thin) line(g, C.blade, 2.3, `M0 20L0 ${17 + (ch.bladeLen || 40)}`); /* 细剑在像素里先垫粗一点，不然剑尖会被切没 */
     if (L.weapon) { g.shadowColor = C.glow; g.shadowBlur = s.glow ? 14 : 4; L.weapon(g, C, 18 + (ch.bladeLen || 40)); g.shadowBlur = 0; dot(g, hand, 0, 15.5, 3); } else classicWeapon(g, ch, C, !!s.glow, A.an, P.tail, !!P.stow, pose); g.restore();
   };
   g.save(); g.lineCap = "round"; g.lineJoin = "round";
   L.back(g, C, A); inT(L.backT); if (P.behind && !P.bow) weapon();
-  if (L.off) L.off(g, C, A, bh, own ? P.ow + lean - 2.6 : baB, own ? P.ows : 1);
+  if (L.off && !none) L.off(g, C, A, bh, own ? P.ow + lean - 2.6 : baB, own ? P.ows : 1);
   arm(g, shoB, be, bh, sleeve, true, hand);
-  if (L.shield && !front) shield(g, bh, lean, C, false);
+  if (plate && !front) shield(g, bh, lean, C, false);
   leg(g, A.hb, bk, bf, P.bl2, L.leg, true); leg(g, A.hf, fk, ff, P.fl2, L.leg);
   L.skirt(g, C, A); inT(L.torso);
   if (front) shield(g, bh, lean, C, true);
@@ -306,12 +312,13 @@ export function drawLook(g, s, P, C, L, smear, px) {
   inT(L.over);
   if (smear) smear(g);
   if (P.bow) bow(g, fh, P.bow, lean, C, s.glow, !!px);
-  arm(g, sho, fe, fh, sleeve, false, P.bow || P.stow || s.bare ? hand : null, L.under ? "low" : null); /* 武器不在手上（背着、搭在肩后）：手掌自己画 */
+  arm(g, sho, fe, fh, sleeve, false, P.bow || P.stow || s.bare || none ? hand : null, L.under ? "low" : null); /* 武器不在手上（背着、搭在肩后）：手掌自己画 */
   if (px && s.glow) { /* 大招攒满：像素版没有光晕，改成武器上一闪一闪的亮点 */
     const a = P.bow ? P.bow.a + lean + D : P.wpn + lean;
     for (let i = 0; i < 4; i++) { const k = (A.an * 1.6 + i * 0.37) % 1, q = go(go(fh, a, P.bow ? (i - 1.5) * 15 : 8 + ((i * 17) % 34)), -D, 3 + k * 9); if (k < 0.75) pin(g, A, q[0], q[1], 1, k < 0.35 ? 2 : 1, C.glow); }
   }
   if (!P.bow && !P.behind && !over) weapon();
+  if (L.hold && !P.bow) L.hold(g, C, A, fh, bh);
   if (L.cap) { g.save(); g.translate(sho[0], sho[1]); g.rotate(lean + clamp(P.fa1 - D, -1.2, 1.2) * 0.35); L.cap(g, C, A); g.restore(); }
   if (over) { weapon(); arm(g, sho, fe, fh, sleeve, false, null, "low"); }
   if (P.hold && (P.hold.thread || P.hold.drag)) holdFx(g, P.hold, fh, bh, go(fh, P.wpn + lean, (ch.bladeLen || 40) + 1), A.an, !!px);
