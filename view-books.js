@@ -1,6 +1,6 @@
 // 书架：看书、写书。地址：#books 书架，#books-mine 我写的，#book-<书id> 封面和目录，#book-<书id>-<章id> 看正文，#write-<书id> 改书，#write-<书id>-<章id|new> 写一章
-import { h, toast, modal } from "./util.js?v=1798242491";
-import { LIMIT, countText } from "./books-api.js?v=1798242491";
+import { h, toast, modal } from "./util.js?v=1798246961";
+import { LIMIT, countText } from "./books-api.js?v=1798246961";
 
 const get = (k, d) => { try { const v = localStorage.getItem("msj_book_" + k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
 const set = (k, v) => { try { v == null ? localStorage.removeItem("msj_book_" + k) : localStorage.setItem("msj_book_" + k, JSON.stringify(v)); return true; } catch (_) { return false; } };

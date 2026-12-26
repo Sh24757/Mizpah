@@ -219,6 +219,19 @@ export const CHARACTERS = [
     passive: { name: "替人说话", desc: "普攻打中两下缝一块补丁，最多 5 块，每块减伤 4%（头上看得到）。2 对 2：身边的队友挨打，两成伤害转到普利斯身上，他只吃一半。" },
     styleDesc: "辅助：伤害低，靠补丁、缝补和百衲衣活得久。重击「缝补」：有补丁时，用掉全部补丁回血，每块回最大生命的 4.5%，冷却 5 秒；用掉补丁，减伤也跟着没了。没有补丁时是普通重击；不死长夜里血满的时候也是普通重击，补丁留着。2 对 2 时，缝补回给身边血最少的人。"
   },
+  {
+    id: "xiling", name: "西怜／喜灵", initial: "喜", title: "七情灵 · 喜", era: "第一纪元", /* 两个名字是同一位（站长定的，2026-12-26）；剧情里还是叫喜灵 */
+    dawn: 30, style: "ranged",
+    desc: "七情灵之一，「喜」。六生相里的「喜·游」就是喜灵的，说走就走。在新分城认识了西蒙，西蒙怎么也看不透喜灵；两个人吵翻过，后来喜灵又回到西蒙身边，一起用星之书封印了烬伊。西蒙临终前把没缝完的百衲衣交给喜灵，这件衣服到现在还在一直缝下去。至于「西怜」，是可卡把喜灵的名字听错了。那时候喜灵和西蒙的故事早就传开了，喜灵也就将错就错，这个名字用了一整个纪元。",
+    stats: { hp: 85, atk: 8, speed: 210, jump: 550 },
+    colors: { cloak: "#d8b45a", cloakDark: "#9c7430", skin: "#f3dfc4", hair: "#efe9dc", blade: "#9a6236", glow: "#ffe08a" },
+    energy: { hit: 5, heavy: 5, max: 100 },
+    resist: 0.05, noAutoHeavy: true, bladeLen: 36,
+    joy: { hop: 1, hopK: 0.6, blink: 230, caneT: 6, caneCd: 7, caneGap: 0.9, caneDmg: 0.5, range: 420, laugh: 1.8, robeCd: 6, robeD: 200 }, /* 数值说明见 xiling.js 的 JOY_DEF */
+    skill: { name: "哄堂大笑", desc: "按住大招选落点（拖得越远，去得越远），松手瞬移过去。落地一圈金光，圈里的人全都笑得停下来：不死长夜里 1.8 秒（首领笑不停，只会变慢），竞技场里 1.2 秒。走的时候拐杖会留在原地，按重击就能换回去。普攻打中 20 下攒满一次。" },
+    passive: { name: "百衲衣", desc: "挨打的那一下，百衲衣自己裹住喜灵，往你按着的方向瞬移出去，这一下不掉血；没按方向，就往离敌人远的那边走。6 秒一次。" },
+    styleDesc: "射手：普攻丢出一颗会笑的光球，打中以后弹到旁边下一个敌人身上（六成伤害）。点一下自动瞄准，拖动攻击键可以自己瞄。重击「留杖」：往你按着的方向瞬移，拐杖插在原地，自己会朝敌人丢光球，插 6 秒，冷却 7 秒。拐杖还插着的时候再按一次重击，就跟拐杖换位置，换过去以后的下一下普攻丢两颗光球；一根拐杖能换一次。按住重击不放，只会连着丢光球。弱点：血少，百衲衣用掉以后的 6 秒里没有东西护着。"
+  },
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
 
@@ -226,11 +239,11 @@ export const CHARACTERS = [
 export const REWARDS = { walker: 2, runner: 2, brute: 6, crow: 1, boss: 40, perNight: 5 };
 
 /* 职业：全站只认这一份。选角、角色卡、玩法说明、天赋（talents.js 的 CLASS）、忧灵的回答都从这里取；加新角色要在这里写上 */
-export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师" };
+export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手" };
 export const CLASS_INFO = {
   剑士: "近身连砍，有闪攻，能攻能守，最好上手",
   重装: "血厚、扛得住打，走得慢",
-  射手: "离得远，一箭一箭射",
+  射手: "离得远，射箭、丢光球",
   法师: "靠法术打：放水弹、偷招、召唤手下，也有拿法剑近身的",
   刺客: "跑得最快，有闪攻，血少，绕着打",
   辅助: "伤害低，靠补血和护盾撑着，还能帮队友"

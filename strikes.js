@@ -1,4 +1,4 @@
-// 出招（2026-12-25）：十二个角色照手里的武器各打各的。以前所有人共用一套挥剑角度、共用一道半圆弧光，换谁来打都一个样。
+// 出招（2026-12-25）：每个角色照手里的武器各打各的。以前所有人共用一套挥剑角度、共用一道半圆弧光，换谁来打都一个样。
 // 只管样子：什么时候算打中、打多远、多少伤害都在 fighter.js / game.js 的招式表里，这里一个数都不碰。
 // 经典（classic.js）、平滑、像素、优化版（rig.js）、手绘人偶（illustrated-action.js）共用这一份。源王、森林之子的动作是一帧一帧画好的，只借刀光（见 borrowed）；
 // 手绘的塞连斯、王者西蒙动作和刀光都是自己画好的，不走这里。剧情里的人没登记，还是原来的挥法。
@@ -10,7 +10,7 @@
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
 //   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
-import { restHold } from "./holds.js?v=1798242491";
+import { restHold } from "./holds.js?v=1798246961";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -141,6 +141,16 @@ const STYLE = {
     air: { hit: 1.12, cut: [0.5, 1.4], pull: 1.5, k: [[0.5, -90, 18, 60, -6, 0, 0, 0.2, 60, 12, { tuck: 0.6 }], [1.2, 60, 20, 66, 22, 4, 0, 0.3, 60, 12, { tuck: 0.6 }], [2, -70, 19, 10, 0, 2, 0, 0.3, 60, 12, { tuck: 0.6 }]] },
     dash: { cut: [1, 1.6], pull: 1.7, long: 1, k: [[1, 150, 13, 4, 34, 0, 3, 1.1, 170, 16], [1.35, 0, 21, 2, 36, 5, 3, 1.3, 178, 18], [2, 2, 21, 4, 30, 6, 3, 1.3, 178, 18]] },
     fx: "thread"
+  },
+  /* 喜灵：握着杖身，用弯钩把一团光甩出去。从身后贴着地捞起来一抛、举过头顶往前一扣、转一圈再甩出去；手会跟着瞄准的方向抬高放低（aims）。
+     拐杖插在别处时是同样的动作，空着手丢 */
+  xiling: {
+    l1: { cut: [0.62, 1.7], k: [[0.5, 128, 15, 150, 12, -4, 0, 0.7, -40, 15], [0.78, 74, 19, 78, 6, 0, 0, 0.8, -80, 16], [1.02, 2, 21, -8, -5, 5, 0, 0.9, 165, 18], [1.6, -34, 20, -52, -9, 7, 0, 0.8, 170, 18], [2.2, -40, 18, -58, -7, 5, 0, 0.7, 165, 16]] },
+    l2: { cut: [0.6, 1.7], k: [[0.5, -122, 16, -168, -12, -4, 0, -0.5, 30, 15], [0.8, -70, 19, -92, -4, 1, 0, -0.6, 60, 16], [1.02, -8, 21, -4, 8, 6, 0, -0.8, 150, 17], [1.6, 36, 20, 48, 15, 9, 0, -0.85, 175, 18], [2.2, 44, 18, 56, 12, 7, 0, -0.75, 170, 16]] },
+    l3: { cut: [0.45, 1.8], spin: 1, k: [[0.3, -30, 18, -170, -4, -3, 0, 0.3, 160, 15], [0.7, -60, 20, 40, -8, 0, -6, 0.3, 190, 18, { tuck: 0.5 }], [1.02, -2, 22, 356, 8, 8, -4, 0.7, 185, 20, { tuck: 0.2 }], [1.6, 10, 21, 384, 13, 13, 0, 1.1, 180, 20], [2.3, 14, 19, 392, 10, 11, 0, 1, 175, 17]] },
+    air: { cut: [0.5, 1.7], k: [[0.45, -118, 17, -160, -8, 0, 0, 0.3, 40, 16, { tuck: 0.9 }], [1.02, -4, 21, -4, 8, 3, 0, 0.4, 175, 18, { tuck: 0.8 }], [1.8, 40, 20, 52, 14, 4, 0, 0.4, 185, 19, { tuck: 0.8 }]] },
+    dash: "l1", heavy: "l3",
+    aims: true, fx: "orb"
   }
 };
 
@@ -157,12 +167,13 @@ const len = (ch) => ch.look === "knight" ? 62 : ch.bladeLen || 40;
 /* 站着时手和武器在哪：出招从这里起、收回到这里。十二个人各有各的拿法（holds.js），下面这几个是没登记的人、借刀光的皮肤用的 */
 const rest = (arm, r, w, leg, oa, or) => ({ arm: arm * RAD, r, w: w * RAD, lean: 0, x: 0, y: 0, leg, oa: oa * RAD, or, ow: oa * RAD, rot: 0, tuck: 0, ws: 1, sh: 0 });
 const REST = { classic: rest(157, 17, 157, 0, 150, 8), rig: rest(6, 19.8, -43, 0.5, 112, 21), knight: rest(27, 21, -74, 0.5, 36, 20), lenie: rest(6, 19.8, -69, 0.5, 112, 21), gaoerde: rest(23, 20.5, 11, 0.5, 100, 20) };
-export const restOf = (ch, classic) => restHold(ch) || (classic ? REST.classic : ch.look === "knight" ? REST.knight : REST[ch.id] || REST.rig);
+export const restOf = (ch, classic, bare) => restHold(ch, bare) || (classic ? REST.classic : ch.look === "knight" ? REST.knight : REST[ch.id] || REST.rig);
 
 const near = (a, b) => a + Math.round((b - a) / TAU) * TAU; /* 同一个方向里挑离 b 最近的写法，免得多绕一圈 */
 function blend(a, b, k, turn) {
   const q = {};
   for (const n of F) q[n] = lerp(turn && ANG.has(n) && n !== "lean" ? near(a[n], b[n]) : a[n], b[n], k);
+  if (a.slide || b.slide) q.slide = lerp(a.slide || 0, b.slide || 0, k); /* 喜灵：手从杖头挪到杖身 */
   return q;
 }
 /* 腿分得越开，胯越低（和 rig.js 的腿一样长） */
@@ -244,12 +255,12 @@ const PLAIN = new Set(["anim", "art", "art3d"]);
 export const ownSlash = (ch, skin) => hasStrike(ch) && !PLAIN.has(skin);
 
 /* 这一刻的姿势。没登记、或者没有这一招，返回 null（照原来的画）
-   o：ground 站在地上，classic 经典小人，mem 记着上一刻姿势的东西（接招时从手停的地方接着走），anim 时间，shotA 弓指着哪，pow 岩心强化，
+   o：ground 站在地上，classic 经典小人，mem 记着上一刻姿势的东西（接招时从手停的地方接着走），anim 时间，shotA 弓（光球）指着哪，bare 喜灵的拐杖不在手上，pow 岩心强化，
       chain 已经按了下一下（坦克用）：砍完不收回站姿，剑停在收尾的地方，下一下直接从那儿起手 */
 export function strikeOf(ch, move, M, t, o = {}) {
   const S = STYLE[ch && ch.id]; if (!S || !M) return null;
   let m = pick(S, move, M); if (!m) return null;
-  const ground = o.ground !== false, R = o.rest || restOf(ch, o.classic), L = o.len || len(ch), mem = o.mem; /* rest：站着时的姿势；len：武器多长（手绘的人和这里的身材不一样，见 illustrated-action.js） */
+  const ground = o.ground !== false, R = o.rest || restOf(ch, o.classic, o.bare), L = o.len || (o.bare ? 10 : len(ch)), mem = o.mem; /* rest：站着时的姿势；len：武器多长（手绘的人和这里的身材不一样，见 illustrated-action.js） */
   let T = M.t || 0.3, a0 = M.a0 ?? 0.08, a1 = M.a1 ?? 0.16, t0 = 0, from = R;
   if (a0 >= T) { a0 = T * 0.32; a1 = T * 0.6; } /* 潮琳在闯关里：招式表没有判定时间 */
   if (mem) { /* 上一刀还没收完就接下一刀：从手停的地方接着走 */
@@ -272,6 +283,7 @@ export function strikeOf(ch, move, M, t, o = {}) {
     if (m.glyph) { const q = draws(m, u, ground, o.len || 35); return u < 0.3 ? tie(from, q, out(u / 0.3), ground) : u > 2.3 ? tie(q, R, smooth((u - 2.3) / 0.7), ground) : q; }
     if (m.bow) return shoot(m.bow, tt, a0, T, o, ground);
     const k0 = m.k[mem && mem.sv && m.skip || 0].u, k1 = m.k[m.k.length - 1].u, f = finish(keyed(m, Math.max(u, k0)), m, ground);
+    if (S.aims && o.shotA) lift2(f, u, o.shotA);
     if (u < k0) return tie(from, f, out(u / k0), ground);
     return u > k1 && last && k1 < 3 ? tie(f, R, smooth(clamp(((time > stop ? beat(stop) : u) - k1) / (3 - k1), 0, 1)), ground) : f;
   };
@@ -282,6 +294,11 @@ export function strikeOf(ch, move, M, t, o = {}) {
   if (mem) { mem.sp = q; mem.sa = o.anim || 0; }
   q.fx = { kind: S.fx, m, at, L, t: t - t0, abs: t, t0, a0, a1, T, u, ground, move, M, pow: !!o.pow, px: !!o.px, time: (x) => t0 + timeAt(straight(x, hit), a0, a1, T) };
   return q;
+}
+/* 喜灵：出手前后，手和拐杖跟着瞄准的方向抬高、放低；o.shotA 是和身体正前方差多少（往身后丢的只看高低） */
+function lift2(q, u, a) {
+  const e = Math.abs(a) > Math.PI / 2 ? Math.sign(a) * (Math.PI - Math.abs(a)) : a, k = clamp(e, -1.35, 0.9) * smooth(clamp((u - 0.55) / 0.4, 0, 1)) * (1 - smooth(clamp((u - 1.6) / 0.8, 0, 1)));
+  q.arm += k * 0.92; q.w += k; q.lean += k * 0.12;
 }
 /* 武器不扎进地里：武器越竖着，手越往上提（弯着胳膊划过去），还不够再把武器放平一点 */
 function above(q, L) {
@@ -455,6 +472,17 @@ const FX = {
       for (const [col, w] of [["#7a1f1c", 2.8], ["#ef5b4c", 1.6]]) { see(g, out1); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(eye[0], eye[1]); g.quadraticCurveTo(c[0], c[1], to[0], to[1]); g.stroke(); }
       if (tight > 0.05 && tight < 1) { const p = mix(eye, to, 1 - tight); star(g, p, 5, 0, "#ffd6cf", (1 - tight) * out1); }
     } }
+};
+FX.orb = {
+  /* 光球：弯钩走过的地方留一道暖光，出手那一下炸开一圈光、几点小光往前溅 */
+  back(g, f, C) { const R = track(f, 18, f.m.cut, false, 0.16); if (!R || f.L < 20) return; sheet(g, R, 0.42, 3, "#ffb84a", 0.4); const { O } = sheet(g, R, 0.22, 3, C.glow, 0.85); edge(g, O, 0.35, "#fffdf0", 2, R.k); },
+  front(g, f, C) {
+    const age = f.abs - f.time(1), life = f.move === "l3" ? 0.24 : 0.18; if (age < 0 || age > life) return;
+    const k = age / life, q0 = f.at(f.time(1.02)), a = q0.w, p = tipOf(q0, Math.max(10, f.L)), big = f.move === "l3" ? 1.35 : 1;
+    star(g, go(p, a, 5), 15 * big * (1 - k) + 2, 0.4 + k, "#fffbe6", 1 - k); see(g, (1 - k) * 0.95); g.strokeStyle = C.glow; g.lineWidth = 3 * (1 - k) + 0.5;
+    g.beginPath(); g.arc(p[0], p[1], (6 + 17 * out(k)) * big, 0, 7); g.stroke();
+    for (let i = 0; i < 5; i++) { const b = a + (rnd(i) - 0.5) * 1.7, d = (14 + rnd(i + 3) * 26) * out(k) * big; see(g, 1 - k); g.fillStyle = i % 2 ? "#fff4c8" : C.glow; g.beginPath(); g.arc(p[0] + Math.cos(b) * d, p[1] + Math.sin(b) * d, 2.4 * (1 - k * 0.6), 0, 7); g.fill(); }
+  }
 };
 /* 画特效。坐标：脚底 0、朝右（和身体一样）。back = 在人后面（刀光），front = 在人前面（火花、碎石、线） */
 export function strikeFx(g, layer, q, C) {

@@ -1,9 +1,9 @@
-import { keysFor, keyName } from "./keybinds.js?v=1798242491";
-import { stickSens, cancelRange } from "./settings.js?v=1798242491";
-import { canDodgeAtk } from "./characters.js?v=1798242491";
+import { keysFor, keyName } from "./keybinds.js?v=1798246961";
+import { stickSens, cancelRange } from "./settings.js?v=1798246961";
+import { canDodgeAtk } from "./characters.js?v=1798246961";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1798242491";
+import { h } from "./util.js?v=1798246961";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -50,6 +50,7 @@ function heavyName(c) {
   if (!c) return "重击";
   if (c.tide) return "重击发射水潭";
   if (c.burrow) return "遁地（再按钻出来）";
+  if (c.joy) return "留杖 / 和拐杖换位";
   if (c.style === "ranged") return "跳步射击（按住连射）";
   if (c.stone) return "强化普攻（按住自动连发）";
   if (c.wind) return "追云（花掉风势往前冲，顶人撞墙）";
@@ -70,10 +71,10 @@ export function keyLegend(opts = {}) {
   ];
   if (opts.unarmed) rows.push([K("dodge"), "冲刺（按着方向就往那边冲）"]); /* 剧情关卡里只有走、跳、冲刺（unarmed） */
   else rows.push(
-    [K("attack"), opts.char?.tide ? "轻点发射水弹 · 长按选择水潭落点" : opts.ranged ? "射箭（自动瞄准最近的人）" : "攻击（自动朝最近的人）"],
+    [K("attack"), opts.char?.tide ? "轻点发射水弹 · 长按选择水潭落点" : opts.ranged ? `${opts.char?.joy ? "丢光球" : "射箭"}（自动瞄准最近的人）` : "攻击（自动朝最近的人）"],
     [K("heavy"), heavyName(opts.char) + "（或按住攻击键）"],
     [K("dodge"), opts.char && canDodgeAtk(opts.char) ? "闪避（途中按攻击 = 闪攻）" : "闪避（按着方向就往那边冲）"],
-    [K("skill"), "大招", "skill"],
+    [K("skill"), opts.char?.joy ? "大招（按住选落点）" : "大招", "skill"],
   );
   if (opts.spell) rows.push([K("spell"), "六生相 · " + opts.spell.name, "spell"]);
   rows.push([K("pause"), "暂停"]);
@@ -216,7 +217,7 @@ export function touchControls(press, opts = {}) {
       if (l < 14) { vec = null; dot.style.transform = ""; if (mode === "skill") press("skillaim", null); if (mode === "spell") press("spellhold", [0, 0]); return; }
       vec = [dx / l, dy / l];
       dot.style.transform = `translate(${vec[0] * 26}px, ${vec[1] * 26}px)`;
-      if (mode === "skill") press("skillaim", vec);
+      if (mode === "skill") press("skillaim", [...vec, Math.min(1, l / 95)]); /* 第三个数：拖了多远（喜灵的大招要选落点，拖得近就落得近；别人只看方向） */
       if (mode === "spell") press("spellhold", vec);
     });
     const up = (e) => {
