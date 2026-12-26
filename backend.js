@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798246961";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798246961";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798247091";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798247091";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -14,6 +14,12 @@ export function publicStats(p={},full=true){ /* full：带上账号等级和熟�
   const mas={};for(const [id,m] of Object.entries(p.mastery||{}))if(/^[a-z0-9_]{1,30}$/.test(id)&&Number.isSafeInteger(m&&m.lv))mas[id]=Math.max(1,Math.min(10,m.lv));
   const n=(v,max)=>Number.isSafeInteger(v)?Math.max(0,Math.min(max,v)):0;
   return {...base,lv:Number.isSafeInteger(p.lv)?Math.max(1,Math.min(50,p.lv)):1,mas,ld:n(p.loginDays,100000),ls:n(p.loginStreak,100000)};
+}
+/* 星夜滑翔的周榜：每周一 0 点（美东时间）换一周，返回这一周的名字，比如 w20261221（那周的星期一）。大家用同一个时区，不会各算各的 */
+export function weekKey(ms = Date.now()) {
+  const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(ms).split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d)); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7);
+  return "w" + t.toISOString().slice(0, 10).replace(/-/g, "");
 }
 const originBalance=Symbol("balance");
 const FB_VER = "10.12.2"; /* 改版本时 index.html 里预先下载 Firebase 的那三行（modulepreload）也要一起改 */
@@ -441,13 +447,30 @@ async function makeFirebase() {
       const ref = F.doc(db, "scores", user.uid);
       const old = await F.getDoc(ref);
       if (old.exists() && old.data().score >= score) return false;
-      await F.setDoc(ref, { name: user.name, score, wave, time: F.serverTimestamp() });
+      await F.setDoc(ref, { name: user.name, score, wave, time: F.serverTimestamp() }, { merge: true }); /* 合并：同一条里还有星夜滑翔的周分 */
       return true;
     },
     async topScores() {
       const q = F.query(F.collection(db, "scores"), F.orderBy("score", "desc"), F.limit(10));
       const snap = await F.getDocs(q);
-      return snap.docs.map((d) => ({...d.data(),uid:d.id}));
+      return snap.docs.map((d) => ({...d.data(),uid:d.id})).filter((r) => r.score > 0); /* 只玩过星夜滑翔的人 score 是 0，不算上榜 */
+    },
+    /* 星夜滑翔本周最高分：和不死长夜共用 scores/{uid}，多一个 glide = { w20261221: 分数 }，只留这一周的。
+       现有规则只要求 score 是整数，所以不用去控制台改规则；没打过不死长夜的人 score 先记 0 */
+    async submitGlide(pts) {
+      if (!user) return false;
+      const ref = F.doc(db, "scores", user.uid), wk = weekKey(), name = user.name;
+      return F.runTransaction(db, async (tx) => {
+        const old = (await tx.get(ref)).data();
+        if (old && old.glide && old.glide[wk] >= pts) return false;
+        tx.set(ref, { name, score: (old && old.score) || 0, glide: { [wk]: pts } }, { mergeFields: ["name", "score", "glide"] });
+        return true;
+      });
+    },
+    async topGlide(n = 50) {
+      const wk = weekKey();
+      const snap = await F.getDocs(F.query(F.collection(db, "scores"), F.orderBy("glide." + wk, "desc"), F.limit(n)));
+      return snap.docs.map((d) => ({ uid: d.id, name: d.data().name || "旅人", pts: d.data().glide[wk] }));
     },
     // 熟练度排行榜：每人一条 masboard/{uid} = { name, total, h: { 角色id: 熟练分 } }，只放满 10 级的角色
     async submitMastery(h, total) {
@@ -612,6 +635,16 @@ function makeDemo() {
     },
     async topScores() {
       return Object.entries(store.get("scores", {})).map(([uid,d])=>({...d,uid})).sort((a, b) => b.score - a.score).slice(0, 10);
+    },
+    async submitGlide(pts) {
+      if (!user) return false;
+      const s = store.get("glide", {}), wk = weekKey(), old = s[user.uid];
+      if (old && old.wk === wk && old.pts >= pts) return false;
+      s[user.uid] = { name: user.name, wk, pts }; store.set("glide", s); return true;
+    },
+    async topGlide(n = 50) {
+      const wk = weekKey();
+      return Object.entries(store.get("glide", {})).filter(([, v]) => v.wk === wk).map(([uid, v]) => ({ uid, name: v.name, pts: v.pts })).sort((a, b) => b.pts - a.pts).slice(0, n);
     },
     async submitMastery(h, total) { if (!user) return; const b = store.get("masboard", {}); b[user.uid] = { name: user.name, total, h }; store.set("masboard", b); },
     async topMastery(hero, n = 50) {

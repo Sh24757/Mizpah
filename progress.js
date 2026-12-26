@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 天赋（talents.js）：通用的人人都有；职业、角色的一开始有 5 个，熟练度每升 1 级多解锁 1 个，10 级全开。只在不死长夜生效
-import { h, toast, modal } from "./util.js?v=1798246961";
-import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798246961";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798246961";
+import { h, toast, modal } from "./util.js?v=1798247091";
+import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798247091";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798247091";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -24,18 +24,19 @@ async function submitBoard(api, mastery) {
 /* 排行榜：熟练度（全部 / 每个角色）+ 不死长夜分数。page=true 是单独一页（#rank），否则是弹窗 */
 export function boardView(api, hero) {
   const box = h("div", { class: "pg" }), tabs = h("div", { class: "seg board-tabs" });
-  const TABS = [["all", "熟练度 · 全部"], ...CHARACTERS.filter((c) => !c.hidden).map((c) => [c.id, c.name]), ["night", "不死长夜分数"]];
+  const TABS = [["all", "熟练度 · 全部"], ...CHARACTERS.filter((c) => !c.hidden).map((c) => [c.id, c.name]), ["night", "不死长夜分数"], ["glide", "星夜滑翔 · 本周"]];
   const load = async (id) => {
     tabs.replaceChildren(...TABS.map(([k, n]) => h("button", { class: k === id ? "on" : "", onclick: () => load(k) }, n)));
     box.replaceChildren(h("p", { class: "muted", text: "读取中…" }));
     try {
       let rows, note;
       if (id === "night") { rows = (await api.topScores()).map((r) => ({ uid: r.uid, name: r.name || "旅人", pts: r.score, sub: r.wave ? `第 ${r.wave} 夜` : "" })); note = "不死长夜单局最高分。"; }
+      else if (id === "glide") { rows = await api.topGlide(); note = "星夜滑翔这一周的单局最高分，每周一 0 点（美东时间）重新开始。登录后玩才记。"; }
       else { const hero = id === "all" ? null : id; rows = await api.topMastery(hero); note = hero ? `${CHARACTERS.find((c) => c.id === hero).name}：熟练度满 10 级才上榜，按熟练分（总共攒的熟练度经验，满级 ${MAS_TOTAL}）排。` : "每个人所有满 10 级角色的熟练分加起来。"; }
       box.replaceChildren(h("small", { class: "muted", text: note }),
         rows.length ? h("ol", { class: "board rank-list" }, rows.map((r, i) => h("li", { class: (api.user && r.uid === api.user.uid ? "me " : "") + (i < 3 ? "top" + (i + 1) : "") },
           h("span", { class: "rk", text: String(i + 1) }), h("span", { class: "nm", text: r.name }), r.sub ? h("span", { class: "muted", text: r.sub }) : "", h("b", { text: Number(r.pts).toLocaleString() }))))
-          : h("p", { class: "muted", text: id === "night" ? "还没有人上榜。" : "还没有人上榜。熟练度练满 10 级就能上。" }));
+          : h("p", { class: "muted", text: id === "glide" ? "这周还没有人上榜，去滑一局。" : id === "night" ? "还没有人上榜。" : "还没有人上榜。熟练度练满 10 级就能上。" }));
     } catch (e) { box.replaceChildren(h("p", { class: "muted", text: "排行榜读不出来，稍后再试。" })); }
   };
   load(hero || "all");
@@ -46,7 +47,7 @@ export function openBoard(api, hero) {
 }
 export function rankPage(api, $view) {
   $view.append(h("div", { class: "rank-page" }, h("h1", { text: "排行榜" }),
-    h("p", { class: "muted", text: "熟练度满 10 级的角色会上榜（全部榜 + 每个角色一个榜），还有不死长夜的最高分。以后会加更多榜。" }), boardView(api)));
+    h("p", { class: "muted", text: "熟练度满 10 级的角色会上榜（全部榜 + 每个角色一个榜），还有不死长夜的最高分、星夜滑翔的本周最高分。以后会加更多榜。" }), boardView(api)));
 }
 // 熟练度称号（到这一级解锁）和头像框颜色
 export const MAS_TITLES = [[1, "初识", "#8a8fa8"], [3, "熟悉", "#b87333"], [5, "精通", "#c0c8d8"], [8, "大师", "#e8c35a"], [10, "宗师", "#ff9ad5"]];

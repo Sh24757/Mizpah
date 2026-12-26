@@ -1,7 +1,7 @@
 // 用源晶买开局护盾、额外生命、局内复活。扣费走现有存档接口，连点只扣一次。
-import { CURRENCY, gemSay } from "./characters.js?v=1798246961";
-import { h, toast } from "./util.js?v=1798246961";
-import { sfx } from "./sfx.js?v=1798246961";
+import { CURRENCY, gemSay } from "./characters.js?v=1798247091";
+import { h, toast } from "./util.js?v=1798247091";
+import { sfx } from "./sfx.js?v=1798247091";
 
 /* 定价：签到第一天 30、小游戏一天最多几十；不死长夜一局能到几千。开局道具亲民，复活第二次略贵。 */
 export const AID = {
