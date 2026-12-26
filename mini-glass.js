@@ -1,7 +1,7 @@
 // 小游戏《彩窗工坊》：画铅条、选玻璃上色，看阳光透过彩窗照到地上。没有分数，做好的窗存在这台设备（localStorage msj_glass_*）。
-import { h } from "./util.js?v=1798247888";
-import { LOOKS, lookOwned, buyLook, glassTypeOf, myRim, refreshLooks, equipLook } from "./looks.js?v=1798247888";
-import { gemSay } from "./characters.js?v=1798247888";
+import { h } from "./util.js?v=1798247937";
+import { LOOKS, lookOwned, buyLook, glassTypeOf, myRim, refreshLooks, equipLook } from "./looks.js?v=1798247937";
+import { gemSay } from "./characters.js?v=1798247937";
 
 export const meta = { id: "glass", name: "彩窗工坊", desc: "画出铅条，挑选玻璃，看阳光透过你的彩窗洒在地上。", icon: "❖" };
 

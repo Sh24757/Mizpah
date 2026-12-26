@@ -1,8 +1,8 @@
 // 名片与视觉装扮：源晶购买、预览、装备。扣费走 gem-aid.js 的同一套余额校验。
-import { CURRENCY, gemSay } from "./characters.js?v=1798247888";
-import { h, toast } from "./util.js?v=1798247888";
-import { sfx } from "./sfx.js?v=1798247888";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798247888";
+import { CURRENCY, gemSay } from "./characters.js?v=1798247937";
+import { h, toast } from "./util.js?v=1798247937";
+import { sfx } from "./sfx.js?v=1798247937";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798247937";
 
 /* 定价：签到一天几十、小游戏一天最多几十、英雄 5000 起、皮肤上万。装扮是永久外观，比开局援助贵、比英雄便宜。 */
 export const LOOKS = {

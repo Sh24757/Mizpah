@@ -1,7 +1,7 @@
 // 小游戏《月下残影》：最早的俯视版。乐尼在神月下击退不死者。
-import { h } from "./util.js?v=1798247888";
-import { sfx } from "./sfx.js?v=1798247888";
-import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798247888";
+import { h } from "./util.js?v=1798247937";
+import { sfx } from "./sfx.js?v=1798247937";
+import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798247937";
 
 export const meta = { id: "topdown", name: "月下残影", desc: "俯视视角，四面八方涌来的不死者。挥砍、冲刺，撑过一夜又一夜。", icon: "☾" };
 

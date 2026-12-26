@@ -1,13 +1,13 @@
-import { loadIllustrated } from "./illustrated.js?v=1798247888";
+import { loadIllustrated } from "./illustrated.js?v=1798247937";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798247888";
-import { h, toast } from "./util.js?v=1798247888";
-import { sfx } from "./sfx.js?v=1798247888";
-import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798247888";
-import { Fighter } from "./fighter.js?v=1798247888";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798247888";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798247937";
+import { h, toast } from "./util.js?v=1798247937";
+import { sfx } from "./sfx.js?v=1798247937";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798247937";
+import { Fighter } from "./fighter.js?v=1798247937";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798247937";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -94,18 +94,17 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
   const list = h("div", { class: "cs-list" });
   const okBtn = h("button", { class: "btn solid big" }, "选这个");
   const stage = h("div", { class: "cs-stage" }, previewCv, info);
+  const body = h("div", { class: "cs-body" }, stage, h("div", { class: "cs-side" }, list, h("div", { class: "cs-ok" }, okBtn)));
   const root = h("div", { class: "cs-root" },
     h("div", { class: "cs-head" }, h("button", { class: "linkish", onclick: () => close(true) }, "← 返回"), h("h2", { text: title }), h("span")),
-    h("div", { class: "cs-body" },
-      stage,
-      h("div", { class: "cs-side" }, list, okBtn)));
+    body);
   document.body.append(root);
-  /* 预览画多大，看左边这一栏实际有多宽：图和名字左右并排时占一半左右，上下排时占满。转屏、改窗口大小会重新量 */
+  /* 预览画多大，看放图的那一栏实际有多宽：图和名字左右并排时占一半左右；平板竖着图在上；手机竖着（flat）图自己占一整行。转屏、改窗口大小会重新量 */
   let pv = null, pvKey = "";
   const fit = () => {
-    const cs = getComputedStyle(stage), room = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const flat = getComputedStyle(stage).display === "contents", box = flat ? body : stage, cs = getComputedStyle(box), room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const beside = getComputedStyle(info).display === "contents", short = matchMedia("(max-height: 520px)").matches, small = innerWidth < 640;
-    const w = Math.floor(beside ? (short ? Math.min(room * 0.5, 220) : Math.min(room * 0.56, 340)) : Math.min(room, small ? 340 : 360)), ph = beside ? (short ? 200 : 264) : small ? 170 : 240;
+    const w = Math.floor(beside ? (short ? Math.min(room * 0.5, 220) : Math.min(room * 0.56, 340)) : flat ? room : Math.min(room, 360)), ph = beside ? (short ? 200 : 264) : small ? 170 : 240;
     if (pvKey === w + "x" + ph) return;
     pvKey = w + "x" + ph; if (pv) pv.stop();
     pv = makePreview(previewCv, { w, h: ph, k: beside ? Math.min(1.8, w / (short ? 175 : 200)) : 0 }); pv.set(sel); /* k 放大几倍：并排时图窄，按宽度算，不然挥出去的武器会被切掉 */
