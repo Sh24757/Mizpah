@@ -48,6 +48,7 @@ export const CAST = {
   xiancaiRobe: { name: "闲材", fig: "st-xiancai-robe", same: "xiancai", unarmed: true, scale: 0.98, colors: C("#4a3550", "#2e2033", "#ecd3b3", "#1f1a24", "#ff9a5c", "#d8dde6") },
   xiling: { name: "喜灵", fig: "st-xiling", unarmed: true, scale: 0.84, colors: C("#d8b45a", "#a8843a", "#f2dcc0", "#f4efe2", "#fff1a8") },
   xilingRobe: { name: "喜灵", fig: "st-xiling-robe", same: "xiling", unarmed: true, scale: 0.84, colors: C("#d8b45a", "#a8843a", "#f2dcc0", "#f4efe2", "#fff1a8") },
+  xilingBook: { name: "喜灵", fig: "st-xiling-book", same: "xiling", unarmed: true, scale: 0.84, colors: C("#d8b45a", "#a8843a", "#f2dcc0", "#f4efe2", "#fff1a8") },
 
   kaili: { name: "凯里", fig: "st-kaili", unarmed: true, scale: 0.98, colors: C("#2f6b4f", "#1f4a36", "#e8cfae", "#d3cdbd", "#ffe08a", "#e8c45a") },
   feier: { name: "费尔", fig: "st-feier", unarmed: true, scale: 0.95, colors: C("#3f4c68", "#2a3348", "#e2c8a6", "#c9c4b8") },
@@ -55,6 +56,7 @@ export const CAST = {
   chaolin: { name: "潮琳", fig: "st-chaolin", unarmed: true, scale: 0.96, colors: C("#2f8f86", "#1f5f5c", "#eccba4", "#dfe6e2", "#9ff0dc", "#bfe8d8") },
   jinyi: { name: "烬伊", fig: "st-jinyi", unarmed: true, scale: 0.98, colors: C("#3a2028", "#241318", "#ecd0b4", "#1c1418", "#ff8a45", "#ffb36b") },
   star: { name: "东星家的孙女", fig: "st-star", unarmed: true, scale: 0.84, colors: C("#3f4f86", "#2a3560", "#f0d6b6", "#5a3c2a", "#ffe9a8") },
+  starBook: { name: "东星家的孙女", fig: "st-star-book", same: "star", unarmed: true, scale: 0.84, colors: C("#3f4f86", "#2a3560", "#f0d6b6", "#5a3c2a", "#ffe9a8") },
   saiweian: { name: "赛维安", fig: "st-son", unarmed: true, scale: 0.98, colors: C("#4a6a50", "#2e4634", "#e9cfa9", "#6a4a30", "#a8e07a") },
 };
 
@@ -278,7 +280,7 @@ export const CHAPTERS = [
       { id: 5, name: "宫殿", year: "158年", load: () => import("./story-act5.js?v=1798258711"), pic: { bg: "throne", cast: [{ id: "ximengAdult", x: 0.22, face: 1, pose: "aim" }, { id: "kaili", x: 0.72, face: -1 }] } },
       { id: 6, name: "枯荣谷", year: "195年", load: () => import("./story-act6.js?v=1798258711"), pic: { bg: "desert", cast: [{ id: "ximengEmperor", x: 0.3, face: 1 }, { id: "xiling", x: 0.7, face: -1 }] } },
       { id: 7, name: "宫变", year: "222年", load: () => import("./story-act7.js?v=1798258711"), pic: { bg: "corridor", cast: [{ id: "ximengOld", x: 0.26, face: 1 }, { id: "gaoerdeOld", x: 0.5, face: 1, pose: "shield" }] } },
-      { id: 8, name: "封印", year: "233—238年", locked: true, pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
+      { id: 8, name: "封印", year: "233—238年", load: () => import("./story-act8.js?v=1798258711"), pic: { bg: "lake", cast: [{ id: "star", x: 0.3, face: 1 }, { id: "xiling", x: 0.56, face: 1 }], fx: { lit: 0 } } },
       /* 尾声：一直放在这一章最后（以后加幕，把它的 id 改成最大的那个） */
       {
         id: 9, label: "尾声", name: "一生", year: "约123—238年", pic: { bg: "study", cast: [{ id: "ximengLast", x: 0.5, face: 1, pose: "sew" }] },

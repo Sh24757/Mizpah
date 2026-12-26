@@ -94,7 +94,7 @@ const court = (o) => bg((g, w, h, t, fx, b) => {
 const roof = bg((g, w, h, t, fx, b) => {
   grad(g, w, -h, 0, [[0, "#0b0f24"], [0.55, "#1c2348"], [1, "#3a3560"]]); stars(g, w, h, t, 90, 0.85); moon(g, w * 0.18, -Math.min(h * 0.72, 150), 11);
   const since0 = since(fx.star, t); if (since0 >= 0 && since0 < 1.6) { const k = since0 / 1.6; g.strokeStyle = `rgba(255,250,220,${1 - k})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(w * (0.5 + k * 0.3), -h * (0.86 - k * 0.2)); g.lineTo(w * (0.5 + k * 0.3) - 26, -h * (0.86 - k * 0.2) - 10); g.stroke(); } /* 一颗流星 */
-  roofs(g, w, -22, "#1b1a30", 3, true, t); temple2(g, w * 0.68, -20, Math.min(1.15, w / 260), 0.72, "#2c2946", "#4a4468", t, true); roofs(g, w, -2, "#141326", 11, true, t);
+  roofs(g, w, -22, "#1b1a30", 3, true, t); temple2(g, w * 0.68, -20, Math.min(1.15, w / 260), fx.done != null ? 1 : 0.72, "#2c2946", "#4a4468", t, true); /* fx.done：第二代神殿已经修完 */ roofs(g, w, -2, "#141326", 11, true, t);
   g.fillStyle = "#2c2436"; g.fillRect(-2, 0, w + 4, b + 2); /* 脚下是瓦 */
   for (let r = 0, y = 0; y < b; r++, y += 8) { g.fillStyle = r % 2 ? "#352b40" : "#30273a"; g.fillRect(-2, y, w + 4, 8); g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 0.9; g.beginPath(); for (let x = -(r % 2) * 7; x < w + 14; x += 14) { g.moveTo(x + 7, y + 7.4); g.arc(x, y + 0.5, 7, 0, Math.PI); } g.stroke(); }
   g.fillStyle = "#463a54"; g.fillRect(-2, -3, w + 4, 4.4); const q = g.createLinearGradient(0, 0, 0, b); q.addColorStop(0, "rgba(0,0,0,0)"); q.addColorStop(1, "rgba(5,4,12,0.6)"); g.fillStyle = q; g.fillRect(-2, 0, w + 4, b + 2);
@@ -177,7 +177,7 @@ const bedroom = bg((g, w, h, t, fx, b) => {
   grad(g, w, -h, 0, [[0, "#15141f"], [1, "#2a2433"]]); g.fillStyle = "rgba(255,235,200,0.03)"; for (let x = 0; x < w; x += 22) g.fillRect(x, -h, 11, h);
   tallWindow(g, w * 0.47, -34, 44, Math.min(h * 0.6, 116), "#121a38", "#3a4270", "#4a3c34", true); g.fillStyle = "#fbf3d8"; g.beginPath(); g.arc(w * 0.47 + 9, -34 - Math.min(h * 0.6, 116) * 0.7, 6, 0, 7); g.fill(); beam(g, w * 0.47, -56, 38, -w * 0.08, 64, "175,190,240", 0.22);
   floor(g, w, b, "#2c2430", "#473a48"); g.fillStyle = "rgba(120,60,60,0.4)"; g.beginPath(); g.ellipse(w * 0.46, 9, w * 0.3, 7, 0, 0, 7); g.fill();
-  const x = w * 0.86; g.fillStyle = "#4a3424"; g.fillRect(x - 58, -20, 116, 16); g.fillRect(x - 58, -8, 5, 9); g.fillRect(x + 50, -8, 5, 9); g.fillRect(x + 44, -62, 12, 58); g.fillStyle = "#d9d2c2"; g.fillRect(x - 56, -28, 102, 9); g.fillStyle = "#3a5a40"; g.fillRect(x - 56, -29, 66, 13); g.fillStyle = "#efe9da"; g.fillRect(x + 20, -35, 24, 9); /* 床 */
+  const x = Math.min(w * 0.78, w - 60); g.fillStyle = "#4a3424"; g.fillRect(x - 58, -20, 116, 16); g.fillRect(x - 58, -8, 5, 9); g.fillRect(x + 50, -8, 5, 9); g.fillRect(x + 44, -62, 12, 58); g.fillStyle = "#d9d2c2"; g.fillRect(x - 56, -28, 102, 9); g.fillStyle = "#3a5a40"; g.fillRect(x - 56, -29, 66, 13); g.fillStyle = "#efe9da"; g.fillRect(x + 20, -35, 24, 9); /* 床 */
   g.fillStyle = "rgba(60,82,62,0.55)"; g.fillRect(x + 40, -h, 34, h); const cx = w * 0.12; g.fillStyle = "#4a3424"; g.fillRect(cx - 14, -27, 28, 4); g.fillRect(cx - 11, -23, 3, 23); g.fillRect(cx + 8, -23, 3, 23); const f = 0.92 + 0.08 * Math.sin(t * 9); if (fx.candle == null) { glow(g, cx, -42, 88 * f, "255,190,110", 0.5); g.fillStyle = "#e9dfc6"; g.fillRect(cx - 2, -37, 4, 10); g.fillStyle = "#ffcf7a"; g.beginPath(); g.ellipse(cx, -41, 1.6, 4 * f, 0, 0, 7); g.fill(); } else { g.fillStyle = "#e9dfc6"; g.fillRect(cx - 2, -37, 4, 10); }
   const e = since(fx.ember, t); if (e >= 0) { const k = clamp(e / 2, 0, 1); glow(g, w * 0.5, -10, w * 0.6, "255,110,50", 0.4 * k * (0.9 + 0.1 * Math.sin(t * 7))); sparks(g, w * 0.5, 4, t, 30, w * 0.9, 130, "255,140,70"); }
 });
@@ -185,16 +185,24 @@ const corridor = bg((g, w, h, t, fx, b) => {
   grad(g, w, -h, 0, [[0, "#120c12"], [1, "#3a1c1a"]]); const n = Math.max(3, Math.round(w / 78)); for (let i = 0; i < n; i++) tallWindow(g, (i + 0.5) * w / n, -40, 22, Math.min(h * 0.56, 100), "#1a1430", "#6a3040", "#2a1e20", true); for (let i = 0; i <= n; i++) pillar(g, i * w / n, 15, h, "#3a2c30", "#5a4040", "#281e24");
   for (let i = 0; i < 6; i++) glow(g, hash(i + 3) * w, -2, 44, "255,120,50", 0.3 + 0.1 * Math.sin(t * 5 + i)); floor(g, w, b, "#2c2024", "#5a3630"); g.fillStyle = "#1a1216"; for (let i = 0; i < 12; i++) { const x = hash(i + 41) * w; g.fillRect(x, -2 - hash(i) * 3, 7 + hash(i + 4) * 13, 4); }
   sparks(g, w / 2, 2, t, 26, w * 1.1, 150, "255,140,70"); mist(g, w, -h * 0.55, 40, t, "40,30,36", 0.3);
+  if (since(fx.mask, t) >= 0) { const x = Math.min(w * 0.64 + 38, w - 14); g.save(); g.translate(x, 5); g.rotate(0.12); g.fillStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.ellipse(0, 3, 11, 2.4, 0, 0, 7); g.fill(); g.fillStyle = "#ddd2ba"; g.beginPath(); g.moveTo(-8, 0); g.quadraticCurveTo(-7, -11, 1, -11.6); g.quadraticCurveTo(9, -10.6, 9, -1); g.quadraticCurveTo(4, 3.4, -8, 0); g.fill(); g.fillStyle = "#1b1830"; g.fillRect(1.6, -7.4, 4.6, 2.2); g.strokeStyle = "#8f8268"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(5, -11); g.lineTo(3, -7.4); g.moveTo(1, -2.6); g.lineTo(5.6, -2.4); g.stroke(); g.restore(); } /* 地上的面具 */
 });
 
 /* ================= 第八幕 ================= */
 /* 湖边：月光照在静水上，星星倒过来。fx.lit = 水里的星一颗一颗亮起来 */
-const STAR = [[0.36, 0.3], [0.44, 0.5], [0.53, 0.38], [0.62, 0.56], [0.7, 0.34], [0.58, 0.2], [0.47, 0.2]];
+const STAR7 = [[0, 0.28], [0.235, 0.83], [0.5, 0.5], [0.765, 1], [1, 0.39], [0.647, 0], [0.324, 0]]; /* 星之书那一页的七颗星：u 从左到右，v 从下到上。连起来像一件摊开的衣服 */
+const STAR = STAR7.map(([u, v]) => [0.36 + u * 0.34, 0.2 + v * 0.36]);
+/* 把七颗星和连线画出来：at(u, v, i) 给出每颗的位置；n = 亮了几颗；a = 多亮；gr = 光晕多大 */
+function starRobe(g, at, n = 7, a = 1, r = 1.6, gr = 12) {
+  const P = STAR7.map(([u, v], i) => at(u, v, i)); g.save(); g.strokeStyle = `rgba(255,240,180,${0.62 * a})`; g.lineWidth = r * 0.6; g.lineJoin = "round"; g.beginPath(); for (let i = 0; i < Math.min(n, 7); i++) i ? g.lineTo(P[i][0], P[i][1]) : g.moveTo(P[i][0], P[i][1]); if (n >= 7) g.closePath(); g.stroke();
+  for (let i = 0; i < Math.min(n, 7); i++) { glow(g, P[i][0], P[i][1], gr, "255,238,170", 0.7 * a); g.fillStyle = `rgba(255,251,224,${a})`; g.beginPath(); g.arc(P[i][0], P[i][1], r, 0, 7); g.fill(); } g.restore();
+}
 const lake = bg((g, w, h, t, fx, b) => {
   grad(g, w, -h, -16, [[0, "#070c22"], [0.6, "#14204a"], [1, "#36427a"]]); stars(g, w, h, t, 110, 0.86); moon(g, w * 0.8, -Math.min(h * 0.66, 134), 13); hills(g, w, -14, 30, "#10183a", 3, 16); for (let i = 0; i < 8; i++) pine(g, hash(i + 5) * w, 16 + hash(i) * 16, "#0d1532");
   grad(g, w, -16, b, [[0, "#2e3a70"], [0.35, "#182250"], [1, "#0a1030"]]); /* 水面 */
   g.save(); g.beginPath(); g.rect(-2, -16, w + 4, b + 18); g.clip(); for (let i = 0; i < 46; i++) { const x = hash(i + 3) * w + Math.sin(t * 0.7 + i) * 0.7, y = -14 + hash(i + 77) * (b * 0.55 + 14); g.fillStyle = `rgba(235,240,255,${0.2 + 0.25 * Math.abs(Math.sin(t * 0.6 + i))})`; g.fillRect(x - 1, y, 2, 0.7); }
   const mx = w * 0.8; for (let i = 0; i < 9; i++) { const y = -12 + i * 4.2, r = 15 - i * 1.1 + Math.sin(t * 1.1 + i * 1.7) * 2.4; g.fillStyle = `rgba(251,243,216,${0.5 - i * 0.045})`; g.fillRect(mx - r, y, r * 2, 1.6); } g.restore();
+  const kk = since(fx.lit, t); if (kk >= 0) { const sw = Math.min(w * 0.42, 120), cy = -Math.min(h * 0.62, 118), a = clamp(kk - 0.6, 0, 0.75); if (a > 0) starRobe(g, (u, v) => [w * 0.46 + (u - 0.5) * sw, cy - (v - 0.5) * sw * 0.72], 7, a, 1.5, 11); } /* 天上那一件 */
   const k = since(fx.lit, t); if (k >= 0) { g.strokeStyle = `rgba(255,240,180,${clamp(k - 1, 0, 0.6)})`; g.lineWidth = 0.9; g.beginPath(); STAR.forEach(([x, y], i) => { const px = w * x, py = -12 + y * b * 0.5; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); STAR.forEach(([x, y], i) => { const a = clamp(k * 1.6 - i * 0.3, 0, 1); if (!a) return; glow(g, w * x, -12 + y * b * 0.5, 12 * a, "255,238,170", 0.8); g.fillStyle = "#fffbe0"; g.beginPath(); g.arc(w * x, -12 + y * b * 0.5, 1.5 * a, 0, 7); g.fill(); }); }
   g.fillStyle = "#1a2342"; g.beginPath(); g.moveTo(-2, 1); g.lineTo(w * 0.5, 1); g.quadraticCurveTo(w * 0.62, 3, w * 0.52, 7); g.lineTo(-2, 14); g.fill(); g.fillRect(-2, 0, w * 0.98, 2.4); g.fillStyle = "#232e54"; g.fillRect(-2, 0, w * 0.98, 1.2); /* 岸边、伸进水里的石板 */
   g.strokeStyle = "#26345e"; g.lineWidth = 1.3; g.beginPath(); for (let i = 0; i < 14; i++) { const x = hash(i + 51) * w * 0.2; g.moveTo(x, 1); g.quadraticCurveTo(x + 2, -12, x + 4 + Math.sin(t + i) * 2, -20 - hash(i) * 14); } g.stroke();
@@ -202,7 +210,9 @@ const lake = bg((g, w, h, t, fx, b) => {
 const ash = bg((g, w, h, t, fx, b) => {
   const s = since(fx.seal, t), k = clamp(s / 2.4, 0, 1); grad(g, w, -h, 0, [[0, "#0e0a1a"], [0.55, "#3a1a2a"], [1, "#a8482c"]]); if (k) { g.globalAlpha = k; grad(g, w, -h, 0, [[0, "#070c22"], [0.6, "#16224c"], [1, "#3c4a80"]]); g.globalAlpha = 1; } stars(g, w, h, t, 40 + Math.round(k * 80), 0.7);
   hills(g, w, -14, 40, "#2a1420", 5, 18); for (let i = 0; i < 5; i++) trunk(g, (i + 0.3 + hash(i) * 0.5) * w / 4.6, 5, -46 - hash(i + 2) * 34, "#1c1018", i + 90); if (!k) for (let i = 0; i < 5; i++) glow(g, hash(i + 8) * w, -4, 60, "255,120,50", 0.34 + 0.1 * Math.sin(t * 4 + i));
+  if (k) { const x = w * 0.74, m = 0.86 + 0.14 * Math.sin(t * 1.3); glow(g, x, -40, 74, "255,238,180", 0.32 * k * m); starRobe(g, (u, v) => [x + (u - 0.5) * 84, -4 - v * 92], 7, k * m, 1.7, 13); } /* 星星像一件衣服，披在她身上 */
   floor(g, w, b, "#241820", "#5a2f2a"); g.strokeStyle = `rgba(255,130,60,${(0.55 + 0.25 * Math.sin(t * 3)) * (1 - k)})`; g.lineWidth = 1.1; g.beginPath(); for (let i = 0; i < 9; i++) { let x = hash(i + 14) * w, y = 4 + hash(i + 24) * 14; g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += 6 + hash(i * 5 + j) * 9; y += (hash(i * 7 + j) - 0.4) * 6; g.lineTo(x, y); } } g.stroke(); if (k < 1) sparks(g, w / 2, 2, t, Math.round(30 * (1 - k)), w * 1.1, 170, "255,140,70");
+  const rn = since(fx.rain, t); if (rn >= 0) { const a = clamp(rn / 1.6, 0, 1); g.fillStyle = `rgba(20,28,48,${0.34 * a})`; g.fillRect(-2, -h, w + 4, h + b); g.strokeStyle = `rgba(190,210,240,${0.42 * a})`; g.lineWidth = 0.8; g.beginPath(); for (let i = 0; i < 90; i++) { const x = hash(i + 7) * (w + 60) - 30, y = -h + ((hash(i + 31) * h * 1.2 + t * (230 + hash(i) * 90)) % (h + 10)); g.moveTo(x, y); g.lineTo(x - 2.4, y + 11); } g.stroke(); g.strokeStyle = `rgba(200,220,245,${0.5 * a})`; g.beginPath(); for (let i = 0; i < 16; i++) { const q = (t * 1.6 + hash(i + 3)) % 1, x = hash(i + 60 + Math.floor(t * 1.6 + hash(i + 3)) * 7) * w, r = 1 + q * 4; g.moveTo(x + r, 4 + hash(i) * 12); g.ellipse(x, 4 + hash(i) * 12, r, r * 0.35, 0, 0, 7); } g.stroke(); } /* 雨落到了地上 */
 });
 const study = bg((g, w, h, t, fx, b) => {
   grad(g, w, -h, 0, [[0, "#4a3a34"], [1, "#6a5040"]]); g.fillStyle = "rgba(0,0,0,0.08)"; for (let x = 0; x < w; x += 26) g.fillRect(x, -h, 13, h); const wx = w * 0.6; tallWindow(g, wx, -30, 58, Math.min(h * 0.62, 118), "#e89a62", "#f7d794", "#5a4030", false); beam(g, wx, -50, 52, -w * 0.12, 60, "255,206,130", 0.32); glow(g, wx, -70, 120, "255,196,120", 0.3);
@@ -212,7 +222,7 @@ const study = bg((g, w, h, t, fx, b) => {
 });
 
 /* 关卡的背景也用这些零件（关卡里 1 像素 = 1 个单位） */
-export { grad, glow, stars, moon, hills, fire, sparks, wallTorch, bricks, battlement, flag, tent, trunk, pine, mist, pillar, tallWindow, beam, temple2, roofs, ease };
+export { grad, glow, stars, moon, hills, fire, sparks, wallTorch, bricks, battlement, flag, tent, trunk, pine, mist, pillar, tallWindow, beam, temple2, roofs, ease, STAR7, starRobe };
 
 const DAY = { sky: [[0, "#9fb4c8"], [0.6, "#c9cdc4"], [1, "#ded3b4"]], far: "#8e8f98", scaf: "#6f6e78", k: 0.6, wall: "#8f8676", wallD: "#80776a", wallL: "#a39a86", tree: "#4a3a2e", leaf: "#c08a3c", leaf2: "#a8662e", floor: "#9a8f76", line: "#b8ac8c" };
 addScenes({

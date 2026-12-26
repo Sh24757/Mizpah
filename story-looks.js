@@ -199,6 +199,10 @@ addLooks({
     over(g, C) { fill(g, C.cloakDark, "M-13 -41Q-13.6 -58.6 1 -58.4Q14.4 -57.8 14.4 -42L1 -36Z"); for (const [x, y] of [[-7, -50], [-1, -44], [5, -51], [10, -46]]) dot(g, "#ffe9a8", x, y, 1.2); line(g, "rgba(255,233,168,0.6)", 0.8, "M-7 -50L-1 -44L5 -51L10 -46"); },
     hold(g, C, A, fh) { if (A.s.char.prop === "none") return; const y = fh[1] + 9; line(g, "#c9a24c", 1.4, `M${fh[0]} ${fh[1]}L${fh[0]} ${y - 4}`); g.fillStyle = "rgba(255,226,150,0.35)"; g.beginPath(); g.arc(fh[0], y + 2, 11, 0, 7); g.fill(); fill(g, "#fff0b8", `M${fh[0] - 3.6} ${y - 4}h7.2v11h-7.2z`); line(g, "#c9a24c", 1.4, `M${fh[0] - 4.4} ${y - 4}h8.8M${fh[0] - 4.4} ${y + 7}h8.8`); },
   },
+  /* 手里拿着星之书的：喜灵、东星家的孙女 */
+  "st-xiling-book": { ...xiling, back(g, C, A) { cape(g, A, "#a8743c", 37, 22, { hem: "wave", n: 4, x0: -11, x1: 5 }); for (const [x, y, r] of [[-8, -62, 6.4], [-11, -69, 6.6], [-7.6, -76, 6.8]]) { const p = A.H(x, y); dot(g, tone(C.hair, -0.16), p[0], p[1], r); } },
+    over(g) { fill(g, "#b98448", "M-14 -43Q-15 -58.6 -2 -59L9 -59Q16 -57.4 15 -45L8 -40.4L1.4 -44.6L-5.6 -38.6Z"); line(g, "#e6bf82", 1.4, "M-14 -43L-5.6 -38.6L1.4 -44.6L8 -40.4L15 -45"); dot(g, "#ffe9a8", 4, -54, 2.2); },
+    hold(g, C, A, fh) { starBook(g, fh, A); } },
   /* 西·赛维安：西蒙的养子 */
   "st-son": { ...ximeng, backT: null, back: (g, C, A) => cape(g, A, C.cloakDark, 40, 22, { trim: ["#c9a24c", 2] }), skirt(g, C, A) { skirt(g, A, C.cloak, { len: 15, out: 2.6, trim: ["#c9a24c", 2], folds: [0.5] }); }, arm: (C) => ({ col: C.cloak, w: 6, cuff: "#c9a24c" }),
     torso(g, C) { shaded(g, C.cloak, "M-11 -27L-9.5 -56L10.5 -56L12 -27Z"); line(g, "#c9a24c", 1.8, "M3 -55L3 -33"); fill(g, "#6b4a2c", "M-11 -35h23.4v4.4h-23.4z"); }, head(g, C, A) { face(g, C); eye(g, A, { h: 2.3, brow: C.hair, tilt: 0.3, by: -72 }); crop(g, C); }, over(g, C) { fill(g, C.cloakDark, "M-12 -46Q-12.6 -58.6 1 -58.4Q13.4 -58 13.4 -46L1 -42Z"); line(g, "#c9a24c", 1.4, "M-12 -46L1 -42L13.4 -46"); } },
@@ -210,5 +214,13 @@ addLooks({
     line(g, "rgba(150,78,64,0.75)", 1.3, "M3.4 -76L6.4 -69.6L4.6 -62.4L7.6 -57.2"); line(g, "rgba(150,78,64,0.6)", 1, "M3.6 -73L7.2 -73.8M4.4 -69.4L8 -69.4M3.4 -65.6L7 -65M4 -61.4L7.6 -60.4"); line(g, "rgba(96,62,44,0.55)", 1.1, "M9.4 -60.4Q11.4 -59.2 12.6 -60.6"); } },
 });
 
+addLooks({ "st-star-book": { ...lookById("st-star"), hold(g, C, A, fh) { starBook(g, fh, A); } } });
+
+/* 摊开的星之书：深蓝封面，一页一页全是星星 */
+function starBook(g, p, A) {
+  const x = p[0] + 4, y = p[1] - 4, a = 0.3 + 0.12 * Math.sin((A.an || 0) * 2), q = g.createRadialGradient(x, y - 4, 1, x, y - 4, 20); q.addColorStop(0, `rgba(255,240,180,${a})`); q.addColorStop(1, "rgba(255,240,180,0)"); g.fillStyle = q; g.fillRect(x - 20, y - 24, 40, 40);
+  fill(g, "#2f3f7a", `M${x - 11} ${y - 1}L${x} ${y + 5}L${x + 11} ${y - 1}L${x + 11} ${y + 2}L${x} ${y + 8.4}L${x - 11} ${y + 2}Z`); fill(g, "#f4ecd4", `M${x - 10} ${y - 2.4}Q${x - 5} ${y - 6} ${x} ${y + 2.4}Q${x + 5} ${y - 6} ${x + 10} ${y - 2.4}L${x + 10} ${y - 0.4}L${x} ${y + 5.4}L${x - 10} ${y - 0.4}Z`);
+  line(g, "#cbbf9c", 0.8, `M${x} ${y + 2.4}L${x} ${y + 5.2}`); for (const [u, v] of [[-7, -2.2], [-4.4, -2.6], [4, -2.4], [7, -2]]) dot(g, "#4a5fa8", x + u, y + v, 0.8);
+}
 /* 弯头拐杖 */
 function cane(g, p) { g.strokeStyle = "#6a4526"; g.lineWidth = 3; g.beginPath(); g.moveTo(p[0] + 2, -1); g.lineTo(p[0] + 1, p[1] - 14); g.bezierCurveTo(p[0], p[1] - 27, p[0] + 13, p[1] - 27, p[0] + 12, p[1] - 16); g.stroke(); g.strokeStyle = "rgba(255,226,170,0.35)"; g.lineWidth = 1; g.beginPath(); g.moveTo(p[0] + 1.4, -6); g.lineTo(p[0] + 0.4, p[1] - 14); g.stroke(); }

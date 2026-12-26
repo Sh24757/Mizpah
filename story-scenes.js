@@ -4,6 +4,7 @@
    加新背景：在 BGS 里加一个同名函数就行；要画在人前面的东西，写成函数的 front。第三幕以后的背景在 story-scenes2.js。 */
 
 import { drawRig } from "./rig.js?v=1798258711";
+import { patches } from "./rig-looks.js?v=1798258711";
 import "./story-looks.js?v=1798258711"; /* 剧情里的人的样子 */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -21,6 +22,7 @@ export const POSES = {
   kneel: { y: 11.5, lean: 0.16, head: 0.2, fl1: 0.1, fl2: D, bl1: D + 0.25, bl2: Math.PI - 0.08, fa1: 0.85, fa2: 0.5, ba1: D + 0.3, ba2: D + 0.1 },         /* 单膝跪下 */
   crouch: { y: 9, lean: 0.34, head: -0.1, fl1: 0.28, fl2: D + 0.62, bl1: D - 0.5, bl2: PI(0.82), fa1: 0.9, fa2: 0.3, ba1: 1.2, ba2: 0.5 },                   /* 蹲着、猫着腰 */
   lie: { y: 31, rot: -D, lean: 0, head: 0.1, fl1: D - 0.05, fl2: D + 0.05, bl1: D + 0.12, bl2: D + 0.2, fa1: D + 0.1, fa2: D - 0.1, ba1: D + 0.3, ba2: D + 0.3, cloak: D + 0.1, hairA: D + 0.2 }, /* 躺着 */
+  read: { fa1: 0.62, fa2: -0.3, ba1: 0.86, ba2: -0.12, head: 0.16 },                                                                                         /* 捧着书看 */
   give: { fa1: 0.35, fa2: -0.1, ba1: D + 0.15, ba2: D - 0.2, head: 0.06 },                                                                                  /* 把东西递过去 */
   point: { fa1: -0.05, fa2: -0.12, ba1: D + 0.25, ba2: D },
   face: { fa1: 0.35, fa2: -2.2, ba1: 0.6, ba2: -2.0, head: 0.3, lean: 0.16 },                                                                               /* 捂着脸 */
@@ -53,7 +55,14 @@ export function drawFigure(ctx, def, x, gy, k, face, anim, rig, opt = {}) {
   ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.beginPath(); ctx.ellipse(lying ? 0 : 0, 2, (lying ? 34 : 18) * sc, 4 * sc, 0, 0, 7); ctx.fill();
   ctx.scale(face * sc, sc);
   drawRig(ctx, { face, st: (base && base.st) || opt.st || "idle", t: opt.t || 0, anim, vx: opt.vx || 0, vy: 0, ground: true, char: charOf(def), belt: false, glow: false, pose, eyes: opt.eyes ?? blink(anim, Math.round(x)), guardUp: base && base.guardUp, guardBlock: base && base.guardBlock }, def.colors, rig || {});
+  if (opt.pose === "sew") lapRobe(ctx, anim);
   ctx.restore();
+}
+/* 缝衣服的时候，搭在膝盖上的那件百衲衣，和手里一上一下的针 */
+const LAP = typeof Path2D === "function" ? new Path2D("M2 -19Q10 -23 16 -32L23 -32Q21 -23 26 -15Q30 -7 28 0L21 -3L15 0L9 -4L3 -7Z") : null;
+function lapRobe(g, t) {
+  if (!LAP) return; g.save(); g.clip(LAP); patches(g, 0, -34, 32, 36, 7.4, false); g.fillStyle = "rgba(20,12,30,0.16)"; g.fillRect(0, -34, 9, 36); g.restore(); g.strokeStyle = "#f3e7c9"; g.lineWidth = 1.1; g.stroke(LAP);
+  const u = (t % 2.4) / 2.4, up = u < 0.5 ? u * 2 : 2 - u * 2, y = -33 - 9 * up; g.strokeStyle = "#c0392b"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(20, -31); g.quadraticCurveTo(26, y - 1, 23, y); g.stroke(); g.strokeStyle = "#eef2f8"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(23, y); g.lineTo(25.4, y + 4.6); g.stroke();
 }
 /* 没在说话的人暗下去：先画在一张小画布上，盖一层夜色，再贴回来（不用半透明，不然后面的背景会透过来） */
 let off = null;

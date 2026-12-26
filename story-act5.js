@@ -37,8 +37,8 @@ export const scenes = [
     { who: "ximengAdult", text: "你说了你要什么。" },
     { who: "feier", text: "你该问的。" },
     { who: "feier", mood: "提起灯往外走", text: "你以后，也会有身边的人。", set: { feier: { x: 0.78, face: 1 } } },
-    { note: "他走得很慢，背挺得很直。", set: { feier: null } },
-    { who: "xiling", text: "他好老呀！你以后也会那么老吗？", set: { xiling: { x: 0.52, face: -1 } } },
+    { note: "费尔走得很慢，背挺得很直。", set: { feier: null } },
+    { who: "xiling", text: "好老呀！你以后也会那么老吗？", set: { xiling: { x: 0.52, face: -1 } } },
     { who: "ximengAdult", text: "会吧。" },
     { who: "xiling", text: "那我认不出你怎么办？" },
     { who: "ximengAdult", mood: "扯了扯身上的百衲衣", text: "认衣服。" },
@@ -151,7 +151,7 @@ export const scenes = [
     { who: "feier", text: "西边的西？" },
     { note: "西蒙没有答。老工头用袖子擦了一把脸，说衣服真扎人。", set: { laogong: { face: 1 } } },
   ] },
-  { type: "talk", bg: "roof", cast: [{ id: "ximengKing", x: 0.36, face: 1, pose: "sit" }], lines: [
+  { type: "talk", bg: "roof", fx: "+done", cast: [{ id: "ximengKing", x: 0.36, face: 1, pose: "sit" }], lines: [
     { note: "夜里，屋顶上。瓦还是十九年前那些瓦。" },
     { who: "xiling", text: "你怎么不穿那件啦？", set: { xiling: { x: 0.6, face: -1, pop: true } }, fx: "sfx:joy:blink" },
     { who: "ximengKing", text: "收起来了。" },
