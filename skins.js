@@ -1,12 +1,12 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798404905";
-import { ART, ANIM } from "./art.js?v=1798404905";
-import { pixelOn, animNew } from "./pixel.js?v=1798404905";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798406454";
+import { ART, ANIM } from "./art.js?v=1798406454";
+import { pixelOn, animNew } from "./pixel.js?v=1798406454";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798404905";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798404905";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798406454";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798406454";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -22,6 +22,7 @@ export const SKIN_INFO = {
   king: { name: "王", tag: "西蒙专属", desc: () => "金冠、太阳纹王袍与黄金长弓。蓄力时王徽亮起，松手射出重箭。" },
   winter: { name: "糖霜", tag: "冬日", desc: () => "毛线帽、毛领短袄，背上一只拿百衲布缝的大礼物袋。拐杖是红白条的糖，丢出去的是会笑的铃铛，打中开一朵冰花。瞬移拖出一条糖带，大招撑开一整朵雪花，礼物满天飞，笑停的人头上还会多一顶小帽子。" },
   hare: { name: "雪兔", tag: "三色可换", tints: [["white", "雪白", "#f4f7ff"], ["blue", "冰蓝", "#9cc3ee"], ["orange", "蜜橙", "#f3a65c"]], zoom: 0.9, /* 预览图拉远一点，耳朵才放得下 */ desc: () => "一整件兔耳绒大衣，两把短刀是胡萝卜。出刀扬雪，打中盖一个兔爪印，敌人头上点的是兔子灯。钻进雪里只露两只耳朵；大招把灯放上天，炸出一只兔子样的烟花。" },
+  aurora: { name: "极光", tag: "冬日", desc: () => "大号羽绒服，护目镜推在乱头发上，围巾是一截极光，剑是一整块透光的冰。挥剑挂出一片光，打中像冰面裂开。跑起来脚下结冰，二段跳踩一块浮冰；破魔的时候满天极光落下来，把敌人冻住。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
   optimized: { name: "优化版", tag: "专属造型", desc: (c) => `${c.name}的专属优化版：${OPTIMIZED_LOOKS[c.id]}。衣服、头饰随身体动作，保留现有出招节奏。` },
@@ -33,7 +34,7 @@ export const SKIN_INFO = {
 
 /* 皮肤价格（2026-12-25，站长定的）：经典免费，其他越精致越贵，1 万到 6 万源晶；专属的三款 50 曙光，冬天的皮肤 5 曙光，写成 { dawn: 几个 }，源晶买不了。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, hare: { dawn: 5 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, hare: { dawn: 5 }, aurora: { dawn: 5 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -59,6 +60,7 @@ export function allSkinsFor(c, all) {
   if (c?.id === "ximeng") choices.push("king");
   if (c?.id === "xiling") choices.push("winter"); /* 冬天的皮肤，样子在 winter-looks.js */
   if (c?.id === "xiancai") choices.push("hare"); /* 样子和特效在 winter-hare.js */
+  if (c?.id === "lenie") choices.push("aurora"); /* 样子在 winter-aurora.js，特效在 winter-aurora-fx.js */
   if (c && (canUseFrameSkin || all) && ANIM[c.id]) choices.push("anim");
   if (c && ART[c.id + "3d"]) choices.push("art3d");
   if (c && ART[c.id]) choices.push("art");

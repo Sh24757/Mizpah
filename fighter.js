@@ -1,19 +1,19 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798404905";
-import { lungeOn } from "./settings.js?v=1798404905";
-import { sfx } from "./sfx.js?v=1798404905";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798404905";
-import { ride, mount, foam, KEEP } from "./cloud.js?v=1798404905";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798404905";
-import { skinOf, tintOf } from "./skins.js?v=1798404905";
-import { drawFx } from "./fx.js?v=1798404905";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798404905";
-import { spellById } from "./spells.js?v=1798404905";
-import { canDodgeAtk } from "./characters.js?v=1798404905";
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798404905";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798404905";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798404905";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798404905";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798404905";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798406454";
+import { lungeOn } from "./settings.js?v=1798406454";
+import { sfx } from "./sfx.js?v=1798406454";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798406454";
+import { ride, mount, foam, KEEP } from "./cloud.js?v=1798406454";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798406454";
+import { skinOf, tintOf } from "./skins.js?v=1798406454";
+import { drawFx } from "./fx.js?v=1798406454";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798406454";
+import { spellById } from "./spells.js?v=1798406454";
+import { canDodgeAtk } from "./characters.js?v=1798406454";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798406454";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798406454";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798406454";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798406454";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798406454";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -59,10 +59,11 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798404905";
-import { bareHand, joyPop, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh } from "./xiling.js?v=1798404905";
-import { hareUnder, hareOver, hareHit, hareMound, lampRow, lampOn, soilOf } from "./winter-hare-fx.js?v=1798404905"; /* 闲材的「雪兔」 */
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798404905";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798406454";
+import { bareHand, joyPop, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh } from "./xiling.js?v=1798406454";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, lampOn, soilOf } from "./winter-hare-fx.js?v=1798406454"; /* 闲材的「雪兔」 */
+import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, sealOn, glowOf } from "./winter-aurora-fx.js?v=1798406454"; /* 乐尼的「极光」 */
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798406454";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -711,7 +712,7 @@ export class Fighter {
     if (this.char.sealSkill) { // 乐尼：破魔——对手 6 秒内不能放大招，离得近的再吃一下小控制
       this.en -= 100; this.fx.flash = 0.2; this.fx.shake = 8; this.ultAt = this.anim; /* 逐帧动画：放破魔的画面（只管画，不影响判定） */
       this.fx.text(this.x, this.y - 130, this.char.skill.name, this.C.glow, true);
-      this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.45, col: this.C.glow, R: 170 });
+      if (!this._aur) this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.45, col: this.C.glow, R: 170 });
       for (const f of this._targets || []) {
         if (f.ko) continue;
         const near = Math.abs(f.x - this.x) < 170 && Math.abs(f.y - this.dzY(f) - this.y) < 140 && this.zOk(f, 170); /* 忍斗：和画出来的圈一样大 */
@@ -869,7 +870,7 @@ export class Fighter {
   hoverFire() {
     if (this.st !== "hover") return; const [dx, dy] = this.hoverDir();
     this.waves.push({ x: this.x + dx * 30, y: this.y - 50 + dy * 30, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), ctl: true, z: null });
-    this.fx.shake = Math.max(this.fx.shake, 7); this.fx.burst(this.x + dx * 40, this.y - 50 + dy * 40, this.C.glow, 14, 260); /* 新月斩的声音：watchFighter 看到新的波就放 */
+    this.fx.shake = Math.max(this.fx.shake, 7); this.fx.burst(this.x + dx * 40, this.y - 50 + dy * 40, glowOf(this, this.C.glow), 14, 260); /* 新月斩的声音：watchFighter 看到新的波就放 */
     this.waveVisual = {at:this.anim,dx,dy};
     this.st = "jump"; this.t = 0; this.vx = -dx * 120; this.vy = -dy * 120; // 放出去那一下轻轻往反方向一顿
   }
@@ -1305,6 +1306,8 @@ export class Fighter {
     // 在扣盾前记录，打破护盾的这一击也会削减吸血。
     const shielded = info.dmg > 0 && (t.barrier > 0 || t.shieldT > 0);
     const result = (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
+    if (info.seal) t._sealBy = this; /* 谁封的：封印画成什么样看他穿的皮肤 */
+    if (this._aur && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); auroraHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1, info.dir || 0); }
     if (this._hare && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); hareHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1); }
     mendDealt(this, info, result); /* 普利斯：普攻打中攒补丁 */
     if (this.char.stone && info.dmg > 0) this.stoneAdd(this.char.stone.deal);
@@ -1745,8 +1748,8 @@ export class Fighter {
     if (!this.ground && this.st !== "dodge" && this.st !== "aim" && this.st !== "plunge" && this.st !== "hover") this.vy += 1500 * dt;
     this._targets = targets;
     if (this.st === "dodge") {
-      this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; if (!["anim", "tideIllustrated", "illustrated", "king", "sourceKing", "forestChild", "hare"].includes(skinOf(this.char))) /* 逐帧皮肤不留代码小人残影 */ this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
-      if (Math.random() < 0.8) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(10, 70), vx: -this.vx * 0.2, vy: -this.vy * 0.2, life: 0.22, col: this.C.glow, r: 3 });
+      this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; if (!["anim", "tideIllustrated", "illustrated", "king", "sourceKing", "forestChild", "hare", "aurora"].includes(skinOf(this.char))) /* 逐帧皮肤不留代码小人残影 */ this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
+      if (Math.random() < 0.8) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(10, 70), vx: -this.vx * 0.2, vy: -this.vy * 0.2, life: 0.22, col: glowOf(this, this.C.glow), r: 3 });
     }
     const px = this.x;
     lungeStep(this, dt); // 自动出刀的小冲步
@@ -1786,7 +1789,7 @@ export class Fighter {
       }
       this.jumps = 0; this.airDash = false; this.airLeap = false; if (this.st === "jump") this.st = "idle";
       if (this.st === "plunge") { // 下砸落地：全角色统一伤害
-        this.st = "land"; this.t = 0; this.vx = 0; this.fx.shake = 9; this.fx.burst(this.x, y, this.char.tide ? this.C.glow : "#ffe08a", 22, 300); // 落地后摇 0.4 秒
+        this.st = "land"; this.t = 0; this.vx = 0; this.fx.shake = 9; this.fx.burst(this.x, y, this._aur ? "#d9f3ff" : this.char.tide ? this.C.glow : "#ffe08a", 22, 300); // 落地后摇 0.4 秒
         for (const f of this._targets || []) {
           if (f.ko) continue;
           if (f.char?.tide) {
@@ -1882,12 +1885,15 @@ export class Fighter {
   }
 
   // ---------- 绘制 ----------
-  drawLate(ctx) { if (this._hare) hareOver(ctx, this, 0); } /* 所有人都画完了再画的（arena.js 叫，叫之前记 late）：「雪兔」打中的爪印不会被对手挡住 */
+  drawBack(ctx) { if (this._aur) auroraBack(ctx, this, 0); } /* 谁都没画的时候先画的背景（arena.js 叫） */
+  drawLate(ctx) { if (this._hare) hareOver(ctx, this, 0); if (this._aur) auroraOver(ctx, this, 0); } /* 所有人都画完了再画的（arena.js 叫，叫之前记 late）：「雪兔」打中的爪印不会被对手挡住 */
   draw(ctx) {
     const C = this.C, x = this.x, y = this.y, f = this.face, G = this.world.ground;
     if (this.windTrail && this.windTrail.length) drawWindTrail(ctx, this.windTrail, this.anim); // 藤希乘风的风痕
     if (this.minions && this.minions.length) drawMinions(ctx, this); // 凯里的分灵手下（画在自己后面）
     if (this.char.burrow) { this._hare = skinOf(this.char) === "hare" && tintOf(this.char); /* 穿的哪个颜色，没穿这款 = false */ if (this._hare) hareUnder(ctx, this, 0, this._targets, { pop: 85, ult: 200 }); } /* 闲材的「雪兔」 */
+    if (this._aur && !this.late) this.drawBack(ctx);
+    if (this.char.sealSkill) { this._aur = skinOf(this.char) === "aurora"; sfx.dress(this.char.id, this._aur && "lenie-aurora"); if (this._aur) auroraUnder(ctx, this, 0, this._aurOpt || (this._aurOpt = { slam: 120, ult: 170, hover: HOVER_MAX, dir: () => this.hoverDir(), get waves() { return this.f.waves; }, f: this, floor: () => this.world.ground })); } /* 乐尼的「极光」：打得到多远，圈就画多大 */
     joyUnder(ctx, this, skinOf(this.char)); /* 喜灵插着的拐杖 */
     for (const wl of this.walls) { // 思·构的墙
       ctx.save(); ctx.globalAlpha = Math.min(1, wl.t * 3) * 0.85; ctx.shadowColor = "#9fe7ff"; ctx.shadowBlur = 16;
@@ -1913,6 +1919,7 @@ export class Fighter {
         ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(this.anim * 22); ctx.shadowColor = "#c9a6ff"; ctx.shadowBlur = 14; ctx.strokeStyle = "#efe2ff"; ctx.lineWidth = 4; ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.moveTo(0, -16); ctx.lineTo(0, 16); ctx.stroke(); ctx.restore(); continue;
       }
+      if (this._aur) { auroraWave(ctx, w.x, w.y, Math.atan2(w.dy || 0, w.dx || w.dir), 1, this.anim, !!w.ctl, this.waves.length); continue; }
       if (skinOf(this.char) === "anim" && drawFx(ctx, "wave", w.x, w.y, 118, Math.atan2(w.dy || 0, w.dx || w.dir), 1, C.glow, 0.72, 0.5)) continue; // 新月斩：贴图剑气
       ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(w.dy || 0, w.dx || w.dir));
       ctx.shadowColor = C.glow; ctx.shadowBlur = 24; ctx.fillStyle = "rgba(230,240,255,0.9)";
@@ -1920,8 +1927,8 @@ export class Fighter {
     }
     if (this.sealT > 0 && this.hp > 0) { // 被破魔：头顶一道紫色封印
       const sy = y - (this.overhead ? 111 : 108); // 头顶有血条：封印挪到血条左边
-      ctx.save(); ctx.strokeStyle = "rgba(201,166,255,0.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - (this.overhead ? 46 : 0), sy, 9, 0, 7); ctx.moveTo(x - (this.overhead ? 46 : 0) - 6, sy - 6); ctx.lineTo(x - (this.overhead ? 46 : 0) + 6, sy + 6); ctx.stroke();
-      ctx.fillStyle = "#c9a6ff"; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center"; ctx.fillText(this.sealT.toFixed(1), x - (this.overhead ? 46 : 0), sy - 14); ctx.restore();
+      const ice = sealOn(this); ctx.save(); if (ice) sealMark(ctx, x - (this.overhead ? 48 : 0), sy, this.sealT, this.anim, x, y, 40); else { ctx.strokeStyle = "rgba(201,166,255,0.85)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - (this.overhead ? 46 : 0), sy, 9, 0, 7); ctx.moveTo(x - (this.overhead ? 46 : 0) - 6, sy - 6); ctx.lineTo(x - (this.overhead ? 46 : 0) + 6, sy + 6); ctx.stroke(); }
+      ctx.fillStyle = ice ? "#bfeaff" : "#c9a6ff"; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center"; ctx.fillText(this.sealT.toFixed(1), x - (this.overhead ? 46 : 0), sy - (ice ? 18 : 14)); ctx.restore();
     }
     if (this.st === "stun" && !(this.laughT > 0)) { // 眩晕：头顶转圈的星星（笑停了的画「哈」，在 joyOver）
       ctx.save(); ctx.fillStyle = "#ffd27a";
@@ -1958,7 +1965,7 @@ export class Fighter {
       ctx.save(); ctx.globalAlpha = 0.18 + 0.1 * Math.sin(this.anim * 16); ctx.fillStyle = "#ffe08a"; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 24;
       ctx.beginPath(); ctx.ellipse(x, y - 42, 32, 54, 0, 0, 7); ctx.fill(); ctx.restore();
     }
-    if (this.hReady > 0) { // 乐尼存着的重击
+    if (this.hReady > 0 && !this._aur) { // 乐尼存着的重击
       ctx.save(); ctx.strokeStyle = `rgba(255,224,138,${0.5 + 0.3 * Math.sin(this.anim * 12)})`; ctx.lineWidth = 3; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 12;
       ctx.beginPath(); ctx.ellipse(x, y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
@@ -2095,10 +2102,10 @@ export class Fighter {
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
     if (jp) ctx.restore();
     joyOver(ctx, this, skinOf(this.char)); /* 喜灵：瞬移的光、百衲衣、大招的光标；谁在笑 */
-    if (this._hare && !this.late) hareOver(ctx, this, 0);
+    if (this._hare && !this.late) hareOver(ctx, this, 0); if (this._aur && !this.late) auroraOver(ctx, this, 0);
     drawWall(ctx, this); // 高尔德盾墙
     if (kingFx) drawGrudge(ctx,this);
-    if (this.st === "hover" && !this.remote) { // 乐尼空中蓄力：方向线 + 剩余时间
+    if (this.st === "hover" && !this.remote && !this._aur) { // 乐尼空中蓄力：方向线 + 剩余时间
       const [dx, dy] = this.hoverDir(), k = Math.min(1, this.t / HOVER_MAX); ctx.save(); ctx.strokeStyle = C.glow; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
       ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 170, y - 50 + dy * 170); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 50, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - k)); ctx.stroke(); ctx.restore();

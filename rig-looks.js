@@ -2,10 +2,10 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb } from "./classic.js?v=1798404905";
-import { drawHelmet } from "./moves.js?v=1798404905";
-import { holdFx } from "./holds.js?v=1798404905";
-import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798404905";
+import { classicWeapon, palmOrb } from "./classic.js?v=1798406454";
+import { drawHelmet } from "./moves.js?v=1798406454";
+import { holdFx } from "./holds.js?v=1798406454";
+import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798406454";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -91,7 +91,7 @@ function leg(g, h, k, f, a2, [col, w, boot, cuff], far) {
   if (cuff) { const n = [Math.sin(a2), -Math.cos(a2)], r = w * 0.62; seg(g, far ? tone(cuff, -0.3) : cuff, 2.6, [s[0] - n[0] * r, s[1] - n[1] * r], [s[0] + n[0] * r, s[1] + n[1] * r]); }
 }
 /* 手臂：先垫一圈深色边再画袖子。cuff 袖口颜色，fore 小臂另一种颜色，wide 宽袖子（往下垂的一大片） */
-function arm(g, S, E, H, { col, w = 6, cuff, fore, wide, trim, cool }, far, hand, part) {
+function arm(g, S, E, H, { col, w = 6, cuff, fore, wide, trim, cool, quilt, shine }, far, hand, part) {
   const tone = cool ? (c, k) => shade(c, cool, -k * 0.95) : toneOf; /* cool：暗处往哪个颜色走（浅色衣服用，不发灰） */
   const k = far ? -0.3 : 0, c = k ? tone(col, k) : col, edge = tone(col, k - 0.32), fc = fore ? (k ? tone(fore, k) : fore) : c;
   const a = Math.atan2(H[1] - E[1], H[0] - E[0]), wr = go(H, a, -2.5), n = [-Math.sin(a), Math.cos(a)], sg = n[1] >= 0 ? 1 : -1;
@@ -102,6 +102,9 @@ function arm(g, S, E, H, { col, w = 6, cuff, fore, wide, trim, cool }, far, hand
     g.fillStyle = c; g.strokeStyle = edge; g.lineWidth = 1.4; g.beginPath(); g.moveTo(q[0][0], q[0][1]); g.lineTo(q[1][0], q[1][1]); g.lineTo(q[2][0], q[2][1]); g.quadraticCurveTo((q[2][0] + q[3][0]) / 2, (q[2][1] + q[3][1]) / 2 + 1.5, q[3][0], q[3][1]); g.closePath(); g.stroke(); g.fill();
     if (part !== "low") seg(g, c, w, S, E); if (trim) seg(g, k ? tone(trim, k) : trim, 2, up, [lo[0], lo[1] + 2.5]);
   } else { if (part !== "low") seg(g, c, w, S, E); seg(g, fc, fore ? w - 0.6 : w, E, wr); if (cuff) seg(g, k ? tone(cuff, k) : cuff, w + 0.8, go(wr, a, -3), go(wr, a, -0.6)); }
+  if (quilt && !part) for (const [P, Q, T] of [[S, E, [0.3, 0.86]], [E, wr, [0.5]]]) { const b = Math.atan2(Q[1] - P[1], Q[0] - P[0]), u = [-Math.sin(b) * w * 0.44, Math.cos(b) * w * 0.44], up = u[1] < 0 ? 1 : -1; /* 羽绒服的袖子：一节一节，朝上的一边亮 */
+    if (shine) { const m = [u[0] * up * 0.55, u[1] * up * 0.55]; g.save(); g.globalAlpha *= 0.7; seg(g, k ? tone(shine, k) : shine, 1.8, [mid(P, Q, 0.1)[0] + m[0], mid(P, Q, 0.1)[1] + m[1]], [mid(P, Q, 0.8)[0] + m[0], mid(P, Q, 0.8)[1] + m[1]]); g.restore(); }
+    for (const t of T) { const c = mid(P, Q, t); seg(g, k ? tone(quilt, k) : quilt, 1.1, [c[0] + u[0], c[1] + u[1]], [c[0] - u[0], c[1] - u[1]]); } }
   if (hand) dot(g, k ? tone(hand, -0.2) : hand, H[0], H[1], Math.max(2.6, w * 0.46));
 }
 
@@ -310,7 +313,7 @@ function shield(g, h, lean, C, front) {
 LOOKS["xiancai-opt"].weapon = LOOKS.xiancai.weapon; LOOKS["xiancai-opt"].off = LOOKS.xiancai.off;
 
 /* fig：剧情里的人（story-looks.js）长相另外指定，动作还是按 id 来 */
-export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || ((sk === "winter" || sk === "hare") && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
+export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || (["winter", "hare", "aurora"].includes(sk) && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
 /* 剧情里的人的样子写在 story-looks.js，用这里的画法，画好了登记进来 */
 export const addLooks = (o) => Object.assign(LOOKS, o);
 export const lookById = (id) => LOOKS[id];

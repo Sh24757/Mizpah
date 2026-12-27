@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1798404905";
-import { keyAction } from "./keybinds.js?v=1798404905";
-import { shakeMul } from "./settings.js?v=1798404905";
+import { vista, paving } from "./vistas.js?v=1798406454";
+import { keyAction } from "./keybinds.js?v=1798406454";
+import { shakeMul } from "./settings.js?v=1798406454";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798404905";
-import { foesFor } from "./kairi.js?v=1798404905";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798404905";
-import { drawFx } from "./fx.js?v=1798404905";
-import { drawGhost } from "./moves.js?v=1798404905";
-import { CHARACTERS } from "./characters.js?v=1798404905";
-import { skinOf, tintOf } from "./skins.js?v=1798404905";
-import { spellById, randomSpell } from "./spells.js?v=1798404905";
-import { holdAttack } from "./controls.js?v=1798404905";
-import { sfx, watchFighter } from "./sfx.js?v=1798404905";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798406454";
+import { foesFor } from "./kairi.js?v=1798406454";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798406454";
+import { drawFx } from "./fx.js?v=1798406454";
+import { drawGhost } from "./moves.js?v=1798406454";
+import { CHARACTERS } from "./characters.js?v=1798406454";
+import { skinOf, tintOf } from "./skins.js?v=1798406454";
+import { spellById, randomSpell } from "./spells.js?v=1798406454";
+import { holdAttack } from "./controls.js?v=1798406454";
+import { sfx, watchFighter } from "./sfx.js?v=1798406454";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -660,6 +660,7 @@ export function createArena(canvas, o) {
     if (Math.abs(shiftY) > 0.5) ctx.translate(0, shiftY); else shiftY = 0;
     drawBG(); // 里面已经 translate(-cam)，下面的角色、特效都按场地坐标画
     for (const f of ALL) if (f.char.tide) f.drawTide(ctx);
+    for (const f of ALL) f.drawBack(ctx);
     const D0 = dc.f && dc.k > 0.001 ? dc.f : null, dr = (f) => { if (f !== D0) { f.late = true; f.draw(ctx); } }; // 死亡特写：倒下的人最后单独画在压暗层上面
     if (DUO) ALL.slice().sort((a, b) => a.z - b.z).forEach(dr); /* 2 对 2：按前后排，靠后的先画 */
     else if (BELT && opp.z < me.z) { dr(opp); dr(me); } else if (BELT) { dr(me); dr(opp); } // 靠后的先画

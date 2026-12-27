@@ -10,9 +10,10 @@
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
 //   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
-import { ribbonFx, popFx } from "./winter-fx.js?v=1798404905";
-import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798404905";
-import { restHold } from "./holds.js?v=1798404905";
+import { ribbonFx, popFx } from "./winter-fx.js?v=1798406454";
+import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798406454";
+import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798406454";
+import { restHold } from "./holds.js?v=1798406454";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -244,7 +245,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -485,6 +486,11 @@ const HARE = {
   back(g, f) { const S = track(f, 22, f.m.cut2, true, 0.2); if (S) { sheet(g, S, 0.5, 9, "#ff8a3c", 0.32); const { O } = sheet(g, S, 0.26, 9, "#ffb866", 0.7); edge(g, O, 0.3, "#fff3d6", 1.8, S.k); see(g, 1); emberArc(g, O, BASE * S.k, S.k); }
     const R = track(f, 26, f.m.cut, false, 0.2); if (R) { sheet(g, R, 0.62, 3, "#a9cdf5", 0.4); const { O, I } = sheet(g, R, 0.36, 5, "#f2f8ff", 0.92); see(g, 1); snowArc(g, O, I, BASE * R.k, R.k); } }
 };
+/* 「极光」：剑走过的地方挂一片光，里紫、中青、外绿，外沿一根根光柱；跳劈砸到地上冒一排冰刺 */
+const AURORA = {
+  back(g, f) { const R = track(f, 26, f.m.cut, false, 0.24); if (!R) return; const m = f.move === "heavy" || f.move === "l3" ? 18 : 8; g.globalCompositeOperation = "lighter"; sheet(g, R, 0.84, m, AUR[2], 0.42); sheet(g, R, 0.56, m, AUR[1], 0.4); g.globalCompositeOperation = "source-over"; const { O, I } = sheet(g, R, 0.24, m, AUR[0], 0.78); edge(g, O, 0.3, "#ffffff", 2.4, R.k); see(g, 1); auroraArc(g, O, I, BASE * R.k, R.k, f.abs); },
+  front(g, f) { if (!f.ground || f.m !== STYLE.lenie.l3) return; const x = tipOf(f.at(f.time(1.75)), f.L)[0]; see(g, 1); auroraSpikes(g, x - 6, f.abs - f.time(1.7), f.move === "heavy" ? 1.15 : 0.9); }
+};
 FX.orb = {
   /* 光球：弯钩走过的地方留一道暖光，出手那一下炸开一圈光、几点小光往前溅 */
   back(g, f, C) { const R = track(f, 18, f.m.cut, false, 0.16); if (!R || f.L < 20) return; sheet(g, R, 0.42, 3, "#ffb84a", 0.4); const { O } = sheet(g, R, 0.22, 3, C.glow, 0.85); edge(g, O, 0.35, "#fffdf0", 2, R.k); },
@@ -500,5 +506,5 @@ FX.orb = {
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind]; if (!e || !e[layer]) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : e; if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : e; if (E[layer]) E[layer](g, f, C); g.restore();
 }

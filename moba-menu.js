@@ -1,17 +1,17 @@
 /* 长夜争锋的大厅（2026-12-27）：大厅、选英雄、准备（位置、六生相、对手）、进场、结算，还有段位。
    后面那张 3D（角色站在台子上）跟长夜乱斗共用 brawl-show.js，样式也大多共用 style.css 的 .bl-。
    选过什么记在这台设备上（localStorage 的 msj_moba）；段位登录了就跟着账号走（存档里的 moba：{ star 几颗星, w 赢几局, l 输几局 }）。 */
-import { h } from "./util.js?v=1798404905";
-import { CHARACTERS, CLASS_OF, CURRENCY } from "./characters.js?v=1798404905";
-import { openCharSelect } from "./charselect.js?v=1798404905";
-import { heroOwned, skinsFor, skinOf, setSkin, SKIN_INFO } from "./skins.js?v=1798404905";
-import { SPELLS, getSpell, setSpell } from "./spells.js?v=1798404905";
-import { MOBA_LEVELS, ROLES, SPELL_SAY, SPELL_CD, fitRole, shortName } from "./moba.js?v=1798404905";
-import { KITS, skillSay } from "./moba-kits.js?v=1798404905";
-import { ITEMS } from "./moba-items.js?v=1798404905";
-import { SKILL_IC, SPELL_IC } from "./moba-icons.js?v=1798404905";
-import { pic } from "./moba-ui.js?v=1798404905";
-import { makeShow, face } from "./brawl-show.js?v=1798404905";
+import { h } from "./util.js?v=1798406454";
+import { CHARACTERS, CLASS_OF, CURRENCY } from "./characters.js?v=1798406454";
+import { openCharSelect } from "./charselect.js?v=1798406454";
+import { heroOwned, skinsFor, skinOf, setSkin, SKIN_INFO } from "./skins.js?v=1798406454";
+import { SPELLS, getSpell, setSpell } from "./spells.js?v=1798406454";
+import { MOBA_LEVELS, ROLES, SPELL_SAY, SPELL_CD, fitRole, shortName } from "./moba.js?v=1798406454";
+import { KITS, skillSay } from "./moba-kits.js?v=1798406454";
+import { ITEMS } from "./moba-items.js?v=1798406454";
+import { SKILL_IC, SPELL_IC } from "./moba-icons.js?v=1798406454";
+import { pic } from "./moba-ui.js?v=1798406454";
+import { makeShow, face } from "./brawl-show.js?v=1798406454";
 
 /* ================= 段位 ================= */
 export const RANKS = [["萤火", 3, "#b8f07a"], ["烛光", 4, "#ffd98a"], ["灯笼", 5, "#ff9a5a"], ["篝火", 5, "#ff6a4a"], ["灯塔", 6, "#8fd0ff"], ["星河", 6, "#c8a0ff"], ["长明", 1e9, "#ffe27a"]]; /* 名字、几颗星满、颜色 */

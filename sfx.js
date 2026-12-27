@@ -102,7 +102,10 @@ const VOICE = {
   xiling:  { sw: 1500, q: 0.7, ring: 0,               tint: "sine",     pitch: 698, el: "joy",   motif: [1, 1.26, 1.68] }            /* 喜灵：小铃铛、一串往上跳的笑声 */
 };
 const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", motif: [1, 1.25, 1.5] };
-const vo = (id) => VOICE[id] || DEF;
+/* 穿了特别的皮肤，声线也换：乐尼的「极光」是冰的声音。穿没穿由画人的那边每帧告诉（dress） */
+VOICE["lenie-aurora"] = { sw: 3100, q: 1.3, ring: 2960, rv: 0.03, tint: "sine", pitch: 988, el: "ice", motif: [1, 1.5, 2] };
+const worn = {};
+const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
 
 // 元素的小尾巴：挥刀、闪避时叠在风声上面，很轻
 function tail(el, k = 1) {
@@ -114,10 +117,20 @@ function tail(el, k = 1) {
   else if (el === "stone") nz({ dur: 0.09, f: 700, type: "lowpass", vol: 0.12 * k });
   else if (el === "crown") tn({ dur: 0.1, f: 1568, f1: 1760, vol: 0.02 * k, a: 0.01 });
   else if (el === "joy") tn({ dur: 0.09, f: 1397, f1: 1865, type: "triangle", vol: 0.02 * k, a: 0.01 });
+  else if (el === "ice") { tn({ dur: 0.09, f: rnd(2500, 3300), vol: 0.018 * k }); nz({ dur: 0.05, f: 6200, type: "highpass", vol: 0.045 * k }); }
 }
 /* 笑声：一串越来越低的「哈」。n 几声，f 第一声多高 */
 function haha(n, f, vol, at = 0) { for (let i = 0; i < n; i++) { const t = at + i * 0.095, q = f * (1 - i * 0.05) * rnd(0.98, 1.02); tn({ at: t, dur: 0.075, f: q * 1.25, f1: q, type: "sawtooth", lp: 1700, vol, a: 0.012 }); nz({ at: t, dur: 0.05, f: 1900, q: 1.4, vol: vol * 0.9, a: 0.008 }); } }
 
+/* 「极光」：hit 冰面裂一道、crack 整块碎、floe 踩到浮冰、slam 一圈冰刺冒出来、wave 剑气带着一串玻璃音 */
+function ice(k) {
+  const chips = (n, at, len, v) => { for (let i = 0; i < n; i++) nz({ at: at + rnd(0, len), dur: 0.016, f: rnd(4200, 7600), q: 2.2, vol: v * rnd(0.6, 1.1), a: 0.001 }); }, glass = (L, v, step = 0.045, dur = 0.26) => L.forEach((f, i) => tn({ at: i * step, dur, f: f * rnd(0.985, 1.015), vol: v * (1 - i * 0.12), a: 0.002 }));
+  if (k === "hit") { nz({ dur: 0.05, f: 3400, f1: 1500, q: 0.9, vol: 0.14, a: 0.001 }); chips(3, 0.02, 0.09, 0.09); glass([2637], 0.022); }
+  else if (k === "crack") { nz({ dur: 0.1, f: 2600, f1: 700, q: 0.7, vol: 0.2, a: 0.001 }); chips(6, 0.02, 0.16, 0.1); glass([2349, 3136, 1976], 0.022); }
+  else if (k === "floe") { glass([1760, 2349], 0.03, 0.04, 0.2); nz({ dur: 0.07, f: 2400, q: 1, vol: 0.09, a: 0.002 }); }
+  else if (k === "slam") { nz({ dur: 0.34, f: 1000, f1: 200, type: "lowpass", vol: 0.24, a: 0.002 }); chips(9, 0.02, 0.3, 0.1); glass([1568, 2093, 2637, 3136], 0.026, 0.05, 0.4); }
+  else { tn({ dur: 0.3, f: 620, f1: 1660, vol: 0.026, a: 0.03 }); glass([1319, 1976, 2637], 0.016, 0.05, 0.34); }
+}
 /* 「雪兔」：踩雪的咯吱声是一小粒一小粒的高音；dive 扎进雪里、pop 冲出来、hit / thump 雪团打中、boom 烟花（两声哨子窜上去，炸开，噼里啪啦） */
 function crunch(n, at, len, vol) { for (let i = 0; i < n; i++) nz({ at: at + len * i / n + rnd(0, 0.02), dur: 0.022, f: rnd(2300, 3900), q: 3.2, vol: vol * rnd(0.6, 1.1), a: 0.002 }); }
 function snow(k) {
@@ -143,6 +156,7 @@ function ult(el, id) {
   else if (el === "crown") { notes([392, 523, 659, 784], { dur: 0.32, type: "sawtooth", lp: 1400, vol: 0.05, step: 0.09 }); tn({ at: 0.36, dur: 0.8, f: 1047, type: "triangle", vol: 0.06 }); ring(784, 1.0, 0.05, 0.36); }
   else if (el === "joy") { notes([698, 880, 1175, 1397], { dur: 0.28, type: "triangle", vol: 0.05, step: 0.05 }); haha(6, 520, 0.045, 0.14); haha(5, 390, 0.03, 0.22); nz({ dur: 0.4, f: 2600, type: "highpass", vol: 0.06, a: 0.02 }); }
   else if (el === "hare") snow("boom");
+  else if (el === "ice") { nz({ dur: 0.16, f: 2400, f1: 500, q: 0.7, vol: 0.2, a: 0.001 }); tn({ dur: 0.34, f: 170, f1: 48, vol: 0.16 }); [523, 784, 1047, 1568].forEach((f, i) => tn({ at: 0.06 + i * 0.05, dur: 1.4, f, vol: 0.034 - i * 0.004, a: 0.16, vib: [5, 4 + i * 2] })); [3136, 2637, 2093, 1760, 1319].forEach((f, i) => tn({ at: 0.1 + i * 0.075, dur: 0.42, f, vol: 0.02, a: 0.002 })); nz({ dur: 1.1, f: 2600, type: "highpass", vol: 0.045, a: 0.3 }); }
   else if (el === "wave") { nz({ dur: 0.35, f: 1500, f1: 600, vol: 0.18, a: 0.02 }); ring(P * 2, 0.5, 0.04); }
   else { tn({ dur: 0.35, f: 220, f1: 880, type: "sawtooth", lp: 2000, vol: 0.12 }); nz({ dur: 0.3, f: 1500, q: 0.5, vol: 0.18 }); }
 }
@@ -200,6 +214,8 @@ export const sfx = {
   empower: ev(() => { tn({ dur: 0.28, f: 110, f1: 220, type: "sawtooth", lp: 700, vol: 0.09 }); nz({ dur: 0.12, f: 600, type: "lowpass", vol: 0.14 }); }), /* 岩心强化 */
   burrow: ev((hare) => { if (hare) return snow("dive"); nz({ dur: 0.32, f: 600, f1: 180, type: "lowpass", vol: 0.2 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0, 0.25), dur: 0.02, f: 1500, q: 2, vol: 0.06 }); }),
   emerge: ev((hare) => { if (hare) return snow("pop"); nz({ dur: 0.22, f: 200, f1: 900, type: "lowpass", vol: 0.3 }); tn({ dur: 0.18, f: 160, f1: 60, vol: 0.2 }); }),
+  dress(id, voice) { worn[id] = voice || null; }, /* 这个角色现在穿的皮肤有没有自己的声线 */
+  ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */
   paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
   joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走、laugh 一片大笑、giggle 笑出声 */
     if (throttle("joy-" + k, k === "giggle" ? 160 : 60)) return;
@@ -219,7 +235,7 @@ export const sfx = {
     else if (kind === "blade") { nz({ dur: 0.28, f: 2200, f1: 1400, q: 2, vol: 0.1, a: 0.02 }); ring(1800, 0.15, 0.025); }
     else if (kind === "water") { if (throttle("water", 50)) return; tn({ dur: 0.09, f: 260, f1: 900, vol: 0.09 }); nz({ dur: 0.1, f: 1400, q: 1.2, vol: 0.07 }); }
     else if (kind === "pool") { nz({ dur: 0.35, f: 2000, f1: 380, type: "lowpass", vol: 0.22 }); tn({ dur: 0.14, f: 180, f1: 600, vol: 0.09 }); tn({ at: 0.12, dur: 0.1, f: 300, f1: 1000, vol: 0.05 }); }
-    else { if (throttle("wave", 60)) return; nz({ dur: 0.3, f: 1500, f1: 700, q: 1, vol: 0.15, a: 0.02 }); const v = vo(id); if (v.ring) tn({ dur: 0.22, f: v.ring * 0.56, f1: v.ring * 0.37, vol: 0.035 }); }
+    else { if (throttle("wave", 60)) return; nz({ dur: 0.3, f: 1500, f1: 700, q: 1, vol: 0.15, a: 0.02 }); const v = vo(id); if (v.ring) tn({ dur: 0.22, f: v.ring * 0.56, f1: v.ring * 0.37, vol: 0.035 }); if (v.el === "ice") ice("wave"); }
   }),
   spell: ev((sid, sub) => { /* 六生相；sub：恐·备是出盾（shield）还是飞刃 */
     if (sid === "xi") { tn({ dur: 0.12, f: 600, f1: 1800, vol: 0.06 }); nz({ dur: 0.12, f: 3000, type: "highpass", vol: 0.09 }); }
