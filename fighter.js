@@ -1,19 +1,19 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798400576";
-import { lungeOn } from "./settings.js?v=1798400576";
-import { sfx } from "./sfx.js?v=1798400576";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798400576";
-import { ride, mount, foam, KEEP } from "./cloud.js?v=1798400576";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798400576";
-import { skinOf } from "./skins.js?v=1798400576";
-import { drawFx } from "./fx.js?v=1798400576";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798400576";
-import { spellById } from "./spells.js?v=1798400576";
-import { canDodgeAtk } from "./characters.js?v=1798400576";
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798400576";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798400576";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798400576";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798400576";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798400576";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798401967";
+import { lungeOn } from "./settings.js?v=1798401967";
+import { sfx } from "./sfx.js?v=1798401967";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798401967";
+import { ride, mount, foam, KEEP } from "./cloud.js?v=1798401967";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798401967";
+import { skinOf } from "./skins.js?v=1798401967";
+import { drawFx } from "./fx.js?v=1798401967";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798401967";
+import { spellById } from "./spells.js?v=1798401967";
+import { canDodgeAtk } from "./characters.js?v=1798401967";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798401967";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798401967";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798401967";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798401967";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798401967";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -59,9 +59,9 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798400576";
-import { bareHand, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh } from "./xiling.js?v=1798400576";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798400576";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798401967";
+import { bareHand, joyPop, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh } from "./xiling.js?v=1798401967";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798401967";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -1296,6 +1296,7 @@ export class Fighter {
 
   // 打中别人：交给 onHit（联机时发给对面），乐尼顺便回血（冲刺中那一刀不回）
   hit(t, info) {
+    if (info.laugh) t._hat = skinOf(this.char); /* 冬天皮肤：笑的人头上扣一顶小帽子 */
     if (info.sx == null) info = { ...info, sx: this.x }; // 从哪边打过来的（高尔德的盾看这个）
     if (this.ramp > 1 && info.dmg > 0) info = { ...info, dmg: Math.round(info.dmg * this.ramp) }; /* 单挑越拖越疼：arena 每帧给 ramp */
     if (this.grudgeT > 0 && info.dmg) info = { ...info, dmg: Math.round(info.dmg * (1 + this.char.grudge.add)) }; // 记仇：伤害 +20%
@@ -1722,6 +1723,7 @@ export class Fighter {
           w.hit.add(f);
           if (w.arrow) { // 西蒙的箭：普通箭打中一个就没了，大招的重箭贯穿
             if (skinOf(this.char)==="king") arrowBurst(this,w,(b.x0+b.x1)/2,(b.y0+b.y1)/2);
+            if (w.orb && skinOf(this.char) === "winter") joyPop(this, (b.x0 + b.x1) / 2, w.y, w.heavy ? 1.4 : 1);
             if (!w.noEn && !f.minion) this.gainEn(this.enFor(w.heavyEn));
             if (w.bsKb && this.kbCd > 0) this.hit(f, { dmg: w.dmg, kb: 0, up: 0, dir: w.dir, heavy: false, cc: false }); // 跳步射击的击退 5 秒一次，冷却中只打伤害
             else { if (w.bsKb) this.kbCd = BS_KB_CD; this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, cc: w.cc, sure: w.sure, seg: w.seg }); }

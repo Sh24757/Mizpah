@@ -194,6 +194,7 @@ export const sfx = {
     if (k === "blink") { tn({ dur: 0.16, f: 520, f1: 1560, vol: 0.06 }); nz({ dur: 0.14, f: 2800, type: "highpass", vol: 0.08 }); tn({ at: 0.04, dur: 0.05, f: 210, f1: 120, type: "square", lp: 900, vol: 0.1 }); } /* 最后一声：拐杖戳在地上 */
     else if (k === "swap") { tn({ dur: 0.12, f: 1560, f1: 620, vol: 0.05 }); tn({ at: 0.07, dur: 0.14, f: 620, f1: 1860, vol: 0.055 }); nz({ dur: 0.16, f: 3000, type: "highpass", vol: 0.07 }); }
     else if (k === "robe") { nz({ dur: 0.16, f: 700, f1: 2200, q: 0.6, vol: 0.2, a: 0.02 }); nz({ at: 0.18, dur: 0.2, f: 1800, f1: 600, q: 0.6, vol: 0.16, a: 0.02 }); tn({ at: 0.18, dur: 0.16, f: 880, f1: 1320, type: "triangle", vol: 0.04 }); } /* 布裹起来、再抖开 */
+    else if (k === "bell") { ring(1568, 0.34, 0.045); ring(2093, 0.4, 0.035, 0.05); nz({ dur: 0.1, f: 5200, type: "highpass", vol: 0.05 }); } /* 冬天皮肤：铃铛打中 */
     else if (k === "laugh") { haha(7, 440, 0.03, 0.3); haha(6, 600, 0.026, 0.42); }
     else haha(3, 620, 0.045);
   }),

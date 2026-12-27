@@ -1,8 +1,9 @@
 /* 冬天的皮肤（2026-12-28，站长：「先搞皮肤比较不错」）。骨架、动作、判定都不动，只换样子；画法和 rig-looks.js 一样，坐标见那边最上面。
    登记的名字是「角色id-winter」，皮肤代号 winter（skins.js 的 SKIN_INFO）。糖拐杖、铃铛画在 xiling.js（th = "winter"），手里的、插在地上的、丢出去的都跟着换。 */
-import { addLooks, tone, fill, line, dot, seg, shaded, cloth, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798400576";
-import { caneShape } from "./xiling.js?v=1798400576";
-import { ballOf } from "./classic.js?v=1798400576";
+import { addLooks, tone, fill, line, dot, seg, shaded, cloth, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798401967";
+import { caneShape } from "./xiling.js?v=1798401967";
+import { driftFx } from "./winter-fx.js?v=1798401967";
+import { ballOf } from "./classic.js?v=1798401967";
 
 const path = (() => { const m = new Map(); return (d) => { let p = m.get(d); if (!p) m.set(d, p = new Path2D(d)); return p; }; })();
 /* 百衲衣还是百衲衣，布换成冬天的颜色：红、松绿、米白、雪蓝 */
@@ -22,7 +23,7 @@ addLooks({
   "xiling-winter": { under: true, th: "winter", hand: "#3f7a5c", /* 毛线帽、毛领红短袄、冬天配色的百衲披肩、松绿的连指手套 */
     leg: ["#4b3a3a", 5.6, "#8a5a36", FUR], arm: () => ({ col: "#c23f3f", w: 6.4, cuff: FUR }),
     back(g, C, A) {
-      const an = A.P.cloak + A.P.lean * 0.5, a = A.T(-11, -55), b = A.T(5, -55); cloth(g, A, RAGW[5], a, b, an, 38, 24, { hem: "wave", n: 5, wave: 0.07, trim: [FURD, 4.4] }); g.save(); cloth(g, A, RAGW[0], a, b, an, 37, 23, { hem: "wave", n: 5, wave: 0.07 }); g.clip(); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; g.translate(m[0], m[1]); g.rotate(an - Math.PI / 2); rags(g, -26, -3, 52, 52, 8.8); g.restore(); cloth(g, A, "rgba(0,0,0,0)", a, b, an, 37, 23, { hem: "wave", n: 5, wave: 0.07, trim: [FUR, 3.2], folds: [0.4, 0.72] });
+      driftFx(g, A.an, A.run); const an = A.P.cloak + A.P.lean * 0.5, a = A.T(-11, -55), b = A.T(5, -55); cloth(g, A, RAGW[5], a, b, an, 38, 24, { hem: "wave", n: 5, wave: 0.07, trim: [FURD, 4.4] }); g.save(); cloth(g, A, RAGW[0], a, b, an, 37, 23, { hem: "wave", n: 5, wave: 0.07 }); g.clip(); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; g.translate(m[0], m[1]); g.rotate(an - Math.PI / 2); rags(g, -26, -3, 52, 52, 8.8); g.restore(); cloth(g, A, "rgba(0,0,0,0)", a, b, an, 37, 23, { hem: "wave", n: 5, wave: 0.07, trim: [FUR, 3.2], folds: [0.4, 0.72] });
       for (const [x, y, r] of [[-8.6, -61, 6], [-12, -66.4, 5.6], [-6, -57.6, 4.6]]) { const p = A.H(x, y); dot(g, tone(C.hair, -0.16), p[0], p[1], r); }
       strand(g, A, "#8f2b38", A.T(-6, -52), an + 0.24, 21, 5.4, 6, { wave: 0.2, ph: 0.7 }); /* 围巾甩在身后的那一头 */
     },

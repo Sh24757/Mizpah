@@ -6,14 +6,14 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798400576";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798400576";
-import { mendOf } from "./pulis.js?v=1798400576";
-import { skinOf } from "./skins.js?v=1798400576";
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_T, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot } from "./xiling.js?v=1798400576";
-import { dashPose } from "./moves.js?v=1798400576";
-import { KEEP } from "./cloud.js?v=1798400576";
-import { sfx } from "./sfx.js?v=1798400576";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798401967";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798401967";
+import { mendOf } from "./pulis.js?v=1798401967";
+import { skinOf } from "./skins.js?v=1798401967";
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_T, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798401967";
+import { dashPose } from "./moves.js?v=1798401967";
+import { KEEP } from "./cloud.js?v=1798401967";
+import { sfx } from "./sfx.js?v=1798401967";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -938,7 +938,7 @@ function joyKit(char, A) {
     },
     tick(dt) {
       const P = A.P(), S = A.S(); P.joy = J; for (const k of ["cd", "robe", "two", "quick", "hold", "rush"]) nap(k, dt);
-      for (const t of J.trails) t.t += dt; J.trails = J.trails.filter((t) => t.t < t.T); for (const r of J.rings) r.t += dt; J.rings = J.rings.filter((r) => r.t < r.T); if (J.wrap && (J.wrap.t += dt) > WRAP_T) J.wrap = null;
+      popTick(J, dt); for (const t of J.trails) t.t += dt; J.trails = J.trails.filter((t) => t.t < t.T); for (const r of J.rings) r.t += dt; J.rings = J.rings.filter((r) => r.t < r.T); if (J.wrap && (J.wrap.t += dt) > WRAP_T) J.wrap = null;
       for (const f of S.foes) if (f.laughT > 0) { f.laughT -= dt; if (f.st !== "hurt" && f.type !== "boss" && f.kind !== "weiyuan") f.laughT = 0; }
       if (P.st === "aim") aiming(); else J.aim = null;
       const c = J.cane; if (!c) return; c.t += dt; c.gap -= dt; c.hitT = (c.hitT || 0) - dt; if (c.t >= c.T || P.hp <= 0) { J.cane = null; A.burst(c.x, c.y - 40, "#c99a5c", 10, 140, 0); return; }
@@ -953,8 +953,8 @@ function joyKit(char, A) {
     place() { const w = J.wrap; return !w || w.t >= WRAP_IN + 0.1 ? null : w.t < WRAP_IN ? { x: w.x0, y: w.y0 } : { x: w.x1, y: w.y1, hide: true }; },
     drawUnder(ctx, cam) { const c = J.cane, P = A.P(); if (c) drawCane(ctx, c.x - cam, c.y, P.anim, { face: c.face, left: 1 - c.t / c.T, th: skinOf(char), ball: 1 - Math.max(0, c.gap) / D.caneGap, air: c.air, born: c.t, swap: c.swaps > 0, gone: clamp((c.t - c.T + 0.3) / 0.3, 0, 1) }); },
     drawOver(ctx, cam) {
-      const S = A.S(), at = (q) => ({ ...q, x0: q.x0 - cam, x1: q.x1 - cam }); for (const r of J.rings) drawBurst(ctx, r.x - cam, r.y, r.R, r.t / r.T); for (const t of J.trails) drawBlink(ctx, at(t)); if (J.wrap) drawWrap(ctx, at(J.wrap));
-      for (const f of S.foes) { if (f.st === "dead" || f.under) continue; if (f.laughT > 0) drawLaugh(ctx, f.x - cam, f.y - f.h - 6, S.time + (f.laughN || 0), Math.min(1, f.laughT * 3), f.h > 100 ? 1.35 : 1);
+      const S = A.S(), at = (q) => ({ ...q, x0: q.x0 - cam, x1: q.x1 - cam }); for (const r of J.rings) drawBurst(ctx, r.x - cam, r.y, r.R, r.t / r.T, skinOf(char)); for (const t of J.trails) drawBlink(ctx, at(t), skinOf(char)); if (J.wrap) drawWrap(ctx, at(J.wrap)); drawPops(ctx, J, cam);
+      for (const f of S.foes) { if (f.st === "dead" || f.under) continue; if (f.laughT > 0) drawLaugh(ctx, f.x - cam, f.y - f.h - 6, S.time + (f.laughN || 0), Math.min(1, f.laughT * 3), f.h > 100 ? 1.35 : 1, skinOf(char));
         else if (f.gig > 0) { ctx.save(); ctx.textAlign = "center"; ctx.font = "bold 11px 'Songti SC','Noto Serif SC',serif"; ctx.fillStyle = "#ffe38a"; ctx.globalAlpha = 0.85; ctx.fillText("噗".repeat(f.gig), f.x - cam, f.y - f.h - 14); ctx.restore(); } }
     },
     drawAim(ctx, cam) { const P = A.P(), a = J.aim || aiming(), q = a.to; ctx.fillStyle = "rgba(8,6,20,0.45)"; ctx.fillRect(-20, -3000, 9000, 6000); drawAimSpot(ctx, P.x - cam, P.y, q.x - cam, q.y, D.laughR, D.range, performance.now() / 1000, inRing(q).length, skinOf(char)); },

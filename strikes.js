@@ -10,7 +10,8 @@
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
 //   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
-import { restHold } from "./holds.js?v=1798400576";
+import { ribbonFx, popFx } from "./winter-fx.js?v=1798401967";
+import { restHold } from "./holds.js?v=1798401967";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -473,6 +474,11 @@ const FX = {
       if (tight > 0.05 && tight < 1) { const p = mix(eye, to, 1 - tight); star(g, p, 5, 0, "#ffd6cf", (1 - tight) * out1); }
     } }
 };
+/* 冬天皮肤：杖头走过的地方是一条红白糖带，出手炸一朵雪花 */
+const CANDY = {
+  back(g, f) { const R = track(f, 24, f.m.cut, false, 0.2); if (!R || f.L < 20) return; const { O, I } = sheet(g, R, 0.26, 3, "#bfe9ff", 0.35); ribbonFx(g, O, I, Math.min(1, R.k * 1.2)); },
+  front(g, f) { const age = f.abs - f.time(1), life = f.move === "l3" ? 0.3 : 0.22; if (age < 0 || age > life) return; const q0 = f.at(f.time(1.02)), p = tipOf(q0, Math.max(10, f.L)); popFx(g, p[0], p[1], age / life, f.move === "l3" ? 1.1 : 0.75, 0.4); }
+};
 FX.orb = {
   /* 光球：弯钩走过的地方留一道暖光，出手那一下炸开一圈光、几点小光往前溅 */
   back(g, f, C) { const R = track(f, 18, f.m.cut, false, 0.16); if (!R || f.L < 20) return; sheet(g, R, 0.42, 3, "#ffb84a", 0.4); const { O } = sheet(g, R, 0.22, 3, C.glow, 0.85); edge(g, O, 0.35, "#fffdf0", 2, R.k); },
@@ -488,5 +494,5 @@ FX.orb = {
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind]; if (!e || !e[layer]) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  e[layer](g, f, C); g.restore();
+  (C.th === "winter" && f.kind === "orb" ? CANDY : e)[layer](g, f, C); g.restore();
 }

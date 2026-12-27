@@ -1,41 +1,41 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798400576";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798400576";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798400576";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798400576";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798400576";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798400576";
-import { randomCastle } from "./room-gen.js?v=1798400576";
-import { hitProps, drawProps } from "./props.js?v=1798400576";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798400576";
-import { LOST } from "./lost-city.js?v=1798400576"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798400576";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798400576";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798400576";
-import { keyAction } from "./keybinds.js?v=1798400576";
-import { shakeMul, lungeOn } from "./settings.js?v=1798400576";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798401967";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798401967";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798401967";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798401967";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798401967";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798401967";
+import { randomCastle } from "./room-gen.js?v=1798401967";
+import { hitProps, drawProps } from "./props.js?v=1798401967";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798401967";
+import { LOST } from "./lost-city.js?v=1798401967"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798401967";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798401967";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798401967";
+import { keyAction } from "./keybinds.js?v=1798401967";
+import { shakeMul, lungeOn } from "./settings.js?v=1798401967";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798400576";
-import { sfx } from "./sfx.js?v=1798400576";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798400576";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798400576";
-import { holdAttack } from "./controls.js?v=1798400576";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798400576";
-import { skinOf } from "./skins.js?v=1798400576";
-import { drawFx } from "./fx.js?v=1798400576";
-import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798400576";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798400576";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798400576";
-import { ride, mount, foam } from "./cloud.js?v=1798400576";
-import { heroKit } from "./game-heroes.js?v=1798400576"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { bareHand, drawBall } from "./xiling.js?v=1798400576";
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798400576"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798400576"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798401967";
+import { sfx } from "./sfx.js?v=1798401967";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798401967";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798401967";
+import { holdAttack } from "./controls.js?v=1798401967";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798401967";
+import { skinOf } from "./skins.js?v=1798401967";
+import { drawFx } from "./fx.js?v=1798401967";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798401967";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798401967";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798401967";
+import { ride, mount, foam } from "./cloud.js?v=1798401967";
+import { heroKit } from "./game-heroes.js?v=1798401967"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798401967";
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798401967"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798401967"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798400576";
-import { makeStreet, streetKit } from "./street.js?v=1798400576";
-import { nightKit } from "./night.js?v=1798400576";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798401967";
+import { makeStreet, streetKit } from "./street.js?v=1798401967";
+import { nightKit } from "./night.js?v=1798401967";
 
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
@@ -1221,6 +1221,7 @@ export function createGame(canvas, char, hooks = {}) {
         if (f.st === "dead" || f.under || a.hit.has(f)) continue;
         if (Math.abs(f.x - a.x) < f.w / 2 + a.r && a.y > f.y - f.h - a.r && a.y < f.y + a.r) {
           if (skinOf(char)==="king") arrowBurst(P,a,f.x,f.y-f.h/2);
+          if (a.orb && skinOf(char) === "winter") joyPop(P, f.x, clamp(a.y, f.y - f.h, f.y - 10), a.strong ? 1.4 : 1);
           a.hit.add(f); const e = P.enDone; P.enDone = !!a.noEn; const kbOk = !a.bsKb || !(P.kbCd > 0); if (a.bsKb && kbOk) P.kbCd = BS_KB_CD; /* 跳步射击击退 5 秒一次 */ hitFoe(f, a.dmg, kbOk ? a.kb : 0, kbOk ? a.up : 0, a.dx >= 0 ? 1 : -1, a.heavy && kbOk, !a.cc || !kbOk); P.enDone = e; if (a.orb && K && K.orbHit) K.orbHit(a, f); /* 喜灵·笑会传染 */
           if (!flyOn(a, f)) { a.dist = 1e9; break; }
         }
