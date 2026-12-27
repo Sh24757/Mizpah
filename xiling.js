@@ -5,7 +5,7 @@
    被动「百衲衣」：6 秒一次，挨打的那一下自动把喜灵裹起来，往按着的方向瞬移一段，这一下不掉血。
    这个文件管两样：数值和画法（不死长夜、竞技场共用）；竞技场里的机制。不死长夜的机制在 game-heroes.js 的 joyKit。
    情灵没有性别：说明、注释里都只写名字，不用「他」「她」。说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798396356";
+import { sfx } from "./sfx.js?v=1798400576";
 
 export const JOY_DEF = {
   hop: 1,          /* 光球打中以后再弹几个人 */
@@ -55,17 +55,32 @@ const orbPic = lazy(() => sheet(96, 96, (g) => {
   g.strokeStyle = "#a8651a"; g.lineCap = "round"; g.lineWidth = 3; g.beginPath(); g.arc(-7, -3, 3.6, Math.PI * 1.1, Math.PI * 1.9); g.moveTo(10.6, -4.4); g.arc(7, -3, 3.6, Math.PI * 1.9, Math.PI * 1.1, true); g.stroke();
   g.beginPath(); g.arc(0, 2, 8.6, 0.25, Math.PI - 0.25); g.stroke();
 }));
-export function drawOrb(g, x, y, r, tilt = 0) { const s = r / 20; g.save(); g.translate(x, y); g.rotate(tilt); g.drawImage(orbPic(), -48 * s, -48 * s, 96 * s, 96 * s); g.restore(); }
+/* 冬天皮肤的铃铛（th = "winter"）：大小、光晕跟光球一样，还是一张笑脸，铃铛口就是嘴 */
+const bellPic = lazy(() => sheet(96, 96, (g) => {
+  g.translate(48, 48); const gl = g.createRadialGradient(0, 0, 8, 0, 0, 46); gl.addColorStop(0, "rgba(255,226,150,0.7)"); gl.addColorStop(0.45, "rgba(190,226,255,0.32)"); gl.addColorStop(1, "rgba(190,226,255,0)"); g.fillStyle = gl; g.fillRect(-48, -48, 96, 96);
+  g.strokeStyle = "#8a5a14"; g.lineWidth = 3; g.beginPath(); g.arc(0, -22, 4.4, 0, TAU); g.stroke(); const b = g.createRadialGradient(-7, -8, 2, 0, 0, 21); b.addColorStop(0, "#fff6c8"); b.addColorStop(0.5, "#ffcb45"); b.addColorStop(1, "#d98a1c"); dotAt(g, b, 0, 0, 19); g.strokeStyle = "#8a5a14"; g.lineWidth = 2.2; g.beginPath(); g.arc(0, 0, 19, 0, TAU); g.stroke();
+  g.lineCap = "round"; g.lineWidth = 3; g.beginPath(); g.arc(-7, -4, 3.6, Math.PI * 1.1, Math.PI * 1.9); g.moveTo(10.6, -5.4); g.arc(7, -4, 3.6, Math.PI * 1.9, Math.PI * 1.1, true); g.stroke(); g.lineWidth = 3.4; g.beginPath(); g.moveTo(-11, 5); g.quadraticCurveTo(0, 14, 11, 5); g.stroke(); dotAt(g, "#8a5a14", -11, 5, 2.6); dotAt(g, "#8a5a14", 11, 5, 2.6);
+  g.fillStyle = "#c23f3f"; for (const m of [-1, 1]) { g.beginPath(); g.moveTo(0, -19); g.quadraticCurveTo(m * 6, -29, m * 14, -25); g.quadraticCurveTo(m * 15, -16, 0, -19); g.fill(); } dotAt(g, "#e8685c", 0, -19.4, 3.2);
+}));
+export function drawOrb(g, x, y, r, tilt = 0, th) { const s = r / 20; g.save(); g.translate(x, y); g.rotate(tilt); g.drawImage((th === "winter" ? bellPic : orbPic)(), -48 * s, -48 * s, 96 * s, 96 * s); g.restore(); }
 /* 飞着的光球：后面拖一道光 */
-export function drawBall(g, x, y, dx, dy, r, an, ice) {
+export function drawBall(g, x, y, dx, dy, r, an, ice, th) {
   const L = r * 4.6; g.save(); g.translate(x, y); g.rotate(Math.atan2(dy, dx));
   const t = g.createLinearGradient(-L, 0, 0, 0); t.addColorStop(0, "rgba(255,200,90,0)"); t.addColorStop(1, "rgba(255,226,140,0.85)"); g.fillStyle = t; g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(-r * 1.6, -r * 0.95, 0, -r * 0.8); g.lineTo(0, r * 0.8); g.quadraticCurveTo(-r * 1.6, r * 0.95, -L, 0); g.fill(); g.restore();
-  drawOrb(g, x, y, r, Math.sin(an * 9) * 0.25 * Math.sign(dx || 1));
+  drawOrb(g, x, y, r, Math.sin(an * 9) * (th === "winter" ? 0.45 : 0.25) * Math.sign(dx || 1), th);
+  if (th === "winter") { const l = Math.hypot(dx, dy) || 1; for (let i = 0; i < 5; i++) { const q = ((an * 2.4 + i * 0.37) % 1), w = Math.sin(i * 2.6 + an * 5) * r * 0.7; dotAt(g, `rgba(240,250,255,${(0.95 * (1 - q)).toFixed(2)})`, x - dx / l * r * (1 + 4 * q) - dy / l * w, y - dy / l * r * (1 + 4 * q) + dx / l * w, 1.2 + 1.3 * (1 - q)); } } /* 后面洒一路雪 */
   if (ice) { g.save(); g.translate(x, y); g.rotate(an * 3); g.strokeStyle = "#cfeeff"; g.lineWidth = 1.6; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; g.moveTo(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05); g.lineTo(Math.cos(a) * r * 1.65, Math.sin(a) * r * 1.65); } g.stroke(); g.restore(); } /* 天赋·冰光：外面一圈冰棱 */
 }
 
+/* 糖拐杖：同样的长短和弯钩，红白斜条，钩子下面系一个绿蝴蝶结 */
+function candy(g, L, an) {
+  const e = L - 9, d = new Path2D(`M0 7L0 ${e}A6 6 0 0 1 -12 ${e}L-12 ${e - 4}`); g.save(); g.lineJoin = "round"; g.lineCap = "round"; g.strokeStyle = "#7d2430"; g.lineWidth = 6.6; g.stroke(d); g.strokeStyle = "#fffaf2"; g.lineWidth = 4.8; g.stroke(d);
+  g.strokeStyle = "#d8393c"; g.lineWidth = 2.5; g.lineCap = "butt"; g.beginPath(); for (let y = 9; y < e - 1; y += 5.4) { g.moveTo(-2.3, y); g.lineTo(2.3, y + 2.8); } for (let i = 0; i < 4; i++) { const a = 0.25 + i * 0.8, c = Math.cos(a), s = Math.sin(a), b = a + 0.3; g.moveTo(-6 + c * 3.7, e + s * 3.7); g.lineTo(-6 + Math.cos(b) * 8.3, e + Math.sin(b) * 8.3); } g.stroke();
+  g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(1.2, 10); g.lineTo(1.2, e - 2); g.stroke(); const w = Math.sin(an * 3); g.fillStyle = "#2f7a4c"; for (const m of [-1, 1]) { g.beginPath(); g.moveTo(0, e - 10); g.quadraticCurveTo(m * 4, e - 16, m * 8, e - 13 + w * 0.6); g.quadraticCurveTo(m * 8.4, e - 7, 0, e - 10); g.fill(); } g.strokeStyle = "#2f7a4c"; g.lineWidth = 2; g.lineCap = "round"; g.beginPath(); g.moveTo(0, e - 10); g.lineTo(4 + w, e - 18); g.moveTo(0, e - 10); g.lineTo(-3.4 + w, e - 18.6); g.stroke(); dotAt(g, "#58a873", 0, e - 10, 1.9); g.restore();
+}
 /* 拐杖（经典、平滑、像素和插在地上的那根共用）。照拿在手上的坐标画：杖脚在 (0,7)，杖头的弯钩在 +y 那一头，钩子朝 -x；ball 钩子里那团光有多大（0 没有，1 满） */
-export function caneShape(g, L, ball = 1, an = 0, px) {
+export function caneShape(g, L, ball = 1, an = 0, px, th) {
+  if (th === "winter") { candy(g, L, an); if (ball > 0.02) drawOrb(g, -6, L - 10.5, 5.6 * ball, Math.PI, th); return; }
   const e = L - 9, d = new Path2D(`M0 7L0 ${e}A6 6 0 0 1 -12 ${e}L-12 ${e - 4}`);
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#5c381b"; g.lineWidth = 4.8; g.stroke(d); g.strokeStyle = "#a86d3a"; g.lineWidth = 2.8; g.stroke(d);
   if (!px) { g.strokeStyle = "rgba(255,226,170,0.75)"; g.lineWidth = 0.9; g.stroke(new Path2D(`M0.8 13L0.8 ${e - 2}`)); }
@@ -82,7 +97,7 @@ export function drawCane(g, x, y, an, o = {}) {
   g.fillStyle = "rgba(255,224,138,0.22)"; g.beginPath(); g.ellipse(0, 1, 24, 6, 0, 0, TAU); g.fill();
   g.strokeStyle = o.swap ? "#fff3c4" : "rgba(255,224,138,0.55)"; g.lineWidth = 2.4; g.beginPath(); g.ellipse(0, 1, 24, 6, 0, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(o.left ?? 1, 0, 1)); g.stroke(); /* 脚下一圈 = 还剩多少时间；还能换位置时更亮 */
   g.translate(0, bob); g.scale((o.face || 1) * (0.7 + 0.3 * pop), 0.4 + 0.6 * pop); g.rotate((o.air ? Math.sin(an * 2) * 0.08 : 0.03) + (1 - pop) * 0.5);
-  g.scale(1.12, 1.12); g.rotate(Math.PI); g.translate(0, -7); caneShape(g, 54, 0.35 + 0.65 * clamp(o.ball ?? 1, 0, 1), an); g.restore();
+  g.scale(1.12, 1.12); g.rotate(Math.PI); g.translate(0, -7); caneShape(g, 54, 0.35 + 0.65 * clamp(o.ball ?? 1, 0, 1), an, false, o.th); g.restore();
 }
 /* 拐杖头那团光在哪：光球从这里丢出去 */
 export const caneHead = (c) => [c.x + (c.face || 1) * 7, c.y - 45];
@@ -134,11 +149,11 @@ export function drawLaugh(g, x, y, an, k = 1, big = 1) {
   g.restore();
 }
 /* 哄堂大笑：能到多远（虚线圈）、落在哪（一圈光、里面的人会笑）。坐标是画面上的；ax、ay 出发的地方，n 圈里几个人 */
-export function drawAimSpot(g, ax, ay, x, y, r, R, an, n) {
+export function drawAimSpot(g, ax, ay, x, y, r, R, an, n, th) {
   g.save(); g.lineCap = "round"; g.strokeStyle = "rgba(255,224,138,0.35)"; g.lineWidth = 2; g.setLineDash([4, 12]); g.beginPath(); g.arc(ax, ay - 46, R, 0, TAU); g.stroke();
   g.strokeStyle = "#ffe08a"; g.lineWidth = 3; g.setLineDash([10, 9]); g.lineDashOffset = -an * 60; g.beginPath(); g.moveTo(ax, ay - 46); g.lineTo(x, y - 46); g.stroke(); g.setLineDash([]);
   g.fillStyle = "rgba(255,224,138,0.13)"; g.strokeStyle = "#fff0bd"; g.lineWidth = 2.6; g.beginPath(); g.arc(x, y - 46, r * (0.97 + 0.03 * Math.sin(an * 8)), 0, TAU); g.fill(); g.stroke();
-  drawOrb(g, x, y - 46, 15, Math.sin(an * 5) * 0.2); g.strokeStyle = "rgba(255,240,189,0.8)"; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y + 1, 22, 5.5, 0, 0, TAU); g.stroke();
+  drawOrb(g, x, y - 46, 15, Math.sin(an * 5) * 0.2, th); g.strokeStyle = "rgba(255,240,189,0.8)"; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y + 1, 22, 5.5, 0, 0, TAU); g.stroke();
   if (n > 0) { g.textAlign = "center"; g.font = "bold 14px system-ui,sans-serif"; g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,0.6)"; g.fillStyle = "#ffe9ae"; g.strokeText(`${n} 个会笑`, x, y - 46 - r - 8); g.fillText(`${n} 个会笑`, x, y - 46 - r - 8); }
   g.restore();
 }
@@ -275,14 +290,14 @@ export function joyTags(f, tags) {
   tags.push(j.robe > 0 ? [`百衲衣 ${j.robe.toFixed(1)}`, "rgba(230,215,190,0.7)"] : ["百衲衣", "#f3e7c9"]); if (j.two > 0) tags.push(["两颗", "#fff3c4"]);
 }
 /* 画：拐杖（人的后面）；瞬移的光、百衲衣、笑、大招光标（人的前面）。place：百衲衣裹走的那一下，人该画在哪 */
-export function joyUnder(g, f) { const c = f.joy && f.joy.cane; if (c) drawCane(g, c.x, c.y, f.anim, { face: c.face, left: 1 - c.t / c.T, ball: 1 - Math.max(0, c.gap) / JOY_DEF.caneGap, air: c.air, born: c.t, swap: c.swaps > 0, gone: clamp((c.t - c.T + 0.3) / 0.3, 0, 1) }); }
-export const joyBall = (g, f, w) => drawBall(g, w.x, w.y, w.dx, w.dy || 0, w.cane ? 8 : w.heavy ? 14 : 11, f.anim);
+export function joyUnder(g, f, th) { const c = f.joy && f.joy.cane; if (c) drawCane(g, c.x, c.y, f.anim, { face: c.face, left: 1 - c.t / c.T, th, ball: 1 - Math.max(0, c.gap) / JOY_DEF.caneGap, air: c.air, born: c.t, swap: c.swaps > 0, gone: clamp((c.t - c.T + 0.3) / 0.3, 0, 1) }); }
+export const joyBall = (g, f, w, th) => drawBall(g, w.x, w.y, w.dx, w.dy || 0, w.cane ? 8 : w.heavy ? 14 : 11, f.anim, false, th);
 export const orbKind = (w) => (w.cane ? 5 : w.heavy ? 6 : 4); /* 录像里光球的种类：4 普通，5 拐杖丢的，6 第三下那颗大的 */
 export function joyPlace(f) { const j = f.joy, m = j && j.moves[j.moves.length - 1]; return !m || m.k !== "robe" || m.t >= WRAP_IN + 0.1 ? null : m.t < WRAP_IN ? { x: m.x0, y: m.y0 } : { x: m.x1, y: m.y1, hide: true }; }
-export function joyOver(g, f) {
+export function joyOver(g, f, th) {
   if (f.laughT > 0 && f.st === "stun") drawLaugh(g, f.x, f.y - 92, f.anim, Math.min(1, f.laughT * 3), 1.15); const j = f.joy; if (!j) return;
   for (const m of j.moves) { if (m.k === "robe") drawWrap(g, m); else if (m.t < 0.32) drawBlink(g, { ...m, T: 0.32 }); if (m.k === "ult") drawBurst(g, m.x1, m.y1 - 46, JOY_DEF.laughR, m.t / 0.6); }
-  if (f.st === "aim" && mine(f) && j.aim && j.aim.to) { const q = j.aim.to; drawAimSpot(g, f.x, f.y, q.x, q.y, JOY_DEF.laughR, JOY_DEF.range, f.anim, laughs(f, q, JOY_DEF.laughR).length); }
+  if (f.st === "aim" && mine(f) && j.aim && j.aim.to) { const q = j.aim.to; drawAimSpot(g, f.x, f.y, q.x, q.y, JOY_DEF.laughR, JOY_DEF.range, f.anim, laughs(f, q, JOY_DEF.laughR).length, th); }
   if (mine(f) && !f.bot && Array.isArray(f.atkHold) && Math.hypot(f.atkHold[0], f.atkHold[1]) > 0.3 && !f.belt) { const [x, y] = f.atkHold, l = Math.hypot(x, y); g.save(); g.strokeStyle = "rgba(255,224,138,0.75)"; g.lineWidth = 2; g.setLineDash([12, 8]); g.beginPath(); g.moveTo(f.x + x / l * 24, f.y - 52 + y / l * 24); g.lineTo(f.x + x / l * 560, f.y - 52 + y / l * 560); g.stroke(); g.restore(); } /* 自己瞄的时候：光球会往哪飞 */
 }
 /* 人机：什么时候留杖、换位。返回 true = 这一下按了重击 */

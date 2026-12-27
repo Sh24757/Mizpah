@@ -1,5 +1,5 @@
-import { drawBody, hipOf } from "./illustrated-jump.js?v=1798396356"
-import { hasStrike, strikeOf, strikeFx, handOf, handB, spot, SHO, SHOB } from "./strikes.js?v=1798396356"
+import { drawBody, hipOf } from "./illustrated-jump.js?v=1798400576"
+import { hasStrike, strikeOf, strikeFx, handOf, handB, spot, SHO, SHOB } from "./strikes.js?v=1798400576"
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const rad=Math.PI/180

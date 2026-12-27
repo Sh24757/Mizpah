@@ -1,11 +1,11 @@
 // 经典造型：每个角色照人设各画各的（2026-12-25 重画，以前是同一个小人换颜色）。竞技场 fighter.js 和不死长夜 game.js 共用。
 // 只管样子：动作、判定、武器长短都不在这里。坐标：脚底 0，胯 -24，肩 -56，头心 (2,-67) 半径 11，朝右。
 // 手臂坐标：肩在原点，手在 (0,18)，武器往 +y 伸。没登记的人（剧情里的路人）用最早那个小人的样子。
-import { drawHelmet } from "./moves.js?v=1798396356";
-import { handOf, handB, tipOf } from "./strikes.js?v=1798396356";
-import { shaftOf, holdFx } from "./holds.js?v=1798396356";
-import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798396356";
-import { ximengHair, ear, xiancaiHair, ribbonBow, blush, shade } from "./hair.js?v=1798396356";
+import { drawHelmet } from "./moves.js?v=1798400576";
+import { handOf, handB, tipOf } from "./strikes.js?v=1798400576";
+import { shaftOf, holdFx } from "./holds.js?v=1798400576";
+import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798400576";
+import { ximengHair, ear, xiancaiHair, ribbonBow, blush, shade } from "./hair.js?v=1798400576";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
@@ -218,7 +218,7 @@ export function classicStrike(g, ch, C, q, o) {
 /* 喜灵：杖头那团光还剩多大。出手那一刻丢出去，收招的时候再长回来 */
 export function ballOf(q) { const u = q && q.fx ? q.fx.u : 0; return !u || u < 1 ? 1 : u < 2 ? 0 : (u - 2) * 0.8; }
 /* 喜灵空着手：手心上面托着一团光，站着的时候一上一下抛着玩。原点是手，不跟着身子歪 */
-export function palmOrb(g, q, an = 0) { const b = ballOf(q); if (b > 0.02) drawOrb(g, 2, -9 - (q && q.fx ? 0 : Math.abs(Math.sin(an * 3.2)) * 9), 6.4 * b, Math.sin(an * 3.2) * 0.4); }
+export function palmOrb(g, q, an = 0, th) { const b = ballOf(q); if (b > 0.02) drawOrb(g, 2, -9 - (q && q.fx ? 0 : Math.abs(Math.sin(an * 3.2)) * 9), 6.4 * b, Math.sin(an * 3.2) * 0.4, th); }
 /* 近战武器。武器长短跟判定走：骑士 80，其他 18 + bladeLen。ready = 大招攒满，发光。tail 杖、矛在手后面露多长一截杆，bare 没拿在手上（不画手） */
 export function classicWeapon(g, ch, C, ready, anim, tail, bare, q) {
   const L = lookOf(ch), tip = ch.look === "knight" ? 80 : 18 + (ch.bladeLen || 40), pole = shaftOf(ch);

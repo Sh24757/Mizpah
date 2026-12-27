@@ -1,12 +1,12 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798396356";
-import { ART, ANIM } from "./art.js?v=1798396356";
-import { pixelOn, animNew } from "./pixel.js?v=1798396356";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798400576";
+import { ART, ANIM } from "./art.js?v=1798400576";
+import { pixelOn, animNew } from "./pixel.js?v=1798400576";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798396356";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798396356";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798400576";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798400576";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -20,6 +20,7 @@ export const SKIN_INFO = {
   forestChild: { name: "森林之子", tag: "藤希专属", desc: () => "白花别在发间，枝叶随风舒展。乘风时，脚下的花环随云升起。" },
   sourceKing: { name: "源王", tag: "岩心专属", desc: () => "浮石环绕金冠，熔金沿着岩甲流动。发动恒定时，岩石合拢成晶壳。" },
   king: { name: "王", tag: "西蒙专属", desc: () => "金冠、太阳纹王袍与黄金长弓。蓄力时王徽亮起，松手射出重箭。" },
+  winter: { name: "糖霜", tag: "冬日", desc: () => "毛线帽、毛领短袄，百衲衣换成冬天的花色。拐杖是红白条的糖，丢出去的是会笑的铃铛，后面洒一路雪。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
   optimized: { name: "优化版", tag: "专属造型", desc: (c) => `${c.name}的专属优化版：${OPTIMIZED_LOOKS[c.id]}。衣服、头饰随身体动作，保留现有出招节奏。` },
@@ -31,7 +32,7 @@ export const SKIN_INFO = {
 
 /* 皮肤价格（2026-12-25，站长定的）：经典免费，其他越精致越贵，1 万到 6 万源晶；专属的三款只收曙光，写成 { dawn: 几个 }。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: 60000, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -55,6 +56,7 @@ export function allSkinsFor(c, all) {
   if (c?.id === "tengxi") choices.push("forestChild");
   if (c?.id === "yanxin") choices.push("sourceKing");
   if (c?.id === "ximeng") choices.push("king");
+  if (c?.id === "xiling") choices.push("winter"); /* 冬天的皮肤，样子在 winter-looks.js */
   if (c && (canUseFrameSkin || all) && ANIM[c.id]) choices.push("anim");
   if (c && ART[c.id + "3d"]) choices.push("art3d");
   if (c && ART[c.id]) choices.push("art");

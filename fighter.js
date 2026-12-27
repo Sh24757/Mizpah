@@ -1,19 +1,19 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798396356";
-import { lungeOn } from "./settings.js?v=1798396356";
-import { sfx } from "./sfx.js?v=1798396356";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798396356";
-import { ride, mount, foam, KEEP } from "./cloud.js?v=1798396356";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798396356";
-import { skinOf } from "./skins.js?v=1798396356";
-import { drawFx } from "./fx.js?v=1798396356";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798396356";
-import { spellById } from "./spells.js?v=1798396356";
-import { canDodgeAtk } from "./characters.js?v=1798396356";
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798396356";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798396356";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798396356";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798396356";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798396356";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798400576";
+import { lungeOn } from "./settings.js?v=1798400576";
+import { sfx } from "./sfx.js?v=1798400576";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798400576";
+import { ride, mount, foam, KEEP } from "./cloud.js?v=1798400576";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798400576";
+import { skinOf } from "./skins.js?v=1798400576";
+import { drawFx } from "./fx.js?v=1798400576";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798400576";
+import { spellById } from "./spells.js?v=1798400576";
+import { canDodgeAtk } from "./characters.js?v=1798400576";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798400576";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798400576";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798400576";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798400576";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798400576";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -59,9 +59,9 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798396356";
-import { bareHand, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh } from "./xiling.js?v=1798396356";
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798396356";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798400576";
+import { bareHand, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh } from "./xiling.js?v=1798400576";
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798400576";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -1882,7 +1882,7 @@ export class Fighter {
     const C = this.C, x = this.x, y = this.y, f = this.face, G = this.world.ground;
     if (this.windTrail && this.windTrail.length) drawWindTrail(ctx, this.windTrail, this.anim); // 藤希乘风的风痕
     if (this.minions && this.minions.length) drawMinions(ctx, this); // 凯里的分灵手下（画在自己后面）
-    joyUnder(ctx, this); /* 喜灵插着的拐杖 */
+    joyUnder(ctx, this, skinOf(this.char)); /* 喜灵插着的拐杖 */
     for (const wl of this.walls) { // 思·构的墙
       ctx.save(); ctx.globalAlpha = Math.min(1, wl.t * 3) * 0.85; ctx.shadowColor = "#9fe7ff"; ctx.shadowBlur = 16;
       ctx.fillStyle = "rgba(159,231,255,0.35)"; ctx.strokeStyle = "#cff4ff"; ctx.lineWidth = 2;
@@ -1892,7 +1892,7 @@ export class Fighter {
     const kingFx = this.char.id==="ximeng" && skinOf(this.char)==="king";
     if (kingFx) drawBowFx(ctx,this);
     for (const w of this.waves) {
-      if (w.orb) { joyBall(ctx, this, w); continue; }
+      if (w.orb) { joyBall(ctx, this, w, skinOf(this.char)); continue; }
       if (w.arrow && kingFx) { drawArrow(ctx,w,this.anim); continue; }
       if (w.arrow) { // 西蒙的箭（大招是发光的重箭）
         const L = w.big ? 64 : 34;
@@ -2086,7 +2086,7 @@ export class Fighter {
     if (sinkClip) ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
     if (jp) ctx.restore();
-    joyOver(ctx, this); /* 喜灵：瞬移的光、百衲衣、大招的光标；谁在笑 */
+    joyOver(ctx, this, skinOf(this.char)); /* 喜灵：瞬移的光、百衲衣、大招的光标；谁在笑 */
     drawWall(ctx, this); // 高尔德盾墙
     if (kingFx) drawGrudge(ctx,this);
     if (this.st === "hover" && !this.remote) { // 乐尼空中蓄力：方向线 + 剩余时间
@@ -2183,7 +2183,7 @@ export class Dummy extends Fighter {
     ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); }
     ctx.font = "12px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(230,225,245,0.85)"; ctx.fillText(this.name, x, y - 108);
-    joyOver(ctx, this); /* 木桩也会被逗笑 */
+    joyOver(ctx, this, skinOf(this.char)); /* 木桩也会被逗笑 */
     if (this.records > 0) drawCandles(ctx, this.records, x + 22, y - 118, this.anim); // 木桩也会显示被记下的蜡烛
   }
 }
