@@ -308,6 +308,9 @@ export function watchFighter(f, mode = "local") {
   if (mode === "replay" && now.hp < p.hp - Math.max(1, (f.max || 100) * 0.02) && st !== "ko") sfx.hit(p.hp - now.hp > (f.max || 100) * 0.07, id); /* 回放：掉了一截血就当挨了一下 */
 }
 
+/* 给别的文件用：现在能出声的话，给出声音通道和总音量那个口子（长夜争锋自己合成好的声音从这里放，开关、音量、手机解锁都跟着这边走） */
+export const audioOut = () => { const a = ac(); return a && master ? { ctx: a, out: master } : null; };
+
 // ---------- 网站按钮 ----------
 // 点按钮、换页面都有一声很轻的反馈。游戏里的触屏按键（摇杆、攻、闪……）不出这个声音。
 // 想让某个按钮出别的声音：加 data-sfx="confirm" / "back" / "tap" / "none"（不出声）。

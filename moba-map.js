@@ -3,27 +3,31 @@
    只写「我们这边、河和中路夹着的左边那一片」：右边那片沿着中路翻过去，对面的一半沿着河翻过去（x、y 对调），所以两边一模一样公平。
    地形不是一格一格的：能走的地方是一条条「粗线」（路）和「圆」（空地）拼起来的，算出每个点离墙多远（D），走路撞墙、找路、看得见看不见、搭悬崖都用它。
    想改地图：改 LANE、PATHS、CAMPS、BUSH 里的数字（单位是格），别的自己会跟着变。 */
-import { Mesh, Aff, tone, mix, rgb } from "./brawl-gl.js?v=1798389944";
+import { Mesh, Aff, tone, mix, rgb } from "./brawl-gl.js?v=1798396356";
 
-export const TILE = 60, N = 84;
+export const TILE = 60, N = 104;
 const SIZE = N * TILE, OUT = 9, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sin = Math.sin, cos = Math.cos, abs = Math.abs, hypot = (x, y) => Math.sqrt(x * x + y * y);
 const swap = ([x, y]) => [y, x], anti = ([x, y]) => [N - y, N - x], unit = ([x, y]) => [x * TILE, y * TILE];
 
 /* ================= 形状（单位：格） ================= */
-const TOP = [[9.5, 74], [7.8, 66], [7.4, 58], [7.4, 20], [8, 14.6], [10.9, 10.9]], MID = [[10, 74], [42, 42]];
+/* 2026-12-28 站长：「地图可以再宽些」。84 格加到 104 格；路 7 格宽 → 10 格，河、野区的小路都宽了一半，野区多两条岔路 */
+const WIDE = { lane: 5.1, mid: 5.2, river: 4.7, corner: 6.9, pit: 7.4, base: 13.4, well: 4.7 }; /* 半宽、半径（格） */
+const TOP = [[12, 92], [9.4, 82], [8.3, 72], [8.3, 25], [9.4, 18.6], [13.2, 13.2]], MID = [[12.4, 91.6], [52, 52]];
 const LANE = { top: TOP, mid: MID, bot: TOP.map(anti) };
 /* 野区的小路：左边那一片。r 是半宽 */
 const PATHS = [
-  [[[8, 47.4], [14, 47], [20, 48.2]], 1.85], [[[20, 48.2], [24, 46.6], [28, 44]], 1.75], [[[28, 44], [32.6, 42.4], [37.4, 40.4]], 1.75], [[[20, 48.2], [17.4, 55.6], [15.6, 62], [13.4, 67]], 1.85],
-  [[[20, 48.2], [19.4, 41], [17.2, 33.5]], 1.85], [[[17.2, 33.5], [19.8, 28], [23, 24.6]], 1.75], [[[17.2, 33.5], [12.6, 31.6], [8, 31.6]], 1.65], [[[20, 48.2], [24, 53.2], [27.4, 56.8]], 1.75]
+  [[[8.3, 57.4], [17, 57.6], [24.6, 59.4]], 2.6], [[[24.6, 59.4], [28.8, 56], [32.8, 51]], 2.6], [[[32.8, 51], [37.8, 48.6], [43, 46.6]], 2.6], [[[24.6, 59.4], [21.6, 63.8], [18.7, 67.8]], 2.6], [[[18.7, 67.8], [17.7, 74], [16.4, 82]], 2.2],
+  [[[24.6, 59.4], [23.8, 51], [21.4, 41.8]], 2.7], [[[21.4, 41.8], [24.4, 35.2], [28.6, 30.6]], 2.6], [[[21.4, 41.8], [15.4, 39.6], [8.3, 39.4]], 2.5], [[[24.6, 59.4], [29.4, 65.4], [34, 70]], 2.6],
+  [[[21.4, 41.8], [26.8, 44.8], [32.8, 51]], 2.2], [[[8.6, 68], [18.7, 67.8]], 2.2]
 ];
 /* 野怪的窝：左边那一片。big 带增益的大怪 */
-const CAMPS = [{ k: "buff", at: [17, 33.8], r: 4 }, { k: "pack", at: [17, 56], r: 3.5 }, { k: "guard", at: [28, 43.8], r: 3.3 }];
-const PIT = [[26, 26], [58, 58]], CRAB = [[34.4, 34.4], [49.6, 49.6]], BASE = [10, 74], WELL = [5.4, 78.6], CORE = [12.6, 71.4];
-const TOWER = { top: [[7.4, 26.6], [7.4, 43.4], [8.1, 62.4]], mid: [[32.4, 51.6], [24.8, 59.2], [17.7, 66.3]] };
+const CAMPS = [{ k: "buff", at: [21.4, 41.8], r: 5.2 }, { k: "pack", at: [18.9, 67.8], r: 4.3 }, { k: "guard", at: [32.8, 51], r: 4.5 }];
+const PIT = [[32, 32], [72, 72]], CRAB = [[42.8, 42.8], [61.2, 61.2]], BASE = [12.4, 91.6], WELL = [6.8, 97.2], CORE = [15.7, 88.3];
+const TOWER = { top: [[8.3, 31.4], [8.3, 52.6], [9.2, 77.4]], mid: [[40.6, 63.4], [31.2, 72.8], [22.4, 81.6]] };
 /* 草丛：[x0, y0, x1, y1, 半宽]，左边那一片；中间线上的单独写 */
-const BUSH = [[5.1, 18.4, 5.1, 21.6, 1], [9.7, 20.4, 9.7, 23, 0.95], [15.2, 18.4, 16.8, 20, 1], [36.2, 40.2, 38, 42, 1], [20.4, 29.4, 21.6, 27.4, 0.95], [18.2, 42.6, 18.2, 44.6, 0.9], [25.2, 44.6, 26, 47, 0.85], [14.2, 58.8, 14.8, 60.8, 0.9], [10.2, 44.6, 11.6, 45.6, 0.85], [24.9, 53, 26.2, 54.6, 0.85]];
-const BUSH_C = [[7.7, 7.7, 8.3, 8.3, 1.2]];
+const BUSH = [[4.6, 20.6, 4.6, 25.4, 1.25], [12, 23.4, 12, 27.4, 1.2], [4.6, 43, 4.6, 46.6, 1.2], [12, 45.2, 12, 48.4, 1.15], [19.6, 24.4, 22, 26.8, 1.25], [44.4, 49.2, 46.8, 51.6, 1.25], [25, 37.2, 26.8, 34.4, 1.1],
+  [22, 51.8, 22.4, 55, 1.05], [28.8, 58, 30.8, 55.6, 1.05], [15.4, 72.6, 15.8, 75.6, 1.05], [12.6, 55, 14.4, 55.6, 1.1], [30.4, 64.4, 32.4, 66.6, 1.05], [27.4, 43.4, 29.4, 45.2, 0.95]];
+const BUSH_C = [[9.2, 9.2, 10.4, 10.4, 1.45]];
 
 /* 固定的「随机」：同一个地方每次都一样 */
 const rnd = (x, y, k = 0) => { const s = sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -43,9 +47,9 @@ function fields() {
   if (made) return made; const DEEP = -5, fresh = () => new Float32Array(G * G).fill(DEEP);
   /* 把一条粗线盖到场上：只算它附近的点（一个点一个点对着所有形状算，手机上要两秒） */
   const stamp = (F, P, r) => { for (let k = 0; k < Math.max(1, P.length - 1); k++) { const [x0, y0] = P[k], [x1, y1] = P[k + 1] || P[k], dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy || 1, m = r - DEEP, i0 = Math.max(0, Math.floor((Math.min(x0, x1) - m + OUT) * Q)), i1 = Math.min(G - 1, Math.ceil((Math.max(x0, x1) + m + OUT) * Q)), j0 = Math.max(0, Math.floor((Math.min(y0, y1) - m + OUT) * Q)), j1 = Math.min(G - 1, Math.ceil((Math.max(y0, y1) + m + OUT) * Q)); for (let j = j0; j <= j1; j++) { const y = j / Q - OUT; for (let i = i0; i <= i1; i++) { const x = i / Q - OUT, t = clamp(((x - x0) * dx + (y - y0) * dy) / l, 0, 1), a = x - x0 - dx * t, b = y - y0 - dy * t, v = r - Math.sqrt(a * a + b * b), q = j * G + i; if (v > F[q]) F[q] = v; } } } };
-  const lanes = [TOP, TOP.map(anti), TOP.map(swap), TOP.map(anti).map(swap)], mids = [MID, MID.map(swap)], river = [[11, 11], [73, 73]], D = fresh(), R = fresh(), W = fresh(), C = fresh();
-  for (const P of lanes) { stamp(D, P, 3.4); stamp(R, P, 2.25); } for (const P of mids) { stamp(D, P, 3.5); stamp(R, P, 2.3); } for (const p of [[10.4, 10.4], [73.6, 73.6]]) { stamp(D, [p], 4.7); stamp(R, [p], 3); } stamp(D, river, 3.4); stamp(W, river, 3.9); for (const p of PIT) { stamp(D, [p], 5.5); stamp(W, [p], 6); }
-  for (const [P, r] of PATHS) for (const q of four(P)) { stamp(D, q, r); stamp(R, q, r * 0.6); } for (const c of CAMPS) for (const q of four([c.at])) { stamp(D, q, c.r); stamp(R, q, c.r * 0.62); } for (const p of [BASE, swap(BASE)]) { stamp(D, [p], 10.8); stamp(C, [p], 10.2); } for (const p of [WELL, swap(WELL)]) stamp(D, [p], 3.8);
+  const lanes = [TOP, TOP.map(anti), TOP.map(swap), TOP.map(anti).map(swap)], mids = [MID, MID.map(swap)], river = [[13, 13], [N - 13, N - 13]], D = fresh(), R = fresh(), W = fresh(), C = fresh();
+  for (const P of lanes) { stamp(D, P, WIDE.lane); stamp(R, P, WIDE.lane * 0.68); } for (const P of mids) { stamp(D, P, WIDE.mid); stamp(R, P, WIDE.mid * 0.68); } for (const p of [[12.8, 12.8], [N - 12.8, N - 12.8]]) { stamp(D, [p], WIDE.corner); stamp(R, [p], WIDE.corner * 0.66); } stamp(D, river, WIDE.river); stamp(W, river, WIDE.river + 0.5); for (const p of PIT) { stamp(D, [p], WIDE.pit); stamp(W, [p], WIDE.pit + 0.5); }
+  for (const [P, r] of PATHS) for (const q of four(P)) { stamp(D, q, r); stamp(R, q, r * 0.6); } for (const c of CAMPS) for (const q of four([c.at])) { stamp(D, q, c.r); stamp(R, q, c.r * 0.62); } for (const p of [BASE, swap(BASE)]) { stamp(D, [p], WIDE.base); stamp(C, [p], WIDE.base - 0.6); } for (const p of [WELL, swap(WELL)]) stamp(D, [p], WIDE.well);
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const k = j * G + i, x = i / Q - OUT, y = j / Q - OUT, a = 0.1 * even(x, y, 1.1, 2); D[k] = Math.min(D[k] + 0.24 * even(x, y, 0.42, 1) + a, x - 1, y - 1, N - 1 - x, N - 1 - y); if (R[k] > -3) R[k] += 1.6 * a; if (W[k] > -3) W[k] += 2 * a; }
   /* 草丛：第几丛（0 是没有） */
   const B = new Uint8Array(G * G), L = []; for (const [a, b, c, d, r] of BUSH) for (const P of four([[a, b], [c, d]])) L.push([P, r]); for (const [a, b, c, d, r] of BUSH_C) for (const P of [[[a, b], [c, d]], [[N - a, N - b], [N - c, N - d]]]) L.push([P, r]);
@@ -95,7 +99,7 @@ export function makeMap() {
   const side = (p, t) => unit(t ? swap(p) : p); M.base = [side(BASE, 0), side(BASE, 1)]; M.well = [side(WELL, 0), side(WELL, 1)]; M.core = [side(CORE, 0), side(CORE, 1)]; M.towers = [];
   for (const t of [0, 1]) for (const [k, L] of [["top", TOWER.top], ["mid", TOWER.mid], ["bot", TOWER.top.map(anti)]]) L.forEach((p, i) => { const [x, y] = side(p, t); M.towers.push({ team: t, lane: k, tier: i + 1, x, y }); });
   M.camps = []; for (const t of [0, 1]) for (const c of CAMPS) [c.at, anti(c.at)].forEach((p, i) => { const [x, y] = side(p, t); M.camps.push({ kind: c.k, wing: i, team: t, x, y, r: c.r * TILE }); });
-  PIT.forEach((p, i) => { const [x, y] = unit(p); M.camps.push({ kind: i ? "tide" : "shadow", wing: i, team: -1, x, y, r: 330 }); }); CRAB.forEach((p, i) => { const [x, y] = unit(p); M.camps.push({ kind: "crab", wing: i, team: -1, x, y, r: 200 }); });
+  PIT.forEach((p, i) => { const [x, y] = unit(p); M.camps.push({ kind: i ? "tide" : "shadow", wing: i, team: -1, x, y, r: 420 }); }); CRAB.forEach((p, i) => { const [x, y] = unit(p); M.camps.push({ kind: "crab", wing: i, team: -1, x, y, r: 200 }); });
   M.bushes = F.bushes.map(([P]) => unit([(P[0][0] + P[P.length - 1][0]) / 2, (P[0][1] + P[P.length - 1][1]) / 2])); M.recut(); return M;
 }
 
@@ -178,14 +182,16 @@ export function buildMap(M) {
   region(ground, D.map((v) => v + 0.4), 0, (x, y, v) => { const h = halfOf(x, y), b = 0.5 + 0.5 * smooth(x * 0.5 + 9, y * 0.5 + 5, 6); return tone(mix(col("grass2", h), col("grass", h), b), v < 0.75 ? 0.86 : 1); });
   /* 路：先铺一圈深色的边，再铺石子路 */
   const dirt = (x, y) => mix("#c8b48e", "#c9a583", halfOf(x, y)), land = (v, k) => W[k] > 0.35 ? Math.min(v, 0.35 - W[k]) : v; region(ground, R.map((v, k) => Math.min(land(v, k) + 0.16, D[k] + 0.2)), 0.25, (x, y) => tone(dirt(x, y), 0.88)); region(ground, R.map((v, k) => Math.min(land(v, k), D[k] + 0.05)), 0.4, (x, y) => tone(dirt(x, y), 1.02 + 0.1 * smooth(x * 0.9, y * 0.9, 12)));
+  /* 三条路中间铺旧石板：一块一块不规则，缺几块，越靠边越少 */
+  for (const k of ["top", "mid", "bot"]) for (let s = 560, i = 0; s < M.lanes[k].len - 560; s += 57, i++) { const [x0, y0] = M.laneAt(k, s), [x1, y1] = M.laneAt(k, s + 30), l = hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l, ny = (x1 - x0) / l; for (let j = -3; j <= 3; j++) { const q = rnd(i, j + 9, k.length * 7 + (k === "bot" ? 3 : 1)); if (q < 0.24 + 0.17 * abs(j)) continue; const o = (j + (i & 1) * 0.5) * 60 + (rnd(i, j, 52) - 0.5) * 24, X = x0 + nx * o + (rnd(i, j, 53) - 0.5) * 22, Y = y0 + ny * o + (rnd(i, j, 54) - 0.5) * 22, r = 17 + 13 * rnd(i, j, 55); if (at(D, X, Y) < 0.9 || at(W, X, Y) > -0.7 || at(C, X, Y) > -0.7 || at(R, X, Y) < 0.5) continue; const c = dirt(X / TILE, Y / TILE); flag(ground, X, Y, r, 0.52, tone(c, 1.02 + 0.12 * rnd(i, j, 57)), i * 17 + j + k.charCodeAt(0) * 991); } }
   /* 河 */
   region(ground, W.map((v, k) => Math.min(v + 0.34, D[k] + 0.3)), 0.5, (x, y) => mix("#d8c79c", "#dcbd98", halfOf(x, y))); region(sea, W.map((v, k) => Math.min(v, D[k] + 0.35)), 0.8, (x, y, v) => { const c = [255, 255, 255]; c.e = clamp(0.9 - v * 1.5, 0.08, 0.9); return c; }, false);
   /* 基地：石板地，一圈一圈的 */
-  region(ground, C.map((v, k) => Math.min(v, D[k] + 0.3)), 0.6, (x, y) => rgb(x > y ? "#c99f8e" : "#94a2cc")); for (const t of [0, 1]) { const [x, y] = M.base[t], c = t ? ["#d8b4a2", "#a8604e", "#e6c8b4"] : ["#aab8dc", "#5f78c0", "#c2cdea"]; for (const [r0, r1, k] of [[0, 150, 2], [160, 176, 1], [250, 420, 0], [430, 446, 1]]) ringAt(ground, x, y, r0, r1, 0.9, c[k]); const [wx, wy] = M.well[t]; ringAt(ground, wx, wy, 0, 175, 1.1, t ? "#b8584a" : "#3f6fd0"); ringAt(ground, wx, wy, 150, 175, 1.3, t ? "#ffd0b8" : "#d6e6ff");
-    for (let i = 0; i < 24; i++) { const a = i * TAU / 24 + 0.13; plank(ground, x, y, a, 182, 246, i % 2 ? 5 : 9, 0.95, c[1]); plank(ground, x, y, a, 452, 590, 4, 0.95, c[1]); } for (let i = 0; i < 28; i++) { const a = i * TAU / 28, X = x + cos(a) * 606, Y = y + sin(a) * 606, e = at(D, X, Y); if (e > 0.25 && e < 1.5) { pillarAt(deco, X, Y, t ? "#e6c4b0" : "#c6d2ee", t ? "#ff8a6a" : "#7fc8ff"); } } }
+  region(ground, C.map((v, k) => Math.min(v, D[k] + 0.3)), 0.6, (x, y) => rgb(x > y ? "#c99f8e" : "#94a2cc")); for (const t of [0, 1]) { const [x, y] = M.base[t], c = t ? ["#d8b4a2", "#a8604e", "#e6c8b4"] : ["#aab8dc", "#5f78c0", "#c2cdea"]; for (const [r0, r1, k] of [[0, 185, 2], [197, 216, 1], [306, 520, 0], [532, 552, 1]]) ringAt(ground, x, y, r0, r1, 0.9, c[k]); const [wx, wy] = M.well[t]; ringAt(ground, wx, wy, 0, 215, 1.1, t ? "#b8584a" : "#3f6fd0"); ringAt(ground, wx, wy, 186, 215, 1.3, t ? "#ffd0b8" : "#d6e6ff");
+    for (let i = 0; i < 24; i++) { const a = i * TAU / 24 + 0.13; plank(ground, x, y, a, 224, 300, i % 2 ? 5 : 9, 0.95, c[1]); plank(ground, x, y, a, 558, WIDE.base * TILE - 50, 4, 0.95, c[1]); } for (let i = 0; i < 34; i++) { const a = i * TAU / 34, X = x + cos(a) * (WIDE.base * TILE - 40), Y = y + sin(a) * (WIDE.base * TILE - 40), e = at(D, X, Y); if (e > 0.25 && e < 1.5) { pillarAt(deco, X, Y, t ? "#e6c4b0" : "#c6d2ee", t ? "#ff8a6a" : "#7fc8ff"); } } }
   /* 路过河的地方：水里露出来的踏脚石 */
-  const laid = [], stones = (P, w) => { for (let k = 0; k < 150; k++) { const t = rnd(k, 1, 41), [a, b] = P[0], [c, d] = P[1], l = hypot(c - a, d - b), o = (rnd(k, 2, 42) - 0.5) * w * 2, x = lerp(a, c, t) - (d - b) / l * o, z = lerp(b, d, t) + (c - a) / l * o; if (at(W, x, z) < 0.1 || at(D, x, z) < 0.6) continue; const r = 15 + 17 * rnd(k, 3, 43); if (laid.some((p) => hypot(p[0] - x, p[1] - z) < p[2] + r + 3)) continue; laid.push([x, z, r]); const q = tone(mix("#9fabc4", "#c2a48e", halfOf(x / TILE, z / TILE)), 0.88 + 0.16 * rnd(k, 4, 44)); deco.lathe([[r, -1], [r, 1.2], [r - 3, 2.2], [0, 2.3]], q, { m: Aff.make(x, 0, z, 0, k), seg: 7, line: 0.5 }); } };
-  for (const L of [[[38.4, 45.6], [45.6, 38.4]], [[8, 15.4], [15.4, 8]], [[68.6, 76], [76, 68.6]]]) stones(L.map(unit), 130);
+  const laid = [], stones = (P, w) => { for (let k = 0; k < 260; k++) { const t = rnd(k, 1, 41), [a, b] = P[0], [c, d] = P[1], l = hypot(c - a, d - b), o = (rnd(k, 2, 42) - 0.5) * w * 2, x = lerp(a, c, t) - (d - b) / l * o, z = lerp(b, d, t) + (c - a) / l * o; if (at(W, x, z) < 0.1 || at(D, x, z) < 0.6) continue; const r = 15 + 17 * rnd(k, 3, 43); if (laid.some((p) => hypot(p[0] - x, p[1] - z) < p[2] + r + 3)) continue; laid.push([x, z, r]); const q = tone(mix("#9fabc4", "#c2a48e", halfOf(x / TILE, z / TILE)), 0.88 + 0.16 * rnd(k, 4, 44)); deco.lathe([[r, -1], [r, 1.2], [r - 3, 2.2], [0, 2.3]], q, { m: Aff.make(x, 0, z, 0, k), seg: 7, line: 0.5 }); } };
+  for (const [L, w] of [[[[N / 2 - 4.6, N / 2 + 4.6], [N / 2 + 4.6, N / 2 - 4.6]], 200], [[[9.4, 18.6], [18.6, 9.4]], 200], [[[N - 18.6, N - 9.4], [N - 9.4, N - 18.6]], 200]]) stones(L.map(unit), w);
   /* 墙：上面的草、侧面的石头 */
   region(wall, neg, CLIFF, (x, y, v) => { const h = halfOf(x, y); return tone(mix(col("high2", h), col("high", h), 0.5 + 0.5 * smooth(x * 0.6 + 3, y * 0.6 + 8, 7)), v < 0.5 ? 1.1 : v > 4 ? 0.8 : 1); }); cliffs(wall, D);
   /* 墙上面种树、放石头：往北一格半里有路的，只放矮的，免得挡住人。地图外面远一点的地方稀一些 */
@@ -206,6 +212,8 @@ export function buildMap(M) {
 /* 从圆心往外的一条 */
 function plank(m, x, z, a, r0, r1, w, y, c) { const s = m.n, K = rgb(c), C = cos(a), S = sin(a); for (const [r, o] of [[r0, 1], [r0, -1], [r1, -1], [r1, 1]]) m.vert(x + C * r - S * w * o, y, z + S * r + C * w * o, 0, 1, 0, K, FLAT); m.I.push(s, s + 2, s + 1, s, s + 3, s + 2); }
 /* 平放的一圈（或者一整块圆） */
+/* 一块旧石板：四到六个角，长短不一，底下一圈深色的缝 */
+function flag(m, x, z, r, y, c, seed) { const n = 4 + Math.floor(rnd(seed, 1, 61) * 3), a0 = rnd(seed, 2, 62) * TAU, wide = 1 + 0.35 * rnd(seed, 3, 65), P = Array.from({ length: n }, (_, i) => { const a = a0 + (i + 0.5 * (rnd(seed, i, 63) - 0.5)) * TAU / n, q = r * (0.82 + 0.3 * rnd(seed, i, 64)), u = cos(a - a0) * q * wide, v = sin(a - a0) * q / wide; return [u * cos(a0) - v * sin(a0), u * sin(a0) + v * cos(a0)]; }); for (const [g, h, k] of [[3.2, y - 0.06, 0.9], [0, y, 1]]) { const s = m.n, K = tone(c, k); m.vert(x, h, z, 0, 1, 0, K, FLAT); for (const [u, v] of P) { const l = hypot(u, v) || 1; m.vert(x + u + u / l * g, h, z + v + v / l * g, 0, 1, 0, K, FLAT); } for (let i = 0; i < n; i++) m.I.push(s, s + 1 + (i + 1) % n, s + 1 + i); } }
 function ringAt(m, x, z, r0, r1, y, c, n = 40, a0 = 0) { const s = m.n, K = rgb(c); if (r0 <= 0) { m.vert(x, y, z, 0, 1, 0, K, FLAT); for (let i = 0; i <= n; i++) { const a = a0 + i * TAU / n; m.vert(x + cos(a) * r1, y, z + sin(a) * r1, 0, 1, 0, K, FLAT); } for (let i = 1; i <= n; i++) m.I.push(s, s + i + 1, s + i); return; } for (let i = 0; i <= n; i++) { const a = a0 + i * TAU / n; for (const r of [r0, r1]) m.vert(x + cos(a) * r, y, z + sin(a) * r, 0, 1, 0, K, FLAT); } for (let i = 0; i < n; i++) { const a = s + i * 2; m.I.push(a, a + 2, a + 1, a + 2, a + 3, a + 1); } }
 
 /* 小地图的底图：每格 k 个像素 */

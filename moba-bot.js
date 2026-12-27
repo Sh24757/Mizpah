@@ -3,7 +3,7 @@
      think      每个人自己：买装备、加点、对线补刀、打野、抓人、打架、撤退、回城、躲技能
    难度（MOBA_LEVELS）只改：多久想一次、瞄得准不准、躲不躲、算不算提前量、大局想得多不多，还有伤害倍数。
    位置（role）：top 对抗路、jungle 打野、mid 中路、bot 发育路、sup 游走（跟着发育路）。 */
-import { ITEMS, nextBuy } from "./moba-items.js?v=1798389944";
+import { ITEMS, nextBuy } from "./moba-items.js?v=1798396356";
 
 const cos = Math.cos, sin = Math.sin, hypot = (x, y) => Math.sqrt(x * x + y * y), rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const LANES = ["top", "mid", "bot"];
@@ -52,7 +52,7 @@ function scan(E, u, A) {
 
 /* 决定现在干什么 */
 function decide(E, u, A) {
-  const S = E.S, B = S.brains[u.team], hp = u.hp / u.max, T = A.T, d = T ? E.dist(u, T) : 1e9, L = u.L; scan(E, u, A); const inWell = hypot(u.x - S.M.well[u.team][0], u.y - S.M.well[u.team][1]) < 340; if (inWell && hp < 0.93) { A.mode = "heal"; return; }
+  const S = E.S, B = S.brains[u.team], hp = u.hp / u.max, T = A.T, d = T ? E.dist(u, T) : 1e9, L = u.L; scan(E, u, A); const inWell = hypot(u.x - S.M.well[u.team][0], u.y - S.M.well[u.team][1]) < 390; if (inWell && hp < 0.93) { A.mode = "heal"; return; }
   const low = 0.3 * A.nerve, tough = u.lockT > 0 || u.shield > u.max * 0.15 || u.spare; if (A.foes.length && !tough && ((hp < low && A.near < 760 && !(T && T.hp < T.max * 0.12 && d < reach(u) + 60)) || (A.r < 0.62 * A.nerve && A.near < 640))) { A.mode = "flee"; return; } if (A.mode === "flee" && A.foes.length && A.near < 700 && hp < low + 0.15) return;
   if (hp < 0.34 || (hp < 0.5 && A.mode === "home")) { A.mode = "home"; return; }
   if (T && !(A.their && A.r < 1.5)) { const pushy = A.r > 1.02 || (T.hp / T.max < 0.45 && hp > 0.42 && A.r > 0.8) || (u.role === "jungle" && A.gank && A.r > 0.9), bonus = B.goal || B.late ? 80 : 0; if (pushy && d < 560 + bonus) { A.mode = "fight"; return; } if (d < reach(u) + T.r + 60 && hp > 0.45 && A.r > 0.75) { A.mode = "poke"; return; } }
@@ -136,7 +136,7 @@ function laning(E, u, A, dt) {
   const S = E.S, M = S.M, B = S.brains[u.team], k = A.lane || u.lane || "mid", q = B.lane[k]; if (!q) return [0, 0]; const [s, off] = M.laneOf(k, u.x, u.y, u.team), far = u.K.far; if (off > 700 || Math.abs(s - q.front) > 2600) { const [x, y] = M.laneAt(k, Math.max(300, Math.min(q.front - 160, q.own ? q.own.s + 260 : q.front)), u.team); clear(E, u, A, 0); return E.goTo(u, x, y, dt); }
   const foeT = q.foe ? q.foe.s : q.len, tank = q.foe ? S.mobs.filter((m) => m.kind === "minion" && m.team === u.team && !m.dead && E.dist(m, q.foe.w) < E.REACH).length : 0, w = q.foe && q.foe.w, hot = w && w.tgt === u; let goal = q.nb && q.b < q.front + 420 ? q.b - (far ? reach(u) * 0.72 : 30) : q.front - (far ? 110 : 10); if (u.role === "sup" && !A.goalPush) goal -= far ? 30 : 60;
   if (q.na === 0) goal = Math.min(goal, (q.own ? q.own.s : 400) + 230); const lim = foeT - E.REACH - 70; if (goal > lim) goal = tank >= 2 && u.hp > u.max * 0.5 && !hot && A.r > 0.95 ? Math.min(foeT - w.r - reach(u) * 0.9, goal + (w.lone ? 0 : 400)) : lim; if (hot || (tank < 1 && s > foeT - E.REACH + 10)) { const [x, y] = M.laneAt(k, Math.max(200, lim - 80), u.team); return E.goTo(u, x, y, dt); }
-  const n = S.units.filter((v) => v.team === u.team && !v.dead && v !== u && E.dist(v, u) < 300).length, spread = (u.id % 5 - 2) * (n ? 46 : 20), t = clear(E, u, A, 1); if (u.wind) return [0, 0]; const [x, y] = M.laneAt(k, clamp(goal, 150, q.len - 200), u.team), [x2, y2] = M.laneAt(k, clamp(goal + 40, 190, q.len - 160), u.team), l = hypot(x2 - x, y2 - y) || 1, X = x - (y2 - y) / l * spread, Y = y + (x2 - x) / l * spread, d = hypot(X - u.x, Y - u.y);
+  const n = S.units.filter((v) => v.team === u.team && !v.dead && v !== u && E.dist(v, u) < 300).length, spread = (u.id % 5 - 2) * (n ? 66 : 38), t = clear(E, u, A, 1); if (u.wind) return [0, 0]; const [x, y] = M.laneAt(k, clamp(goal, 150, q.len - 200), u.team), [x2, y2] = M.laneAt(k, clamp(goal + 40, 190, q.len - 160), u.team), l = hypot(x2 - x, y2 - y) || 1, X = x - (y2 - y) / l * spread, Y = y + (x2 - x) / l * spread, d = hypot(X - u.x, Y - u.y);
   if (t && !far && E.dist(u, t) - t.r > reach(u) - 6) return E.goTo(u, t.x, t.y, dt); if (d > 60) return E.goTo(u, X, Y, dt); if (!t && !far && q.nb && q.b < s + 260) { let b = null, bd = 420; for (const m of S.mobs) if (m.kind === "minion" && m.team !== u.team && !m.dead) { const e = E.dist(u, m); if (e < bd) { bd = e; b = m; } } if (b) return E.goTo(u, b.x, b.y, dt); } return [cos(S.time * 1.1 + u.id * 2) * 0.25, sin(S.time * 1.4 + u.id * 3) * 0.25];
 }
 

@@ -1,20 +1,22 @@
 /* 长夜争锋的页面（#arena-moba，2026-12-27）：把大厅、这一局、按键接到一起。view-arena.js 点进来才下载这一批文件。 */
-import { h } from "./util.js?v=1798389944";
-import { sfxToggle } from "./sfx.js?v=1798389944";
-import { keyAction } from "./keybinds.js?v=1798389944";
-import { schemeToggle } from "./controls.js?v=1798389944";
-import { speedToggle } from "./skins.js?v=1798389944";
-import { grantXP } from "./progress.js?v=1798389944";
-import { createMoba } from "./moba.js?v=1798389944";
-import { mobaView, prepare } from "./moba-view.js?v=1798389944";
-import { mobaUI } from "./moba-ui.js?v=1798389944";
-import { mobaLobby, mobaPay, LOOK3D } from "./moba-menu.js?v=1798389944";
-import { face } from "./brawl-show.js?v=1798389944";
-import { openStage, closeStage } from "./brawl-view.js?v=1798389944";
+import { h } from "./util.js?v=1798396356";
+import { sfxToggle } from "./sfx.js?v=1798396356";
+import { keyAction } from "./keybinds.js?v=1798396356";
+import { schemeToggle } from "./controls.js?v=1798396356";
+import { speedToggle } from "./skins.js?v=1798396356";
+import { grantXP } from "./progress.js?v=1798396356";
+import { createMoba } from "./moba.js?v=1798396356";
+import { mobaView, prepare } from "./moba-view.js?v=1798396356";
+import { mobaUI } from "./moba-ui.js?v=1798396356";
+import { mobaLobby, mobaPay, LOOK3D } from "./moba-menu.js?v=1798396356";
+import { face } from "./brawl-show.js?v=1798396356";
+import { warmUp } from "./moba-sfx.js?v=1798396356";
+import { openStage, closeStage } from "./brawl-view.js?v=1798396356";
 
 /* o：{ api, char 我的角色, name, touch, onChar(角色) 记住选了谁, exit() 退回竞技场 }。返回离开时要做的事 */
 export function mobaPage(o) {
   const { api, touch } = o, canvas = h("canvas"), overlay = h("div", { class: "overlay", hidden: true }), pause = h("button", { class: "pause-btn", "aria-label": "暂停", onclick: () => menu() }, "❚❚"), fs = h("div", { class: "fs-game brawl-fs moba-fs lobby" + (touch ? " touch" : "") }, canvas, pause, overlay); document.body.append(fs); document.body.classList.add("no-scroll");
+  setTimeout(warmUp, 400); /* 声音在大厅里就先合成好 */
   let game = null, ui = null, L = null, last = null, speed = 1, faces = new Map(); const admin = !!(api.user && api.user.isAdmin);
   const show = (title, lines, buttons) => { overlay.replaceChildren(h("h2", { text: title }), ...lines.map((t) => h("p", { text: t })), h("div", { class: "ov-btns" }, buttons)); overlay.hidden = false; }, exit = () => h("button", { class: "btn", onclick: o.exit }, "退出");
   const stop = () => { overlay.hidden = true; if (ui) ui.destroy(); if (game) game.destroy(); ui = game = null; }, remake = () => { if (!ui) return; ui.destroy(); ui = mobaUI(() => game, opt()); fs.insertBefore(ui.root, pause); };

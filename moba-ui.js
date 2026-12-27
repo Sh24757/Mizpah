@@ -1,18 +1,20 @@
 /* 长夜争锋打的时候屏幕上的按键（2026-12-27）：摇杆、普攻、三个技能、六生相、主动装备、回城、加点、小地图按住看别处、商店、战绩板。样式在 style.css 的「长夜争锋」。
    手机和电脑是同一套东西，电脑上摇杆、普攻键藏起来，技能排在屏幕下面正中间。规则在 moba.js，画面在 moba-view.js。 */
-import { h, toast } from "./util.js?v=1798389944";
-import { getScheme } from "./controls.js?v=1798389944";
-import { stickSens, cancelRange } from "./settings.js?v=1798389944";
-import { sfx } from "./sfx.js?v=1798389944";
-import { ITEMS, CATS, statSay } from "./moba-items.js?v=1798389944";
-import { skillSay } from "./moba-kits.js?v=1798389944";
-import { ROLES, SPELL_SAY, need } from "./moba.js?v=1798389944";
-import { spellById } from "./spells.js?v=1798389944";
-import { svg, SKILL_IC, SPELL_IC, UI_IC } from "./moba-icons.js?v=1798389944";
+import { h, toast } from "./util.js?v=1798396356";
+import { getScheme } from "./controls.js?v=1798396356";
+import { stickSens, cancelRange } from "./settings.js?v=1798396356";
+import { sfx } from "./sfx.js?v=1798396356";
+import { ITEMS, CATS, statSay } from "./moba-items.js?v=1798396356";
+import { skillSay } from "./moba-kits.js?v=1798396356";
+import { ROLES, SPELL_SAY, need } from "./moba.js?v=1798396356";
+import { spellById } from "./spells.js?v=1798396356";
+import { svg, SKILL_IC, SPELL_IC, UI_IC } from "./moba-icons.js?v=1798396356";
 
 export const pic = (ic, cls = "mb-ic", plate = true) => { const i = h("i", { class: cls }); i.innerHTML = svg(ic, plate); return i; };
 const fill = (el, ...k) => el.replaceChildren(...k.flat(9).filter((x) => x != null && x !== false)); /* 换掉里面的东西；空的跳过 */
 const put = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }, vary = (el, k, v) => { if (el["_" + k] !== v) { el["_" + k] = v; el.style.setProperty(k, v); } }, flag = (el, k, v) => { if (el["$" + k] !== v) { el["$" + k] = v; el.classList.toggle(k, v); } };
+/* 按键弹一下：按下去、技能好了、进账了都用它。k 弹到多大、bright 亮多少、ms 多久 */
+const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, bump = (el, k = 1.14, bright = 1, ms = 240) => { if (calm || !el.animate) return; el.animate([{ scale: 1, filter: "brightness(1)" }, { scale: k, filter: `brightness(${bright})`, offset: 0.32 }, { scale: 1, filter: "brightness(1)" }], { duration: ms, easing: "ease-out" }); };
 const KEYS = ["1", "2", "3"], AUTO = "msj_mobaauto", autoOn = () => { try { return localStorage.getItem(AUTO) === "1"; } catch (_) { return false; } };
 
 /* game() 拿到正在打的这一局；o：{ touch, face(角色 id, 皮肤, 底色) 头像网址, pause() 打开暂停 } */
@@ -36,9 +38,9 @@ export function mobaUI(game, o) {
     const stop = () => { id = null; dot.style.transform = ""; b.classList.remove("on"); cancel.classList.remove("on", "hot"); go((g) => g.preview(null)); }; b.addEventListener("pointerdown", (e) => { e.preventDefault(); const u = go((g) => g.me()); if (!u) return; if (!u.sk[i]) { if (go((g) => g.canUp(i))) go((g) => g.up(i)); return; } id = e.pointerId; try { b.setPointerCapture(id); } catch (_) {} const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; vec = null; out = false; b.classList.add("on"); go((g) => g.preview(i, null)); });
     b.addEventListener("pointermove", (e) => { if (e.pointerId !== id) return; e.preventDefault(); let x = e.clientX - cx, y = e.clientY - cy; const l = Math.hypot(x, y), m = R * 1.25; if (l > m) { x = x / l * m; y = y / l * m; } dot.style.transform = `translate(${x}px, ${y}px)`; vec = l < 14 ? null : [x / m, y / m]; if (l > 24) { out = true; cancel.classList.add("on"); } const no = over(e) || (out && !vec); cancel.classList.toggle("hot", over(e)); go((g) => g.preview(no ? null : i, vec)); });
     const up = (e, bad) => { if (e.pointerId !== id) return; const no = bad || over(e) || (out && !vec), v = vec; stop(); if (!no) go((g) => g.skill(i, v ? v.map((q) => q * (g.me().K.s[i].aim.r || 200)) : null)); }; b.addEventListener("pointerup", (e) => up(e)); b.addEventListener("pointercancel", (e) => up(e, true)); b.addEventListener("lostpointercapture", (e) => up(e, true));
-    plus.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); go((g) => g.up(i)); }); return { box, b, ic, num, pips, plus };
+    plus.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (go((g) => g.up(i))) bump(b, 1.2, 1.9, 420); }); return { box, b, ic, num, pips, plus };
   };
-  const S3 = [0, 1, 2].map(skill), small = (cls, ic, key, fn, t) => { const num = h("b", { class: "mb-cd" }), i = pic(ic), b = h("button", { class: "mb-key small " + cls, "aria-label": t }, i, h("i", { class: "mb-ring" }), num, h("kbd", { text: key })); b.addEventListener("pointerdown", (e) => { e.preventDefault(); fn(); }); return { b, num, i }; };
+  const S3 = [0, 1, 2].map(skill), small = (cls, ic, key, fn, t) => { const num = h("b", { class: "mb-cd" }), i = pic(ic), b = h("button", { class: "mb-key small " + cls, "aria-label": t }, i, h("i", { class: "mb-ring" }), num, h("kbd", { text: key })); b.addEventListener("pointerdown", (e) => { e.preventDefault(); bump(b, 0.88, 1.3, 200); fn(); }); return { b, num, i }; };
   const spell = small("k-spell", SPELL_IC.xi, "F", () => go((g) => g.spell(null)), "六生相"), item = small("k-item", UI_IC.bag, "C", () => go((g) => g.use()), "主动装备"), home = small("k-home", UI_IC.home, "B", () => go((g) => g.recall()), "回城"); item.b.hidden = true;
 
   /* ================= 金币和一键买 ================= */
@@ -50,17 +52,17 @@ export function mobaUI(game, o) {
   const root = h("div", { class: "mb" + (o.touch ? " touch" : " pc") }, zone, mini, h("div", { class: "mb-buy" }, bagBtn, quick), sigs, tip, board, h("div", { class: "mb-keys" }, atk, mobK, towK, S3.map((s) => s.box), h("div", { class: "mb-row" }, home.b, item.b, spell.b)), slots, cancel, pop);
 
   /* ================= 每 0.1 秒看一眼 ================= */
-  const secs = (t) => (t > 0.05 ? (t < 1 ? t.toFixed(1) : String(Math.ceil(t))) : ""); let char = "", spellId = "", act = "", bagKey = "";
+  const secs = (t) => (t > 0.05 ? (t < 1 ? t.toFixed(1) : String(Math.ceil(t))) : ""); let char = "", spellId = "", act = "", bagKey = "", purse = -1, rdy = [0, 0, 0], rdyF = true;
   function step() {
     const g = game(); if (!g || !g.S) return; const S = g.S, u = g.me(); flag(root, "dead", u.dead); flag(root, "over", !!S.over); if (char !== u.char.id) { char = u.char.id; S3.forEach((s, i) => { s.ic.innerHTML = svg(SKILL_IC[char][i]); }); } if (spellId !== u.spell) { spellId = u.spell; spell.i.innerHTML = svg(SPELL_IC[spellId]); }
-    S3.forEach((s, i) => { const l = u.sk[i], c = u.cd[i], again = !!(u.cane && !u.cane.used && u.K.s[i].again && u.cane.age > 0.35), up = g.canUp(i); vary(s.b, "--k", l ? (again ? 1 : 1 - c / Math.max(0.1, u.cdMax[i])).toFixed(2) : "0"); put(s.num, again ? "换" : l ? secs(c) : ""); flag(s.b, "cool", !l || (c > 0 && !again) || u.sealT > 0); flag(s.b, "new", !l); flag(s.box, "up", up); const n = i === 2 ? 3 : 6, key = l + "/" + n; if (s.pips._t !== key) { s.pips._t = key; s.pips.replaceChildren(...Array.from({ length: n }, (_, q) => h("i", { class: q < l ? "on" : "" }))); } });
-    vary(spell.b, "--k", (1 - u.spellCd / 60).toFixed(2)); put(spell.num, secs(u.spellCd)); flag(spell.b, "cool", u.spellCd > 0); flag(home.b, "on", u.recall > 0); put(home.num, u.recall > 0 ? secs(u.recall) : ""); const a = g.active() || ""; if (a !== act) { act = a; item.b.hidden = !a; if (a) item.i.innerHTML = svg(ITEMS[a].ic); } if (a) { const t = Math.max(0, (u.it["cd_" + a] || 0) - S.time); vary(item.b, "--k", (1 - t / ITEMS[a].cd).toFixed(2)); put(item.num, secs(t)); flag(item.b, "cool", t > 0); }
-    put(gold, String(Math.floor(u.gold))); let q = g.next(); if (q && q.buy && autoOn() && !S.over) { g.buy(q.buy); q = g.next(); } const id = (q && q.buy) || ""; if (id !== quickId) { quickId = id; quick.hidden = !id; if (id) quick.replaceChildren(pic(ITEMS[id].ic), h("span", {}, h("b", { text: ITEMS[id].n }), h("small", { text: String(g.quote(id).cost) }))); }
+    S3.forEach((s, i) => { const l = u.sk[i], c = u.cd[i], again = !!(u.cane && !u.cane.used && u.K.s[i].again && u.cane.age > 0.35), up = g.canUp(i); vary(s.b, "--k", l ? (again ? 1 : 1 - c / Math.max(0.1, u.cdMax[i])).toFixed(2) : "0"); put(s.num, again ? "换" : l ? secs(c) : ""); flag(s.b, "cool", !l || (c > 0 && !again) || u.sealT > 0); flag(s.b, "new", !l); if (u.ready[i] > 0 && u.ready[i] !== rdy[i]) { rdy[i] = u.ready[i]; if (!u.dead) bump(s.b, 1.2, 2, 460); } flag(s.box, "up", up); const n = i === 2 ? 3 : 6, key = l + "/" + n; if (s.pips._t !== key) { s.pips._t = key; s.pips.replaceChildren(...Array.from({ length: n }, (_, q) => h("i", { class: q < l ? "on" : "" }))); } });
+    if (rdyF !== !(u.spellCd > 0)) { rdyF = !(u.spellCd > 0); if (rdyF) bump(spell.b, 1.2, 2, 460); } vary(spell.b, "--k", (1 - u.spellCd / 60).toFixed(2)); put(spell.num, secs(u.spellCd)); flag(spell.b, "cool", u.spellCd > 0); flag(home.b, "on", u.recall > 0); put(home.num, u.recall > 0 ? secs(u.recall) : ""); const a = g.active() || ""; if (a !== act) { act = a; item.b.hidden = !a; if (a) item.i.innerHTML = svg(ITEMS[a].ic); } if (a) { const t = Math.max(0, (u.it["cd_" + a] || 0) - S.time); vary(item.b, "--k", (1 - t / ITEMS[a].cd).toFixed(2)); put(item.num, secs(t)); flag(item.b, "cool", t > 0); }
+    { const n = Math.floor(u.gold); if (purse >= 0 && n - purse > 14) bump(bagBtn, n - purse > 90 ? 1.2 : 1.1, 1.45, n - purse > 90 ? 380 : 240); purse = n; put(gold, String(n)); } let q = g.next(); if (q && q.buy && autoOn() && !S.over) { g.buy(q.buy); q = g.next(); } const id = (q && q.buy) || ""; if (id !== quickId) { quickId = id; quick.hidden = !id; if (id) quick.replaceChildren(pic(ITEMS[id].ic), h("span", {}, h("b", { text: ITEMS[id].n }), h("small", { text: String(g.quote(id).cost) }))); }
     const key = u.items.join(); if (key !== bagKey) { bagKey = key; [...slots.children].forEach((el, i) => { const k = u.items[i]; el.innerHTML = k ? svg(ITEMS[k].ic) : ""; el.title = k ? ITEMS[k].n : ""; }); if (page === "shop") drawShop(); } if (page === "shop") put(shopGold, String(Math.floor(u.gold))), shopTick(u); if (page === "board" && (boardT = (boardT + 1) % 10) === 0) drawBoard(); flag(sigs, "cool", (u.sigAt || -99) > S.time - 20 || !!S.over); teach(g, S, u);
   }
   /* 头两局的提示：做到了就换下一条，每条最多挂一会儿 */
   const LEARN = "msj_mobalearn", seenN = (() => { try { return +localStorage.getItem(LEARN) || 0; } catch (_) { return 9; } })(); if (seenN < 2) try { localStorage.setItem(LEARN, String(seenN + 1)); } catch (_) {}
-  const T1 = o.touch ? { go: "推左边的摇杆，沿着路往前走，跟上小兵", up: "技能上面有「+」就点一下，学会它", hit: "按住右下角的大键打小兵。最后一下是你打的，金币最多", buy: "钱够了：点左边绿色的键，直接买装备", home: "血少了：点小房子回城，站着别动 6 秒", tower: "红圈里塔会打你。让小兵先进去，再跟着打塔", sig: "右上角的「叫」能叫队友：集合、一起推、撤退" } : { go: "按 WASD 沿着路往前走，跟上小兵", up: "按 1 学会第一个技能", hit: "按住左键或者空格打小兵。最后一下是你打的，金币最多", buy: "钱够了：点左边绿色的键，直接买装备（或者按 4）", home: "血少了：按 B 回城，站着别动 6 秒", tower: "红圈里塔会打你。让小兵先进去，再跟着打塔", sig: "右上角的「叫」能叫队友：集合、一起推、撤退" };
+  const T1 = o.touch ? { go: "推左边的摇杆，沿着路往前走，跟上小兵", up: "技能上面有「+」就点一下，学会它", hit: "按住右下角的大键打小兵。血条变亮黄的，补一下就拿满金币", buy: "钱够了：点左边绿色的键，直接买装备", home: "血少了：点小房子回城，站着别动 6 秒", tower: "让小兵先进塔的圈，圈变绿了再进去打。变红就是塔在打你，快退", sig: "右上角的「叫」能叫队友：集合、一起推、撤退" } : { go: "按 WASD 沿着路往前走，跟上小兵", up: "按 1 学会第一个技能", hit: "按住左键或者空格打小兵。血条变亮黄的，补一下就拿满金币", buy: "钱够了：点左边绿色的键，直接买装备（或者按 4）", home: "血少了：按 B 回城，站着别动 6 秒", tower: "让小兵先进塔的圈，圈变绿了再进去打。变红就是塔在打你，快退", sig: "右上角的「叫」能叫队友：集合、一起推、撤退" };
   const LESSON = [["up", () => true, (u) => u.sk[0] + u.sk[1] > 0], ["go", () => true, (u, S) => Math.hypot(u.x - u.home.x, u.y - u.home.y) > 1500], ["hit", (u, S) => S.mobs.some((m) => m.kind === "minion" && m.team !== u.team && Math.hypot(m.x - u.x, m.y - u.y) < 620), (u) => u.cs > 1], ["buy", () => !!quickId, (u) => u.items.length > 0], ["tower", (u, S) => S.still.some((w) => w.team !== u.team && !w.dead && Math.hypot(w.x - u.x, w.y - u.y) < 860), (u) => u.towers > 0], ["home", (u) => u.hp < u.max * 0.4, (u) => u.recall > 0], ["sig", (u, S) => S.time > 150, (u) => u.sigAt > 0]]; const told = {}; let now = "";
   function teach(g, S, u) { if (seenN > 1) return; if (now) { const L = LESSON.find((l) => l[0] === now); if (L[2](u, S) || S.time - told[now] > 11 || S.over) { now = ""; tip.hidden = true; } return; } if (S.over || u.dead) return; for (const [k, when, done] of LESSON) if (told[k] == null && !done(u, S) && when(u, S)) { told[k] = S.time; now = k; tip.textContent = T1[k]; tip.hidden = false; return; } }
   const timer = setInterval(() => { if (!root.isConnected) return; step(); }, 100);
