@@ -1,13 +1,13 @@
-import { loadIllustrated } from "./illustrated.js?v=1798402345";
+import { loadIllustrated } from "./illustrated.js?v=1798404094";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798402345";
-import { h, toast } from "./util.js?v=1798402345";
-import { sfx } from "./sfx.js?v=1798402345";
-import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798402345";
-import { Fighter } from "./fighter.js?v=1798402345";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798402345";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798404094";
+import { h, toast } from "./util.js?v=1798404094";
+import { sfx } from "./sfx.js?v=1798404094";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798404094";
+import { Fighter } from "./fighter.js?v=1798404094";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, isGuest, heroOwned, buyHero } from "./skins.js?v=1798404094";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -25,10 +25,10 @@ export function makePreview(canvas, size) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const world = { ground: H - (size.k ? 34 : 24), width: W, plats: [] }; /* 脚下多留一点，乐尼脚下那排小记号才露得全 */
   const fx = { parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0, burst() {}, text() {}, slash(x, y, face, col) { this.parts.push({ x, y, face, col, life: 0.16 }); } };
-  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false;
+  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1;
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
-    f.name = ""; f.inv = 0; step = 0; t = 0;
+    f.name = ""; f.inv = 0; step = 0; t = 0; zoom = SKIN_INFO[skinOf(c)].zoom || 1;
     showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c));
   };
   const scale = size.k || Math.min(1.8, H / 120);
@@ -56,7 +56,7 @@ export function makePreview(canvas, size) {
     g.addColorStop(0, "rgba(255,255,255,0.08)"); g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(0, world.ground, W, 2);
-    ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale, scale); ctx.translate(-W / 2, -world.ground);
+    ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale * zoom, scale * zoom); ctx.translate(-W / 2, -world.ground);
     f.draw(ctx);
     for (const q of fx.parts) { ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 5; const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke(); }
     ctx.globalAlpha = 1; ctx.restore();

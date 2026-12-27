@@ -1,41 +1,42 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798402345";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798402345";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798402345";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798402345";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798402345";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798402345";
-import { randomCastle } from "./room-gen.js?v=1798402345";
-import { hitProps, drawProps } from "./props.js?v=1798402345";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798402345";
-import { LOST } from "./lost-city.js?v=1798402345"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798402345";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798402345";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798402345";
-import { keyAction } from "./keybinds.js?v=1798402345";
-import { shakeMul, lungeOn } from "./settings.js?v=1798402345";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798404094";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798404094";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798404094";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798404094";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798404094";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798404094";
+import { randomCastle } from "./room-gen.js?v=1798404094";
+import { hitProps, drawProps } from "./props.js?v=1798404094";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798404094";
+import { LOST } from "./lost-city.js?v=1798404094"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798404094";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798404094";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798404094";
+import { keyAction } from "./keybinds.js?v=1798404094";
+import { shakeMul, lungeOn } from "./settings.js?v=1798404094";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798402345";
-import { sfx } from "./sfx.js?v=1798402345";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798402345";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798402345";
-import { holdAttack } from "./controls.js?v=1798402345";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798402345";
-import { skinOf } from "./skins.js?v=1798402345";
-import { drawFx } from "./fx.js?v=1798402345";
-import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798402345";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798402345";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798402345";
-import { ride, mount, foam } from "./cloud.js?v=1798402345";
-import { heroKit } from "./game-heroes.js?v=1798402345"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798402345";
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798402345"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798402345"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798404094";
+import { sfx } from "./sfx.js?v=1798404094";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798404094";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798404094";
+import { holdAttack } from "./controls.js?v=1798404094";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798404094";
+import { skinOf } from "./skins.js?v=1798404094";
+import { drawFx } from "./fx.js?v=1798404094";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798404094";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798404094";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798404094";
+import { ride, mount, foam } from "./cloud.js?v=1798404094";
+import { heroKit } from "./game-heroes.js?v=1798404094"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798404094";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798404094"; /* 闲材的「雪兔」 */
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798404094"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798404094"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798402345";
-import { makeStreet, streetKit } from "./street.js?v=1798402345";
-import { nightKit } from "./night.js?v=1798402345";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798404094";
+import { makeStreet, streetKit } from "./street.js?v=1798404094";
+import { nightKit } from "./night.js?v=1798404094";
 
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
@@ -574,7 +575,7 @@ export function createGame(canvas, char, hooks = {}) {
     const P = p(); if (P.st !== "burrow") return;
     P.act = (P.act || 0) + 1; P.st = "emerge"; P.t = 0; P.burrowCd = CD(S.mods.c_dive ? 1.5 : 3); P.emHit = new Set(); /* 天赋·深潜：冷却减半 */
     const sh = Math.round(P.max * 0.1); setBase(P, sh, 5); text(P.x, P.y - 125, "护盾 +" + sh, "#e9f2ff");
-    burst(P.x, P.y, "#8a6a4a", 22, 260); S.shake = Math.max(S.shake, 6); sfx.emerge(); B.heavy();
+    burst(P.x, P.y, soilOf(P), 22, 260); S.shake = Math.max(S.shake, 6); sfx.emerge(P._hare); B.heavy();
   }
 
   function doAttack() {
@@ -615,7 +616,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.burrow) { // 闲材：重击 = 遁地
       if (P.st === "burrow") { emerge(); return; }
       if (P.burrowCd > 0) { text(P.x, P.y - 120, `遁地 ${P.burrowCd.toFixed(1)}`, "#d8d2e6"); return; }
-      if ((canAct() || P.st === "attack") && P.ground) { P.act = (P.act || 0) + 1; P.sinkHit = new Set(); P.st = "burrow"; P.t = 0; P.move = null; P.vx = 0; sfx.burrow(); burst(P.x, P.y, "#8a6a4a", 16, 200); S.shake = Math.max(S.shake, 3); }
+      if ((canAct() || P.st === "attack") && P.ground) { P.act = (P.act || 0) + 1; P.sinkHit = new Set(); P.st = "burrow"; P.t = 0; P.move = null; P.vx = 0; sfx.burrow(P._hare); burst(P.x, P.y, soilOf(P), 16, 200); S.shake = Math.max(S.shake, 3); }
       return;
     }
     if (char.autoWave && !P.ground && (canAct() || P.st === "attack") && P.st !== "hover") { // 乐尼：空中按住重击 = 悬停蓄力（最多 3 秒），摇杆瞄方向，松手放带控制的新月斩
@@ -632,10 +633,10 @@ export function createGame(canvas, char, hooks = {}) {
     if (K && K.skill && K.skill()) return; /* 恒定、乘风、复刻、称王、护到最后（潮琳的开渠走下面的瞄准） */
     if (S.over || P.en < 100 || P.oathPending || P.st === "hurt" || P.st === "skill" || P.st === "aim" || P.st === "burrow" || P.st === "emerge") return;
     if (char.burnSkill) { // 闲材：焚卷——烧光敌人身上的蜡烛，蜡烛换护盾，重置遁地，果断 3 秒
-      P.en -= 100; P.ultAt = P.anim; S.flash = 0.3; S.shake = 10; sfx.skill(char.id);
+      P.en -= 100; P.ultAt = P.anim; S.flash = 0.3; S.shake = 10; sfx.skill(char.id, P._hare ? "hare" : null);
       text(P.x, P.y - 130, char.skill.name, C.glow, true);
-      S.parts.push({ ring: true, x: P.x, y: P.y - 40, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ff9a5c" });
-      for (let i = 0; i < 26; i++) burst(P.x + rand(-170, 170), P.y - rand(0, 40), i % 2 ? "#ff9a5c" : "#ffd27a", 1, 220);
+      if (!P._hare) S.parts.push({ ring: true, x: P.x, y: P.y - 40, vx: 0, vy: 0, g: 0, life: 0.35, col: "#ff9a5c" });
+      if (!P._hare) for (let i = 0; i < 26; i++) burst(P.x + rand(-170, 170), P.y - rand(0, 40), i % 2 ? "#ff9a5c" : "#ffd27a", 1, 220);
       let candles = 0, burnt = 0;
       for (const f of S.foes) {
         if (f.st === "dead" || f.under || Math.abs(f.x - P.x) > 210 || Math.abs(f.y - P.y) > 160) continue;
@@ -898,7 +899,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
     f.hp -= dmg; if (K && K.dealt) K.dealt(f, dmg); f.hitT = 0.12;
     f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy);
-    if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; } // 闲材：灼烧
+    if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; if (P._hare) hareHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); } // 闲材：灼烧
     addPts(dmg); S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
     if (!p().enDone) { p().enDone = true; gainEn(enFor(p().move === "heavy" || p().st === "land") * S.mods.energy); } // 一次出招只算一次
     if (S.mods.steal) p().hp = Math.min(p().max, p().hp + S.mods.steal);
@@ -1116,7 +1117,7 @@ export function createGame(canvas, char, hooks = {}) {
         if (Math.abs(f.x - P.x) < f.w / 2 + 56 && f.y > P.y - 110 && f.y - f.h < P.y + 4) { P.sinkHit.add(f); P.enDone = false; hitFoe(f, ATK() * MOVES.l1.dmg * 2, 60, 0, Math.sign(f.x - P.x) || P.face, false, true); }
       }
       if (P.t > 0.18) { P.vx = moving * spd * BURROW_SPD * (S.mods.c_dive ? 1.3 : 1); if (moving) P.face = moving; P.hp = Math.min(P.max, P.hp + P.max * 0.1 * dt);
-        if (Math.random() < 0.3) S.parts.push({ x: P.x + rand(-16, 16), y: P.y - 2, vx: rand(-40, 40), vy: -rand(40, 120), g: 300, life: 0.35, col: "#8a6a4a", r: 3 }); }
+        if (Math.random() < 0.3) S.parts.push({ x: P.x + rand(-16, 16), y: P.y - 2, vx: rand(-40, 40), vy: -rand(40, 120), g: 300, life: 0.35, col: soilOf(P), r: 3 }); }
       else P.vx = 0;
       if (P.t > BURROW_MAX) emerge();
     } else if (P.st === "emerge") { // 钻出来：顶飞身边的敌人
@@ -1176,7 +1177,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
     if (!P.ground && !P.climb && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover" && !P.swim) { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
-      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
+      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；「雪兔」留的是雪兔子 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: C.glow, r: 3 });
     }
     const oldX=P.x;
@@ -1560,6 +1561,10 @@ export function createGame(canvas, char, hooks = {}) {
   }
 
   function drawPlayer() {
+    const P = p(); if (char.burrow) { P._hare = skinOf(char) === "hare"; if (P._hare) hareUnder(ctx, P, S.cam, S.foes, { pop: S.mods.c_burst ? 110 : 70, ult: 210 }); } /* 「雪兔」的特效：人前人后各画一次 */
+    drawBody(); if (P._hare) hareOver(ctx, P, S.cam);
+  }
+  function drawBody() {
     const P = p(), at = K && K.place ? K.place() : null, x = (at ? at.x : P.x) - S.cam, y = at ? at.y : P.y, f = P.face; /* place：喜灵被百衲衣裹走的那一下，人还画在原来的地方 */
     if (at && at.hide) { drawArrows(); return; }
     if (P.st === "hover") { // 乐尼空中蓄力：方向线 + 剩余时间
@@ -1595,7 +1600,7 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.beginPath(); ctx.ellipse(x, y - 44, 34, 56, 0, 0, 7); ctx.stroke(); ctx.restore();
       ctx.fillStyle = "#ffd9a0"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center"; ctx.fillText(`霸体 ${P.armorT.toFixed(1)}`, x, y - 112);
     }
-    if (P.decisiveT > 0 && P.hp > 0) { // 闲材果断：身上一层火光
+    if (P.decisiveT > 0 && P.hp > 0 && !P._hare) { // 闲材果断：身上一层火光
       ctx.save(); ctx.globalAlpha = 0.25 + 0.1 * Math.sin(S.time * 14); ctx.fillStyle = "#ff9a5c"; ctx.shadowColor = "#ff9a5c"; ctx.shadowBlur = 20;
       ctx.beginPath(); ctx.ellipse(x, y - 44, 30, 52, 0, 0, 7); ctx.fill(); ctx.restore();
     }
@@ -1610,7 +1615,8 @@ export function createGame(canvas, char, hooks = {}) {
     const realCtx = ctx, po = skinOf(char) === "pixel" ? pixBegin(P, x, y, 300, 300, 70, true, PX_HERO) : null; if (po) ctx = po.ctx; // 像素风（有立绘的角色不走像素）
     // 闲材遁地：往下沉进地里，完全下去后只剩一个会走的土包
     const sink = P.st === "burrow" ? clamp(P.t / 0.18, 0, 1) : P.st === "emerge" ? clamp(1 - P.t / 0.14, 0, 1) : 0;
-    if (P.st === "burrow" && sink >= 1) {
+    if (P.st === "burrow" && sink >= 1 && P._hare) hareMound(ctx, x, y, P.anim, f, Math.min(1, Math.abs(P.vx) / 240));
+    else if (P.st === "burrow" && sink >= 1) {
       ctx.save(); const wob = Math.sin(P.anim * 18) * 2;
       ctx.fillStyle = "#5a4430"; ctx.beginPath(); ctx.ellipse(x, y + 1, 26 + wob, 9, 0, Math.PI, 0); ctx.fill();
       ctx.fillStyle = "#7a5c40"; ctx.beginPath(); ctx.ellipse(x - 6, y - 3, 9, 4, 0, Math.PI, 0); ctx.ellipse(x + 9, y - 2, 7, 3, 0, Math.PI, 0); ctx.fill();
@@ -1618,7 +1624,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
     const sinkClip = sink > 0;
     if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
-    ctx.save(); ctx.translate(x, y + sink * 96); ctx.scale(f * (char.scale || 1), char.scale || 1); /* char.scale：剧情里 12 岁的西蒙画小一点 */
+    ctx.save(); ctx.translate(x, y + sink * (P._hare ? 128 : 96)); ctx.scale(f * (char.scale || 1), char.scale || 1); /* 兔耳朵高，要沉深一点 */ /* char.scale：剧情里 12 岁的西蒙画小一点 */
     const wind = K && K.cloud ? K.cloud() : null, cloud = wind ? ride(P.rig || (P.rig = {}), { on: wind.on, an: P.anim, vx: P.vx, vy: P.vy, face: f, ground: P.ground, top: wind.top, big: wind.big, wide: skinOf(char) === "illustrated" ? 1.15 : 1 }) : null, onCloud = cloud && skinOf(char) !== "forestChild"; // 藤希风势满：踩着云走（cloud.js）
     if (onCloud) mount(ctx, cloud, C, !!po);
     if (P.hitFlash > 0) ctx.filter = "brightness(2.2)";
@@ -1728,7 +1734,8 @@ export function createGame(canvas, char, hooks = {}) {
     }
     if (x < -150 || x > W + 150 || (f.under && !(f.riseT > 0))) return; /* 在地底下的：foes.js 的 under 画土包 */
     const out = f.riseT > 0 ? 1 - f.riseT / 0.8 : 1; /* 正从地里往外爬：露出来几成 */
-    if (f.records > 0 && f.st !== "dead") { // 闲材点在敌人身上的蜡烛
+    if (f.records > 0 && f.st !== "dead" && p()._hare) lampRow(ctx, f.records, x - (f.records - 1) * 5.5, y - f.h - 24, S.time);
+    else if (f.records > 0 && f.st !== "dead") { // 闲材点在敌人身上的蜡烛
       ctx.save(); for (let i = 0; i < f.records; i++) { const cx = x - f.records * 4 + i * 8, cy = y - f.h - 26; ctx.fillStyle = "#f3e6c8"; ctx.fillRect(cx, cy, 5, 9);
         ctx.fillStyle = "#ffb15c"; ctx.shadowColor = "#ff9a5c"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.ellipse(cx + 2.5, cy - 3, 2, 3.5 * (1 + Math.sin(S.time * 12 + i) * 0.25), 0, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
       ctx.restore();

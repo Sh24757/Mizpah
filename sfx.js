@@ -118,6 +118,16 @@ function tail(el, k = 1) {
 /* 笑声：一串越来越低的「哈」。n 几声，f 第一声多高 */
 function haha(n, f, vol, at = 0) { for (let i = 0; i < n; i++) { const t = at + i * 0.095, q = f * (1 - i * 0.05) * rnd(0.98, 1.02); tn({ at: t, dur: 0.075, f: q * 1.25, f1: q, type: "sawtooth", lp: 1700, vol, a: 0.012 }); nz({ at: t, dur: 0.05, f: 1900, q: 1.4, vol: vol * 0.9, a: 0.008 }); } }
 
+/* 「雪兔」：踩雪的咯吱声是一小粒一小粒的高音；dive 扎进雪里、pop 冲出来、hit / thump 雪团打中、boom 烟花（两声哨子窜上去，炸开，噼里啪啦） */
+function crunch(n, at, len, vol) { for (let i = 0; i < n; i++) nz({ at: at + len * i / n + rnd(0, 0.02), dur: 0.022, f: rnd(2300, 3900), q: 3.2, vol: vol * rnd(0.6, 1.1), a: 0.002 }); }
+function snow(k) {
+  if (k === "dive") { nz({ dur: 0.3, f: 1100, f1: 260, type: "lowpass", vol: 0.24, a: 0.01 }); crunch(6, 0.02, 0.24, 0.11); }
+  else if (k === "pop") { nz({ dur: 0.3, f: 420, f1: 2600, q: 0.6, vol: 0.26, a: 0.008 }); tn({ dur: 0.16, f: 230, f1: 560, vol: 0.07 }); tn({ dur: 0.2, f: 130, f1: 55, vol: 0.18 }); crunch(5, 0.08, 0.26, 0.09); }
+  else if (k === "hit" || k === "thump") { const h = k === "thump" ? 1.35 : 1; nz({ dur: 0.09 * h, f: 1500, f1: 420, type: "lowpass", vol: 0.28 * h, a: 0.002 }); crunch(2, 0.01, 0.05, 0.11 * h); tn({ at: 0.012, dur: 0.12, f: 1175 * rnd(0.97, 1.03), type: "triangle", vol: 0.026 * h }); }
+  else { nz({ dur: 0.6, f: 320, f1: 1500, type: "lowpass", vol: 0.26, a: 0.08 }); for (const [at, f] of [[0.02, 620], [0.1, 760]]) tn({ at, dur: 0.26, f, f1: f * 2.9, vol: 0.03, a: 0.02, vib: [28, 26] });
+    for (const [at, v] of [[0.3, 1], [0.44, 0.7], [0.6, 0.55]]) { nz({ at, dur: 0.34, f: 1500, f1: 130, type: "lowpass", vol: 0.17 * v, a: 0.002 }); tn({ at, dur: 0.24, f: 105, f1: 40, vol: 0.1 * v }); } for (let i = 0; i < 12; i++) nz({ at: 0.42 + i * 0.065 + rnd(0, 0.04), dur: 0.018, f: rnd(3800, 7000), q: 1.4, vol: 0.075 * (1 - i / 16), a: 0.001 }); }
+}
+
 // 大招：每种元素一段（尘洛复刻别人时，用被复刻的那种）
 function ult(el, id) {
   const P = vo(id).pitch;
@@ -132,6 +142,7 @@ function ult(el, id) {
   else if (el === "dust") { for (let i = 0; i < 6; i++) tn({ at: i * 0.05, dur: 0.05, f: [740, 988, 1109, 1480][(Math.random() * 4) | 0], type: "square", lp: 3000, vol: 0.03 }); nz({ dur: 0.4, f: 3000, q: 1.5, vol: 0.07 }); }
   else if (el === "crown") { notes([392, 523, 659, 784], { dur: 0.32, type: "sawtooth", lp: 1400, vol: 0.05, step: 0.09 }); tn({ at: 0.36, dur: 0.8, f: 1047, type: "triangle", vol: 0.06 }); ring(784, 1.0, 0.05, 0.36); }
   else if (el === "joy") { notes([698, 880, 1175, 1397], { dur: 0.28, type: "triangle", vol: 0.05, step: 0.05 }); haha(6, 520, 0.045, 0.14); haha(5, 390, 0.03, 0.22); nz({ dur: 0.4, f: 2600, type: "highpass", vol: 0.06, a: 0.02 }); }
+  else if (el === "hare") snow("boom");
   else if (el === "wave") { nz({ dur: 0.35, f: 1500, f1: 600, vol: 0.18, a: 0.02 }); ring(P * 2, 0.5, 0.04); }
   else { tn({ dur: 0.35, f: 220, f1: 880, type: "sawtooth", lp: 2000, vol: 0.12 }); nz({ dur: 0.3, f: 1500, q: 0.5, vol: 0.18 }); }
 }
@@ -187,8 +198,9 @@ export const sfx = {
   read: ev(() => { notes([1200, 1600, 2000], { dur: 0.06, vol: 0.04, step: 0.07 }); nz({ dur: 0.25, f: 3200, q: 2, vol: 0.04, a: 0.05 }); }), /* 尘洛记下对手的大招 */
   aim: ev(() => { tn({ dur: 0.5, f: 90, f1: 150, type: "sawtooth", lp: 600, vol: 0.05, a: 0.08 }); nz({ dur: 0.4, f: 1200, q: 3, vol: 0.03, a: 0.2 }); }), /* 西蒙拉满弓 */
   empower: ev(() => { tn({ dur: 0.28, f: 110, f1: 220, type: "sawtooth", lp: 700, vol: 0.09 }); nz({ dur: 0.12, f: 600, type: "lowpass", vol: 0.14 }); }), /* 岩心强化 */
-  burrow: ev(() => { nz({ dur: 0.32, f: 600, f1: 180, type: "lowpass", vol: 0.2 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0, 0.25), dur: 0.02, f: 1500, q: 2, vol: 0.06 }); }),
-  emerge: ev(() => { nz({ dur: 0.22, f: 200, f1: 900, type: "lowpass", vol: 0.3 }); tn({ dur: 0.18, f: 160, f1: 60, vol: 0.2 }); }),
+  burrow: ev((hare) => { if (hare) return snow("dive"); nz({ dur: 0.32, f: 600, f1: 180, type: "lowpass", vol: 0.2 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0, 0.25), dur: 0.02, f: 1500, q: 2, vol: 0.06 }); }),
+  emerge: ev((hare) => { if (hare) return snow("pop"); nz({ dur: 0.22, f: 200, f1: 900, type: "lowpass", vol: 0.3 }); tn({ dur: 0.18, f: 160, f1: 60, vol: 0.2 }); }),
+  paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
   joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走、laugh 一片大笑、giggle 笑出声 */
     if (throttle("joy-" + k, k === "giggle" ? 160 : 60)) return;
     if (k === "blink") { tn({ dur: 0.16, f: 520, f1: 1560, vol: 0.06 }); nz({ dur: 0.14, f: 2800, type: "highpass", vol: 0.08 }); tn({ at: 0.04, dur: 0.05, f: 210, f1: 120, type: "square", lp: 900, vol: 0.1 }); } /* 最后一声：拐杖戳在地上 */
@@ -285,11 +297,11 @@ export function watchFighter(f, mode = "local") {
   if (st !== ps) {
     if (st === "dodge") S().dodge(id);
     else if (st === "ko") S().ko(id);
-    else if (st === "burrow") S().burrow();
+    else if (st === "burrow") S().burrow(f._hare);
     else if (st === "aim") S().aim();
     else if (st === "plunge") S().swing(true, id);
     else if (st === "land" && ps === "plunge") S().land(true);
-    else if (R && st === "emerge") S().emerge();
+    else if (R && st === "emerge") S().emerge(f._hare);
     else if (R && st === "chase") S().dash(id);
   }
   if (R && st === "attack" && (ps !== "attack" || now.move !== p.move || (now.nt != null && p.nt != null && now.nt < p.nt - 0.05)) && !(f.char.style === "ranged" || f.char.tide)) S().swing(now.move === "heavy", id); /* 联机对手 / 回放：出招那一下放挥刀声（射箭、水弹看飞出去的东西） */
@@ -297,7 +309,7 @@ export function watchFighter(f, mode = "local") {
   if (!R) { if (now.jumps > p.jumps && !now.gd) S().jump(id, now.jumps > 1); }
   else if (p.gd && !now.gd && st === "jump") S().jump(id, false);
   if (!R && !p.gd && now.gd && st !== "land" && p.vy > 520) S().land(false);
-  if (now.ult != null && now.ult < 0.45 && (p.ult == null || now.ult < p.ult - 0.05)) S().skill(id);
+  if (now.ult != null && now.ult < 0.45 && (p.ult == null || now.ult < p.ult - 0.05)) S().skill(id, f._hare ? "hare" : null);
   if (now.cv && now.cv.age < 0.45 && (!p.cv || now.cv.k !== p.cv.k || now.cv.age < p.cv.age - 0.05)) { if (now.cv.k === "read") S().read(); else S().copy(now.cv.k); }
   if (R && now.scd > p.scd + 0.5 && f.spell) S().spell(f.spell, f.shieldT > 0 ? "shield" : "");
   if (R) {

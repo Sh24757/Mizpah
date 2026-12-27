@@ -1,12 +1,12 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798402345";
-import { ART, ANIM } from "./art.js?v=1798402345";
-import { pixelOn, animNew } from "./pixel.js?v=1798402345";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798404094";
+import { ART, ANIM } from "./art.js?v=1798404094";
+import { pixelOn, animNew } from "./pixel.js?v=1798404094";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798402345";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798402345";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798404094";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798404094";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -21,6 +21,7 @@ export const SKIN_INFO = {
   sourceKing: { name: "源王", tag: "岩心专属", desc: () => "浮石环绕金冠，熔金沿着岩甲流动。发动恒定时，岩石合拢成晶壳。" },
   king: { name: "王", tag: "西蒙专属", desc: () => "金冠、太阳纹王袍与黄金长弓。蓄力时王徽亮起，松手射出重箭。" },
   winter: { name: "糖霜", tag: "冬日", desc: () => "毛线帽、毛领短袄，背上一只拿百衲布缝的大礼物袋。拐杖是红白条的糖，丢出去的是会笑的铃铛，打中开一朵冰花。瞬移拖出一条糖带，大招撑开一整朵雪花，礼物满天飞，笑停的人头上还会多一顶小帽子。" },
+  hare: { name: "雪兔", tag: "冬日", zoom: 0.9, /* 预览图拉远一点，耳朵才放得下 */ desc: () => "白绒兔耳斗篷，腰上挂一盏小兔子灯，两把短刀是胡萝卜。出刀扬起一道雪浪，打中盖一个兔爪印，点在敌人头上的是一串兔子灯。钻进雪里只露两只耳朵在跑，钻出来喷起一大蓬雪。放大招，灯全飞上天，最后炸出一只兔子样的烟花。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
   optimized: { name: "优化版", tag: "专属造型", desc: (c) => `${c.name}的专属优化版：${OPTIMIZED_LOOKS[c.id]}。衣服、头饰随身体动作，保留现有出招节奏。` },
@@ -30,9 +31,9 @@ export const SKIN_INFO = {
   classic: { name: "经典", tag: "默认", desc: (c) => `${c.name}的默认造型，照人设画的简笔小人。` }
 };
 
-/* 皮肤价格（2026-12-25，站长定的）：经典免费，其他越精致越贵，1 万到 6 万源晶；专属的三款只收曙光，写成 { dawn: 几个 }。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
+/* 皮肤价格（2026-12-25，站长定的）：经典免费，其他越精致越贵，1 万到 6 万源晶；专属的三款 50 曙光，冬天的皮肤 5 曙光，写成 { dawn: 几个 }，源晶买不了。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: 60000, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, hare: { dawn: 5 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -57,6 +58,7 @@ export function allSkinsFor(c, all) {
   if (c?.id === "yanxin") choices.push("sourceKing");
   if (c?.id === "ximeng") choices.push("king");
   if (c?.id === "xiling") choices.push("winter"); /* 冬天的皮肤，样子在 winter-looks.js */
+  if (c?.id === "xiancai") choices.push("hare"); /* 样子和特效在 winter-hare.js */
   if (c && (canUseFrameSkin || all) && ANIM[c.id]) choices.push("anim");
   if (c && ART[c.id + "3d"]) choices.push("art3d");
   if (c && ART[c.id]) choices.push("art");
@@ -72,10 +74,10 @@ export function skinOwned(c, k) {
 /* 现在能用的皮肤（已解锁的） */
 export function skinsFor(c) { return allSkinsFor(c).filter((k) => skinOwned(c, k)); }
 export const skinCost = (k) => costOf(SKIN_PRICE[k] ?? 100000);
-/* 只收曙光的皮肤和角色，写成一句：西蒙的「王」、岩心的「源王」，都是 50 个。曙光窗口、忧灵都从这里拿，以后加新的自动跟上 */
+/* 只收曙光的皮肤和角色，写成一句，便宜的在前，一样价钱的放一起：5 个：喜灵的「糖霜」；50 个：西蒙的「王」、岩心的「源王」。曙光窗口、忧灵都从这里拿，以后加新的自动跟上 */
 export function dawnShop() {
-  const L = CHARACTERS.flatMap((c) => [...(c.dawn ? [[c.name, c.dawn]] : []), ...allSkinsFor(c).filter((k) => skinCost(k).key === "dawn").map((k) => [`${c.name}的「${SKIN_INFO[k].name}」`, skinCost(k).n])]);
-  return L.length > 1 && L.every((x) => x[1] === L[0][1]) ? `${L.map((x) => x[0]).join("、")}，都是 ${L[0][1]} 个` : L.map((x) => `${x[0]} ${x[1]} 个`).join("、");
+  const L = CHARACTERS.flatMap((c) => [...(c.dawn ? [["角色" + c.name, c.dawn]] : []), ...allSkinsFor(c).filter((k) => skinCost(k).key === "dawn").map((k) => [`${c.name}的「${SKIN_INFO[k].name}」`, skinCost(k).n])]);
+  return [...new Set(L.map((x) => x[1]))].sort((a, b) => a - b).map((n) => `${n} 个：${L.filter((x) => x[1] === n).map((x) => x[0]).join("、")}`).join("；");
 }
 export const isGuest = () => !signedIn;
 
