@@ -1,13 +1,11 @@
 /* 冬天的皮肤（2026-12-28，站长：「先搞皮肤比较不错」）。骨架、动作、判定都不动，只换样子；画法和 rig-looks.js 一样，坐标见那边最上面。
    这里是喜灵的「糖霜」，登记名 xiling-winter，皮肤代号 winter（skins.js 的 SKIN_INFO）；闲材的「雪兔」在 winter-hare.js。糖拐杖、铃铛画在 xiling.js（th = "winter"），手里的、插在地上的、丢出去的都跟着换。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798408775";
-import { caneShape } from "./xiling.js?v=1798408775";
-import { driftFx, gift, sweet } from "./winter-fx.js?v=1798408775";
-import { ballOf } from "./classic.js?v=1798408775";
+import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798413816";
+import { caneShape } from "./xiling.js?v=1798413816";
+import { driftFx, gift, sweet, RAGW } from "./winter-fx.js?v=1798413816";
+import { ballOf } from "./classic.js?v=1798413816";
 
 const path = (() => { const m = new Map(); return (d) => { let p = m.get(d); if (!p) m.set(d, p = new Path2D(d)); return p; }; })();
-/* 百衲衣还是百衲衣，布换成冬天的颜色：红、松绿、米白、雪蓝 */
-const RAGW = ["#b8393b", "#f3e6cd", "#3f7a5c", "#d9a441", "#7fb0cc", "#8f2b38", "#e8d3b0", "#2f5f52"];
 function rags(g, x, y, w, h, z) {
   const X = (r, c) => x + c * z + (r % 2) * z * 0.5; for (let r = 0; r * z < h; r++) for (let c = -1; c * z < w; c++) { g.fillStyle = RAGW[(r * 3 + c * 2 + 16 + (r % 3)) % 8]; g.fillRect(X(r, c), y + r * z, z + 0.4, z + 0.4); }
   g.strokeStyle = "rgba(255,248,232,0.9)"; g.lineWidth = 0.9; g.setLineDash([2, 1.8]); g.beginPath(); for (let r = 0; r * z < h; r++) { g.moveTo(x, y + r * z); g.lineTo(x + w, y + r * z); for (let c = 0; c * z < w; c++) { g.moveTo(X(r, c), y + r * z); g.lineTo(X(r, c), y + r * z + z); } } g.stroke(); g.setLineDash([]);
@@ -34,7 +32,7 @@ addLooks({
   "xiling-winter": { under: true, th: "winter", hand: "#3f7a5c", /* 毛线帽、毛领红短袄、冬天配色的百衲披肩、松绿的连指手套 */
     leg: ["#4b3a3a", 5.6, "#8a5a36", FUR], arm: () => ({ col: "#c23f3f", w: 6.4, cuff: FUR }),
     back(g, C, A) {
-      driftFx(g, A.an, A.run); const an = A.P.cloak + A.P.lean * 0.5; sack(g, A);
+      driftFx(g, A.an, A.run); const an = A.P.cloak + A.P.lean * 0.5; if (!A.s.sack) sack(g, A); /* 百衲衣那一下，袋子忙着装人，不在背上 */
       for (const [x, y, r] of [[-8.6, -61, 6], [-12, -66.4, 5.6], [-6, -57.6, 4.6]]) { const p = A.H(x, y); dot(g, tone(C.hair, -0.16), p[0], p[1], r); }
       strand(g, A, "#8f2b38", A.T(-6, -52), an + 0.24, 21, 5.4, 6, { wave: 0.2, ph: 0.7 }); /* 围巾甩在身后的那一头 */
     },
@@ -50,9 +48,9 @@ addLooks({
       dot(g, FURD, tx, ty + 0.8, 4.9); dot(g, FUR, tx, ty, 4.6); dot(g, "#ffffff", tx - 1.2, ty - 1.4, 1.8);
       fur(g, along((t) => [-12.4 + 26.6 * t, -75.4 - 2.2 * Math.sin(Math.PI * t)], 9), 3.3); holly(g, 8.4, -79.4, 0.86);
     },
-    over(g) {
+    over(g, C, A) {
       const d = "M-14 -43Q-15 -58.6 -2 -59L9 -59Q16 -57.4 15 -45L8 -40.4L1.4 -44.6L-5.6 -38.6Z"; fill(g, RAGW[0], d); g.save(); g.clip(path(d)); rags(g, -16, -60, 33, 23, 7.8); g.fillStyle = SHADE; g.fillRect(-16, -60, 8, 24); g.restore(); line(g, FURD, 3.8, "M-14 -42.6L-5.6 -38.2L1.4 -44.2L8 -40L15 -44.6"); line(g, FUR, 2.7, "M-14 -43L-5.6 -38.6L1.4 -44.6L8 -40.4L15 -45");
-      line(g, "#8a5a14", 4, "M-9 -57.6Q2 -50 10.6 -39.4"); line(g, "#f0c95a", 2.5, "M-9 -57.6Q2 -50 10.6 -39.4"); /* 袋子的背绳 */
+      if (!A.s.sack) { line(g, "#8a5a14", 4, "M-9 -57.6Q2 -50 10.6 -39.4"); line(g, "#f0c95a", 2.5, "M-9 -57.6Q2 -50 10.6 -39.4"); } /* 袋子的背绳 */
       shaded(g, "#d8584c", "M-9.6 -59.4Q1 -53.4 13 -58.6L13.4 -53Q2 -47.6 -10 -53.6Z", -4); line(g, "#f6e2c4", 1.5, "M-4 -57L-4.6 -51.4M2.4 -55.8L2.2 -50.2M8.4 -56.8L9 -51.4"); /* 围巾 */
       dot(g, "#8a5a14", 6.4, -47.6, 3.5); dot(g, "#ffcf4d", 6.4, -48, 3.2); dot(g, "#fff3bf", 5.4, -49.2, 1); line(g, "#8a5a14", 1, "M4 -47.2h4.8M6.4 -47.2v2"); } ,
     weapon: (g, C, L, q, an) => { g.shadowBlur = 0; caneShape(g, L, ballOf(q), an, false, "winter"); } }

@@ -5,8 +5,8 @@
    被动「百衲衣」：6 秒一次，挨打的那一下自动把喜灵裹起来，往按着的方向瞬移一段，这一下不掉血。
    这个文件管两样：数值和画法（不死长夜、竞技场共用）；竞技场里的机制。不死长夜的机制在 game-heroes.js 的 joyKit。
    情灵没有性别：说明、注释里都只写名字，不用「他」「她」。说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798408775";
-import { popFx, blinkFx, burstFx, hatFx, aimFx, moundFx } from "./winter-fx.js?v=1798408775";
+import { sfx } from "./sfx.js?v=1798413816";
+import { popFx, blinkFx, burstFx, hatFx, aimFx, moundFx, sackFx, sackAway, sackHop, sackStep, SACK_T } from "./winter-fx.js?v=1798413816";
 
 export const JOY_DEF = {
   hop: 1,          /* 光球打中以后再弹几个人 */
@@ -117,9 +117,10 @@ export function drawBundle(g, x, y, k = 1, open = 0, turn = 0, alpha = 1) {
   if (open < 0.35) { g.strokeStyle = "#5a3a28"; g.lineWidth = 1.6 * k; g.beginPath(); g.moveTo(0, -H); g.bezierCurveTo(6 * k, -H * 0.7, -5 * k, -H * 0.4, 2 * k, 0); g.stroke(); g.strokeStyle = "#d8604a"; g.lineWidth = 1.8 * k; for (let i = 1; i < 7; i++) { const yy = -H + (H * i) / 7; g.beginPath(); g.moveTo(-4 * k, yy - 2 * k); g.lineTo(4 * k, yy + 2 * k); g.stroke(); } }
   g.restore();
 }
-export const WRAP_T = 0.42, WRAP_IN = 0.1; /* 裹起来到放开一共多久；前 0.1 秒人还画在原来的地方 */
-/* w：{ x0, y0 原来在哪, x1, y1 现在在哪, t 过了多久 }，坐标是画面上的 */
-export function drawWrap(g, w) {
+export const WRAP_T = 0.42, WRAP_IN = 0.1, WRAP_KEEP = Math.max(WRAP_T, SACK_T); /* 裹起来到放开一共多久；前 0.1 秒人还画在原来的地方；KEEP 记多久才忘掉（「糖霜」撒一地的礼物要多画一会儿） */
+/* w：{ x0, y0 原来在哪, x1, y1 现在在哪, a0, a1 那时候在不在半空, t 过了多久 }，坐标是画面上的。me：人现在在哪、朝哪 */
+export function drawWrap(g, w, th, me) {
+  if (th === "winter") { sackFx(g, w, me, drawOrb); return; } if (w.t > WRAP_T) return;
   const t = w.t, a = clamp(t / WRAP_IN, 0, 1), fly = clamp((t - WRAP_IN) / 0.1, 0, 1), op = clamp((t - WRAP_IN - 0.1) / (WRAP_T - WRAP_IN - 0.1), 0, 1);
   const x = w.x1 - w.x0, y = w.y1 - w.y0;
   if (t > WRAP_IN * 0.6) { /* 一路上缝过去的线 */
@@ -173,7 +174,8 @@ export function drawPops(g, j, cam = 0) { if (j && j.pops) for (const p of j.pop
    moves 最近几次瞬移（画那道光、画百衲衣用；录像和联机对面靠它知道刚刚瞬移过）。尘洛复刻「哄堂大笑」时也会有 f.joy，只用到 moves。 */
 const fresh = () => ({ cane: null, cd: 0, robe: 0, two: 0, hold: 0, moves: [], n: 0, aim: null });
 const J = (f) => f.joy || (f.joy = fresh());
-const lifeOf = (m) => (m.k === "robe" ? WRAP_T : 0.32);
+const lifeOf = (m) => (m.k === "robe" ? WRAP_KEEP : 0.32);
+export const sackOff = (f) => { const j = f.joy, m = j && j.moves[j.moves.length - 1]; return !!m && m.k === "robe" && sackAway(m); }; /* 「糖霜」背上的袋子正忙着装人 */
 const mine = (f) => f.char.joy && !f.remote;
 const here = (f) => ({ x: f.x, y: f.y, z: f.z, face: f.face, ground: f.ground });
 export function joyReset(f) { f.joy = f.char.joy ? fresh() : null; f.laughT = 0; }
@@ -194,7 +196,7 @@ function go(f, q, k) {
   f.act = (f.act || 0) + 1;
   Object.assign(f, { x: q.x, y: q.y, vx: 0, vy: 0, ground: !!q.ground, st: q.ground ? "idle" : "jump", t: 0, move: null, M: null, queued: false, buf: null, lungeT: 0, lg: null, dropT: 0, passing: null, carryT: 0 });
   if (q.ground) { f.jumps = 0; f.airDash = false; f.airLeap = false; }
-  j.moves.push({ k, n: ++j.n, x0: a.x, y0: a.y, x1: q.x, y1: q.y, t: 0 }); if (j.moves.length > 3) j.moves.shift();
+  j.moves.push({ k, n: ++j.n, x0: a.x, y0: a.y, x1: q.x, y1: q.y, a0: !a.ground, a1: !q.ground, t: 0 }); if (j.moves.length > 3) j.moves.shift();
 }
 const look = (f) => { const T = f.nearFoe(900); if (T && Math.abs(T.x - f.x) > 4) f.face = Math.sign(T.x - f.x); };
 const flush = (f) => { if (f.st === "attack" && f.M && f.M.shoot && !f.shot) { f.shot = true; f.fireArrow(f.M); } }; /* 手里那一颗还没丢出去就要瞬移：先丢了再走 */
@@ -264,17 +266,17 @@ export function copyLaugh(f, p, T) {
   go(f, spot(f, x * k, y * k), "ult"); look(f); f.inv = Math.max(f.inv, 0.3); burstOut(f, D, p);
 }
 /* 被动百衲衣：挨打之前问一声。返回 true = 裹走了，这一下没打着（破魔、必中的箭躲不掉） */
-export function joyRobe(f, info) {
+export function joyRobe(f, info, th) {
   if (!mine(f) || f.ko || info.sure || info.seal || !(info.dmg > 0) || f.inv > 0 || f.st === "skill") return false; const j = J(f), D = joyOf(f.char); if (j.robe > 0) return false;
   const h = dir8(f.input, !f.belt && f.y >= f.world.ground - 1), d = h || [info.dir || -f.face, 0], aim = f.st === "aim"; let q = spot(f, d[0] * D.robeD, d[1] * D.robeD * (f.belt ? 0.58 : 1));
   if (!h && Math.abs(q.x - f.x) < D.robeD * 0.4) q = spot(f, -d[0] * D.robeD, 0);
-  f.fx.text(f.x, f.y - 118, "百衲衣", "#f3e7c9", true); j.robe = D.robeCd; go(f, q, "robe"); if (aim) { f.st = "aim"; j.aim = null; } look(f); f.stunT = 0; f.laughT = 0; f.inv = Math.max(f.inv, 0.45); f.noBlink = true; sfx.from(f).joy("robe"); return true;
+  f.fx.text(f.x, f.y - 118, "百衲衣", "#f3e7c9", true); j.robe = D.robeCd; go(f, q, "robe"); if (aim) { f.st = "aim"; j.aim = null; } look(f); f.stunT = 0; f.laughT = 0; f.inv = Math.max(f.inv, 0.45); f.noBlink = true; sfx.from(f).joy(th === "winter" ? "sack" : "robe"); return true;
 }
 /* 每帧：冷却、拐杖自己丢球、大招的光标（联机对面、录像里只走时间） */
 export function joyTick(f, dt, targets) {
   if (f.laughT > 0) f.laughT -= dt; const j = f.joy; if (!j) return;
   popTick(j, dt);
-  if (j.moves.length) { for (const m of j.moves) m.t += dt; j.moves = j.moves.filter((m) => m.t < (m.k === "ult" ? 0.6 : lifeOf(m))); }
+  if (j.moves.length) { for (const m of j.moves) { m.t += dt; if (m.k === "robe") sackStep(m, f.x, f.y); } j.moves = j.moves.filter((m) => m.t < (m.k === "ult" ? 0.6 : lifeOf(m))); }
   const c = j.cane; if (f.remote) { if (c) c.t += dt; return; }
   const D = joyOf(f.char); for (const k of ["cd", "robe", "two", "hold"]) j[k] = Math.max(0, j[k] - dt); if (f.st === "aim" && f.char.joy) aimTo(f, dt); else j.aim = null;
   if (!c) return; c.t += dt; c.gap -= dt; if (c.t >= c.T || f.ko) { j.cane = null; f.fx.burst(c.x, c.y - 40, "#c99a5c", 10, 150); return; }
@@ -288,11 +290,11 @@ export function snapJoy(f) {
   const j = f.joy; if (!j && !(f.laughT > 0)) return null; const r = Math.round, c = j && j.cane, m = j && j.moves[j.moves.length - 1];
   return [c ? [r(c.x), r(c.y - f.y), r(c.z || 0), c.face, +(1 - c.t / c.T).toFixed(2), c.swaps, c.air ? 1 : 0, +Math.max(0, c.gap).toFixed(1)] : 0, j ? +j.cd.toFixed(1) : 0, j ? +j.robe.toFixed(1) : 0, j && j.two > 0 ? 1 : 0, m ? [m.n, m.k, r(m.x0), r(m.y0 - f.y), r(m.x1), r(m.y1 - f.y), +m.t.toFixed(2)] : 0, f.laughT > 0 ? +f.laughT.toFixed(1) : 0];
 }
-export function loadJoy(f, s, y) {
+export function loadJoy(f, s, y, th) { /* th()：这个人穿的皮肤 */
   if (!s) { f.laughT = 0; f.joy = null; return; } const [c, cd, robe, two, m, laugh] = s, j = J(f); f.laughT = laugh || 0; j.cd = cd; j.robe = robe; j.two = two;
   j.cane = c ? { x: c[0], y: y + c[1], z: c[2], face: c[3], T: JOY_DEF.caneT, t: JOY_DEF.caneT * (1 - c[4]), swaps: c[5], air: !!c[6], gap: c[7] } : null;
   if (!m) { j.moves = []; return; } if (m[0] === j.n) return;
-  j.n = m[0]; j.moves = [{ n: m[0], k: m[1], x0: m[2], y0: y + m[3], x1: m[4], y1: y + m[5], t: m[6] }]; f.x = m[4]; f.y = y + m[5]; if (m[6] < 0.3 && m[1] !== "ult") sfx.from(f).joy(m[1]); /* 新的一次瞬移：人直接过去，不要滑过去 */
+  j.n = m[0]; j.moves = [{ n: m[0], k: m[1], x0: m[2], y0: y + m[3], x1: m[4], y1: y + m[5], t: m[6] }]; f.x = m[4]; f.y = y + m[5]; if (m[6] < 0.3 && m[1] !== "ult") sfx.from(f).joy(m[1] === "robe" && th && th() === "winter" ? "sack" : m[1]); /* 新的一次瞬移：人直接过去，不要滑过去 */
 }
 /* 血条左边的小字 */
 export function joyTags(f, tags) {
@@ -304,14 +306,16 @@ export function joyTags(f, tags) {
 export function joyUnder(g, f, th) { const c = f.joy && f.joy.cane; if (c) drawCane(g, c.x, c.y, f.anim, { face: c.face, left: 1 - c.t / c.T, th, ball: 1 - Math.max(0, c.gap) / JOY_DEF.caneGap, air: c.air, born: c.t, swap: c.swaps > 0, gone: clamp((c.t - c.T + 0.3) / 0.3, 0, 1) }); }
 export const joyBall = (g, f, w, th) => drawBall(g, w.x, w.y, w.dx, w.dy || 0, w.cane ? 8 : w.heavy ? 14 : 11, f.anim, false, th);
 export const orbKind = (w) => (w.cane ? 5 : w.heavy ? 6 : 4); /* 录像里光球的种类：4 普通，5 拐杖丢的，6 第三下那颗大的 */
-export function joyPlace(f) { const j = f.joy, m = j && j.moves[j.moves.length - 1]; return !m || m.k !== "robe" || m.t >= WRAP_IN + 0.1 ? null : m.t < WRAP_IN ? { x: m.x0, y: m.y0 } : { x: m.x1, y: m.y1, hide: true }; }
+export function joyPlace(f, th) { const j = f.joy, m = j && j.moves[j.moves.length - 1]; if (!m || m.k !== "robe") return null; const up = th === "winter" ? sackHop(m) : 0; return m.t >= WRAP_IN + 0.1 ? (up > 0 ? { x: f.x, y: f.y - up } : null) : m.t < WRAP_IN ? { x: m.x0, y: m.y0 } : { x: m.x1, y: m.y1, hide: true }; }
 export function joyOver(g, f, th) {
   if (f.laughT > 0 && f.st === "stun") drawLaugh(g, f.x, f.y - 92, f.anim, Math.min(1, f.laughT * 3), 1.15, f._hat); const j = f.joy; if (!j) return;
-  for (const m of j.moves) { if (m.k === "robe") drawWrap(g, m); else if (m.t < 0.32) drawBlink(g, { ...m, T: 0.32 }, th); if (m.k === "ult") drawBurst(g, m.x1, m.y1 - 46, JOY_DEF.laughR, m.t / 0.6, th); }
+  for (const m of j.moves) { if (m.k === "robe") { if (!(f.late && th === "winter")) drawWrap(g, m, th, f); } else if (m.t < 0.32) drawBlink(g, { ...m, T: 0.32 }, th); if (m.k === "ult") drawBurst(g, m.x1, m.y1 - 46, JOY_DEF.laughR, m.t / 0.6, th); }
   drawPops(g, j);
   if (f.st === "aim" && mine(f) && j.aim && j.aim.to) { const q = j.aim.to; drawAimSpot(g, f.x, f.y, q.x, q.y, JOY_DEF.laughR, JOY_DEF.range, f.anim, laughs(f, q, JOY_DEF.laughR).length, th); }
   if (mine(f) && !f.bot && Array.isArray(f.atkHold) && Math.hypot(f.atkHold[0], f.atkHold[1]) > 0.3 && !f.belt) { const [x, y] = f.atkHold, l = Math.hypot(x, y); g.save(); g.strokeStyle = "rgba(255,224,138,0.75)"; g.lineWidth = 2; g.setLineDash([12, 8]); g.beginPath(); g.moveTo(f.x + x / l * 24, f.y - 52 + y / l * 24); g.lineTo(f.x + x / l * 560, f.y - 52 + y / l * 560); g.stroke(); g.restore(); } /* 自己瞄的时候：光球会往哪飞 */
 }
+/* 「糖霜」的百衲衣要等所有人都画完再画：礼物盒就在对手脚边，不然会被对手挡住（fighter.js 的 drawLate） */
+export function joyLate(g, f, th) { if (th === "winter" && f.joy) for (const m of f.joy.moves) if (m.k === "robe") drawWrap(g, m, th, f); }
 /* 人机：什么时候留杖、换位。返回 true = 这一下按了重击 */
 export function botJoy(me, opp, ad, dir, iq) {
   const j = me.joy; if (!j || me.busy()) return false; const c = j.cane, close = ad < 175 || opp.threatening(190, me), back = dir > 0 ? me.x - 20 : me.world.width - 20 - me.x;

@@ -1,19 +1,19 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798408775";
-import { lungeOn } from "./settings.js?v=1798408775";
-import { sfx } from "./sfx.js?v=1798408775";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798408775";
-import { ride, mount, foam, KEEP } from "./cloud.js?v=1798408775";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798408775";
-import { skinOf, tintOf } from "./skins.js?v=1798408775";
-import { drawFx } from "./fx.js?v=1798408775";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798408775";
-import { spellById } from "./spells.js?v=1798408775";
-import { canDodgeAtk } from "./characters.js?v=1798408775";
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798408775";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798408775";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798408775";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798408775";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798408775";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798413816";
+import { lungeOn } from "./settings.js?v=1798413816";
+import { sfx } from "./sfx.js?v=1798413816";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798413816";
+import { ride, mount, foam, KEEP } from "./cloud.js?v=1798413816";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798413816";
+import { skinOf, tintOf } from "./skins.js?v=1798413816";
+import { drawFx } from "./fx.js?v=1798413816";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798413816";
+import { spellById } from "./spells.js?v=1798413816";
+import { canDodgeAtk } from "./characters.js?v=1798413816";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798413816";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798413816";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798413816";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798413816";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798413816";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -59,11 +59,11 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798408775";
-import { bareHand, joyPop, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh } from "./xiling.js?v=1798408775";
-import { hareUnder, hareOver, hareHit, hareMound, lampRow, lampOn, soilOf } from "./winter-hare-fx.js?v=1798408775"; /* 闲材的「雪兔」 */
-import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, sealOn, glowOf } from "./winter-aurora-fx.js?v=1798408775"; /* 乐尼的「极光」 */
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798408775";
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798413816";
+import { bareHand, joyPop, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh, sackOff, joyLate } from "./xiling.js?v=1798413816";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, lampOn, soilOf } from "./winter-hare-fx.js?v=1798413816"; /* 闲材的「雪兔」 */
+import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, sealOn, glowOf } from "./winter-aurora-fx.js?v=1798413816"; /* 乐尼的「极光」 */
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798413816";
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -1356,7 +1356,7 @@ export class Fighter {
     if (info.seal && this.ccImm > 0) { this.fx.text(this.x, this.y - 125, "免疫", "#b7c3ff"); if (info.sealOnly) return "immune"; info = { ...info, seal: 0 }; } // 哀·终期间不被破魔
     if (info.seal) { this.sealT = Math.max(this.sealT || 0, info.seal); this.fx.text(this.x, this.y - 125, "被破魔", "#c9a6ff", true); if (info.sealOnly) return "sealed"; } // 破魔躲不掉
     if (this.char.analyze && !info.seal && !info.sure && !(this.inv > 0) && !(this.sightCd > 0) && (info.dmg > 0 || info.cc)) return this.seeThrough(info); // 尘洛·看透：自动闪开这一下（破魔、必中的箭躲不掉）
-    if (this.char.joy && joyRobe(this, info)) return "dodged"; /* 喜灵·百衲衣：裹走，这一下没打着 */
+    if (this.char.joy && joyRobe(this, info, skinOf(this.char))) return "dodged"; /* 喜灵·百衲衣：裹走，这一下没打着 */
     const brk = info.sure && this.st === "dodge"; // 西蒙大招：闪避躲不掉，闪到一半直接被打断
     if (brk) this.fx.text(this.x, this.y - 125, "闪避被打断", "#ffb3b3", true);
     if (this.inv > 0 && !(info.sure && (this.st === "dodge" || this.inv < 0.5))) {
@@ -1880,13 +1880,13 @@ export class Fighter {
     this.walls = (s.wl || []).map(([x, y, t, z]) => ({ x, y, t, z, h: 120, w: 18 }));
     if (s.mn !== undefined) loadMinions(this, s.mn, s.y); // 凯里的分灵：位置、倒戈、称王
     if (s.md !== undefined) loadMend(this, s.md); /* 普利斯：补丁、百衲衣 */
-    if (s.jy !== undefined) loadJoy(this, s.jy, s.y); /* 喜灵：拐杖、百衲衣、刚刚瞬移过；谁在笑 */
+    if (s.jy !== undefined) loadJoy(this, s.jy, s.y, () => skinOf(this.char)); /* 喜灵：拐杖、百衲衣、刚刚瞬移过；谁在笑 */
     if (s.gu !== undefined) loadGuard(this, s.gu); // 高尔德：硬化、盾墙、存的伤害
   }
 
   // ---------- 绘制 ----------
   drawBack(ctx) { if (this._aur) auroraBack(ctx, this, 0); } /* 谁都没画的时候先画的背景（arena.js 叫） */
-  drawLate(ctx) { if (this._hare) hareOver(ctx, this, 0); if (this._aur) auroraOver(ctx, this, 0); } /* 所有人都画完了再画的（arena.js 叫，叫之前记 late）：「雪兔」打中的爪印不会被对手挡住 */
+  drawLate(ctx) { if (this._hare) hareOver(ctx, this, 0); if (this._aur) auroraOver(ctx, this, 0); if (this.joy) joyLate(ctx, this, skinOf(this.char)); } /* 所有人都画完了再画的（arena.js 叫，叫之前记 late）：「雪兔」打中的爪印不会被对手挡住 */
   draw(ctx) {
     const C = this.C, x = this.x, y = this.y, f = this.face, G = this.world.ground;
     if (this.windTrail && this.windTrail.length) drawWindTrail(ctx, this.windTrail, this.anim); // 藤希乘风的风痕
@@ -1993,7 +1993,7 @@ export class Fighter {
       ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = this.isMe ? "rgba(243,210,122,0.85)" : this.isAlly ? "rgba(120,200,255,0.75)" : "rgba(255,110,120,0.6)"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, G + 2, 27, 7, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
-    const jp = joyPlace(this); if (jp) { ctx.save(); if (jp.hide) { ctx.beginPath(); ctx.rect(x, y, 0, 0); ctx.clip(); } else ctx.translate(jp.x - x, jp.y - y); } /* 喜灵·百衲衣：先在原来的地方裹起来，飞过去的那一下只看见布 */
+    const jp = joyPlace(this, skinOf(this.char)); if (jp) { ctx.save(); if (jp.hide) { ctx.beginPath(); ctx.rect(x, y, 0, 0); ctx.clip(); } else ctx.translate(jp.x - x, jp.y - y); } /* 喜灵·百衲衣：先在原来的地方裹起来，飞过去的那一下只看见布 */
     const cloud = this.char.wind ? ride(this.rig || (this.rig = {}), { on: this.windCloud(), an: this.anim, vx: this.vx, vz: this.belt ? this.vz : 0, vy: this.vy, face: f, ground: this.ground, top: this.spdV, big: this.rideT > 0, wide: skinOf(this.char) === "illustrated" ? 1.15 : 1 }) : null, onCloud = cloud && skinOf(this.char) !== "forestChild"; // 藤希风势满：踩着云走（cloud.js）
     if (this.char.wind && !this.ko && (this.wind || 0) > 55 && Math.abs(this.vx || 0) > 120) { // 藤希风势高：身后几道风线
       ctx.save(); ctx.fillStyle = C.glow; const k = (this.wind - 55) / 45, dir = Math.sign(this.vx), a = ctx.globalAlpha;
@@ -2092,7 +2092,7 @@ export class Fighter {
       poolAge: this.poolVisual ? this.anim-this.poolVisual.at : -1, poolBack:this.poolVisual?.dir===-f,
       waveAge: this.waveVisual ? this.anim-this.waveVisual.at : -1, waveBack:this.waveVisual?.dx*f<0,
       waveAngle: this.waveVisual ? Math.atan2(this.waveVisual.dy,Math.abs(this.waveVisual.dx))*180/Math.PI : 0,
-      guardUp: this.st === "block" || (this.wallT > 0 && this.wallDir === f), guardBlock: this.st === "block", bare: bareHand(this),
+      guardUp: this.st === "block" || (this.wallT > 0 && this.wallDir === f), guardBlock: this.st === "block", bare: bareHand(this), sack: !!this.joy && sackOff(this),
       char: this.char, tideBack: this.tideCastFace!=null && this.tideCastFace!==f, tideShift: this.tideShift, tideDash: this.tideDash, tideLand: this.tideLand, skillPending: this.skillPending, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, dodgeBack: this.dodgeBack, dodgeVertical: this.dodgeVertical, constT: this.constT, empowered: this.remote ? this.illustratedEmpower === 2 : this.empOn, empowering: this.remote ? this.illustratedEmpower === 1 : this.empT > 0, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
     }

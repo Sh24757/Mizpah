@@ -217,11 +217,17 @@ export const sfx = {
   dress(id, voice) { worn[id] = voice || null; }, /* 这个角色现在穿的皮肤有没有自己的声线 */
   ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */
   paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
-  joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走、laugh 一片大笑、giggle 笑出声 */
+  joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走（「糖霜」是 sack：礼物袋装走）、laugh 一片大笑、giggle 笑出声 */
     if (throttle("joy-" + k, k === "giggle" ? 160 : 60)) return;
     if (k === "blink") { tn({ dur: 0.16, f: 520, f1: 1560, vol: 0.06 }); nz({ dur: 0.14, f: 2800, type: "highpass", vol: 0.08 }); tn({ at: 0.04, dur: 0.05, f: 210, f1: 120, type: "square", lp: 900, vol: 0.1 }); } /* 最后一声：拐杖戳在地上 */
     else if (k === "swap") { tn({ dur: 0.12, f: 1560, f1: 620, vol: 0.05 }); tn({ at: 0.07, dur: 0.14, f: 620, f1: 1860, vol: 0.055 }); nz({ dur: 0.16, f: 3000, type: "highpass", vol: 0.07 }); }
     else if (k === "robe") { nz({ dur: 0.16, f: 700, f1: 2200, q: 0.6, vol: 0.2, a: 0.02 }); nz({ at: 0.18, dur: 0.2, f: 1800, f1: 600, q: 0.6, vol: 0.16, a: 0.02 }); tn({ at: 0.18, dur: 0.16, f: 880, f1: 1320, type: "triangle", vol: 0.04 }); } /* 布裹起来、再抖开 */
+    else if (k === "sack") { /* 跟画面一拍一拍对着：袋子往上一套、绳一勒、一路铃铛、落地、噗地吐出来、弹簧弹出笑脸 */
+      nz({ dur: 0.1, f: 520, f1: 2000, q: 0.6, vol: 0.17, a: 0.015 }); nz({ at: 0.08, dur: 0.045, f: 3400, f1: 4600, q: 1.6, vol: 0.1 });
+      [2093, 2637, 2349, 3136].forEach((f, i) => ring(f, 0.16, 0.022, 0.1 + i * 0.03)); nz({ at: 0.2, dur: 0.09, f: 420, f1: 150, type: "lowpass", vol: 0.17 });
+      tn({ at: 0.25, dur: 0.07, f: 300, f1: 1150, vol: 0.085 }); nz({ at: 0.25, dur: 0.1, f: 2400, f1: 900, q: 0.7, vol: 0.09 }); [1047, 1319, 1568, 2093].forEach((f, i) => ring(f, 0.32, 0.03, 0.28 + i * 0.045));
+      for (let i = 0; i < 5; i++) tn({ at: 0.42 + i * 0.042, dur: 0.045, f: i % 2 ? 300 + i * 14 : 520 - i * 26, f1: i % 2 ? 500 - i * 20 : 310, type: "triangle", vol: 0.05 - i * 0.008 });
+    }
     else if (k === "bell") { ring(1568, 0.34, 0.045); ring(2093, 0.4, 0.035, 0.05); nz({ dur: 0.1, f: 5200, type: "highpass", vol: 0.05 }); } /* 冬天皮肤：铃铛打中 */
     else if (k === "laugh") { haha(7, 440, 0.03, 0.3); haha(6, 600, 0.026, 0.42); }
     else haha(3, 620, 0.045);
