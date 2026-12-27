@@ -128,10 +128,11 @@ export function drawBowFx(g,s,cam=0,char=s.char){
   }
 }
 
-// 记仇由战斗计时器驱动，连续受击会重播红光。
+// 记仇由战斗计时器驱动，连续受击会重播红光。grudgeMax：这一次一共多久（天赋「记仇到底」会翻倍）；
+// 以前只按 4 秒算，翻倍以后光圈半径成了负数，浏览器报错，不死长夜整个屏幕花掉。
 export function drawGrudge(g,s,cam=0,char=s.char){
   if(!(s.grudgeT>0) || s.hp<=0) return;
-  const age=char.grudge.t-s.grudgeT,t=s.anim,fade=Math.min(1,s.grudgeT/.55);
+  const age=Math.max(0,(s.grudgeMax||char.grudge.t)-s.grudgeT),t=s.anim,fade=Math.min(1,s.grudgeT/.55);
   g.save();g.translate(s.x-cam,s.y);g.scale(s.face||1,1);
   const alpha=g.globalAlpha*fade;
   if(age<.38){

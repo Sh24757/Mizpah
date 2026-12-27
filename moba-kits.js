@@ -9,7 +9,7 @@
      aim 瞄准时地上画什么：line 一条（r 多远、w 半宽）、arc 扇形（a 张多开）、ring 身边一圈、spot 落在一个地方（R 落点多大）、self 只对自己
      act 动作 [姿势, 多久, 打出去, 收手]，spd 飞多快（自动瞄准算提前量），go(E, u, a 朝哪, off 落点, lv 几级, W 取威力) 放出来
      ai 电脑什么时候用：k 是 hit 打人、in 冲上去、out 躲开、both 都行、buff 要打起来时、mend 给队友，wave 能不能拿来清兵 */
-import * as F from "./brawl-fx.js?v=1798352181";
+import * as F from "./brawl-fx.js?v=1798389944";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), cos = Math.cos, sin = Math.sin, { ink, out } = F, HAND = 27;
 const muzzle = (u, a, d = 24) => ({ x: u.x + cos(a) * d, y: u.y + sin(a) * d });

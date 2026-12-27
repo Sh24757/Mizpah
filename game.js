@@ -1,41 +1,41 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798352181";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798352181";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798352181";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798352181";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798352181";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798352181";
-import { randomCastle } from "./room-gen.js?v=1798352181";
-import { hitProps, drawProps } from "./props.js?v=1798352181";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798352181";
-import { LOST } from "./lost-city.js?v=1798352181"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798352181";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798352181";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798352181";
-import { keyAction } from "./keybinds.js?v=1798352181";
-import { shakeMul, lungeOn } from "./settings.js?v=1798352181";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798389944";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798389944";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798389944";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798389944";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798389944";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798389944";
+import { randomCastle } from "./room-gen.js?v=1798389944";
+import { hitProps, drawProps } from "./props.js?v=1798389944";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798389944";
+import { LOST } from "./lost-city.js?v=1798389944"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798389944";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798389944";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798389944";
+import { keyAction } from "./keybinds.js?v=1798389944";
+import { shakeMul, lungeOn } from "./settings.js?v=1798389944";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798352181";
-import { sfx } from "./sfx.js?v=1798352181";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798352181";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798352181";
-import { holdAttack } from "./controls.js?v=1798352181";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798352181";
-import { skinOf } from "./skins.js?v=1798352181";
-import { drawFx } from "./fx.js?v=1798352181";
-import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798352181";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798352181";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798352181";
-import { ride, mount, foam } from "./cloud.js?v=1798352181";
-import { heroKit } from "./game-heroes.js?v=1798352181"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { bareHand, drawBall } from "./xiling.js?v=1798352181";
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798352181"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798352181"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798389944";
+import { sfx } from "./sfx.js?v=1798389944";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798389944";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798389944";
+import { holdAttack } from "./controls.js?v=1798389944";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798389944";
+import { skinOf } from "./skins.js?v=1798389944";
+import { drawFx } from "./fx.js?v=1798389944";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798389944";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798389944";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798389944";
+import { ride, mount, foam } from "./cloud.js?v=1798389944";
+import { heroKit } from "./game-heroes.js?v=1798389944"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { bareHand, drawBall } from "./xiling.js?v=1798389944";
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798389944"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798389944"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798352181";
-import { makeStreet, streetKit } from "./street.js?v=1798352181";
-import { nightKit } from "./night.js?v=1798352181";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798389944";
+import { makeStreet, streetKit } from "./street.js?v=1798389944";
+import { nightKit } from "./night.js?v=1798389944";
 
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
@@ -788,7 +788,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (K && K.hurt) { dmg = K.hurt(dmg, fromX, src); if (dmg == null) return; } /* 岩心恒定 / 减伤、尘洛看透、高尔德举盾 / 盾墙 / 硬化、潮琳记下伤害、藤希掉风势 */
     dmg = B.hurt(dmg, fromX, src); if (dmg == null) return; /* 天赋：残影、拼刀、月钟躲开这一下，各种减伤，荆棘、反震还手 */
     if (S.mods.guard && !(P.guardCd > 0) && dmg > 0) { P.guardCd = 5; setBase(P, Math.round(P.max * 0.15), 4); text(P.x, P.y - 120, "后手", "#9fe7ff"); } /* 天赋·后手：5 秒一次，挨打前先出一层盾 */
-    if (char.grudge) P.grudgeT = char.grudge.t * (S.mods.x_grudge ? 2 : 1); // 西蒙：记仇
+    if (char.grudge) P.grudgeT = P.grudgeMax = char.grudge.t * (S.mods.x_grudge ? 2 : 1); // 西蒙：记仇
     if (P.barrier > 0 && dmg > 0) { // 护盾：有盾时这一下减 10%，先扣盾，打破了剩下的扣血
       const want = dmg * 0.9; let a; if (want <= P.barrier) { a = Math.max(1, Math.round(want)); dmg = 0; } else { a = P.barrier; dmg = Math.max(0, Math.round(want - P.barrier)); }
       absorb(P, a); text(P.x - 18, P.y - 100, "盾 -" + Math.round(a), "#e9f2ff");
@@ -2043,33 +2043,45 @@ export function createGame(canvas, char, hooks = {}) {
     }
   }
 
+  /* 画面的保险：哪一样东西画到一半出错，就跳过那一样，画笔还原，别的照常画。
+     没有它的时候（2026-12-27 以前），一个特效出错，画笔就停在那儿没还原，后面每一帧越画越歪，整个屏幕花掉、血条也没了。
+     lens：这一层的画笔从哪里开始（震屏、镜头上下移都算在里面），出错以后照它摆回去 */
+  const pen = ctx; let lens = null, oopsN = 0;
+  function oops(e) { if (oopsN++ < 5) (window.reportError || console.error)(e); } /* 照样报出来，不然以后查不到 */
+  function part(fn) {
+    try { fn(); } catch (e) {
+      oops(e); const at = ctx; ctx = pen; for (let i = 0; i < 64; i++) { pen.restore(); if (at !== pen) at.restore(); } /* 多还原几次没关系；at：正在画像素小人的那张小画布，也一起还原 */
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; ctx.shadowBlur = 0; ctx.filter = "none"; ctx.setLineDash([]); ctx.save(); lens();
+    }
+  }
   function draw() {
-    ctx.save();
-    if (S.shake > 1) { const sk = S.shake * shakeMul(); ctx.translate(rand(-sk, sk), rand(-sk, sk)); } /* 不到一个像素的晃动看不出来，只会让画面发虚 */
-    if (S.camY) ctx.translate(0, -Math.round(S.camY)); /* 往下挖的关卡：整个世界跟着镜头上下移 */
-    drawBG();
-    WY.drawUnder(ctx, S.cam, S.time); // 伪源：连接花的丝、肉浪、分裂花
-    if (S.big) FO.under(ctx, S.cam, W, S.time); /* 地上的火、冰锥的影子、瞄准线、土包 */
+    const sk = S.shake > 1 ? S.shake * shakeMul() : 0, sx = sk && rand(-sk, sk), sy = sk && rand(-sk, sk); /* 不到一个像素的晃动看不出来，只会让画面发虚 */
+    lens = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (sk) ctx.translate(sx, sy); if (S.camY) ctx.translate(0, -Math.round(S.camY)); }; /* camY：往下挖的关卡，整个世界跟着镜头上下移 */
+    ctx.save(); lens();
+    part(drawBG);
+    part(() => WY.drawUnder(ctx, S.cam, S.time)); // 伪源：连接花的丝、肉浪、分裂花
+    if (S.big) part(() => FO.under(ctx, S.cam, W, S.time)); /* 地上的火、冰锥的影子、瞄准线、土包 */
     frameN++; crowd = seenN; seenN = 0;
-    for (const f of S.foes) { drawFoe(f); const x = f.x - S.cam; if (x > -90 && x < W + 90 && !f.under) B.mark(ctx, f, x); } /* mark：冰、火、毒、标记 */
-    if (S.big) FO.over(ctx, S.cam, W, S.time);
-    B.drawUnder(ctx, S.cam); /* 天赋：阵法、灯光、陷阱、地上的火 */
-    if (K && K.drawUnder) K.drawUnder(ctx, S.cam); /* 水潭、风痕、凯里的手下 */
-    drawPlayer();
-    if (K && K.drawOver) K.drawOver(ctx, S.cam); /* 水弹、盾墙、恒定 */
-    B.drawOver(ctx, S.cam); /* 天赋：环刃、飞刀、雷、流星、月灵 */
-    if (S.big) SK.drawOver(ctx, S.cam, W, S.time); /* 守夜石像、大弩箭、钟声、提示字 */
-    if (LV && LV.drawFront) LV.drawFront(ctx, env()); /* 剧情关卡：落石、士兵、挡在人前面的石料 */
-    if (lost()) LOST.drawFront(ctx, LCX()); /* 遗落王城：水、瀑布、没找到的密室 */
-    drawFX();
-    drawAim();
-    if (S.plats && S.plats.tiles && S.lit) drawDark(); /* 主题地宫：看不见的地方是黑的 */
+    for (const f of S.foes) part(() => { drawFoe(f); const x = f.x - S.cam; if (x > -90 && x < W + 90 && !f.under) B.mark(ctx, f, x); }); /* mark：冰、火、毒、标记 */
+    if (S.big) part(() => FO.over(ctx, S.cam, W, S.time));
+    part(() => B.drawUnder(ctx, S.cam)); /* 天赋：阵法、灯光、陷阱、地上的火 */
+    if (K && K.drawUnder) part(() => K.drawUnder(ctx, S.cam)); /* 水潭、风痕、凯里的手下 */
+    part(drawPlayer);
+    if (K && K.drawOver) part(() => K.drawOver(ctx, S.cam)); /* 水弹、盾墙、恒定 */
+    part(() => B.drawOver(ctx, S.cam)); /* 天赋：环刃、飞刀、雷、流星、月灵 */
+    if (S.big) part(() => SK.drawOver(ctx, S.cam, W, S.time)); /* 守夜石像、大弩箭、钟声、提示字 */
+    if (LV && LV.drawFront) part(() => LV.drawFront(ctx, env())); /* 剧情关卡：落石、士兵、挡在人前面的石料 */
+    if (lost()) part(() => LOST.drawFront(ctx, LCX())); /* 遗落王城：水、瀑布、没找到的密室 */
+    part(drawFX);
+    part(drawAim);
+    if (S.plats && S.plats.tiles && S.lit) part(drawDark); /* 主题地宫：看不见的地方是黑的 */
     ctx.restore();
-    if (LV && LV.drawOver) LV.drawOver(ctx, env()); /* 剧情关卡：夜色、火把光 */
-    WY.drawOver(ctx, S.cam, S.time, W, H); // 伪源的长夜
+    lens = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0); lens(); /* 从这里开始贴着屏幕画 */
+    if (LV && LV.drawOver) part(() => LV.drawOver(ctx, env())); /* 剧情关卡：夜色、火把光 */
+    part(() => WY.drawOver(ctx, S.cam, S.time, W, H)); // 伪源的长夜
     if (S.flash > 0) { ctx.fillStyle = `rgba(220,240,255,${S.flash})`; ctx.fillRect(0, 0, W, H); }
     if (S.slow > 0) { ctx.fillStyle = "rgba(120,200,255,0.06)"; ctx.fillRect(0, 0, W, H); }
-    drawHUD();
+    part(drawHUD);
   }
 
   let speed = 1; /* 动作速度（站长权限） */
@@ -2089,7 +2101,7 @@ export function createGame(canvas, char, hooks = {}) {
       if (S.aiming) dt *= 0.08; // 瞄大招时世界几乎静止
       S.flash = Math.max(0, S.flash - dt * 2);
       S.shake = Math.max(0, S.shake - (dt || 0.016) * 30);
-      if (dt > 0 && !S.choosing) { update(dt); spikeCheck(dt); }
+      if (dt > 0 && !S.choosing) try { update(dt); spikeCheck(dt); } catch (e) { oops(e); } /* 算错了也接着画，至少还能暂停、退出、拿到源晶 */
     }
     draw();
   }
