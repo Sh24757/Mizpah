@@ -3,9 +3,9 @@
      think      每个人自己：买装备、加点、对线补刀、打野、抓人、打架、撤退、回城、躲技能
    难度（MOBA_LEVELS）只改：多久想一次、瞄得准不准、躲不躲、算不算提前量、大局想得多不多，还有伤害倍数。
    位置（role）：top 对抗路、jungle 打野、mid 中路、bot 发育路、sup 游走（跟着发育路）。 */
-import { ITEMS, nextBuy } from "./moba-items.js?v=1798322546";
+import { ITEMS, nextBuy } from "./moba-items.js?v=1798350492";
 
-const cos = Math.cos, sin = Math.sin, hypot = Math.hypot, rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
+const cos = Math.cos, sin = Math.sin, hypot = (x, y) => Math.sqrt(x * x + y * y), rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const LANES = ["top", "mid", "bot"];
 
 /* 一个人现在有多能打：血、等级、经济、大招好没好 */
@@ -13,7 +13,8 @@ export const power = (u) => (0.25 + 0.75 * u.hp / u.max) * (1 + 0.075 * u.lv) * 
 
 /* ================= 教练 ================= */
 export function makeBrain(E, t) {
-  const B = { t, wait: 0, lane: {}, goal: null, goalT: 0, late: false, split: null };
+  const B = { t, wait: 0, lane: {}, goal: null, goalT: 0, late: false, sig: null };
+  B.hear = (s) => { B.sig = { ...s, until: E.S.time + s.t }; if (s.k === "push") { B.goal = { k: "push", lane: s.lane }; B.goalT = s.t; } }; /* 有人叫：moba.js 的 signal */
   B.tick = (dt) => { if ((B.wait -= dt) > 0) return; B.wait = 0.5; const S = E.S, M = S.M;
     for (const k of LANES) {
       const len = M.lanes[k].len, stand = (q) => S.still.filter((w) => w.team === q && !w.dead && (w.lane === k || w.kind === "core")).map((w) => ({ w, s: M.laneOf(k, w.x, w.y, t)[0] })).sort((a, b) => (q === t ? b.s - a.s : a.s - b.s))[0], own = stand(t), foe = stand(1 - t); let a = -1, b = 1e9, na = 0, nb = 0;
@@ -54,11 +55,12 @@ function decide(E, u, A) {
   const S = E.S, B = S.brains[u.team], hp = u.hp / u.max, T = A.T, d = T ? E.dist(u, T) : 1e9, L = u.L; scan(E, u, A); const inWell = hypot(u.x - S.M.well[u.team][0], u.y - S.M.well[u.team][1]) < 340; if (inWell && hp < 0.93) { A.mode = "heal"; return; }
   const low = 0.3 * A.nerve, tough = u.lockT > 0 || u.shield > u.max * 0.15 || u.spare; if (A.foes.length && !tough && ((hp < low && A.near < 760 && !(T && T.hp < T.max * 0.12 && d < reach(u) + 60)) || (A.r < 0.62 * A.nerve && A.near < 640))) { A.mode = "flee"; return; } if (A.mode === "flee" && A.foes.length && A.near < 700 && hp < low + 0.15) return;
   if (hp < 0.34 || (hp < 0.5 && A.mode === "home")) { A.mode = "home"; return; }
-  if (T && !(A.their && A.r < 1.5)) { const pushy = A.r > 1.12 || (T.hp / T.max < 0.42 && hp > 0.45 && A.r > 0.85) || (u.role === "jungle" && A.gank && A.r > 0.9), bonus = B.goal || B.late ? 80 : 0; if (pushy && d < 560 + bonus) { A.mode = "fight"; return; } if (d < reach(u) + T.r + 60 && hp > 0.45 && A.r > 0.75) { A.mode = "poke"; return; } }
+  if (T && !(A.their && A.r < 1.5)) { const pushy = A.r > 1.02 || (T.hp / T.max < 0.45 && hp > 0.42 && A.r > 0.8) || (u.role === "jungle" && A.gank && A.r > 0.9), bonus = B.goal || B.late ? 80 : 0; if (pushy && d < 560 + bonus) { A.mode = "fight"; return; } if (d < reach(u) + T.r + 60 && hp > 0.45 && A.r > 0.75) { A.mode = "poke"; return; } }
+  const sig = B.sig && B.sig.until > S.time && B.sig.who !== u ? B.sig : null; if (sig && sig.k === "come" && !sig.who.dead && E.dist(u, sig.who) < 3600) { if (E.dist(u, sig.who) > 420) { A.mode = "go"; A.job = { x: sig.who.x, y: sig.who.y, r: 260 }; return; } } else if (sig && sig.k === "back" && hypot(u.x - sig.x, u.y - sig.y) < 1500) { A.mode = "flee"; return; }
   if (B.need && !(B.goal && B.goal.k === "push" && B.up >= 1)) { const w = B.need, q = E.dist(u, w), few = S.units.filter((v) => v.team === u.team && !v.dead && E.dist(v, w) < q).length; if (q < 420 || (few < (w.tier >= 3 ? 5 : 3) && q < (w.tier >= 3 ? 5000 : 2400))) { A.mode = "go"; A.job = { x: w.x, y: w.y, r: 190, w }; return; } }
   const G = B.goal; if (G && G.camp && (E.dist(u, G.camp) < 2600 || G.k === "shadow") && !(u.me)) { if (u.role !== "top" || G.k === "shadow" || E.dist(u, G.camp) < 1400) { A.mode = "beast"; A.camp = G.camp; return; } }
   if (u.role === "jungle" && !(G && G.k === "push" && (B.late || B.up >= 2))) { jungle(E, u, A, B, L); return; }
-  let k = u.lane || "mid"; if (G && G.k === "push" && (B.late || B.up >= 2)) { k = G.lane; if (u.role === "top" && B.up < 2) k = B.side(G.lane); } else if (B.late) k = u.role === "top" ? B.side("mid") : u.role === "bot" || u.role === "sup" ? (B.lane.bot.won > 0 || B.lane.bot.lost > 0 ? "mid" : "bot") : "mid"; else if (u.role === "sup" && S.units.some((v) => v.team === u.team && v.role === "bot" && v.dead && v.wait - v.deadT > 6)) k = "mid"; A.mode = "lane"; A.lane = k;
+  let k = u.lane || "mid"; if (G && G.k === "push" && (B.late || B.up >= 2 || sig)) { k = G.lane; if (u.role === "top" && B.up < 2) k = B.side(G.lane); } else if (B.late) k = u.role === "top" ? B.side("mid") : u.role === "bot" || u.role === "sup" ? (B.lane.bot.won > 0 || B.lane.bot.lost > 0 ? "mid" : "bot") : "mid"; else if (u.role === "sup" && S.units.some((v) => v.team === u.team && v.role === "bot" && v.dead && v.wait - v.deadT > 6)) k = "mid"; A.mode = "lane"; A.lane = k;
 }
 /* 打野：先去最近的窝；有人冲得太前就去抓 */
 function jungle(E, u, A, B, L) {
@@ -69,14 +71,14 @@ function jungle(E, u, A, B, L) {
 }
 
 export function think(E, u, dt) {
-  const S = E.S, A = u.ai, L = u.L; if ((A.shopT -= dt) <= 0) { A.shopT = rand(0.8, 1.4); if (!u.me || E.isAuto()) shop(E, u); } points(E, u); if (u.dead) return; for (const k of ["t", "sideT", "stepT", "castT"]) A[k] -= dt; if (u.stunT > 0 || u.goldT > 0 || u.rockT > 0) { u.mx = u.my = 0; if (u.stunT > 0.3 && u.spell === "ai" && u.spellCd <= 0 && Math.random() < L.dodge * dt * 5) E.spell(u, 0); return; }
+  const S = E.S, A = u.ai, L = u.L; /* 一秒想二十来次就够了，中间那几帧照着上一次的方向走 */ if ((A.acc = (A.acc || 0) + dt) < 0.045 && !u.dead) { if (A.mv && !(u.recall > 0)) { u.mx = A.mv[0]; u.my = A.mv[1]; } return; } dt = A.acc; A.acc = 0; A.mv = null; if ((A.shopT -= dt) <= 0) { A.shopT = rand(0.8, 1.4); if (!u.me || E.isAuto()) shop(E, u); } points(E, u); if (u.dead) return; for (const k of ["t", "sideT", "stepT", "castT"]) A[k] -= dt; if (u.stunT > 0 || u.goldT > 0 || u.rockT > 0) { u.mx = u.my = 0; if (u.stunT > 0.3 && u.spell === "ai" && u.spellCd <= 0 && Math.random() < L.dodge * dt * 5) E.spell(u, 0); return; }
   if (A.t <= 0) { A.t = L.react * rand(0.75, 1.25); decide(E, u, A); } if (A.sideT <= 0) { A.sideT = rand(0.8, 2.2); if (Math.random() < 0.55) A.side *= -1; } if (A.T && (A.T.dead || !E.alivePick(A.T) || !E.shown(A.T, u.team))) A.T = null;
   let m = [0, 0]; if (u.recall > 0) { if (A.mode !== "home" || A.near < 620) u.recall = 0; else { u.mx = u.my = 0; return; } }
   if (A.mode === "heal") { const [x, y] = S.M.well[u.team]; m = hypot(u.x - x, u.y - y) > 120 ? E.goTo(u, x, y, dt) : [0, 0]; }
   else if (A.mode === "home") m = goHome(E, u, A, dt); else if (A.mode === "flee") m = flee(E, u, A, dt); else if (A.mode === "fight" && A.T) m = fight(E, u, A, dt, true); else if (A.mode === "poke" && A.T) m = fight(E, u, A, dt, false); else if (A.mode === "beast" && A.camp) m = hunt(E, u, A, dt); else if (A.mode === "go" && A.job) m = goJob(E, u, A, dt); else m = laning(E, u, A, dt);
   help(E, u, A); m = dodge(E, u, A, m, L);
   /* 卡住了：横着让一步 */
-  let l = hypot(m[0], m[1]); if (l > 1) { m[0] /= l; m[1] /= l; l = 1; } if (l > 0.4 && !u.act && !u.run && !u.wind && u.moved < u.st.spd * dt * 0.2 && !(u.rootT > 0) && !(u.slowT > 0)) { if ((A.stuck += dt) > 0.5) { A.stuck = 0; A.side *= -1; u.nav = null; const q = Math.atan2(m[1], m[0]) + A.side * rand(1, 2); A.sx = cos(q); A.sy = sin(q); A.stepT = 0.3; } } else A.stuck = 0; u.mx = m[0]; u.my = m[1];
+  let l = hypot(m[0], m[1]); if (l > 1) { m[0] /= l; m[1] /= l; l = 1; } if (l > 0.4 && !u.act && !u.run && !u.wind && u.moved < u.st.spd * dt * 0.2 && !(u.rootT > 0) && !(u.slowT > 0)) { if ((A.stuck += dt) > 0.5) { A.stuck = 0; A.side *= -1; u.nav = null; const q = Math.atan2(m[1], m[0]) + A.side * rand(1, 2); A.sx = cos(q); A.sy = sin(q); A.stepT = 0.3; } } else A.stuck = 0; u.mx = m[0]; u.my = m[1]; A.mv = m;
 }
 
 /* ---------- 回城、撤退 ---------- */
@@ -93,7 +95,7 @@ function goJob(E, u, A, dt) { const J = A.job, d = hypot(J.x - u.x, J.y - u.y); 
 /* 瞄一个人：算提前量，再瞄歪一点。返回 [朝哪, 落点]，够不着返回空 */
 function aimAt(E, u, t, s, err = 1) { const L = u.L, d = E.dist(u, t), T = ((s.spd ? d / s.spd : 0) + (s.aim.k === "spot" && !s.aim.fix ? 0.45 : s.act ? s.act[2] : 0)) * L.lead, x = t.x + (t.vx || 0) * T - u.x, y = t.y + (t.vy || 0) * T - u.y, l = hypot(x, y) || 1, R = s.aim.r || 200, a = Math.atan2(y, x) + rand(-L.aim, L.aim) * 0.6 * err, m = Math.min(l, R); return [a, [cos(a) * m, sin(a) * m]]; }
 /* 一条线、一圈里能打到几个 */
-function count(E, u, s, a, off) { const q = s.aim, c = q.k === "spot" ? { x: u.x + (q.fix ? cos(a) * q.r : off[0]), y: u.y + (q.fix ? sin(a) * q.r : off[1]) } : u; let n = 0; for (const v of E.foes(u)) { const x = v.x - u.x, y = v.y - u.y; let hit = false; if (q.k === "line") { const p = x * cos(a) + y * sin(a); hit = p > 0 && p < q.r && Math.abs(-x * sin(a) + y * cos(a)) < q.w + v.r; } else if (q.k === "arc") hit = hypot(x, y) < q.r && Math.abs(E.diff(Math.atan2(y, x), a)) < q.a / 2; else hit = hypot(v.x - c.x, v.y - c.y) < (q.k === "spot" ? q.R : q.r); if (hit) n += v.kind === "hero" ? 3 : 1; } return n; }
+function count(E, u, s, a, off) { const q = s.aim, c = q.k === "spot" ? { x: u.x + (q.fix ? cos(a) * q.r : off[0]), y: u.y + (q.fix ? sin(a) * q.r : off[1]) } : u; let n = 0; for (const v of E.foes(u)) { if (v.dead) continue; const x = v.x - u.x, y = v.y - u.y; let hit = false; if (q.k === "line") { const p = x * cos(a) + y * sin(a); hit = p > 0 && p < q.r && Math.abs(-x * sin(a) + y * cos(a)) < q.w + v.r; } else if (q.k === "arc") hit = hypot(x, y) < q.r && Math.abs(E.diff(Math.atan2(y, x), a)) < q.a / 2; else hit = hypot(v.x - c.x, v.y - c.y) < (q.k === "spot" ? q.R : q.r); if (hit) n += v.kind === "hero" ? 3 : 1; } return n; }
 /* 打架时放技能。all：全力打 */
 function skills(E, u, A, T, d, all) {
   if (A.castT > 0 || u.lock > 0 || u.run) return; const L = u.L, hp = u.hp / u.max, th = T.hp / T.max; for (const i of [2, 1, 0]) { const s = u.K.s[i], q = s.ai; if (!u.sk[i] || u.cd[i] > 0) continue; const R = q.r || s.aim.r; let go = null;

@@ -1,18 +1,18 @@
 /* 长夜争锋怎么画（2026-12-27）：镜头、地图、人、小兵、塔、特效、看不见的地方变暗，上面一层是血条、比分、小地图。规则在 moba.js，这里只看，不改场上的东西。
    两张画布叠着（跟长夜乱斗一样）：下面 3D（brawl-gl.js 的 Stage，开了 fog），上面 2D。摇杆、技能键、商店是网页元素，在 moba-ui.js。 */
-import { place, Aff } from "./brawl-gl.js?v=1798322546";
-import { Figure } from "./brawl-men.js?v=1798322546";
-import { props } from "./brawl-map.js?v=1798322546";
-import { openStage, sizeStage, pace, lite, word, label, BLUE, RED, MINE, GOLD } from "./brawl-view.js?v=1798322546";
-import { Mob, still, glowOf } from "./moba-units.js?v=1798322546";
-import { TILE, N, LOOK, buildMap, miniMap } from "./moba-map.js?v=1798322546";
-import * as F from "./brawl-fx.js?v=1798322546";
+import { place, Aff } from "./brawl-gl.js?v=1798350492";
+import { Figure } from "./brawl-men.js?v=1798350492";
+import { props } from "./brawl-map.js?v=1798350492";
+import { openStage, sizeStage, pace, lite, word, label, BLUE, RED, MINE, GOLD } from "./brawl-view.js?v=1798350492";
+import { Mob, still, glowOf } from "./moba-units.js?v=1798350492";
+import { TILE, N, LOOK, buildMap, miniMap } from "./moba-map.js?v=1798350492";
+import * as F from "./brawl-fx.js?v=1798350492";
 
-const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, hypot = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rand = (a, b) => a + Math.random() * (b - a), { ink } = F, BIG = 1.24, DARK = "rgba(18,12,34,.9)";
+const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, hypot = (x, y) => Math.sqrt(x * x + y * y), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rand = (a, b) => a + Math.random() * (b - a), { ink } = F, BIG = 1.24, DARK = "rgba(18,12,34,.9)";
 let land = null, base = null; /* 地图每局一样：3D 模型、小地图底图只做一次 */
 export const prepare = (M) => { if (!land) land = buildMap(M); return land; };
-/* 一格多少像素：竖着拿看得到左右各七格，横着拿看得到上下各六格 */
-const tileFor = (W, H) => clamp(Math.min(W / 13.6, H / 11.4), 25, 62);
+/* 一格多少像素：竖着拿看得到左右各七格，横着拿看得到上下各五格半 */
+const tileFor = (W, H) => clamp(Math.min(W / 13.4, H / 11), 25, 62);
 
 /* 我们这边看得到哪里：一格一个亮度，外面多留 PAD 格 */
 const PAD = 4, FN = N + PAD * 2;
@@ -107,7 +107,7 @@ export function mobaView(canvas, o) {
   }
   const clock = (t) => { const s = Math.max(0, Math.floor(t)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   function score(ui) {
-    const u = me(), cx = W / 2, y = 6 * ui, w = 46 * ui, h = 28 * ui, m = 58 * ui, side = (k, X, n, tw) => { pill(X, y, w, h, 8 * ui, k ? "rgba(214,58,46,.94)" : "rgba(40,120,235,.94)"); word(ctx, String(n), X + w / 2, y + h * 0.74, 19 * ui, "#fff"); for (let i = 0; i < tw; i++) { ctx.fillStyle = "#ffe27a"; ctx.fillRect(X + 4 * ui + i * 4.4 * ui, y + h + 3, 3 * ui, 4 * ui); } }; side(0, cx - m / 2 - w, S.kills[u.team], S.towers[u.team]); side(1, cx + m / 2, S.kills[1 - u.team], S.towers[1 - u.team]); pill(cx - m / 2 + 2, y + 2, m - 4, h - 4, 7 * ui, "rgba(18,12,34,.74)"); word(ctx, clock(S.time), cx, y + h * 0.7, 14 * ui, "#fff"); word(ctx, `${u.kills} / ${u.deaths} / ${u.assists}`, cx, y + h + 13 * ui, 11.5 * ui, "#e6dcff");
+    const u = me(), cx = W > H || !box ? W / 2 : (box.x + box.s + W - 104) / 2, /* 竖着拿：放在小地图和右上角两个键中间 */ y = 6 * ui, w = 46 * ui, h = 28 * ui, m = 58 * ui, side = (k, X, n, tw) => { pill(X, y, w, h, 8 * ui, k ? "rgba(214,58,46,.94)" : "rgba(40,120,235,.94)"); word(ctx, String(n), X + w / 2, y + h * 0.74, 19 * ui, "#fff"); for (let i = 0; i < tw; i++) { ctx.fillStyle = "#ffe27a"; ctx.fillRect(X + 4 * ui + i * 4.4 * ui, y + h + 3, 3 * ui, 4 * ui); } }; side(0, cx - m / 2 - w, S.kills[u.team], S.towers[u.team]); side(1, cx + m / 2, S.kills[1 - u.team], S.towers[1 - u.team]); pill(cx - m / 2 + 2, y + 2, m - 4, h - 4, 7 * ui, "rgba(18,12,34,.74)"); word(ctx, clock(S.time), cx, y + h * 0.7, 14 * ui, "#fff"); word(ctx, `${u.kills} / ${u.deaths} / ${u.assists}`, cx, y + h + 13 * ui, 11.5 * ui, "#e6dcff");
   }
   /* 小地图：放在网页那块方框的位置上 */
   function mini(dt) {
@@ -118,16 +118,17 @@ export function mobaView(canvas, o) {
     for (const m of S.mobs) if (m.kind === "minion" && !m.dead && (mine(m) || shown(m))) { const [X, Y] = dot(m); g.fillStyle = mine(m) ? "#a8d8ff" : "#ff9a8a"; g.fillRect(X - 1.1, Y - 1.1, 2.2, 2.2); }
     { const a = G.ground(0, 0), b = G.ground(W, 0), c = G.ground(W, H), d = G.ground(0, H); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1.2; g.beginPath(); [a, b, c, d].forEach((p, i) => g[i ? "lineTo" : "moveTo"](x + p[0] * k, y + p[1] * k)); g.closePath(); g.stroke(); }
     const R = Math.max(6.4, s * 0.058); for (const u of [...S.units].reverse()) { if (u.dead || (!mine(u) && !shown(u))) continue; const [X, Y] = dot(u), p = o.face && o.face(u), r = u.me ? R * 1.16 : R; g.save(); g.beginPath(); g.arc(X, Y, r, 0, TAU); g.fillStyle = mine(u) ? "#2a5ab8" : "#a83a30"; g.fill(); if (p) { g.clip(); g.drawImage(p, X - r, Y - r, r * 2, r * 2); } g.restore(); g.lineWidth = 1.9; g.strokeStyle = u.me ? "#6dff8a" : mine(u) ? "#8fd0ff" : "#ff7a68"; g.beginPath(); g.arc(X, Y, r, 0, TAU); g.stroke(); }
+    if (S.ping) { const [X, Y] = dot(S.ping), q = (S.ping.t * 1.6) % 1; g.strokeStyle = S.ping.c; g.lineWidth = 2.4; g.globalAlpha = q; g.beginPath(); g.arc(X, Y, 4 + 16 * (1 - q), 0, TAU); g.stroke(); g.globalAlpha = 1; }
     g.restore(); g.strokeStyle = "rgba(18,12,34,.9)"; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, s, s, 9); g.stroke();
   }
   function hud(dt) {
     const g = ctx, u = me(), ui = clamp(tile / 40, 0.8, 1.3), z = clamp(Math.min(W, H) / 400, 0.86, 1.35); g.setTransform(K, 0, 0, K, 0, 0); g.clearRect(0, 0, W, H); g.textBaseline = "alphabetic"; if (S.red > 0.01) { const a = Math.min(0.55, S.red * 0.5), q = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.36, W / 2, H / 2, hypot(W, H) * 0.56); q.addColorStop(0, "rgba(0,0,0,0)"); q.addColorStop(1, `rgba(230,30,50,${a})`); g.fillStyle = q; g.fillRect(0, 0, W, H); }
     bars(ui); S.units.map((q, i) => [q, i]).sort((a, b) => (a[0].me ? 1 : b[0].me ? -1 : a[0].y - b[0].y)).forEach(([q, i]) => heroBar(q, i, ui)); for (const t of S.texts) { const [X, Y] = at(t.x, t.y, t.z), k = t.life / t.T, s = (t.big ? 19 : t.num ? 16.5 : 13.5) * clamp(tile / 38, 0.86, 1.25) * (1 + (t.pop > 0 ? t.pop * 3.4 : 0)); g.globalAlpha = Math.min(1, k * 2.6); word(g, t.t, X, Y, s, t.c); } g.globalAlpha = 1;
     if (u.dead && !S.over) { g.fillStyle = "rgba(16,10,34,.34)"; g.fillRect(0, 0, W, H); const n = Math.max(1, Math.ceil(u.wait - u.deadT)); word(g, "倒下了", W / 2, H * 0.36, 19 * z, "#ffb0a6"); word(g, String(n), W / 2, H * 0.36 + 46 * z, 42 * z, "#ffffff"); word(g, u.hurtBy ? `被 ${u.hurtBy.name} 击倒` : "", W / 2, H * 0.36 + 66 * z, 12.5 * z, "#e6dcff"); }
-    score(z); mini(dt); feed(z); if (S.wait > 0) { const n = Math.ceil(S.wait / 0.9); if (n <= 3) { const k = 1 - (S.wait / 0.9 - n + 1); word(g, String(n), W / 2, H * 0.56, (78 - 24 * k) * z, "#ffffff"); } }
+    score(z); mini(dt); feed(z); if (S.wait > 0) { const n = Math.ceil(S.wait / 0.9); if (n <= 3) { const k = 1 - (S.wait / 0.9 - n + 1); word(g, String(n), W / 2, H * 0.56, (78 - 24 * k) * z, "#ffe27a"); } }
     const b = S.calls[0]; if (b) { const k = Math.min(1, b.life * 3, (b.T - b.life) * 7), over = !!S.over, s = (over ? 54 : 25) * z * (1 + 0.3 * (1 - Math.min(1, (b.T - b.life) * 6))), y = H * (H > W ? 0.235 : over ? 0.34 : 0.27); g.globalAlpha = k; if (!over) { const w = Math.min(W * 0.94, 420 * z), q = g.createLinearGradient(W / 2 - w / 2, 0, W / 2 + w / 2, 0); q.addColorStop(0, "rgba(18,12,34,0)"); q.addColorStop(0.5, "rgba(18,12,34,.62)"); q.addColorStop(1, "rgba(18,12,34,0)"); g.fillStyle = q; g.fillRect(W / 2 - w / 2, y - s * 1.05, w, s * 1.4 + (b.sub ? 18 * z : 0)); } word(g, b.t, W / 2, y, s, b.c); if (b.sub) word(g, b.sub, W / 2, y + 18 * z, 12.5 * z, "#f0e8ff"); g.globalAlpha = 1; }
   }
-  function feed(z) { const g = ctx, x = W - 12 - (o.touch && W > H ? 8 : 0), y0 = (W < 560 ? 104 : 62) * z; S.feed.forEach((f, i) => { const y = y0 + i * 20, s = 12, col = (q) => (!q ? "#dcc6ff" : q.me ? "#9dffb0" : mine(q) ? "#a8d4ff" : "#ffb3aa"); g.globalAlpha = Math.min(1, f.t); word(g, f.b.name, x, y, s, col(f.b), "right"); const w = g.measureText(f.b.name).width; word(g, "击倒", x - 6 - w, y, 10, "#ffffff", "right"); word(g, f.a ? f.a.name : f.h || "小兵", x - 32 - w, y, s, f.a ? col(f.a) : "#e6dcff", "right"); }); g.globalAlpha = 1; }
+  function feed(z) { const g = ctx, x = W - 64 - (o.touch && W > H ? 8 : 0), y0 = (W < 560 ? 104 : 62) * z; S.feed.forEach((f, i) => { const y = y0 + i * 20, s = 12, col = (q) => (!q ? "#dcc6ff" : q.me ? "#9dffb0" : mine(q) ? "#a8d4ff" : "#ffb3aa"); g.globalAlpha = Math.min(1, f.t); word(g, f.b.name, x, y, s, col(f.b), "right"); const w = g.measureText(f.b.name).width; word(g, "击倒", x - 6 - w, y, 10, "#ffffff", "right"); word(g, f.a ? f.a.name : f.h || "小兵", x - 32 - w, y, s, f.a ? col(f.a) : "#e6dcff", "right"); }); g.globalAlpha = 1; }
 
   const ro = new ResizeObserver(resize); ro.observe(canvas); resize();
   return { enter, draw, toField: (x, y) => G.ground(x, y, 20), near: (x, y) => seen(x, y, 140), jump() { snap = true; }, peek(p) { peek = p; }, destroy() { ro.disconnect(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); if (G.foggy && !G.dead) G.shroud(null); }, get stage() { return G; }, get vis() { return vis; }, fog: () => fog };

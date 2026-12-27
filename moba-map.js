@@ -3,10 +3,10 @@
    只写「我们这边、河和中路夹着的左边那一片」：右边那片沿着中路翻过去，对面的一半沿着河翻过去（x、y 对调），所以两边一模一样公平。
    地形不是一格一格的：能走的地方是一条条「粗线」（路）和「圆」（空地）拼起来的，算出每个点离墙多远（D），走路撞墙、找路、看得见看不见、搭悬崖都用它。
    想改地图：改 LANE、PATHS、CAMPS、BUSH 里的数字（单位是格），别的自己会跟着变。 */
-import { Mesh, Aff, tone, mix, rgb } from "./brawl-gl.js?v=1798322546";
+import { Mesh, Aff, tone, mix, rgb } from "./brawl-gl.js?v=1798350492";
 
 export const TILE = 60, N = 84;
-const SIZE = N * TILE, OUT = 9, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sin = Math.sin, cos = Math.cos, abs = Math.abs, hypot = Math.hypot;
+const SIZE = N * TILE, OUT = 9, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sin = Math.sin, cos = Math.cos, abs = Math.abs, hypot = (x, y) => Math.sqrt(x * x + y * y);
 const swap = ([x, y]) => [y, x], anti = ([x, y]) => [N - y, N - x], unit = ([x, y]) => [x * TILE, y * TILE];
 
 /* ================= 形状（单位：格） ================= */
@@ -63,7 +63,7 @@ export function makeMap() {
   /* 把一个圆推出墙、推出塔。o：{ x, y } */
   M.push = (o, r, thin) => {
     let hit = false; for (let k = 0; k < 3; k++) { const d = at(D, o.x, o.y) * TILE; if (d >= r) break; const e = 14, gx = at(D, o.x + e, o.y) - at(D, o.x - e, o.y), gy = at(D, o.x, o.y + e) - at(D, o.x, o.y - e), l = hypot(gx, gy); if (l < 1e-5) { o.x += (SIZE / 2 - o.x) * 0.02; o.y += (SIZE / 2 - o.y) * 0.02; } else { const s = r - d + 0.2; o.x += gx / l * s; o.y += gy / l * s; } hit = true; }
-    if (!thin) for (const q of M.rocks) { const x = o.x - q.x, y = o.y - q.y, R = q.r + r, d = hypot(x, y); if (d >= R) continue; const k = d || 1; o.x = q.x + (d ? x / k : 1) * R; o.y = q.y + (d ? y / k : 0) * R; hit = true; }
+    if (!thin) for (const q of M.rocks) { const x = o.x - q.x, R = q.r + r; if (x > R || x < -R) continue; const y = o.y - q.y, d = hypot(x, y); if (d >= R) continue; const k = d || 1; o.x = q.x + (d ? x / k : 1) * R; o.y = q.y + (d ? y / k : 0) * R; hit = true; }
     return hit;
   };
   /* 一个人能不能直着走过去：离墙多远就一次跨多远 */
@@ -76,10 +76,10 @@ export function makeMap() {
   function flow(g) {
     let q = flows.get(g); if (q) { flows.delete(g); flows.set(g, q); return q; } const next = new Int16Array(n).fill(-1), cost = new Int32Array(n).fill(1e9), bk = Array.from({ length: 32 }, () => []); cost[g] = 0; next[g] = g; bk[0].push(g); let left = 1;
     for (let c = 0; left > 0; c++) { const L = bk[c & 31]; for (let i = 0; i < L.length; i++) { const k = L[i]; left--; if (cost[k] !== c) continue; const X = k % N, Y = (k - X) / N; for (const [a, b, w] of D8) { const x = X + a, y = Y + b; if (!inside(x, y)) continue; const m = y * N + x; if (!grid[m] || (a && b && !(grid[Y * N + x] && grid[y * N + X]))) continue; const v = c + w + (grid[m] === 2 ? 5 : 0); if (v < cost[m]) { cost[m] = v; next[m] = k; bk[v & 31].push(m); left++; } } } L.length = 0; }
-    q = { next, cost }; flows.set(g, q); if (flows.size > 90) flows.delete(flows.keys().next().value); return q;
+    q = { next, cost }; flows.set(g, q); if (flows.size > 140) flows.delete(flows.keys().next().value); return q;
   }
   /* 从 (x0, y0) 去 (x1, y1)，下一步往哪个点走 */
-  M.route = (x0, y0, x1, y1) => { if (M.clear(x0, y0, x1, y1)) return [x1, y1]; const g = cell(x1, y1), s = cell(x0, y0), q = flow(g).next; if (q[s] < 0) return [x1, y1]; let c = s, to = q[s]; for (let e = 0; e < 22 && c !== g; e++) { c = q[c]; if (c < 0) break; const X = c % N; if (e && !M.clear(x0, y0, X * TILE + 30, (c - X) / N * TILE + 30)) break; to = c; } const X = to % N; return to === g ? [X * TILE + 30, (to - X) / N * TILE + 30] : [X * TILE + 30, (to - X) / N * TILE + 30]; };
+  M.route = (x0, y0, x1, y1) => { if (M.clear(x0, y0, x1, y1)) return [x1, y1]; let g = cell(x1, y1); { const X = (g % N) | 1, Y = Math.floor(g / N) | 1, k = Y * N + X; if (k !== g && X < N && Y < N && grid[k] && M.clear(X * TILE + 30, Y * TILE + 30, x1, y1)) g = k; } /* 目标归到两格一档：追着人跑的时候少算几遍 */ const s = cell(x0, y0), q = flow(g).next; if (q[s] < 0) return [x1, y1]; let c = s, to = q[s]; for (let e = 0; e < 22 && c !== g; e++) { c = q[c]; if (c < 0) break; const X = c % N; if (e && !M.clear(x0, y0, X * TILE + 30, (c - X) / N * TILE + 30)) break; to = c; } const X = to % N; return to === g ? [X * TILE + 30, (to - X) / N * TILE + 30] : [X * TILE + 30, (to - X) / N * TILE + 30]; };
   /* 走过去大概多远 */
   M.walk = (x0, y0, x1, y1) => { const c = flow(cell(x1, y1)).cost[cell(x0, y0)]; return c > 1e8 ? 1e9 : c * TILE / 10; };
 
@@ -181,10 +181,10 @@ export function buildMap(M) {
   /* 河 */
   region(ground, W.map((v, k) => Math.min(v + 0.34, D[k] + 0.3)), 0.5, (x, y) => mix("#d8c79c", "#dcbd98", halfOf(x, y))); region(sea, W.map((v, k) => Math.min(v, D[k] + 0.35)), 0.8, (x, y, v) => { const c = [255, 255, 255]; c.e = clamp(0.9 - v * 1.5, 0.08, 0.9); return c; }, false);
   /* 基地：石板地，一圈一圈的 */
-  region(ground, C.map((v, k) => Math.min(v, D[k] + 0.3)), 0.6, (x, y) => mix("#b9c4e2", "#e0bfb0", x > y ? 1 : 0)); for (const t of [0, 1]) { const [x, y] = M.base[t], c = t ? ["#e8cfc0", "#c98a78", "#f6e4d6"] : ["#cdd6ee", "#8ea2d8", "#e6ecfb"]; for (const [r0, r1, k] of [[0, 150, 2], [160, 176, 1], [250, 420, 0], [430, 446, 1]]) ringAt(ground, x, y, r0, r1, 0.9, c[k]); const [wx, wy] = M.well[t]; ringAt(ground, wx, wy, 0, 175, 1.1, t ? "#b8584a" : "#3f6fd0"); ringAt(ground, wx, wy, 150, 175, 1.3, t ? "#ffd0b8" : "#d6e6ff");
+  region(ground, C.map((v, k) => Math.min(v, D[k] + 0.3)), 0.6, (x, y) => rgb(x > y ? "#c99f8e" : "#94a2cc")); for (const t of [0, 1]) { const [x, y] = M.base[t], c = t ? ["#d8b4a2", "#a8604e", "#e6c8b4"] : ["#aab8dc", "#5f78c0", "#c2cdea"]; for (const [r0, r1, k] of [[0, 150, 2], [160, 176, 1], [250, 420, 0], [430, 446, 1]]) ringAt(ground, x, y, r0, r1, 0.9, c[k]); const [wx, wy] = M.well[t]; ringAt(ground, wx, wy, 0, 175, 1.1, t ? "#b8584a" : "#3f6fd0"); ringAt(ground, wx, wy, 150, 175, 1.3, t ? "#ffd0b8" : "#d6e6ff");
     for (let i = 0; i < 24; i++) { const a = i * TAU / 24 + 0.13; plank(ground, x, y, a, 182, 246, i % 2 ? 5 : 9, 0.95, c[1]); plank(ground, x, y, a, 452, 590, 4, 0.95, c[1]); } for (let i = 0; i < 28; i++) { const a = i * TAU / 28, X = x + cos(a) * 606, Y = y + sin(a) * 606, e = at(D, X, Y); if (e > 0.25 && e < 1.5) { pillarAt(deco, X, Y, t ? "#e6c4b0" : "#c6d2ee", t ? "#ff8a6a" : "#7fc8ff"); } } }
   /* 路过河的地方：水里露出来的踏脚石 */
-  const laid = [], stones = (P, w) => { for (let k = 0; k < 150; k++) { const t = rnd(k, 1, 41), [a, b] = P[0], [c, d] = P[1], l = hypot(c - a, d - b), o = (rnd(k, 2, 42) - 0.5) * w * 2, x = lerp(a, c, t) - (d - b) / l * o, z = lerp(b, d, t) + (c - a) / l * o; if (at(W, x, z) < 0.1 || at(D, x, z) < 0.6) continue; const r = 15 + 17 * rnd(k, 3, 43); if (laid.some((p) => hypot(p[0] - x, p[1] - z) < p[2] + r + 3)) continue; laid.push([x, z, r]); const q = tone(mix("#cfd6e6", "#e2cdbb", halfOf(x / TILE, z / TILE)), 0.9 + 0.16 * rnd(k, 4, 44)); deco.lathe([[r, -1], [r, 1.2], [r - 3, 2.2], [0, 2.3]], q, { m: Aff.make(x, 0, z, 0, k), seg: 7, line: 0.5 }); } };
+  const laid = [], stones = (P, w) => { for (let k = 0; k < 150; k++) { const t = rnd(k, 1, 41), [a, b] = P[0], [c, d] = P[1], l = hypot(c - a, d - b), o = (rnd(k, 2, 42) - 0.5) * w * 2, x = lerp(a, c, t) - (d - b) / l * o, z = lerp(b, d, t) + (c - a) / l * o; if (at(W, x, z) < 0.1 || at(D, x, z) < 0.6) continue; const r = 15 + 17 * rnd(k, 3, 43); if (laid.some((p) => hypot(p[0] - x, p[1] - z) < p[2] + r + 3)) continue; laid.push([x, z, r]); const q = tone(mix("#9fabc4", "#c2a48e", halfOf(x / TILE, z / TILE)), 0.88 + 0.16 * rnd(k, 4, 44)); deco.lathe([[r, -1], [r, 1.2], [r - 3, 2.2], [0, 2.3]], q, { m: Aff.make(x, 0, z, 0, k), seg: 7, line: 0.5 }); } };
   for (const L of [[[38.4, 45.6], [45.6, 38.4]], [[8, 15.4], [15.4, 8]], [[68.6, 76], [76, 68.6]]]) stones(L.map(unit), 130);
   /* 墙：上面的草、侧面的石头 */
   region(wall, neg, CLIFF, (x, y, v) => { const h = halfOf(x, y); return tone(mix(col("high2", h), col("high", h), 0.5 + 0.5 * smooth(x * 0.6 + 3, y * 0.6 + 8, 7)), v < 0.5 ? 1.1 : v > 4 ? 0.8 : 1); }); cliffs(wall, D);

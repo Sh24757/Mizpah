@@ -1,11 +1,11 @@
 /* 长夜乱斗的大厅、选角色、结算后面那张 3D 画面（2026-12-26）：一个台子，角色站在上面，后面一圈慢慢转的光。
    站在哪、画多大由页面上的框决定（brawl-menu.js 的 .bl-spot）：框的底边正中就是脚下，框多高就画多高。
    头像也在这里拍：face(角色, 皮肤, 底色)，拍过的留着，选角色、进场、结算都用。 */
-import { Mesh, rgb, tone, mix, place } from "./brawl-gl.js?v=1798322546";
-import { Figure } from "./brawl-men.js?v=1798322546";
-import { props } from "./brawl-map.js?v=1798322546";
-import { KITS } from "./brawl-kits.js?v=1798322546";
-import { openStage, sizeStage } from "./brawl-view.js?v=1798322546";
+import { Mesh, rgb, tone, mix, place } from "./brawl-gl.js?v=1798350492";
+import { Figure } from "./brawl-men.js?v=1798350492";
+import { props } from "./brawl-map.js?v=1798350492";
+import { KITS } from "./brawl-kits.js?v=1798350492";
+import { openStage, sizeStage } from "./brawl-view.js?v=1798350492";
 
 const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, rand = (a, b) => a + Math.random() * (b - a), ink = (c, a = 1) => { const q = rgb(c); return [q[0], q[1], q[2], a]; };
 
@@ -27,7 +27,7 @@ function sky(G, c0, c1) { const B = G.under, a = far(G, -2, -2), b = far(G, G.W 
 const faces = new Map();
 export function face(id, skin = "", bg = "#8f7bff", ready = false) { /* ready：只要拍过的，没拍过返回空 */
   const key = id + "|" + skin + "|" + bg, old = faces.get(key); if (old || ready) return old || ""; const G = openStage(null); if (!G || G.dead) return "";
-  const W = G.W, H = G.H, sc = G.scale, S = 150, f = new Figure(id, skin); G.scale = 1; G.resize(S, S, 1.6); G.look(0, 0, S * 60 / 66, { pitch: 0.12, z: 46, fov: 0.36 }); light(G); G.sky = [0, 0, 0]; G.time = 0;
+  const W = G.W, H = G.H, sc = G.scale, S = 150, f = new Figure(id, skin); if (G.foggy) G.shroud(null); /* 争锋：打到一半拍头像，别把「看不见的地方」盖上来 */ G.scale = 1; G.resize(S, S, 1.6); G.look(0, 0, S * 60 / 66, { pitch: 0.12, z: 46, fov: 0.36 }); light(G); G.sky = [0, 0, 0]; G.time = 0;
   sky(G, mix(bg, "#ffffff", 0.34), tone(bg, 0.82)); for (let i = 0; i < 24; i++) f.step(1 / 30, { x: 0, y: 0, z: 0, ang: Math.PI / 2 + 0.38, vx: 0, vy: 0, look: 0.02 }); G.add(f.mesh, f.B, { shadow: false, line: 1.2 }); G.render({});
   const c = document.createElement("canvas"); c.width = c.height = S * 1.6; c.getContext("2d").drawImage(G.cv, 0, 0); const url = c.toDataURL("image/png"); G.scale = sc; if (W) sizeStage(W, H); faces.set(key, url); return url;
 }
@@ -59,7 +59,7 @@ export function makeShow(canvas) {
   const work = () => { while (jobs.length) { const [el, fn] = jobs.shift(); if (el.isConnected) { fn(); return; } } }; /* 拍头像慢，一帧拍一个；页面已经换掉的就不拍了 */
   function loop(ms) { raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.05, (ms - last) / 1000 || 0)); last = ms; size(); work(); if (spot && spot.isConnected && W) draw(dt); }
   return {
-    G, set, flourish, spin(d) { turn += d; idle = 5; }, start() { if (raf) return; last = performance.now(); raf = requestAnimationFrame(loop); }, stop() { cancelAnimationFrame(raf); raf = 0; },
+    G, set, flourish, spin(d) { turn += d; idle = 5; }, start() { if (raf) return; if (G.foggy) G.shroud(null); last = performance.now(); raf = requestAnimationFrame(loop); }, stop() { cancelAnimationFrame(raf); raf = 0; },
     later(el, fn) { jobs.push([el, fn]); }, work, step(dt) { size(); draw(dt); }
   };
 }

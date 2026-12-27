@@ -1,9 +1,9 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 天赋（talents.js）：通用的人人都有；职业、角色的一开始有 5 个，熟练度每升 1 级多解锁 1 个，10 级全开。只在不死长夜生效
-import { h, toast, modal } from "./util.js?v=1798322546";
-import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798322546";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798322546";
+import { h, toast, modal } from "./util.js?v=1798350492";
+import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798350492";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798350492";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -54,8 +54,8 @@ export const MAS_TITLES = [[1, "初识", "#8a8fa8"], [3, "熟悉", "#b87333"], [
 export const masTitle = (lv) => { let t = MAS_TITLES[0]; for (const x of MAS_TITLES) if (lv >= x[0]) t = x; return { name: t[1], col: t[2] }; };
 
 // 每种模式一局给多少经验 [赢, 输]
-const XP = { bot: [40, 20], ninja: [40, 20], match: [60, 30], room: [50, 25], story: [50, 25], boss: [80, 30], brawl: [45, 20] };
-const MODE_NAME = { bot: "人机对战", ninja: "忍斗", match: "匹配", room: "好友对战", story: "闯关", boss: "伪源 Boss", brawl: "长夜乱斗" };
+const XP = { bot: [40, 20], ninja: [40, 20], match: [60, 30], room: [50, 25], story: [50, 25], boss: [80, 30], brawl: [45, 20], moba: [75, 40] };
+const MODE_NAME = { bot: "人机对战", ninja: "忍斗", match: "匹配", room: "好友对战", story: "闯关", boss: "伪源 Boss", brawl: "长夜乱斗", moba: "长夜争锋" };
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 /* 一局打完调用：给账号和这个角色加经验，存档，弹提示。chars = 这局用的角色 id（可以是数组，2v2/三人组都算），mode 见上面 XP */

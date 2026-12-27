@@ -9,7 +9,7 @@
      aim 瞄准时地上画什么：line 一条（r 多远、w 半宽）、arc 扇形（a 张多开）、ring 身边一圈、spot 落在一个地方（R 落点多大）、self 只对自己
      act 动作 [姿势, 多久, 打出去, 收手]，spd 飞多快（自动瞄准算提前量），go(E, u, a 朝哪, off 落点, lv 几级, W 取威力) 放出来
      ai 电脑什么时候用：k 是 hit 打人、in 冲上去、out 躲开、both 都行、buff 要打起来时、mend 给队友，wave 能不能拿来清兵 */
-import * as F from "./brawl-fx.js?v=1798322546";
+import * as F from "./brawl-fx.js?v=1798350492";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), cos = Math.cos, sin = Math.sin, { ink, out } = F, HAND = 27;
 const muzzle = (u, a, d = 24) => ({ x: u.x + cos(a) * d, y: u.y + sin(a) * d });
@@ -45,16 +45,16 @@ kit("lenie", {
 
 /* 未结：细剑 */
 kit("weijie", {
-  base: { hp: [3260, 240], atk: [170, 13], def: [92, 17], res: [50, 8], spd: 286, as: 0.024 }, reach: 128, int: 0.95, beat: () => [0.42, 0.08, 0.26],
+  base: { hp: [3460, 262], atk: [174, 13.5], def: [98, 18], res: [54, 8], spd: 290, as: 0.026 }, reach: 128, int: 0.95, beat: () => [0.42, 0.08, 0.26],
   say: { atk: "细剑一次刺三下，加起来算一下的伤害。", trait: ["永不结束", "普攻、技能打中就回一点血；6 秒没挨打，回血快一倍。"] },
-  hit(E, u, v, a, n) { const off = [[-0.12, 0.1, 0], [0.12, -0.1, 0], [0.05, -0.05, 0]][n]; for (let i = 0; i < 3; i++) { const q = a + off[i]; E.later(u, i * 0.06, () => E.fx({ t: 0.18, draw: (g, k) => F.poke(g, u.x, u.y, HAND + 2 - i * 3, q, 18, 142, 10, k, "#ffffff", "#58a8ff") })); } if (strike(E, u, v, a)) E.heal(u, 16 + 5 * u.lv); },
+  hit(E, u, v, a, n) { const off = [[-0.12, 0.1, 0], [0.12, -0.1, 0], [0.05, -0.05, 0]][n]; for (let i = 0; i < 3; i++) { const q = a + off[i]; E.later(u, i * 0.06, () => E.fx({ t: 0.18, draw: (g, k) => F.poke(g, u.x, u.y, HAND + 2 - i * 3, q, 18, 142, 10, k, "#ffffff", "#58a8ff") })); } if (strike(E, u, v, a)) E.heal(u, 24 + 7 * u.lv); },
   tick(E, u, dt) { if (E.S.time - u.hurtAt > 6 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * 0.02 * dt); },
   aura: (u) => (u.buffs.rage ? "#8fd0ff" : null),
   s: [
-    { n: "连刺", t: "细剑往前连刺四下，又窄又远，每下掉 {d}，每打中一下回一点血。", cd: [6.5, -0.35], d: [58, 16, 0.32, 0], aim: { k: "line", r: 270, w: 26 }, act: [0, 0.5, 0.06, 0.36], hold: 0.2, ai: { k: "hit", wave: 1 },
-      go(E, u, a, off, lv, W) { for (let i = 0; i < 4; i++) E.later(u, 0.04 + i * 0.08, () => { const q = a + [-0.06, 0.06, -0.03, 0][i]; E.fx({ t: 0.2, draw: (g, k) => F.poke(g, u.x, u.y, HAND + 3 - i * 2, q, 18, 270, 14, k, "#ffffff", "#58a8ff") }); if (E.line(u, q, 270, 24, { dmg: W(), src: 1, type: "ad" }).length) E.heal(u, 14 + 6 * lv + 0.04 * u.st.atk); E.snd(u)?.swing(false, "weijie"); }); } },
-    { n: "闪攻", t: "往前冲一段，路上的人掉 {d}；3 秒里攻速快四成，马上能接普攻。", cd: [9.5, -0.7], d: [90, 32, 0.4, 0], aim: { k: "line", r: 220, w: 28, dash: 1 }, hold: 0, lock: 0, ai: { k: "both", r: 330 },
-      go(E, u, a, off, lv, W) { E.run(u, a, 220, 0.2, { dmg: W(), src: 2, kb: 0, trail: "#8fd0ff" }); u.atkT = 0; E.buff(u, "swift2", 3, { as: 0.4 }); } },
+    { n: "连刺", t: "细剑往前连刺四下，又窄又远，每下掉 {d}，每打中一下回一点血。", cd: [6, -0.35], d: [66, 19, 0.36, 0], aim: { k: "line", r: 280, w: 28 }, act: [0, 0.5, 0.06, 0.36], hold: 0.2, ai: { k: "hit", wave: 1 },
+      go(E, u, a, off, lv, W) { for (let i = 0; i < 4; i++) E.later(u, 0.04 + i * 0.08, () => { const q = a + [-0.06, 0.06, -0.03, 0][i]; E.fx({ t: 0.2, draw: (g, k) => F.poke(g, u.x, u.y, HAND + 3 - i * 2, q, 18, 270, 14, k, "#ffffff", "#58a8ff") }); if (E.line(u, q, 280, 26, { dmg: W(), src: 1, type: "ad" }).length) E.heal(u, 14 + 6 * lv + 0.04 * u.st.atk); E.snd(u)?.swing(false, "weijie"); }); } },
+    { n: "闪攻", t: "往前冲一段，路上的人掉 {d}；3 秒里攻速快四成，马上能接普攻。", cd: [9.5, -0.7], d: [110, 40, 0.45, 0], aim: { k: "line", r: 230, w: 28, dash: 1 }, hold: 0, lock: 0, ai: { k: "both", r: 330 },
+      go(E, u, a, off, lv, W) { E.run(u, a, 230, 0.2, { dmg: W(), src: 2, kb: 0, trail: "#8fd0ff" }); u.atkT = 0; E.buff(u, "swift2", 3, { as: 0.4 }); } },
     { n: "第二条命", t: "6 秒里攻速快三成、伤害多一成半；这时候倒下会站起来，带着 {x}% 的血。", cd: [72, -10], x: [35, 10, 0, 0], aim: { k: "self", r: 60 }, act: ["sup", 0.6, 0.16, 0.4], hold: 0, ai: { k: "buff", r: 260, hp: 0.62 }, cry: () => "第二条命",
       go(E, u, a, off, lv, W) { u.spare = W("x") / 100; E.buff(u, "rage", 6, { as: 0.3, amp: 0.15 }, { end: () => { u.spare = 0; } }); E.fx({ t: 0.8, draw: (g, k) => { F.beam(g, u.x, u.y, 34, k, "#7fc4ff"); g.hoop(u.x, u.y, 17, 4, ink("#ffffff", 1 - k), 84 + 24 * k, g.over); } }); } }
   ]
@@ -95,13 +95,13 @@ kit("ximeng", {
 
 /* 闲材：两把短刀 */
 kit("xiancai", {
-  base: { hp: [3020, 215], atk: [178, 14], def: [88, 16], res: [50, 8], spd: 296, as: 0.02 }, reach: 92, int: 0.92, beat: () => [0.34, 0.07, 0.2],
+  base: { hp: [3200, 232], atk: [184, 14.5], def: [94, 17], res: [52, 8], spd: 298, as: 0.022 }, reach: 96, int: 0.92, beat: () => [0.34, 0.07, 0.2],
   say: { atk: "左右两刀，出手快。", trait: ["记录", "打中一下就在对方身上点一根蜡烛，最多五根，8 秒灭；每根让她对这个人多打 4%。"] },
   hit(E, u, v, a) { swipe(E, u, a + 0.25, 104, 0.95, 1, 0.34, "#fff4e2", "#ff7a2e", 0.22, 0.26); E.later(u, 0.07, () => swipe(E, u, a - 0.25, 98, 0.95, -1, 0.34, "#fff4e2", "#ffb03a", 0.22, 0.26)); strike(E, u, v, a, 1, { mark: 1 }); },
   mul: (E, u, v) => 1 + 0.04 * (v.marks || 0),
   s: [
-    { n: "双刃", t: "转一圈，身边的人掉 {d}，每人点两根蜡烛；自己 1.5 秒跑快两成五。", cd: [6.5, -0.45], d: [140, 42, 0.72, 0], aim: { k: "ring", r: 160 }, act: [1, 0.4, 0.06, 0.24], hold: 0, ai: { k: "hit", r: 150, wave: 1 },
-      go(E, u, a, off, lv, W) { swipe(E, u, a, 164, 3, 1, 0.36, "#fff4e2", "#ff7a2e", 0.32, 0.1); E.later(u, 0.08, () => swipe(E, u, a + 3, 150, 3, 1, 0.3, "#fff4e2", "#ffb03a", 0.32, 0.1)); E.ring(u.x, u.y, 160, { u, dmg: W(), src: 1, type: "ad", mark: 2 }); E.buff(u, "dash2", 1.5, { spdP: 0.25 }); } },
+    { n: "双刃", t: "转一圈，身边的人掉 {d}，每人点两根蜡烛；自己 1.5 秒跑快两成五。", cd: [6, -0.45], d: [165, 48, 0.8, 0], aim: { k: "ring", r: 170 }, act: [1, 0.4, 0.06, 0.24], hold: 0, ai: { k: "hit", r: 150, wave: 1 },
+      go(E, u, a, off, lv, W) { swipe(E, u, a, 164, 3, 1, 0.36, "#fff4e2", "#ff7a2e", 0.32, 0.1); E.later(u, 0.08, () => swipe(E, u, a + 3, 150, 3, 1, 0.3, "#fff4e2", "#ffb03a", 0.32, 0.1)); E.ring(u.x, u.y, 170, { u, dmg: W(), src: 1, type: "ad", mark: 2 }); E.buff(u, "dash2", 1.5, { spdP: 0.25 }); } },
     { n: "遁地", t: "钻进地里跑 0.9 秒，谁也打不到；钻出来把身边的人掀到天上，掉 {d}。", cd: [13.5, -1], d: [120, 42, 0.62, 0], aim: { k: "self", r: 130 }, hold: 0, lock: 0, ai: { k: "both", r: 380 },
       go(E, u, a, off, lv, W) { E.dive(u, a, 0.9, () => { E.fx({ t: 0.4, draw: (g, k) => { F.shock(g, u.x, u.y, 135, k, "#ff9a3c", 11, 34); F.cracks(g, u.x, u.y, 90, k, 8); } }); swipe(E, u, a, 120, 3, 1, 0.3, "#fff4e2", "#ff7a2e", 0.3, 0.1); for (let i = 0; i < 6; i++) E.dust(u.x + cos(i) * 24, u.y + sin(i) * 14, 2, "#9a7048"); E.ring(u.x, u.y, 135, { u, dmg: W(), src: 2, type: "ad", lift: 0.6, mark: 1 }); u.atkT = 0; }); } },
     { n: "焚卷", t: "把附近的人身上的蜡烛一次烧光：先掉 {d}，每根蜡烛再多 {x}；自己长出护盾，遁地马上又能用。", cd: [40, -6], d: [140, 60, 0.4, 0], x: [66, 30, 0.26, 0], aim: { k: "ring", r: 330 }, act: ["sup", 0.56, 0.12, 0.3], hold: 0, ai: { k: "hit", r: 310, marks: 3 },
@@ -127,7 +127,7 @@ kit("yanxin", {
 });
 
 /* 潮琳：玉头杖，引水 */
-const addPool = (E, u, x, y, W, t = 5) => { const mine = E.S.zones.filter((z) => z.u === u && z.kind === "pool"); if (mine.length >= 3) mine[0].t = Math.min(mine[0].t, 0.3); E.zone({ u, x, y, r: 105, t, kind: "pool", slow: 0.3, dps: 40 + 0.1 * u.st.ap, heal: 40 + 8 * u.lv + 0.1 * u.st.ap, src: "aura", draw: (g, z) => F.pool(g, z.x, z.y, z.r, z.age, Math.min(1, (z.T - z.t) * 5, z.t * 2)) }); };
+const addPool = (E, u, x, y, W, t = 5) => { const mine = E.S.zones.filter((z) => z.u === u && z.kind === "pool"); if (mine.length >= 3) mine[0].t = Math.min(mine[0].t, 0.3); E.zone({ u, x, y, r: 105, t, kind: "pool", slow: 0.3, dps: 36 + 0.08 * u.st.ap, heal: 28 + 6 * u.lv + 0.07 * u.st.ap, src: "aura", draw: (g, z) => F.pool(g, z.x, z.y, z.r, z.age, Math.min(1, (z.T - z.t) * 5, z.t * 2)) }); };
 const pools = (E, u) => E.S.zones.filter((z) => z.u === u && z.kind === "pool" && z.t > 0.25);
 kit("chaolin", {
   ty: "ap", far: true, sound: "water", base: { hp: [2980, 200], atk: [160, 8], def: [84, 15], res: [52, 8], spd: 276, as: 0.012 }, reach: 390, int: 1.1, beat: () => [0.42, 0.13, 0.26],
@@ -135,46 +135,46 @@ kit("chaolin", {
   hit(E, u, v, a) { E.bolt(u, v, { ...muzzle(u, a, 28), spd: 820, r: 9, tail: 7, draw: (g, s) => { F.put(g, "drop", s.x, s.y, s.z, s.ang, 0.9); F.trail(g, s.T, 8, "#8fe8ff", 0.8, g.over); }, hit: (t, s) => { strike(E, u, t, s.ang, 1); if (u.st.ap) E.hurt(t, 0.2 * u.st.ap, u, { src: "item", type: "ap" }); } }); },
   down(E, u) { if ((u.it.tide || 0) > E.S.time) return false; const z = pools(E, u).sort((p, q) => E.dist(u, q) - E.dist(u, p))[0]; if (!z) return false; u.it.tide = E.S.time + 110; E.blink(u, z.x, z.y, "water"); u.hp = Math.round(u.max * 0.25); u.inv = 0.8; u.burns = []; E.tag(u, "归潮", "#7fe5cf", true); E.fx({ t: 0.7, draw: (g, k) => F.beam(g, u.x, u.y, 34, k, "#7fe4ff") }); return true; },
   s: [
-    { n: "引水", ty: "ap", t: "水从选的地方涌上来，掉 {d}，留下一个水潭 5 秒：敌人踩着走不快还掉血，队友踩着回血。", cd: [6.5, -0.4], d: [190, 55, 0, 0.55], aim: { k: "spot", r: 480, R: 108 }, act: [2, 0.46, 0.14, 0.3], hold: 0.14, ai: { k: "hit", wave: 1 },
+    { n: "引水", ty: "ap", t: "水从选的地方涌上来，掉 {d}，留下一个水潭 5 秒：敌人踩着走不快还掉血，队友踩着回血。", cd: [7, -0.4], d: [180, 50, 0, 0.5], aim: { k: "spot", r: 480, R: 108 }, act: [2, 0.46, 0.14, 0.3], hold: 0.14, ai: { k: "hit", wave: 1 },
       go(E, u, a, off, lv, W) { const x = u.x + off[0], y = u.y + off[1]; E.fx({ t: 0.45, draw: (g, k) => { g.dash(x, y, 108, 5, 12, ink("#7fe4ff", 0.9)); g.disc(x, y, 108 * k, ink("#2fa0e0", 0.4), 0.8); } }); E.later(null, 0.45, () => { E.snd({ x, y })?.shoot(null, "pool"); E.ring(x, y, 108, { u, dmg: W(), src: 1, type: "ap", slow: [0.3, 1] }); E.fx({ t: 0.5, draw: (g, k) => { F.shock(g, x, y, 112, k, "#7fe4ff", 12, 40); if (k < 0.5) g.bubble(x, y, 30, 60 * out(k * 2), ink("#c8f6ff", 1 - k * 2)); } }); E.burst(x, y, "#a8f0ff", 12, 230, 20); addPool(E, u, x, y, W); }); } },
     { n: "借流", ty: "ap", t: "往前滑一段；那个方向有自己的水潭，就直接穿过去，回 8% 的血。", cd: [13, -1], d: [0, 0, 0, 0], aim: { k: "line", r: 220, w: 26, dash: 1 }, hold: 0, lock: 0, flee: 1, ai: { k: "out", r: 280 },
       go(E, u, a) { let best = null, bs = 0.3; for (const z of pools(E, u)) { const d = E.dist(u, z); if (d < 80 || d > 620) continue; const s = cos(E.ang(u, z) - a); if (s > bs) { bs = s; best = z; } } if (best) { E.blink(u, best.x, best.y, "water"); E.heal(u, u.max * 0.08); } else E.run(u, a, 220, 0.24, { trail: "#7fe4ff" }); E.buff(u, "flow", 2, { spdP: 0.2 }); } },
     { n: "开渠", ty: "ap", t: "推出一道大浪，把人一路冲走，掉 {d}；路过的队友回血，尽头留下水潭。", cd: [48, -6], d: [360, 165, 0, 0.85], aim: { k: "line", r: 700, w: 95 }, spd: 680, act: ["sup", 0.66, 0.18, 0.4], hold: 0.2, ai: { k: "hit", r: 560 },
-      go(E, u, a, off, lv, W) { E.later(u, 0.16, () => { E.shake(u, 6); const wet = new Set([u]); E.shot({ u, ...muzzle(u, a, 40), z: 0, ang: a, spd: 680, range: 700, w: 92, dmg: W(), src: 3, type: "ap", pierce: true, carry: 0.85, end: (x, y) => { addPool(E, u, x, y, W, 5); E.burst(x, y, "#c8f6ff", 24, 260, 26); }, step: (s) => { for (const m of E.allies(u, 1e9)) if (!wet.has(m) && E.dist(m, s) < 115) { wet.add(m); E.heal(m, W() * 0.4, u); } }, draw(g, s, e) { F.put(g, "wave", s.x, s.y, 0, s.ang, 1, {}, 0.3 + 0.7 * Math.min(e, Math.min(1, s.d / 90))); g.disc(s.x, s.y, 104, ink("#5fd0f4", 0.35 * e), 0.3); for (let i = 0; i < 7; i++) { const q = (i - 3) * 27, X = s.x - cos(s.ang) * (46 + 12 * sin(i * 3)) - sin(s.ang) * q, Y = s.y - sin(s.ang) * (46 + 12 * sin(i * 3)) + cos(s.ang) * q; F.strip(g, X, Y, 40, 6, s.ang, ink("#e8fbff", 0.6 * e)); } } }); }); } }
+      go(E, u, a, off, lv, W) { E.later(u, 0.16, () => { E.shake(u, 6); const wet = new Set([u]); E.shot({ u, ...muzzle(u, a, 40), z: 0, ang: a, spd: 680, range: 700, w: 92, dmg: W(), src: 3, type: "ap", pierce: true, carry: 0.85, end: (x, y) => { addPool(E, u, x, y, W, 5); E.burst(x, y, "#c8f6ff", 24, 260, 26); }, step: (s) => { for (const m of E.allies(u, 1e9)) if (!wet.has(m) && E.dist(m, s) < 115) { wet.add(m); E.heal(m, W() * 0.3, u); } }, draw(g, s, e) { F.put(g, "wave", s.x, s.y, 0, s.ang, 1, {}, 0.3 + 0.7 * Math.min(e, Math.min(1, s.d / 90))); g.disc(s.x, s.y, 104, ink("#5fd0f4", 0.35 * e), 0.3); for (let i = 0; i < 7; i++) { const q = (i - 3) * 27, X = s.x - cos(s.ang) * (46 + 12 * sin(i * 3)) - sin(s.ang) * q, Y = s.y - sin(s.ang) * (46 + 12 * sin(i * 3)) + cos(s.ang) * q; F.strip(g, X, Y, 40, 6, s.ang, ink("#e8fbff", 0.6 * e)); } } }); }); } }
   ]
 });
 
 /* 藤希：藤杖当鞭子 */
 kit("tengxi", {
-  base: { hp: [3120, 225], atk: [174, 13], def: [90, 16], res: [50, 8], spd: 296, as: 0.02 }, reach: 168, int: 0.96, beat: (n) => (n === 2 ? [0.46, 0.12, 0.3] : [0.38, 0.11, 0.2]),
+  base: { hp: [3060, 215], atk: [168, 12], def: [88, 15], res: [50, 8], spd: 292, as: 0.018 }, reach: 160, int: 0.96, beat: (n) => (n === 2 ? [0.46, 0.12, 0.3] : [0.38, 0.11, 0.2]),
   say: { atk: "藤鞭，近战里抽得最远。", trait: ["延续", "跑起来就攒风势，越满跑得越快、打得越痛（最多各多一成二）；站着不动、挨打会掉。"] },
   hit(E, u, v, a, n) { if (n === 2) E.fx({ t: 0.42, draw: (g, k) => { F.leaves(g, u.x, u.y, 120, k, 12); F.cut(g, u.x, u.y, 22, 150, a + k * 5, 2.6, 1, k * 0.9, 0.26, "#f4ffe2", "#7fd84a", 0); } }); else E.fx({ t: 0.32, draw: (g, k) => F.whip(g, u.x, u.y, HAND + 6 + u.z, a, 190, k, n ? -1 : 1) }); strike(E, u, v, a, n === 2 ? 1.2 : 1); if (n === 2) cleave(E, u, v, a, 150, 6.3, 0.45); },
   tick(E, u, dt) { const run = Math.hypot(u.vx, u.vy) > 120 || !!u.run; u.k.wind = u.rideT > 0 ? 100 : clamp((u.k.wind || 0) + (run ? 28 : -24) * dt, 0, 100); if (u.rideT > 0 && run && (u.k.tr = (u.k.tr || 0) - dt) <= 0) { u.k.tr = 0.14; E.zone({ u, x: u.x, y: u.y, r: 36, t: 1.4, kind: "wind", slow: 0.25, dps: 0, draw(g, z) { const e = Math.min(1, z.t); F.leaf(g, [z.x + 10 * sin(z.age * 5), z.y, 8 + 12 * z.age], z.age * 6 + z.x, 13, "#a8f07a", e); g.hoop(z.x, z.y, 14 + 12 * z.age, 3.5, ink("#c8ff9a", 0.4 * e)); } }); } const w = Math.round((u.k.wind || 0) / 25); if (w !== u.k.w4) { u.k.w4 = w; u.stale = true; } },
   hurt(E, u) { if (!(u.rideT > 0)) u.k.wind = Math.max(0, (u.k.wind || 0) - 12); }, stat(u, s) { const w = (u.k.w4 || 0) / 4; s.spdP += 0.12 * w; s.amp += 0.12 * w; }, bar: (u) => [(u.k.wind || 0) / 100, "#9af06a"],
   s: [
-    { n: "藤鞭", t: "远远抽一鞭，掉 {d}；抽在鞭梢上更痛，慢三成，1.5 秒。", cd: [6, -0.4], d: [150, 46, 0.78, 0], aim: { k: "arc", r: 270, a: 0.9 }, act: [0, 0.4, 0.1, 0.2], hold: 0.06, ai: { k: "hit", r: 255, wave: 1 },
+    { n: "藤鞭", t: "远远抽一鞭，掉 {d}；抽在鞭梢上更痛，慢三成，1.5 秒。", cd: [6.4, -0.4], d: [140, 42, 0.7, 0], aim: { k: "arc", r: 270, a: 0.9 }, act: [0, 0.4, 0.1, 0.2], hold: 0.06, ai: { k: "hit", r: 255, wave: 1 },
       go(E, u, a, off, lv, W) { E.fx({ t: 0.36, draw: (g, k) => F.whip(g, u.x, u.y, HAND + 6 + u.z, a, 280, k, 1) }); E.later(u, 0.1, () => E.arc(u, a, 270, 0.9, { dmg: W(), src: 1, type: "ad", tip: 165, tipK: 1.35, slow: [0.3, 1.5] })); } },
     { n: "追云", t: "踩着风冲出去，把撞到的人一路顶走，掉 {d}；撞上墙晕 0.9 秒。", cd: [12, -0.9], d: [140, 46, 0.68, 0], aim: { k: "line", r: 340, w: 32, dash: 1 }, hold: 0, lock: 0, ai: { k: "both", r: 400 },
       go(E, u, a, off, lv, W) { E.run(u, a, 340, 0.34, { dmg: W(), src: 2, carry: true, wall: 0.9, trail: "#9af06a" }); u.atkT = 0; if (u.rideT > 0) u.cd[1] = u.cdMax[1] = 2; } },
-    { n: "乘风", t: "5 秒里风势一直是满的，攻速快四成、跑快两成；追云马上能用，两秒就好。", cd: [44, -6], x: [0, 0, 0, 0], aim: { k: "self", r: 70 }, act: ["sup", 0.6, 0.18, 0.4], hold: 0, ai: { k: "buff", r: 420 },
-      go(E, u, a, off, lv) { u.rideT = 5; u.cd[1] = 0; E.buff(u, "ride", 5, { as: 0.4, spdP: 0.2, amp: 0.04 * lv }); E.fx({ t: 0.7, draw: (g, k) => { F.leaves(g, u.x, u.y, 112, k, 22, 11); F.shock(g, u.x, u.y, 112, k, "#a8f07a", 10, 40); } }); } }
+    { n: "乘风", t: "5 秒里风势一直是满的，攻速快三成、跑快两成；追云马上能用，两秒就好。", cd: [44, -6], x: [0, 0, 0, 0], aim: { k: "self", r: 70 }, act: ["sup", 0.6, 0.18, 0.4], hold: 0, ai: { k: "buff", r: 420 },
+      go(E, u, a, off, lv) { u.rideT = 5; u.cd[1] = 0; E.buff(u, "ride", 5, { as: 0.3, spdP: 0.2, amp: 0.03 * lv }); E.fx({ t: 0.7, draw: (g, k) => { F.leaves(g, u.x, u.y, 112, k, 22, 11); F.shock(g, u.x, u.y, 112, k, "#a8f07a", 10, 40); } }); } }
   ]
 });
 
 /* 尘洛：短杖当笔，画图放出去 */
 const shard = (n, i) => (g, s) => { F.spin(g, "shard" + n, s.x, s.y, s.z, s.d * 0.05 + i, 0.9 + 0.4 * sin(s.d * 0.02), 0.86); F.trail(g, s.T, 6, "#ffd24a", 0.7); };
 kit("chenluo", {
-  ty: "ap", far: true, sound: "dust", base: { hp: [3040, 205], atk: [158, 8], def: [86, 15], res: [52, 8], spd: 280, as: 0.012 }, reach: 320, int: 1.05, beat: () => [0.4, 0.12, 0.22],
+  ty: "ap", far: true, sound: "dust", base: { hp: [3180, 220], atk: [162, 9], def: [90, 16], res: [54, 8], spd: 282, as: 0.014 }, reach: 350, int: 1.05, beat: () => [0.4, 0.12, 0.22],
   say: { atk: "画一笔，丢出一片光。", trait: ["看透", "每 11 秒自动躲开英雄打来的一下；血少于三成时怕死，跑快一成半。"] },
   hit(E, u, v, a, n) { E.snd(u)?.shoot("chenluo", "blade"); E.bolt(u, v, { ...muzzle(u, a, 28), spd: 880, r: 9, tail: 7, draw: shard(n === 2 ? 4 : 3, n), hit: (t, s) => { strike(E, u, t, s.ang, 1); if (u.st.ap) E.hurt(t, 0.2 * u.st.ap, u, { src: "item", type: "ap" }); } }); },
   tick(E, u, dt) { if (u.k.sight > 0) u.k.sight -= dt; if (u.hp < u.max * 0.3) E.buff(u, "fear", 0.4, { spdP: 0.15 }); },
   hurt(E, u, h, by) { if (!by || by.kind !== "hero" || h.src === "burn" || h.src === "aura" || h.src === "item" || u.k.sight > 0 || h.dmg < u.max * 0.04) return; u.k.sight = 11; E.tag(u, "看透", "#ffe07a"); E.fx({ t: 0.45, draw: (g, k) => F.sign(g, u.x, u.y, 34, 38, 8, k * 0.8, k, u.ang) }); return false; },
   aura: (u) => (u.buffs.steal ? "#ffd24a" : null),
   s: [
-    { n: "画图", ty: "ap", t: "一次比一次多：三角飞出三片，菱形飞出四片，八角星往四面八方飞八片。每片掉 {d}。", cd: [5.5, -0.32], d: [92, 26, 0, 0.24], aim: { k: "line", r: 480, w: 34 }, spd: 900, act: [1, 0.4, 0.1, 0.22], hold: 0.08, ai: { k: "hit", r: 400, wave: 1 },
-      go(E, u, a, off, lv, W) { const n = (u.k.pic = ((u.k.pic ?? -1) + 1) % 3), c = [3, 4, 8][n]; E.fx({ t: 0.46, draw: (g, k) => (n === 2 ? F.sign(g, u.x, u.y, 8, 60, 8, k, a + k) : F.sign(g, u.x + cos(a) * 40, u.y + sin(a) * 40, HAND + 6, 24, c, k, Math.PI / 2 + k * 0.6, a)) }); E.snd(u)?.shoot("chenluo", "blade"); const S = n === 0 ? [[-0.14, 0], [0, 0], [0.14, 0]] : n === 1 ? [[0, -18], [0, 0], [0, 18], [0, 36]] : Array.from({ length: 8 }, (_, i) => [i * TAU / 8, 0]);
+    { n: "画图", ty: "ap", t: "一次比一次多：三角飞出三片，菱形飞出四片，八角星往四面八方飞八片。每片掉 {d}。", cd: [5.2, -0.32], d: [112, 32, 0, 0.32], aim: { k: "line", r: 480, w: 34 }, spd: 900, act: [1, 0.4, 0.1, 0.22], hold: 0.08, ai: { k: "hit", r: 400, wave: 1 },
+      go(E, u, a, off, lv, W) { const n = (u.k.pic = ((u.k.pic ?? -1) + 1) % 3), c = [3, 4, 8][n]; E.fx({ t: 0.46, draw: (g, k) => (n === 2 ? F.sign(g, u.x, u.y, 8, 60, 8, k, a + k) : F.sign(g, u.x + cos(a) * 40, u.y + sin(a) * 40, HAND + 6, 24, c, k, Math.PI / 2 + k * 0.6, a)) }); E.snd(u)?.shoot("chenluo", "blade"); const S = n === 0 ? [[-0.1, 0], [0, 0], [0.1, 0]] : n === 1 ? [[0, -18], [0, 0], [0, 18], [0, 36]] : Array.from({ length: 8 }, (_, i) => [i * TAU / 8, 0]);
         E.later(u, 0.08, () => S.forEach(([da, o], i) => { const q = a + da, m = muzzle(u, q, n === 2 ? 30 : 36); if (n === 1) { const w = i < 3 ? o : 0, f = i === 3 ? 34 : i === 1 ? 16 : 0; m.x += -sin(a) * w + cos(a) * f; m.y += cos(a) * w + sin(a) * f; } E.shot({ u, ...m, ang: q, spd: 900, range: n === 2 ? 330 : 480, r: 13, dmg: W() * (n === 2 ? 1.35 : 1), src: 1, type: "ap", pierce: true, fall: 0.2, tail: 7, draw: shard(n === 2 ? 4 : c, i) }); })); } },
-    { n: "拆解", ty: "ap", t: "从人身边闪过去，掉 {d}；4 秒里偷走他一成半的伤害，自己多一成半。", cd: [12, -0.8], d: [120, 40, 0, 0.42], aim: { k: "line", r: 240, w: 30, dash: 1 }, hold: 0, lock: 0, ai: { k: "both", r: 320 },
+    { n: "拆解", ty: "ap", t: "从人身边闪过去，掉 {d}；4 秒里偷走他一成半的伤害，自己多一成半。", cd: [11, -0.8], d: [150, 50, 0, 0.5], aim: { k: "line", r: 240, w: 30, dash: 1 }, hold: 0, lock: 0, ai: { k: "both", r: 320 },
       go(E, u, a, off, lv, W) { E.run(u, a, 240, 0.22, { dmg: W(), src: 2, type: "ap", kb: 0, trail: "#ffd24a", pass: (t) => { E.buff(t, "stolen", 4, { amp: -0.15 }); E.buff(u, "steal", 4, { amp: 0.15 }); E.tag(t, "被拆解", "#ffd98a"); } }); } },
     { n: "复刻", ty: "ap", t: "学最近那个敌人的大招，马上放出来，伤害按自己的法强算。旁边没人就学乐尼的。", cd: [50, -6], aim: { k: "line", r: 460, w: 60 }, act: ["sup", 0.62, 0.2, 0.42], hold: 0.1, ai: { k: "hit", r: 380 },
       model: (E, u) => E.near(u, 900, u, (q) => q.kind === "hero" && q.char.id !== "chenluo"), cry: (E, u) => `复刻 · ${(KITS.chenluo.s[2].model(E, u) || { name0: "乐尼" }).name0}`,
@@ -184,12 +184,13 @@ kit("chenluo", {
 
 /* 凯里：王剑，手下 */
 kit("kairi", {
-  ty: "ap", base: { hp: [3300, 235], atk: [164, 10], def: [94, 17], res: [54, 8], spd: 280, as: 0.02 }, reach: 116, int: 1, beat: (n) => (n === 2 ? [0.46, 0.13, 0.26] : [0.36, 0.09, 0.2]),
-  say: { atk: "王剑平着划，带一点法术伤害。", trait: ["聚人", "普攻打中两下，叫来一个分灵手下帮忙，最多三个，16 秒后散掉。"] },
+  ty: "ap", base: { hp: [3560, 265], atk: [170, 11], def: [106, 20], res: [58, 9], spd: 284, as: 0.022 }, reach: 120, int: 1, beat: (n) => (n === 2 ? [0.46, 0.13, 0.26] : [0.36, 0.09, 0.2]),
+  say: { atk: "王剑平着划，带一点法术伤害。", trait: ["聚人", "普攻打中两下，叫来一个分灵手下帮忙，最多三个，16 秒后散掉；身边每有一个手下，少掉 6% 的血。"] },
+  hurt(E, u, h) { let n = 0; for (const m of E.S.mobs) if (m.owner === u && !m.dead) n++; h.dmg *= 1 - 0.06 * Math.min(3, n); },
   hit(E, u, v, a, n) { const d = n === 1 ? -1 : 1; swipe(E, u, a, 126, 1.18, d, 0.17, "#ffffff", "#8fe07a", 0.32, 0.02); swipe(E, u, a, 100, 1.05, d, 0.15, "#fff6cf", "#ffc93c", 0.36, 0.02); if (!strike(E, u, v, a)) return; E.hurt(v, 20 + 4 * u.lv + 0.22 * u.st.ap, u, { src: "item", type: "ap" }); if ((u.k.heart = (u.k.heart || 0) + 1) >= 2) { u.k.heart = 0; E.summon(u); } },
   s: [
-    { n: "王剑", ty: "ap", t: "手腕一翻，划出两道长弧，每道掉 {d}，慢两成五。", cd: [7, -0.4], d: [130, 38, 0, 0.4], aim: { k: "arc", r: 215, a: 2 }, act: [2, 0.46, 0.1, 0.26], hold: 0.08, ai: { k: "hit", r: 190, wave: 1 },
-      go(E, u, a, off, lv, W) { const cut = (d) => { swipe(E, u, a, 218, 1.05, d, 0.2, "#ffffff", "#8fe07a", 0.34, 0.03); swipe(E, u, a, 176, 1, d, 0.16, "#fff6cf", "#ffc93c", 0.38, 0.03); E.arc(u, a, 215, 2, { dmg: W(), src: 1, type: "ap", slow: [0.25, 1.4] }); }; E.later(u, 0.08, () => cut(1)); E.later(u, 0.26, () => { E.snd(u)?.swing(false, "kairi"); cut(-1); }); } },
+    { n: "王剑", ty: "ap", t: "手腕一翻，划出两道长弧，每道掉 {d}，慢两成五。", cd: [6.6, -0.4], d: [150, 44, 0, 0.46], aim: { k: "arc", r: 230, a: 2.1 }, act: [2, 0.46, 0.1, 0.26], hold: 0.08, ai: { k: "hit", r: 190, wave: 1 },
+      go(E, u, a, off, lv, W) { const cut = (d) => { swipe(E, u, a, 218, 1.05, d, 0.2, "#ffffff", "#8fe07a", 0.34, 0.03); swipe(E, u, a, 176, 1, d, 0.16, "#fff6cf", "#ffc93c", 0.38, 0.03); E.arc(u, a, 230, 2.1, { dmg: W(), src: 1, type: "ap", slow: [0.25, 1.4] }); }; E.later(u, 0.08, () => cut(1)); E.later(u, 0.26, () => { E.snd(u)?.swing(false, "kairi"); cut(-1); }); } },
     { n: "号令", ty: "ap", t: "往前冲一段，手下全闪到身边一起砍：每个掉 {d}，砍到的人晕 0.6 秒。没有手下就先叫来一个。", cd: [11, -0.7], d: [70, 22, 0, 0.18], aim: { k: "line", r: 200, w: 28, dash: 1 }, hold: 0, lock: 0, ai: { k: "in", r: 300 },
       go(E, u, a, off, lv, W) { E.run(u, a, 200, 0.22, { trail: "#ffd24a" }); E.act(u, "cmd", [0.36, 0.08, 0.14], a); E.snd(u)?.command(); if (!E.S.mobs.some((m) => m.owner === u && !m.dead)) E.summon(u); E.later(u, 0.22, () => { const t = E.near(u, 330, u) || E.near(u, 260, u, () => true); let n = 0; E.S.mobs.filter((m) => m.owner === u && !m.dead).forEach((m, i) => { const c = t || { x: u.x + cos(a) * 90, y: u.y + sin(a) * 90 }, q = a + (i - 1) * 1.7; m.x = c.x - cos(q) * 48; m.y = c.y - sin(q) * 48; m.wind = 0; E.burst(m.x, m.y, "#bfe8c8", 7, 130, 24); if (t) E.later(null, 0.12 + i * 0.05, () => { if (!t.dead) E.hurt(t, W(), u, { src: 2, type: "ap", stun: n++ ? 0 : 0.6 }); }); }); }); } },
     { n: "称王", ty: "ap", t: "震开身边的人（{d}），叫满三个手下；6 秒里手下打得更快更痛，自己长出护盾 {x}，攻速快四成。", cd: [54, -6], d: [220, 110, 0, 0.45], x: [300, 180, 0, 0.35], aim: { k: "ring", r: 200 }, act: ["sup", 0.7, 0.18, 0.5], hold: 0.1, ai: { k: "buff", r: 260 },
@@ -205,12 +206,12 @@ kit("gaoerde", {
   hurt(E, u, h) { if (h.ang != null && Math.abs(E.diff(h.ang + Math.PI, u.ang)) < 1.15 && h.src !== "burn" && h.src !== "aura") h.dmg *= 0.85; h.dmg *= 1 - 0.03 * (u.k.hard || 0); if (h.src !== "burn" && h.src !== "aura") { u.k.hard = Math.min(5, (u.k.hard || 0) + 1); u.k.hardT = 3; } },
   tick(E, u, dt) { if ((u.k.hardT = (u.k.hardT || 0) - dt) <= 0) u.k.hard = 0; }, bar: (u) => [(u.k.hard || 0) / 5, "#ffd98a"],
   s: [
-    { n: "钩矛", t: "短矛往前一捅，把捅到的人往回带，掉 {d}，慢三成。", cd: [8.5, -0.4], d: [150, 42, 0.5, 0, 0.025], aim: { k: "line", r: 300, w: 28 }, act: [1, 0.42, 0.1, 0.24], hold: 0.12, ai: { k: "hit", r: 275, wave: 1 },
+    { n: "钩矛", t: "短矛往前一捅，把捅到的人往回带，掉 {d}，慢三成。", cd: [7.6, -0.4], d: [170, 48, 0.55, 0, 0.03], aim: { k: "line", r: 310, w: 30 }, act: [1, 0.42, 0.1, 0.24], hold: 0.12, ai: { k: "hit", r: 275, wave: 1 },
       go(E, u, a, off, lv, W) { E.later(u, 0.1, () => { E.fx({ t: 0.26, draw: (g, k) => { F.poke(g, u.x, u.y, HAND, a, 26, 304, 16, k, "#ffffff", "#ffb52e"); } }); E.line(u, a, 300, 28, { dmg: W(), src: 1, type: "ad", kb: -430, slow: [0.3, 1.4], heavy: true }); }); } },
-    { n: "顶盾", t: "顶着盾往前冲，挡住飞来的东西，把人一路顶走，掉 {d}；撞上墙晕 0.9 秒。", cd: [12.5, -0.6], d: [130, 40, 0.4, 0, 0.02], aim: { k: "line", r: 290, w: 34, dash: 1 }, hold: 0, lock: 0, ai: { k: "in", r: 340 },
-      go(E, u, a, off, lv, W) { E.run(u, a, 290, 0.34, { armor: true, guard: true, dmg: W(), src: 2, carry: true, wall: 0.9, hold: "guard", trail: "#ffd98a", w: 40 }); } },
-    { n: "护到最后", t: "立起盾墙 3 秒，正面什么都打不进来，身边的队友少掉一成半血；结束时往前冲撞，掉 {d}。", cd: [54, -6], d: [280, 140, 0.7, 0, 0.05], aim: { k: "arc", r: 140, a: 2.4 }, act: ["sup", 0.5, 0.12, 0.3], hold: 0, ai: { k: "buff", r: 330, hp: 0.75 },
-      go(E, u, a, off, lv, W) { u.guardT = 3; u.guardA = a; for (const q of E.allies(u, 420)) E.buff(q, "behind", 3, { dr: 0.15 }); E.later(u, 3, () => { u.guardT = 0; const q = u.guardA; E.snd(u)?.shoot(null, "big"); E.run(u, q, 380, 0.42, { armor: true, guard: true, dmg: W(), src: 3, carry: true, wall: 1.2, heavy: true, hold: "guard", trail: "#ffb52e", w: 44 }); }, true); } }
+    { n: "顶盾", t: "顶着盾往前冲，挡住飞来的东西，把人一路顶走，掉 {d}，撞上墙晕 0.9 秒；自己和身边血最少的队友各多一层护盾 {x}，4 秒。", cd: [11, -0.6], d: [140, 42, 0.4, 0, 0.02], x: [200, 62, 0, 0, 0.045], aim: { k: "line", r: 290, w: 34, dash: 1 }, hold: 0, lock: 0, ai: { k: "in", r: 340 },
+      go(E, u, a, off, lv, W) { const m = E.allies(u, 620).sort((p, q) => p.hp / p.max - q.hp / q.max)[0]; for (const q of m ? [u, m] : [u]) { E.shield(q, W("x"), 4); E.fx({ t: 0.5, draw: (g, k) => F.shock(g, q.x, q.y, 60, k, "#ffd98a", 8, 40) }); } E.run(u, a, 290, 0.34, { armor: true, guard: true, dmg: W(), src: 2, carry: true, wall: 0.9, hold: "guard", trail: "#ffd98a", w: 40 }); } },
+    { n: "护到最后", t: "立起盾墙 3 秒，正面什么都打不进来，身边的队友少掉两成五的血；结束时往前冲撞，掉 {d}。", cd: [48, -6], d: [280, 140, 0.7, 0, 0.05], aim: { k: "arc", r: 140, a: 2.4 }, act: ["sup", 0.5, 0.12, 0.3], hold: 0, ai: { k: "buff", r: 330, hp: 0.75 },
+      go(E, u, a, off, lv, W) { u.guardT = 3; u.guardA = a; for (const q of E.allies(u, 480)) E.buff(q, "behind", 3, { dr: 0.25 }); E.later(u, 3, () => { u.guardT = 0; const q = u.guardA; E.snd(u)?.shoot(null, "big"); E.run(u, q, 380, 0.42, { armor: true, guard: true, dmg: W(), src: 3, carry: true, wall: 1.2, heavy: true, hold: "guard", trail: "#ffb52e", w: 44 }); }, true); } }
   ]
 });
 
@@ -224,9 +225,9 @@ kit("pulis", {
   s: [
     { n: "飞针", ty: "ap", t: "针扎出去再抽回来，一来一回打两下，每下掉 {d}，被线缠到的人慢三成。", cd: [7.5, -0.45], d: [105, 32, 0, 0.35, 0.012], aim: { k: "line", r: 430, w: 18 }, spd: 980, act: [0, 0.46, 0.09, 0.24], hold: 0.1, ai: { k: "hit", r: 390, wave: 1 },
       go(E, u, a, off, lv, W) { E.later(u, 0.09, () => { u.k.needle = E.shot({ u, ...muzzle(u, a, 34), ang: a, spd: 980, range: 430, r: 15, dmg: W(), src: 1, type: "ap", back: 1, pierce: true, slow: [0.3, 1.3], hit: (t) => { E.fx({ t: 0.6, draw: (g, k) => { for (let i = -1; i <= 1; i++) { const x = t.x + i * 11, z = 36 + i * 3; for (const s of [-1, 1]) g.ribbon([[x - 5, t.y + 12, z - 5 * s, 2, 1], [x + 5, t.y + 12, z + 5 * s, 2, 1]], ink("#ff3b2f", 1 - k), g.over); } } }); }, draw(g, s) { const h = u.hand || [u.x, u.y, HAND]; F.thread(g, s.x, s.y, s.z, h[0], h[1], h[2], s.home2 ? 6 : 24 * (1 - s.d / 560) + 6); F.put(g, "needle", s.x, s.y, s.z, s.home2 ? s.ang + Math.PI : s.ang, 1.2); } }); }); } },
-    { n: "缝补", ty: "ap", mate: 1, t: "把自己和附近血最少的队友缝好，各回 {d} 的血，2 秒跑快两成。", cd: [9.5, -0.7], d: [170, 42, 0, 0.3, 0.025], aim: { k: "ring", r: 500 }, act: ["sup", 0.5, 0.12, 0.3], hold: 0, ai: { k: "mend", r: 500 },
+    { n: "缝补", ty: "ap", mate: 1, t: "把自己和附近血最少的队友缝好，各回 {d} 的血，2 秒跑快两成。", cd: [10, -0.7], d: [140, 34, 0, 0.26, 0.02], aim: { k: "ring", r: 500 }, act: ["sup", 0.5, 0.12, 0.3], hold: 0, ai: { k: "mend", r: 500 },
       go(E, u, a, off, lv, W) { const L5 = E.allies(u, 500).sort((p, q) => p.hp / p.max - q.hp / q.max), T = [u, ...L5.slice(0, 1)]; for (const q of T) { E.heal(q, W() * (q === u && L5.length ? 0.7 : 1), u); E.buff(q, "sewn", 2, { spdP: 0.2 }); E.fx({ t: 0.6, draw: (g, k) => F.robe(g, q.x, q.y, k) }); } if (L5[0]) { const m = L5[0]; E.fx({ t: 0.4, draw: (g, k) => F.thread(g, u.x + (m.x - u.x) * out(k), u.y + (m.y - u.y) * out(k), 30, u.x, u.y, 30, 20 * (1 - k)) }); } } },
-    { n: "百衲衣", ty: "ap", t: "自己和身边的队友都披上百衲衣：护盾 {x}，5 秒；旁边的敌人掉 {d}，被线缠住 0.9 秒走不动。", cd: [52, -6], d: [160, 80, 0, 0.35], x: [360, 200, 0, 0.45, 0.05], aim: { k: "ring", r: 270 }, act: ["sup", 0.7, 0.16, 0.5], hold: 0, ai: { k: "buff", r: 300, mates: 1 },
+    { n: "百衲衣", ty: "ap", t: "自己和身边的队友都披上百衲衣：护盾 {x}，5 秒；旁边的敌人掉 {d}，被线缠住 0.9 秒走不动。", cd: [52, -6], d: [160, 80, 0, 0.35], x: [300, 160, 0, 0.4, 0.045], aim: { k: "ring", r: 270 }, act: ["sup", 0.7, 0.16, 0.5], hold: 0, ai: { k: "buff", r: 300, mates: 1 },
       go(E, u, a, off, lv, W) { for (const q of [u, ...E.allies(u, 520)]) E.shield(q, W("x"), 5, (left) => { if (left > 0) E.heal(q, left * 0.35, u); }, "robe"); E.ring(u.x, u.y, 270, { u, dmg: W(), src: 3, type: "ap", root: 0.9 }); E.fx({ t: 0.7, draw: (g, k) => { F.robe(g, u.x, u.y, k); for (const q of [0.55, 1]) g.dash(u.x, u.y, 270 * q * out(k), 6 * (1 - k * 0.5), 20, ink("#ff3b2f", 1 - k)); F.shock(g, u.x, u.y, 270, k, "#ff8a7a", 6, 18); } }); } }
   ]
 });
