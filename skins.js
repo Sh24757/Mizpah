@@ -1,12 +1,12 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798404094";
-import { ART, ANIM } from "./art.js?v=1798404094";
-import { pixelOn, animNew } from "./pixel.js?v=1798404094";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798404469";
+import { ART, ANIM } from "./art.js?v=1798404469";
+import { pixelOn, animNew } from "./pixel.js?v=1798404469";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798404094";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798404094";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798404469";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798404469";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -21,7 +21,7 @@ export const SKIN_INFO = {
   sourceKing: { name: "源王", tag: "岩心专属", desc: () => "浮石环绕金冠，熔金沿着岩甲流动。发动恒定时，岩石合拢成晶壳。" },
   king: { name: "王", tag: "西蒙专属", desc: () => "金冠、太阳纹王袍与黄金长弓。蓄力时王徽亮起，松手射出重箭。" },
   winter: { name: "糖霜", tag: "冬日", desc: () => "毛线帽、毛领短袄，背上一只拿百衲布缝的大礼物袋。拐杖是红白条的糖，丢出去的是会笑的铃铛，打中开一朵冰花。瞬移拖出一条糖带，大招撑开一整朵雪花，礼物满天飞，笑停的人头上还会多一顶小帽子。" },
-  hare: { name: "雪兔", tag: "冬日", zoom: 0.9, /* 预览图拉远一点，耳朵才放得下 */ desc: () => "白绒兔耳斗篷，腰上挂一盏小兔子灯，两把短刀是胡萝卜。出刀扬起一道雪浪，打中盖一个兔爪印，点在敌人头上的是一串兔子灯。钻进雪里只露两只耳朵在跑，钻出来喷起一大蓬雪。放大招，灯全飞上天，最后炸出一只兔子样的烟花。" },
+  hare: { name: "雪兔", tag: "冬日", zoom: 0.9, /* 预览图拉远一点，耳朵才放得下 */ desc: () => "从兔耳帽子到下摆是一整件白绒大衣，橘红围巾甩在身后，腰边挂一盏小兔子灯，两把短刀是胡萝卜。出刀扬起一道雪浪，打中盖一个兔爪印，点在敌人头上的是一串兔子灯。钻进雪里只露两只耳朵在跑，钻出来喷起一大蓬雪。放大招，灯全飞上天，最后炸出一只兔子样的烟花。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
   optimized: { name: "优化版", tag: "专属造型", desc: (c) => `${c.name}的专属优化版：${OPTIMIZED_LOOKS[c.id]}。衣服、头饰随身体动作，保留现有出招节奏。` },

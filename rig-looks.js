@@ -2,10 +2,10 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb } from "./classic.js?v=1798404094";
-import { drawHelmet } from "./moves.js?v=1798404094";
-import { holdFx } from "./holds.js?v=1798404094";
-import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798404094";
+import { classicWeapon, palmOrb } from "./classic.js?v=1798404469";
+import { drawHelmet } from "./moves.js?v=1798404469";
+import { holdFx } from "./holds.js?v=1798404469";
+import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798404469";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -27,7 +27,7 @@ function tone(hex, k) {
   r = "#" + [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.round(lerp(v, to[i], a)).toString(16).padStart(2, "0")).join("");
   tones.set(key, r); return r;
 }
-const SHADE = "rgba(18,12,34,0.2)";
+const toneOf = tone, SHADE = "rgba(18,12,34,0.2)";
 /* 身体靠后的一边压暗，看着有厚度 */
 const shaded = (g, c, d, x = -3) => { fill(g, c, d); g.save(); g.clip(path(d)); g.fillStyle = SHADE; g.beginPath(); g.moveTo(-40, -90); g.lineTo(x + 1, -90); g.quadraticCurveTo(x - 3, -40, x, 0); g.lineTo(-40, 0); g.fill(); g.restore(); };
 
@@ -91,7 +91,8 @@ function leg(g, h, k, f, a2, [col, w, boot, cuff], far) {
   if (cuff) { const n = [Math.sin(a2), -Math.cos(a2)], r = w * 0.62; seg(g, far ? tone(cuff, -0.3) : cuff, 2.6, [s[0] - n[0] * r, s[1] - n[1] * r], [s[0] + n[0] * r, s[1] + n[1] * r]); }
 }
 /* 手臂：先垫一圈深色边再画袖子。cuff 袖口颜色，fore 小臂另一种颜色，wide 宽袖子（往下垂的一大片） */
-function arm(g, S, E, H, { col, w = 6, cuff, fore, wide, trim }, far, hand, part) {
+function arm(g, S, E, H, { col, w = 6, cuff, fore, wide, trim, cool }, far, hand, part) {
+  const tone = cool ? (c, k) => shade(c, "#5870ac", -k * 0.95) : toneOf; /* cool：白衣服的暗处偏蓝，不发灰 */
   const k = far ? -0.3 : 0, c = k ? tone(col, k) : col, edge = tone(col, k - 0.32), fc = fore ? (k ? tone(fore, k) : fore) : c;
   const a = Math.atan2(H[1] - E[1], H[0] - E[0]), wr = go(H, a, -2.5), n = [-Math.sin(a), Math.cos(a)], sg = n[1] >= 0 ? 1 : -1;
   if (part === "up") { seg(g, edge, w + 1.8, S, E); seg(g, c, w, S, E); return; }
