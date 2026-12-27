@@ -1,17 +1,17 @@
 /* 长夜争锋的大厅（2026-12-27）：大厅、选英雄、准备（位置、六生相、对手）、进场、结算，还有段位。
    后面那张 3D（角色站在台子上）跟长夜乱斗共用 brawl-show.js，样式也大多共用 style.css 的 .bl-。
    选过什么记在这台设备上（localStorage 的 msj_moba）；段位登录了就跟着账号走（存档里的 moba：{ star 几颗星, w 赢几局, l 输几局 }）。 */
-import { h } from "./util.js?v=1798350492";
-import { CHARACTERS, CLASS_OF, CURRENCY } from "./characters.js?v=1798350492";
-import { openCharSelect } from "./charselect.js?v=1798350492";
-import { heroOwned, skinsFor, skinOf, setSkin, SKIN_INFO } from "./skins.js?v=1798350492";
-import { SPELLS, getSpell, setSpell } from "./spells.js?v=1798350492";
-import { MOBA_LEVELS, ROLES, SPELL_SAY, SPELL_CD, fitRole, shortName } from "./moba.js?v=1798350492";
-import { KITS, skillSay } from "./moba-kits.js?v=1798350492";
-import { ITEMS } from "./moba-items.js?v=1798350492";
-import { SKILL_IC, SPELL_IC } from "./moba-icons.js?v=1798350492";
-import { pic } from "./moba-ui.js?v=1798350492";
-import { makeShow, face } from "./brawl-show.js?v=1798350492";
+import { h } from "./util.js?v=1798352181";
+import { CHARACTERS, CLASS_OF, CURRENCY } from "./characters.js?v=1798352181";
+import { openCharSelect } from "./charselect.js?v=1798352181";
+import { heroOwned, skinsFor, skinOf, setSkin, SKIN_INFO } from "./skins.js?v=1798352181";
+import { SPELLS, getSpell, setSpell } from "./spells.js?v=1798352181";
+import { MOBA_LEVELS, ROLES, SPELL_SAY, SPELL_CD, fitRole, shortName } from "./moba.js?v=1798352181";
+import { KITS, skillSay } from "./moba-kits.js?v=1798352181";
+import { ITEMS } from "./moba-items.js?v=1798352181";
+import { SKILL_IC, SPELL_IC } from "./moba-icons.js?v=1798352181";
+import { pic } from "./moba-ui.js?v=1798352181";
+import { makeShow, face } from "./brawl-show.js?v=1798352181";
 
 /* ================= 段位 ================= */
 export const RANKS = [["萤火", 3, "#b8f07a"], ["烛光", 4, "#ffd98a"], ["灯笼", 5, "#ff9a5a"], ["篝火", 5, "#ff6a4a"], ["灯塔", 6, "#8fd0ff"], ["星河", 6, "#c8a0ff"], ["长明", 1e9, "#ffe27a"]]; /* 名字、几颗星满、颜色 */
@@ -25,7 +25,7 @@ const IC = { back: ["back", "#ffffff", "#ffffff"], out: ["out", "#ffffff", "#fff
 
 const KEY = "msj_moba", read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null") || {}; } catch (_) { return {}; } }, write = (o) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...o })); } catch (_) {} };
 const ROLE_SAY = { top: "一个人守上路，血厚的合适", jungle: "在野区打怪，有机会就去抓人", mid: "中间那条路，离哪儿都近", bot: "下路，跟游走一起，后期最痛", sup: "跟着发育路，保护大家" };
-const HELP = ["三条路一直出小兵。小兵先吃塔的伤害，跟着小兵一起推塔；自己走进塔的圈里会很痛。", "小兵、野怪最后一下是你打死的，金币最多。金币买装备，屏幕左边会提醒你现在买得起哪件。", "升级了技能上面会出现「+」，点一下升级。大招 4 级才能学。", "钻进草丛，对面要走得很近才看得见你。", "野区里带光圈的两只大怪，打掉会给你一个好处。河里有两只更大的：唤潮者让全队更痛，长夜之影让三条路都出影兵。", "血少了就按回城，站着别动 6 秒，回家回满。", "推掉路上的三座塔，再打碎最里面的水晶就赢。"];
+const HELP = ["三条路一直出小兵。小兵先吃塔的伤害，跟着小兵一起推塔；自己走进塔的圈里会很痛。", "小兵、野怪最后一下是你打死的，金币最多。金币买装备，屏幕左边会提醒你现在买得起哪件。", "升级了技能上面会出现「+」，点一下升级。大招 4 级才能学。", "钻进草丛，对面要走得很近才看得见你。", "野区里带光圈的两只大怪，打掉会给你一个好处。河里有两只更大的：唤潮者让全队更痛，长夜之影让三条路都出影兵。", "血少了就按回城，站着别动 6 秒，回家回满。", "右上角的「叫」能喊队友：集合、一起推、撤退。喊完 20 秒才能再喊。", "推掉路上的三座塔，再打碎最里面的水晶就赢。"];
 const HOWTO = { touch: "左边摇杆走路。右下角大的是普攻，按住一直打；旁边小的两个，一个专打小兵，一个专打塔。三个技能点一下自动瞄，按着拖能自己瞄，松手放出去，拖回来就不放。左上角小地图按住能看别的地方。", pc: "WASD 走路，鼠标瞄准。左键或者空格普攻，按住一直打；1 2 3 放技能（按住看范围，松手放），F 六生相，C 主动装备，B 回城，G 商店，Tab 战绩。" };
 
 /* fs：全屏那一层；canvas：游戏画布。o：{ api, char, name, touch, onChar(角色), play({ role, spell, level }), setting(), leave() 这一局不要了, quit() }。开不了 3D 会抛错 no-webgl */
@@ -36,7 +36,7 @@ export function mobaLobby(fs, canvas, o) {
   function open(name, cls, kids, gl = true) { clearTimeout(timer); box.onclick = null; page = name; box.className = "bl mo bl-" + cls; box.replaceChildren(...kids.flat().filter(Boolean)); box.hidden = false; fs.classList.add("lobby"); if (gl) show.start(); else show.stop(); }
   const hide = () => { clearTimeout(timer); box.onclick = null; page = ""; box.hidden = true; box.replaceChildren(); fs.classList.remove("lobby"); show.stop(); };
   const tone = (el, c) => { el.style.setProperty("--c0", c[0]); el.style.setProperty("--c1", c[1]); return el; }, btn = (cls, kids, fn) => h("button", { class: "bl-btn " + cls, onclick: fn }, kids), fmt = (v) => v.toLocaleString("en-US"), gems = () => (coin == null ? null : h("span", { class: "bl-cup pill coin" }, ic("gem"), h("b", { text: fmt(coin) })));
-  const badge = (star, big) => { const R = rankOf(star), n = Math.min(R.k, 6); return h("span", { class: "mo-rank" + (big ? " big" : ""), style: `--rc:${R.c}` }, h("b", { text: R.n }), h("span", {}, R.k > 100 ? [ic("star"), h("em", { text: String(R.s) })] : Array.from({ length: n }, (_, i) => ic(i < R.s ? "star" : "dim")))); };
+  const badge = (star, big) => { const R = rankOf(star), n = Math.min(R.k, 6); return h("span", { class: "mo-rank" + (big ? " big" : ""), style: `--rc:${R.c}` }, h("b", { text: R.n }), h("span", {}, R.k > 100 ? [ic("star"), h("em", { text: String(R.s) })] : [Array.from({ length: n }, (_, i) => ic(i < R.s ? "star" : "dim")), h("em", { class: "n", text: `${R.s}/${R.k}` })].flat())); };
   const klass = (c) => tone(h("span", { class: "bl-class", text: CLASS_OF[c.id] || "" }), tintOf(c)), title = (c) => [h("h1", { text: shortName(c) }), h("div", {}, klass(c), h("span", { class: "mo-role", text: ROLES[pickOf().role] }))], top = (t, back) => h("div", { class: "bl-top" }, btn("sq", [ic("back")], back), h("h2", { text: t }), h("span", { class: "bl-gap" }), badge(rec.star), gems());
   const img = (id, skin, bg, cls = "bl-face") => { const old = face(id, skin, bg, true), i = h("img", { class: cls, alt: "", draggable: "false", src: old || null }); if (!old) show.later(i, () => { i.src = face(id, skin, bg); }); return i; };
   function spot(list, tint) { const el = h("div", { class: "bl-spot" }); let x = null, far = 0; el.addEventListener("pointerdown", (e) => { x = e.clientX; far = 0; try { el.setPointerCapture(e.pointerId); } catch (_) {} }); el.addEventListener("pointermove", (e) => { if (x == null) return; const d = e.clientX - x; x = e.clientX; far += Math.abs(d); show.spin(d * 0.013); }); for (const k of ["pointerup", "pointercancel"]) el.addEventListener(k, () => { if (x != null && far < 6 && k === "pointerup") show.flourish(); x = null; }); show.set({ spot: el, list, tint, mode: "" }); return el; }
@@ -81,8 +81,9 @@ export function mobaLobby(fs, canvas, o) {
   function enter() { open("enter", "enter team five", [tone(h("div", { class: "bl-vs" }, goal("正在进场…")), NIGHT)], false); }
   function lineup(L, done) {
     if (page !== "enter") return; const card = (u, bg) => tone(h("div", { class: "bl-who" + (u.me ? " me" : "") }, img(u.id, skin3(u.id, u.skin), bg), h("b", { text: u.name }), h("small", { text: ROLES[u.role] })), tintOf(charOf(u.id))), first = !read().played, line = (t, cls, bg) => h("div", { class: "bl-line " + cls }, ["top", "jungle", "mid", "bot", "sup"].map((r) => L.find((u) => u.team === t && u.role === r)).filter(Boolean).map((u) => card(u, bg))); write({ played: 1 });
-    box.firstChild.replaceChildren(line(1, "red", "#ff5a4c"), goal(`${MOBA_LEVELS[q.level].name}对手`), line(0, "blue", "#3d8dff"), h("p", { class: "bl-tip", text: first ? HOWTO[o.touch ? "touch" : "pc"] : HELP[Math.floor(Math.random() * HELP.length)] })); const jobs = () => { if (page === "enter") { show.work(); requestAnimationFrame(jobs); } }; jobs();
-    const end = () => { if (page === "enter") { hide(); done(); } }; timer = setTimeout(end, first ? 5200 : 2800); setTimeout(() => { if (page === "enter") box.onclick = end; }, 500);
+    box.firstChild.replaceChildren(line(1, "red", "#ff5a4c"), goal(`${MOBA_LEVELS[q.level].name}对手`), line(0, "blue", "#3d8dff"), h("p", { class: "bl-tip", text: first ? HOWTO[o.touch ? "touch" : "pc"] : HELP[Math.floor(Math.random() * HELP.length)] }));
+    let want = false; const t0 = performance.now(), end = () => { if (page !== "enter") return; want = true; if (show.busy && performance.now() - t0 < 6000) return; hide(); done(); }, jobs = () => { if (page !== "enter") return; show.work(); if (want) end(); if (page === "enter") requestAnimationFrame(jobs); }; jobs(); /* 一帧拍一个头像，拍完才进场，不然小地图上是空的 */
+    timer = setTimeout(end, first ? 5200 : 2800); setTimeout(() => { if (page === "enter") box.onclick = end; }, 500);
   }
 
   /* ================= 结算 ================= */

@@ -1,12 +1,12 @@
 /* 长夜争锋怎么画（2026-12-27）：镜头、地图、人、小兵、塔、特效、看不见的地方变暗，上面一层是血条、比分、小地图。规则在 moba.js，这里只看，不改场上的东西。
    两张画布叠着（跟长夜乱斗一样）：下面 3D（brawl-gl.js 的 Stage，开了 fog），上面 2D。摇杆、技能键、商店是网页元素，在 moba-ui.js。 */
-import { place, Aff } from "./brawl-gl.js?v=1798350492";
-import { Figure } from "./brawl-men.js?v=1798350492";
-import { props } from "./brawl-map.js?v=1798350492";
-import { openStage, sizeStage, pace, lite, word, label, BLUE, RED, MINE, GOLD } from "./brawl-view.js?v=1798350492";
-import { Mob, still, glowOf } from "./moba-units.js?v=1798350492";
-import { TILE, N, LOOK, buildMap, miniMap } from "./moba-map.js?v=1798350492";
-import * as F from "./brawl-fx.js?v=1798350492";
+import { place, Aff } from "./brawl-gl.js?v=1798352181";
+import { Figure } from "./brawl-men.js?v=1798352181";
+import { props } from "./brawl-map.js?v=1798352181";
+import { openStage, sizeStage, pace, lite, word, label, BLUE, RED, MINE, GOLD } from "./brawl-view.js?v=1798352181";
+import { Mob, still, glowOf } from "./moba-units.js?v=1798352181";
+import { TILE, N, LOOK, buildMap, miniMap } from "./moba-map.js?v=1798352181";
+import * as F from "./brawl-fx.js?v=1798352181";
 
 const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, hypot = (x, y) => Math.sqrt(x * x + y * y), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rand = (a, b) => a + Math.random() * (b - a), { ink } = F, BIG = 1.24, DARK = "rgba(18,12,34,.9)";
 let land = null, base = null; /* 地图每局一样：3D 模型、小地图底图只做一次 */
@@ -126,7 +126,7 @@ export function mobaView(canvas, o) {
     bars(ui); S.units.map((q, i) => [q, i]).sort((a, b) => (a[0].me ? 1 : b[0].me ? -1 : a[0].y - b[0].y)).forEach(([q, i]) => heroBar(q, i, ui)); for (const t of S.texts) { const [X, Y] = at(t.x, t.y, t.z), k = t.life / t.T, s = (t.big ? 19 : t.num ? 16.5 : 13.5) * clamp(tile / 38, 0.86, 1.25) * (1 + (t.pop > 0 ? t.pop * 3.4 : 0)); g.globalAlpha = Math.min(1, k * 2.6); word(g, t.t, X, Y, s, t.c); } g.globalAlpha = 1;
     if (u.dead && !S.over) { g.fillStyle = "rgba(16,10,34,.34)"; g.fillRect(0, 0, W, H); const n = Math.max(1, Math.ceil(u.wait - u.deadT)); word(g, "倒下了", W / 2, H * 0.36, 19 * z, "#ffb0a6"); word(g, String(n), W / 2, H * 0.36 + 46 * z, 42 * z, "#ffffff"); word(g, u.hurtBy ? `被 ${u.hurtBy.name} 击倒` : "", W / 2, H * 0.36 + 66 * z, 12.5 * z, "#e6dcff"); }
     score(z); mini(dt); feed(z); if (S.wait > 0) { const n = Math.ceil(S.wait / 0.9); if (n <= 3) { const k = 1 - (S.wait / 0.9 - n + 1); word(g, String(n), W / 2, H * 0.56, (78 - 24 * k) * z, "#ffe27a"); } }
-    const b = S.calls[0]; if (b) { const k = Math.min(1, b.life * 3, (b.T - b.life) * 7), over = !!S.over, s = (over ? 54 : 25) * z * (1 + 0.3 * (1 - Math.min(1, (b.T - b.life) * 6))), y = H * (H > W ? 0.235 : over ? 0.34 : 0.27); g.globalAlpha = k; if (!over) { const w = Math.min(W * 0.94, 420 * z), q = g.createLinearGradient(W / 2 - w / 2, 0, W / 2 + w / 2, 0); q.addColorStop(0, "rgba(18,12,34,0)"); q.addColorStop(0.5, "rgba(18,12,34,.62)"); q.addColorStop(1, "rgba(18,12,34,0)"); g.fillStyle = q; g.fillRect(W / 2 - w / 2, y - s * 1.05, w, s * 1.4 + (b.sub ? 18 * z : 0)); } word(g, b.t, W / 2, y, s, b.c); if (b.sub) word(g, b.sub, W / 2, y + 18 * z, 12.5 * z, "#f0e8ff"); g.globalAlpha = 1; }
+    const b = S.calls[0]; if (b) { const k = Math.min(1, b.life * 3, (b.T - b.life) * 7), over = !!S.over, s = (over ? 54 : 25) * z * (1 + 0.3 * (1 - Math.min(1, (b.T - b.life) * 6))), y = over ? H * (H > W ? 0.235 : 0.34) : Math.max(H * 0.235, H > W ? 204 : 0); /* 竖着拿：放在金币那一排下面；横着拿：别压着自己的名字 */ g.globalAlpha = k; if (!over) { const w = Math.min(W * 0.94, 420 * z), q = g.createLinearGradient(W / 2 - w / 2, 0, W / 2 + w / 2, 0); q.addColorStop(0, "rgba(18,12,34,0)"); q.addColorStop(0.5, "rgba(18,12,34,.62)"); q.addColorStop(1, "rgba(18,12,34,0)"); g.fillStyle = q; g.fillRect(W / 2 - w / 2, y - s * 1.05, w, s * 1.4 + (b.sub ? 18 * z : 0)); } word(g, b.t, W / 2, y, s, b.c); if (b.sub) word(g, b.sub, W / 2, y + 18 * z, 12.5 * z, "#f0e8ff"); g.globalAlpha = 1; }
   }
   function feed(z) { const g = ctx, x = W - 64 - (o.touch && W > H ? 8 : 0), y0 = (W < 560 ? 104 : 62) * z; S.feed.forEach((f, i) => { const y = y0 + i * 20, s = 12, col = (q) => (!q ? "#dcc6ff" : q.me ? "#9dffb0" : mine(q) ? "#a8d4ff" : "#ffb3aa"); g.globalAlpha = Math.min(1, f.t); word(g, f.b.name, x, y, s, col(f.b), "right"); const w = g.measureText(f.b.name).width; word(g, "击倒", x - 6 - w, y, 10, "#ffffff", "right"); word(g, f.a ? f.a.name : f.h || "小兵", x - 32 - w, y, s, f.a ? col(f.a) : "#e6dcff", "right"); }); g.globalAlpha = 1; }
 

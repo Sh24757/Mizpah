@@ -3,7 +3,7 @@
    只写「我们这边、河和中路夹着的左边那一片」：右边那片沿着中路翻过去，对面的一半沿着河翻过去（x、y 对调），所以两边一模一样公平。
    地形不是一格一格的：能走的地方是一条条「粗线」（路）和「圆」（空地）拼起来的，算出每个点离墙多远（D），走路撞墙、找路、看得见看不见、搭悬崖都用它。
    想改地图：改 LANE、PATHS、CAMPS、BUSH 里的数字（单位是格），别的自己会跟着变。 */
-import { Mesh, Aff, tone, mix, rgb } from "./brawl-gl.js?v=1798350492";
+import { Mesh, Aff, tone, mix, rgb } from "./brawl-gl.js?v=1798352181";
 
 export const TILE = 60, N = 84;
 const SIZE = N * TILE, OUT = 9, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, sin = Math.sin, cos = Math.cos, abs = Math.abs, hypot = (x, y) => Math.sqrt(x * x + y * y);
@@ -162,7 +162,7 @@ function lampAt(m, x, z, h) { const c = col("stone", h), d = tone(c, 0.78), M = 
 function pillarAt(m, x, z, c, glow) { const M = { m: Aff.make(x, 0, z), seg: 8, line: 0.9 }; m.lathe([[24, 0], [24, 8], [16, 12], [14, 74], [21, 80], [21, 88], [0, 88.5]], (u, v) => tone(c, v < 0.3 ? 0.84 : 1), M); m.lathe([[0, 92], [9, 104], [6, 118], [0, 130]], glow, { ...M, seg: 5, facet: true, emit: 0.7, gloss: 0.6 }); }
 
 /* 三角形按「第几条、第几行」排好，画的时候只留镜头里的 */
-const STRIP = 7;
+const STRIP = 5;
 function chunk(m) {
   if (!m.n) return null; const P = m.P, I = m.I, rows = N + OUT * 2, n = Math.ceil(rows / STRIP), T = I.length / 3, key = new Uint16Array(T), cnt = new Uint32Array(n * rows + 1), J = new Array(I.length);
   for (let t = 0; t < T; t++) { const a = I[t * 3] * 18, b = I[t * 3 + 1] * 18, c = I[t * 3 + 2] * 18, X = (P[a] + P[b] + P[c]) / 3, Z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3; key[t] = clamp(Math.floor((X / TILE + OUT) / STRIP), 0, n - 1) * rows + clamp(Math.floor(Z / TILE + OUT), 0, rows - 1); cnt[key[t] + 1]++; }

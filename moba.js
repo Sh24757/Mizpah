@@ -4,14 +4,14 @@
      moba-units.js 小兵、塔、野怪的 3D 模型，moba-view.js 怎么画，moba-ui.js 按键、商店、战绩板，moba-menu.js 大厅和结算，view-moba.js 把它们接起来
    人和特效跟长夜乱斗共用：brawl-men.js、brawl-fx.js、brawl-gl.js。
    电脑：WASD 走，鼠标瞄；左键 / 空格 普攻（按住一直打），1 2 3（或 Q E R）放技能（按住看范围，松手放），F 六生相，C 主动装备，B 回城，G 商店，Tab 战绩 */
-import { sfx } from "./sfx.js?v=1798350492";
-import { CHARACTERS, CLASS_OF } from "./characters.js?v=1798350492";
-import { skinOf } from "./skins.js?v=1798350492";
-import { TILE, makeMap } from "./moba-map.js?v=1798350492";
-import { KITS } from "./moba-kits.js?v=1798350492";
-import { ITEMS, buildFor, nextBuy, quote } from "./moba-items.js?v=1798350492";
-import { makeBrain, makeBot, think } from "./moba-bot.js?v=1798350492";
-import * as F from "./brawl-fx.js?v=1798350492";
+import { sfx } from "./sfx.js?v=1798352181";
+import { CHARACTERS, CLASS_OF } from "./characters.js?v=1798352181";
+import { skinOf } from "./skins.js?v=1798352181";
+import { TILE, makeMap } from "./moba-map.js?v=1798352181";
+import { KITS } from "./moba-kits.js?v=1798352181";
+import { ITEMS, buildFor, nextBuy, quote } from "./moba-items.js?v=1798352181";
+import { makeBrain, makeBot, think } from "./moba-bot.js?v=1798352181";
+import * as F from "./brawl-fx.js?v=1798352181";
 
 /* ================= 数字都在这里，想调快慢就改这些 ================= */
 /* 对手的水平：react 多久想一次，aim 瞄歪多少，dodge 躲开的机会，lead 算不算提前量，pow 伤害倍数（自己是 1），wit 大局想得多不多；pay 源晶乘几倍，star 赢了加几颗星 */
@@ -20,6 +20,8 @@ export const MOBA_LEVELS = {
   normal: { name: "普通", react: 0.32, aim: 0.14, dodge: 0.25, lead: 0.7, pow: 0.86, wit: 0.75, pay: 1, star: 1 },
   hard: { name: "困难", react: 0.18, aim: 0.06, dodge: 0.5, lead: 1, pow: 1, wit: 1, pay: 1.8, star: 2 }
 };
+/* 队友的水平：平常跟「普通」一样；打困难的时候队友也强一点，不然一个人带不动 */
+const MATES = { hard: { ...MOBA_LEVELS.normal, react: 0.23, aim: 0.09, dodge: 0.4, lead: 0.9, pow: 0.95, wit: 0.95 } };
 export const ROLES = { top: "对抗路", jungle: "打野", mid: "中路", bot: "发育路", sup: "游走" };
 /* 六生相：进场前带一个。cd 是这个模式里的冷却 */
 export const SPELL_CD = { xi: 75, si: 45, ai: 60, nu: 50, kong: 60, jing: 70 };
@@ -79,7 +81,7 @@ export function createMoba(canvas, o) {
   function reset() {
     const M = makeMap(), T = o.teams || (() => { const role = ROLES[o.role] ? o.role : fitRole(o.char.id), D = draft(o.char.id, role), order = [role, ...Object.keys(ROLES).filter((r) => r !== role)]; return [order.map((r) => [D[0][r], r]), Object.keys(ROLES).map((r) => [D[1][r], r])]; })();
     S = { M, time: 0, wait: 3, beat: 9, units: [], mobs: [], still: [], shots: [], zones: [], walls: [], fx: [], parts: [], texts: [], jobs: [], feed: [], calls: [], camps: [], kills: [0, 0], towers: [0, 0], gold: [0, 0], first: false, over: null, aim: null, shake: 0, red: 0, nextWave: WAVE.first, wave: 0, omen: [0, 0], brains: [null, null], fogT: 0, tick: 0 };
-    T.forEach((L5, t) => L5.forEach(([id, role], i) => { const mine = !t && !i, u = hero(S.units.length, id, t, role, mine, t ? L : MOBA_LEVELS.normal), [x, y] = M.well[t], a = i * TAU / 5; u.home = { x: x + cos(a) * 70, y: y + sin(a) * 70 }; u.x = u.home.x; u.y = u.home.y; S.units.push(u); }));
+    T.forEach((L5, t) => L5.forEach(([id, role], i) => { const mine = !t && !i, u = hero(S.units.length, id, t, role, mine, t ? L : MATES[o.level] || MOBA_LEVELS.normal), [x, y] = M.well[t], a = i * TAU / 5; u.home = { x: x + cos(a) * 70, y: y + sin(a) * 70 }; u.x = u.home.x; u.y = u.home.y; S.units.push(u); }));
     for (const u of S.units) { u.ai = makeBot(u); if (!u.me || o.auto) u.spell = u.role === "jungle" ? "nu" : { top: "kong", sup: "jing" }[u.role] || (Math.random() < 0.7 ? "xi" : "jing"); recalc(u); u.hp = u.lag = u.max; }
     for (const w of M.towers) { const D = TOWERS[w.tier - 1]; S.still.push({ kind: "tower", still: true, team: w.team, lane: w.lane, tier: w.tier, name: "灯塔", x: w.x, y: w.y, z: 0, r: 46, hp: D.hp, max: D.hp, lag: D.hp, atk: D.atk, def: 190, res: 190, sight: 760, atkT: 0, tgt: null, heat: 0, dead: false, deadT: 0, vis: [1e9, 1e9], shakeT: 0, flashT: 0, warn: -99, hitBy: new Map(), buffs: {} }); }
     for (const t of [0, 1]) { const [x, y] = M.core[t]; S.still.push({ kind: "core", still: true, team: t, lane: "", tier: 4, name: "水晶", x, y, z: 0, r: 70, hp: CORE.hp, max: CORE.hp, lag: CORE.hp, atk: CORE.atk, def: 190, res: 190, sight: 760, atkT: 0, tgt: null, heat: 0, dead: false, deadT: 0, vis: [1e9, 1e9], shakeT: 0, flashT: 0, warn: -99, hitBy: new Map(), buffs: {} }); }
@@ -324,7 +326,7 @@ export function createMoba(canvas, o) {
   const active = (u) => u.items.find((id) => ITEMS[id].use) || null;
   function useItem(u, id = active(u)) { if (!id || u.dead || S.wait > 0 || S.over || u.stunT > 0 || (u.it["cd_" + id] || 0) > S.time) return false; if (!ITEMS[id].use(E, u)) return false; u.it["cd_" + id] = S.time + ITEMS[id].cd * (1 - u.st.cdr * 0.5); E.snd(u)?.flash(); return true; }
   function recall(u) { if (u.dead || S.over || S.wait > 0 || u.stunT > 0 || u.run || u.dive || u.recall > 0) return false; u.recall = 6; return true; }
-  function buy(u, id) { const q = quote(u.items, id); if (q.cost > u.gold || u.items.length - q.used.length >= 6) return false; const I = ITEMS[id]; if (I.c === "boot" && I.t > 1 && q.left.some((k) => ITEMS[k].c === "boot" && ITEMS[k].t > 1)) return false; u.gold -= q.cost; u.items = q.left.concat(id); recalc(u); if (u.me) tone()?.coin(); return true; }
+  function buy(u, id) { const q = quote(u.items, id); if (q.cost > u.gold || u.items.length - q.used.length >= 6) return false; const I = ITEMS[id]; if (I.t === 3 && u.items.includes(id)) return false; /* 同一件大件不卖第二次：特效不叠加，白花钱 */ if (I.c === "boot" && I.t > 1 && q.left.some((k) => ITEMS[k].c === "boot" && ITEMS[k].t > 1)) return false; u.gold -= q.cost; u.items = q.left.concat(id); recalc(u); if (u.me) tone()?.coin(); return true; }
   function sell(u, i) { const id = u.items[i]; if (!id) return false; u.gold += Math.round(ITEMS[id].p * 0.6); u.items.splice(i, 1); recalc(u); if (u.me) tone()?.back(); return true; }
 
   /* 叫队友：come 都到我这儿来、back 都往回撤、push 推我这条路。电脑队友听 12 秒，20 秒能叫一次 */

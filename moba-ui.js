@@ -1,14 +1,14 @@
 /* 长夜争锋打的时候屏幕上的按键（2026-12-27）：摇杆、普攻、三个技能、六生相、主动装备、回城、加点、小地图按住看别处、商店、战绩板。样式在 style.css 的「长夜争锋」。
    手机和电脑是同一套东西，电脑上摇杆、普攻键藏起来，技能排在屏幕下面正中间。规则在 moba.js，画面在 moba-view.js。 */
-import { h, toast } from "./util.js?v=1798350492";
-import { getScheme } from "./controls.js?v=1798350492";
-import { stickSens, cancelRange } from "./settings.js?v=1798350492";
-import { sfx } from "./sfx.js?v=1798350492";
-import { ITEMS, CATS, statSay } from "./moba-items.js?v=1798350492";
-import { skillSay } from "./moba-kits.js?v=1798350492";
-import { ROLES, SPELL_SAY, need } from "./moba.js?v=1798350492";
-import { spellById } from "./spells.js?v=1798350492";
-import { svg, SKILL_IC, SPELL_IC, UI_IC } from "./moba-icons.js?v=1798350492";
+import { h, toast } from "./util.js?v=1798352181";
+import { getScheme } from "./controls.js?v=1798352181";
+import { stickSens, cancelRange } from "./settings.js?v=1798352181";
+import { sfx } from "./sfx.js?v=1798352181";
+import { ITEMS, CATS, statSay } from "./moba-items.js?v=1798352181";
+import { skillSay } from "./moba-kits.js?v=1798352181";
+import { ROLES, SPELL_SAY, need } from "./moba.js?v=1798352181";
+import { spellById } from "./spells.js?v=1798352181";
+import { svg, SKILL_IC, SPELL_IC, UI_IC } from "./moba-icons.js?v=1798352181";
 
 export const pic = (ic, cls = "mb-ic", plate = true) => { const i = h("i", { class: cls }); i.innerHTML = svg(ic, plate); return i; };
 const fill = (el, ...k) => el.replaceChildren(...k.flat(9).filter((x) => x != null && x !== false)); /* 换掉里面的东西；空的跳过 */
@@ -80,8 +80,8 @@ export function mobaUI(game, o) {
     const I = ITEMS[cur], ow = u.items.lastIndexOf(cur), mini2 = (L) => h("div", { class: "mb-items tiny" }, L.map((k) => h("button", { class: "mb-item", onclick: () => { cur = k; drawShop(true); } }, pic(ITEMS[k].ic), h("small", { text: ITEMS[k].n })))); buyBtn = h("button", { class: "bl-btn ok", onclick: () => { if (g.buy(cur)) { drawShop(true); step(); } else toast(full(g, u) || "钱不够"); } }); sellBtn = ow >= 0 ? h("button", { class: "bl-btn mb-sell", onclick: () => { g.sell(ow); drawShop(true); step(); } }, `卖 ${Math.round(I.p * 0.6)}`) : null;
     fill(info, h("div", { class: "mb-top" }, pic(I.ic), h("div", {}, h("h3", { text: I.n }), h("small", { text: `总价 ${I.p}` }))), h("ul", {}, statSay(I.st).map((t) => h("li", { text: t }))), I.say ? h("p", { text: I.say }) : null, I.from.length ? h("h4", { text: "由这些合成" }) : null, I.from.length ? mini2(I.from) : null, I.up.length ? h("h4", { text: "能合成" }) : null, I.up.length ? mini2(I.up) : null, h("div", { class: "mb-do" }, sellBtn, buyBtn)); shopTick(u);
   }
-  const full = (g, u) => { const q = g.quote(cur), I = ITEMS[cur]; return u.items.length - q.used.length >= 6 ? "六个格子满了，先卖一件" : I.c === "boot" && I.t > 1 && q.left.some((k) => ITEMS[k].c === "boot" && ITEMS[k].t > 1) ? "鞋子只能穿一双" : ""; };
-  function shopTick(u) { if (!buyBtn || !ITEMS[cur]) return; const g = game(), c = g.quote(cur).cost; put(buyBtn, full(g, u) ? "放不下" : `买 ${c}`); flag(buyBtn, "no", c > u.gold || !!full(g, u)); for (const el of grid.querySelectorAll(".mb-item")) flag(el, "can", g.quote(el.dataset.id).cost <= u.gold && !el.classList.contains("own")); }
+  const full = (g, u) => { const q = g.quote(cur), I = ITEMS[cur]; return I.t === 3 && u.items.includes(cur) ? "这件已经有了" : u.items.length - q.used.length >= 6 ? "六个格子满了，先卖一件" : I.c === "boot" && I.t > 1 && q.left.some((k) => ITEMS[k].c === "boot" && ITEMS[k].t > 1) ? "鞋子只能穿一双" : ""; };
+  function shopTick(u) { if (!buyBtn || !ITEMS[cur]) return; const g = game(), c = g.quote(cur).cost; const no = full(g, u); put(buyBtn, no === "这件已经有了" ? "有了" : no ? "放不下" : `买 ${c}`); flag(buyBtn, "no", c > u.gold || !!full(g, u)); for (const el of grid.querySelectorAll(".mb-item")) flag(el, "can", g.quote(el.dataset.id).cost <= u.gold && !el.classList.contains("own")); }
 
   /* ================= 战绩、技能 ================= */
   let bt = "score"; const bbody = h("div", { class: "mb-body" });

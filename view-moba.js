@@ -1,16 +1,16 @@
 /* 长夜争锋的页面（#arena-moba，2026-12-27）：把大厅、这一局、按键接到一起。view-arena.js 点进来才下载这一批文件。 */
-import { h } from "./util.js?v=1798350492";
-import { sfxToggle } from "./sfx.js?v=1798350492";
-import { keyAction } from "./keybinds.js?v=1798350492";
-import { schemeToggle } from "./controls.js?v=1798350492";
-import { speedToggle } from "./skins.js?v=1798350492";
-import { grantXP } from "./progress.js?v=1798350492";
-import { createMoba } from "./moba.js?v=1798350492";
-import { mobaView, prepare } from "./moba-view.js?v=1798350492";
-import { mobaUI } from "./moba-ui.js?v=1798350492";
-import { mobaLobby, mobaPay, LOOK3D } from "./moba-menu.js?v=1798350492";
-import { face } from "./brawl-show.js?v=1798350492";
-import { openStage, closeStage } from "./brawl-view.js?v=1798350492";
+import { h } from "./util.js?v=1798352181";
+import { sfxToggle } from "./sfx.js?v=1798352181";
+import { keyAction } from "./keybinds.js?v=1798352181";
+import { schemeToggle } from "./controls.js?v=1798352181";
+import { speedToggle } from "./skins.js?v=1798352181";
+import { grantXP } from "./progress.js?v=1798352181";
+import { createMoba } from "./moba.js?v=1798352181";
+import { mobaView, prepare } from "./moba-view.js?v=1798352181";
+import { mobaUI } from "./moba-ui.js?v=1798352181";
+import { mobaLobby, mobaPay, LOOK3D } from "./moba-menu.js?v=1798352181";
+import { face } from "./brawl-show.js?v=1798352181";
+import { openStage, closeStage } from "./brawl-view.js?v=1798352181";
 
 /* o：{ api, char 我的角色, name, touch, onChar(角色) 记住选了谁, exit() 退回竞技场 }。返回离开时要做的事 */
 export function mobaPage(o) {
