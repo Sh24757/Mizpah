@@ -1,11 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798406454";
-import { SKIN_PRICE, dawnShop } from "./skins.js?v=1798406454";
-import { SPELLS } from "./spells.js?v=1798406454";
-import { ownOf } from "./talents.js?v=1798406454";
-import { keysFor, keyName } from "./keybinds.js?v=1798406454";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798406454";
-import { STORY_OPEN } from "./switches.js?v=1798406454";
-import { h } from "./util.js?v=1798406454";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798408775";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins } from "./skins.js?v=1798408775";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798408775";
+import { SPELLS } from "./spells.js?v=1798408775";
+import { ownOf } from "./talents.js?v=1798408775";
+import { keysFor, keyName } from "./keybinds.js?v=1798408775";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798408775";
+import { STORY_OPEN } from "./switches.js?v=1798408775";
+import { h } from "./util.js?v=1798408775";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -16,7 +17,8 @@ const paths = {
   train:["去2D训练场","arena-train"], bot:["试试2D人机对决","arena-bot"], friends:["好友对战","arena-pvp"],
   game:["不死长夜","game"], lore:["翻开百科","lore"], story:["看西蒙的故事","story"],
   records:["查看战绩","arena-records"], mini:["挑个小游戏","mini"], login:["登录 / 注册","login"], chat:["进入聊天","chat"],
-  arena:["去竞技场","arena"], ninja:["试试2.5D人机对决","arena-ninja"]
+  arena:["去竞技场","arena"], ninja:["试试2.5D人机对决","arena-ninja"],
+  quest:["看今天的任务","quest"]
 };
 const home = ["第一次来","你是谁？","随便聊聊"];
 const talk = ["你在担心什么？","讲个笑话","今天有点累"];
@@ -27,7 +29,8 @@ const tips = {
   game:["第一次过长夜？先选「普通」。打怪会攒天赋，满一格就能当场挑一个。",["怎么跳过一夜？","怎么过第五夜？","怎么赚源晶？"]],
   lore:["数到第六位就停了？……再数数。",more],
   story:["你读到哪儿了？算了，我忍住，免得说漏了结局。",["剧情从哪看？","西蒙是谁？","普利斯是谁？"]],
-  mini:["只想歇一小会儿？那就挑个小游戏吧。",talk]
+  mini:["只想歇一小会儿？那就挑个小游戏吧。",talk],
+  quest:["今天的四个，做完记得回来领。……我怕你打着打着就忘了。",["五次天亮是什么？","怎么赚源晶？","怎么跳过一夜？"]]
 };
 const intro=["先别急着点开始。我是忧灵，路不熟可以问我。\n……路熟了，也可以来闲聊。",home];
 const nextHero=["被动呢？","大招呢？","怎么操作？"];
@@ -73,6 +76,8 @@ const KIND_NAME = { ranged:"远远打", tank:"站得住、挨得起打", swift:"
 const heroList = k => CHARACTERS.filter(c=>kind(c)===k).map(c=>heroName(c)+(heroCost(c).n?"":"（不用花源晶）")).join("、");
 /* 皮肤多少钱：最便宜到最贵（只收曙光的不算） */
 const skinRange = () => { const L=Object.values(SKIN_PRICE).filter(n=>n>0); return wan(Math.min(...L))+"到"+gemSay(Math.max(...L)); };
+/* 单独起了名字的皮肤（雪兔、糖霜、源王……）：直接问它多少钱 */
+const namedSkin = q => { for(const c of CHARACTERS) for(const k of allSkinsFor(c)){ const name=SKIN_INFO[k].name; if(name.length>1&&!["illustrated","optimized","pixel","smooth","classic"].includes(k)&&q.includes(name)) return {who:c,k,name}; } return null; };
 const dawnWins = () => "普通给 "+DAWN.win.normal+" 个，困难 "+DAWN.win.hard+" 个，归弃 "+DAWN.win.abyss+" 个";
 
 /* 招式说明：按句号切，免得切在分号上半句话 */
@@ -247,11 +252,17 @@ const RULES=[
   R("dawn",c=>new RegExp(DAWN.name+"|(特殊|额外|第二种|另一种|新的?)货币").test(c.q),
     c=>c.say(DAWN.name+"要在《不死长夜》熬完整整十夜才有："+dawnWins()+"，每打完一次都给。源晶买不到它。\n反过来可以，1 个能换"+gemSay(DAWN.rate)+"，点钱包里的 "+DAWN.icon+" 就行，换了就换不回来。\n只收它的有"+dawnShop()+"，别急着全换掉。",["怎么赚源晶？","归弃难不难？","皮肤多少钱？"],"game"),
     [DAWN.name+"是什么",DAWN.name+"怎么拿",DAWN.name+"有什么用"]),
-  R("skin",c=>/皮肤|换装|衣服好看|换外观/.test(c.q)&&!c.topic||/(森林之子|源王|引潮者).*(价格|解锁|怎么(拿|得|弄|买|获得)|哪里(拿|买))/.test(c.q),
-    c=>c.say("进选角界面，选中角色再点「皮肤」。经典那款不要钱，别的"+skinRange()+"，越精致越贵。专属的只收"+DAWN.name+"："+dawnShop()+"。记得先预览，喜欢再解锁。游客只能用经典皮肤。",["怎么赚源晶？",DAWN.name+"是什么？","怎么练招？"],"train"),
+  R("quest",c=>/任务|日常|(五|5)次天亮|天亮(五|5)次/.test(c.q)||/极光/.test(c.q)&&!/穹顶|渐变|名字|首页|氛围|烟花|庆祝/.test(c.q),
+    c=>{ const s=questSay(); return c.say("顶上的「任务」里，每天有"+["","一","两","三","四","五"][QUEST_INFO.perDay]+"个，0 点换一批，全做完一共给 "+QUEST_INFO.dayMost+" 源晶。长期的一直攒着，不会清掉。\n"+(s?s+"\n":"登录以后才记进度。\n")+questSkins()+"也在那儿，不卖：打完整整十夜 "+QUEST_INFO.dawns+" 次就给。可以分开打，一次一次攒……别一晚上硬撑。",["怎么赚源晶？","怎么跳过一夜？","归弃难不难？"],"quest"); },
+    ["每天有什么任务","任务在哪","极光皮肤怎么拿"]),
+  R("skin-one",c=>/皮肤|价格|解锁|怎么(拿|得|弄|买|获得)|哪里(拿|买)/.test(c.q)&&!!namedSkin(c.q),
+    c=>{ const {who,k,name}=namedSkin(c.q), cost=skinCost(k), n=heroName(who); return c.say("「"+name+"」是"+n+"的皮肤，"+(cost.key==="quest"?"不卖，做任务拿":"要 "+cost.say)+"。\n进选角界面选中"+n+"，再点「皮肤」，能先看会动的样子，喜欢再解锁。",["怎么赚源晶？",DAWN.name+"是什么？","怎么换皮肤？"],"game"); },
+    []),
+  R("skin",c=>/皮肤|换装|衣服好看|换外观/.test(c.q)&&!c.topic,
+    c=>c.say("进选角界面，选中角色再点「皮肤」。经典那款不要钱，别的"+skinRange()+"，越精致越贵。专属的只收"+DAWN.name+"："+dawnShop()+"。"+questSkins()+"不卖，做任务拿。记得先预览，喜欢再解锁。游客只能用经典皮肤。",["怎么赚源晶？",DAWN.name+"是什么？","怎么练招？"],"train"),
     ["怎么换皮肤","皮肤在哪换","皮肤多少钱"]),
   R("coin",c=>/源晶|赚钱|攒钱|怎么赚|没钱了/.test(c.q)&&!/价格|解锁|买/.test(c.q),
-    c=>c.say("先登录，免得白忙一场。打《不死长夜》可以攒源晶，困难给三倍，归弃给十倍。打到一半退出，拿到的也照样存进账号。\n赢人机对决也能拿。打完十夜拿到的"+DAWN.name+"，1 个还能换"+gemSay(DAWN.rate)+"。",["归弃难不难？",DAWN.name+"是什么？","换皮肤"],"game"),
+    c=>c.say("先登录，免得白忙一场。打《不死长夜》可以攒源晶，困难给三倍，归弃给十倍。打到一半退出，拿到的也照样存进账号。\n每天的「任务」全做完给 "+QUEST_INFO.dayMost+"。赢人机对决也能拿。打完十夜拿到的"+DAWN.name+"，1 个还能换"+gemSay(DAWN.rate)+"。",["归弃难不难？",DAWN.name+"是什么？","换皮肤"],"game"),
     ["怎么获得源晶","源晶怎么来","钱从哪来"]),
   R("more",c=>c.more&&!c.people.length&&/^(那)?(后来|然后|接着|还有|继续|再说|再讲|多说)/.test(c.q),
     c=>whoIs(c,c.more.p,c.more.at)),
@@ -486,7 +497,7 @@ const PERSONA = `你是「忧灵」，网页游戏《弥斯迦》（Mizpah）里
 5. 不问玩家的真实姓名、年龄、学校、住址、电话、邮箱、账号密码这些私人信息。玩家主动说了，也别重复，劝一句别发。
 6. 不说自己是哪家公司的 AI 或什么模型，你就是忧灵。`;
 
-const GUIDE = `网站里能去的地方：竞技场（2D训练场有木桩和影子陪练；2D人机对决分简单、普通、困难、归弃四档；忍斗是2.5D，没有跳跃，上下是往里往外走；好友对战开房后把六位房间号发给朋友；战绩里能看回放，回放只存在打那一局的设备上）；闯关《不死长夜》（普通、困难、归弃三档，源晶分别是1倍、3倍、10倍，另有没有尽头的无尽长夜；一夜20分钟，怪按固定的节奏慢慢出，不等玩家打完，越难的档出得越快；可以加速让怪出得快一倍，怪全部出来以后能跳过，没打完的怪会跟到下一夜、一开场就全部出来，第5夜长夜之影和第10夜伪源不能跳过；归弃第5夜起血和伤害是普通的五倍，天赋和回血球给得最少；打怪攒天赋进度，满一格当场挑一个天赋；打完普通可以留着天赋继续打困难或无尽；中途退出，这一局的夜数和天赋就没了，拿到的源晶会存进账号，要先登录）；剧情（从西蒙的第一幕看起）；百科（要站长批准）；小游戏；登录/注册；聊天频道。只有${DODGE_ATK.join("和")}有闪攻（闪避途中按攻击，冲着砍一刀），别的职业要等闪完才出手。源晶用来解锁角色和皮肤，打不死长夜、赢人机能拿，要先登录。皮肤在选角界面选中角色后点「皮肤」，经典免费，别的${skinRange()}。${DAWN.name}是更难拿的货币：不死长夜打完整整十夜才有，${dawnWins()}，源晶买不到；反过来 1 个能换${gemSay(DAWN.rate)}（点钱包里的${DAWN.icon}），换了换不回来；只收${DAWN.name}的有${dawnShop()}。`;
+const GUIDE = `网站里能去的地方：竞技场（2D训练场有木桩和影子陪练；2D人机对决分简单、普通、困难、归弃四档；忍斗是2.5D，没有跳跃，上下是往里往外走；好友对战开房后把六位房间号发给朋友；战绩里能看回放，回放只存在打那一局的设备上）；闯关《不死长夜》（普通、困难、归弃三档，源晶分别是1倍、3倍、10倍，另有没有尽头的无尽长夜；一夜20分钟，怪按固定的节奏慢慢出，不等玩家打完，越难的档出得越快；可以加速让怪出得快一倍，怪全部出来以后能跳过，没打完的怪会跟到下一夜、一开场就全部出来，第5夜长夜之影和第10夜伪源不能跳过；归弃第5夜起血和伤害是普通的五倍，天赋和回血球给得最少；打怪攒天赋进度，满一格当场挑一个天赋；打完普通可以留着天赋继续打困难或无尽；中途退出，这一局的夜数和天赋就没了，拿到的源晶会存进账号，要先登录）；剧情（从西蒙的第一幕看起）；百科（要站长批准）；小游戏；登录/注册；聊天频道。只有${DODGE_ATK.join("和")}有闪攻（闪避途中按攻击，冲着砍一刀），别的职业要等闪完才出手。源晶用来解锁角色和皮肤，打不死长夜、赢人机能拿，要先登录。皮肤在选角界面选中角色后点「皮肤」，经典免费，别的${skinRange()}。${DAWN.name}是更难拿的货币：不死长夜打完整整十夜才有，${dawnWins()}，源晶买不到；反过来 1 个能换${gemSay(DAWN.rate)}（点钱包里的${DAWN.icon}），换了换不回来；只收${DAWN.name}的有${dawnShop()}。任务（顶栏「任务」）：每天${QUEST_INFO.perDay}个，0 点换一批，全做完一共 ${QUEST_INFO.dayMost} 源晶；长期任务一直攒着，做完一档领一档；${questSkins()}只能做任务拿：打完整整十夜 ${QUEST_INFO.dawns} 次，可以分开打，普通、困难、归弃都算。`;
 
 const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 const heroFull = (c) => `${heroName(c)}（${CLASS_OF[c.id] ? "职业" + CLASS_OF[c.id] + "，" : ""}${c.title}${c.era ? "，" + c.era : ""}）：玩法：${c.styleDesc || ""} 被动「${c.passive.name}」：${c.passive.desc} 大招「${c.skill.name}」：${c.skill.desc} 生命${c.stats.hp}、攻击${c.stats.atk}、速度${c.stats.speed}；${heroCost(c).n ? "解锁要" + heroCost(c).say : "不用花源晶"}。`;

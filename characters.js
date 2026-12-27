@@ -11,6 +11,7 @@ export const wan = (n) => (n >= 10000 && n % 1000 === 0 ? n / 10000 + "万" : St
 export const gemSay = (n) => (wan(n) === String(n) ? n + " " : wan(n)) + CURRENCY.name; /* 一句话里：6000 源晶、10万源晶 */
 /* 一个价格：数字 = 源晶，{ dawn: n } = 只收曙光。key 存档里的字段；tag 标价（◆6000）；say 一句话里怎么说（6000 源晶、5 个曙光） */
 export function costOf(v) {
+  if (v && v.quest) return { n: 0, key: "quest", name: "任务", tag: "做任务拿", say: "做任务" }; /* 不卖的 */
   const light = !!(v && v.dawn), n = light ? v.dawn : v || 0, cur = light ? DAWN : CURRENCY;
   return { n, key: light ? "dawn" : "crystals", name: cur.name, tag: cur.icon + wan(n), say: light ? `${n} 个${cur.name}` : gemSay(n) };
 }

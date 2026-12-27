@@ -5,7 +5,7 @@
    平台 kind：deck 从下面能跳上去；wall 从旁边挡人；awn 雨棚，跳上去会弹起来。会动的带 move。高度 h 都从地面往上算。
    东西 k：打一下有反应的——bell 大钟、gun 弩炮、fire 火盆、keg 火药桶、crate 木箱、cask 酒桶、grave 墓碑；
            站住一会儿有反应的——shrine 月祠、well 许愿井、idol 守夜石像、mirror 月镜；自己起作用的——spring 月泉、vent 蒸汽口、chest 宝箱、zip 滑索。 */
-import { sfx } from "./sfx.js?v=1798406454";
+import { sfx } from "./sfx.js?v=1798408775";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 const F = 100; /* 一层楼 */
@@ -202,7 +202,7 @@ export function streetKit(A) {
     for (const q of me().items) {
       const box = HIT[q.k]; if (!box || q.gone > 0 || q.cd > 0 || (seen && seen.has(q))) continue;
       const bot = G() - q.h + (q.k === "bell" ? 34 : 0), top = bot - box[1]; if (q.x + box[0] < x0 || q.x - box[0] > x1 || bot < y0 || top > y1) continue;
-      if (seen) seen.add(q); n++; q.shake = 0.18; struck(q);
+      if (seen) seen.add(q); n++; q.shake = 0.18; if (!q.lit && !(q.fuse > 0)) A.used(); struck(q);
     }
     return n;
   }
@@ -220,7 +220,7 @@ export function streetKit(A) {
 
   /* ---------- 站住一会儿 ---------- */
   function use(q) {
-    const p = P(), y = G() - q.h; q.hold = 0;
+    const p = P(), y = G() - q.h; q.hold = 0; A.used();
     if (q.k === "mirror") { const o = me().items.find((k) => k.k === "mirror" && k !== q); if (!o) return; A.burst(p.x, p.y - 46, "#cfe0ff", 26, 260, 0); p.x = clamp(o.x, 40, A.WORLD() - 40); p.y = G() - o.h; q.cd = o.cd = 4; p.inv = Math.max(p.inv, 0.8); A.snap(); A.burst(p.x, p.y - 46, "#cfe0ff", 26, 260, 0); sfx.spell("jing"); A.flash(0.25); }
     else if (q.k === "shrine") { q.cd = 95; const k = ["atk", "spd", "regen"][Math.floor(Math.random() * 3)]; buff[k] = 30; sfx.bless(); A.burst(p.x, p.y - 50, "#f3e9cc", 30, 260, 0); A.text(p.x, p.y - 140, { atk: "月怒 · 30 秒伤害 +40%", spd: "月步 · 30 秒跑得更快、闪避更勤", regen: "月愈 · 30 秒一直回血" }[k], "#ffe9b0", true); }
     else if (q.k === "idol") { q.cd = 100; q.awake = 26; ally = { x: q.x, y: G(), face: p.face, t: 0, until: 26, swing: 0, cd: 0.4, home: q }; sfx.emerge(); A.shake(7); A.burst(q.x, y - 50, "#aab6cc", 30, 280); A.text(q.x, y - 150, "石像醒了，帮你打 26 秒", "#dfe6f2", true); }

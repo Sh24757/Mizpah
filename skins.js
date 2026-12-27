@@ -1,12 +1,12 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798406454";
-import { ART, ANIM } from "./art.js?v=1798406454";
-import { pixelOn, animNew } from "./pixel.js?v=1798406454";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798408775";
+import { ART, ANIM } from "./art.js?v=1798408775";
+import { pixelOn, animNew } from "./pixel.js?v=1798408775";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798406454";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798406454";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798408775";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798408775";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -32,9 +32,9 @@ export const SKIN_INFO = {
   classic: { name: "经典", tag: "默认", desc: (c) => `${c.name}的默认造型，照人设画的简笔小人。` }
 };
 
-/* 皮肤价格（2026-12-25，站长定的）：经典免费，其他越精致越贵，1 万到 6 万源晶；专属的三款 50 曙光，冬天的皮肤 5 曙光，写成 { dawn: 几个 }，源晶买不了。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
+/* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, hare: { dawn: 5 }, aurora: { dawn: 5 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, hare: 100000, aurora: { quest: "aurora" }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -81,7 +81,10 @@ export function dawnShop() {
   const L = CHARACTERS.flatMap((c) => [...(c.dawn ? [["角色" + c.name, c.dawn]] : []), ...allSkinsFor(c).filter((k) => skinCost(k).key === "dawn").map((k) => [`${c.name}的「${SKIN_INFO[k].name}」`, skinCost(k).n])]);
   return [...new Set(L.map((x) => x[1]))].sort((a, b) => a - b).map((n) => `${n} 个：${L.filter((x) => x[1] === n).map((x) => x[0]).join("、")}`).join("；");
 }
+/* 不卖、做任务拿的：乐尼的「极光」 */
+export const questSkins = () => CHARACTERS.flatMap((c) => allSkinsFor(c).filter((k) => skinCost(k).key === "quest").map((k) => `${c.name.replace("最初的", "")}的「${SKIN_INFO[k].name}」`)).join("、");
 export const isGuest = () => !signedIn;
+export const gotSkin = (key) => { ownedSkins.add(key); }; /* 做任务领到的（"角色id:皮肤"）：存档已经写好了，这里只是马上认得 */
 /* 一款皮肤有好几个颜色的（SKIN_INFO 里写 tints: [[代号, 名字, 小圆点的颜色], …]，第一个是默认）：买一次，全部颜色都能换。
    选了哪个跟皮肤记在一起：本机 msj_skin_角色id:皮肤，账号 player.skinSel["角色id:皮肤"] */
 export const tintsOf = (k) => (SKIN_INFO[k] && SKIN_INFO[k].tints) || null;
@@ -155,6 +158,7 @@ export async function buySkin(c, k) {
   if (!api || !api.user) return "登录后才能解锁皮肤";
   if (skinOwned(c, k)) return null;
   if (k === "anim" || !allSkinsFor(c).includes(k)) return "这款不能买";
+  if (skinCost(k).key === "quest") return "这款不卖，做任务拿";
   const p = pay((await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, skinCost(k)); if (p.why) return p.why;
   const key = c.id + ":" + k;
   const np = { ...p, skins: [...new Set([...(Array.isArray(p.skins) ? p.skins : []), key])] };

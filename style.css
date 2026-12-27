@@ -1644,3 +1644,62 @@ body:has(.brawl-fs.lobby) .toast { bottom: auto; top: calc(12px + env(safe-area-
 @media (max-width: 380px) { .mo .bl-top h2 ~ .mo-rank { display: none; } .mo .bl-me { gap: 6px; padding-right: 8px; } .mo .bl-me .mo-rank { gap: 3px; font-size: 12.5px; } }
 @media (orientation: portrait) { .mb-tip { bottom: auto; top: max(29%, 244px); max-width: 88vw; } } @media (orientation: portrait) and (max-height: 700px) { .mo-roles small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .mb-plus, .mb-quick { animation: none; } }
+
+/* ==================== 任务（quests.js） ==================== */
+.nav a.dot::after { content: ""; position: absolute; top: 4px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: #ff5a6e; box-shadow: 0 0 0 2px var(--bg); } /* 有任务能领 */
+.wallet.quest { color: var(--text); } .wallet.quest i { font-style: normal; color: var(--gold); margin-left: 2px; } .wallet.quest.on { border-color: var(--gold); } .wallet.quest.on b { color: var(--gold); }
+.sk-tag.quest { color: #7ff0c4; }
+
+.quest { max-width: 880px; margin: 0 auto; }
+.q-head { margin-bottom: 14px; } .q-head h2 { margin-right: auto; } .q-purse { color: var(--gold); font-weight: 600; font-size: 14px; }
+.q-login { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--muted); }
+/* 做任务拿皮肤的大卡片：后面挂着极光 */
+.q-big { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 210px 1fr; align-items: center; gap: 26px; padding: 18px 26px 18px 22px; border-radius: 18px; border: 1px solid rgba(127,240,196,.38); background: linear-gradient(#11193a, #0d0c1b); }
+.q-big::before { content: ""; position: absolute; z-index: -1; inset: -34% -8% 14%; filter: blur(5px); background: radial-gradient(34% 74% at 16% 34%, rgba(93,255,174,.36), transparent 72%), radial-gradient(30% 66% at 46% 20%, rgba(63,210,255,.27), transparent 72%), radial-gradient(38% 78% at 86% 28%, rgba(168,132,255,.36), transparent 72%); }
+.q-big::after { content: ""; position: absolute; z-index: -1; inset: 0; background: repeating-linear-gradient(94deg, transparent 0 15px, rgba(210,255,240,.055) 15px 22px, transparent 22px 41px, rgba(210,225,255,.045) 41px 45px, transparent 45px 63px); -webkit-mask-image: linear-gradient(#000, transparent 72%); mask-image: linear-gradient(#000, transparent 72%); }
+.q-big.ready { border-color: var(--gold); }
+.q-art { display: block; width: 100%; height: auto; }
+.q-big-tx { min-width: 0; } .q-big-tx > small { color: #8ff3d0; font-size: 12px; } .q-big h2 { margin: 2px 0 8px; font-family: var(--serif); font-size: 28px; letter-spacing: 2px; } .q-big p { margin: 0 0 4px; line-height: 1.7; text-wrap: pretty; } .q-big p.muted { font-size: 13px; color: #b9b6d2; }
+.q-big-b { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .q-big-b .btn { min-width: 96px; text-align: center; } .q-big-b .btn.small { padding: 8px 12px; }
+.q-suns { display: flex; gap: 8px; } .q-big .q-suns { margin: 14px 0 16px; }
+.q-suns i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: rgba(8,8,22,.6); } .q-suns svg { width: 74%; }
+.q-suns .s { display: none; fill: #ffd27a; } .q-suns .s path { fill: none; stroke: #ffd27a; stroke-width: 2.6; stroke-linecap: round; } .q-suns .m { fill: rgba(226,230,255,.34); } .q-suns .g { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 2.4; stroke-linecap: round; }
+.q-suns i.on { border-color: #ffc45e; background: radial-gradient(circle at 50% 72%, rgba(255,196,94,.55), rgba(255,130,80,.14) 74%); } .q-suns .on .s { display: block; } .q-suns .on .m { display: none; } .q-suns .on .g { stroke: #ffc45e; }
+
+.q-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 26px 2px 10px; } .q-sec h3 { margin: 0; font-family: var(--serif); font-size: 21px; } .q-sec .muted { font-size: 13px; }
+.q-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 8px; }
+.q-row, .q-cell, .q-mini { --kc: #f3d27a; --kb: rgba(243,210,122,.12); }
+.q-row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 14px 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.q-row .tal-ch { width: 40px; height: 40px; font-size: 21px; border-radius: 11px; }
+.q-row.ready, .q-cell.ready { border-color: var(--gold); background: rgba(243,210,122,.13); } .q-row.got, .q-cell.got { opacity: .55; }
+.q-row.all { grid-column: 1 / -1; --kc: #ffab6b; --kb: rgba(255,171,107,.13); } .q-row.all .q-bar i { background: #ffab6b; }
+.q-tx { flex: 1; min-width: 0; display: grid; gap: 3px; } .q-tx b { font-size: 15px; } .q-tx small { color: var(--muted); font-size: 12px; }
+.q-pg { display: flex; align-items: center; gap: 9px; margin-top: 2px; } .q-pg em, .q-mini em { flex: none; font-style: normal; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.q-bar { flex: 1; display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; } .q-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+.q-end { flex: none; display: grid; justify-items: end; gap: 6px; } .q-gem { color: var(--gold); font-weight: 600; font-size: 14px; white-space: nowrap; } .q-gem.skin { color: #8ff3d0; } .q-ok { color: #9ff0b0; font-size: 12px; white-space: nowrap; }
+.q-steps { display: inline-flex; gap: 4px; margin-left: 9px; vertical-align: 2px; } .q-steps i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.2); } .q-steps i.on { background: var(--gold); }
+
+/* 首页那张 */
+.q-home .daily-head a { font-size: 13px; padding: 2px 0 2px 12px; }
+.q-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.q-cell { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 9px 5px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--text); text-align: center; }
+.q-cell b { font-size: 13px; line-height: 1.25; } .q-cell em { font-style: normal; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; } .q-cell.ready em { color: var(--gold); } .q-cell .q-bar { width: 86%; height: 4px; flex: none; }
+.q-line { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: linear-gradient(90deg, rgba(93,255,174,.12), rgba(63,210,255,.09) 45%, rgba(168,132,255,.15)); color: var(--text); font-size: 13px; line-height: 1.4; } .q-line > span:nth-child(2) { flex: 1; min-width: 0; } .q-line > i { font-style: normal; color: var(--gold); }
+.q-line .q-suns, .q-mini .q-suns { gap: 3px; } .q-line .q-suns i, .q-mini .q-suns i { width: 20px; height: 20px; border-radius: 6px; } .q-line .q-suns svg, .q-mini .q-suns svg { width: 88%; }
+
+/* 不死长夜弹着结算、暂停的时候：提示条放到最上面，别盖住能领的任务和下面的按钮；手机横着放左上角，不碰中间的字 */
+body:has(.night-fs > .overlay:not([hidden])) .toast { bottom: auto; top: calc(10px + env(safe-area-inset-top)); }
+@media (orientation: landscape) and (max-height: 560px) { body:has(.night-fs > .overlay:not([hidden])) .toast { left: calc(12px + env(safe-area-inset-left)); transform: none; max-width: min(300px, calc(50vw - 128px)); font-size: 13px; } }
+
+/* 打完一局、暂停菜单里的 */
+.ov-mid, .ov-more { display: grid; justify-items: center; gap: 12px; width: 100%; } .ov-more { gap: 0; }
+.q-over { display: grid; gap: 6px; width: min(100%, 780px); text-align: left; } .q-over-h { color: var(--muted); font-size: 14px; }
+.q-mini { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: #1b1933; font-size: 14px; } .q-mini.ready { border-color: var(--gold); } .q-mini .tal-ch { width: 28px; height: 28px; font-size: 15px; border-radius: 8px; }
+.q-mini-t { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.q-pause { width: min(100%, 860px); margin-top: 14px; } .q-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 6px; } .q-pause .q-two { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); } /* 手机横着：两个一排，下面的按钮不用滑太远 */ .q-pause .q-mini.ready em { color: #9ff0b0; }
+
+@media (max-width: 620px) {
+  .q-big { grid-template-columns: 122px 1fr; gap: 0 14px; padding: 14px 14px 16px; align-items: start; } .q-big-tx { display: contents; } /* 图在左、字在右，小太阳和按钮横着占满：矮一点，不用滑就看得到每日任务 */
+  .q-big > .q-art { grid-row: 1 / span 4; align-self: center; } .q-big > .q-big-tx > * { grid-column: 2; } .q-big h2 { font-size: 24px; margin-bottom: 5px; } .q-big p { font-size: 14px; line-height: 1.6; } .q-big p.muted { font-size: 12.5px; }
+  .q-big > .q-big-tx > .q-suns, .q-big > .q-big-tx > .q-big-b { grid-column: 1 / -1; justify-content: center; } .q-big > .q-big-tx > .q-suns { margin: 12px 0; }
+}

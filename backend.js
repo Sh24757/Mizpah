@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798406454";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798406454";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798408775";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798408775";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -375,6 +375,7 @@ async function makeFirebase() {
       if (!user) return;
       const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys;
       delete d.streak; delete d.records;
+      delete d.quest; delete d.run; /* 任务进度、最近一局存到哪：只有 editPlayer 能改。别处拿着旧存档保存，不会把刚攒的盖掉 */
       const base=d[originBalance],ref=F.doc(db,"players",user.uid);
       delete d[originBalance];delete d.giftId;delete d.sentGift;delete d.tipId;delete d.sentTip;
       if(base&&base.uid!==user.uid)throw Error("账号已切换，请刷新");
@@ -389,6 +390,24 @@ async function makeFirebase() {
       });
       data[originBalance]={uid:ref.id,value:now.crystals,dawn:now.dawn};Object.assign(data,now);
       this.syncProfile().catch(()=>{});
+    },
+    /* 拿最新的存档改一笔，读和写在同一笔事务里：两台设备、两个标签页同时做，也不会多发、漏记（发源晶、记任务、领奖励都走这里）。
+       fn(最新的存档) 返回要改的那几样，整样换掉；返回 null 就不存。可能会被叫好几遍（有人抢着存的时候重来），所以 fn 里别攒东西。返回改完的存档 */
+    async editPlayer(fn) {
+      if (!user) return null;
+      const uid = user.uid, ref = F.doc(db, "players", uid);
+      const now = await F.runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref), cur = snap.exists() ? snap.data() : { crystals: 0, owned: ["lenie"] };
+        if (user?.uid !== uid) throw Error("账号已切换");
+        const d = fn({ ...cur }); if (!d) return cur;
+        const set = { ...(snap.exists() ? {} : cur), crystals: cur.crystals || 0, ...d };
+        for (const n of [set.crystals, set.dawn ?? 0]) if (!Number.isSafeInteger(n) || n < 0) throw Error("余额有变化，请刷新再试");
+        tx.set(ref, set, { mergeFields: Object.keys(set) });
+        return { ...cur, ...set };
+      });
+      this.syncProfile().catch(() => {});
+      const p = { ...now }; delete p.sentGift; delete p.giftId; delete p.sentTip; delete p.tipId;
+      return { ...p, [originBalance]: { uid, value: p.crystals, dawn: p.dawn || 0 } };
     },
     /* 给公开书的作者打赏：扣自己、加对方、写下打赏记录，同一笔事务 */
     async tipBook(bookId, amount, note) {
@@ -627,7 +646,8 @@ function makeDemo() {
       const entry=Object.entries(store.get("users3",{})).find(([,u])=>u.uid===uid);
       return {account:entry&&{name:entry[1].name,num:entry[0]},stats:publicStats(store.get("player_"+uid,{}))};
     },
-    async savePlayer(data) { if (!user) return; const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys; store.set("player_" + user.uid, { ...store.get("player_" + user.uid, {}), ...d }); },
+    async savePlayer(data) { if (!user) return; const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys; delete d.quest; delete d.run; store.set("player_" + user.uid, { ...store.get("player_" + user.uid, {}), ...d }); },
+    async editPlayer(fn) { if (!user) return null; const k = "player_" + user.uid, cur = store.get(k, { crystals: 0, owned: ["lenie"] }), d = fn({ ...cur }); if (!d) return cur; const p = { ...cur, ...d }; store.set(k, p); return p; }, /* 说明见正式版那个 */
     async tipBook(bookId, amount, note) {
       if (!user) throw new Error("先登录");
       amount = Math.round(amount);

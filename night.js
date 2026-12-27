@@ -5,8 +5,8 @@
    打怪攒「天赋进度」，满一格当场挑一个天赋，接着打。连着杀怪（3 秒内）另外加进度。
    难度写在 DIFF：血、伤害、数量、源晶倍率，还有每过一夜涨多少。
    game.js 只在玩家玩的老街区用它（S.nt 有东西 = 这套规矩在管）；剧情关卡、站长的其他地图、单独挑战伪源都不走这里。 */
-import { sfx } from "./sfx.js?v=1798406454";
-import { SPECIES, OLD, infoOf, AFFIX } from "./foes.js?v=1798406454";
+import { sfx } from "./sfx.js?v=1798408775";
+import { SPECIES, OLD, infoOf, AFFIX } from "./foes.js?v=1798408775";
 
 export const NIGHT_SEC = 1200; /* 一夜 20 分钟 */
 const SPAWN_SEC = 720, BOSS_SEC = 300; /* 不加速的话，多久把怪出完：平常的夜 12 分钟，首领夜 5 分钟 */
@@ -49,7 +49,7 @@ let FAST = false; /* 加速开着就一直开着：换夜、再来一局都记�
 export function nightKit(A, mode) {
   const S = () => A.S(), P = () => A.S().p, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
   let D = DIFF[mode] || DIFF.normal, cont = null; /* cont：带着天赋继续以后，从哪里接着涨 */
-  let pts = 0, got = 0, kills = 0, streak = 0, streakT = 0, best = 0, gemPop = 0, ptPop = 0, said = null, tip = null, sig = "", debut = [], carry = []; /* carry：没打完、要跟到下一夜的 */
+  let pts = 0, got = 0, kills = 0, elites = 0, bosses = 0, streak = 0, streakT = 0, best = 0, gemPop = 0, ptPop = 0, said = null, tip = null, sig = "", debut = [], carry = []; /* carry：没打完、要跟到下一夜的 */
   const met = new Set(), known = new Set(), tips = [];
 
   /* ---------------- 数值 ---------------- */
@@ -212,7 +212,8 @@ export function nightKit(A, mode) {
   function kill(f) { /* 打倒一只：叫出来的、裂出来的（free）不给进度，但算连杀 */
     const s = S(), N = s.nt; if (!N || f.type === "feast") return;
     kills++;
-    if (f.type === "boss") { points(60); return; }
+    if (f.type === "boss") { bosses++; points(60); return; }
+    if (f.elite) elites++;
     if (!f.free) { N.dead++; points(f.elite ? 8 + 2 * f.axs.length : (ALL[f.type] || {}).pt || 1); }
     streak++; streakT = 3; best = Math.max(best, streak);
     const b = STREAK.find((q) => q[0] === streak); if (b) { points(b[1]); A.text(s.p.x, s.p.y - 158, `${streak} 连杀 · 天赋进度 +${b[1]}`, "#ffb36b", true); sfx.gain(0.7).perfect(); }
@@ -277,7 +278,8 @@ export function nightKit(A, mode) {
 
   return {
     begin, tick, hud, bar, kill, lose, points, skip, fast, go, hpK, dmgK, bossK, feastK, ptsK, say,
-    get D() { return D; }, get kills() { return kills; }, get streakBest() { return best; },
+    get D() { return D; }, get kills() { return kills; }, get elites() { return elites; }, get bosses() { return bosses; }, get streakBest() { return best; },
+    tell(a, b) { const s = S(); if (said || !s.nt || s.nt.done || s.over || s.banner > 0) return false; say(a, b, "#9ff0b0", 2.4); return true; }, /* 不急的话（任务做完了）：正在说别的就先不说，返回 false */
     gemPop: () => { gemPop = 1; }, clock: () => { const N = S().nt; return N ? Math.min(1, N.T / NIGHT_SEC) : 0; },
     /* 暂停菜单、离开前的警告里写的 */
     info: () => { const s = S(), N = s && s.nt; return N ? { night: s.night, left: clockText(Math.max(0, NIGHT_SEC - N.T)), dead: N.dead, total: N.total, kills, out: N.i + N.old, gems: s.crystals - (s.banked || 0), tal: s.picks.length, name: D.name, pts: Math.floor(pts), need: need() } : null; }
