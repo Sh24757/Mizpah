@@ -1,42 +1,42 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798404469";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798404469";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798404469";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798404469";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798404469";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798404469";
-import { randomCastle } from "./room-gen.js?v=1798404469";
-import { hitProps, drawProps } from "./props.js?v=1798404469";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798404469";
-import { LOST } from "./lost-city.js?v=1798404469"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798404469";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798404469";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798404469";
-import { keyAction } from "./keybinds.js?v=1798404469";
-import { shakeMul, lungeOn } from "./settings.js?v=1798404469";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798404905";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798404905";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798404905";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798404905";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798404905";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798404905";
+import { randomCastle } from "./room-gen.js?v=1798404905";
+import { hitProps, drawProps } from "./props.js?v=1798404905";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798404905";
+import { LOST } from "./lost-city.js?v=1798404905"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798404905";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798404905";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798404905";
+import { keyAction } from "./keybinds.js?v=1798404905";
+import { shakeMul, lungeOn } from "./settings.js?v=1798404905";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798404469";
-import { sfx } from "./sfx.js?v=1798404469";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798404469";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798404469";
-import { holdAttack } from "./controls.js?v=1798404469";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798404469";
-import { skinOf } from "./skins.js?v=1798404469";
-import { drawFx } from "./fx.js?v=1798404469";
-import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798404469";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798404469";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798404469";
-import { ride, mount, foam } from "./cloud.js?v=1798404469";
-import { heroKit } from "./game-heroes.js?v=1798404469"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798404469";
-import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798404469"; /* 闲材的「雪兔」 */
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798404469"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798404469"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798404905";
+import { sfx } from "./sfx.js?v=1798404905";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798404905";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798404905";
+import { holdAttack } from "./controls.js?v=1798404905";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798404905";
+import { skinOf, tintOf } from "./skins.js?v=1798404905";
+import { drawFx } from "./fx.js?v=1798404905";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798404905";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798404905";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798404905";
+import { ride, mount, foam } from "./cloud.js?v=1798404905";
+import { heroKit } from "./game-heroes.js?v=1798404905"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798404905";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798404905"; /* 闲材的「雪兔」 */
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798404905"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798404905"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798404469";
-import { makeStreet, streetKit } from "./street.js?v=1798404469";
-import { nightKit } from "./night.js?v=1798404469";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798404905";
+import { makeStreet, streetKit } from "./street.js?v=1798404905";
+import { nightKit } from "./night.js?v=1798404905";
 
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
@@ -1561,7 +1561,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
 
   function drawPlayer() {
-    const P = p(); if (char.burrow) { P._hare = skinOf(char) === "hare"; if (P._hare) hareUnder(ctx, P, S.cam, S.foes, { pop: S.mods.c_burst ? 110 : 70, ult: 210 }); } /* 「雪兔」的特效：人前人后各画一次 */
+    const P = p(); if (char.burrow) { P._hare = skinOf(char) === "hare" && tintOf(char); /* 穿的哪个颜色，没穿这款 = false */ if (P._hare) hareUnder(ctx, P, S.cam, S.foes, { pop: S.mods.c_burst ? 110 : 70, ult: 210 }); } /* 「雪兔」的特效：人前人后各画一次 */
     drawBody(); if (P._hare) hareOver(ctx, P, S.cam);
   }
   function drawBody() {
@@ -1615,7 +1615,7 @@ export function createGame(canvas, char, hooks = {}) {
     const realCtx = ctx, po = skinOf(char) === "pixel" ? pixBegin(P, x, y, 300, 300, 70, true, PX_HERO) : null; if (po) ctx = po.ctx; // 像素风（有立绘的角色不走像素）
     // 闲材遁地：往下沉进地里，完全下去后只剩一个会走的土包
     const sink = P.st === "burrow" ? clamp(P.t / 0.18, 0, 1) : P.st === "emerge" ? clamp(1 - P.t / 0.14, 0, 1) : 0;
-    if (P.st === "burrow" && sink >= 1 && P._hare) hareMound(ctx, x, y, P.anim, f, Math.min(1, Math.abs(P.vx) / 240));
+    if (P.st === "burrow" && sink >= 1 && P._hare) hareMound(ctx, x, y, P.anim, f, Math.min(1, Math.abs(P.vx) / 240), P._hare);
     else if (P.st === "burrow" && sink >= 1) {
       ctx.save(); const wob = Math.sin(P.anim * 18) * 2;
       ctx.fillStyle = "#5a4430"; ctx.beginPath(); ctx.ellipse(x, y + 1, 26 + wob, 9, 0, Math.PI, 0); ctx.fill();

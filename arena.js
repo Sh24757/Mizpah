@@ -1,17 +1,17 @@
-import { vista, paving } from "./vistas.js?v=1798404469";
-import { keyAction } from "./keybinds.js?v=1798404469";
-import { shakeMul } from "./settings.js?v=1798404469";
+import { vista, paving } from "./vistas.js?v=1798404905";
+import { keyAction } from "./keybinds.js?v=1798404905";
+import { shakeMul } from "./settings.js?v=1798404905";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798404469";
-import { foesFor } from "./kairi.js?v=1798404469";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798404469";
-import { drawFx } from "./fx.js?v=1798404469";
-import { drawGhost } from "./moves.js?v=1798404469";
-import { CHARACTERS } from "./characters.js?v=1798404469";
-import { skinOf } from "./skins.js?v=1798404469";
-import { spellById, randomSpell } from "./spells.js?v=1798404469";
-import { holdAttack } from "./controls.js?v=1798404469";
-import { sfx, watchFighter } from "./sfx.js?v=1798404469";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798404905";
+import { foesFor } from "./kairi.js?v=1798404905";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798404905";
+import { drawFx } from "./fx.js?v=1798404905";
+import { drawGhost } from "./moves.js?v=1798404905";
+import { CHARACTERS } from "./characters.js?v=1798404905";
+import { skinOf, tintOf } from "./skins.js?v=1798404905";
+import { spellById, randomSpell } from "./spells.js?v=1798404905";
+import { holdAttack } from "./controls.js?v=1798404905";
+import { sfx, watchFighter } from "./sfx.js?v=1798404905";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -393,7 +393,7 @@ export function createArena(canvas, o) {
   if (o.mode === "pvp") {
     o.conn.onState((s) => {
       if (s.c && s.c !== opp.char.id) { const c = CHARACTERS.find((x) => x.id === s.c); if (c) opp.setChar(c, { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark }); }
-      { const sk = typeof s.sk === "string" ? s.sk : "classic"; if (opp.char._skin !== sk) opp.char = { ...opp.char, _skin: sk }; } /* 对面用的皮肤照对面发来的画（对面解锁了什么就是什么），不用我自己选的 */
+      { const sk = typeof s.sk === "string" ? s.sk : "classic"; const tn = typeof s.tn === "string" ? s.tn : null; if (opp.char._skin !== sk || (opp.char._tint || null) !== tn) opp.char = { ...opp.char, _skin: sk, _tint: tn }; } /* 对面用的皮肤照对面发来的画（对面解锁了什么就是什么），不用我自己选的 */
       lastNetAt = performance.now(); /* 掉线检测：最后一次收到对面状态 */
       const hp0 = opp.hp;
       opp.load(s);
@@ -492,7 +492,7 @@ export function createArena(canvas, o) {
       R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
       if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 3 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
     }
-    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 30; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char) }); } }
+    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 30; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char), tn: tintOf(me.char) }); } }
     fxUpdate(dt); announce();
   }
   /* 2 对 2 每帧：三个人机先想（挑目标、配合），再按“自己盯着的人排第一”的目标列表更新四个人 */

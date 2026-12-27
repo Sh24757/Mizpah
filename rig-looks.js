@@ -2,10 +2,10 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb } from "./classic.js?v=1798404469";
-import { drawHelmet } from "./moves.js?v=1798404469";
-import { holdFx } from "./holds.js?v=1798404469";
-import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798404469";
+import { classicWeapon, palmOrb } from "./classic.js?v=1798404905";
+import { drawHelmet } from "./moves.js?v=1798404905";
+import { holdFx } from "./holds.js?v=1798404905";
+import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798404905";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -92,7 +92,7 @@ function leg(g, h, k, f, a2, [col, w, boot, cuff], far) {
 }
 /* 手臂：先垫一圈深色边再画袖子。cuff 袖口颜色，fore 小臂另一种颜色，wide 宽袖子（往下垂的一大片） */
 function arm(g, S, E, H, { col, w = 6, cuff, fore, wide, trim, cool }, far, hand, part) {
-  const tone = cool ? (c, k) => shade(c, "#5870ac", -k * 0.95) : toneOf; /* cool：白衣服的暗处偏蓝，不发灰 */
+  const tone = cool ? (c, k) => shade(c, cool, -k * 0.95) : toneOf; /* cool：暗处往哪个颜色走（浅色衣服用，不发灰） */
   const k = far ? -0.3 : 0, c = k ? tone(col, k) : col, edge = tone(col, k - 0.32), fc = fore ? (k ? tone(fore, k) : fore) : c;
   const a = Math.atan2(H[1] - E[1], H[0] - E[0]), wr = go(H, a, -2.5), n = [-Math.sin(a), Math.cos(a)], sg = n[1] >= 0 ? 1 : -1;
   if (part === "up") { seg(g, edge, w + 1.8, S, E); seg(g, c, w, S, E); return; }
@@ -328,7 +328,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
   const baB = P.ba2 + lean, [be, bh] = limb(shoB, P.ba1 + lean, baB, 11), [fe, fh] = limb(sho, P.fa1 + lean, P.fa2 + lean, 11);
   const inH = (fn) => { if (!fn) return; g.save(); g.translate(neck[0], neck[1]); g.rotate(hl); g.translate(-2, -(SHO - 4)); if (flip) { g.translate(4, 0); g.scale(-1, 1); } fn(g, C, A); g.restore(); };
   const inT = (fn) => { if (!fn) return; g.save(); g.translate(0, HIP); g.rotate(lean); g.translate(0, -HIP); fn(g, C, A); g.restore(); };
-  const sleeve = L.arm(C), hand = L.hand || C.skin, none = !!ch.unarmed, plate = L.shield && !none, front = plate && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
+  const sleeve = L.arm(C, ch), hand = L.hand || C.skin, none = !!ch.unarmed, plate = L.shield && !none, front = plate && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
   const own = ch.burrow && (P.strike || P.hold), over = !P.bow && (P.over || (ch.stone && P.strike)); /* own：后手那把刀朝哪由姿势说了算。over：岩心的石剑、小臂压在肩甲上面 */
   const pose = P.strike || P.hold;
   const weapon = () => { /* 武器：在手上，或者背在背上（P.stow） */

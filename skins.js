@@ -1,12 +1,12 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798404469";
-import { ART, ANIM } from "./art.js?v=1798404469";
-import { pixelOn, animNew } from "./pixel.js?v=1798404469";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798404905";
+import { ART, ANIM } from "./art.js?v=1798404905";
+import { pixelOn, animNew } from "./pixel.js?v=1798404905";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798404469";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798404469";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798404905";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798404905";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -21,7 +21,7 @@ export const SKIN_INFO = {
   sourceKing: { name: "源王", tag: "岩心专属", desc: () => "浮石环绕金冠，熔金沿着岩甲流动。发动恒定时，岩石合拢成晶壳。" },
   king: { name: "王", tag: "西蒙专属", desc: () => "金冠、太阳纹王袍与黄金长弓。蓄力时王徽亮起，松手射出重箭。" },
   winter: { name: "糖霜", tag: "冬日", desc: () => "毛线帽、毛领短袄，背上一只拿百衲布缝的大礼物袋。拐杖是红白条的糖，丢出去的是会笑的铃铛，打中开一朵冰花。瞬移拖出一条糖带，大招撑开一整朵雪花，礼物满天飞，笑停的人头上还会多一顶小帽子。" },
-  hare: { name: "雪兔", tag: "冬日", zoom: 0.9, /* 预览图拉远一点，耳朵才放得下 */ desc: () => "从兔耳帽子到下摆是一整件白绒大衣，橘红围巾甩在身后，腰边挂一盏小兔子灯，两把短刀是胡萝卜。出刀扬起一道雪浪，打中盖一个兔爪印，点在敌人头上的是一串兔子灯。钻进雪里只露两只耳朵在跑，钻出来喷起一大蓬雪。放大招，灯全飞上天，最后炸出一只兔子样的烟花。" },
+  hare: { name: "雪兔", tag: "三色可换", tints: [["white", "雪白", "#f4f7ff"], ["blue", "冰蓝", "#9cc3ee"], ["orange", "蜜橙", "#f3a65c"]], zoom: 0.9, /* 预览图拉远一点，耳朵才放得下 */ desc: () => "一整件兔耳绒大衣，两把短刀是胡萝卜。出刀扬雪，打中盖一个兔爪印，敌人头上点的是兔子灯。钻进雪里只露两只耳朵；大招把灯放上天，炸出一只兔子样的烟花。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
   optimized: { name: "优化版", tag: "专属造型", desc: (c) => `${c.name}的专属优化版：${OPTIMIZED_LOOKS[c.id]}。衣服、头饰随身体动作，保留现有出招节奏。` },
@@ -80,6 +80,17 @@ export function dawnShop() {
   return [...new Set(L.map((x) => x[1]))].sort((a, b) => a - b).map((n) => `${n} 个：${L.filter((x) => x[1] === n).map((x) => x[0]).join("、")}`).join("；");
 }
 export const isGuest = () => !signedIn;
+/* 一款皮肤有好几个颜色的（SKIN_INFO 里写 tints: [[代号, 名字, 小圆点的颜色], …]，第一个是默认）：买一次，全部颜色都能换。
+   选了哪个跟皮肤记在一起：本机 msj_skin_角色id:皮肤，账号 player.skinSel["角色id:皮肤"] */
+export const tintsOf = (k) => (SKIN_INFO[k] && SKIN_INFO[k].tints) || null;
+export function tintOf(c, k = skinOf(c)) {
+  const T = tintsOf(k); if (!c || !T) return null;
+  let v = c._tint; if (!v) try { v = localStorage.getItem(`msj_skin_${c.id}:${k}`); } catch (_) {}
+  return T.some((t) => t[0] === v) ? v : T[0][0];
+}
+/* 名字：雪兔 · 冰蓝 */
+export const skinLabel = (c, k = skinOf(c)) => { const t = tintOf(c, k); return SKIN_INFO[k].name + (t ? " · " + tintsOf(k).find((x) => x[0] === t)[1] : ""); };
+export function setTint(c, k, t) { if (c && skinOwned(c, k) && (tintsOf(k) || []).some((x) => x[0] === t)) remember(c.id + ":" + k, t); }
 
 export function skinOf(c) {
   if (!c) return "classic";
@@ -96,10 +107,12 @@ export function skinOf(c) {
 }
 
 export function setSkin(c, k) {
-  if (!c || !skinsFor(c).includes(k)) return;
-  try { localStorage.setItem("msj_skin_" + c.id, k); } catch (_) {}
+  if (c && skinsFor(c).includes(k)) remember(c.id, k);
+}
+function remember(key, val) {
+  try { localStorage.setItem("msj_skin_" + key, val); } catch (_) {}
   if (api && api.user) { /* 存进账号：退出再进、换设备都还是这款 */
-    pendingSel[c.id] = k; clearTimeout(saveT);
+    pendingSel[key] = val; clearTimeout(saveT);
     saveT = setTimeout(async () => {
       const add = pendingSel; pendingSel = {};
       try {
@@ -150,8 +163,8 @@ export async function buySkin(c, k) {
 
 // 暂停菜单里：点一下换下一个皮肤
 export function skinToggle(h, getChar) {
-  const label = () => { const c = getChar(); return `皮肤：${SKIN_INFO[skinOf(c)].name}`; };
-  const b = h("button", { class: "btn", onclick: () => { const c = getChar(); const L = skinsFor(c), i = L.indexOf(skinOf(c)); setSkin(c, L[(i + 1) % L.length]); b.textContent = label(); } }, label());
+  const label = () => `皮肤：${skinLabel(getChar())}`; /* 有几个颜色的，一个颜色算一步 */
+  const b = h("button", { class: "btn", onclick: () => { const c = getChar(); const L = skinsFor(c).flatMap((k) => (tintsOf(k) || [[null]]).map((t) => [k, t[0]])), k0 = skinOf(c), t0 = tintOf(c), i = L.findIndex(([k, t]) => k === k0 && t === t0), [k, t] = L[(i + 1) % L.length]; if (t) setTint(c, k, t); if (k !== k0) setSkin(c, k); b.textContent = label(); } }, label());
   return b;
 }
 

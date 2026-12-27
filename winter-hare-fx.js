@@ -1,9 +1,14 @@
 /* 「雪兔」（闲材的冬天皮肤，2026-12-28）的整套特效。只管画，不改判定。衣服、胡萝卜刀在 winter-hare.js。
    每画一帧，人画之前叫 hareUnder，画完叫 hareOver。遁地、钻出来、放大招、闪避、跑、跳，都是看她的状态自己认出来的，判定那边什么都不用加（录像里也就自动有）；
    只有「打中」要在打中的地方叫一声 hareHit。东西记在 o.hare 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798404469";
+import { sfx } from "./sfx.js?v=1798404905";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, min = Math.min, clamp = (v, a, b) => Math.max(a, min(b, v)), out = (k) => 1 - (1 - k) * (1 - k), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 const ICE = "#bcd8f7", SNOW = "#ffffff", PINK = "#f3a9b4";
+/* 三个颜色：near 近耳朵（边、面、里），far 远耳朵，leap 闪避留下的兔子，fire 烟花兔子的轮廓 */
+export const HUE = {
+  white: { near: ["#c9d4ea", "#fdfcff", PINK], far: ["#9fb1d4", "#dfe8f7"], leap: ["#ffffff", "#dceafb"], fire: ["#ffd45e", "#fff0c4"] },
+  blue: { near: ["#7ea4d4", "#b4d3f4", "#fbe3e8"], far: ["#6a8fc0", "#94b9e2"], leap: ["#e2f0ff", "#a9cdf5"], fire: ["#6fc4ff", "#d8f1ff"] },
+  orange: { near: ["#d98440", "#fbbd7c", "#fff0dc"], far: ["#c07236", "#eda562"], leap: ["#fff0dc", "#ffcf9a"], fire: ["#ff9a3c", "#ffe0a0"] } };
 const dot = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); g.fill(); };
 const oval = (g, c, x, y, a, b, r = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fill(); };
 /* 一堆同色的圆，一次画完 */
@@ -35,10 +40,11 @@ export function lampRow(g, n, x0, y, t, gap = 11, r = 4.4) {
 }
 
 /* ---------- 兔耳朵：从 (x,y) 长出去，a 耳根朝哪，bend 耳尖比耳根多弯多少，fold 从几成的地方开始弯 ---------- */
-export function hareEar(g, x, y, a, bend, len, w, inner, back, fold = 0) {
+export function hareEar(g, x, y, a, bend, len, w, back, fold = 0, hue = "white") {
+  const [c0, c1, inner] = (HUE[hue] || HUE.white)[back ? "far" : "near"];
   const N = 10, C = []; let px = x, py = y; for (let i = 0; i <= N; i++) { const t = i / N, f = clamp((t - fold) / (1 - fold), 0, 1), q = a + bend * (fold ? min(1, f * 1.7) : t * t); C.push([px, py, q, w * min(1, 0.56 + 1.7 * t) * Math.sqrt(1 - Math.pow(t, 4) * 0.94)]); px += cos(q) * len / N; py += sin(q) * len / N; }
   const shape = (k, from = 0, to = N) => { const P = []; for (let i = from; i <= to; i++) { const [X, Y, q, h] = C[i]; P.push([X - sin(q) * h * k, Y + cos(q) * h * k]); } for (let i = to; i >= from; i--) { const [X, Y, q, h] = C[i]; P.push([X + sin(q) * h * k, Y - cos(q) * h * k]); } g.beginPath(); g.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) g.quadraticCurveTo(P[i - 1][0], P[i - 1][1], (P[i - 1][0] + P[i][0]) / 2, (P[i - 1][1] + P[i][1]) / 2); g.closePath(); g.fill(); };
-  g.fillStyle = back ? "#9fb1d4" : "#c9d4ea"; shape(0.63); g.save(); g.translate(back ? 0.4 : 0.7, -0.5); g.fillStyle = back ? "#dfe8f7" : "#fdfcff"; shape(0.52); if (inner) { g.fillStyle = inner; shape(0.26, 1, N - 1); } g.restore();
+  g.fillStyle = c0; shape(0.63); g.save(); g.translate(back ? 0.4 : 0.7, -0.5); g.fillStyle = c1; shape(0.52); if (inner) { g.fillStyle = inner; shape(0.26, 1, N - 1); } g.restore();
 }
 
 /* ---------- 出刀（strikes.js 叫）：前一把扬起一道雪浪，后一把是一道灯火 ----------
@@ -74,10 +80,10 @@ function diveFx(g, q, k) { /* 一头扎下去：两边翻起雪浪 */
   dots(g, "#ffffff", [-1, 1].flatMap((m) => Array.from({ length: 6 }, (_, i) => { const a = i / 5; return [m * (6 + 14 * u + (20 + 14 * u) * a), -h * (0.62 + 0.5 * sin(PI * (0.2 + 0.55 * a))), (3 + 2.6 * rnd(i, q.s)) * (0.5 + 0.5 * e)]; }))); clods(g, 15, q.t, q.s, 130, 250);
 }
 /* 在雪底下走：一个会拱的雪包，只露两只耳朵，后面翻起雪花。dir 朝哪，run 0～1 多快 */
-export function hareMound(g, x, y, an, dir, run) {
+export function hareMound(g, x, y, an, dir, run, hue) {
   const w = sin(an * 17) * 1.8 * (0.4 + run), tw = sin(an * 5) * 0.07 + sin(an * 23) * 0.06 * run; g.save(); g.translate(x, y); g.scale(dir, 1); g.globalAlpha = Math.max(g.globalAlpha, 0.92); haze(g, 2, -6, 40, 22, 0.5);
   if (run > 0.1) for (let i = 0; i < 10; i++) { const p = (an * 2.3 + i / 10) % 1; dot(g, i % 3 ? `rgba(255,255,255,${((1 - p) * run).toFixed(2)})` : `rgba(188,216,247,${((1 - p) * run).toFixed(2)})`, -20 - 46 * p, -3 - 20 * sin(PI * p) * (0.4 + 0.6 * rnd(i, 3)), 4.8 * (1 - p) + 1); }
-  hareEar(g, 8, -8, -PI / 2 + 0.2 - run * 0.26 - tw, -0.15 - run * 0.5, 24, 7.8, null, true); hareEar(g, -2, -9, -PI / 2 - 0.1 - run * 0.3 + tw, -0.2 - run * 0.55, 28, 8.6, PINK);
+  hareEar(g, 8, -8, -PI / 2 + 0.2 - run * 0.26 - tw, -0.15 - run * 0.5, 24, 7.8, true, 0, hue); hareEar(g, -2, -9, -PI / 2 - 0.1 - run * 0.3 + tw, -0.2 - run * 0.55, 28, 8.6, false, 0, hue);
   const half = (c, X, Y, a, b) => { g.fillStyle = c; g.beginPath(); g.ellipse(X, Y, a, b, 0, PI, TAU); g.fill(); }; half("#a9c4e6", 0, 2, 35 + w, 16.4); half("#f6faff", 1, 2, 32 + w, 14.6); dots(g, "#d9e6f7", [[-19, -2.6, 3.4], [-8, -3.4, 2.4], [18, -2.4, 2.8]]); g.restore();
 }
 function popFx(g, q, k, front) { /* 钻出来：一圈雪从人背后喷起来再落下；脚边推开一圈雪，推到打得到的地方为止 */
@@ -108,10 +114,10 @@ function rocketFx(g, q) { /* 一盏灯：先抖一下，拖着火星窜上去，
 const HEAD = (() => { const P = []; for (let i = 0; i < 34; i++) { const a = i * TAU / 34 + PI / 2, x = cos(a) * 1.04, y = sin(a) * 0.86; if (y < -0.6 && Math.abs(x) > 0.12 && Math.abs(x) < 0.66) continue; P.push([x, y, 0]); }
   for (const m of [-1, 1]) { for (let i = 0; i < 24; i++) { const a = i * TAU / 24 - PI / 2, u = cos(a) * 0.26, v = sin(a) * 0.82, r = m * 0.12, x = m * 0.42 + u * cos(r) - v * sin(r), y = -1.42 + u * sin(r) + v * cos(r); if (x * x / 1.08 + y * y / 0.74 > 0.98) P.push([x, y, 0]); } for (let i = 0; i < 5; i++) P.push([m * (0.39 + 0.026 * i), -1.06 - i * 0.2, 1]);
     for (const [x, y] of [[-0.17, 0.04], [-0.09, -0.08], [0, -0.13], [0.09, -0.08], [0.17, 0.04]]) P.push([m * 0.42 + x, y - 0.02, 2]); P.push([m * 0.68, 0.26, 1], [m * 0.8, 0.24, 1]); } P.push([-0.05, 0.16, 1], [0.05, 0.16, 1], [-0.17, 0.33, 2], [0, 0.27, 2], [0.17, 0.33, 2], [-0.09, 0.36, 2], [0.09, 0.36, 2]); return P; })();
-function rabbitFx(g, x, y, S, k, s) {
+function rabbitFx(g, x, y, S, k, s, [f0, f1]) {
   if (k <= 0 || k >= 1) return; const u = out(min(1, k * 3)), fade = k < 0.62 ? 1 : 1 - (k - 0.62) / 0.38, A = g.globalAlpha; if (k < 0.16) spark(g, "#ffd27a", x, y - S * 0.5, S * 2.1 * (1 - k * 6), 1); haze(g, x, y - S * 0.5, S * 2.6, S * 2.9, 0.5 * fade * min(1, k * 8)); g.lineCap = "round";
   if (k < 0.5) { g.globalAlpha = A * 0.5 * (1 - k * 2); g.strokeStyle = "#ffd27a"; g.lineWidth = 1.8; g.beginPath(); for (const [px, py] of HEAD) { const c = -0.5; g.moveTo(x + px * S * u * 0.55, y + (c + (py - c) * u * 0.55) * S); g.lineTo(x + px * S * u, y + (c + (py - c) * u) * S); } g.stroke(); g.globalAlpha = A; }
-  HEAD.forEach(([px, py, c], i) => { const c0 = -0.5, tw = k > 0.5 && sin(i * 5.3 + k * 80 + s) < -0.3 ? 0.35 : 1, dr = Math.max(0, k - 0.62); spark(g, c === 1 ? "#ff8fa3" : c === 2 ? "#ffe9c0" : i % 2 ? "#ffd45e" : "#fff0c4", x + px * S * u, y + (c0 + (py - c0) * u) * S + dr * dr * 90 * (0.6 + rnd(i, 3)), (c === 2 ? 5.6 : 7.4) * (0.35 + S / 80) * (1 - dr * 0.6), fade * tw); });
+  HEAD.forEach(([px, py, c], i) => { const c0 = -0.5, tw = k > 0.5 && sin(i * 5.3 + k * 80 + s) < -0.3 ? 0.35 : 1, dr = Math.max(0, k - 0.62); spark(g, c === 1 ? "#ff8fa3" : c === 2 ? "#ffe9c0" : i % 2 ? f0 : f1, x + px * S * u, y + (c0 + (py - c0) * u) * S + dr * dr * 90 * (0.6 + rnd(i, 3)), (c === 2 ? 5.6 : 7.4) * (0.35 + S / 80) * (1 - dr * 0.6), fade * tw); });
 }
 function boomFx(g, q, _, front) {
   const k = min(1, q.t / 0.6), e = 1 - k, R = q.R, u = out(min(1, k * 1.4)), y = q.y - 42, A = g.globalAlpha;
@@ -119,13 +125,13 @@ function boomFx(g, q, _, front) {
   if (e > 0) { g.globalAlpha = A * min(1, e * 1.7); g.strokeStyle = "#ff8a3c"; g.lineWidth = 11 * e + 1; g.beginPath(); g.arc(q.x, y, Math.max(1, R * u - 6), 0, TAU); g.stroke(); g.strokeStyle = "#fff0cc"; g.lineWidth = 4.5 * e + 0.6; g.beginPath(); g.arc(q.x, y, R * u, 0, TAU); g.stroke();
     for (let i = 0; i < 30; i++) { const a = i * TAU / 30 + q.s, d = R * u + 3 + 12 * rnd(i, 2) * k; dot(g, i % 3 ? SNOW : ICE, q.x + cos(a) * d, y + sin(a) * d + 34 * k * k, (5.6 * e + 0.8) * (0.6 + 0.6 * rnd(i, 3))); } g.globalAlpha = A; /* 雪被热气往外推 */
     for (let i = 0; i < 14; i++) { const a = i * TAU / 14 + 0.3, d = R * u * (0.45 + 0.45 * rnd(i, 6)); spark(g, i % 2 ? "#ffb04a" : "#ff7a3c", q.x + cos(a) * d, y + sin(a) * d * 0.8 - 40 * k, 11 * e, e * 1.5); } }
-  const S = clamp((q.y - 126 - q.top) / 3.3, 30, 48 + 3 * q.n); rabbitFx(g, q.x, q.y - 122 - S * 0.86, S, (q.t - 0.36) / 1.35, q.s); /* 小烟花先响，兔子最后炸，停得最久；屏幕矮就画小一点 */
+  const S = clamp((q.y - 126 - q.top) / 3.3, 30, 48 + 3 * q.n); rabbitFx(g, q.x, q.y - 122 - S * 0.86, S, (q.t - 0.36) / 1.35, q.s, HUE[q.hue].fire); /* 小烟花先响，兔子最后炸，停得最久；屏幕矮就画小一点 */
 }
 /* 果断那 3 秒：身上一层暖光，六点火星绕着转 */
 function buffFx(g, x, y, an, a) { for (let i = 0; i < 6; i++) { const b = an * 5 + i * TAU / 6, p = [x + cos(b) * 32, y - 42 + sin(b) * 11 - 22 * cos(an * 2 + i * 2.1)]; spark(g, i % 2 ? "#ffcf5a" : "#ff7a3c", p[0], p[1], 6.5, a); spark(g, "#ffb04a", x + cos(b - 0.22) * 32, p[1] + 1, 4, a * 0.6); } }
 
 /* ---------- 闪避：一路留下几只往前跳的雪兔子；跳起来、落地踩出一小蓬雪；跑过去留一串脚印 ---------- */
-function leapFx(g, q, k) { g.translate(q.x, q.y - 30); g.rotate(q.a); g.scale(q.f, 1); g.globalAlpha *= 0.95 * (1 - k); const c = k < 0.3 ? "#ffffff" : "#dceafb"; oval(g, c, -4, 1, 20, 10.5, -0.14); dot(g, c, 17, -7, 8.6); oval(g, c, 6, -17, 12, 3.7, 0.46); oval(g, c, 3, -13, 12, 3.6, 0.2); oval(g, c, -24, 9, 12, 4, 0.5); oval(g, c, 18, 9, 10, 3.2, -0.5); dot(g, c, -25, -4, 4.6); }
+function leapFx(g, q, k) { g.translate(q.x, q.y - 30); g.rotate(q.a); g.scale(q.f, 1); g.globalAlpha *= 0.95 * (1 - k); const c = HUE[q.hue].leap[k < 0.3 ? 0 : 1]; oval(g, c, -4, 1, 20, 10.5, -0.14); dot(g, c, 17, -7, 8.6); oval(g, c, 6, -17, 12, 3.7, 0.46); oval(g, c, 3, -13, 12, 3.6, 0.2); oval(g, c, -24, 9, 12, 4, 0.5); oval(g, c, 18, 9, 10, 3.2, -0.5); dot(g, c, -25, -4, 4.6); }
 function puffFx(g, q, k) { g.translate(q.x, q.y); g.globalAlpha *= 0.9 * (1 - k); for (let i = 0; i < 7; i++) { const m = i % 2 ? 1 : -1; dot(g, i % 3 ? SNOW : ICE, m * (4 + (10 + 20 * rnd(i, q.s)) * out(k)), -2 - 9 * rnd(i, q.s + 1) * sin(PI * min(1, k + 0.1)), (4.4 * (1 - k) + 0.8) * (0.6 + 0.6 * rnd(i, 4))); } }
 function printFx(g, x, y, f, a) { g.fillStyle = `rgba(222,236,255,${a.toFixed(2)})`; g.beginPath(); for (const d of [-1.7, 1.7]) { g.moveTo(x + f * 3 + 4.6, y + d); g.ellipse(x + f * 3, y + d, 4.6, 1.25, 0, 0, TAU); } for (const [dx, d] of [[-5, -0.8], [-8.4, 1]]) { g.moveTo(x + f * dx + 1.7, y + d); g.ellipse(x + f * dx, y + d, 1.7, 1, 0, 0, TAU); } g.fill(); }
 
@@ -138,7 +144,7 @@ export const soilOf = (o) => (o._hare ? "#e6f0ff" : "#8a6a4a"); /* 遁地翻起�
 
 function tick(g, o, foes, R) {
   let h = o.hare; if (!h || o.anim < h.an - 0.01 || o.anim > h.an + 1) h = o.hare = { fx: [], tr: [], n: 0, an: o.anim, st: o.st, ult: o.ultAt, ground: o.ground, x: o.x, walk: 0, leap: 0 }; /* 第一次、录像拖了进度条：从头记 */
-  const dt = clamp(o.anim - h.an, 0, 0.1), add = (k, T, q) => h.fx.push({ k, T, t: 0, x: o.x, y: o.y, f: o.face || 1, s: h.n++ % 7, ...q }); h.an = o.anim; for (const q of h.fx) q.t += dt; for (const q of h.tr) q.t += dt; h.fx = h.fx.filter((q) => q.t < q.T); h.tr = h.tr.filter((q) => q.t < 2);
+  const dt = clamp(o.anim - h.an, 0, 0.1), add = (k, T, q) => h.fx.push({ k, T, t: 0, x: o.x, y: o.y, f: o.face || 1, s: h.n++ % 7, hue: o._hare, ...q }); h.an = o.anim; for (const q of h.fx) q.t += dt; for (const q of h.tr) q.t += dt; h.fx = h.fx.filter((q) => q.t < q.T); h.tr = h.tr.filter((q) => q.t < 2);
   if (o.st !== h.st) { if (o.st === "burrow") { add("dive", 0.5); add("bunny", 2.6); } else if (o.st === "emerge") add("pop", 0.55, { R: R.pop }); else if (o.st === "dodge") h.leap = 0; h.st = o.st; }
   if (o.ultAt !== h.ult) { h.ult = o.ultAt; if (o.ultAt != null && o.anim - o.ultAt < 0.3) { /* 放大招：每个人头上刚烧掉几盏，就飞上去几盏（一共最多 14 盏） */
     const L = foes.filter((f) => f._lamps > 0 && !f.records), all = L.reduce((n, f) => n + f._lamps, 0), cut = Math.max(1, Math.ceil(all / 14)); let top = 0, i = 0; for (const f of L) { top = Math.max(top, f._lamps); for (let j = 0; j < f._lamps; j += cut) { const n = i++, side = j - (f._lamps - 1) / 2; add("rocket", 1.5, { x: f.x + side * 11, y: f.y - (f.h || 78) - 20, d: 0.04 + 0.05 * (n % 9), dx: (Math.sign(f.x - o.x) || 1) * (18 + 54 * rnd(n, 1)) + side * 12, h: 30 + 74 * rnd(n, 2), R: 28 + 16 * rnd(n, 3), c: n % 5 }); } } const m = g.getTransform(); add("boom", 1.75, { R: R.ult, n: top, top: -m.f / m.d }); } } /* top：屏幕最上面在哪，烟花不画出去 */
@@ -151,7 +157,7 @@ function tick(g, o, foes, R) {
 const show = (g, q, cam, front) => { g.save(); DRAW[q.k](g, cam ? { ...q, x: q.x - cam } : q, clamp(q.t / q.T, 0, 1), front); g.restore(); };
 /* 人画之前。foes 对手们，R = { pop 钻出来打多远, ult 大招多大 } */
 export function hareUnder(g, o, cam, foes, R) {
-  o._hare = true; seen = performance.now(); const h = tick(g, o, foes || [], R); g.save(); for (const q of h.tr) printFx(g, q.x - cam, q.y + 1, q.f, 0.5 * (1 - q.t / 2)); if (o.ground && o.st !== "burrow" && !(o.hp <= 0)) haze(g, o.x - cam, o.y, 46, 10, 0.5); /* 灯照在地上 */
+  seen = performance.now(); const h = tick(g, o, foes || [], R); g.save(); for (const q of h.tr) printFx(g, q.x - cam, q.y + 1, q.f, 0.5 * (1 - q.t / 2)); if (o.ground && o.st !== "burrow" && !(o.hp <= 0)) haze(g, o.x - cam, o.y, 46, 10, 0.5); /* 灯照在地上 */
   if (o.decisiveT > 0 && o.hp > 0) haze(g, o.x - cam, o.y - 42, 58, 80, (0.7 + 0.12 * sin(o.anim * 14)) * min(1, o.decisiveT * 3)); g.restore();
   for (const q of h.fx) if (LOW.has(q.k)) show(g, q, cam);
 }
