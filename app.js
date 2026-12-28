@@ -1,1 +1,436 @@
-PLACEHOLDER_APP
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798486912";
+import { settingsCard } from "./settings.js?v=1798486912";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798486912";
+import {avatar} from "./profile.js?v=1798486912";
+import { updateSkinAccess } from "./skins.js?v=1798486912";
+import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798494000";
+import { shopPage } from "./shop.js?v=1798494000";
+import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798486912";
+import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798486912";
+import { updateWishAccess, wishPage } from "./wish.js?v=1798486912";
+import { claimRuns } from "./run-gems.js?v=1798486912";
+import { loadQuests, questPage, questCard, onQuests, questsReady } from "./quests.js?v=1798486912";
+import { openDawn, editMoney } from "./dawn.js?v=1798486912";
+import { initKeybinds } from "./keybinds.js?v=1798486912";
+import { startBackend, ROOMS } from "./backend.js?v=1798486912";
+import { SITE_NAME } from "./firebase-config.js?v=1798486912";
+import { h, toast, fmtTime, modal } from "./util.js?v=1798486912";
+import { NEWS, newsRow } from "./news.js?v=1798486912";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798486912";
+import { createMailbox } from "./lore-mail.js?v=1798486912";
+/* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
+   而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
+import {} from "./controls.js?v=1798486912"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+const PAGES = {
+  game: () => import("./view-game.js?v=1798486912"),
+  arena: () => import("./view-arena.js?v=1798486912"),
+  books: () => import("./view-books.js?v=1798486912"),
+  mini: () => import("./view-minis.js?v=1798486912")
+};
+const pageMods = {};
+const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
+import { installUiSounds } from "./sfx.js?v=1798486912";
+import { STORY_OPEN } from "./switches.js?v=1798486912";
+
+const $view = document.getElementById("view");
+const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
+const storyAccess = () => STORY_OPEN || adminAccess(); /* 剧情开不开放：switches.js */
+let guide, guideVersion = 0, routeVersion = 0;
+async function syncAdmin(r) {
+  const version = ++guideVersion;
+  document.querySelectorAll('.nav [data-r="story"], .nav [data-r="arena"]').forEach((a) => { a.hidden = !(a.dataset.r === "story" ? storyAccess() : adminAccess()); }); /* 竞技场只有站长看得到；剧情看 switches.js */
+  document.body.classList.toggle("is-admin", adminAccess()); /* 配合 style.css 的 .admin-only */
+  if (!adminAccess()) {
+    guide?.destroy();
+    guide = null;
+    return;
+  }
+  if (!guide) {
+    const { mountYouling } = await import("./youling.js?v=1798486912");
+    if (version !== guideVersion || !adminAccess()) return;
+    guide = mountYouling(api);
+  }
+  guide(r, api.user);
+}
+let api, mailbox;
+let cleanup = null; // 离开页面时要做的清理
+const ctx = () => ({ api, $view, setCleanup: (fn) => (cleanup = fn) });
+
+// ---------- 顶栏 ----------
+function renderWho() {
+  const box = document.getElementById("who");
+  box.replaceChildren();
+  const u = api.user;
+  if (u) {
+    box.append(h("a",{id:"lore-post",href:"#mail",title:"站内邮箱"},"✉ 邮箱"));
+    mailbox.badge();
+    box.append(avatar(api,u.uid,u.name));
+    box.append(h("button", { class: "name-btn", onclick: showAccount }, h("span", { class: "name", text: u.name }), u.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
+  } else {
+    box.append(h("a", { class: "btn small", href: "#login" }, "登录 / 注册"));
+  }
+}
+function showAccount() {
+  const u = api.user; if (!u) return;
+  const close = modal(
+    h("h3", { text: "我的账号" }),
+    h("div", { class: "acct" },
+      h("div", {}, h("span", { text: "名字" }), h("b", { text: u.name }), h("button", { class: "linkish", style: "margin-left:8px", onclick: () => { close(); renameDialog(); } }, "改名字")),
+      h("div", {}, h("span", { text: "数字账号" }), h("b", { class: "num", text: u.num || "—" })),
+      h("div", {}, h("span", { text: "邮箱" }), h("b", { text: u.email || "没填" })),
+      u.isAdmin ? h("div", {}, h("span", { text: "身份" }), h("b", { text: "站长" })) : null,
+      ...(u.isAdmin ? [CURRENCY, DAWN].map((cur) => h("div", {}, h("span", { text: cur.name }), h("button", { class: "linkish", onclick: () => { close(); editMoney(api, cur, freshPurse); } }, "改我的" + cur.name))) : [])),
+    h("p", { class: "auth-hint", text: "数字账号、名字、邮箱都能用来登录，密码每次都要填。" }),
+    h("div", { class: "row" },
+      h("a",{class:"btn",href:"#looks",onclick:()=>close()},"名片与装扮"),
+      h("a",{class:"btn",href:"#social",onclick:()=>close()},"书架与书信"),
+      h("a",{class:"btn",href:"#wish",onclick:()=>close()},"星愿与陈列柜"),
+      api.mode==="firebase"||api.mode==="demo"?h("a",{class:"btn",href:"#friends"},"我的好友"):null,
+      h("button", { class: "btn ghost", onclick: async () => { await api.signOut(); close(); toast("已退出"); } }, "退出登录"),
+      h("button", { class: "btn", onclick: () => close() }, "关闭")));
+}
+
+/* 站长改完自己的源晶、曙光：这一页上有钱包就重画一遍，不然还是旧的数 */
+const freshPurse = () => { if (document.querySelector(".me-purse, .gi-wallet")) route(); };
+
+function renameDialog() {
+  const u = api.user; if (!u) return;
+  const inp = h("input", { value: u.name, maxlength: 12, placeholder: "2～12 个字" });
+  const err = h("p", { class: "auth-hint", style: "color:#ff8a9a" });
+  const ok = h("button", { class: "btn solid" }, "保存");
+  const close = modal(h("h3", { text: "改名字" }), inp,
+    h("p", { class: "auth-hint", text: "2～12 个字，不能有空格或 @，不能全是数字。改完以后新名字也能用来登录。" }), err,
+    h("div", { class: "row" }, h("button", { class: "btn ghost", onclick: () => close() }, "取消"), ok));
+  ok.addEventListener("click", async () => {
+    ok.disabled = true; err.textContent = "";
+    try { await api.rename(inp.value); close(); toast("名字改好了"); renderWho(); }
+    catch (e) { err.textContent = api.errText(e); ok.disabled = false; }
+  });
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
+
+// ---------- 首页 ----------
+const ICONS = {
+  home: '<svg viewBox="0 0 48 48"><path d="M7 23 24 8l17 15M12 20v20h9V29h6v11h9V20" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+  game: '<svg viewBox="0 0 48 48"><path d="M10 38 34 14l4 4-24 24z" fill="currentColor" opacity=".9"/><path d="M33 9l6 6-3 3-6-6z" fill="currentColor"/><path d="M8 40l4-1-3-3z" fill="currentColor"/><circle cx="36" cy="36" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
+  arena: '<svg viewBox="0 0 48 48"><path d="M8 8l18 18M40 8 22 26" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M14 30l-6 6 4 4 6-6M34 30l6 6-4 4-6-6" fill="currentColor"/></svg>',
+  lore: '<svg viewBox="0 0 48 48"><path d="M6 10c7-2 13-1 18 3 5-4 11-5 18-3v28c-7-2-13-1-18 3-5-4-11-5-18-3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 13v28" stroke="currentColor" stroke-width="2.5"/></svg>',
+  books: '<svg viewBox="0 0 48 48"><path d="M8 8h9v32H8zM17 8h9v32h-9z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m29 11 8-2 6 29-8 2z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
+  mini: '<svg viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="22" rx="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 21v8M11 25h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="23" r="2.5" fill="currentColor"/><circle cx="36" cy="28" r="2.5" fill="currentColor"/></svg>',
+  story: '<svg viewBox="0 0 48 48"><path d="M12 6h22a4 4 0 0 1 4 4v30H16a4 4 0 0 1-4-4z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M12 36a4 4 0 0 1 4-4h22" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M19 13h12M19 19h12M19 25h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  chat: '<svg viewBox="0 0 48 48"><path d="M8 10h32v22H20l-9 7v-7H8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="17" cy="21" r="2.4" fill="currentColor"/><circle cx="24" cy="21" r="2.4" fill="currentColor"/><circle cx="31" cy="21" r="2.4" fill="currentColor"/></svg>',
+  rank: '<svg viewBox="0 0 48 48"><path d="M14 8h20v10a10 10 0 0 1-20 0z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M14 12H8v3a7 7 0 0 0 7 7M34 12h6v3a7 7 0 0 1-7 7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 28v6M16 40h16l-2-6H18z" fill="currentColor"/></svg>',
+  friends: '<svg viewBox="0 0 48 48"><circle cx="18" cy="17" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="33" cy="19" r="5.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M5 40c1-8 7-12 13-12s12 4 13 12M30 29c6 0 12 3 13 10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  settings: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 5v7M24 36v7M5 24h7M36 24h7M10.6 10.6l5 5M32.4 32.4l5 5M10.6 37.4l5-5M32.4 15.6l5-5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  looks: '<svg viewBox="0 0 48 48"><rect x="10" y="8" width="28" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 18h16M16 24h12M16 30h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  social: '<svg viewBox="0 0 48 48"><path d="M8 14h32v20H8z" fill="none" stroke="currentColor" stroke-width="3"/><path d="m8 14 16 12 16-12" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
+  wish: '<svg viewBox="0 0 48 48"><path d="M24 8 28 20h12l-10 7 4 12-10-7-10 7 4-12-10-7h12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
+  quest: '<svg viewBox="0 0 48 48"><path d="M12 9h24v32H12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m17 19 3 3 5-6M17 31l3 3 5-6M29 20h3M29 32h3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  more: '<svg viewBox="0 0 48 48"><circle cx="11" cy="24" r="4.5" fill="currentColor"/><circle cx="24" cy="24" r="4.5" fill="currentColor"/><circle cx="37" cy="24" r="4.5" fill="currentColor"/></svg>',
+};
+function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = ICONS[k]; return s; }
+/* 首页的图都在 art/home/：角色（<角色id>.webp，默认的经典造型，不放皮肤）和封面（c-xxx.webp）都是游戏里的真实画面，加角色、小游戏时要补图。换了图就把 v 加一，不然老访客还看旧的 */
+const homeArt = (n) => `art/home/${n}.webp?v=8`;
+const cover = (href, art, title, desc) => h("a", { class: "cover", href },
+  h("img", { src: homeArt(art), alt: "", loading: "lazy", width: "640", height: "400" }), h("span", { class: "cover-t" }, h("b", { text: title }), h("small", { text: desc })));
+const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
+  h("div", { class: "h-head" }, h("h2", { text: title }), more ? h("a", { href }, more + " ›") : null), ...kids);
+/* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
+async function showHero(c) {
+  try {
+    const { openHeroCard } = await import("./charselect.js?v=1798486912");
+    const m = myMastery();
+    openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
+  } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
+}
+function homeRank() {
+  const ol = h("ol", { class: "h-rank" }, h("li", { class: "muted", text: "读取中…" }));
+  const say = (t) => ol.replaceChildren(h("li", { class: "muted", text: t }));
+  api.topScores().then((rows) => rows.length ? ol.replaceChildren(...rows.slice(0, 5).map((x, i) => h("li", {},
+    h("i", { text: String(i + 1) }), h("span", { text: x.name || "旅人" }), h("small", { class: "muted", text: x.wave ? `第 ${x.wave} 夜` : "" }), h("b", { text: Number(x.score).toLocaleString() })))) : say("还没有人上榜，去拿第一。")).catch(() => say("排行榜读不出来，稍后再试。"));
+  return ol;
+}
+/* 首页的书：最近更新的四本。一本都没有、或者读不到时整栏不显示（「书架」在下面和「更多」里都有入口） */
+function homeBooks() {
+  const row = h("div", { class: "bk-grid home" }), sec = homeSec("书架", "全部", "#books", row);
+  sec.hidden = true;
+  Promise.all([api.listBooks(4), loadPage("books")]).then(([list, m]) => { if (list.length) { row.replaceChildren(...list.map((b) => m.bookCard(b))); sec.hidden = false; } }).catch(() => {});
+  return sec;
+}
+function viewHome() {
+  let strip = null;
+  if (api.user) {
+    strip = h("div", { class: "home-me" }, h("button", { class: "me-btn", onclick: showAccount }, h("b", { text: api.user.name }), api.user.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
+    const cr = h(api.user.isAdmin ? "button" : "span", { class: "me-cr", text: "◆ …", title: api.user.isAdmin ? "站长：点一下改源晶" : null }), purse = h("div", { class: "me-purse" }, cr); strip.append(purse);
+    if (api.user.isAdmin) cr.onclick = () => editMoney(api, CURRENCY, (n) => { cr.textContent = `◆ ${n} 源晶 ✎`; });
+    const lvSlot = h("span"); strip.insertBefore(lvSlot, purse);
+    const gem = (p) => { cr.textContent = `◆ ${(p && p.crystals) || 0} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); dw.textContent = `${DAWN.icon} ${(p && p.dawn) || 0} ${DAWN.name} ›`; };
+    const dw = h("button", { class: "me-cr dawn", text: DAWN.icon + " …", title: `${DAWN.name}：怎么拿、有什么用`, onclick: () => openDawn(api, () => api.getPlayer().then(gem).catch(() => {})) }); purse.append(dw);
+    strip.append(h("a", { class: "btn small", href: "#looks" }, "装扮"), h("a", { class: "btn small", href: "#social" }, "书信"), h("a", { class: "btn small", href: "#wish" }, "星愿"), h("a", { class: "btn small", href: "#shop" }, "商店"));
+    api.getPlayer().then((p) => { lvSlot.replaceWith(accountBadge(p)); }).catch(() => lvSlot.remove()); /* 账号等级挂在首页 */
+    api.getPlayer().then(gem).catch(() => purse.remove());
+  }
+  const link = (k, t) => h("a", { class: "h-link", href: "#" + k }, svgIcon(k), t);
+  $view.append(h("div", { class: "home" },
+    h("section", { class: "h-hero" },
+      h("div", { class: "h-pitch" },
+        h("h1", { text: "不死长夜" }),
+        h("p", { text: "横版动作肉鸽。连斩、闪避，撑过十夜。" }),
+        h("div", { class: "h-btns" }, h("a", { class: "btn solid", href: "#game" }, "开始游戏"), adminAccess() ? h("a", { class: "btn", href: "#arena" }, "去竞技场") : null))),
+    strip,
+    api.user ? dailyCard(api, (n) => { const c = strip.querySelector(".me-cr"); if (c) c.textContent = `◆ ${n} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }) : "",
+    api.user ? questCard(api, (n) => { const c = strip.querySelector(".me-cr"); if (c) c.textContent = `◆ ${n} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }) : "", /* 今天的任务 */
+    storyAccess() ? h("div", { class: "h-links" }, link("story", "剧情"), adminAccess() ? h("a", { class: "h-link", href: "#arena-brawl" }, svgIcon("arena"), "长夜乱斗") : null, adminAccess() ? h("a", { class: "h-link", href: "#arena-moba" }, svgIcon("arena"), "长夜争锋") : null) : "", /* 乱斗、争锋只有站长看得到 */
+    !adminAccess() ? "" : homeSec("竞技场", "全部", "#arena", h("div", { class: "covers c3" },
+      cover("#arena-2d", "c-2d", "2D 对战", "能跳、能下砸"), cover("#arena-25d", "c-25d", "2.5D 对战", "平面走位，比身法"), cover("#arena-pvp", "c-pvp", "好友对战", "开房间，和朋友打"))),
+    homeSec("小游戏", "全部", "#mini", h("div", { class: "covers c4" },
+      cover("#mini-glide", "c-glide", "星夜滑翔", "夜空里拾星躲弹"), cover("#mini-glass", "c-glass", "彩窗工坊", "画一扇会发光的窗"), cover("#mini-topdown", "c-topdown", "月下残影", "四面八方都是敌人"), cover("#mini-snake", "c-snake", "源质蛇", "越长越快"), cover("#mini-memory", "c-memory", "星之书", "翻牌配对"))),
+    homeBooks(),
+    homeSec("角色", null, null, h("div", { class: "h-heroes" }, CHARACTERS.filter((c) => !c.hidden).map((c) =>
+      h("button", { class: "h-char", onclick: () => showHero(c) }, h("img", { src: homeArt(c.id), alt: "", loading: "lazy" }), h("b", { text: c.name }), h("small", { text: c.title }))))),
+    h("div", { class: "h-two" },
+      homeSec("公告", api.user ? "全部": "", "#news", h("div", { class: "h-news" }, NEWS.map(newsRow))),
+      homeSec("不死长夜排行", "全部", "#rank", homeRank()))),
+    h("div", { class: "h-links" }, link("books", "书架"), link("chat", "聊天"), link("friends", "好友"), link("lore", "百科"), link("shop", "商店"), link("looks", "装扮"), link("social", "书信"), link("wish", "星愿"), link("settings", "设置")),
+    h("footer", { class: "foot" }, "Mizpah · 弥斯迦世界观 · 原创设定，转载请注明")));
+  if (strip) mountHomeMood(strip);
+}
+
+// ---------- 聊天 ----------
+function viewChat() {
+  if (!api.user) { $view.append(needLogin("#chat", "进聊天频道")); return; }
+  let currentRoom = "tavern", unsub = null, cheers = null, seen = new Set(), primed = false;
+  const rooms = h("div", { class: "rooms" });
+  const msgs = h("div", { class: "msgs" });
+  const input = h("input", { placeholder: "说点什么…", maxlength: 200 });
+  const sendBtn = h("button", { class: "btn solid", text: "发送" });
+  const cheerHost = h("div");
+  async function send() {
+    const t = input.value.trim(); if (!t) return;
+    input.value = ""; input.focus();
+    try { await api.sendMessage(currentRoom, t); } catch (e) { toast(api.errText(e)); }
+  }
+  sendBtn.addEventListener("click", send);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); send(); } });
+
+  function drawRooms() {
+    rooms.replaceChildren(...ROOMS.map((r) =>
+      h("button", { class: r.id === currentRoom ? "on" : "", onclick: () => { currentRoom = r.id; drawRooms(); join(); } }, "# " + r.name)));
+  }
+  function join() {
+    unsub && unsub();
+    cheers && cheers.stop && cheers.stop();
+    seen = new Set(); primed = false;
+    msgs.replaceChildren(h("p", { class: "empty", text: "加载中…" }));
+    cheers = currentRoom === "tavern" ? cheerBar({ api, room: currentRoom }) : null;
+    cheerHost.replaceChildren(cheers ? cheers.el : h("p", { class: "muted cheer-note", text: "请客和烟花只在酒馆闲聊里用。" }),
+      h("a", { href: "#social" }, "书架与书信 ›"));
+    unsub = api.subscribeRoom(currentRoom, (list) => {
+      const atBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
+      const me = api.user && api.user.uid;
+      const admin = api.user && api.user.isAdmin;
+      if (primed) for (const m of list) if (m.fx && !seen.has(m.id)) playCheer(m.fx);
+      for (const m of list) seen.add(m.id);
+      primed = true;
+      msgs.replaceChildren(...(list.length ? list.map((m) =>
+        h("div", { class: "msg" + (m.uid === me ? " me" : "") + (m.fx ? " cheer" : "") },
+          h("div", { class: "meta" },
+            avatar(api,m.uid,m.name),
+            h("span", { class: nameClass(m.nc) || null, text: m.name || "旅人" }), h("span", { text: fmtTime(m.time) }),
+            admin ? h("button", { class: "del", onclick: async () => {
+              try { await api.deleteMessage(currentRoom, m.id); } catch (e) { toast(api.errText(e)); }
+            } }, "删除") : null),
+          h("div", { class: "bubble" + (m.fx ? " cheer-" + m.fx : ""), text: m.text }))
+      ) : [h("p", { class: "empty", text: "还没有人说话，来当第一个吧" })]));
+      if (atBottom || list.length < 3) msgs.scrollTop = msgs.scrollHeight;
+    }, (err) => msgs.replaceChildren(h("p", { class: "empty", text: "读不到消息：" + err })));
+    requestAnimationFrame(() => (msgs.scrollTop = msgs.scrollHeight));
+  }
+
+  $view.append(h("div", { class: "chat" }, rooms,
+    h("div", { class: "chatbox" },
+      h("div", { class: "chat-look" }, h("a", { href: "#looks" }, "名字颜色与装扮 ›"), cheerHost),
+      msgs, h("div", { class: "composer" }, input, sendBtn))));
+  drawRooms(); join();
+  cleanup = () => { unsub && unsub(); cheers && cheers.stop && cheers.stop(); };
+}
+
+// ---------- 路由 ----------
+const routes = { "": : viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), shop: () => shopPage(api, $view), social: () => socialPage(api, $view), wish: () => wishPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(true))), rank: () => rankPage(api, $view), quest: () => { cleanup = questPage(api, $view); } };
+async function route() {
+  const version = ++routeVersion;
+  cleanup && cleanup(); cleanup = null;
+  stopMood();
+  document.querySelectorAll(".modal-back, .cs-root, .sk-root, .sk-pop").forEach((m) => m.remove()); /* 弹窗、选角、皮肤页：按了手机的返回键，换页时一起收走，不然会盖在新页面上 */
+  const r = location.hash.replace(/^#\/?/, "");
+  syncAdmin(r).catch(console.error);
+  const top = !r ? "home" : r.startsWith("dm-") ? "friends" : r.startsWith("era-") ? "lore" : /^(books?|write)(-|$)/.test(r) ? "books" : r.split("-")[0];
+  document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === top));
+  { const mb = document.querySelector(".nav-more-btn"); if (mb) mb.classList.toggle("on", !!document.querySelector(`.nav-menu [data-r="${top}"]`)); document.querySelector(".nav-menu")?.setAttribute("hidden", ""); } /* 「更多」里的页面：亮「更多」按钮，换页收起菜单 */
+  $view.replaceChildren();
+  try {
+  if (top === "arena" && !adminAccess()) { /* 竞技场只有站长能进（2026-12-23）。刚打开时还不知道是不是站长，等账号状态出来再决定 */
+    $view.append(h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "加载中…"));
+    await Promise.race([api.authKnown, new Promise((ok) => setTimeout(ok, 15000))]);
+    if (version !== routeVersion) return;
+    if (!adminAccess()) { toast("竞技场暂时关闭，先来玩单机吧"); location.replace("#home"); return; }
+    $view.replaceChildren();
+  }
+  if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
+  else if (top === "story") {
+    if (!storyAccess()) viewHome();
+    else {
+      const { viewStory } = await import("./view-story.js?v=1798486912");
+      if (version !== routeVersion || !storyAccess()) return;
+      viewStory(ctx());
+    }
+  }
+  else if (top === "books") {
+    if (r.startsWith("write") && !api.user) $view.append(needLogin("#" + r, "写书"));
+    else {
+      if (!pageMods.books) $view.append(h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "加载中…"));
+      const mod = await loadPage("books");
+      if (version !== routeVersion) return;
+      $view.replaceChildren();
+      await mod.viewBooks(ctx(), r);
+    }
+  }
+  else if(r==="friends"||r.startsWith("dm-")){
+    if(!api.user)$view.append(needLogin("#friends","使用好友功能"));
+    else if(api.mode!=="firebase"&&api.mode!=="demo")$view.append("好友功能需要连接正式账号。");
+    else cleanup=r==="friends"?friendsPage(api,$view):chatPage(api,$view,r.slice(3));
+  }
+  else if (r==="mail") $view.append(api.user ? mailbox.inbox() : needLogin("#mail","查看站内邮箱"));
+  else if (r==="lore" || r.startsWith("era-")) {
+    const host=h("div");
+    $view.append(host);
+    await mailbox.open(host,r==="lore"?null:r.slice(4));
+  }
+  else if (r === "game" || r === "arena" || r.startsWith("arena-") || r === "mini" || r.startsWith("mini-")) {
+    const k = r === "game" ? "game" : top;
+    if (!pageMods[k] || !pageMods[k].done) $view.append(h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "加载中…"));
+    const mod = await loadPage(k);
+    pageMods[k].done = true;
+    if (version !== routeVersion) return;
+    $view.replaceChildren();
+    if (k === "game") await mod.viewGame(ctx());
+    else if (k === "arena") mod.viewArena(ctx(), r.slice(6));
+    else mod.viewMinis(ctx(), r.slice(5));
+  }
+  else (routes[r] || viewHome)();
+  } catch (e) { /* 哪个页面画的时候出错，也别留一片空白 */
+    console.error(e);
+    $view.replaceChildren(h("div", { class: "auth", style: "text-align:center" },
+      h("h2", { text: "这一页出错了" }),
+      h("p", { style: "color:var(--muted)", text: String((e && e.message) || e) }),
+      h("button", { class: "btn solid", onclick: () => location.reload() }, "重新加载")));
+  }
+  window.scrollTo(0, 0);
+}
+
+// 游戏区域里：连点不放大、长按不出“复制/粘贴”、双指不缩放
+const inGame = (t) => t && t.closest && t.closest(".fs-game, .stage, .mem");
+let lastTouchEnd = 0;
+document.addEventListener("touchend", (e) => {
+  const now = Date.now();
+  // 菜单按钮和翻牌小游戏要能快速连点，不拦
+  const t = e.target, quick = t && t.closest && t.closest(".overlay, .bl, .mem, .pause-btn, .seg");
+  if (inGame(t) && !quick && now - lastTouchEnd < 350) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+document.addEventListener("dblclick", (e) => { if (inGame(e.target)) e.preventDefault(); }, { passive: false });
+for (const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, (e) => { if (inGame(e.target) || document.body.classList.contains("no-scroll")) e.preventDefault(); }, { passive: false });
+document.addEventListener("selectstart", (e) => { if (inGame(e.target)) e.preventDefault(); });
+document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preventDefault(); });
+
+(async function main() {
+  document.getElementById("site-name").textContent = SITE_NAME;
+  document.title = `${SITE_NAME} · 弥斯迦`;
+  /* 先画页面，后端（Firebase）在后台连：以前是 await 后端连好才画，第一次打开要等 Firebase 下完，手机上会一直空白 */
+  api = startBackend();
+  initKeybinds(api); // 电脑键位：登录后从账号读回来
+  api.ready.then((r) => { document.getElementById("demo-bar").hidden = r.mode !== "demo"; });
+  const slow = setTimeout(() => toast("账号服务还没连上，登录和聊天要等一下；一直不行就刷新试试"), 15000);
+  api.ready.then(() => clearTimeout(slow));
+  let lastUid, lastAdmin;
+  let booted = false;
+  mailbox=createMailbox(api,changed=>{
+    const r=location.hash.replace(/^#\/?/, "");
+    if(booted && (r==="mail" || ((r==="lore"||r.startsWith("era-")) && (changed||!mailbox.allowed()))))route();
+  });
+  api.onAuth((u) => {
+    if(u)api.syncProfile?.().catch(()=>{});
+    if(u)loadMastery(api); /* 选角色界面显示熟练度用 */
+    if(u)claimRuns(api).then(n=>{loadQuests(api);setTimeout(()=>checkIn(api).then(p=>{if(p)loadQuests(api)}),n?4200:1500)}); /* 先补上次没打完的那局的源晶；再读任务（红点）；再是每天第一次登录：连续登录天数、累计上线天数，加完再读一遍任务（有「上线几天」的） */
+    else loadQuests(api);
+    watchFriends(api);
+    mailbox.listen();
+    updateSkinAccess(u, api);
+    updateLookAccess(u, api);
+    updateSocialAccess(u, api);
+    updateMoodAccess(u, api);
+    updateWishAccess(u, api);
+    if (booted) renderWho();
+    const uid = u ? u.uid : null;
+    if (uid !== lastUid || lastAdmin !== adminAccess()) {
+      lastUid = uid; lastAdmin = adminAccess();
+      if (!booted) return;
+      const r = location.hash.replace(/^#\/?/, "");
+      if (!r || r === "home" || r.startsWith("chat") || r === "looks" || r === "shop" || r === "social" || r === "wish" || r === "quest" || r==="friends" || r.startsWith("dm-") || r === "mail" || r === "lore" || r.startsWith("era-") || r === "story" || r.startsWith("story-") || /^(books?|write)(-|$)/.test(r) || (r.split("-")[0] === "arena" && !adminAccess())) route(); /* 站长在竞技场里退出登录：马上离开 */
+      else syncAdmin(r).catch(console.error);
+    }
+  });
+  // 游戏里长按不要选中文字、不要弹出系统菜单（iOS 有时不认 CSS，这里再拦一次）
+  document.addEventListener("touchstart", (e) => { if (inGame(e.target)) e.preventDefault(); }, { passive: false });
+  // 预下：网站打开后悄悄把游戏、竞技场、小游戏的代码先下好，点进去时一般已经有了
+  const prefetchPages = () => { for (const k of Object.keys(PAGES)) loadPage(k).catch(() => {}); };
+  setTimeout(prefetchPages, 800);
+  // 首次进来：先画首页，账号状态出来以后再调整（比如站长才看得到竞技场）
+  renderWho();
+  route();
+  booted = true;
+  window.__mzBooted = true;
+  try { sessionStorage.removeItem("mzBootRetry"); } catch (_) {}
+  window.addEventListener("hashchange", route);
+})();
+
+function viewLogin() {
+  if (api.user) { location.hash = "#home"; return; }
+  const after = () => { location.hash = sessionStorage.getItem("afterLogin") || "#home"; sessionStorage.removeItem("afterLogin"); };
+  $view.append(h("div", { class: "auth" },
+    h("h2", { text: "登录 / 注册" }),
+    h("p", { class: "muted", text: "数字账号、名字或邮箱都能登。注册后会给你一个数字账号。" }),
+    h("div", { class: "tabs" },
+      h("button", { class: "on", id: "tab-login", onclick: () => setTab(true) }, "登录"),
+      h("button", { id: "tab-reg", onclick: () => setTab(false) }, "注册")),
+    h("div", { class: "field" }, h("label", { text: "账号" }), h("input", { id: "acc", placeholder: "数字账号 / 名字 / 邮箱" })),
+    h("div", { class: "field" }, h("label", { text: "密码" }), h("input", { id: "pw", type: "password", placeholder: "至少 6 位" })),
+    h("p", { class: "err", id: "auth-err" }),
+    h("button", { class: "btn solid", id: "auth-go", onclick: go }, "登录"),
+    h("button", { class: "link", onclick: () => { setTab(false); document.getElementById("acc").placeholder = "邮箱（可选）"; } }, "没有账号？注册一个")));
+  let isLogin = true;
+  function setTab(l) {
+    isLogin = l;
+    document.getElementById("tab-login").classList.toggle("on", l);
+    document.getElementById("tab-reg").classList.toggle("on", !l);
+    document.getElementById("auth-go").textContent = l ? "登录" : "注册";
+    document.getElementById("auth-err").textContent = "";
+  }
+  async function go() {
+    const acc = document.getElementById("acc").value.trim(), pw = document.getElementById("pw").value, err = document.getElementById("auth-err"), btn = document.getElementById("auth-go");
+    if (!acc || pw.length < 6) { err.textContent = "账号和密码都要填，密码至少 6 位"; return; }
+    btn.disabled = true; err.textContent = "";
+    try {
+      if (isLogin) await api.signIn(acc, pw);
+      else await api.signUp(acc, pw);
+      after();
+    } catch (e) { err.textContent = api.errText(e); btn.disabled = false; }
+  }
+}
+function needLogin(back, what) {
+  sessionStorage.setItem("afterLogin", back);
+  return h("div", { class: "auth", style: "text-align:center" },
+    h("h2", { text: "要登录" }),
+    h("p", { text: `${what}需要登录。` }),
+    h("a", { class: "btn solid", href: "#login" }, "去登录 / 注册"));
+}
