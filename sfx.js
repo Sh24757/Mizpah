@@ -128,6 +128,7 @@ function ice(k) {
   if (k === "hit") { nz({ dur: 0.05, f: 3400, f1: 1500, q: 0.9, vol: 0.14, a: 0.001 }); chips(3, 0.02, 0.09, 0.09); glass([2637], 0.022); }
   else if (k === "crack") { nz({ dur: 0.1, f: 2600, f1: 700, q: 0.7, vol: 0.2, a: 0.001 }); chips(6, 0.02, 0.16, 0.1); glass([2349, 3136, 1976], 0.022); }
   else if (k === "floe") { glass([1760, 2349], 0.03, 0.04, 0.2); nz({ dur: 0.07, f: 2400, q: 1, vol: 0.09, a: 0.002 }); }
+  else if (k === "fan") { nz({ at: 0.1, dur: 0.36, f: 900, f1: 5200, q: 0.6, vol: 0.12, a: 0.03 }); chips(9, 0.16, 0.36, 0.08); glass([1976, 2637, 3136, 3951], 0.02, 0.04, 0.32); } /* 空中的破魔：一圈冰棱呼地射出去 */
   else if (k === "slam") { nz({ dur: 0.34, f: 1000, f1: 200, type: "lowpass", vol: 0.24, a: 0.002 }); chips(9, 0.02, 0.3, 0.1); glass([1568, 2093, 2637, 3136], 0.026, 0.05, 0.4); }
   else { tn({ dur: 0.3, f: 620, f1: 1660, vol: 0.026, a: 0.03 }); glass([1319, 1976, 2637], 0.016, 0.05, 0.34); }
 }
@@ -217,7 +218,7 @@ export const sfx = {
   dress(id, voice) { worn[id] = voice || null; }, /* 这个角色现在穿的皮肤有没有自己的声线 */
   ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */
   paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
-  joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走（「糖霜」是 sack：礼物袋装走）、laugh 一片大笑、giggle 笑出声 */
+  joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走（「糖霜」是 sack：礼物袋装走；sled：闪避的雪橇）、laugh 一片大笑、giggle 笑出声 */
     if (throttle("joy-" + k, k === "giggle" ? 160 : 60)) return;
     if (k === "blink") { tn({ dur: 0.16, f: 520, f1: 1560, vol: 0.06 }); nz({ dur: 0.14, f: 2800, type: "highpass", vol: 0.08 }); tn({ at: 0.04, dur: 0.05, f: 210, f1: 120, type: "square", lp: 900, vol: 0.1 }); } /* 最后一声：拐杖戳在地上 */
     else if (k === "swap") { tn({ dur: 0.12, f: 1560, f1: 620, vol: 0.05 }); tn({ at: 0.07, dur: 0.14, f: 620, f1: 1860, vol: 0.055 }); nz({ dur: 0.16, f: 3000, type: "highpass", vol: 0.07 }); }
@@ -228,6 +229,7 @@ export const sfx = {
       tn({ at: 0.25, dur: 0.07, f: 300, f1: 1150, vol: 0.085 }); nz({ at: 0.25, dur: 0.1, f: 2400, f1: 900, q: 0.7, vol: 0.09 }); [1047, 1319, 1568, 2093].forEach((f, i) => ring(f, 0.32, 0.03, 0.28 + i * 0.045));
       for (let i = 0; i < 5; i++) tn({ at: 0.42 + i * 0.042, dur: 0.045, f: i % 2 ? 300 + i * 14 : 520 - i * 26, f1: i % 2 ? 500 - i * 20 : 310, type: "triangle", vol: 0.05 - i * 0.008 });
     }
+    else if (k === "sled") { nz({ dur: 0.26, f: 2600, f1: 5600, q: 0.7, vol: 0.075, a: 0.03 }); [0, 0.075, 0.15, 0.225].forEach((at, i) => { ring(i % 2 ? 2489 : 2217, 0.11, 0.019 - i * 0.002, at); ring(3322, 0.08, 0.011 - i * 0.001, at + 0.012); }); } /* 「糖霜」闪避：橇板擦着雪，一串雪橇铃 */
     else if (k === "bell") { ring(1568, 0.34, 0.045); ring(2093, 0.4, 0.035, 0.05); nz({ dur: 0.1, f: 5200, type: "highpass", vol: 0.05 }); } /* 冬天皮肤：铃铛打中 */
     else if (k === "laugh") { haha(7, 440, 0.03, 0.3); haha(6, 600, 0.026, 0.42); }
     else haha(3, 620, 0.045);

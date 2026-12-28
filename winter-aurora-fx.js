@@ -1,7 +1,7 @@
 /* 冬天的皮肤「极光」（乐尼，2026-12-29）的整套特效。只管画，不改判定。衣服、冰剑在 winter-aurora.js。
    接法跟「雪兔」一样（winter-hare-fx.js）：人画之前叫 auroraUnder，画完叫 auroraOver。跑、闪避、二段跳、悬停、下砸、放大招，都是看他的状态自己认出来的，录像、联机也就自动有；
    只有「打中」要在打中的地方叫一声 auroraHit。东西记在 o.aurora 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798413816";
+import { sfx } from "./sfx.js?v=1798416506";
 /* 极光的三段颜色：绿、青、紫（人的围巾、护目镜、冰剑也用这个） */
 export const AUR = ["#5dffae", "#3fd2ff", "#a884ff"];
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), out = (k) => 1 - (1 - k) * (1 - k), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
@@ -20,6 +20,8 @@ const SOFT = [[0, 0], [0.3, 0.5], [0.5, 1], [0.7, 0.5], [1, 0]];
 /* 一根光柱：脚下最亮，往上从绿到青到紫，慢慢没了 */
 const pillarPic = () => pic("pillar", 32, 160, 1, (g, w, h) => { const G = g.createLinearGradient(0, h, 0, 0); for (const [t, c] of [[0, hex(AUR[0], 0)], [0.04, "#ffffffcc"], [0.12, hex(AUR[0], 0.95)], [0.42, hex(AUR[1], 0.6)], [0.74, hex(AUR[2], 0.32)], [1, hex(AUR[2], 0)]]) G.addColorStop(t, c); g.fillStyle = G; g.fillRect(0, 0, w, h); mask(g, w, h, 0, 0, w, 0, SOFT); });
 const pillar = (g, x, y, w, h, a) => { if (a <= 0.01) return; const A = g.globalAlpha; g.globalAlpha = A * min(1, a); g.drawImage(pillarPic(), x - w / 2, y - h, w, h); g.globalAlpha = A; };
+/* 往外射的一道极光：两头都是慢慢没的，中间最亮；越往外越宽，从绿到青到紫 */
+const rayPic = () => pic("ray", 48, 160, 1, (g, w, h) => { const G = g.createLinearGradient(0, h, 0, 0); for (const [t, c] of [[0, hex(AUR[0], 0)], [0.14, hex(AUR[0], 0.3)], [0.34, hex(AUR[0], 0.95)], [0.4, "#e6fff4e6"], [0.47, hex(AUR[0], 0.8)], [0.66, hex(AUR[1], 0.6)], [0.85, hex(AUR[2], 0.36)], [1, hex(AUR[2], 0)]]) G.addColorStop(t, c); g.fillStyle = G; g.beginPath(); g.moveTo(w * 0.36, h); g.lineTo(0, 0); g.lineTo(w, 0); g.lineTo(w * 0.64, h); g.fill(); mask(g, w, h, 0, 0, w, 0, [[0, 0], [0.2, 0.4], [0.5, 1], [0.8, 0.4], [1, 0]]); });
 /* 横着的一丝光：右头亮，往左拖 */
 const streakPic = (i) => pic("streak" + i, 160, 24, 1, (g, w, h) => { const G = g.createLinearGradient(w, 0, 0, 0); for (const [t, a] of [[0.06, 0.95], [0.5, 0.4], [1, 0]]) G.addColorStop(t, hex(AUR[i], a)); G.addColorStop(0, "#ffffffee"); g.fillStyle = G; g.fillRect(0, 0, w, h); mask(g, w, h, 0, 0, 0, h, SOFT); });
 const glow = (g, col, x, y, r, a = 1) => { if (a <= 0 || r <= 0.3) return; const A = g.globalAlpha; g.globalAlpha = A * min(1, a); g.drawImage(pic("g" + col, 48, 48, 1, (c, w) => { const G = c.createRadialGradient(24, 24, 0, 24, 24, 24); G.addColorStop(0, "#ffffff"); G.addColorStop(0.22, col); G.addColorStop(0.5, hex(col, 0.32)); G.addColorStop(1, hex(col, 0)); c.fillStyle = G; c.fillRect(0, 0, w, w); }), x - r, y - r, r * 2, r * 2); g.globalAlpha = A; };
@@ -86,9 +88,21 @@ function slamFx(g, q, k, front) {
   if (front && t < 0.5) { const e = 1 - t / 0.5, S = [[], []]; for (let i = 0; i < 14; i++) { const X = (rnd(i, q.s) - 0.5) * R * 2.1 * min(1, t * 3.4), Y = min(-1, -(0.4 + 0.6 * rnd(i, q.s + 1)) * 330 * t + 620 * t * t), s = 2.4 + 3 * rnd(i, q.s + 2), a = i + t * 9; S[i % 2].push([at(X, Y, a, s * 1.3), at(X, Y, a + 2.2, s), at(X, Y, a + 4, s)]); } g.globalAlpha = A * min(1, e * 2); polys(g, "#ffffff", S[0]); polys(g, AUR[1], S[1]); }
 }
 
+/* ---------- 在空中放的大招（站长：「改成在空中，可以向四面八方释放极光」）：脚下没有地，就不结冰、不挂帘子。
+   极光从他身上往四面八方射出去，一圈冰棱跟着射出去；光离开他以后继续往外飞，飞着飞着散掉，中间早就空了，不会挂在半空 ---------- */
+export const BURST_T = 1.25;
+function burstFx(g, q) {
+  const t = q.t, R = q.R, A = g.globalAlpha, grow = out(min(1, t / 0.26)), go = clamp((t - 0.2) / (BURST_T - 0.2), 0, 1), fade = 1 - go * go; g.translate(q.x, q.y - 45); g.globalCompositeOperation = "lighter";
+  const c = pic("corona", 250, 250, 1, () => {}), v = c.getContext("2d"); v.setTransform(1, 0, 0, 1, 0, 0); v.globalCompositeOperation = "source-over"; v.clearRect(0, 0, 250, 250); v.globalCompositeOperation = "lighter"; /* 跟帘子一样，先画在四分之一大的小图上 */
+  for (let i = 0; i < 48; i++) { const a = i * TAU / 48 + 0.09 * sin(t * 2.1 + i * 0.9), n = 0.5 + 0.5 * sin(i * 0.92 + t * 3), m = 0.5 + 0.5 * sin(i * 2.17 - t * 4.2 + 1), r0 = R * (0.02 + (0.5 + 0.34 * n) * out(go)), L = R * (0.86 + 0.6 * n) * grow * (1 - 0.3 * go), w = 48 + 34 * m; v.setTransform(0.25, 0, 0, 0.25, 125, 125); v.rotate(a); v.globalAlpha = (0.24 + 0.7 * m) * fade * (R < 200 ? 0.8 : 1); v.drawImage(rayPic(), -w / 2, -r0 - L, w, L); }
+  g.drawImage(c, -500, -500, 1000, 1000); if (t < 0.3) { const e = 1 - t / 0.3; glow(g, AUR[0], 0, 0, R * (0.35 + 0.5 * out(t / 0.3)), e * 0.95); glow(g, AUR[1], 0, 0, 90 * (0.6 + 0.4 * e), e * e); } g.globalCompositeOperation = "source-over";
+  const f = max(0, t - 0.14), al = 1 - clamp((f - 0.24) / 0.22, 0, 1); if (al > 0) { const S = [[], [], []], u = out(min(1, t / 0.13)), fly = out(min(1, f / 0.42)); for (let i = 0; i < 16; i++) { const a = i * TAU / 16 + q.s * 0.21, b = i % 2 ? 0.62 : 1, d = 20 + R * (i % 2 ? 0.7 : 0.62) * fly, l = R * 0.46 * b * u * (1 - 0.3 * fly), w = 5 + 6 * b, p = at(0, 0, a, d), m = at(0, 0, a, d + l * 0.3), e = at(0, 0, a, d + l), x = -sin(a) * w, y = cos(a) * w; S[0].push([at(0, 0, a, d - 2), [m[0] + x * 1.3, m[1] + y * 1.3], at(0, 0, a, d + l + 4), [m[0] - x * 1.3, m[1] - y * 1.3]]); S[1].push([p, [m[0] + x, m[1] + y], e]); S[2].push([p, [m[0] - x, m[1] - y], e]); } g.globalAlpha = A * al; polys(g, DEEP, S[0]); polys(g, "#ffffff", S[1]); polys(g, "#8fdcff", S[2]); g.globalAlpha = A; } /* 冰棱：先从身边长出来，再射出去 */
+  if (t > 0.3) for (let i = 0; i < 18; i++) { const a = i * 2.4 + q.s, k = clamp((t - 0.3 - 0.02 * (i % 9)) / 0.6, 0, 1), p = at(0, 0, a, R * (0.5 + 0.62 * rnd(i, q.s)) * (0.8 + 0.25 * k)); glint(g, p[0], p[1] + 26 * k * k, (5 + 5 * rnd(i, 3)) * sin(PI * k), a); } /* 冰棱碎了：一地亮晶晶往下飘 */
+}
+
 /* ---------- 大招：极光帘子从他脚下往两边拉开；一圈冰推出去，推到震得到的地方；地上结一层冰 ---------- */
 function skyFx(g, q, _, front) {
-  const t = q.t, R = q.R, A = g.globalAlpha, fade = t < 1.1 ? 1 : max(0, 1 - (t - 1.1) / (q.T - 1.1)); g.translate(q.x, q.y);
+  if (q.air && !front) return burstFx(g, q); const t = q.t, R = q.R, A = g.globalAlpha, fade = t < 1.1 ? 1 : max(0, 1 - (t - 1.1) / (q.T - 1.1)); g.translate(q.x, q.y);
   if (!front) { const X = 500 * out(min(1, t / 0.6)), ice = out(min(1, t / 0.4)); g.globalAlpha = A * fade * 0.55; g.fillStyle = "#9fdcff"; g.beginPath(); g.ellipse(0, 2, R * ice, 11, 0, 0, TAU); g.fill(); g.strokeStyle = "#ffffff"; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + 0.3, r = R * ice; g.moveTo(cos(a) * r * 0.16, 2 + sin(a) * 2); g.lineTo(cos(a + 0.12) * r * 0.55, 2 + sin(a + 0.12) * 6); g.lineTo(cos(a) * r * 0.94, 2 + sin(a) * 10); } g.stroke(); g.globalAlpha = A;
     const c = pic("veil", 270, 92, 1, () => {}), v = c.getContext("2d"); v.setTransform(1, 0, 0, 1, 0, 0); v.globalCompositeOperation = "source-over"; v.clearRect(0, 0, 270, 92); v.setTransform(0.25, 0, 0, 0.25, 135, 90); v.globalCompositeOperation = "lighter"; /* 帘子先画在四分之一大的小图上，再放大贴一次：本来就是一片糊的光，看不出来，快好几倍 */
     for (let i = -26; i <= 26; i++) { const u = i / 26, n = 0.5 + 0.5 * sin(i * 0.62 + t * 2.4), m = 0.5 + 0.5 * sin(i * 1.43 - t * 3.3 + 1); pillar(v, u * X + sin(t * 1.7 + i * 0.5) * 8, 0, 50, (190 + 150 * n) * (1 - 0.3 * abs(u)) * min(1, 0.25 + t / 0.22), (0.34 + 0.6 * m) * (1 - 0.5 * u * u) * fade); } g.globalCompositeOperation = "lighter"; g.drawImage(c, -540, -356, 1080, 368); g.globalCompositeOperation = "source-over"; return; }
@@ -127,7 +141,8 @@ function tick(o, R) {
   const dt = clamp(o.anim - a.an, 0, 0.1), say = (k) => (o.fx ? sfx.from(o) : sfx).ice(k), add = (k, T, q) => a.fx.push({ k, T, t: 0, x: o.x, y: o.y, s: a.n++ % 7, ...q }); a.an = o.anim; for (const L of [a.fx, a.veil, a.ice]) for (const q of L) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T); a.veil = a.veil.filter((q) => q.t < 0.7); a.ice = a.ice.filter((q) => q.t < 1.1);
   const dx = o.x - a.x, dy = o.y - a.y, d = Math.hypot(dx, dy); if ((o.st === "dodge" || (o.st === "attack" && o.move === "dash")) && d > 0.5 && d < 150) for (let i = 1, n = max(1, Math.round(d / 9)); i <= n; i++) a.veil.push({ x: a.x + dx * i / n, y: a.y + dy * i / n, t: 0, s: a.n++ }); /* 闪过去的路上，九像素挂一根光柱 */
   if (a.veil.length > 70) a.veil.splice(0, a.veil.length - 70); if (o.st !== a.st) { if (a.st === "plunge" && o.ground) { add("slam", 0.72, { R: R.slam }); say("slam"); } a.st = o.st; }
-  if (o.ultAt !== a.ult) { a.ult = o.ultAt; if (o.ultAt != null && o.anim - o.ultAt < 0.3) { a.fx = a.fx.filter((q) => q.k !== "sky"); add("sky", 1.9, { R: R.ult }); } } /* 帘子同时只留一片 */
+  if (o.ultAt !== a.ult) { const nu = o.ultAt != null && (a.ult == null || abs(o.ultAt - a.ult) > 0.25) && o.anim - o.ultAt < 0.3; a.ult = o.ultAt; if (nu) { /* 录像、联机里 ultAt 每次收到都差一点点：差得远才算又放了一次 */
+    const flat = (d) => abs(R.floor(o.x + d, o.y) - o.y) < 20, air = !o.ground || !(o.belt || (flat(-110) && flat(110))); a.fx = a.fx.filter((q) => q.k !== "sky"); add("sky", air ? BURST_T : 1.9, { R: R.ult, air }); if (air) say("fan"); } } /* 同时只留一次的。air：在空中放的；站在窄屋顶、小平台上也算，脚下那点地方铺不下冰面 */
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("floe", 0.46); say("floe"); } else if (o.ground !== a.ground && o.st !== "land" && o.st !== "dodge") add("hop", 0.36); a.jumps = j; a.ground = o.ground;
   if (o.ground && d < 40 && (o.st === "run" || o.st === "idle" || o.st === "dodge")) { a.walk += abs(dx); if (a.walk > 13) { a.walk = 0; a.ice.push({ x: o.x, y: o.y, t: 0, s: a.n++ }); if (a.ice.length > 34) a.ice.shift(); } }
   const W = R.waves || []; for (const w of W) { if (w.arrow || w.orb || w.blade || abs(w.dy || 0) > 0.3) continue; const y = R.floor(w.x, w.y); if (y - w.y > 95 || y < w.y || a.fx.some((q) => q.k === "frost" && abs(q.x - w.x) < 32 && abs(q.y - y) < 6 && q.t < 0.35)) continue; add("frost", 0.85, { x: w.x, y, v: a.n % 3, big: 0.85 + 0.35 * rnd(a.n, 5) }); } /* 剑气贴着地飞：一路长出冰碴 */

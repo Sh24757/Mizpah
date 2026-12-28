@@ -68,7 +68,7 @@ export const sackHop = (w) => (w && w.t >= POP && w.t < 0.43 ? 26 * sin(Math.PI 
 export const RAGW = ["#b8393b", "#f3e6cd", "#3f7a5c", "#d9a441", "#7fb0cc", "#8f2b38", "#e8d3b0", "#2f5f52"]; /* 百衲衣还是百衲衣，布换成冬天的颜色：红、松绿、米白、雪蓝 */
 const keep = (make) => { let c; return () => c || (c = make()); };
 const sheet = (w, h, z, draw) => { const c = document.createElement("canvas"); c.width = w * z; c.height = h * z; const g = c.getContext("2d"); g.scale(z, z); draw(g); return c; };
-const quilt = keep(() => sheet(116, 136, 2, (g) => { /* 一块冬天配色的百衲布，边上有针脚 */
+export const quilt = keep(() => sheet(116, 136, 2, (g) => { /* 一块冬天配色的百衲布，边上有针脚 */
   const z = 17, X = (r, c) => c * z + (r % 2) * z * 0.5; for (let r = 0; r < 8; r++) for (let c = -1; c < 8; c++) { g.fillStyle = RAGW[(r * 3 + c * 2 + 16 + (r % 3)) % 8]; g.fillRect(X(r, c), r * z, z + 0.4, z + 0.4); }
   g.strokeStyle = "rgba(255,248,232,0.92)"; g.lineWidth = 1.5; g.setLineDash([3.4, 3]); g.beginPath(); for (let r = 1; r < 8; r++) { g.moveTo(0, r * z); g.lineTo(116, r * z); } for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) { g.moveTo(X(r, c), r * z); g.lineTo(X(r, c), r * z + z); } g.stroke();
 }));

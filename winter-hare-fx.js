@@ -1,7 +1,7 @@
 /* 「雪兔」（闲材的冬天皮肤，2026-12-28）的整套特效。只管画，不改判定。衣服、胡萝卜刀在 winter-hare.js。
    每画一帧，人画之前叫 hareUnder，画完叫 hareOver。遁地、钻出来、放大招、闪避、跑、跳，都是看她的状态自己认出来的，判定那边什么都不用加（录像里也就自动有）；
    只有「打中」要在打中的地方叫一声 hareHit。东西记在 o.hare 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798413816";
+import { sfx } from "./sfx.js?v=1798416506";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, min = Math.min, clamp = (v, a, b) => Math.max(a, min(b, v)), out = (k) => 1 - (1 - k) * (1 - k), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 const ICE = "#bcd8f7", SNOW = "#ffffff", PINK = "#f3a9b4";
 /* 三个颜色：near 近耳朵（边、面、里），far 远耳朵，leap 闪避留下的兔子，fire 烟花兔子的轮廓 */
@@ -146,7 +146,7 @@ function tick(g, o, foes, R) {
   let h = o.hare; if (!h || o.anim < h.an - 0.01 || o.anim > h.an + 1) h = o.hare = { fx: [], tr: [], n: 0, an: o.anim, st: o.st, ult: o.ultAt, ground: o.ground, x: o.x, walk: 0, leap: 0 }; /* 第一次、录像拖了进度条：从头记 */
   const dt = clamp(o.anim - h.an, 0, 0.1), add = (k, T, q) => h.fx.push({ k, T, t: 0, x: o.x, y: o.y, f: o.face || 1, s: h.n++ % 7, hue: o._hare, ...q }); h.an = o.anim; for (const q of h.fx) q.t += dt; for (const q of h.tr) q.t += dt; h.fx = h.fx.filter((q) => q.t < q.T); h.tr = h.tr.filter((q) => q.t < 2);
   if (o.st !== h.st) { if (o.st === "burrow") { add("dive", 0.5); add("bunny", 2.6); } else if (o.st === "emerge") add("pop", 0.55, { R: R.pop }); else if (o.st === "dodge") h.leap = 0; h.st = o.st; }
-  if (o.ultAt !== h.ult) { h.ult = o.ultAt; if (o.ultAt != null && o.anim - o.ultAt < 0.3) { /* 放大招：每个人头上刚烧掉几盏，就飞上去几盏（一共最多 14 盏） */
+  if (o.ultAt !== h.ult) { const nu = o.ultAt != null && (h.ult == null || Math.abs(o.ultAt - h.ult) > 0.25) && o.anim - o.ultAt < 0.3; h.ult = o.ultAt; if (nu) { /* 录像、联机里 ultAt 每次收到都差一点点：差得远才算又放了一次，不然烟花会叠上二十几层。放大招：每个人头上刚烧掉几盏，就飞上去几盏（一共最多 14 盏） */
     const L = foes.filter((f) => f._lamps > 0 && !f.records), all = L.reduce((n, f) => n + f._lamps, 0), cut = Math.max(1, Math.ceil(all / 14)); let top = 0, i = 0; for (const f of L) { top = Math.max(top, f._lamps); for (let j = 0; j < f._lamps; j += cut) { const n = i++, side = j - (f._lamps - 1) / 2; add("rocket", 1.5, { x: f.x + side * 11, y: f.y - (f.h || 78) - 20, d: 0.04 + 0.05 * (n % 9), dx: (Math.sign(f.x - o.x) || 1) * (18 + 54 * rnd(n, 1)) + side * 12, h: 30 + 74 * rnd(n, 2), R: 28 + 16 * rnd(n, 3), c: n % 5 }); } } const m = g.getTransform(); add("boom", 1.75, { R: R.ult, n: top, top: -m.f / m.d }); } } /* top：屏幕最上面在哪，烟花不画出去 */
   for (const f of foes) f._lamps = f.records || 0;
   if (o.st === "dodge" && (h.leap -= dt) <= 0) { h.leap = 0.075; add("leap", 0.34, { a: clamp(Math.atan2(o.vy || 0, Math.abs(o.vx || 0) || 1), -0.9, 0.6) * (o.face || 1), f: Math.sign(o.vx) || o.face || 1 }); }

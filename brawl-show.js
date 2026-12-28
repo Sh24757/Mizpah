@@ -1,11 +1,11 @@
 /* 长夜乱斗的大厅、选角色、结算后面那张 3D 画面（2026-12-26）：一个台子，角色站在上面，后面一圈慢慢转的光。
    站在哪、画多大由页面上的框决定（brawl-menu.js 的 .bl-spot）：框的底边正中就是脚下，框多高就画多高。
    头像也在这里拍：face(角色, 皮肤, 底色)，拍过的留着，选角色、进场、结算都用。 */
-import { Mesh, rgb, tone, mix, place } from "./brawl-gl.js?v=1798413816";
-import { Figure } from "./brawl-men.js?v=1798413816";
-import { props } from "./brawl-map.js?v=1798413816";
-import { KITS } from "./brawl-kits.js?v=1798413816";
-import { openStage, sizeStage } from "./brawl-view.js?v=1798413816";
+import { Mesh, rgb, tone, mix, place } from "./brawl-gl.js?v=1798416506";
+import { Figure } from "./brawl-men.js?v=1798416506";
+import { props } from "./brawl-map.js?v=1798416506";
+import { KITS } from "./brawl-kits.js?v=1798416506";
+import { openStage, sizeStage } from "./brawl-view.js?v=1798416506";
 
 const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, rand = (a, b) => a + Math.random() * (b - a), ink = (c, a = 1) => { const q = rgb(c); return [q[0], q[1], q[2], a]; };
 
