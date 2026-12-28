@@ -3,7 +3,7 @@
      think      每个人自己：买装备、加点、对线补刀、打野、抓人、打架、撤退、回城、躲技能
    难度（MOBA_LEVELS）只改：多久想一次、瞄得准不准、躲不躲、算不算提前量、大局想得多不多，还有伤害倍数。
    位置（role）：top 对抗路、jungle 打野、mid 中路、bot 发育路、sup 游走（跟着发育路）。 */
-import { ITEMS, nextBuy } from "./moba-items.js?v=1798484459";
+import { ITEMS, nextBuy } from "./moba-items.js?v=1798485945";
 
 const cos = Math.cos, sin = Math.sin, hypot = (x, y) => Math.sqrt(x * x + y * y), rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const LANES = ["top", "mid", "bot"];

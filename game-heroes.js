@@ -6,18 +6,19 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798484459";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798484459";
-import { mendOf } from "./pulis.js?v=1798484459";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798484459";
-import { skinOf } from "./skins.js?v=1798484459";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798484459";
-import { sledPose } from "./winter-sled.js?v=1798484459";
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798484459"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798484459";
-import { dashPose } from "./moves.js?v=1798484459";
-import { KEEP } from "./cloud.js?v=1798484459";
-import { sfx } from "./sfx.js?v=1798484459";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798485945";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798485945";
+import { mendOf } from "./pulis.js?v=1798485945";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798485945";
+import { skinOf } from "./skins.js?v=1798485945";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798485945";
+import { sledPose } from "./winter-sled.js?v=1798485945";
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798485945"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798485945"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798485945";
+import { dashPose } from "./moves.js?v=1798485945";
+import { KEEP } from "./cloud.js?v=1798485945";
+import { sfx } from "./sfx.js?v=1798485945";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -778,7 +779,7 @@ function guardKit(char, A) {
    闯关里只有自己，所以没有「甩给队友」「留在里面」「替队友分担」。补丁按挥了几次算，一刀打中几只都只算一次。 */
 function mendKit(char, A) {
   const K = mendOf({ char }), RED = "#e0705c";
-  let n = 0, hits = 0, act = -1, cd = 0, robe = null, robeV = 0, robeT = 0, soak = 0, full = 0;
+  let n = 0, hits = 0, act = -1, cd = 0, robe = null, robeV = 0, robe0 = 1, robeT = 0, soak = 0, full = 0;
   const max = () => (A.m().p_more ? 8 : K.patchMax), dur = () => (A.m().p_wrap ? 8 : K.robeT);
   function robeEnd(broken) { /* 衣服撑满了或者被打破了 */
     const P = A.P(), left = robeV; robe = null; robeT = 0;
@@ -787,6 +788,8 @@ function mendKit(char, A) {
   }
   return {
     ready() { cd = 0; },
+    rig: () => { const P = A.P(); return P._lamb ? { lamb: P.lamb, pose: lambPose(P) } : null; }, /* 「暖绒」：闪避团成羊毛球 */
+    wool: () => [n, robe ? robeT : 0, robe ? robeV / robe0 : 0], /* 「暖绒」要画的：几块补丁、百衲衣还剩几秒、盾还剩几成 */
     noEn: () => !!robe, /* 穿着百衲衣不攒大招，不然怪一多就能一直穿着 */
     dmg: () => (A.m().p_front ? 1 + n * 0.05 : 1) * (robe && A.m().p_wrap ? 1.25 : 1), /* 天赋·挡在前面、裹紧了 */
     melee(f, M) {
@@ -802,7 +805,7 @@ function mendKit(char, A) {
       if (!(n > 0) || cd > 0 || P.hp >= P.max || !(freeSt(P) || P.st === "attack")) return false;
       const v = Math.round(P.max * (A.m().p_quick ? 0.06 : K.healPer) * n), used = n;
       cd = A.cd(A.m().p_quick ? 2.5 : K.mendCd); n = 0; hits = 0; P.act = (P.act || 0) + 1;
-      P.hp = Math.min(P.max, P.hp + v); sfx.heal();
+      P.hp = Math.min(P.max, P.hp + v); sfx.heal(); lambMend(P, used);
       A.text(P.x, P.y - 112, `缝补 +${v}`, "#9ff0b0", true); A.burst(P.x, P.y - 45, char.colors.glow, 14, 180);
       A.B().heavy({ force: true });
       if (A.m().p_needle) for (let i = 0; i < used; i++) { /* 天赋·穿针引线：一块补丁一根针 */
@@ -816,7 +819,7 @@ function mendKit(char, A) {
       if (S.over || P.en < 100 || robe || ["hurt", "skill", "aim"].includes(P.st)) return true;
       P.en -= 100; P.ultAt = P.anim; S.flash = 0.12; S.shake = Math.max(S.shake, 5); sfx.skill(char.id);
       A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true);
-      const v = Math.round(P.max * K.robe); A.addLayer(P, v, dur()); robe = P.layers[P.layers.length - 1]; robeV = v; robeT = dur(); soak = 0;
+      const v = Math.round(P.max * K.robe); A.addLayer(P, v, dur()); robe = P.layers[P.layers.length - 1]; robeV = robe0 = v; robeT = dur(); soak = 0;
       A.burst(P.x, P.y - 45, char.colors.glow, 18, 200); A.B().ult();
       return true;
     },
@@ -829,7 +832,7 @@ function mendKit(char, A) {
     hurt(dmg) { return Math.max(1, Math.round(dmg * (1 - n * K.patchDr))); },
     drawOver(ctx, cam) { /* 身上转着的几块补丁；百衲衣：一圈针脚 */
       const P = A.P(), COL = ["#a8553f", "#5f7a6b", "#c9a24c", "#5b6b94", "#8a6b4a", "#94607a", "#7a8a4c", "#b07a4a"];
-      if (P.hp <= 0) return;
+      if (P.hp <= 0 || P._lamb) return; /* 「暖绒」自己画（winter-lamb-fx.js） */
       ctx.save(); ctx.translate(P.x - cam, P.y - 46);
       for (let i = 0; i < n; i++) {
         const a = P.anim * 1.1 + (i / n) * Math.PI * 2;

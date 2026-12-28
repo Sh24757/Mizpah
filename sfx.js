@@ -106,6 +106,7 @@ const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", m
 /* 穿了特别的皮肤，声线也换：乐尼的「极光」是冰的声音。穿没穿由画人的那边每帧告诉（dress） */
 VOICE["lenie-aurora"] = { sw: 3100, q: 1.3, ring: 2960, rv: 0.03, tint: "sine", pitch: 988, el: "ice", motif: [1, 1.5, 2] };
 VOICE["tengxi-deer"] = { sw: 1500, q: 0.6, ring: 0, tint: "triangle", pitch: 587, el: "bells", motif: [1, 1.25, 1.5] }; /* 藤希的「鹿铃」：一串小铃、木头敲木头 */
+VOICE["pulis-lamb"] = { sw: 1050, q: 0.5, ring: 0, tint: "triangle", pitch: 440, el: "wool", motif: [1, 1.25, 1.5] }; /* 普利斯的「暖绒」：软乎乎的羊毛声，带一颗小铃铛 */
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
 
@@ -119,6 +120,7 @@ function tail(el, k = 1) {
   else if (el === "stone") nz({ dur: 0.09, f: 700, type: "lowpass", vol: 0.12 * k });
   else if (el === "crown") tn({ dur: 0.1, f: 1568, f1: 1760, vol: 0.02 * k, a: 0.01 });
   else if (el === "bells") { nz({ dur: 0.16, f: 3000, type: "highpass", q: 0.4, vol: 0.035 * k, a: 0.03 }); for (let i = 0; i < 2; i++) tn({ at: 0.02 + i * 0.05, dur: 0.12, f: rnd(2300, 2700) + i * 420, vol: 0.012 * k, a: 0.002 }); }
+  else if (el === "wool") { nz({ dur: 0.12, f: 700, f1: 380, type: "lowpass", vol: 0.08 * k, a: 0.02 }); tn({ at: 0.03, dur: 0.11, f: rnd(1700, 1860), vol: 0.012 * k, a: 0.002 }); }
   else if (el === "joy") tn({ dur: 0.09, f: 1397, f1: 1865, type: "triangle", vol: 0.02 * k, a: 0.01 });
   else if (el === "ice") { tn({ dur: 0.09, f: rnd(2500, 3300), vol: 0.018 * k }); nz({ dur: 0.05, f: 6200, type: "highpass", vol: 0.045 * k }); }
 }
@@ -136,6 +138,20 @@ function deer(k) {
   else if (k === "bells") { for (let i = 0; i < 7; i++) bell(i % 2 ? 2637 : 2217, 0.016 * (1 - i * 0.08), i * 0.075, 0.13); hoofs(5, 0.07, 0.05, 0.02); }
   else if (k === "clop") wood(rnd(230, 290), 0.026);
   else if (k === "clop2") { hoofs(3, 0.052, 0.03); bell(rnd(2100, 2600), 0.005, 0.02, 0.08); }
+}
+/* 小羊叫一声「咩」。f 多高，v 多响 */
+function baa(f, v, at = 0, d = 0.36) { tn({ at, dur: d, f: f * 1.1, f1: f * 0.9, type: "sawtooth", lp: f * 3.6, vol: v, a: 0.035, vib: [21, f * 0.075] }); tn({ at, dur: d * 0.92, f: f * 2.16, f1: f * 1.8, type: "triangle", vol: v * 0.45, a: 0.035, vib: [21, f * 0.14] }); nz({ at, dur: 0.05, f: 700, q: 1.4, vol: v * 0.5, a: 0.01 }); }
+/* 「暖绒」：hit 针扎进羊毛、thump 一大团毛炸开、roll 团成球滚、boing 踩着小羊弹起来、mend 一块块织上去、warm 毯子化成暖光、tear 毛线崩开 */
+function wool(k) {
+  const poof = (v, at = 0, d = 0.12) => { nz({ at, dur: d, f: 1100, f1: 260, type: "lowpass", vol: v, a: 0.006 }); nz({ at, dur: d * 0.6, f: 2600, q: 0.5, vol: v * 0.22, a: 0.004 }); }, tick = (at, v, f = 1500) => { tn({ at, dur: 0.028, f: f * rnd(0.96, 1.04), f1: f * 0.6, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.012, f: 4200, q: 1.6, vol: v * 0.6, a: 0.001 }); }, chime = (f, v, at = 0, d = 0.22) => { tn({ at, dur: d, f, vol: v, a: 0.002 }); tn({ at, dur: d * 0.5, f: f * 2.76, vol: v * 0.3, a: 0.002 }); };
+  if (k === "hit") { poof(0.24); tick(0.004, 0.06); }
+  else if (k === "thump") { poof(0.36, 0, 0.2); tn({ dur: 0.13, f: 170, f1: 70, vol: 0.13, a: 0.002 }); tick(0.004, 0.07); chime(2093, 0.024, 0.03); baa(rnd(500, 560), 0.03, 0.06, 0.22); }
+  else if (k === "roll") { poof(0.16, 0, 0.1); for (let i = 0; i < 4; i++) nz({ at: 0.03 + i * 0.062, dur: 0.06, f: 420 + i * 60, type: "lowpass", vol: 0.13, a: 0.015 }); chime(1865, 0.014, 0.05, 0.12); chime(2217, 0.012, 0.16, 0.12); }
+  else if (k === "boing") { tn({ dur: 0.2, f: 240, f1: 620, vol: 0.075, a: 0.006, vib: [16, 26] }); poof(0.14, 0, 0.08); baa(rnd(600, 660), 0.045, 0.05, 0.24); }
+  else if (k === "mend" || k === "mend1") { const n = k === "mend" ? 5 : 2; for (let i = 0; i < n * 2; i++) tick(0.03 + i * 0.05, 0.055, i % 2 ? 1700 : 1350); [523, 587, 698, 784, 1047].slice(0, n).forEach((f, i) => { tn({ at: 0.22 + i * 0.075, dur: 0.24, f, type: "triangle", vol: 0.05, a: 0.006 }); poof(0.1, 0.22 + i * 0.075, 0.07); }); }
+  else if (k === "warm") { [523, 659, 784].forEach((f, i) => tn({ at: i * 0.05, dur: 0.6, f, type: "triangle", vol: 0.036, a: 0.05 })); poof(0.12, 0, 0.3); baa(520, 0.03, 0.12, 0.3); }
+  else if (k === "tear") { for (let i = 0; i < 7; i++) tick(i * 0.028, 0.06, 1900 - i * 130); poof(0.26, 0.02, 0.22); tn({ at: 0.04, dur: 0.3, f: 620, f1: 240, type: "triangle", vol: 0.05 }); }
+  else baa(rnd(540, 620), 0.05);
 }
 /* 「极光」：hit 冰面裂一道、crack 整块碎、floe 踩到浮冰、slam 一圈冰刺冒出来、wave 剑气带着一串玻璃音 */
 function ice(k) {
@@ -170,6 +186,10 @@ function ult(el, id) {
   else if (el === "bells") { /* 「鹿铃」乘风：鹿抬起前腿一跺，铃铛响成一片，鹿群从身后跑过去 */
     nz({ dur: 1.1, f: 420, f1: 2600, q: 0.5, vol: 0.17, a: 0.32 }); [587, 880, 1175].forEach((f, i) => tn({ at: 0.02 + i * 0.07, dur: 0.6, f, type: "triangle", vol: 0.034, a: 0.02 })); for (let i = 0; i < 16; i++) { const f = (i % 2 ? 2637 : 2093) * rnd(0.985, 1.015), v = 0.02 * Math.sin(Math.PI * (i + 1) / 17) + 0.004; tn({ at: 0.03 + i * 0.066, dur: 0.12, f, vol: v, a: 0.002 }); tn({ at: 0.03 + i * 0.066, dur: 0.07, f: f * 2.76, vol: v * 0.35, a: 0.002 }); }
     for (let i = 0; i < 22; i++) { const at = 0.16 + i * 0.045 + rnd(0, 0.02), v = 0.085 * Math.sin(Math.PI * (i + 1) / 23); tn({ at, dur: 0.06, f: rnd(170, 270), f1: 110, type: "triangle", vol: v, a: 0.001 }); if (i % 2) nz({ at, dur: 0.03, f: 900, q: 1, vol: v * 0.8, a: 0.001 }); } }
+  else if (el === "wool") { /* 「暖绒」百衲衣：一群小羊咩咩叫着蹦出来，两根针噼里啪啦织到顶，毯子往身上一裹，一声小锣 */
+    nz({ dur: 0.2, f: 900, f1: 300, type: "lowpass", vol: 0.22, a: 0.005 }); [[520, 0.02, 0.05], [640, 0.13, 0.042], [470, 0.25, 0.04], [700, 0.36, 0.032]].forEach(([f, at, v]) => baa(f * rnd(0.97, 1.03), v, at, 0.3));
+    for (let i = 0; i < 9; i++) tn({ at: 0.08 + i * 0.05, dur: 0.028, f: (i % 2 ? 1750 : 1380) * rnd(0.97, 1.03), f1: 900, type: "triangle", vol: 0.05, a: 0.001 }); [392, 440, 523, 587, 659, 784].forEach((f, i) => tn({ at: 0.1 + i * 0.075, dur: 0.2, f, type: "triangle", vol: 0.04, a: 0.006 }));
+    nz({ at: 0.62, dur: 0.3, f: 500, f1: 1300, type: "lowpass", vol: 0.24, a: 0.1 }); [262, 523, 784, 1047].forEach((f, i) => tn({ at: 0.9, dur: 1.0 - i * 0.12, f, type: "triangle", vol: 0.05 - i * 0.008, a: 0.006 })); tn({ at: 0.9, dur: 0.9, f: 196, f1: 180, vol: 0.09, a: 0.004 }); tn({ at: 0.9, dur: 0.5, f: 2093, vol: 0.022, a: 0.002 }); }
   else if (el === "wind") { nz({ dur: 0.9, f: 500, f1: 3000, q: 0.6, vol: 0.22, a: 0.3 }); tn({ at: 0.1, dur: 0.55, f: 784, f1: 1175, vol: 0.045, a: 0.08, vib: [6, 12] }); }
   else if (el === "dust") { for (let i = 0; i < 6; i++) tn({ at: i * 0.05, dur: 0.05, f: [740, 988, 1109, 1480][(Math.random() * 4) | 0], type: "square", lp: 3000, vol: 0.03 }); nz({ dur: 0.4, f: 3000, q: 1.5, vol: 0.07 }); }
   else if (el === "crown") { notes([392, 523, 659, 784], { dur: 0.32, type: "sawtooth", lp: 1400, vol: 0.05, step: 0.09 }); tn({ at: 0.36, dur: 0.8, f: 1047, type: "triangle", vol: 0.06 }); ring(784, 1.0, 0.05, 0.36); }
@@ -236,6 +256,7 @@ export const sfx = {
   emerge: ev((hare) => { if (hare) return snow("pop"); nz({ dur: 0.22, f: 200, f1: 900, type: "lowpass", vol: 0.3 }); tn({ dur: 0.18, f: 160, f1: 60, vol: 0.2 }); }),
   dress(id, voice) { worn[id] = voice || null; }, /* 这个角色现在穿的皮肤有没有自己的声线 */
   deer: ev((k) => { if (!throttle("deer-" + k, k === "hit" || k === "thump" ? 55 : 90)) deer(k); }), /* 藤希的「鹿铃」 */
+  wool: ev((k) => { if (!throttle("wool-" + k, k === "hit" || k === "thump" ? 55 : 120)) wool(k); }), /* 普利斯的「暖绒」 */
   ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */
   paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
   joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走（「糖霜」是 sack：礼物袋装走；sled：闪避的雪橇）、laugh 一片大笑、giggle 笑出声 */

@@ -5,7 +5,8 @@
    弱点「留在里面」：衣服给了别人，5 秒内自己受到的伤害 +25%。
    挨打的那台设备算减伤（receive 在受击方跑），联机对面只看快照（snap 里的 pa / rb / ex）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798484459";
+import { sfx } from "./sfx.js?v=1798485945";
+import { lambMend } from "./winter-lamb-fx.js?v=1798485945"; /* 「暖绒」：缝补的画面 */
 
 export const MEND_DEF = {
   patchHit: 2,     /* 普攻打中几下缝一块补丁 */
@@ -68,7 +69,7 @@ export function mendHeavy(f) {
   f.fx.text(t.x, t.y - 112, `缝补 +${v}`, "#9ff0b0", true);
   f.fx.burst(t.x, t.y - 45, "#e8d9b0", 14, 180);
   if (t !== f) f.fx.parts.push({ ring: true, x: t.x, y: t.y - 45, life: 0.35, col: "#e8d9b0", R: 60 });
-  f.patches = 0; f.patchHits = 0; f.mendCd = M.mendCd;
+  lambMend(f, f.patches, t); f.patches = 0; f.patchHits = 0; f.mendCd = M.mendCd;
   sfx.from(f).heal();
   return true;
 }

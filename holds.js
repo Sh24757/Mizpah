@@ -6,8 +6,8 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798484459";
-import { skinOf } from "./skins.js?v=1798484459";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798485945";
+import { skinOf } from "./skins.js?v=1798485945";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -110,6 +110,12 @@ const HOLD = {
     run: (m) => ({ hand: [6 + m.sn * 13, -35], w: 127, stow: [-8, -75], behind: true, off: [-6 - m.sn * 13, -35], lean: 17 }),
     jump: (m) => ({ hand: [21, -45], w: 32 - m.up * 10, off: [-19, -58], thread: true, lean: 8, tuck: 0.6 })
   },
+  /* 普利斯的「暖绒」：大毛衣针斜着举在身前，另一只手在身后牵着毛线（毛线球滚在脚后面，winter-lamb-fx.js）。跑起来针背在背上 */
+  "pulis-lamb": {
+    idle: (m) => ({ hand: [17, -37 + m.b], w: -50 + wob(m, 2, 1.9), off: [-12, -35 + m.b * 0.6], lean: 3, leg: 0.45 }),
+    run: (m) => ({ hand: [8 + m.sn * 12, -36], w: 129, stow: [-9, -70], behind: true, off: [-10 - m.sn * 8, -38], lean: 15 }),
+    jump: (m) => ({ hand: [20, -48], w: -24 - m.up * 12, off: [-19, -50 + m.up * 5], lean: 6, tuck: 0.7 })
+  },
   /* 喜灵：两只手叠在拐杖头上，身子往前一趴，脚跟一颠一颠。跑起来拎着杖身当灯照路，跳起来把拐杖举过头顶像撑着伞。
      拐杖插在别处的时候（m.bare）空着手：手心托着一团光，另一只手背在后面；跑、跳时两只手甩开 */
   xiling: {
@@ -128,7 +134,7 @@ for (const id in HOLD) { const h = HOLD[id].idle({ b: 0, an: 0, ph: 0, sn: 0, up
 const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5] };
 export const shaftOf = (ch) => SHAFT[ch.id] || null;
 
-const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
+const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
 export const holdsAim = (ch) => !!(ch && HOLD[ch.id] && HOLD[ch.id].aim); /* 瞄准时也有自己的姿势（喜灵） */
 export const hasHold = (ch) => !!(ch && HOLD[ch.id] && !ch.unarmed);
 const angle = (p, h) => { const dx = h[0] - p[0], dy = h[1] - p[1]; return [Math.atan2(dy, dx), Math.max(3, Math.min(22, Math.hypot(dx, dy)))]; };

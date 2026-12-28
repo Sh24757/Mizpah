@@ -10,11 +10,12 @@
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
 //   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
-import { ribbonFx, popFx } from "./winter-fx.js?v=1798484459";
-import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798484459";
-import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798484459";
-import { garland, wreath } from "./winter-deer-fx.js?v=1798484459";
-import { restHold } from "./holds.js?v=1798484459";
+import { ribbonFx, popFx } from "./winter-fx.js?v=1798485945";
+import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798485945";
+import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798485945";
+import { garland, wreath } from "./winter-deer-fx.js?v=1798485945";
+import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798485945";
+import { restHold } from "./holds.js?v=1798485945";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -257,7 +258,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -527,6 +528,16 @@ const DEER = {
     see(g, 1); garland(g, W, Math.min(1, R.k * 1.3), f.abs);
   }
 };
+/* 「暖绒」：大毛衣针拖着一条羊毛和红毛线扎下去，尖上炸一团毛，扎过的地方织出一排针脚；抽针的时候毛线绷直 */
+const LAMB = {
+  back(g, f) { const R = track(f, 18, f.m.cut, false, 0.16); if (!R || f.m.long) return; sheet(g, R, 0.34, 4, "#ffe9c8", 0.42); const { O } = sheet(g, R, 0.16, 4, "#fffdf6", 0.8); see(g, 1); woolArc(g, O, R.k, R.k); },
+  front(g, f) {
+    const m = f.m, tp = f.time(m.pull), tin = f.time(1.1), t = f.abs, end = f.t0 + f.T, q = f.at(t), h = handOf(q); if (t < f.time(0.7)) return;
+    const qs = f.at(Math.min(t, tp)), hs = handOf(qs), a = qs.w + qs.rot, hit = go(hs, a, f.L), left = clamp((end - t) / 0.09, 0, 1); see(g, 1);
+    if (t >= tin) { const k = clamp((t - tin) / 0.07, 0, 1); if (m.long) stitchRow(g, go(hs, a, f.L - 24), a, 8, k, left, 8); else stitchRow(g, go(hit, a + Math.PI / 2, -11), a + Math.PI / 2, 4, k, left, 7); see(g, 1); if (t < tp) lance(g, go(hs, a, f.L - 24), a, 44, 9 * clamp(1 - (t - tin) / 0.1, 0, 1), "#fffaf0", 0.95 * clamp(1 - (t - tin) / 0.1, 0, 1)); see(g, 1); popWool(g, ...go(hit, a, 4), (t - tin) / 0.24, m.long ? 1.25 : 0.9); }
+    const eye = go(h, q.w + q.rot, 8), to = t >= tin ? hit : go(spot(q, SHOB), 1.2, 16), tight = t < tp ? 0 : smooth(clamp((t - tp) / Math.max(0.03, f.time(2.05) - tp), 0, 1)), L = Math.hypot(to[0] - eye[0], to[1] - eye[1]); see(g, 1); yarnTo(g, eye, to, (1 - tight) * (20 + L * 0.3), 2.5, left, -t * 40);
+  }
+};
 FX.orb = {
   /* 光球：弯钩走过的地方留一道暖光，出手那一下炸开一圈光、几点小光往前溅 */
   back(g, f, C) { const R = track(f, 18, f.m.cut, false, 0.16); if (!R || f.L < 20) return; sheet(g, R, 0.42, 3, "#ffb84a", 0.4); const { O } = sheet(g, R, 0.22, 3, C.glow, 0.85); edge(g, O, 0.35, "#fffdf0", 2, R.k); },
@@ -542,5 +553,5 @@ FX.orb = {
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind]; if (!e || !e[layer]) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : e; if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : e; if (E[layer]) E[layer](g, f, C); g.restore();
 }

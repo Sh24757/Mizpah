@@ -2,10 +2,10 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb } from "./classic.js?v=1798484459";
-import { drawHelmet } from "./moves.js?v=1798484459";
-import { holdFx } from "./holds.js?v=1798484459";
-import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798484459";
+import { classicWeapon, palmOrb } from "./classic.js?v=1798485945";
+import { drawHelmet } from "./moves.js?v=1798485945";
+import { holdFx } from "./holds.js?v=1798485945";
+import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798485945";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -52,7 +52,7 @@ function cloth(g, A, col, a, b, ang, len, w1, { hem = "flat", wave = 0.12, curl 
   if (floor && !A.P.rot && A.P.y > 6) { const low = -0.6 - A.P.y; for (const q of [...L, ...R]) if (q[1] > low) { q[0] -= (q[1] - low) * 0.5; q[1] = low; } } /* 坐下、跪下：拖长的披风铺在地上，不往地底下钻 */
   const hem1 = () => hemTo(g, L[N], R[N], u, hem, n);
   g.fillStyle = col; g.beginPath(); g.moveTo(a[0], a[1]); through(g, L); hem1(); g.lineTo(R[N][0], R[N][1]); through(g, [...R].reverse()); g.closePath(); g.fill();
-  if (rag) { g.save(); g.clip(); const c = mid(a, b); g.translate(c[0], c[1]); g.rotate(ang - D); patches(g, -w1, -3, w1 * 2, len + 14, A.px ? 11 : 8.8, A.px); g.restore(); }
+  if (rag) { g.save(); g.clip(); const c = mid(a, b); g.translate(c[0], c[1]); g.rotate(ang - D); if (typeof rag === "function") rag(g, w1, len); else patches(g, -w1, -3, w1 * 2, len + 14, A.px ? 11 : 8.8, A.px); g.restore(); } /* rag 给一个函数：自己画布上的花样（「暖绒」的毯子） */
   if (folds) { g.strokeStyle = SHADE; g.lineWidth = 1.6; for (const t of folds) { g.beginPath(); const q = L.map((l, i) => mid(l, R[i], t)); g.moveTo(q[1][0], q[1][1]); through(g, q.slice(1)); g.stroke(); } }
   if (trim) { g.strokeStyle = trim[0]; g.lineWidth = trim[1]; g.beginPath(); g.moveTo(L[N][0], L[N][1]); hem1(); g.stroke(); }
 }
@@ -323,7 +323,7 @@ function shield(g, h, lean, C, front) {
 LOOKS["xiancai-opt"].weapon = LOOKS.xiancai.weapon; LOOKS["xiancai-opt"].off = LOOKS.xiancai.off;
 
 /* fig：剧情里的人（story-looks.js）长相另外指定，动作还是按 id 来 */
-export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || (["winter", "hare", "aurora", "deer"].includes(sk) && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
+export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || (["winter", "hare", "aurora", "deer", "lamb"].includes(sk) && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
 /* 剧情里的人的样子写在 story-looks.js，用这里的画法，画好了登记进来 */
 export const addLooks = (o) => Object.assign(LOOKS, o);
 export const lookById = (id) => LOOKS[id];
@@ -350,7 +350,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
     if (px && L.thin) line(g, C.blade, 2.3, `M0 20L0 ${17 + (ch.bladeLen || 40)}`); /* 细剑在像素里先垫粗一点，不然剑尖会被切没 */
     if (L.weapon) { g.shadowColor = C.glow; g.shadowBlur = s.glow ? 14 : 4; L.weapon(g, C, 18 + (ch.bladeLen || 40), pose, A.an); g.shadowBlur = 0; dot(g, hand, 0, 15.5, 3); } else classicWeapon(g, ch, C, !!s.glow, A.an, P.tail, !!P.stow, pose); g.restore();
   };
-  g.save(); g.lineCap = "round"; g.lineJoin = "round";
+  g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (L.whole && L.whole(g, C, A)) { g.restore(); return; } /* 整个人换一种画法（「暖绒」闪避时团成羊毛球） */
   L.back(g, C, A); inT(L.backT); if (P.behind && !P.bow) weapon();
   if (L.off && !none) L.off(g, C, A, bh, own ? P.ow + lean - 2.6 : baB, own ? P.ows : 1);
   arm(g, shoB, be, bh, sleeve, true, hand);
@@ -372,6 +372,6 @@ export function drawLook(g, s, P, C, L, smear, px) {
   if (L.hold && !P.bow) L.hold(g, C, A, fh, bh);
   if (L.cap) { g.save(); g.translate(sho[0], sho[1]); g.rotate(lean + clamp(P.fa1 - D, -1.2, 1.2) * 0.35); L.cap(g, C, A); g.restore(); }
   if (over) { weapon(); arm(g, sho, fe, fh, sleeve, false, null, "low"); }
-  if (P.hold && (P.hold.thread || P.hold.drag)) holdFx(g, P.hold, fh, bh, go(fh, P.wpn + lean, (ch.bladeLen || 40) + 1), A.an, !!px);
+  if (P.hold && !L.yarn && (P.hold.thread || P.hold.drag)) holdFx(g, P.hold, fh, bh, go(fh, P.wpn + lean, (ch.bladeLen || 40) + 1), A.an, !!px);
   g.restore();
 }

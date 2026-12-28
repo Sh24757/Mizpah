@@ -4,15 +4,15 @@
      brawl-men.js 3D 小人，brawl-fx.js 特效，brawl-gl.js 画 3D 的底子，brawl-menu.js 大厅和结算
    电脑：WASD 走，鼠标瞄准；左键 / J 攻击（按住连着打），右键 / U 大招（按住看范围，松手放），空格 / Shift / E 妙具
    手机：左摇杆走；「攻」「大招」点一下自动瞄，拖着自己瞄、松手出手；「妙」用妙具 */
-import { sfx } from "./sfx.js?v=1798484459";
-import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798484459";
-import { skinOf } from "./skins.js?v=1798484459";
-import { TILE, BRAWL_MAPS, makeMap } from "./brawl-map.js?v=1798484459";
-import { KITS } from "./brawl-kits.js?v=1798484459";
-import { tankMul } from "./yangu.js?v=1798484459";
-import { makeBot, think } from "./brawl-bot.js?v=1798484459";
-import { makeView } from "./brawl-view.js?v=1798484459";
-import * as F from "./brawl-fx.js?v=1798484459";
+import { sfx } from "./sfx.js?v=1798485945";
+import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798485945";
+import { skinOf } from "./skins.js?v=1798485945";
+import { TILE, BRAWL_MAPS, makeMap } from "./brawl-map.js?v=1798485945";
+import { KITS } from "./brawl-kits.js?v=1798485945";
+import { tankMul } from "./yangu.js?v=1798485945";
+import { makeBot, think } from "./brawl-bot.js?v=1798485945";
+import { makeView } from "./brawl-view.js?v=1798485945";
+import * as F from "./brawl-fx.js?v=1798485945";
 
 export { BRAWL_MAPS, KITS as BRAWL_KITS };
 /* 四种玩法。time 一局最多几秒（0 不限） */
