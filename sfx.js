@@ -99,6 +99,7 @@ const VOICE = {
   kairi:   { sw: 2000, q: 1.0, ring: 1760, rv: 0.02,  tint: "triangle", pitch: 587, el: "crown", motif: [1, 1.5, 1.33] },           /* 凯里：轻的刀鸣，像精灵的铃 */
   gaoerde: { sw: 900,  q: 0.8, ring: 1100, rv: 0.03,  tint: "triangle", pitch: 262, el: "",      motif: [1, 1, 1.5] },              /* 高尔德：矛刺破风、盾牌的铁声 */
   pulis:   { sw: 1400, q: 0.6, ring: 0,               tint: "sine",     pitch: 392, el: "",      motif: [1, 1.2, 1.5] },            /* 普利斯：布条抽过去的软声 */
+  yangu:   { sw: 1150, q: 0.9, ring: 980,  rv: 0.035, tint: "triangle", pitch: 330, el: "judge", motif: [1, 1, 1.33] },              /* 岩谷：低一点的刀声，大招是一声沉闷的钟 */
   xiling:  { sw: 1500, q: 0.7, ring: 0,               tint: "sine",     pitch: 698, el: "joy",   motif: [1, 1.26, 1.68] }            /* 喜灵：小铃铛、一串往上跳的笑声 */
 };
 const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", motif: [1, 1.25, 1.5] };
@@ -173,6 +174,7 @@ function ult(el, id) {
   else if (el === "dust") { for (let i = 0; i < 6; i++) tn({ at: i * 0.05, dur: 0.05, f: [740, 988, 1109, 1480][(Math.random() * 4) | 0], type: "square", lp: 3000, vol: 0.03 }); nz({ dur: 0.4, f: 3000, q: 1.5, vol: 0.07 }); }
   else if (el === "crown") { notes([392, 523, 659, 784], { dur: 0.32, type: "sawtooth", lp: 1400, vol: 0.05, step: 0.09 }); tn({ at: 0.36, dur: 0.8, f: 1047, type: "triangle", vol: 0.06 }); ring(784, 1.0, 0.05, 0.36); }
   else if (el === "joy") { notes([698, 880, 1175, 1397], { dur: 0.28, type: "triangle", vol: 0.05, step: 0.05 }); haha(6, 520, 0.045, 0.14); haha(5, 390, 0.03, 0.22); nz({ dur: 0.4, f: 2600, type: "highpass", vol: 0.06, a: 0.02 }); }
+  else if (el === "judge") { nz({ dur: 0.24, f: 260, f1: 900, type: "lowpass", vol: 0.1, a: 0.16 }); nz({ at: 0.2, dur: 0.3, f: 2600, f1: 500, q: 0.7, vol: 0.26, a: 0.004 }); tn({ at: 0.21, dur: 0.4, f: 120, f1: 46, vol: 0.24, a: 0.002 }); ring(294, 1.5, 0.07, 0.24); } /* 岩谷·止戈：吸一口气，一刀，然后安静下来 */
   else if (el === "hare") snow("boom");
   else if (el === "ice") { nz({ dur: 0.16, f: 2400, f1: 500, q: 0.7, vol: 0.2, a: 0.001 }); tn({ dur: 0.34, f: 170, f1: 48, vol: 0.16 }); [523, 784, 1047, 1568].forEach((f, i) => tn({ at: 0.06 + i * 0.05, dur: 1.4, f, vol: 0.034 - i * 0.004, a: 0.16, vib: [5, 4 + i * 2] })); [3136, 2637, 2093, 1760, 1319].forEach((f, i) => tn({ at: 0.1 + i * 0.075, dur: 0.42, f, vol: 0.02, a: 0.002 })); nz({ dur: 1.1, f: 2600, type: "highpass", vol: 0.045, a: 0.3 }); }
   else if (el === "wave") { nz({ dur: 0.35, f: 1500, f1: 600, vol: 0.18, a: 0.02 }); ring(P * 2, 0.5, 0.04); }
@@ -327,7 +329,7 @@ export function watchFighter(f, mode = "local") {
     id, st: f.st, move: f.move, gd: !!f.ground, jumps: f.jumps | 0, vy: f.vy || 0, hp: f.hp, scd: f.spellCd || 0,
     ult: f.ultAt == null ? null : f.anim - f.ultAt,
     cv: f.copyVisual ? { k: f.copyVisual.kind, age: f.anim - f.copyVisual.at } : null,
-    nt: f.netT, hk: R ? multiHits(f) : 0, wl: (f.waves || []).length, ts: (f.tideShots || []).length, emp: R ? f.illustratedEmpower === 1 : f.empT > 0, perf: !!f.perfected
+    nt: f.netT, hk: R ? multiHits(f) : 0, wl: (f.waves || []).length, ts: (f.tideShots || []).length, emp: f.char.wrath ? f.cuts > 0 : R ? f.illustratedEmpower === 1 : f.empT > 0, perf: !!f.perfected
   };
   const p = MEM.get(f); MEM.set(f, now);
   if (!R) { /* 本机：新飞出去的东西各响一次（做个记号，不会重复） */

@@ -4,9 +4,9 @@
    每一句是 [after, "文字"]：after = 看完西蒙这一章第几幕才说（0 = 一开始就能说）。剧情进度读 localStorage 的 msj_story（view-story.js 存的）。
    新分城 3、战场 4、宫殿 5（建国、登基也算 5）、枯荣谷 6、宫变 7、封印 8、尾声 9。以后剧情改了，改这里的字和数字。
    情灵（喜灵、忧灵……）没有性别：句子里直接写名字，别写他/她。闲材是「她」，费尔是「他」。 */
-import { CHARACTERS } from "./characters.js?v=1798419010";
-import { CHAPTERS } from "./story-data.js?v=1798419010";
-import { STORY_OPEN } from "./switches.js?v=1798419010";
+import { CHARACTERS } from "./characters.js?v=1798484459";
+import { CHAPTERS } from "./story-data.js?v=1798484459";
+import { STORY_OPEN } from "./switches.js?v=1798484459";
 
 /* 剧情的幕：id → { name, open }。open = 这一幕已经能玩（不是「未完待续」） */
 export const ACTS = {};
@@ -137,6 +137,7 @@ export const PEOPLE = [
   { id: "weijie", alias: ["未结", "不死先生"] },
   { id: "selians", alias: ["塞连斯", "沉默骑士"], dunno: "他头盔底下是谁？……这个我是真不知道，不是在卖关子。" },
   { id: "yanxin", alias: ["岩心"] },
+  { id: "yangu", alias: ["岩谷"] },
   { id: "chaolin", alias: ["潮琳", "引潮者"], extra: [[4, "救归是她和普利斯一起办的。打仗那些年，她在河边的白帐篷里救人，两边的都救。"], [7, "烬伊是她的妹妹。222 年她快要死了，找不动了，就把消息放出去，等烬伊来见她。她看不见烬伊说的源，劝烬伊停下来。那一夜，她睡着走了。"]] },
   { id: "tengxi", alias: ["藤希"] },
   { id: "chenluo", alias: ["尘洛"] },

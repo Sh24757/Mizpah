@@ -10,11 +10,11 @@
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
 //   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
-import { ribbonFx, popFx } from "./winter-fx.js?v=1798419010";
-import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798419010";
-import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798419010";
-import { garland, wreath } from "./winter-deer-fx.js?v=1798419010";
-import { restHold } from "./holds.js?v=1798419010";
+import { ribbonFx, popFx } from "./winter-fx.js?v=1798484459";
+import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798484459";
+import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798484459";
+import { garland, wreath } from "./winter-deer-fx.js?v=1798484459";
+import { restHold } from "./holds.js?v=1798484459";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -135,6 +135,17 @@ const STYLE = {
     dash: { cut: [1, 1.8], k: [[1, 160, 12, 0, 30, 0, 2, 1.1, 14, 17], [1.3, 0, 22, 0, 32, 6, 2, 1.3, 20, 17], [2, 0, 22, 0, 30, 7, 2, 1.3, 20, 17]] },
     heavy: "counter",
     fx: "spear"
+  },
+  /* 岩谷：种了一辈子地，刀也当农具使。第一刀像抡锄头，第二刀像割麦子，第三刀像铲土往上掀；戏刃是把刀藏在身后，忍一口气再拦腰斩出去；止戈举过头顶，一刀到底，砍完人不动 */
+  yangu: {
+    l1: { hit: 1.2, cut: [0.6, 1.75], two: true, k: [[0.6, -122, 16, -148, -11, -5, 0, 0.45], [1.15, -30, 20, -38, 7, 4, 0, 0.8], [1.7, 40, 19, 50, 21, 11, 0, 1.1], [2.25, 48, 17, 62, 19, 11, 0, 1.05]] },
+    l2: { hit: 1.25, cut: [0.6, 1.85], flat: 0.34, k: [[0.6, 158, 14, 196, 12, -4, 1, 0.9, 30, 12], [1.2, 40, 18, 62, 17, 6, 1, 1.05, 130, 14], [1.75, -4, 21, -22, 15, 11, 0, 1.15, 172, 18], [2.3, -12, 19, -44, 12, 11, 0, 1.05, 170, 17]] },
+    l3: { hit: 1.2, cut: [0.65, 1.8], two: true, dig: 1.05, k: [[0.6, 104, 18, 138, 20, -5, 1, 1.1], [1.15, 36, 20, 28, 13, 6, 0, 1], [1.75, -56, 20, -66, -8, 11, -2, 0.7], [2.3, -66, 18, -84, -8, 10, 0, 0.65]] },
+    air: { hit: 1.15, cut: [0.6, 1.9], two: true, k: [[0.6, -116, 17, -156, -10, 0, 0, 0.3, 0, 0, { tuck: 0.7 }], [1.25, -10, 20, -10, 12, 3, 0, 0.4, 0, 0, { tuck: 0.6 }], [2, 60, 18, 78, 24, 4, 0, 0.5, 0, 0, { tuck: 0.4 }]] },
+    dash: { cut: [1, 1.75], flat: 0.24, k: [[1, 168, 15, 188, 46, 0, 4, 1.15, 30, 14], [1.4, 60, 18, 70, 40, 6, 4, 1.25, 150, 15], [1.8, 6, 21, -14, 32, 8, 3, 1.25, 180, 18], [2.2, 4, 20, -26, 28, 8, 2, 1.2, 178, 17]] },
+    heavy: { hit: 1.12, cut: [0.94, 1.75], flat: 0.2, long: 1, k: [[0.3, 150, 12, 176, 8, -5, 2, 0.95, 30, 11], [0.86, 160, 13, 190, 17, -8, 4, 1.2, 24, 10], [1.12, 20, 21, 20, 26, 12, 3, 1.35, 150, 16], [1.6, -6, 21, -30, 22, 17, 2, 1.35, 178, 19], [2.3, -8, 20, -38, 20, 17, 2, 1.3, 178, 18]] },
+    judge: { hit: 1.18, cut: [0.8, 1.7], two: true, slam: 1.6, still: 1, k: [[0.5, -96, 20, -104, -8, -4, -2, 0.4], [0.88, -98, 21, -112, -10, -5, -3, 0.4], [1.2, -20, 21, -26, 10, 8, 0, 0.9], [1.6, 38, 20, 40, 26, 17, 0, 1.3], [2.65, 39, 19, 42, 26, 17, 0, 1.3]] },
+    fx: "reap"
   },
   /* 普利斯：缝衣针。一针扎下去，提手把红线抽紧；反过来从下往上挑一针。红线跟着手走，扎过的地方留下针脚 */
   pulis: {
@@ -476,6 +487,21 @@ const FX = {
       for (const [col, w] of [["#7a1f1c", 2.8], ["#ef5b4c", 1.6]]) { see(g, out1); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(eye[0], eye[1]); g.quadraticCurveTo(c[0], c[1], to[0], to[1]); g.stroke(); }
       if (tight > 0.05 && tight < 1) { const p = mix(eye, to, 1 - tight); star(g, p, 5, 0, "#ffd6cf", (1 - tight) * out1); }
     } }
+};
+/* 岩谷的刀：平常是一道灰白的弧，带点土；真伤的时候（f.pow）刀锋是烧红的，外面一道细细的白 */
+FX.reap = {
+  back(g, f, C) {
+    const big = f.m.long || f.m.still, R = track(f, 22, f.m.cut, false, big ? 0.2 : 0.14); if (!R) return; const more = f.m.still ? 46 : f.m.long ? 26 : 15;
+    if (f.pow) { sheet(g, R, big ? 0.6 : 0.5, more, "#b8321e", 0.5); sheet(g, R, 0.3, more, C.glow, 0.85); const { O } = sheet(g, R, 0.12, more, "#fff3dc", 0.95); edge(g, O, 0.25, "#ffffff", big ? 3 : 2, R.k); }
+    else { sheet(g, R, 0.5, more, "#8c7a5c", 0.5); const { O } = sheet(g, R, 0.24, more, "#efe4cc", 0.85); edge(g, O, 0.35, "#ffffff", 1.9, R.k * 0.95); }
+  },
+  front(g, f, C) {
+    if (f.pow && f.u < 1 && (f.m.long || f.m.still)) { /* 抬手：气往刀上收 */
+      const q = f.at(f.abs), h = handOf(q), a = q.w + q.rot, k = clamp(f.u, 0, 1); for (let i = 0; i < 6; i++) { const s = (f.abs * 2.2 + i / 6) % 1, p = go(go(h, a, f.L * q.ws * (0.25 + 0.13 * i)), -Math.PI / 2, 22 * (1 - s)); see(g, s * k * 0.8); g.fillStyle = i % 2 ? "#fff0d8" : C.glow; g.fillRect(p[0] - 1.2, p[1] - 1.2, 2.4, 2.4); } }
+    if (!f.ground) return; const m = f.m;
+    if (m.slam) { const a = f.abs - f.time(m.slam), x = tipOf(f.at(f.time(m.slam)), f.L)[0] + 8; crack(g, x, a, 0.5, 40, "#5a2a1a"); dust(g, x, a, 0.34, "#c2ad8a", 1.2); }
+    if (m.dig) { const a = f.abs - f.time(m.dig), x = 24 + f.at(f.time(m.dig)).x; dust(g, x, a, 0.24, "#b9a27c", 0.7); rocks(g, x + 6, -3, a, 4, "#8a7352", "#c9b48a", 0.7); }
+  }
 };
 /* 冬天皮肤：杖头走过的地方是一条红白糖带，出手炸一朵雪花 */
 const CANDY = {

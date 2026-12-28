@@ -1,7 +1,7 @@
 // 高尔德（看守）：长盾 + 短矛。竞技场专用（characters.js 里 guard: {...}）。
 // 举盾（重击）、硬化（被动）、盾墙（大招）都在挨打的那台设备上算（receive 在受击方那边跑），联机对面只看快照（snap 里的 gu）。
 // “正面”：打过来的人 / 箭在他面朝的那一边。举盾看面朝方向；盾墙放下时定好方向，之后转身也不跟着转，绕到背后就能打。
-import { sfx } from "./sfx.js?v=1798419010";
+import { sfx } from "./sfx.js?v=1798484459";
 
 
 /* 默认数值：characters.js 的 guard 里写了的会盖掉这些 */
@@ -86,7 +86,7 @@ export function guardReceive(f, info) {
   if (!(info.dmg > 0) && !info.cc) return info;
   let out = info;
   if (f.char.guard && f.st === "block" && side === f.face) { // 举盾：正面挡下八成，存起来
-    const keep = info.dmg > 0 ? Math.max(1, Math.round(info.dmg * (1 - G.blockCut))) : 0;
+    const keep = info.dmg > 0 ? (info.trueDmg ? info.dmg : Math.max(1, Math.round(info.dmg * (1 - G.blockCut)))) : 0; /* 真伤（岩谷）：掉血一点不少，也就存不下；击退、控制还是挡住 */
     f.stored = Math.min(G.storeMax * 1.5, (f.stored || 0) + (info.dmg || 0) - keep); f.blockHits = (f.blockHits || 0) + 1;
     f.gainEn(G.blockEn); sfx.block();
     f.fx.burst(f.x + f.face * 26, f.y - 50, "#e8ecf4", 10, 200); f.fx.text(f.x + f.face * 20, f.y - 104, "格挡", "#e8ecf4");
@@ -95,7 +95,7 @@ export function guardReceive(f, info) {
   }
   if (f.char.guard && out.dmg > 0) { // 硬化：每层 -4%，最多 5 层
     const n = f.hard || 0;
-    if (n > 0) out = { ...out, dmg: Math.max(1, Math.round(out.dmg * (1 - G.hardPer * n))) };
+    if (n > 0 && !info.trueDmg) out = { ...out, dmg: Math.max(1, Math.round(out.dmg * (1 - G.hardPer * n))) };
     f.hard = Math.min(G.hardMax, n + 1); f.hardT = G.hardT;
   }
   return out;

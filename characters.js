@@ -233,6 +233,19 @@ export const CHARACTERS = [
     passive: { name: "百衲衣", desc: "挨打的那一下，百衲衣自己裹住喜灵，往你按着的方向瞬移出去，这一下不掉血；没按方向，就往离敌人远的那边走。6 秒一次。" },
     styleDesc: "射手：普攻丢出一颗会笑的光球，打中以后弹到旁边下一个敌人身上（六成伤害）。点一下自动瞄准，拖动攻击键可以自己瞄。重击「留杖」：往你按着的方向瞬移，拐杖插在原地，自己会朝敌人丢光球，插 6 秒，冷却 7 秒。拐杖还插着的时候再按一次重击，就跟拐杖换位置，换过去以后的下一下普攻丢两颗光球；一根拐杖能换一次。按住重击不放，只会连着丢光球。弱点：血少，百衲衣用掉以后的 6 秒里没有东西护着。"
   },
+  {
+    id: "yangu", name: "岩谷", initial: "谷", title: "止戈", era: "第二时代",
+    price: 6000, style: "swift",
+    desc: "岩心之子，被压了一辈子的老实人。常跟喜灵一起喝酒，聊种地，聊盖房子。岩心说过「以后王位绝对是你的」，最后却跳过他，把继承权给了孙子。七十出头那年，岩谷用戏刃杀了岩心。那把刀是世上第一把有攻击性的武器，能杀死不朽；知道真相的人叫它戏刃，大地神庭的立国故事里，它叫「止戈」。之后他成了一位好君主，不再打仗，专心盖房子、种地。他后来问过喜灵：「我是不是做错了？」",
+    stats: { hp: 135, atk: 11, speed: 225, jump: 545 },
+    colors: { cloak: "#7d6b4f", cloakDark: "#4c4233", skin: "#e2c197", hair: "#5d5348", blade: "#f1e9da", glow: "#ff9d6e" },
+    energy: { hit: 10, heavy: 10, max: 100 },
+    noAutoHeavy: true, noDodgeHit: true, chain3: true, bladeLen: 45, moveMul: { t: 0.85, rx: 1.3 }, /* 刀长、出手利落 */
+    wrath: { take: 14, quiet: 1.5, quietTake: 28, deal: 5, cuts: 3, heavy: 36, ult: 40, ultMore: 40, dmg: { l1: 0.86, l2: 0.86, l3: 0.91, air: 0.86, dash: 0.86 } }, /* 数值说明见 yangu.js 的 WRATH_DEF；dmg 是每一刀的倍数（攻击 11：19 / 19 / 20） */
+    skill: { name: "止戈", desc: "向前一刀真伤：底子 40，怒气越多越疼，最多 80，砍完怒气清空。塞连斯锁着血也照样砍得倒。普攻打中 10 下攒满一次。抬手的时候会被打断；被打断了，怒气还在。" },
+    passive: { name: "忍", desc: "怒气条满 100。挨一下 +14；1.5 秒没出手，再挨打就 +28；自己打中 +5。满了以后，接下来打中的 3 刀普攻变成真伤，打完清空。大招也要用怒气：砍三刀，还是留着放「止戈」，自己选。真伤不吃护盾和任何减伤，打重装再疼五成。" },
+    styleDesc: "剑士：越能忍，出刀越狠。普攻三刀，每刀差不多重。重击「戏刃」：抬手 0.4 秒，一刀 36 真伤，打重装是 54：打血少的不占便宜，专门克塞连斯、岩心、高尔德。真伤打不到「恒定」里的岩心，也绕不过高尔德的盾墙。闪避中按攻击是闪攻，这一刀也算普攻（光闪过去没有伤害）。弱点：没有霸体，也不会回血；对面不碰他，怒气攒得慢，西蒙这种远程最克他。"
+  },
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
 
@@ -240,7 +253,7 @@ export const CHARACTERS = [
 export const REWARDS = { walker: 2, runner: 2, brute: 6, crow: 1, boss: 40, perNight: 5 };
 
 /* 职业：全站只认这一份。选角、角色卡、玩法说明、天赋（talents.js 的 CLASS）、忧灵的回答都从这里取；加新角色要在这里写上 */
-export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手" };
+export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士" };
 export const CLASS_INFO = {
   剑士: "近身连砍，有闪攻，能攻能守，最好上手",
   重装: "血厚、扛得住打，走得慢",
@@ -250,6 +263,6 @@ export const CLASS_INFO = {
   辅助: "伤害低，靠补血和护盾撑着，还能帮队友"
 };
 /* 闪攻：闪避途中按攻击，冲着砍一刀；闪过去碰到敌人也有伤害。只有这两个职业有（2026-12-25 站长定的），以后新出的剑士、刺客自动有，别的职业什么都不用写。
-   想让某个剑士、刺客光闪过去没有伤害、按了攻击才有，给他写 noDodgeHit: true（未结、藤希就是） */
+   想让某个剑士、刺客光闪过去没有伤害、按了攻击才有，给他写 noDodgeHit: true（未结、藤希、岩谷就是） */
 export const DODGE_ATK = ["剑士", "刺客"];
 export const canDodgeAtk = (c) => DODGE_ATK.includes(CLASS_OF[c.id]);

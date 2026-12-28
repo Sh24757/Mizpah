@@ -4,14 +4,15 @@
      brawl-men.js 3D 小人，brawl-fx.js 特效，brawl-gl.js 画 3D 的底子，brawl-menu.js 大厅和结算
    电脑：WASD 走，鼠标瞄准；左键 / J 攻击（按住连着打），右键 / U 大招（按住看范围，松手放），空格 / Shift / E 妙具
    手机：左摇杆走；「攻」「大招」点一下自动瞄，拖着自己瞄、松手出手；「妙」用妙具 */
-import { sfx } from "./sfx.js?v=1798419010";
-import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798419010";
-import { skinOf } from "./skins.js?v=1798419010";
-import { TILE, BRAWL_MAPS, makeMap } from "./brawl-map.js?v=1798419010";
-import { KITS } from "./brawl-kits.js?v=1798419010";
-import { makeBot, think } from "./brawl-bot.js?v=1798419010";
-import { makeView } from "./brawl-view.js?v=1798419010";
-import * as F from "./brawl-fx.js?v=1798419010";
+import { sfx } from "./sfx.js?v=1798484459";
+import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798484459";
+import { skinOf } from "./skins.js?v=1798484459";
+import { TILE, BRAWL_MAPS, makeMap } from "./brawl-map.js?v=1798484459";
+import { KITS } from "./brawl-kits.js?v=1798484459";
+import { tankMul } from "./yangu.js?v=1798484459";
+import { makeBot, think } from "./brawl-bot.js?v=1798484459";
+import { makeView } from "./brawl-view.js?v=1798484459";
+import * as F from "./brawl-fx.js?v=1798484459";
 
 export { BRAWL_MAPS, KITS as BRAWL_KITS };
 /* 四种玩法。time 一局最多几秒（0 不限） */
@@ -155,10 +156,10 @@ export function createBrawl(canvas, o) {
     const a = h.ang ?? (u ? ang(u, v) : 0), wall = v.guardT > 0 ? v.guardA : v.run && v.run.o.guard ? v.run.a : null;
     if (wall != null && !h.dot && Math.abs(diff(a + Math.PI, wall)) < 1.25) { if (!(v.tipT > S.time)) { v.tipT = S.time + 0.25; E.tag(v, "挡住", "#ffe3a0"); } E.burst(v.x + cos(wall) * 40, v.y + sin(wall) * 40, "#ffe9b8", 6, 160, 26); E.snd(v)?.block(); return false; }
     if (u && !h.raw) dmg *= (1 + 0.07 * u.lights) * (u.K.mul ? u.K.mul(E, u) : 1) * (u.rageT > 0 ? u.rageK : 1) * (u.weakT > 0 ? 0.7 : 1) * (u.me && !o.auto ? 1 : u.L.pow) * rand(0.97, 1.03); dmg *= HURT;
-    h.dmg = dmg * (v.run && v.run.o.soft ? v.run.o.soft : 1); h.ang = a; if (v.K.hurt && v.K.hurt(E, v, h) === false) return false;
+    h.dmg = dmg * (v.run && v.run.o.soft ? v.run.o.soft : 1); h.ang = a; const raw = h.dmg; if (v.K.hurt && v.K.hurt(E, v, h) === false) return false; if (h.pure) h.dmg = Math.max(dmg, raw, h.dmg) * tankMul(v.char, h); /* 真伤（岩谷）：少掉血的都不算，护盾也不挡；带 tank 的打重装再乘 */
     let n = Math.max(1, Math.round(h.dmg)); const all = n;
-    if (v.shield > 0) { const q = Math.min(v.shield, n); v.shield -= q; n -= q; if (v.shield <= 0) { v.shield = 0; v.shieldEnd = null; E.snd(v)?.shieldBreak(); E.burst(v.x, v.y, "#ffffff", 10, 200, 30); } }
-    v.hp -= n; if (v.lockT > 0 && v.hp < 1) v.hp = 1; v.hurtAt = S.time; const solid = v.armorT > 0 || v.lockT > 0;
+    if (v.shield > 0 && !h.pure) { const q = Math.min(v.shield, n); v.shield -= q; n -= q; if (v.shield <= 0) { v.shield = 0; v.shieldEnd = null; E.snd(v)?.shieldBreak(); E.burst(v.x, v.y, "#ffffff", 10, 200, 30); } }
+    v.hp -= n; if (v.lockT > 0 && v.hp < 1 && !h.noLock) v.hp = 1; v.hurtAt = S.time; const solid = v.armorT > 0 || v.lockT > 0;
     if (!h.dot) {
       v.hurtBy = u; v.hitAt = S.time; v.flashT = 0.1; v.seenT = Math.max(v.seenT, 1); if (h.kb && !solid) E.push(v, a, h.kb); if (h.stun && !solid) stun(v, h.stun, h.laugh); if (h.slow) slow(v, h.slow[0], h.slow[1]);
       if (h.burn) { v.burnD = h.burn[0]; v.burnT = Math.max(v.burnT, h.burn[1]); v.burnBy = u; } if (h.mark) { v.marks = Math.min(5, v.marks + h.mark); v.markT = 9; }

@@ -2,10 +2,10 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb } from "./classic.js?v=1798419010";
-import { drawHelmet } from "./moves.js?v=1798419010";
-import { holdFx } from "./holds.js?v=1798419010";
-import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798419010";
+import { classicWeapon, palmOrb } from "./classic.js?v=1798484459";
+import { drawHelmet } from "./moves.js?v=1798484459";
+import { holdFx } from "./holds.js?v=1798484459";
+import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade } from "./hair.js?v=1798484459";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -271,6 +271,16 @@ const LOOKS = {
     torso(g, C) { shaded(g, C.cloak, "M-12.4 -27L-12 -56L13 -56L13.6 -27Z"); shaded(g, "#969ba5", "M-11.4 -57L13.4 -57L12.6 -34L-11.4 -34Z"); line(g, "#6b6f79", 1.4, "M-11 -51h23.6M-11 -46h23.6M-11 -41h23.6"); fill(g, "#3a2f22", "M-12.8 -36h26.6v5.4h-26.6z"); fill(g, "#c9a24c", "M0 -37h6.4v7.4h-6.4z"); },
     head(g, C, A) { face(g, C); fill(g, C.hair, "M-10.4 -60L-12.6 -74Q-8 -84 3 -83Q12.6 -82 14.6 -74L6 -76L-4 -73L-5 -61Z"); fill(g, "#ddd2ba", "M1 -74.6L14.4 -74.6L15.4 -63L10.4 -55.4L4 -56.4L0.8 -64Z"); fill(g, "rgba(90,70,40,0.22)", "M1 -74.6L5 -74.6L4.6 -56.4L4 -56.4L0.8 -64Z"); line(g, "#8f8268", 1.2, "M11 -73.6L8.6 -68.6M6 -60L11 -60"); line(g, "#4b3a28", 1.7, "M1.4 -70.6L-11 -72.6"); if (A.px) pin(g, A, 9, -67.8, 2, 1, "#1b1830", "#ddd2ba"); else { g.fillStyle = "#1b1830"; g.fillRect(6.6, -69, 4.8, 2.4); } },
     cap(g) { fill(g, "#a6abb5", "M-8 3Q-9 -7.4 0 -8Q8.6 -7.4 8 3Q0 6 -8 3Z"); line(g, "#6b6f79", 1.4, "M-8 -1.4Q0 1.6 8 -1.4"); } },
+
+  yangu: { /* 种地的打扮：挽着袖子的短褐，斗笠背在身后，腰上一个酒葫芦，一边肩上留着块石甲 */
+    leg: ["#5b4c38", 6.4, "#3d3226", "#8d7650"], arm: (C) => ({ col: C.cloak, w: 6.4, fore: C.skin }),
+    back: (g, C, A) => cape(g, A, C.cloakDark, 25, 15, { hem: "rag", n: 4, x0: -9, x1: 2 }),
+    backT(g) { fill(g, "#a88748", "M-13 -67.6Q-17.6 -58 -28 -50.6Q-16 -43.4 -6.6 -32.6L-4.6 -36L-8.8 -50L-10 -67Z"); fill(g, "#c9a763", "M-12.6 -65.6Q-17 -57.4 -26 -51.2Q-17 -52 -8.6 -50L-10 -65.6Z"); line(g, "#9c7a3c", 1.1, "M-26.6 -50.6L-9.4 -59M-26.6 -50.6L-8.6 -51.6M-26.6 -50.6L-7.2 -43"); line(g, "#8a6a34", 1.9, "M-11.6 -67Q-9.8 -49 -5.4 -33.6"); },
+    skirt(g, C, A) { const S = skirt(g, A, C.cloak, { len: 12, out: 2.8, folds: [0.36, 0.62], trim: [tone(C.cloak, -0.3), 1.6] }); S.fold(0.82, tone(C.cloak, 0.2), 1.2); },
+    torso(g, C) { shaded(g, C.cloak, "M-11.4 -27L-10 -56L11 -56L12.4 -27Z"); fill(g, "#e6d8ba", "M1 -56L9 -56L5 -43Z"); line(g, C.cloakDark, 1.7, "M9 -56L-3 -35M5 -43L6 -36"); fill(g, "#a4543a", "M-11 -36h23.4v5h-23.4z"); line(g, "#c97a58", 1.1, "M-10.6 -34.6h22.6"); fill(g, "#8a432d", "M-8 -31.4l4 0l-1.6 10l-4.2 -1z"); },
+    head(g, C, A) { face(g, C); eye(g, A, { h: 2, brow: tone(C.hair, -0.3), by: -71.4, tilt: 0.7, mouth: "M4.6 -60.4Q7.6 -59.2 10.6 -60.4" }); fill(g, tone(C.hair, -0.2), "M-10 -83.6a4.8 4.8 0 1 0 9.6 0a4.8 4.8 0 1 0 -9.6 0Z"); fill(g, C.hair, "M-11 -61L-12.8 -74Q-9 -84 2 -83Q13.4 -82 13.6 -72.6L8 -75.6L2 -72.6L-5 -73L-6.4 -62Z"); line(g, "#a4543a", 2, "M-9 -80.6L-1 -82.4"); line(g, tone(C.hair, 0.25), 1.3, "M-6 -78.6Q0 -81.4 6 -79.6"); },
+    over(g) { fill(g, "#c98f42", "M6 -25.4a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0 -7.6 0ZM7.4 -30.4a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0Z"); line(g, "#7a2e1e", 1.4, "M7.6 -28.4L12 -28.4"); fill(g, "rgba(255,244,214,0.5)", "M10.4 -27.4a1.1 1.5 0 1 0 2.2 0a1.1 1.5 0 1 0 -2.2 0Z"); },
+    cap(g) { fill(g, "#a09684", "M-9.4 4.6L-9.6 -3L-3.6 -7.6L4 -5.4L6.6 1.6L4 6.4L-2 7Z"); fill(g, "#7d7363", "M-9.4 4.6L-2.8 1.4L4 6.4L-2 7Z"); line(g, "#c9bfa9", 1.4, "M-8.4 -2.6L-3.6 -6.2L3.2 -4.4"); } },
 
   pulis: { thin: true, /* 一块一块缝起来的百衲衣、额带，剑像一根穿着红线的针 */
     leg: ["#4a3b30", 5.6, "#7a5a3c", "#a5845a"], arm: () => ({ col: RAGS[2], w: 6, fore: RAGS[3], cuff: RAGS[1] }),

@@ -6,14 +6,14 @@
    max 最多拿几次（没写 = 1）；apply(m, P) 拿到时做什么，m = S.mods，P = 玩家。
    开关都记在 S.mods 上：m[开关] = 拿了几次。数值类的老开关：atk 攻击倍率、speed 移速倍率、crit 暴击率、critD 暴击伤害多多少、steal 命中回血、
    energy 大招充能倍率、cd 冷却倍率、shield 每夜月之盾层数、ember 闪避炸开、gem 源晶倍率、dr 受伤倍率、blessN 选项数 */
-import { CLASS_OF } from "./characters.js?v=1798419010";
+import { CLASS_OF } from "./characters.js?v=1798484459";
 export { CLASS_OF };
 
 const on = (flag) => (m) => { m[flag] = (m[flag] || 0) + 1; };
 const G = (sub) => (id, ch, name, desc, apply, max = 1) => ({ id, ch, name, kind: "通用", sub, desc, apply: apply || on(id), max });
 const pow = G("强化"), body = G("护身"), magic = G("法术"), item = G("道具");
 /* 这几个角色的重击没有冷却：疾咏改成让重击出手更快 */
-const NO_CD = ["lenie", "weijie", "selians"];
+const NO_CD = ["lenie", "weijie", "selians", "yangu"];
 
 export const GENERIC = [
   /* ---------- 强化 ---------- */
@@ -272,6 +272,14 @@ const OWN = {
     O("j_two", "双", "好事成双", "普攻", "每第 4 下普攻丢两颗光球；换位以后的那一下，从两颗变成三颗"),
     O("j_laugh", "仰", "前仰后合", "大招", "敌人笑的时间长一半，笑着的时候受到的伤害 +35%"),
     O("j_sew", "缝", "接着缝", "被动", "百衲衣从 6 秒一次变成 3.6 秒一次，裹走的时候在原地炸开"),
+  ],
+  yangu: [
+    O("r_deep", "深", "忍得深", "被动", "怒气满了以后，真伤刀从 3 刀变成 5 刀"),
+    O("r_reap", "麦", "割麦", "普攻", "真伤刀砍得更宽，一刀割倒一排；每割到一个敌人回 2 点血"),
+    O("r_blade", "鞘", "出鞘", "重击", "戏刃抬手快三成，还会往前飞出一道刀气"),
+    O("r_quiet", "默", "不吭声", "被动", "1 秒没出手就算忍着；忍着的时候挨打，伤害 -40%，怒气一次涨 50"),
+    O("r_bear", "扛", "扛得住", "重击", "戏刃、止戈砍出去之前不会被打断，受到的伤害 -40%"),
+    O("r_stop", "戈", "放下兵器", "大招", "被止戈砍到的敌人，2.5 秒出不了手")
   ],
 };
 /* 喜灵丢的是光球，不是箭：射手那 8 个天赋的效果一样，名字和说法换一下 */

@@ -1,4 +1,4 @@
-/* 闯关（不死长夜，game.js）里八个后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵。
+/* 闯关（不死长夜，game.js）里九个后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵、岩谷。
    竞技场（fighter.js）那套是打人的，这里是打怪的版本：数值尽量照竞技场，打怪用不上的地方做了简化。
    game.js 在固定的几个地方问这里（heroKit 返回的对象，没有的方法就跳过）：
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
@@ -6,17 +6,18 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798419010";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798419010";
-import { mendOf } from "./pulis.js?v=1798419010";
-import { skinOf } from "./skins.js?v=1798419010";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798419010";
-import { sledPose } from "./winter-sled.js?v=1798419010";
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798419010"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798419010";
-import { dashPose } from "./moves.js?v=1798419010";
-import { KEEP } from "./cloud.js?v=1798419010";
-import { sfx } from "./sfx.js?v=1798419010";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798484459";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798484459";
+import { mendOf } from "./pulis.js?v=1798484459";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798484459";
+import { skinOf } from "./skins.js?v=1798484459";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798484459";
+import { sledPose } from "./winter-sled.js?v=1798484459";
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798484459"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798484459";
+import { dashPose } from "./moves.js?v=1798484459";
+import { KEEP } from "./cloud.js?v=1798484459";
+import { sfx } from "./sfx.js?v=1798484459";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -30,6 +31,7 @@ export function heroKit(char, A) {
   if (char.guard) return guardKit(char, A);
   if (char.mend) return mendKit(char, A);
   if (char.joy) return joyKit(char, A);
+  if (char.wrath) return wrathKit(char, A);
   return null;
 }
 
@@ -838,6 +840,68 @@ function mendKit(char, A) {
       ctx.restore();
     },
     hud(ctx, x, y) { bar(ctx, x, y, 110, n / max(), char.colors.glow, `补丁 ${n}/${max()}${cd > 0 ? " · 缝补 " + cd.toFixed(1) : ""}${robe ? " · 百衲衣 " + robeT.toFixed(1) : ""}`); }
+  };
+}
+
+/* ---------------- 岩谷：被动 忍（挨打、打中攒怒气，满了几刀真伤）；重击 戏刃（真伤）；大招 止戈（怒气越多越痛） ----------------
+   闯关里的真伤（pure）：不吃怪的护罩、石头身子的减伤，举着盾的正面也砍得进去（但是打不僵他）；钻在地里的、伪源不朽的时候，还是砍不动。
+   伤害跟着攻击走（天赋涨攻击一起涨）。怪大多没有减伤，所以真伤的普攻在这里再多五成，不然满了怒气跟没满一样。 */
+function wrathKit(char, A) {
+  const W = wrathOf({ char }), base = char.stats.atk * 2, HOT = 1.5, BASIC = /^(l[1-4]|air|dash)$/, W1 = { char: { ...char, wrath: { ...W, reach: 230 } } };
+  let rage = 0, cuts = 0, quiet = 0, hot = false, act = -1, judged = true, V = 0;
+  const cutMax = () => (A.m().r_deep ? 5 : W.cuts), quietAt = () => (A.m().r_quiet ? 1 : W.quiet), still = () => quiet >= quietAt();
+  function gain(v) {
+    const P = A.P(); if (cuts > 0 || P.hp <= 0) return;
+    rage = Math.min(100, rage + v); if (rage < 100) return;
+    cuts = cutMax(); A.text(P.x, P.y - 130, "忍无可忍", char.colors.glow, true); A.burst(P.x, P.y - 45, char.colors.glow, 16, 220, 0); sfx.empower();
+  }
+  const power = () => (W.ult + W.ultMore * rage / 100) / base * 2;
+  return {
+    mv(name) { /* 大招的招式表；别的照 game.js 算好的来改（tune） */
+      if (name !== "judge") return null;
+      return { ...wrathMv(W1, "judge"), fix: null, dmg: V || power() };
+    },
+    tune(name, R) {
+      const m = A.m(), M = wrathMv(W1, name, R); if (name === "l4") return { ...M, dmg: R.dmg * 0.8 };
+      if (name === "heavy") return { ...M, fix: null, dmg: W.heavy / base, ...(m.r_blade ? { t: 0.58, a0: 0.28, a1: 0.38 } : null) };
+      return M;
+    },
+    start(name, M) {
+      quiet = 0; hot = cuts > 0; if (name === "judge") { V = power(); return { ...M, dmg: V }; }
+      if (hot && BASIC.test(name)) return { ...M, dmg: M.dmg * HOT, ...(A.m().r_reap ? { rx: M.rx * 1.5, ry: M.ry * 1.2 } : null) };
+      return M;
+    },
+    pure: (M) => !!M.judge || A.P().move === "heavy" || (hot && BASIC.test(A.P().move)),
+    hot: () => { const P = A.P(); return P.st === "attack" && (P.move === "heavy" || P.move === "judge" || hot); },
+    melee(f, M) {
+      const P = A.P(), m = A.m();
+      if (M.judge) { if (m.r_stop && f.st !== "dead") A.B().stun(f, 2.5); return; } /* 天赋·放下兵器 */
+      if (hot && m.r_reap && BASIC.test(P.move) && P.hp > 0) P.hp = Math.min(P.max, P.hp + 2); /* 天赋·割麦 */
+      if (P.act === act) return; act = P.act;
+      if (hot && BASIC.test(P.move)) { cuts--; rage = Math.round(100 * cuts / cutMax()); } else gain(W.deal);
+    },
+    hurt(dmg) {
+      const s = still(); gain(s ? (A.m().r_quiet ? 50 : W.quietTake) : W.take); const P = A.P(); if (s && !(cuts > 0)) A.text(P.x, P.y - 112, "忍", "#e8c9b0");
+      if (s && A.m().r_quiet) dmg *= 0.6; if (A.m().r_bear && P.st === "attack" && (P.move === "heavy" || P.move === "judge")) dmg *= 0.6; /* 天赋·不吭声、扛得住 */
+      return Math.max(1, Math.round(dmg));
+    },
+    armored: () => { const P = A.P(); return !!A.m().r_bear && P.st === "attack" && (P.move === "heavy" || P.move === "judge"); },
+    skill() {
+      const P = A.P(), S = A.S();
+      if (S.over || P.en < 100 || ["hurt", "skill", "aim", "dodge", "plunge"].includes(P.st) || (P.st === "attack" && P.move === "judge")) return true;
+      P.en -= 100; P.ultAt = P.anim; S.flash = 0.15; S.shake = Math.max(S.shake, 6); sfx.skill(char.id); A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true);
+      A.startMove("judge"); P.enDone = true; P.inv = Math.max(P.inv, 0.3); judged = false; A.B().ult(); /* 自己这一刀不攒大招；抬手那一下打不断 */
+      return true;
+    },
+    tick(dt) {
+      const P = A.P(); quiet += dt;
+      if (!judged && P.st === "attack" && P.move === "judge" && P.t >= P.M.a0) { judged = true; rage = 0; cuts = 0; A.S().shake = Math.max(A.S().shake, 9); }
+      if (P.st !== "attack") judged = true;
+      if (A.m().r_blade && P.st === "attack" && P.move === "heavy" && P.t >= P.M.a0 && P.wvAct !== P.act) { P.wvAct = P.act; A.B().shoot({ k: "blade", x: P.x + P.face * 60, y: P.y - 46, dx: P.face, dy: 0, v: 820, dmg: A.ATK() * 1.6, r: 34, life: 0.6, pierce: 99, kb: 90, col: "#ff9d6e", s: 1.1 }); } /* 天赋·出鞘 */
+    },
+    rig: () => ({ pow: A.P().st === "attack" && (A.P().move === "heavy" || A.P().move === "judge" || hot) }),
+    drawOver(ctx, cam) { const P = A.P(); if (P.hp > 0) wrathAura(ctx, { char, C: char.colors, x: P.x - cam, y: P.y, anim: P.anim, cuts, quietT: still() ? 99 : 0 }); },
+    hud(ctx, x, y) { bar(ctx, x, y, 110, rage / 100, cuts > 0 ? "#ffd98a" : "#d8604a", cuts > 0 ? `真伤 ×${cuts}` : `怒气 ${Math.round(rage)}${still() ? " · 忍着" : ""}`); }
   };
 }
 

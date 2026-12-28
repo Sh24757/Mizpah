@@ -1,18 +1,19 @@
 /* 长夜争锋（2026-12-27，站长：「可以买装备那种」）：5 对 5 推塔。三条路出小兵，打小兵、打野怪、打人赚金币和经验，买装备、升技能，推掉塔，打碎对面的水晶就赢。
    这个文件管规则：场上的一切怎么动、怎么算伤害、金币经验、视野、胜负、按键。别的文件：
-     moba-map.js 地图，moba-kits.js 13 个角色的技能，moba-items.js 装备，moba-bot.js 电脑队友和对手，
+     moba-map.js 地图，moba-kits.js 14 个角色的技能，moba-items.js 装备，moba-bot.js 电脑队友和对手，
      moba-units.js 小兵、塔、野怪的 3D 模型，moba-view.js 怎么画，moba-ui.js 按键、商店、战绩板，moba-menu.js 大厅和结算，view-moba.js 把它们接起来
    人和特效跟长夜乱斗共用：brawl-men.js、brawl-fx.js、brawl-gl.js。
    电脑：WASD 走，鼠标瞄；左键 / 空格 普攻（按住一直打），1 2 3（或 Q E R）放技能（按住看范围，松手放），F 六生相，C 主动装备，B 回城，G 商店，Tab 战绩 */
-import { ear } from "./moba-sfx.js?v=1798419010";
-import { CHARACTERS, CLASS_OF } from "./characters.js?v=1798419010";
-import { skinOf } from "./skins.js?v=1798419010";
-import { TILE, makeMap } from "./moba-map.js?v=1798419010";
-import { KITS } from "./moba-kits.js?v=1798419010";
-import { ITEMS, buildFor, nextBuy, quote } from "./moba-items.js?v=1798419010";
-import { makeBrain, makeBot, think } from "./moba-bot.js?v=1798419010";
-import * as F from "./brawl-fx.js?v=1798419010";
-import * as Z from "./moba-fx.js?v=1798419010";
+import { ear } from "./moba-sfx.js?v=1798484459";
+import { CHARACTERS, CLASS_OF } from "./characters.js?v=1798484459";
+import { skinOf } from "./skins.js?v=1798484459";
+import { TILE, makeMap } from "./moba-map.js?v=1798484459";
+import { KITS } from "./moba-kits.js?v=1798484459";
+import { tankMul } from "./yangu.js?v=1798484459";
+import { ITEMS, buildFor, nextBuy, quote } from "./moba-items.js?v=1798484459";
+import { makeBrain, makeBot, think } from "./moba-bot.js?v=1798484459";
+import * as F from "./brawl-fx.js?v=1798484459";
+import * as Z from "./moba-fx.js?v=1798484459";
 
 /* ================= 数字都在这里，想调快慢就改这些 ================= */
 /* 对手的水平：react 多久想一次，aim 瞄歪多少，dodge 躲开的机会，lead 算不算提前量，pow 伤害倍数（自己是 1），wit 大局想得多不多；pay 源晶乘几倍，star 赢了加几颗星 */
@@ -59,7 +60,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math
 const sweep = (L, keep) => { let n = 0; for (let i = 0; i < L.length; i++) if (keep(L[i])) L[n++] = L[i]; L.length = n; };
 
 /* 每个位置谁合适：前面的更合适 */
-const FIT = { top: ["selians", "yanxin", "lenie", "weijie", "gaoerde", "kairi"], jungle: ["tengxi", "xiancai", "weijie", "lenie"], mid: ["chaolin", "chenluo", "kairi", "xiancai"], bot: ["ximeng", "xiling", "kairi", "chenluo"], sup: ["pulis", "gaoerde", "yanxin", "selians", "chaolin"] };
+const FIT = { top: ["selians", "yanxin", "lenie", "weijie", "yangu", "gaoerde", "kairi"], jungle: ["tengxi", "xiancai", "weijie", "lenie", "yangu"], mid: ["chaolin", "chenluo", "kairi", "xiancai"], bot: ["ximeng", "xiling", "kairi", "chenluo"], sup: ["pulis", "gaoerde", "yanxin", "selians", "chaolin"] };
 export const fitRole = (id) => Object.keys(FIT).sort((a, b) => (FIT[a].indexOf(id) + 1 || 99) - (FIT[b].indexOf(id) + 1 || 99))[0];
 /* 十个人怎么排：我定了角色和位置，剩下的按位置挑合适的，不重复 */
 function draft(mine, role) {
@@ -190,10 +191,10 @@ export function createMoba(canvas, o) {
     if (v.still && h.src === "atk" && u && u.kind === "hero") dmg += 0.32 * u.st.ap; /* 法师点塔也有用 */
     const wall = v.guardT > 0 ? v.guardA : v.run && v.run.o.guard ? v.run.a : null; if (wall != null && !dot && h.src !== "tower" && Math.abs(diff(a + Math.PI, wall)) < 1.25) { if (!(v.tipT > S.time)) { v.tipT = S.time + 0.4; E.tag(v, "挡住", "#ffe3a0"); } E.burst(v.x + cos(wall) * 40, v.y + sin(wall) * 40, "#ffe9b8", 5, 160, 26); E.snd(v)?.block(); return false; }
     let crit = false; if (u && u.kind === "hero") { const s = u.st; if (h.crit && s.crit > 0 && Math.random() < s.crit) { crit = true; dmg *= 1.75 + s.critD; } if (!h.raw) { dmg *= (1 + s.amp) * (u.K.mul ? u.K.mul(E, u, v, h) : 1) * (u.me && !o.auto ? 1 : u.L.pow); for (const f of u.hook.mul) dmg *= f(E, u, v, h); } if (v.kind === "beast") dmg *= 1 + (u.hunt || 0); }
-    h.type = ty; h.dmg = dmg; h.ang = a; h.crit2 = crit; if (H && v.K.hurt && v.K.hurt(E, v, h, u) === false) return false; if (H && !dot) for (const f of v.hook.hurt) f(E, v, h, u); dmg = h.dmg;
-    if (ty !== "true") { const s = u && u.st, base = Math.max(0, (H ? v.st[ty === "ad" ? "def" : "res"] : v[ty === "ad" ? "def" : "res"] || 0)), d = Math.max(0, base * (1 - (s ? s[ty === "ad" ? "penP" : "mpenP"] : 0)) - (s ? s[ty === "ad" ? "pen" : "mpen"] : 0)); dmg *= 600 / (600 + d); } if (H) dmg *= 1 - clamp(v.st.dr || 0, -0.5, 0.7); if (v.still) dmg *= (v.safe ? 0.12 : v.lone ? 0.42 : 1) * (1 + 0.2 * Math.max(0, mins() - 8)); /* 8 分钟以后塔一分钟比一分钟脆，免得拖太久 */ dmg *= rand(0.98, 1.02);
-    let n = Math.max(1, Math.round(dmg)); const all = n; if (H) { if (ty === "ap" && v.magic > 0) { const q = Math.min(v.magic, n); v.magic -= q; n -= q; } if (v.shield > 0 && n > 0) { const q = Math.min(v.shield, n); v.shield -= q; n -= q; if (v.shield <= 0) { v.shield = 0; v.shieldEnd = null; E.snd(v)?.shieldBreak(); E.burst(v.x, v.y, "#ffffff", 8, 200, 30); } } }
-    v.hp -= n; if (v.lockT > 0 && v.hp < 1) v.hp = 1; if (H) v.taken += all; v.hurtAt = S.time; if (v.shakeT != null) v.shakeT = 0.12; if (v.recall && !dot) v.recall = 0;
+    h.type = ty; h.dmg = dmg; h.ang = a; h.crit2 = crit; const raw = dmg; if (H && v.K.hurt && v.K.hurt(E, v, h, u) === false) return false; if (H && !dot) for (const f of v.hook.hurt) f(E, v, h, u); dmg = h.pure ? Math.max(raw, h.dmg) * (H ? tankMul(v.char, h) : 1) : h.dmg; /* pure：真伤（岩谷），少掉血的、护盾都不算 */
+    if (ty !== "true") { const s = u && u.st, base = Math.max(0, (H ? v.st[ty === "ad" ? "def" : "res"] : v[ty === "ad" ? "def" : "res"] || 0)), d = Math.max(0, base * (1 - (s ? s[ty === "ad" ? "penP" : "mpenP"] : 0)) - (s ? s[ty === "ad" ? "pen" : "mpen"] : 0)); dmg *= 600 / (600 + d); } if (H) dmg *= 1 - clamp(v.st.dr || 0, -0.5, h.pure ? 0 : 0.7); if (v.still) dmg *= (v.safe ? 0.12 : v.lone ? 0.42 : 1) * (1 + 0.2 * Math.max(0, mins() - 8)); /* 8 分钟以后塔一分钟比一分钟脆，免得拖太久 */ dmg *= rand(0.98, 1.02);
+    let n = Math.max(1, Math.round(dmg)); const all = n; if (H && !h.pure) { if (ty === "ap" && v.magic > 0) { const q = Math.min(v.magic, n); v.magic -= q; n -= q; } if (v.shield > 0 && n > 0) { const q = Math.min(v.shield, n); v.shield -= q; n -= q; if (v.shield <= 0) { v.shield = 0; v.shieldEnd = null; E.snd(v)?.shieldBreak(); E.burst(v.x, v.y, "#ffffff", 8, 200, 30); } } }
+    v.hp -= n; if (v.lockT > 0 && v.hp < 1 && !h.noLock) v.hp = 1; if (H) v.taken += all; v.hurtAt = S.time; if (v.shakeT != null) v.shakeT = 0.12; if (v.recall && !dot) v.recall = 0;
     if (u && u.kind === "hero") { v.hitBy.set(u.id, S.time); u.hitAt = S.time; if (H) { u.dealt += all; u.aggro = S.time + 2.2; u.heroAt = S.time; v.heroAt = S.time; v.hurtBy = u; } if (h.src === "atk" && u.st.ls > 0) suck(u, all * u.st.ls * (v.still ? 0 : 1)); else if (skill && (u.st.sv > 0 || (ty === "ad" && u.st.ls > 0))) suck(u, all * (ty === "ap" ? u.st.sv : u.st.ls * 0.4) * (H ? 1 : 0.4)); }
     if (!dot) {
       if (H) v.seenT = Math.max(v.seenT, 1); if (h.kb) E.push(v, a, h.kb); if (h.lift) E.lift(v, h.lift); if (h.stun) stun(v, h.stun, h.laugh); if (h.slow) E.slow(v, h.slow[0], h.slow[1]); if (h.root) E.root(v, h.root); if (h.seal) E.seal(v, h.seal); if (h.burn && u) E.burn(v, u, h.burn[0], h.burn[1], ty); if (h.mark && H) { v.marks = Math.min(5, (v.marks || 0) + h.mark); v.markT = 8; }

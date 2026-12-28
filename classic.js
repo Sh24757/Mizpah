@@ -1,11 +1,11 @@
 // 经典造型：每个角色照人设各画各的（2026-12-25 重画，以前是同一个小人换颜色）。竞技场 fighter.js 和不死长夜 game.js 共用。
 // 只管样子：动作、判定、武器长短都不在这里。坐标：脚底 0，胯 -24，肩 -56，头心 (2,-67) 半径 11，朝右。
 // 手臂坐标：肩在原点，手在 (0,18)，武器往 +y 伸。没登记的人（剧情里的路人）用最早那个小人的样子。
-import { drawHelmet } from "./moves.js?v=1798419010";
-import { handOf, handB, tipOf } from "./strikes.js?v=1798419010";
-import { shaftOf, holdFx } from "./holds.js?v=1798419010";
-import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798419010";
-import { ximengHair, ear, xiancaiHair, ribbonBow, blush, shade } from "./hair.js?v=1798419010";
+import { drawHelmet } from "./moves.js?v=1798484459";
+import { handOf, handB, tipOf } from "./strikes.js?v=1798484459";
+import { shaftOf, holdFx } from "./holds.js?v=1798484459";
+import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798484459";
+import { ximengHair, ear, xiancaiHair, ribbonBow, blush, shade } from "./hair.js?v=1798484459";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
@@ -118,6 +118,13 @@ const LOOKS = {
       fill(g, "#ddd2ba", "M1 -74L14 -74L15 -63L10 -56L4 -57L1 -64Z"); line(g, "#8f8268", 1.2, "M10 -73L8 -68M5 -60L10 -60"); line(g, "#4b3a28", 1.6, "M1 -70L-10 -72"); },
     over(g) { fill(g, "#9ba0aa", "M-15 -48Q-14 -59 -4 -58L-1 -49Q-8 -45 -15 -48Z"); },
     armW: 7, blade(g, C, L) { line(g, "#7a5a38", 3.5, `M0 8L0 ${L - 12}`); fill(g, C.blade, `M0 ${L + 2}L-5 ${L - 11}L0 ${L - 15}L5 ${L - 11}Z`); fill(g, "#a03a34", `M-3 ${L - 17}h6v4h-6z`); } },
+  yangu: { legs: ["#5b4c38", 6.4, "#3d3226"], fore: "#e2c197", /* 岩心之子，却是一身种地的打扮：挽着袖子，斗笠背在背后，腰上挂个酒葫芦，只有一边肩上留了块石甲 */
+    back(g, C, s) { cape(g, C.cloakDark, s, { len: 27, wide: 5, hem: "rag" }); fill(g, "#c9a763", "M-12.6 -66.6Q-17 -57 -26.6 -50.4Q-15.6 -44 -6.4 -33.6L-4.6 -36L-8.8 -50L-10 -66Z"); line(g, "#9c7a3c", 1.2, "M-26 -50.4L-9 -58.6M-26 -50.4L-8.4 -51.6M-26 -50.4L-7 -43"); line(g, "#8a6a34", 1.8, "M-11.4 -66.4Q-9.8 -49 -5.4 -34.4"); },
+    torso(g, C) { fill(g, C.cloak, "M-12 -20L-10 -56L11 -56L13 -20L6 -23L1 -18L-5 -23Z"); fill(g, "#e6d8ba", "M1 -56L9 -56L5 -43Z"); line(g, C.cloakDark, 1.8, "M9 -56L-3 -34M5 -43L6 -36"); fill(g, "#a4543a", "M-11 -36h23.4v5h-23.4z"); fill(g, "#a4543a", "M-8 -31l4 0l-2 9l-4 -1z"); dot(g, "#c98f42", 9.6, -25.4, 3.6); dot(g, "#c98f42", 9.2, -30, 2.3); line(g, "#7a2e1e", 1.4, "M7.4 -28.4L11.6 -28.4"); },
+    head(g, C) { face(g, C); fill(g, C.hair, "M-11 -62L-12.6 -74Q-9 -84 2 -83Q13 -82 13.4 -73L8 -75.6L2 -72.6L-5 -73L-6.4 -62Z"); dot(g, C.hair, -5, -84.4, 4.6); line(g, "#a4543a", 2, "M-9 -81L-1.4 -83"); line(g, "#3a3028", 1.5, "M6 -71.4L11.4 -70.4"); line(g, "#8f6f50", 1.2, "M4.4 -60.6Q7.4 -59.4 10.4 -60.6"); },
+    over(g) { fill(g, "#a09684", "M-15.6 -49L-14 -58.4L-6 -61.6L0 -57L-1.6 -49L-9 -46.4Z"); fill(g, "#7d7363", "M-15.6 -49L-8.6 -52L-1.6 -49L-9 -46.4Z"); line(g, "#c9bfa9", 1.3, "M-13 -57.4L-6.4 -60L-1 -56.6"); },
+    armW: 6.4, blade(g, C, L, s) { /* 戏刃：没有护手的长刀，柄上缠着旧布，刀锋一线暗红 */
+      line(g, "#6b4c34", 4, "M0 9L0 20"); line(g, "#d8c9a4", 1.4, "M-2 11.4L2 13M-2 14.4L2 16M-2 17.4L2 19"); g.fillStyle = C.blade; g.beginPath(); g.moveTo(-2.6, 20.5); g.lineTo(-2.8, L - 13); g.quadraticCurveTo(-2.4, L - 4, 3.4, L); g.lineTo(3.2, 20.5); g.fill(); g.shadowBlur = 0; line(g, "#b9ad97", 1.3, `M-1.2 23L-1.4 ${L - 13}`); line(g, "#c2442e", 1.3, `M2.6 23L2.8 ${L - 3}`); void s; } },
   pulis: { legs: ["#4a3b30", 5.5, "#7a5a3c"],
     back: (g, C, s) => cape(g, C.cloakDark, s, { len: 38, wide: 8, hem: "rag" }),
     torso(g) { /* 百衲衣：一块一块拼起来的 */

@@ -6,8 +6,8 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798419010";
-import { skinOf } from "./skins.js?v=1798419010";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798484459";
+import { skinOf } from "./skins.js?v=1798484459";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -97,6 +97,12 @@ const HOLD = {
     run: (m) => ({ hand: [9, -33 + m.sn * 0.8], w: -4 + m.sn * 2, off: m.guard ? [17, -43] : null, tail: 26, lean: 16 }),
     jump: (m) => ({ hand: [15, -58], w: 46 - m.up * 10, off: m.guard ? [17, -45] : null, tail: 24, lean: 9, tuck: 0.4 }),
     block: () => ({ hand: [4, -34], w: -3, off: [17, -42], tail: 22, lean: 4, leg: 0.85, y: 2 }) /* 举盾：矮下身子，矛收在腰边 */
+  },
+  /* 岩谷：两只手握着刀，刀尖朝后拖在脚边，低着头，像刚从地里回来。跑起来刀横在身后，跳起来像抡锄头 */
+  yangu: {
+    idle: (m) => ({ hand: [9, -33 + m.b * 0.5], w: 142 + wob(m, 1.2, 1.5), two: true, lean: 7, leg: 0.55, y: 1 }),
+    run: (m) => ({ hand: [-11, -36 + m.sn], w: 172 + m.sn * 3, off: [15 + m.sn * 6, -40], lean: 18 }),
+    jump: (m) => ({ hand: [4, -71], w: -140 - m.up * 12, two: true, lean: -6, tuck: 0.5 })
   },
   /* 普利斯：捏着针往下扎的手势，红线牵在另一只手上。跑起来把针斜插在背后，空出两只手；跳起来针尖朝前 */
   pulis: {

@@ -3,13 +3,15 @@
    一个角色一段：
      hp 血、spd 跑多快、ammo 几格弹药、reload 几秒回一格、dash 妙具冷却、need 打中几下攒满大招
      reach 打得到多远、range 想站多远打、kite 离敌人至少多远（远程才写）—— 人机照这几个走位
+     真伤：打人时带上 pure（不管减伤、不管护盾），再带 noLock 就连塞连斯锁着的血也砍得穿（岩谷）
      aim 瞄准时地上画什么：arc 扇形、line 一条、fan 散开、ring 自己身边一圈、spot 落在一个地方、self 只对自己用；r 多远，a 张多开，w 半宽，R 落点多大
      time(u, n) 第 n 下普攻：t 一共多久，a0 几秒打出去，a1 收手，lock 多久后能接下一下
      fire 打出去的那一刻；go 妙具；again 妙具冷却里再按一次；sup 大招（pw 威力倍数：尘洛复刻别人的是 0.8）；supT 大招的动作 [多久, 打出去, 收手]
      tick 每一帧；hurt 挨打前（改 h.dmg，返回 false = 这一下不算）；deal 打中以后；mul 伤害倍数；down 要倒下时（返回 true = 没倒）
      wantSup 人机什么时候放大招（返回 [角度, 落点偏移]），wantDash 人机什么时候用妙具（in 冲上去 / out 躲开）
    E 是 brawl.js 给的工具箱（打扇形、打一条线、丢东西、地上留一片、击退、眩晕、减速、灼烧、护盾、特效……），画特效的小函数在 brawl-fx.js。 */
-import * as F from "./brawl-fx.js?v=1798419010";
+import * as F from "./brawl-fx.js?v=1798484459";
+import { WRATH_DEF } from "./yangu.js?v=1798484459";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, cos = Math.cos, sin = Math.sin, { ink, out } = F;
 const HAND = 27; /* 出手的地方离地多高 */
@@ -21,7 +23,7 @@ const swipe = (E, u, a, r, half, dir, thick, c0, c1, t = 0.28, lean = 0.14) => E
 const addPool = (E, u, x, y, t = 5) => { const mine = E.S.zones.filter((z) => z.u === u && z.kind === "pool"); if (mine.length >= 3) mine[0].t = Math.min(mine[0].t, 0.3); E.zone({ u, x, y, r: 66, t, kind: "pool", slow: 0.35, dps: 170, heal: 220, draw: (g, z) => F.pool(g, z.x, z.y, z.r, z.age, Math.min(1, (z.T - z.t) * 5, z.t * 2)) }); E.snd(u)?.shoot(null, "pool"); };
 const pools = (E, u) => E.S.zones.filter((z) => z.u === u && z.kind === "pool" && z.t > 0.25);
 
-/* ================= 十三个人 ================= */
+/* ================= 十四个人 ================= */
 export const KITS = {};
 const kit = (id, o) => { KITS[id] = { id, ammo: 3, reload: 1.3, dash: 6, need: 5, slow: 0.92, reach: 130, range: 95, kite: 0, sound: "swing", supT: [0.6, 0.12, 0.34], go(E, u, a) { E.run(u, a, 175, 0.22); }, ...o }; }; /* go 不写就是往前冲一段 */
 const quick = (u, n) => (n === 2 ? { t: 0.4, a0: 0.12, a1: 0.22, lock: 0.32 } : { t: 0.3, a0: 0.07, a1: 0.16, lock: 0.22 });
@@ -281,4 +283,35 @@ kit("xiling", {
     E.ring(x, y, 165, { u, dmg: 450 * pw, stun: 1.25, laugh: true, charge: 0 }); for (const m of E.allies(u, 220)) E.heal(m, 900 * pw); E.fx({ t: 0.8, laugh: [x, y, 170], draw: (g, k) => { F.shock(g, x, y, 170, k, "#ffd24a", 15, 40); for (let i = 0; i < 9; i++) { const q = i * TAU / 9 + k * 2, r = 150 * out(k); F.spin(g, "orb2", x + cos(q) * r, y + sin(q) * r, 26 + 30 * sin(k * Math.PI), q, 0, 1 - k * 0.7); } } });
   },
   wantSup: (E, u, t, d) => { if (d > 500) return null; return [E.ang(u, t), [t.x + t.vx * 0.1 - u.x, t.y + t.vy * 0.1 - u.y]]; }, wantDash: "out"
+});
+
+/* 岩谷：没有护手的长刀。挨打攒怒气，满了接下来三刀是真伤 */
+const TANK = WRATH_DEF.tank; /* 真伤打重装再乘多少；尘洛复刻的止戈没有 */
+const RED = ["#ffe9d2", "#ff6a3c"], CLAY = ["#fff4dc", "#d8a25a"];
+const rage = (E, u, v) => { if (u.k.cuts > 0) return; u.k.wrath = Math.min(100, (u.k.wrath || 0) + v); if (u.k.wrath < 100) return; u.k.cuts = 3; E.tag(u, "忍无可忍", "#ff9d6e", true); E.snd(u)?.empower(); E.fx({ t: 0.5, draw: (g, k) => F.shock(g, u.x, u.y, 80, k, "#ff6a3c", 8, 30) }); };
+kit("yangu", {
+  hp: 4500, spd: 234, reload: 1.15, need: 5, dash: 5, reach: 146, range: 104, supT: [0.78, 0.3, 0.46],
+  aim: { atk: { k: "arc", r: 146, a: 1.8 }, sup: { k: "line", r: 240, w: 46 } },
+  say: { atk: ["三刀", "长刀左右各一刀，第三刀从上往下劈"], dash: ["戏刃", "往前一步，抬手，一刀真伤：少掉血的本事和护盾都不管用"], sup: ["止戈", "向前一刀真伤，怒气越多越痛，砍完怒气清空；塞连斯打不死的时候也砍得死"], trait: ["忍", "挨打攒怒气，1.5 秒没出手再挨打攒得更快；攒满以后，接下来打中的 3 刀变成真伤。真伤打重装再疼五成"] },
+  time: (u, n) => (n === 2 ? { t: 0.44, a0: 0.14, a1: 0.25, lock: 0.36 } : { t: 0.32, a0: 0.08, a1: 0.17, lock: 0.24 }),
+  begin(E, u) { u.k.actAt = E.S.time; },
+  fire(E, u, a, n) {
+    const hot = u.k.cuts > 0, [c0, c1] = hot ? RED : CLAY, r = 146;
+    if (n === 2) { E.fx({ t: 0.32, draw: (g, k) => F.chop(g, u.x, u.y, HAND, r * 1.04, a, k, 0.42, c0, c1) }); E.dust(u.x + cos(a) * r * 0.8, u.y + sin(a) * r * 0.8, 3); if (hot) E.fx({ t: 0.5, draw: (g, k) => F.cracks(g, u.x + cos(a) * r * 0.8, u.y + sin(a) * r * 0.8, 44, k, 7, "#5a4636", "#ff7a3c") }); } else swipe(E, u, a, r, 0.95, n === 1 ? -1 : 1, hot ? 0.42 : 0.3, c0, c1);
+    const H = E.arc(u, a, r, n === 2 ? 1.3 : 1.8, { dmg: (n === 2 ? 620 : 540) * (hot ? 1.1 : 1), kb: n === 2 ? 220 : 90, heavy: n === 2 || hot, pure: hot, tank: TANK });
+    if (hot && H.length) { u.k.cuts--; u.k.wrath = u.k.cuts * 100 / 3; } else if (H.length) rage(E, u, 8);
+  },
+  hurt(E, u, h) { if (!h.dot) rage(E, u, (E.S.time - (u.k.actAt ?? -9) > 1.5 ? 52 : 26) * clamp(h.dmg / 500, 0.25, 1.3)); },
+  aura: (u) => (u.k.cuts > 0 ? "#ff6a3c" : null), bar: (u) => [(u.k.wrath || 0) / 100, u.k.cuts > 0 ? "#ffd98a" : "#e0604a"],
+  go(E, u, a) {
+    u.k.actAt = E.S.time; E.run(u, a, 105, 0.2, { trail: "#d8a25a", inv: false }); E.later(u, 0.2, () => { E.act(u, 2, [0.42, 0.14, 0.25], a); E.later(u, 0.14, () => { u.k.actAt = E.S.time; E.snd(u)?.swing(true, "yangu"); E.fx({ t: 0.34, draw: (g, k) => F.chop(g, u.x, u.y, HAND, 172, a, k, 0.36, ...RED) }); const x = u.x + cos(a) * 128, y = u.y + sin(a) * 128; E.fx({ t: 0.5, draw: (g, k) => F.cracks(g, x, y, 46, k, 7, "#5a4636", "#ff7a3c") }); E.line(u, a, 166, 30, { dmg: 700, kb: 200, heavy: true, pure: true, tank: TANK }); }); });
+  },
+  sup(E, u, a, v, pw) {
+    u.k.actAt = E.S.time; E.later(u, 0.3, () => {
+      const w = (u.k.wrath || 0) / 100; u.k.wrath = 0; u.k.cuts = 0; E.shake(u, 9); E.fx({ t: 0.42, draw: (g, k) => F.chop(g, u.x, u.y, HAND + 6, 252, a, k, 0.4 + 0.16 * w, ...RED) });
+      for (let i = 1; i <= 3; i++) { const x = u.x + cos(a) * 78 * i, y = u.y + sin(a) * 78 * i; E.fx({ t: 0.7, draw: (g, k) => F.cracks(g, x, y, 36 + 12 * i, k, 8, "#5a4636", "#ff7a3c") }); E.dust(x, y, 3); }
+      E.line(u, a, 246, 46, { dmg: (980 + 900 * w) * pw, kb: 340, heavy: true, pure: true, tank: u.K === KITS.yangu ? TANK : 0, noLock: true, smash: 30, charge: 0 });
+    });
+  },
+  wantSup: (E, u, t, d) => (d < 215 && ((u.k.wrath || 0) > 55 || t.hp < 1250 || u.hp < u.max * 0.4) ? [E.ang(u, t)] : null), wantDash: "in"
 });
