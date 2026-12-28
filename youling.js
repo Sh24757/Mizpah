@@ -1,12 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798416506";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins } from "./skins.js?v=1798416506";
-import { questSay, QUEST_INFO } from "./quests.js?v=1798416506";
-import { SPELLS } from "./spells.js?v=1798416506";
-import { ownOf } from "./talents.js?v=1798416506";
-import { keysFor, keyName } from "./keybinds.js?v=1798416506";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798416506";
-import { STORY_OPEN } from "./switches.js?v=1798416506";
-import { h } from "./util.js?v=1798416506";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798419010";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins } from "./skins.js?v=1798419010";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798419010";
+import { SPELLS } from "./spells.js?v=1798419010";
+import { ownOf } from "./talents.js?v=1798419010";
+import { keysFor, keyName } from "./keybinds.js?v=1798419010";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798419010";
+import { STORY_OPEN } from "./switches.js?v=1798419010";
+import { h } from "./util.js?v=1798419010";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -77,7 +77,7 @@ const heroList = k => CHARACTERS.filter(c=>kind(c)===k).map(c=>heroName(c)+(hero
 /* 皮肤多少钱：最便宜到最贵（只收曙光的不算） */
 const skinRange = () => { const L=Object.values(SKIN_PRICE).filter(n=>n>0); return wan(Math.min(...L))+"到"+gemSay(Math.max(...L)); };
 /* 单独起了名字的皮肤（雪兔、糖霜、源王……）：直接问它多少钱 */
-const namedSkin = q => { for(const c of CHARACTERS) for(const k of allSkinsFor(c)){ const name=SKIN_INFO[k].name; if(name.length>1&&!["illustrated","optimized","pixel","smooth","classic"].includes(k)&&q.includes(name)) return {who:c,k,name}; } return null; };
+const namedSkin = q => { for(const c of CHARACTERS) for(const k of allSkinsFor(c)){ const name=SKIN_INFO[k].name; if(name.length>1&&!["illustrated","optimized","pixel","smooth","classic"].includes(k)&&(q.includes(name)||SKIN_INFO[k].nick&&q.includes(SKIN_INFO[k].nick))) return {who:c,k,name}; } return null; };
 const dawnWins = () => "普通给 "+DAWN.win.normal+" 个，困难 "+DAWN.win.hard+" 个，归弃 "+DAWN.win.abyss+" 个";
 
 /* 招式说明：按句号切，免得切在分号上半句话 */

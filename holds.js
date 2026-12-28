@@ -6,7 +6,8 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798416506";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798419010";
+import { skinOf } from "./skins.js?v=1798419010";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -67,6 +68,17 @@ const HOLD = {
         lean: s * 4 * (1 - k) + 15 * k + 4 * u - 13 * f - 8 * Math.max(0, -v), leg: 0.75 + 0.35 * k, y: 3 * k + 4 * u - 2 * f + 9 * sq };
     }
   },
+  /* 藤希「鹿铃」：一只手拄着手杖，另一只手牵着鹿。风势满了站在雪板上：鹿在前面拉，手就往前伸着绳子，手杖拖在身后当舵（m.c.lead 鹿在哪边：1 前面，-1 后面） */
+  "tengxi-deer": {
+    idle: (m) => ({ hand: [20, -42], w: -80 + wob(m, 1.2, 1.7), off: [-18, -39 + m.b * 0.6], tail: 26, pin: true, lean: -1 + wob(m, 1.6, 2.3), leg: 0.35 }),
+    run: (m) => ({ hand: [17, -45 + m.sn], w: -52 + m.sn * 8, off: [-20, -43 - m.sn * 2], tail: 15, lean: 11 }),
+    jump: (m) => ({ hand: [13, -70], w: -74 + wob(m, 6, 4), off: [-20, -45 + m.up * 5], tail: 17, lean: -6, tuck: 0.8 }),
+    cloud: (m) => {
+      const { v, air, up, sq } = m.c, k = smooth(Math.max(0, Math.min(1, Math.max(v * 1.25, air)))), f = smooth(((m.c.lead ?? -1) + 1) / 2), s = Math.sin(m.an * 2.2), w = Math.sin(m.an * 9) * k, u = Math.max(0, up), d = Math.max(0, -up), mix = (a, b, q) => a + (b - a) * q;
+      return { hand: [mix(20, -13, k) + 2 * u - 3 * d, mix(-43, -42, k) + 26 * k * (1 - k) * -1 + 3 * u - 16 * d + w * 0.6], w: mix(-80 + s, -204, k) + 40 * d - 6 * u + w * 2, off: [mix(-18, 30, f) - 2 * d, mix(-40, -47, f) + 3 * u - 8 * d - w * 0.8], tail: mix(27, 12, k), behind: k > 0.6,
+        lean: s * 2 * (1 - k) + (4 - 14 * f) * k + 3 * u - 7 * d - 8 * Math.max(0, -v), leg: 0.6 + 0.5 * k, y: 4 * k + 4 * u - 2 * d + 9 * sq };
+    }
+  },
   /* 尘洛：杖子当手杖拄在身前，另一只手绕到背后托着那本书。跑起来把杖夹在胳膊下面，跳起来杖竖在面前 */
   chenluo: {
     idle: (m) => ({ hand: [18, -36], w: -88, off: [-17, -35 + m.b * 0.4], tail: 35, pin: true, lean: 1, leg: 0.3 }),
@@ -110,13 +122,14 @@ for (const id in HOLD) { const h = HOLD[id].idle({ b: 0, an: 0, ph: 0, sn: 0, up
 const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5] };
 export const shaftOf = (ch) => SHAFT[ch.id] || null;
 
+const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
 export const holdsAim = (ch) => !!(ch && HOLD[ch.id] && HOLD[ch.id].aim); /* 瞄准时也有自己的姿势（喜灵） */
 export const hasHold = (ch) => !!(ch && HOLD[ch.id] && !ch.unarmed);
 const angle = (p, h) => { const dx = h[0] - p[0], dy = h[1] - p[1]; return [Math.atan2(dy, dx), Math.max(3, Math.min(22, Math.hypot(dx, dy)))]; };
 
 /* 照表算出一个姿势（和 strikes.js 出招的姿势一样的写法）。bodyY：骨架小人跑、跳的时候身子上下由骨架管，把现在的高低告诉这里 */
 function make(ch, name, m, ground, bodyY, tip, dash) {
-  const h = HOLD[ch.id][name](m), rig = bodyY != null;
+  const h = setOf(ch)[name](m), rig = bodyY != null;
   const q = { arm: 0, r: 20, w: h.w * RAD, lean: ((h.lean || 0) + (tip || 0)) * RAD, x: 0, y: rig ? bodyY : h.y || 0, leg: name === "run" ? m.sn * 0.8 : h.leg ?? 0.4, oa: 150 * RAD, or: 8, ow: (h.ow ?? 150) * RAD, rot: 0, tuck: ground ? 0 : h.tuck || 0, ws: 1, sh: 0 };
   if (ground && name !== "run" && !rig) q.y += 1.2 + m.b * 1.2; /* 呼吸：身子一沉一浮，脚不动 */
   settle(q, ground && !rig); /* 腿分得越开胯越低 */
@@ -136,7 +149,7 @@ function make(ch, name, m, ground, bodyY, tip, dash) {
 const RESTS = new Map();
 export function restHold(ch, bare) {
   if (!hasHold(ch)) return null;
-  const id = bare ? ch.id + "-" : ch.id; let q = RESTS.get(id); if (!q) RESTS.set(id, q = make(ch, "idle", { b: 0, an: 0, ph: 0, sn: 0, up: 0, bare: !!bare }, true)); return q;
+  const id = (bare ? ch.id + "-" : ch.id) + (setOf(ch) === HOLD[ch.id] ? "" : "+"); let q = RESTS.get(id); if (!q) RESTS.set(id, q = make(ch, "idle", { b: 0, an: 0, ph: 0, sn: 0, up: 0, bare: !!bare }, true)); return q;
 }
 
 const UP = -60 * RAD; /* 大招起手：武器都从前上方抡过去，不从背后绕 */
@@ -172,7 +185,7 @@ function span(st, a, b) {
    mem 记着上一刻姿势的东西，和出招共用：换姿势、出招、收招都从手停的地方接着走 */
 export function holdOf(ch, st, o) {
   if (!hasHold(ch)) return null;
-  const H = HOLD[ch.id], cl = o.cloud && H.cloud && (st === "idle" || st === "run" || st === "jump") ? o.cloud : null, now = cl ? "cloud" : o.bare ? st + "-" : st; /* 踩在云上：站、跑、跳是同一个姿势慢慢变 */
+  const H = setOf(ch), cl = o.cloud && H.cloud && (st === "idle" || st === "run" || st === "jump") ? o.cloud : null, now = cl ? "cloud" : o.bare ? st + "-" : st; /* 踩在云上：站、跑、跳是同一个姿势慢慢变 */
   const air = o.ground === false && !cl, d = st === "dodge" ? o.dash : null, name0 = cl ? "cloud" : d ? d.up ? "jump" : "run" : H[st] ? air ? "jump" : st : ALSO[st]; if (!name0) return null; /* 从台子边上走下去、挂在梯子上：脚下没东西，拄着的、拖着的都收起来 */
   const an = o.anim || 0, mem = o.mem, run = !d && name0 === "run", back = run && (o.vx || 0) < -20, ph = d ? 0 : o.phase ?? an * 14, name = back ? "idle" : name0; /* 倒着走：武器还是端在身前 */
   const m = { b: Math.sin(an * 3), an, ph, sn: Math.sin(ph), guard: !!o.guard, bare: !!o.bare, up: d ? 0 : Math.max(-1, Math.min(1, -(o.vy || 0) / 500)) };

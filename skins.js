@@ -1,12 +1,12 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798416506";
-import { ART, ANIM } from "./art.js?v=1798416506";
-import { pixelOn, animNew } from "./pixel.js?v=1798416506";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798419010";
+import { ART, ANIM } from "./art.js?v=1798419010";
+import { pixelOn, animNew } from "./pixel.js?v=1798419010";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798416506";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798416506";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798419010";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798419010";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -23,6 +23,7 @@ export const SKIN_INFO = {
   winter: { name: "糖霜", tag: "冬日", desc: () => "毛线帽、毛领短袄，背着百衲布缝的大礼物袋：挨打时袋子把喜灵装走，留下个礼物盒；闪避跳上小雪橇。拐杖是红白条的糖，丢出去的是会笑的铃铛，打中开一朵冰花。大招是一整朵雪花，笑停的人扣一顶小帽子。" },
   hare: { name: "雪兔", tag: "三色可换", tints: [["white", "雪白", "#f4f7ff"], ["blue", "冰蓝", "#9cc3ee"], ["orange", "蜜橙", "#f3a65c"]], zoom: 0.9, /* 预览图拉远一点，耳朵才放得下 */ desc: () => "一整件兔耳绒大衣，两把短刀是胡萝卜。出刀扬雪，打中盖一个兔爪印，敌人头上点的是兔子灯。钻进雪里只露两只耳朵；大招把灯放上天，炸出一只兔子样的烟花。" },
   aurora: { name: "极光", tag: "冬日", desc: () => "大号羽绒服，护目镜推在乱头发上，围巾是一截极光，剑是一整块透光的冰。挥剑挂出一片光，打中像冰面裂开。跑起来脚下结冰，二段跳踩一块浮冰。破魔是满天极光；在空中放，极光往四面八方射出去。" },
+  deer: { name: "鹿铃", nick: "驯鹿", tag: "冬日", zoom: 0.8, side: 34, /* 预览图拉远一点、往旁边挪一点，鹿才放得下 */ desc: () => "麂皮短大衣，两条麻花辫，发箍上一对小鹿角，手里牵着一头红鼻子驯鹿。平时它跟在身后；风势满了，它跑到前面拉着藤希滑雪；追云是低头用角顶着人跑。鞭子换成一串松枝铃铛；乘风时鹿角发亮，一群光鹿从身后跑过。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
   optimized: { name: "优化版", tag: "专属造型", desc: (c) => `${c.name}的专属优化版：${OPTIMIZED_LOOKS[c.id]}。衣服、头饰随身体动作，保留现有出招节奏。` },
@@ -34,7 +35,7 @@ export const SKIN_INFO = {
 
 /* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, hare: 100000, aurora: { quest: "aurora" }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, hare: 100000, deer: 100000, aurora: { quest: "aurora" }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -55,7 +56,7 @@ export function loadSkinSave(p) {
 export function allSkinsFor(c, all) {
   if (c?.tide) return ["tideIllustrated", "optimized", "pixel", "smooth", "classic"];
   const choices = [];
-  if (c?.id === "tengxi") choices.push("forestChild");
+  if (c?.id === "tengxi") choices.push("forestChild", "deer"); /* deer：冬天的皮肤「鹿铃」，样子在 winter-deer.js，鹿在 winter-reindeer.js，特效在 winter-deer-fx.js */
   if (c?.id === "yanxin") choices.push("sourceKing");
   if (c?.id === "ximeng") choices.push("king");
   if (c?.id === "xiling") choices.push("winter"); /* 冬天的皮肤，样子在 winter-looks.js */

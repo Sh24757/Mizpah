@@ -6,16 +6,17 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798416506";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798416506";
-import { mendOf } from "./pulis.js?v=1798416506";
-import { skinOf } from "./skins.js?v=1798416506";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798416506";
-import { sledPose } from "./winter-sled.js?v=1798416506";
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798416506";
-import { dashPose } from "./moves.js?v=1798416506";
-import { KEEP } from "./cloud.js?v=1798416506";
-import { sfx } from "./sfx.js?v=1798416506";
+import { guardMv, drawWall } from "./gaoerde.js?v=1798419010";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798419010";
+import { mendOf } from "./pulis.js?v=1798419010";
+import { skinOf } from "./skins.js?v=1798419010";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798419010";
+import { sledPose } from "./winter-sled.js?v=1798419010";
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798419010"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798419010";
+import { dashPose } from "./moves.js?v=1798419010";
+import { KEEP } from "./cloud.js?v=1798419010";
+import { sfx } from "./sfx.js?v=1798419010";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -390,10 +391,13 @@ function windKit(char, A) {
       P.face = dx; cd = ride > 0 ? W.rideCd : A.cd(A.m().v_chase ? 1.5 : W.chaseCd); if (!(ride > 0)) wind = A.m().v_chase ? wind / 2 : 0; /* 天赋·追云：冷却减半、只花一半风势 */
       ch = { v: dx * W.chaseSpd, T: dist / W.chaseSpd, hit: new Set(), car: [], cap: A.m().v_train ? 6 : 1, pw: (A.m().v_train ? 1.5 : 1) * atkUp(A) }; /* car 顶着的怪；天赋·卷云：一串都顶走 */
       P.act = (P.act || 0) + 1; P.st = "chase"; P.t = 0; P.move = null; P.queued = false; P.lungeT = 0; P.dashPose = dashPose(dx, 0, P.face); lastX = P.x;
-      A.burst(P.x, P.y - 20, char.colors.glow, 10 + Math.round(12 * k), 240); S.shake = Math.max(S.shake, 2 + 3 * k); sfx.dodge(char.id); A.B().heavy({ force: true });
+      A.burst(P.x, P.y - 20, P._deer ? "#fff0cf" : char.colors.glow, 10 + Math.round(12 * k), 240); S.shake = Math.max(S.shake, 2 + 3 * k); sfx.dodge(char.id); A.B().heavy({ force: true });
       return true;
     },
     busy: () => A.P().st === "chase",
+    ram: () => (A.P().st === "chase" && ch && A.P().t < ch.T ? Math.sign(ch.v) || A.P().face : 0), /* 正往哪边冲（0 = 没在冲）。「鹿铃」画鹿用 */
+    big: () => ride,
+    rig: () => { const P = A.P(); return P._deer ? { lead: P.deer, pose: deerPose(P) } : null; },
     state(dt) {
       const P = A.P(), S = A.S();
       if (P.st !== "chase" || !ch) return false;
@@ -414,13 +418,13 @@ function windKit(char, A) {
             ch.hit.add(f); hold = W.hold;
             hit(f, W.chaseDamage * ch.pw, { dir, heavy: true, up: 40, cc: false, en: char.energy.heavy });
             if (f.st !== "dead" && f.type !== "boss" && f.kind !== "weiyuan" && f.type !== "feast") ch.car.push(f);
-            A.slash(P.x, P.y - 50, P.face, char.colors.glow); S.shake = Math.max(S.shake, 6);
+            if (!P._deer) A.slash(P.x, P.y - 50, P.face, char.colors.glow); S.shake = Math.max(S.shake, 6);
             break;
           }
         }
         ch.car = ch.car.filter((f) => f.st !== "dead"); ch.car.forEach((f, i) => { f.x = clamp(P.x + dir * (f.w / 2 + 22 + i * 15), 20, A.WORLD() - 20); f.vx = 0; stunFoe(f, 0.3); });
         P.ghostT = (P.ghostT || 0) - dt;
-        if (P.ghostT <= 0) { P.ghostT = 0.035; S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: char.colors.glow }); }
+        if (P.ghostT <= 0) { P.ghostT = 0.035; if (!P._deer) S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: char.colors.glow }); }
       } else {
         P.vx *= Math.pow(0.002, dt);
         ch.car = [];
@@ -434,7 +438,7 @@ function windKit(char, A) {
       if (S.over || P.en < 100 || ["hurt", "skill", "aim", "chase"].includes(P.st)) return true;
       P.en -= 100; P.ultAt = P.anim; ride = A.m().v_trail ? 8 : W.ride; wind = 100; S.flash = 0.15; sfx.skill(char.id); A.B().ult();
       if (A.m().v_twist) A.B().storm(clamp(P.x + P.face * 130, 40, A.WORLD() - 40), P.y, P.face); /* 天赋·龙卷 */
-      A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true); A.burst(P.x, P.y - 40, char.colors.glow, 24, 240, 0);
+      A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true); A.burst(P.x, P.y - 40, P._deer ? "#fff0cf" : char.colors.glow, 24, 240, 0);
       return true;
     },
     tick(dt, moving) {
@@ -457,7 +461,7 @@ function windKit(char, A) {
     rigSt(st) { return st === "chase" ? (ch && A.P().t < ch.T ? "dodge" : "idle") : st; },
     cloud() { const P = A.P(); return { on: P.hp > 0 && (wind >= (P.rig && P.rig.ride ? KEEP : 99.5) || ride > 0) && !["hurt", "dodge", "chase", "dead"].includes(P.st), top: char.stats.speed * (1 + W.spd * wind / 100), big: ride > 0 }; }, /* 风势满：脚下踩着云（cloud.js），和竞技场同一份；挨打、闪避、追云时不画 */
     drawUnder(ctx, cam) {
-      if (!trail.length) return;
+      if (!trail.length) return; if (A.P()._deer) { deerTrail(ctx, trail, cam, W.trailLife); return; } /* 「鹿铃」：一条雪路 */
       ctx.save(); ctx.translate(-cam, 0);
       for (const t of trail) { ctx.globalAlpha = 0.35 * t.life / W.trailLife; ctx.fillStyle = "#bff0a8"; ctx.beginPath(); ctx.ellipse(t.x, t.y - 2, 16, 4, 0, 0, 7); ctx.fill(); }
       ctx.restore();

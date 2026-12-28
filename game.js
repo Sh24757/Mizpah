@@ -1,44 +1,46 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798416506";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798416506";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798416506";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798416506";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798416506";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798416506";
-import { randomCastle } from "./room-gen.js?v=1798416506";
-import { hitProps, drawProps } from "./props.js?v=1798416506";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798416506";
-import { LOST } from "./lost-city.js?v=1798416506"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798416506";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798416506";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798416506";
-import { keyAction } from "./keybinds.js?v=1798416506";
-import { shakeMul, lungeOn } from "./settings.js?v=1798416506";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798419010";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798419010";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798419010";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798419010";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798419010";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798419010";
+import { randomCastle } from "./room-gen.js?v=1798419010";
+import { hitProps, drawProps } from "./props.js?v=1798419010";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798419010";
+import { LOST } from "./lost-city.js?v=1798419010"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798419010";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798419010";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798419010";
+import { keyAction } from "./keybinds.js?v=1798419010";
+import { shakeMul, lungeOn } from "./settings.js?v=1798419010";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798416506";
-import { sfx } from "./sfx.js?v=1798416506";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798416506";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798416506";
-import { holdAttack } from "./controls.js?v=1798416506";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798416506";
-import { skinOf, tintOf } from "./skins.js?v=1798416506";
-import { drawFx } from "./fx.js?v=1798416506";
-import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798416506";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798416506";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798416506";
-import { ride, mount, foam } from "./cloud.js?v=1798416506";
-import { heroKit } from "./game-heroes.js?v=1798416506"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798416506";
-import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798416506"; /* 闲材的「雪兔」 */
-import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, glowOf } from "./winter-aurora-fx.js?v=1798416506"; /* 乐尼的「极光」 */
-import { sledUnder, sledOver } from "./winter-sled.js?v=1798416506"; /* 喜灵「糖霜」的闪避：雪橇 */
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798416506"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798416506"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798419010";
+import { sfx } from "./sfx.js?v=1798419010";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798419010";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798419010";
+import { holdAttack } from "./controls.js?v=1798419010";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798419010";
+import { skinOf, tintOf } from "./skins.js?v=1798419010";
+import { drawFx } from "./fx.js?v=1798419010";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798419010";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798419010";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798419010";
+import { ride, mount, foam } from "./cloud.js?v=1798419010";
+import { heroKit } from "./game-heroes.js?v=1798419010"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798419010";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798419010"; /* 闲材的「雪兔」 */
+import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, glowOf } from "./winter-aurora-fx.js?v=1798419010"; /* 乐尼的「极光」 */
+import { flashOn, flashOff } from "./flash.js?v=1798419010"; /* 挨打闪白 */
+import { sledUnder, sledOver } from "./winter-sled.js?v=1798419010"; /* 喜灵「糖霜」的闪避：雪橇 */
+import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798419010"; /* 藤希的「鹿铃」：牵着的驯鹿 */
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798419010"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798419010"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798416506";
-import { makeStreet, streetKit } from "./street.js?v=1798416506";
-import { nightKit } from "./night.js?v=1798416506";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798419010";
+import { makeStreet, streetKit } from "./street.js?v=1798419010";
+import { nightKit } from "./night.js?v=1798419010";
 
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
@@ -902,7 +904,7 @@ export function createGame(canvas, char, hooks = {}) {
       dmg = v < 0.5 ? 0 : Math.max(1, Math.round(v));
     }
     f.hp -= dmg; if (K && K.dealt) K.dealt(f, dmg); f.hitT = 0.12;
-    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir);
+    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._deer && main && dmg > 0) deerHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir);
     if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; if (P._hare) hareHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); } // 闲材：灼烧
     addPts(dmg); S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
     if (!p().enDone) { p().enDone = true; gainEn(enFor(p().move === "heavy" || p().st === "land") * S.mods.energy); } // 一次出招只算一次
@@ -1181,7 +1183,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
     if (!P.ground && !P.climb && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover" && !P.swim) { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
-      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
+      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter", "deer"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8 && !P._sled) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: glowOf(P, C.glow), r: 3 });
     }
     const oldX=P.x;
@@ -1564,12 +1566,14 @@ export function createGame(canvas, char, hooks = {}) {
     if (S.cam > WORLD - W - 10) { ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.fillRect(W - 14, 0, 14, H); }
   }
 
+  const DEER_OPT = { floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND), tow: () => K.cloud().on, ram: () => K.ram(), big: () => K.big(), wide: () => WORLD };
   const AUR_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, ult: 260, hover: HOVER_MAX, dir: () => hoverDir(), get waves() { return S.waves; }, floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND) }; /* 打得到多远，圈就画多大 */
   function drawPlayer() {
     const P = p(); if (char.burrow) { P._hare = skinOf(char) === "hare" && tintOf(char); /* 穿的哪个颜色，没穿这款 = false */ if (P._hare) hareUnder(ctx, P, S.cam, S.foes, { pop: S.mods.c_burst ? 110 : 70, ult: 210 }); } /* 「雪兔」的特效：人前人后各画一次 */
     if (char.sealSkill) { P._aur = skinOf(char) === "aurora"; sfx.dress(char.id, P._aur && "lenie-aurora"); if (P._aur) auroraUnder(ctx, P, S.cam, AUR_OPT); } /* 「极光」的特效 */
+    if (char.wind) { P._deer = skinOf(char) === "deer"; sfx.dress(char.id, P._deer && "tengxi-deer"); if (P._deer) deerUnder(ctx, P, S.cam); } /* 「鹿铃」的特效；鹿自己在怪后面画（deerBack） */
     if (char.joy) { P._sled = skinOf(char) === "winter"; if (P._sled) sledUnder(ctx, P, S.cam); } /* 「糖霜」闪避坐的雪橇 */
-    drawBody(); if (P._sled) sledOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
+    drawBody(); if (P._sled) sledOver(ctx, P, S.cam); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
   }
   function drawBody() {
     const P = p(), at = K && K.place ? K.place() : null, x = (at ? at.x : P.x) - S.cam, y = at ? at.y : P.y, f = P.face; /* place：喜灵被百衲衣裹走的那一下，人还画在原来的地方 */
@@ -1633,8 +1637,8 @@ export function createGame(canvas, char, hooks = {}) {
     if (sinkClip) { ctx.save(); ctx.beginPath(); ctx.rect(x - 90, y - 240, 180, 240); ctx.clip(); }
     ctx.save(); ctx.translate(x, y + sink * (P._hare ? 128 : 96)); ctx.scale(f * (char.scale || 1), char.scale || 1); /* 兔耳朵高，要沉深一点 */ /* char.scale：剧情里 12 岁的西蒙画小一点 */
     const wind = K && K.cloud ? K.cloud() : null, cloud = wind ? ride(P.rig || (P.rig = {}), { on: wind.on, an: P.anim, vx: P.vx, vy: P.vy, face: f, ground: P.ground, top: wind.top, big: wind.big, wide: skinOf(char) === "illustrated" ? 1.15 : 1 }) : null, onCloud = cloud && skinOf(char) !== "forestChild"; // 藤希风势满：踩着云走（cloud.js）
-    if (onCloud) mount(ctx, cloud, C, !!po);
-    if (P.hitFlash > 0) ctx.filter = "brightness(2.2)";
+    if (onCloud) (P._deer ? skis : mount)(ctx, cloud, C, !!po);
+    let fl = null; if (P.hitFlash > 0) { if (po) ctx.filter = "brightness(2.2)"; else { fl = flashOn(ctx, 2.2); ctx = fl.ctx; } } /* 挨打闪白：先画到小图上，整张只过一次滤镜（flash.js） */
     const ultAge = P.ultAt == null ? null : P.anim - P.ultAt;
     if (char.id === "selians" && skinOf(char) !== "art3d") drawOathImpact(ctx, ultAge);
     const classic = skinOf(char) === "classic", SM = !classic || !hasStrike(char) ? null : P.st === "attack" ? P.M || (P.move && mv(P.move)) : P.st === "skill" && char.autoWave ? WAVE_M : null;
@@ -1702,7 +1706,8 @@ export function createGame(canvas, char, hooks = {}) {
       char, jumps: P.jumps, quick: P.st === "skill" && !!P.quickWave, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, dodgeBack: P.dodgeBack, dodgeVertical: P.dodgeVertical, glow: P.en >= 100, ult: ultAge,
       lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2, ...(LV && P.pose ? { pose: P.pose } : null) /* 剧情关卡：抓着绳子滑过去这种固定姿势 */ }, C, P.rig || (P.rig = {}));
     }
-    if (onCloud) foam(ctx, cloud);
+    if (onCloud && !P._deer) foam(ctx, cloud);
+    if (fl) { ctx = realCtx; flashOff(ctx, fl); }
     ctx.restore(); ctx.globalAlpha = 1;
     if (sinkClip) ctx.restore();
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
@@ -2078,6 +2083,7 @@ export function createGame(canvas, char, hooks = {}) {
     part(() => WY.drawUnder(ctx, S.cam, S.time)); // 伪源：连接花的丝、肉浪、分裂花
     if (S.big) part(() => FO.under(ctx, S.cam, W, S.time)); /* 地上的火、冰锥的影子、瞄准线、土包 */
     if (p()._aur) part(() => auroraBack(ctx, p(), S.cam)); /* 「极光」大招的帘子：在怪后面 */
+    if (p()._deer && K && K.ram) part(() => deerBack(ctx, p(), S.cam, DEER_OPT)); /* 「鹿铃」的驯鹿：在怪后面，不挡人 */
     frameN++; crowd = seenN; seenN = 0;
     for (const f of S.foes) part(() => { drawFoe(f); const x = f.x - S.cam; if (x > -90 && x < W + 90 && !f.under) B.mark(ctx, f, x); }); /* mark：冰、火、毒、标记 */
     if (S.big) part(() => FO.over(ctx, S.cam, W, S.time));
