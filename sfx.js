@@ -105,6 +105,7 @@ const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", m
 /* 穿了特别的皮肤，声线也换：乐尼的「极光」是冰的声音。穿没穿由画人的那边每帧告诉（dress） */
 VOICE["lenie-aurora"] = { sw: 3100, q: 1.3, ring: 2960, rv: 0.03, tint: "sine", pitch: 988, el: "ice", motif: [1, 1.5, 2] };
 VOICE["tengxi-deer"] = { sw: 1500, q: 0.6, ring: 0, tint: "triangle", pitch: 587, el: "bells", motif: [1, 1.25, 1.5] }; /* 藤希的「鹿铃」：一串小铃、木头敲木头 */
+VOICE["weijie-wick"] = { sw: 2100, q: 1.05, ring: 1760, rv: 0.018, tint: "triangle", pitch: 740, el: "wick", motif: [1, 1.2, 1.5] }; /* 未结的「灯芯」：纸灯、灯芯点着 */
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
 
@@ -120,6 +121,7 @@ function tail(el, k = 1) {
   else if (el === "bells") { nz({ dur: 0.16, f: 3000, type: "highpass", q: 0.4, vol: 0.035 * k, a: 0.03 }); for (let i = 0; i < 2; i++) tn({ at: 0.02 + i * 0.05, dur: 0.12, f: rnd(2300, 2700) + i * 420, vol: 0.012 * k, a: 0.002 }); }
   else if (el === "joy") tn({ dur: 0.09, f: 1397, f1: 1865, type: "triangle", vol: 0.02 * k, a: 0.01 });
   else if (el === "ice") { tn({ dur: 0.09, f: rnd(2500, 3300), vol: 0.018 * k }); nz({ dur: 0.05, f: 6200, type: "highpass", vol: 0.045 * k }); }
+  else if (el === "wick") { nz({ dur: 0.08, f: 2400, type: "highpass", vol: 0.04 * k }); tn({ dur: 0.1, f: 880, f1: 1320, type: "triangle", vol: 0.02 * k, a: 0.01 }); }
 }
 /* 笑声：一串越来越低的「哈」。n 几声，f 第一声多高 */
 function haha(n, f, vol, at = 0) { for (let i = 0; i < n; i++) { const t = at + i * 0.095, q = f * (1 - i * 0.05) * rnd(0.98, 1.02); tn({ at: t, dur: 0.075, f: q * 1.25, f1: q, type: "sawtooth", lp: 1700, vol, a: 0.012 }); nz({ at: t, dur: 0.05, f: 1900, q: 1.4, vol: vol * 0.9, a: 0.008 }); } }
@@ -135,6 +137,19 @@ function deer(k) {
   else if (k === "bells") { for (let i = 0; i < 7; i++) bell(i % 2 ? 2637 : 2217, 0.016 * (1 - i * 0.08), i * 0.075, 0.13); hoofs(5, 0.07, 0.05, 0.02); }
   else if (k === "clop") wood(rnd(230, 290), 0.026);
   else if (k === "clop2") { hoofs(3, 0.052, 0.03); bell(rnd(2100, 2600), 0.005, 0.02, 0.08); }
+}
+/* 「灯芯」：hit 纸灯张开、thump 重的一下、dodge 一串小灯晃、air 空中点灯、slam 落地一圈灯、life 存灯、buff 灯绕起来、revive 灯重新点着 */
+function wick(k) {
+  const paper = (v, at = 0) => { nz({ at, dur: 0.07, f: 1800, f1: 700, q: 0.8, vol: v, a: 0.002 }); nz({ at: at + 0.02, dur: 0.04, f: 3200, type: "highpass", vol: v * 0.55, a: 0.001 }); };
+  const spark = (f, v, at = 0, d = 0.16) => { tn({ at, dur: d, f: f * rnd(0.98, 1.02), type: "triangle", vol: v, a: 0.002 }); tn({ at, dur: d * 0.5, f: f * 2.02, vol: v * 0.35, a: 0.002 }); };
+  if (k === "hit") { paper(0.12); spark(1480, 0.028); }
+  else if (k === "thump") { paper(0.18); spark(1175, 0.034, 0.02, 0.22); tn({ dur: 0.12, f: 140, f1: 70, vol: 0.1 }); }
+  else if (k === "dodge") { nz({ dur: 0.2, f: 1400, f1: 3200, q: 0.6, vol: 0.07, a: 0.02 }); [0, 0.05, 0.11].forEach((at, i) => spark([1319, 1568, 1760][i], 0.016, at, 0.12)); }
+  else if (k === "air") { spark(1760, 0.03, 0, 0.2); spark(2349, 0.018, 0.04, 0.16); paper(0.06); }
+  else if (k === "slam") { nz({ dur: 0.22, f: 700, f1: 180, type: "lowpass", vol: 0.18, a: 0.002 }); paper(0.12, 0.02); [1175, 1480, 1760].forEach((f, i) => spark(f, 0.02, 0.03 + i * 0.04, 0.18)); }
+  else if (k === "life") { tn({ dur: 0.16, f: 90, f1: 55, vol: 0.16 }); spark(880, 0.03, 0.08, 0.28); spark(1320, 0.024, 0.16, 0.26); paper(0.08, 0.1); }
+  else if (k === "buff") { tn({ dur: 0.2, f: 110, f1: 70, vol: 0.14 }); [740, 988, 1175, 1480].forEach((f, i) => spark(f, 0.022, 0.04 + i * 0.05, 0.22)); nz({ dur: 0.28, f: 2200, type: "highpass", vol: 0.05, a: 0.04 }); }
+  else if (k === "revive") { paper(0.14); tn({ dur: 0.18, f: 70, f1: 48, vol: 0.18 }); [659, 880, 1175, 1568].forEach((f, i) => spark(f, 0.026, 0.06 + i * 0.05, 0.28)); }
 }
 /* 「极光」：hit 冰面裂一道、crack 整块碎、floe 踩到浮冰、slam 一圈冰刺冒出来、wave 剑气带着一串玻璃音 */
 function ice(k) {
@@ -175,6 +190,7 @@ function ult(el, id) {
   else if (el === "joy") { notes([698, 880, 1175, 1397], { dur: 0.28, type: "triangle", vol: 0.05, step: 0.05 }); haha(6, 520, 0.045, 0.14); haha(5, 390, 0.03, 0.22); nz({ dur: 0.4, f: 2600, type: "highpass", vol: 0.06, a: 0.02 }); }
   else if (el === "hare") snow("boom");
   else if (el === "ice") { nz({ dur: 0.16, f: 2400, f1: 500, q: 0.7, vol: 0.2, a: 0.001 }); tn({ dur: 0.34, f: 170, f1: 48, vol: 0.16 }); [523, 784, 1047, 1568].forEach((f, i) => tn({ at: 0.06 + i * 0.05, dur: 1.4, f, vol: 0.034 - i * 0.004, a: 0.16, vib: [5, 4 + i * 2] })); [3136, 2637, 2093, 1760, 1319].forEach((f, i) => tn({ at: 0.1 + i * 0.075, dur: 0.42, f, vol: 0.02, a: 0.002 })); nz({ dur: 1.1, f: 2600, type: "highpass", vol: 0.045, a: 0.3 }); }
+  else if (el === "wick") { tn({ dur: 0.16, f: 80, f1: 50, vol: 0.2 }); tn({ at: 0.18, dur: 0.14, f: 80, f1: 50, vol: 0.14 }); nz({ dur: 0.22, f: 1600, f1: 600, q: 0.7, vol: 0.1, a: 0.02 }); [659, 880, 1175, 1568].forEach((f, i) => tn({ at: 0.22 + i * 0.055, dur: 0.28, f, type: "triangle", vol: 0.03, a: 0.01 })); } /* 「灯芯」大招：两下心跳换成灯芯点着 */
   else if (el === "wave") { nz({ dur: 0.35, f: 1500, f1: 600, vol: 0.18, a: 0.02 }); ring(P * 2, 0.5, 0.04); }
   else { tn({ dur: 0.35, f: 220, f1: 880, type: "sawtooth", lp: 2000, vol: 0.12 }); nz({ dur: 0.3, f: 1500, q: 0.5, vol: 0.18 }); }
 }
@@ -236,6 +252,7 @@ export const sfx = {
   deer: ev((k) => { if (!throttle("deer-" + k, k === "hit" || k === "thump" ? 55 : 90)) deer(k); }), /* 藤希的「鹿铃」 */
   ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */
   paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
+  wick: ev((k) => { if (!throttle("wick-" + k, k === "hit" || k === "thump" ? 55 : 70)) wick(k); }), /* 未结的「灯芯」 */
   joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走（「糖霜」是 sack：礼物袋装走；sled：闪避的雪橇）、laugh 一片大笑、giggle 笑出声 */
     if (throttle("joy-" + k, k === "giggle" ? 160 : 60)) return;
     if (k === "blink") { tn({ dur: 0.16, f: 520, f1: 1560, vol: 0.06 }); nz({ dur: 0.14, f: 2800, type: "highpass", vol: 0.08 }); tn({ at: 0.04, dur: 0.05, f: 210, f1: 120, type: "square", lp: 900, vol: 0.1 }); } /* 最后一声：拐杖戳在地上 */
@@ -351,7 +368,7 @@ export function watchFighter(f, mode = "local") {
   if (!R) { if (now.jumps > p.jumps && !now.gd) S().jump(id, now.jumps > 1); }
   else if (p.gd && !now.gd && st === "jump") S().jump(id, false);
   if (!R && !p.gd && now.gd && st !== "land" && p.vy > 520) S().land(false);
-  if (now.ult != null && now.ult < 0.45 && (p.ult == null || now.ult < p.ult - 0.05)) S().skill(id, f._hare ? "hare" : null);
+  if (now.ult != null && now.ult < 0.45 && (p.ult == null || now.ult < p.ult - 0.05)) S().skill(id, f._hare ? "hare" : f._wick ? "wick" : null);
   if (now.cv && now.cv.age < 0.45 && (!p.cv || now.cv.k !== p.cv.k || now.cv.age < p.cv.age - 0.05)) { if (now.cv.k === "read") S().read(); else S().copy(now.cv.k); }
   if (R && now.scd > p.scd + 0.5 && f.spell) S().spell(f.spell, f.shieldT > 0 ? "shield" : "");
   if (R) {

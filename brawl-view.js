@@ -1,10 +1,10 @@
 /* 长夜乱斗怎么画（2026-12-26）：镜头、场地、小人、特效，还有上面一层的血条和分数。规则在 brawl.js，这里只看，不改场上的东西。
    两张画布叠着：下面一张是 3D（brawl-gl.js 的 Stage，整个页面只开一张，大厅和结算也用它），上面一张是 2D（字、血条、分数）。
    手机跟不上的时候自己降画质：先把 3D 画布变小，再少描一点边（grade）。 */
-import { Stage, Aff, place } from "./brawl-gl.js?v=1798419010";
-import { Figure } from "./brawl-men.js?v=1798419010";
-import { TILE, buildMap, props } from "./brawl-map.js?v=1798419010";
-import * as F from "./brawl-fx.js?v=1798419010";
+import { Stage, Aff, place } from "./brawl-gl.js?v=1798424794";
+import { Figure } from "./brawl-men.js?v=1798424794";
+import { TILE, buildMap, props } from "./brawl-map.js?v=1798424794";
+import * as F from "./brawl-fx.js?v=1798424794";
 
 const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rand = (a, b) => a + Math.random() * (b - a), { ink } = F;
 const SANS = `"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif`;

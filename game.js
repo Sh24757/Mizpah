@@ -1,46 +1,47 @@
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798419010";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798419010";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798419010";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798419010";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798419010";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798419010";
-import { randomCastle } from "./room-gen.js?v=1798419010";
-import { hitProps, drawProps } from "./props.js?v=1798419010";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798419010";
-import { LOST } from "./lost-city.js?v=1798419010"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798419010";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798419010";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798419010";
-import { keyAction } from "./keybinds.js?v=1798419010";
-import { shakeMul, lungeOn } from "./settings.js?v=1798419010";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798424794";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798424794";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798424794";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798424794";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798424794";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798424794";
+import { randomCastle } from "./room-gen.js?v=1798424794";
+import { hitProps, drawProps } from "./props.js?v=1798424794";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798424794";
+import { LOST } from "./lost-city.js?v=1798424794"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798424794";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798424794";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798424794";
+import { keyAction } from "./keybinds.js?v=1798424794";
+import { shakeMul, lungeOn } from "./settings.js?v=1798424794";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798419010";
-import { sfx } from "./sfx.js?v=1798419010";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798419010";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798419010";
-import { holdAttack } from "./controls.js?v=1798419010";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798419010";
-import { skinOf, tintOf } from "./skins.js?v=1798419010";
-import { drawFx } from "./fx.js?v=1798419010";
-import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798419010";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798419010";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798419010";
-import { ride, mount, foam } from "./cloud.js?v=1798419010";
-import { heroKit } from "./game-heroes.js?v=1798419010"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798419010";
-import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798419010"; /* 闲材的「雪兔」 */
-import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, glowOf } from "./winter-aurora-fx.js?v=1798419010"; /* 乐尼的「极光」 */
-import { flashOn, flashOff } from "./flash.js?v=1798419010"; /* 挨打闪白 */
-import { sledUnder, sledOver } from "./winter-sled.js?v=1798419010"; /* 喜灵「糖霜」的闪避：雪橇 */
-import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798419010"; /* 藤希的「鹿铃」：牵着的驯鹿 */
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798419010"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798419010"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798424794";
+import { sfx } from "./sfx.js?v=1798424794";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798424794";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798424794";
+import { holdAttack } from "./controls.js?v=1798424794";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798424794";
+import { skinOf, tintOf } from "./skins.js?v=1798424794";
+import { drawFx } from "./fx.js?v=1798424794";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798424794";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798424794";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798424794";
+import { ride, mount, foam } from "./cloud.js?v=1798424794";
+import { heroKit } from "./game-heroes.js?v=1798424794"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798424794";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798424794"; /* 闲材的「雪兔」 */
+import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, glowOf } from "./winter-aurora-fx.js?v=1798424794"; /* 乐尼的「极光」 */
+import { flashOn, flashOff } from "./flash.js?v=1798424794"; /* 挨打闪白 */
+import { sledUnder, sledOver } from "./winter-sled.js?v=1798424794"; /* 喜灵「糖霜」的闪避：雪橇 */
+import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798424794"; /* 藤希的「鹿铃」：牵着的驯鹿 */
+import { wickUnder, wickOver, wickHit } from "./lantern-fx.js?v=1798424794"; /* 未结的「灯芯」 */
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798424794"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798424794"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798419010";
-import { makeStreet, streetKit } from "./street.js?v=1798419010";
-import { nightKit } from "./night.js?v=1798419010";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798424794";
+import { makeStreet, streetKit } from "./street.js?v=1798424794";
+import { nightKit } from "./night.js?v=1798424794";
 
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
@@ -678,7 +679,7 @@ export function createGame(canvas, char, hooks = {}) {
       P.en -= 100; P.ultAt = P.anim; S.flash = 0.2; S.shake = 6; sfx.skill(char.id);
       if (!P.lifeUsed) { P.lifeUsed = true; P.spareLife = true; text(P.x, P.y - 130, "第二条命", C.glow, true); }
       else { P.buffT = S.mods.w_long ? 6 : 3; text(P.x, P.y - 130, "强化", "#ffe08a", true); }
-      burst(P.x, P.y - 40, C.glow, 24, 260, 0); B.ult(); return;
+      if (skinOf(char) !== "wick") burst(P.x, P.y - 40, C.glow, 24, 260, 0); B.ult(); return;
     }
     if (!SWIFT) { // 塞连斯的大招：2.5 秒霸体
       P.en -= 100; P.armorT = S.mods.s_calm ? 4 : 2.5; P.ultAt = P.anim; P.oathPending = char.id === "selians"; S.flash = 0.2; S.shake = 6; sfx.skill(char.id);
@@ -720,8 +721,8 @@ export function createGame(canvas, char, hooks = {}) {
   function plungeLand() {
     const P = p();
     P.st = "land"; P.t = 0; P.vx = 0; S.shake = 10; sfx.land(true); S.stop = SWIFT ? 0 : 0.06; // 落地顿帧：灵动型不顿，免得手感发黏
-    burst(P.x, P.y, P._aur ? "#d9f3ff" : "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
-    S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: P._aur ? "#7fdcff" : "#ffe08a" });
+    burst(P.x, P.y, P._aur ? "#d9f3ff" : P._wick ? "#f0c14a" : "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
+    S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: P._aur ? "#7fdcff" : P._wick ? "#f0c14a" : "#ffe08a" });
     const radius=S.mods.echo?180:120;
     let hit=false;
     if (S.street) SK.hit(P.x - radius, P.x + radius, P.y - 60, P.y + 12, new Set());
@@ -869,7 +870,7 @@ export function createGame(canvas, char, hooks = {}) {
     const P = p();
     if (!name) P.spareLife = false; P.hp = P.max; P.inv = 1.5; P.regen = 0;
     S.flash = 0.3; S.slow = 0.4; sfx.revive();
-    text(P.x, P.y - 130, name || "未结", name ? "#ffe9b0" : C.glow, true); burst(P.x, P.y - 40, C.glow, 28, 280, 0);
+    text(P.x, P.y - 130, name || "未结", name ? "#ffe9b0" : C.glow, true); if (skinOf(char) !== "wick") burst(P.x, P.y - 40, C.glow, 28, 280, 0);
     if (!name && S.mods.w_again) { P.buffT = 6; if (!P.lifeTwice) { P.lifeTwice = true; P.lifeUsed = false; } B.boom(P.x, P.y - 46, 210, ATK() * 6, { col: C.glow, kb: 420, up: 260 }); } /* 天赋·再来一次：炸开一圈、直接强化，还能再存一次 */
   }
   function propsBroke(list) { /* 打碎道具：木箱随机掉生命 / 能量 / 源晶，水晶掉源晶，易碎墙露出暗室 */
@@ -904,7 +905,7 @@ export function createGame(canvas, char, hooks = {}) {
       dmg = v < 0.5 ? 0 : Math.max(1, Math.round(v));
     }
     f.hp -= dmg; if (K && K.dealt) K.dealt(f, dmg); f.hitT = 0.12;
-    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._deer && main && dmg > 0) deerHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir);
+    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._deer && main && dmg > 0) deerHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._wick && main && dmg > 0) wickHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir);
     if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; if (P._hare) hareHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); } // 闲材：灼烧
     addPts(dmg); S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
     if (!p().enDone) { p().enDone = true; gainEn(enFor(p().move === "heavy" || p().st === "land") * S.mods.energy); } // 一次出招只算一次
@@ -1183,7 +1184,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
     if (!P.ground && !P.climb && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover" && !P.swim) { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
-      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter", "deer"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
+      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter", "deer", "wick"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤、「灯芯」各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8 && !P._sled) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: glowOf(P, C.glow), r: 3 });
     }
     const oldX=P.x;
@@ -1568,12 +1569,14 @@ export function createGame(canvas, char, hooks = {}) {
 
   const DEER_OPT = { floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND), tow: () => K.cloud().on, ram: () => K.ram(), big: () => K.big(), wide: () => WORLD };
   const AUR_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, ult: 260, hover: HOVER_MAX, dir: () => hoverDir(), get waves() { return S.waves; }, floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND) }; /* 打得到多远，圈就画多大 */
+  const WICK_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, get again() { return S.mods.w_again ? 210 : 0; }, get buff() { return S.mods.w_long ? 6 : 3; } }; /* 打得到多远，圈就画多大 */
   function drawPlayer() {
     const P = p(); if (char.burrow) { P._hare = skinOf(char) === "hare" && tintOf(char); /* 穿的哪个颜色，没穿这款 = false */ if (P._hare) hareUnder(ctx, P, S.cam, S.foes, { pop: S.mods.c_burst ? 110 : 70, ult: 210 }); } /* 「雪兔」的特效：人前人后各画一次 */
     if (char.sealSkill) { P._aur = skinOf(char) === "aurora"; sfx.dress(char.id, P._aur && "lenie-aurora"); if (P._aur) auroraUnder(ctx, P, S.cam, AUR_OPT); } /* 「极光」的特效 */
     if (char.wind) { P._deer = skinOf(char) === "deer"; sfx.dress(char.id, P._deer && "tengxi-deer"); if (P._deer) deerUnder(ctx, P, S.cam); } /* 「鹿铃」的特效；鹿自己在怪后面画（deerBack） */
+    if (char.lifeSkill) { P._wick = skinOf(char) === "wick"; sfx.dress(char.id, P._wick && "weijie-wick"); if (P._wick) wickUnder(ctx, P, S.cam, WICK_OPT); } /* 「灯芯」的特效 */
     if (char.joy) { P._sled = skinOf(char) === "winter"; if (P._sled) sledUnder(ctx, P, S.cam); } /* 「糖霜」闪避坐的雪橇 */
-    drawBody(); if (P._sled) sledOver(ctx, P, S.cam); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
+    drawBody(); if (P._sled) sledOver(ctx, P, S.cam); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam); if (P._wick) wickOver(ctx, P, S.cam);
   }
   function drawBody() {
     const P = p(), at = K && K.place ? K.place() : null, x = (at ? at.x : P.x) - S.cam, y = at ? at.y : P.y, f = P.face; /* place：喜灵被百衲衣裹走的那一下，人还画在原来的地方 */
@@ -1583,11 +1586,11 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 170, y - 50 + dy * 170); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(x, y - 50, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - k)); ctx.stroke(); ctx.restore();
     }
-    if (P.spareLife && P.hp > 0) { // 未结存着的第二条命：头顶一圈淡光
+    if (P.spareLife && P.hp > 0 && !P._wick) { // 未结存着的第二条命：头顶一圈淡光（「灯芯」改成一盏灯）
       ctx.save(); ctx.strokeStyle = `rgba(159,209,255,${0.45 + 0.25 * Math.sin(S.time * 4)})`; ctx.lineWidth = 2.5; ctx.shadowColor = "#9fd1ff"; ctx.shadowBlur = 8;
       ctx.beginPath(); ctx.ellipse(x, y - 98, 13, 4, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
-    if (P.buffT > 0 && P.hp > 0) { // 未结强化中
+    if (P.buffT > 0 && P.hp > 0 && !P._wick) { // 未结强化中
       ctx.save(); ctx.globalAlpha = 0.18 + 0.1 * Math.sin(S.time * 16); ctx.fillStyle = "#ffe08a"; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 24;
       ctx.beginPath(); ctx.ellipse(x, y - 42, 32, 54, 0, 0, 7); ctx.fill(); ctx.restore();
     }
