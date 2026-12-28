@@ -6,8 +6,8 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798485945";
-import { skinOf } from "./skins.js?v=1798485945";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798486303";
+import { skinOf } from "./skins.js?v=1798486303";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -104,6 +104,12 @@ const HOLD = {
     run: (m) => ({ hand: [-11, -36 + m.sn], w: 172 + m.sn * 3, off: [15 + m.sn * 6, -40], lean: 18 }),
     jump: (m) => ({ hand: [4, -71], w: -140 - m.up * 12, two: true, lean: -6, tuck: 0.5 })
   },
+  /* 岩谷的「丰年」：刀换成了长柄镰刀。收工歇一歇的样子：柄拄在身前，另一只手叉着腰；跑起来镰刀扛在肩上；跳起来抡过头顶。tail0：没单独写的时候手后面露多长一截柄 */
+  "yangu-harvest": {
+    idle: (m) => ({ hand: [19, -40], w: -87 + wob(m, 0.8, 1.5), off: [-14, -35], tail: 38, tail0: 17, pin: true, lean: 1 + wob(m, 1, 1.5), leg: 0.4 }),
+    run: (m) => ({ hand: [14, -43 + m.sn], w: -152 + m.sn * 4, off: [-13 - m.sn * 9, -36], tail: 17, tail0: 17, lean: 15 }),
+    jump: (m) => ({ hand: [5, -71], w: -128 - m.up * 14, two: true, grip: 11, tail: 17, tail0: 17, lean: -5, tuck: 0.5 })
+  },
   /* 普利斯：捏着针往下扎的手势，红线牵在另一只手上。跑起来把针斜插在背后，空出两只手；跳起来针尖朝前 */
   pulis: {
     idle: (m) => ({ hand: [19, -58 + m.b], w: 82 + wob(m, 2, 1.9), off: [12, -36], thread: true, lean: 5, leg: 0.45 }),
@@ -134,7 +140,7 @@ for (const id in HOLD) { const h = HOLD[id].idle({ b: 0, an: 0, ph: 0, sn: 0, up
 const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5] };
 export const shaftOf = (ch) => SHAFT[ch.id] || null;
 
-const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
+const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
 export const holdsAim = (ch) => !!(ch && HOLD[ch.id] && HOLD[ch.id].aim); /* 瞄准时也有自己的姿势（喜灵） */
 export const hasHold = (ch) => !!(ch && HOLD[ch.id] && !ch.unarmed);
 const angle = (p, h) => { const dx = h[0] - p[0], dy = h[1] - p[1]; return [Math.atan2(dy, dx), Math.max(3, Math.min(22, Math.hypot(dx, dy)))]; };
@@ -153,7 +159,7 @@ function make(ch, name, m, ground, bodyY, tip, dash) {
   if (ch.weapon === "bow") { q.pull = h.pull || 0; q.cant = 1; q.rel = 0; q.free = !h.string; }
   if (h.two || h.string) [q.oa, q.or] = offHand(q);
   if (h.slide) q.slide = h.slide;
-  q.hold = name; q.tail0 = SHAFT[ch.id] ? SHAFT[ch.id][0] : 0; q.tail = h.tail ?? q.tail0; q.behind = !!h.behind; q.stow = h.stow || null; q.thread = !!h.thread; q.over = !!h.over; q.drag = !!h.tip;
+  q.hold = name; q.tail0 = SHAFT[ch.id] ? SHAFT[ch.id][0] : h.tail0 || 0; q.tail = h.tail ?? q.tail0; q.behind = !!h.behind; q.stow = h.stow || null; q.thread = !!h.thread; q.over = !!h.over; q.drag = !!h.tip;
   return q;
 }
 
