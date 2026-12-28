@@ -1,8 +1,8 @@
 /* 长夜争锋的打击特效（2026-12-28，站长：「没有那味，应该是打击感，又或者反馈感」）。跟长夜乱斗共用的那些（刀光、箭、水）还在 brawl-fx.js，这里只放「打中了」和「拿到了」。
    每个都是画一帧用的：g 是 brawl-gl.js 的 Stage，k 过了几成（0～1），a 是从哪边打过来的方向，p 是多重（普攻 0.5、重的 1、最重 1.4）。
    规矩：打中的那一帧（k = 0）就是最亮最大的时候，后面只管散掉。这样数字、闪白、火花、声音才对得上。 */
-import { Mesh, Aff } from "./brawl-gl.js?v=1798486303";
-import { ink, out } from "./brawl-fx.js?v=1798486303";
+import { Mesh, Aff } from "./brawl-gl.js?v=1798486912";
+import { ink, out } from "./brawl-fx.js?v=1798486912";
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), WHITE = "#ffffff";
 const rnd = (i, s) => { const v = sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
