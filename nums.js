@@ -1,10 +1,10 @@
-/* 伤害数字（2026-12-28，站长：「任何时候都能显示伤害，真伤白，回血绿，其他的伤害红，重击黄，一个伤害超过 20 就放大」）
+/* 伤害数字（2026-12-28，站长：「任何时候都能显示伤害，真伤白，回血绿，其他的伤害红，重击黄，一个伤害超过 20 就放大」，12-29 改成「超过 40，才会放大」）
    颜色、大小、怎么画都在这里；竞技场（arena.js）和不死长夜（game.js）用同一套，乱斗、争锋只拿颜色（它们有自己的字体和让位）。
    种类：true 真伤（白，比重击优先）、heavy 重击键打出来的（黄，普攻第三刀不算）、hit 其他伤害（红）、heal 回血（绿）、shield 护盾挡掉的（淡蓝，写「盾 -12」，免得和真伤的白混） */
 export const NUM = { hit: "#ff4a55", heavy: "#ffd52e", true: "#ffffff", heal: "#5cf08c", shield: "#8fb8ff" };
-export const NUM_BIG = 20; /* 超过这个数就放大（乱斗、争锋的血多得多，用它们自己的 BIG_HIT） */
+export const NUM_BIG = 40; /* 超过这个数就放大（正好 40 不放大；2026-12-29 站长从 20 改成 40）（乱斗、争锋的血多得多，用它们自己的 BIG_HIT） */
 export const kindOf = (pure, heavy) => (pure ? "true" : heavy ? "heavy" : "hit");
-/* 字号：平时 17；超过 20 从 25 起，越疼越大，最多 34。small 是灼烧、法术这种一直跳的小字 */
+/* 字号：平时 17；超过 40 从 25 起，越疼越大，最多 34。small 是灼烧、法术这种一直跳的小字 */
 export const numSize = (n, small) => (small ? (n > NUM_BIG ? 18 : 13) : n > NUM_BIG ? Math.min(34, Math.round(25 + (n - NUM_BIG) * 0.14)) : 17);
 /* 做一个数字。刚冒出来的几个挨得太近，就往上找空位，不叠在一起 */
 export function numText(list, x, y, n, kind, o = {}) {
@@ -24,7 +24,7 @@ export function drawNum(ctx, t, x, y, z = 1) {
 const GREEN = new Set(["#9ff0b0", "#9ff0d8", "#90ffc1", "#7dff8a"]);
 export const healLabel = (t, col) => GREEN.has(col) && /\+\s?\d/.test(t);
 
-/* 乱斗、争锋一下就是几百上千，「超过 20」照搬会每一下都放大。按血量换算：乱斗一下打掉一成半的血才放大，争锋打得久、一下掉得少，超过 6% 就放大。量过：竞技场和乱斗都是三下里约一下放大，争锋小伤害多，十下里约一下 */
+/* 乱斗、争锋一下就是几百上千，「超过 40」照搬会每一下都放大。按血量换算：乱斗一下打掉一成半的血才放大，争锋打得久、一下掉得少，超过 6% 就放大。量过：竞技场十下里约一下放大，乱斗三到五下里一下，争锋小伤害多，十下里约一下 */
 export const BIG_HIT = 0.15, BIG_MOBA = 0.06;
 /* 血量记账：hp 每变一次都记下来。打中的地方自己跳数字、把账清掉；没人跳的（吸血、斩杀、复活、一点点回血……以后新加的也算）由 owed 补上，所以不会漏 */
 export function bookHp(f, v) {

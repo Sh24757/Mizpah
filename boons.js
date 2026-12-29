@@ -78,7 +78,7 @@ export function boonKit(char, A) {
   }
 
   /* ---------------- 法术伤害 ---------------- */
-  function tell(f, v) { /* 小字，短时间里的加在一起，不刷屏。跟别的伤害一样是红的，一下超过 20 才放大（nums.js） */
+  function tell(f, v) { /* 小字，短时间里的加在一起，不刷屏。跟别的伤害一样是红的，一下超过 40 才放大（nums.js） */
     const q = f._mt;
     if (q && q.life > 0.3) { q.v += v; q.t = String(q.v); q.life = Math.max(q.life, 0.55); q.num = Math.max(q.num, numSize(v, true)); return; }
     A.num(f.x + rnd(-14, 14), f.y - f.h * 0.72, v, "hit", { small: true }); const L = S().texts, n = f._mt = L[L.length - 1]; n.v = v;
