@@ -1,36 +1,36 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798486912";
-import { settingsCard } from "./settings.js?v=1798486912";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798486912";
-import {avatar} from "./profile.js?v=1798486912";
-import { updateSkinAccess } from "./skins.js?v=1798486912";
-import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798494000";
-import { shopPage } from "./shop.js?v=1798494000";
-import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798486912";
-import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798486912";
-import { updateWishAccess, wishPage } from "./wish.js?v=1798486912";
-import { claimRuns } from "./run-gems.js?v=1798486912";
-import { loadQuests, questPage, questCard, onQuests, questsReady } from "./quests.js?v=1798486912";
-import { openDawn, editMoney } from "./dawn.js?v=1798486912";
-import { initKeybinds } from "./keybinds.js?v=1798486912";
-import { startBackend, ROOMS } from "./backend.js?v=1798486912";
-import { SITE_NAME } from "./firebase-config.js?v=1798486912";
-import { h, toast, fmtTime, modal } from "./util.js?v=1798486912";
-import { NEWS, newsRow } from "./news.js?v=1798486912";
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798486912";
-import { createMailbox } from "./lore-mail.js?v=1798486912";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798521134";
+import { settingsCard } from "./settings.js?v=1798521134";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798521134";
+import {avatar} from "./profile.js?v=1798521134";
+import { updateSkinAccess } from "./skins.js?v=1798521134";
+import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798521134";
+import { shopPage } from "./shop.js?v=1798521134";
+import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798521134";
+import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798521134";
+import { updateWishAccess, wishPage } from "./wish.js?v=1798521134";
+import { claimRuns } from "./run-gems.js?v=1798521134";
+import { loadQuests, questPage, questCard, onQuests, questsReady } from "./quests.js?v=1798521134";
+import { openDawn, editMoney } from "./dawn.js?v=1798521134";
+import { initKeybinds } from "./keybinds.js?v=1798521134";
+import { startBackend, ROOMS } from "./backend.js?v=1798521134";
+import { SITE_NAME } from "./firebase-config.js?v=1798521134";
+import { h, toast, fmtTime, modal } from "./util.js?v=1798521134";
+import { NEWS, newsRow } from "./news.js?v=1798521134";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798521134";
+import { createMailbox } from "./lore-mail.js?v=1798521134";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1798486912"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1798521134"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1798486912"),
-  arena: () => import("./view-arena.js?v=1798486912"),
-  books: () => import("./view-books.js?v=1798486912"),
-  mini: () => import("./view-minis.js?v=1798486912")
+  game: () => import("./view-game.js?v=1798521134"),
+  arena: () => import("./view-arena.js?v=1798521134"),
+  books: () => import("./view-books.js?v=1798521134"),
+  mini: () => import("./view-minis.js?v=1798521134")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1798486912";
-import { STORY_OPEN } from "./switches.js?v=1798486912";
+import { installUiSounds } from "./sfx.js?v=1798521134";
+import { STORY_OPEN } from "./switches.js?v=1798521134";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -46,7 +46,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1798486912");
+    const { mountYouling } = await import("./youling.js?v=1798521134");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -122,6 +122,7 @@ const ICONS = {
   rank: '<svg viewBox="0 0 48 48"><path d="M14 8h20v10a10 10 0 0 1-20 0z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M14 12H8v3a7 7 0 0 0 7 7M34 12h6v3a7 7 0 0 1-7 7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 28v6M16 40h16l-2-6H18z" fill="currentColor"/></svg>',
   friends: '<svg viewBox="0 0 48 48"><circle cx="18" cy="17" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="33" cy="19" r="5.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M5 40c1-8 7-12 13-12s12 4 13 12M30 29c6 0 12 3 13 10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
   settings: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 5v7M24 36v7M5 24h7M36 24h7M10.6 10.6l5 5M32.4 32.4l5 5M10.6 37.4l5-5M32.4 15.6l5-5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  shop: '<svg viewBox="0 0 48 48"><path d="M10 18h28l-3 22H13z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M17 18c0-5 3-9 7-9s7 4 7 9" fill="none" stroke="currentColor" stroke-width="3"/></svg>',
   looks: '<svg viewBox="0 0 48 48"><rect x="10" y="8" width="28" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 18h16M16 24h12M16 30h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
   social: '<svg viewBox="0 0 48 48"><path d="M8 14h32v20H8z" fill="none" stroke="currentColor" stroke-width="3"/><path d="m8 14 16 12 16-12" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
   wish: '<svg viewBox="0 0 48 48"><path d="M24 8 28 20h12l-10 7 4 12-10-7-10 7 4-12-10-7h12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
@@ -138,7 +139,7 @@ const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
 /* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
 async function showHero(c) {
   try {
-    const { openHeroCard } = await import("./charselect.js?v=1798486912");
+    const { openHeroCard } = await import("./charselect.js?v=1798521134");
     const m = myMastery();
     openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
   } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
@@ -189,27 +190,95 @@ function viewHome() {
     homeSec("角色", null, null, h("div", { class: "h-heroes" }, CHARACTERS.filter((c) => !c.hidden).map((c) =>
       h("button", { class: "h-char", onclick: () => showHero(c) }, h("img", { src: homeArt(c.id), alt: "", loading: "lazy" }), h("b", { text: c.name }), h("small", { text: c.title }))))),
     h("div", { class: "h-two" },
-      homeSec("公告", api.user ? "全部": "", "#news", h("div", { class: "h-news" }, NEWS.map(newsRow))),
-      homeSec("不死长夜排行", "全部", "#rank", homeRank()))),
-    h("div", { class: "h-links" }, link("books", "书架"), link("chat", "聊天"), link("friends", "好友"), link("lore", "百科"), link("shop", "商店"), link("looks", "装扮"), link("social", "书信"), link("wish", "星愿"), link("settings", "设置")),
-    h("footer", { class: "foot" }, "Mizpah · 弥斯迦世界观 · 原创设定，转载请注明")));
-  if (strip) mountHomeMood(strip);
+      homeSec("公告", api.user ? "全部" : null, "#mail", h("div", { class: "news-rows" }, NEWS.slice(0, 3).map((n) => newsRow(api, n, () => mailbox.badge())))),
+      homeSec("不死长夜排行", "全部", "#rank", homeRank())),
+    h("div", { class: "h-links" }, link("books", "书架"), link("chat", "聊天"), link("friends", "好友"), link("lore", "百科"), link("shop", "商店")),
+    h("footer", { class: "foot", text: `${SITE_NAME} · 弥斯迦世界观 · 原创设定，转载请注明` })));
+  cleanup = mountHomeMood(equippedMood());
+}
+
+// ---------- 登录 ----------
+let loginTab = "in";
+function viewLogin() {
+  loginTab = "in";
+  if (api.user) { location.hash = "#home"; return; }
+  const box = h("div", { class: "auth" });
+  $view.append(box);
+  const after = () => { location.hash = sessionStorage.getItem("afterLogin") || "#home"; sessionStorage.removeItem("afterLogin"); };
+  function draw() {
+    const err = h("div", { class: "err" });
+    const tabs = h("div", { class: "tabs" },
+      h("button", { class: loginTab === "in" ? "on" : "", onclick: () => { loginTab = "in"; draw(); } }, "登录"),
+      h("button", { class: loginTab === "up" ? "on" : "", onclick: () => { loginTab = "up"; draw(); } }, "注册"));
+    let form;
+    if (loginTab === "in") {
+      const acc = h("input", { autocomplete: "username", placeholder: "数字账号 / 名字 / 邮箱", autocapitalize: "off" });
+      const pw = h("input", { type: "password", autocomplete: "current-password", placeholder: "密码" });
+      const go = h("button", { class: "btn solid", type: "submit" }, "登录");
+      form = h("form", { onsubmit: async (ev) => {
+        ev.preventDefault(); err.textContent = ""; go.disabled = true;
+        try { await api.login(acc.value, pw.value); toast("欢迎回来"); after(); }
+        catch (e) { err.textContent = api.errText(e); }
+        go.disabled = false;
+      } }, h("label", { class: "field" }, "账号", acc), h("label", { class: "field" }, "密码", pw), err, go,
+        h("p", { class: "auth-hint", text: "账号填 8 位数字账号、名字或注册时的邮箱都可以。忘了密码找站长。" }));
+    } else {
+      const name = h("input", { maxlength: "12", autocomplete: "nickname", placeholder: "2 到 12 个字，别人看到的就是它", autocapitalize: "off" });
+      const email = h("input", { type: "email", autocomplete: "email", placeholder: "选填" });
+      const pw = h("input", { type: "password", autocomplete: "new-password", placeholder: "至少 6 位" });
+      const go = h("button", { class: "btn solid", type: "submit" }, "注册");
+      form = h("form", { onsubmit: async (ev) => {
+        ev.preventDefault(); err.textContent = ""; go.disabled = true;
+        try {
+          const num = await api.register(name.value.trim(), email.value.trim(), pw.value);
+          box.replaceChildren(
+            h("h2", { text: "注册好了" }),
+            h("p", { class: "auth-hint", text: "这是你的数字账号，记下来：" }),
+            h("div", { class: "big-num", text: num }),
+            h("p", { class: "auth-hint", text: `以后用 ${num}、「${name.value.trim()}」${email.value.trim() ? "或邮箱" : ""}加上密码都能登录。点右上角你的名字随时能再看到它。` }),
+            h("button", { class: "btn solid", onclick: after }, "进入 Mizpah"));
+          return;
+        } catch (e) { err.textContent = api.errText(e); }
+        go.disabled = false;
+      } }, h("label", { class: "field" }, "名字", name), h("label", { class: "field" }, "邮箱", email), h("label", { class: "field" }, "密码", pw), err, go,
+        h("p", { class: "auth-hint", text: "注册后会随机分给你一个 8 位数字账号。名字以后可以在“我的账号”里改。" }));
+    }
+    box.replaceChildren(...[h("h2", { text: "进入 Mizpah" }), tabs, form,
+      api.mode === "demo" ? h("p", { class: "auth-hint", text: "现在账号只保存在这台设备上，换手机或电脑要重新注册。" }) : null].filter(Boolean));
+  }
+  draw();
+}
+
+function needLogin(where, what = "聊天") {
+  /* 刚打开网站时账号服务还在连（Firebase 在下载、在读手机里的登录记录），这时还不知道登没登录，
+     先别说「要先登录」（以前会先闪一下这个，过几秒才变成正常页面，看着像卡住了） */
+  if (!api.authSettled) return h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "正在连接账号…");
+  sessionStorage.setItem("afterLogin", where);
+  return h("div", { class: "auth", style: "text-align:center" },
+    h("h2", { text: "要先登录" }),
+    h("p", { style: "color:var(--muted)", text: `登录之后才能${what}。游戏和小游戏不用登录也能玩。` }),
+    h("a", { class: "btn solid", href: "#login", style: "display:inline-block;margin-top:8px" }, "去登录 / 注册"));
 }
 
 // ---------- 聊天 ----------
+let currentRoom = "tavern";
 function viewChat() {
-  if (!api.user) { $view.append(needLogin("#chat", "进聊天频道")); return; }
-  let currentRoom = "tavern", unsub = null, cheers = null, seen = new Set(), primed = false;
-  const rooms = h("div", { class: "rooms" });
+  if (!api.user) { $view.append(needLogin("#chat")); return; }
+  let unsub = null, seen = new Set(), primed = false, cheers = null;
   const msgs = h("div", { class: "msgs" });
-  const input = h("input", { placeholder: "说点什么…", maxlength: 200 });
-  const sendBtn = h("button", { class: "btn solid", text: "发送" });
-  const cheerHost = h("div");
-  async function send() {
-    const t = input.value.trim(); if (!t) return;
-    input.value = ""; input.focus();
-    try { await api.sendMessage(currentRoom, t); } catch (e) { toast(api.errText(e)); }
-  }
+  const input = h("input", { maxlength: "500", placeholder: "说点什么…", enterkeyhint: "send" });
+  const sendBtn = h("button", { class: "btn solid" }, "发送");
+  const rooms = h("div", { class: "rooms" });
+  const cheerHost = h("div", { class: "cheer-host" });
+
+  const send = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    sendBtn.disabled = true;
+    try { await refreshLooks(api); await refreshSocial(api); await api.send(currentRoom, text, { nc: myNameColor() }); input.value = ""; }
+    catch (e) { toast(api.errText(e)); }
+    sendBtn.disabled = false; input.focus();
+  };
   sendBtn.addEventListener("click", send);
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); send(); } });
 
@@ -256,7 +325,7 @@ function viewChat() {
 }
 
 // ---------- 路由 ----------
-const routes = { "": : viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), shop: () => shopPage(api, $view), social: () => socialPage(api, $view), wish: () => wishPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(true))), rank: () => rankPage(api, $view), quest: () => { cleanup = questPage(api, $view); } };
+const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), shop: () => shopPage(api, $view), social: () => socialPage(api, $view), wish: () => wishPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(true))), rank: () => rankPage(api, $view), quest: () => { cleanup = questPage(api, $view); } };
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
@@ -280,7 +349,7 @@ async function route() {
   else if (top === "story") {
     if (!storyAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1798486912");
+      const { viewStory } = await import("./view-story.js?v=1798521134");
       if (version !== routeVersion || !storyAccess()) return;
       viewStory(ctx());
     }
@@ -381,56 +450,41 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
     }
   });
   // 游戏里长按不要选中文字、不要弹出系统菜单（iOS 有时不认 CSS，这里再拦一次）
-  document.addEventListener("touchstart", (e) => { if (inGame(e.target)) e.preventDefault(); }, { passive: false });
-  // 预下：网站打开后悄悄把游戏、竞技场、小游戏的代码先下好，点进去时一般已经有了
-  const prefetchPages = () => { for (const k of Object.keys(PAGES)) loadPage(k).catch(() => {}); };
-  setTimeout(prefetchPages, 800);
-  // 首次进来：先画首页，账号状态出来以后再调整（比如站长才看得到竞技场）
+  const inGameEl = (t) => t && t.closest && t.closest(".fs-game, .stage");
+  document.addEventListener("selectstart", (e) => { if (inGameEl(e.target)) e.preventDefault(); });
+  document.addEventListener("contextmenu", (e) => { if (inGameEl(e.target)) e.preventDefault(); });
+  document.addEventListener("pointerdown", (e) => { if (inGameEl(e.target)) { const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges(); } }, true);
+  window.addEventListener("hashchange", route);
+  installUiSounds(); /* 网站按钮、换页面的轻声反馈（sfx.js） */
+  booted = true;
   renderWho();
   route();
-  booted = true;
-  window.__mzBooted = true;
+  window.__mzBooted = true; /* 告诉 index.html 里的首屏保护：启动成功了 */
+  /* 账号状态知道了：要登录的页面（百科、好友、聊天、邮箱）如果还停在「正在连接账号…」，重画一次。
+     已登录的情况 onAuth 那边已经重画过了；15 秒还没消息也重画（会显示「要先登录」，和以前一样） */
+  Promise.race([api.authKnown, new Promise((ok) => setTimeout(ok, 15000))]).then(() => {
+    const r = location.hash.replace(/^#\/?/, "");
+    if (!api.user && (r === "lore" || r.startsWith("era-") || r === "friends" || r.startsWith("dm-") || r === "mail" || r === "quest" || r.startsWith("chat") || r.startsWith("write-"))) route();
+  });
+  /* 后台预下游戏代码：等账号服务（Firebase）先下完，网速慢时不跟它抢；再等页面空闲 */
+  const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
+  const prefetchPages = () => ["game", ...(adminAccess() ? ["arena"] : []), "mini"].reduce((p, k) => p.then(() => loadPage(k).then(() => { pageMods[k].done = true; }).catch(() => {})), Promise.resolve());
+  api.ready.then(() => api.authKnown).then(() => idle(prefetchPages));
   try { sessionStorage.removeItem("mzBootRetry"); } catch (_) {}
-  window.addEventListener("hashchange", route);
 })();
 
-function viewLogin() {
-  if (api.user) { location.hash = "#home"; return; }
-  const after = () => { location.hash = sessionStorage.getItem("afterLogin") || "#home"; sessionStorage.removeItem("afterLogin"); };
-  $view.append(h("div", { class: "auth" },
-    h("h2", { text: "登录 / 注册" }),
-    h("p", { class: "muted", text: "数字账号、名字或邮箱都能登。注册后会给你一个数字账号。" }),
-    h("div", { class: "tabs" },
-      h("button", { class: "on", id: "tab-login", onclick: () => setTab(true) }, "登录"),
-      h("button", { id: "tab-reg", onclick: () => setTab(false) }, "注册")),
-    h("div", { class: "field" }, h("label", { text: "账号" }), h("input", { id: "acc", placeholder: "数字账号 / 名字 / 邮箱" })),
-    h("div", { class: "field" }, h("label", { text: "密码" }), h("input", { id: "pw", type: "password", placeholder: "至少 6 位" })),
-    h("p", { class: "err", id: "auth-err" }),
-    h("button", { class: "btn solid", id: "auth-go", onclick: go }, "登录"),
-    h("button", { class: "link", onclick: () => { setTab(false); document.getElementById("acc").placeholder = "邮箱（可选）"; } }, "没有账号？注册一个")));
-  let isLogin = true;
-  function setTab(l) {
-    isLogin = l;
-    document.getElementById("tab-login").classList.toggle("on", l);
-    document.getElementById("tab-reg").classList.toggle("on", !l);
-    document.getElementById("auth-go").textContent = l ? "登录" : "注册";
-    document.getElementById("auth-err").textContent = "";
-  }
-  async function go() {
-    const acc = document.getElementById("acc").value.trim(), pw = document.getElementById("pw").value, err = document.getElementById("auth-err"), btn = document.getElementById("auth-go");
-    if (!acc || pw.length < 6) { err.textContent = "账号和密码都要填，密码至少 6 位"; return; }
-    btn.disabled = true; err.textContent = "";
-    try {
-      if (isLogin) await api.signIn(acc, pw);
-      else await api.signUp(acc, pw);
-      after();
-    } catch (e) { err.textContent = api.errText(e); btn.disabled = false; }
-  }
-}
-function needLogin(back, what) {
-  sessionStorage.setItem("afterLogin", back);
-  return h("div", { class: "auth", style: "text-align:center" },
-    h("h2", { text: "要登录" }),
-    h("p", { text: `${what}需要登录。` }),
-    h("a", { class: "btn solid", href: "#login" }, "去登录 / 注册"));
-}
+/* 有任务能领：顶栏「任务」上一个红点 */
+onQuests(() => { const a = document.querySelector('.nav [data-r="quest"]'); if (a) { const n = questsReady(); a.classList.toggle("dot", n > 0); a.title = n ? `有 ${n} 个任务可以领` : ""; } });
+
+// 顶部导航「更多 ▾」：点开/收起，点别处收起
+{ const btn = document.querySelector(".nav-more-btn"), menu = document.querySelector(".nav-menu");
+  if (btn && menu) {
+    btn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
+    document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest(".nav-more")) menu.hidden = true; });
+  } }
+
+// 顶部导航加小图标，一眼分清是什么
+document.querySelectorAll(".nav [data-r], .nav-more-btn").forEach((a) => {
+  const k = a.dataset ? (a.dataset.r || "more") : "more"; if (!ICONS[k] || a.querySelector(".nav-ico")) return;
+  const i = document.createElement("span"); i.className = "nav-ico"; i.innerHTML = ICONS[k]; a.prepend(i);
+});

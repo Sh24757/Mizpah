@@ -1,9 +1,9 @@
 // 小游戏《星夜滑翔》：在弥斯迦的夜空里自由滑翔，拾取星光与源晶碎片，躲开暗影弹幕和裂隙。
-import { h, toast } from "./util.js?v=1798486912";
-import { sfx } from "./sfx.js?v=1798486912";
-import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798486912";
-import { miniPause, miniBack, bestNote, fingerOnly } from "./mini-shell.js?v=1798486912";
-import { trailPicker, myTrail, refreshLooks } from "./looks.js?v=1798486912";
+import { h, toast } from "./util.js?v=1798521134";
+import { sfx } from "./sfx.js?v=1798521134";
+import { miniPrep, miniRevive, AID } from "./gem-aid.js?v=1798521134";
+import { miniPause, miniBack, bestNote, fingerOnly } from "./mini-shell.js?v=1798521134";
+import { trailPicker, myTrail, refreshLooks } from "./looks.js?v=1798521134";
 
 export const meta = {
   id: "glide",

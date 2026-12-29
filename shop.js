@@ -1,9 +1,9 @@
 // 皮肤商店：把全部可买的皮肤放在一个页面里。点进去可以预览、解锁、装备（复用角色皮肤那套逻辑）。
-import { h, toast } from "./util.js?v=1798494000";
-import { CHARACTERS } from "./characters.js?v=1798494000";
-import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, isGuest, skinLabel } from "./skins.js?v=1798494000";
-import { openSkin } from "./charselect.js?v=1798494000";
-import { CURRENCY, DAWN } from "./characters.js?v=1798494000";
+import { h, toast } from "./util.js?v=1798521134";
+import { CHARACTERS } from "./characters.js?v=1798521134";
+import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, isGuest, skinLabel } from "./skins.js?v=1798521134";
+import { openSkin } from "./charselect.js?v=1798521134";
+import { CURRENCY, DAWN } from "./characters.js?v=1798521134";
 
 export function shopPage(api, $view) {
   const page = h("div", { class: "shop-page" });
