@@ -16,6 +16,7 @@ import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798524070
 import { garland, wreath } from "./winter-deer-fx.js?v=1798524070";
 import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798524070";
 import { wheatArc, digUp, inkLine } from "./harvest-yangu-fx.js?v=1798524070";
+import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=1798524070";
 import { restHold } from "./holds.js?v=1798524070";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
@@ -259,7 +260,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -539,6 +540,14 @@ const LAMB = {
     const eye = go(h, q.w + q.rot, 8), to = t >= tin ? hit : go(spot(q, SHOB), 1.2, 16), tight = t < tp ? 0 : smooth(clamp((t - tp) / Math.max(0.03, f.time(2.05) - tp), 0, 1)), L = Math.hypot(to[0] - eye[0], to[1] - eye[1]); see(g, 1); yarnTo(g, eye, to, (1 - tight) * (20 + L * 0.3), 2.5, left, -t * 40);
   }
 };
+/* 「守岁」：矛尖卷出两道羊角似的弯光；还一矛是羊头跟着矛冲出去（存得越多越大）；盾撞是羊头从门板里探出来一顶。盾墙收尾那一冲，整头大公羊在 newyear-gaoerde-fx.js 里画 */
+const RAM = {
+  front(g, f) {
+    const m = f.m; see(g, 1); if (f.M.ram) return;
+    if (m.bash) { const a = f.abs - f.time(0.95); if (a < 0 || a > 0.3) return; const h = handB(f.at(f.abs)); hornBash(g, h[0] + 8, h[1] + 4, a / 0.3); if (f.ground) dust(g, h[0], a, 0.26, "#cdbfa8", 0.9); return; }
+    const a = f.abs - f.time(m.cut[0]) - 0.008, life = m.big ? 0.24 : 0.17; if (a < 0 || a > life) return; const q = f.at(f.abs), pow = clamp(((f.M.fix || 0) - 16) / 40, 0, 1); if (m.big) hornCounter(g, handOf(q), q.w + q.rot, f.L, a / life, pow); hornThrust(g, handOf(q), q.w + q.rot, f.L, 1 - a / life, m.big, pow);
+  }
+};
 /* 「丰年」：刀走过的地方是一片麦浪；第三刀铲出红薯；戏刃是木匠弹墨线，线多长刀就打多远（f.M.rx） */
 const GRAIN = {
   back(g, f) {
@@ -566,5 +575,5 @@ FX.orb = {
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind]; if (!e || !e[layer]) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : e; if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : e; if (E[layer]) E[layer](g, f, C); g.restore();
 }

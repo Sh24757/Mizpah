@@ -108,6 +108,7 @@ VOICE["lenie-aurora"] = { sw: 3100, q: 1.3, ring: 2960, rv: 0.03, tint: "sine", 
 VOICE["tengxi-deer"] = { sw: 1500, q: 0.6, ring: 0, tint: "triangle", pitch: 587, el: "bells", motif: [1, 1.25, 1.5] }; /* 藤希的「鹿铃」：一串小铃、木头敲木头 */
 VOICE["pulis-lamb"] = { sw: 1050, q: 0.5, ring: 0, tint: "triangle", pitch: 440, el: "wool", motif: [1, 1.25, 1.5] }; /* 普利斯的「暖绒」：软乎乎的羊毛声，带一颗小铃铛 */
 VOICE["yangu-harvest"] = { sw: 1650, q: 0.5, ring: 1240, rv: 0.018, tint: "triangle", pitch: 330, el: "grain", motif: [1, 1.25, 1.5] }; /* 岩谷的「丰年」：镰刀割麦子的唰唰声、麦粒撒一地 */
+VOICE["gaoerde-ram"] = { sw: 820, q: 0.7, ring: 640, rv: 0.02, tint: "triangle", pitch: 262, el: "gate", motif: [1, 1.5, 2] }; /* 高尔德的「守岁」：门环、门板的声音 */
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
 
@@ -122,6 +123,7 @@ function tail(el, k = 1) {
   else if (el === "crown") tn({ dur: 0.1, f: 1568, f1: 1760, vol: 0.02 * k, a: 0.01 });
   else if (el === "bells") { nz({ dur: 0.16, f: 3000, type: "highpass", q: 0.4, vol: 0.035 * k, a: 0.03 }); for (let i = 0; i < 2; i++) tn({ at: 0.02 + i * 0.05, dur: 0.12, f: rnd(2300, 2700) + i * 420, vol: 0.012 * k, a: 0.002 }); }
   else if (el === "wool") { nz({ dur: 0.12, f: 700, f1: 380, type: "lowpass", vol: 0.08 * k, a: 0.02 }); tn({ at: 0.03, dur: 0.11, f: rnd(1700, 1860), vol: 0.012 * k, a: 0.002 }); }
+  else if (el === "gate") { tn({ at: 0.02, dur: 0.12, f: rnd(980, 1060), f1: 960, vol: 0.014 * k, a: 0.002 }); nz({ dur: 0.1, f: 420, type: "lowpass", vol: 0.09 * k, a: 0.012 }); }
   else if (el === "grain") { nz({ dur: 0.12, f: 4200, f1: 2600, q: 0.6, vol: 0.06 * k, a: 0.012 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0.02, 0.16), dur: 0.012, f: rnd(3000, 5200), q: 2.6, vol: 0.035 * k, a: 0.001 }); }
   else if (el === "joy") tn({ dur: 0.09, f: 1397, f1: 1865, type: "triangle", vol: 0.02 * k, a: 0.01 });
   else if (el === "ice") { tn({ dur: 0.09, f: rnd(2500, 3300), vol: 0.018 * k }); nz({ dur: 0.05, f: 6200, type: "highpass", vol: 0.045 * k }); }
@@ -165,6 +167,20 @@ function harvest(k) {
   else if (k === "beam") { tn({ dur: 0.08, f: 330, f1: 190, type: "triangle", vol: 0.13, a: 0.001 }); nz({ dur: 0.03, f: 1500, q: 1.4, vol: 0.09, a: 0.001 }); }
   else { nz({ dur: 0.42, f: 420, f1: 1700, type: "lowpass", vol: 0.2, a: 0.09 }); patter(9, 0.08, 0.4, 0.09); }
 }
+/* 「守岁」：hit 门环「当」一下、thump 羊角顶上去、clank 举着门挡一下、bong 城门挡一下、plant 门往地上一杵、shut 关门、open 开门、rock 蹄子踩石头、full 门钉全亮、charge 城门打开大公羊冲出去 */
+function gateway(k) {
+  const brass = (f, v, at = 0, d = 0.3) => { tn({ at, dur: d, f, vol: v, a: 0.002 }); tn({ at, dur: d * 0.7, f: f * 1.51, vol: v * 0.5, a: 0.002 }); tn({ at, dur: d * 0.4, f: f * 2.76, vol: v * 0.34, a: 0.001 }); }, wood = (v, at = 0, f = 130, d = 0.16) => { tn({ at, dur: d, f, f1: f * 0.55, vol: v, a: 0.002 }); nz({ at, dur: d * 0.5, f: f * 5, type: "lowpass", vol: v * 0.8, a: 0.002 }); }, hoof = (v, at) => { tn({ at, dur: 0.05, f: rnd(190, 230), f1: 110, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.03, f: 1200, q: 1.1, vol: v * 0.8, a: 0.001 }); };
+  if (k === "hit") { wood(0.12, 0, 170, 0.09); brass(rnd(720, 780), 0.034, 0.004, 0.2); }
+  else if (k === "thump") { wood(0.26, 0, 120, 0.2); brass(rnd(500, 540), 0.05, 0.006, 0.36); nz({ dur: 0.07, f: 1800, q: 0.8, vol: 0.1, a: 0.001 }); }
+  else if (k === "clank") { wood(0.18, 0, 150, 0.12); brass(rnd(840, 900), 0.034, 0.02, 0.22); brass(rnd(840, 900), 0.018, 0.13, 0.16); }
+  else if (k === "bong") { wood(0.3, 0, 92, 0.3); brass(rnd(330, 350), 0.05, 0.004, 0.55); brass(784, 0.02, 0.12, 0.2); }
+  else if (k === "plant") { wood(0.2, 0, 105, 0.16); brass(820, 0.02, 0.05, 0.16); }
+  else if (k === "shut") { nz({ dur: 0.09, f: 700, f1: 380, q: 2.4, vol: 0.09, a: 0.02 }); wood(0.24, 0.12, 118, 0.16); brass(760, 0.022, 0.14, 0.18); }
+  else if (k === "open") { tn({ dur: 0.13, f: 210, f1: 330, type: "sawtooth", lp: 900, vol: 0.03, a: 0.03 }); wood(0.13, 0.05, 150, 0.1); }
+  else if (k === "rock") { hoof(0.15, 0); hoof(0.11, 0.05); for (let i = 0; i < 6; i++) nz({ at: 0.1 + i * 0.045 + rnd(0, 0.02), dur: 0.03, f: rnd(700, 1500), q: 1.6, vol: 0.06 * (1 - i * 0.12), a: 0.001 }); }
+  else if (k === "full") { [523, 659, 784].forEach((f, i) => brass(f, 0.022, i * 0.05, 0.26)); }
+  else { nz({ dur: 0.5, f: 260, f1: 1100, type: "lowpass", vol: 0.24, a: 0.03 }); wood(0.32, 0, 82, 0.32); brass(392, 0.05, 0.02, 0.6); tn({ at: 0.05, dur: 0.42, f: 212, f1: 176, type: "sawtooth", lp: 760, vol: 0.075, a: 0.04, vib: [19, 15] }); tn({ at: 0.05, dur: 0.38, f: 424, f1: 352, type: "triangle", vol: 0.03, a: 0.04, vib: [19, 30] }); for (let i = 0; i < 9; i++) hoof(0.17 * (1 - i * 0.06), 0.03 + i * 0.052); } /* 最后这一声低低的「咩」是大公羊 */
+}
 /* 「极光」：hit 冰面裂一道、crack 整块碎、floe 踩到浮冰、slam 一圈冰刺冒出来、wave 剑气带着一串玻璃音 */
 function ice(k) {
   const chips = (n, at, len, v) => { for (let i = 0; i < n; i++) nz({ at: at + rnd(0, len), dur: 0.016, f: rnd(4200, 7600), q: 2.2, vol: v * rnd(0.6, 1.1), a: 0.001 }); }, glass = (L, v, step = 0.045, dur = 0.26) => L.forEach((f, i) => tn({ at: i * step, dur, f: f * rnd(0.985, 1.015), vol: v * (1 - i * 0.12), a: 0.002 }));
@@ -198,6 +214,9 @@ function ult(el, id) {
   else if (el === "bells") { /* 「鹿铃」乘风：鹿抬起前腿一跺，铃铛响成一片，鹿群从身后跑过去 */
     nz({ dur: 1.1, f: 420, f1: 2600, q: 0.5, vol: 0.17, a: 0.32 }); [587, 880, 1175].forEach((f, i) => tn({ at: 0.02 + i * 0.07, dur: 0.6, f, type: "triangle", vol: 0.034, a: 0.02 })); for (let i = 0; i < 16; i++) { const f = (i % 2 ? 2637 : 2093) * rnd(0.985, 1.015), v = 0.02 * Math.sin(Math.PI * (i + 1) / 17) + 0.004; tn({ at: 0.03 + i * 0.066, dur: 0.12, f, vol: v, a: 0.002 }); tn({ at: 0.03 + i * 0.066, dur: 0.07, f: f * 2.76, vol: v * 0.35, a: 0.002 }); }
     for (let i = 0; i < 22; i++) { const at = 0.16 + i * 0.045 + rnd(0, 0.02), v = 0.085 * Math.sin(Math.PI * (i + 1) / 23); tn({ at, dur: 0.06, f: rnd(170, 270), f1: 110, type: "triangle", vol: v, a: 0.001 }); if (i % 2) nz({ at, dur: 0.03, f: 900, q: 1, vol: v * 0.8, a: 0.001 }); } }
+  else if (el === "gate") { /* 「守岁」：地底下轰隆隆升起一座城门，落定「咚」的一声，除夕的钟敲两下 */
+    nz({ dur: 0.34, f: 150, f1: 420, type: "lowpass", vol: 0.34, a: 0.06 }); tn({ dur: 0.3, f: 52, f1: 74, vol: 0.2, a: 0.04 }); tn({ at: 0.22, dur: 0.4, f: 96, f1: 48, vol: 0.32, a: 0.002 }); nz({ at: 0.22, dur: 0.12, f: 620, type: "lowpass", vol: 0.3, a: 0.002 });
+    for (const [at, v] of [[0.26, 1], [0.82, 0.6]]) [[196, 0.09, 1.5], [294, 0.045, 1.2], [494, 0.03, 0.9], [784, 0.016, 0.6]].forEach(([f, w, d]) => tn({ at, dur: d, f, vol: w * v, a: 0.004 })); }
   else if (el === "wool") { /* 「暖绒」百衲衣：一群小羊咩咩叫着蹦出来，两根针噼里啪啦织到顶，毯子往身上一裹，一声小锣 */
     nz({ dur: 0.2, f: 900, f1: 300, type: "lowpass", vol: 0.22, a: 0.005 }); [[520, 0.02, 0.05], [640, 0.13, 0.042], [470, 0.25, 0.04], [700, 0.36, 0.032]].forEach(([f, at, v]) => baa(f * rnd(0.97, 1.03), v, at, 0.3));
     for (let i = 0; i < 9; i++) tn({ at: 0.08 + i * 0.05, dur: 0.028, f: (i % 2 ? 1750 : 1380) * rnd(0.97, 1.03), f1: 900, type: "triangle", vol: 0.05, a: 0.001 }); [392, 440, 523, 587, 659, 784].forEach((f, i) => tn({ at: 0.1 + i * 0.075, dur: 0.2, f, type: "triangle", vol: 0.04, a: 0.006 }));
@@ -272,6 +291,7 @@ export const sfx = {
   deer: ev((k) => { if (!throttle("deer-" + k, k === "hit" || k === "thump" ? 55 : 90)) deer(k); }), /* 藤希的「鹿铃」 */
   wool: ev((k) => { if (!throttle("wool-" + k, k === "hit" || k === "thump" ? 55 : 120)) wool(k); }), /* 普利斯的「暖绒」 */
   harvest: ev((k) => { if (!throttle("harvest-" + k, k === "hit" || k === "ink" || k === "thump" ? 55 : 90)) harvest(k); }), /* 岩谷的「丰年」 */
+  gate: ev((k) => { if (!throttle("gate-" + k, k === "hit" || k === "thump" ? 55 : 90)) gateway(k); }), /* 高尔德的「守岁」 */
   ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */
   paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
   joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走（「糖霜」是 sack：礼物袋装走；sled：闪避的雪橇）、laugh 一片大笑、giggle 笑出声 */

@@ -1,6 +1,7 @@
 // 高尔德（看守）：长盾 + 短矛。竞技场专用（characters.js 里 guard: {...}）。
 // 举盾（重击）、硬化（被动）、盾墙（大招）都在挨打的那台设备上算（receive 在受击方那边跑），联机对面只看快照（snap 里的 gu）。
 // “正面”：打过来的人 / 箭在他面朝的那一边。举盾看面朝方向；盾墙放下时定好方向，之后转身也不跟着转，绕到背后就能打。
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798524070"; /* 「守岁」：挡下一下，门环晃一晃 */
 import { sfx } from "./sfx.js?v=1798524070";
 
 
@@ -82,7 +83,7 @@ export function guardReceive(f, info) {
   const G = guardOf(f), side = sideOf(f, info);
   if (f.wallT > 0 && side === f.wallDir) { // 盾墙：正面什么都进不来（破魔、箭、大招都算）
     if (!(f._wTip > f.anim)) { f._wTip = f.anim + 0.35; f.fx.text(f.x + f.wallDir * 30, f.y - 112, "盾墙", "#ffe3a0"); }
-    f.fx.burst(f.x + f.wallDir * 34, f.y - 50, "#ffe3a0", 8, 180); sfx.block();
+    if (f._ram) ramKnock(f, f.wallDir, true); else f.fx.burst(f.x + f.wallDir * 34, f.y - 50, "#ffe3a0", 8, 180); sfx.block();
     return "blocked";
   }
   if (!(info.dmg > 0) && !info.cc) return info;
@@ -91,7 +92,7 @@ export function guardReceive(f, info) {
     const keep = info.dmg > 0 ? (info.trueDmg ? info.dmg : Math.max(1, Math.round(info.dmg * (1 - G.blockCut)))) : 0; /* 真伤（岩谷）：掉血一点不少，也就存不下；击退、控制还是挡住 */
     f.stored = Math.min(G.storeMax * 1.5, (f.stored || 0) + (info.dmg || 0) - keep); f.blockHits = (f.blockHits || 0) + 1;
     f.gainEn(G.blockEn); sfx.block();
-    f.fx.burst(f.x + f.face * 26, f.y - 50, "#e8ecf4", 10, 200); f.fx.text(f.x + f.face * 20, f.y - 104, "格挡", "#e8ecf4");
+    if (f._ram) ramKnock(f, f.face, false); else f.fx.burst(f.x + f.face * 26, f.y - 50, "#e8ecf4", 10, 200); f.fx.text(f.x + f.face * 20, f.y - 104, "格挡", "#e8ecf4");
     out = { ...info, dmg: keep, cc: false, kb: 0, up: 0, burn: null, stun: 0, grab: 0, pushz: 0, carry: null, seal: info.sealOnly ? info.seal : 0 };
     if (info.sealOnly) return out;
   }
@@ -128,7 +129,7 @@ export function wallCover(f, info) {
     const sx = info.sx != null ? info.sx : f.x - Math.sign(info.dir || 0) * 100;
     if ((sx - wx) * d <= 0) continue;                                      /* 招是从盾墙后面来的：不挡 */
     if (!(m._wTip > m.anim)) { m._wTip = m.anim + 0.35; m.fx.text(f.x, f.y - 112, "盾墙护住", "#ffe3a0"); }
-    m.fx.burst(wx, f.y - 50, "#ffe3a0", 8, 180); sfx.block();
+    if (m._ram) ramKnock(m, d, true); else m.fx.burst(wx, f.y - 50, "#ffe3a0", 8, 180); sfx.block();
     return m;
   }
   return null;

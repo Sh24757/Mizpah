@@ -6,6 +6,7 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798524070"; /* 高尔德的「守岁」 */
 import { guardMv, drawWall } from "./gaoerde.js?v=1798524070";
 import { drawMinions, KING_DEF } from "./kairi.js?v=1798524070";
 import { mendOf } from "./pulis.js?v=1798524070";
@@ -746,7 +747,7 @@ function guardKit(char, A) {
     },
     hurt(dmg, fromX, src) {
       const P = A.P(), side = Math.abs(fromX - P.x) > 8 ? Math.sign(fromX - P.x) : P.face;
-      if (wallT > 0 && (side === wallDir || A.m().g_wall)) { if (tip <= 0) { tip = 0.3; A.text(P.x + side * 34, P.y - 120, "挡住", "#ffe3a0"); } A.burst(P.x + side * 34, P.y - 50, "#ffe3a0", 8, 160, 0); back(src); return null; } /* 天赋·双面盾墙：背后也挡 */
+      if (wallT > 0 && (side === wallDir || A.m().g_wall)) { if (tip <= 0) { tip = 0.3; A.text(P.x + side * 34, P.y - 120, "挡住", "#ffe3a0"); } if (P._ram) ramKnock(P, side, true); else A.burst(P.x + side * 34, P.y - 50, "#ffe3a0", 8, 160, 0); back(src); return null; } /* 天赋·双面盾墙：背后也挡 */
       if (P.st === "block" && side === P.face) {
         back(src);
         if (A.m().g_parry && P.t < 0.3) { /* 天赋·正好挡住 */
@@ -754,7 +755,7 @@ function guardKit(char, A) {
           if (src && src.maxHp) A.B().stun(src, 1.5); return null;
         }
         const cut = dmg * G.blockCut; stored = Math.min(store(), stored + cut); A.gainEn(def.blockEn);
-        A.burst(P.x + P.face * 26, P.y - 50, "#ffe3a0", 8, 150, 0); dmg -= cut;
+        if (P._ram) ramKnock(P, P.face, false); else A.burst(P.x + P.face * 26, P.y - 50, "#ffe3a0", 8, 150, 0); dmg -= cut;
         if (dmg < 1) { P.inv = Math.max(P.inv, 0.15); return null; }
       }
       dmg = dmg * (1 - G.hardPer * hard); hard = Math.min(hardMax(), hard + 1); hardT = G.hardT;
@@ -762,10 +763,11 @@ function guardKit(char, A) {
     },
     armored: () => A.P().st === "block",
     rigSt: (st) => (st === "block" ? "idle" : st),
-    rig() { const P = A.P(); return { guardUp: P.st === "block" || (wallT > 0 && wallDir === P.face), guardBlock: P.st === "block" }; },
+    rig() { const P = A.P(); return { guardUp: P.st === "block" || (wallT > 0 && wallDir === P.face), guardBlock: P.st === "block", ram: P._ram ? P.ramfx : null }; },
+    gate: () => [hard / hardMax(), Math.min(1, stored / store()), wallT, wallDir, !!A.m().g_wall], /* 「守岁」要看的 */
     drawOver(ctx, cam) {
       const P = A.P();
-      if (wallT > 0) { ctx.save(); ctx.translate(-cam, 0); const w = { wallT, ko: false, wallDir, face: P.face, x: P.x, y: P.y, anim: P.anim }; drawWall(ctx, w); if (A.m().g_wall) drawWall(ctx, { ...w, wallDir: -wallDir }); ctx.restore(); }
+      if (wallT > 0 && !P._ram) { ctx.save(); ctx.translate(-cam, 0); const w = { wallT, ko: false, wallDir, face: P.face, x: P.x, y: P.y, anim: P.anim }; drawWall(ctx, w); if (A.m().g_wall) drawWall(ctx, { ...w, wallDir: -wallDir }); ctx.restore(); }
       if (P.st === "block" && stored > 0) { ctx.fillStyle = "#ffe3a0"; ctx.font = "bold 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(`存 ${Math.round(stored)}`, P.x - cam, P.y - 112); }
     },
     hud(ctx, x, y) {

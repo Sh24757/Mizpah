@@ -11,6 +11,7 @@ import "./winter-aurora.js?v=1798524070";
 import "./winter-deer.js?v=1798524070";
 import "./winter-lamb.js?v=1798524070";
 import "./harvest-yangu.js?v=1798524070"; /* 岩谷的「丰年」 */
+import "./newyear-gaoerde.js?v=1798524070"; /* 高尔德的「守岁」 */
 import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798524070";
 import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798524070";
 // 角色骨架动画：竞技场和闯关共用。
