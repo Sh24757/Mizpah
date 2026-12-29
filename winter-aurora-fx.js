@@ -1,7 +1,7 @@
 /* 冬天的皮肤「极光」（乐尼，2026-12-29）的整套特效。只管画，不改判定。衣服、冰剑在 winter-aurora.js。
    接法跟「雪兔」一样（winter-hare-fx.js）：人画之前叫 auroraUnder，画完叫 auroraOver。跑、闪避、二段跳、悬停、下砸、放大招，都是看他的状态自己认出来的，录像、联机也就自动有；
    只有「打中」要在打中的地方叫一声 auroraHit。东西记在 o.aurora 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798573871";
+import { sfx } from "./sfx.js?v=1798575003";
 /* 极光的三段颜色：绿、青、紫（人的围巾、护目镜、冰剑也用这个） */
 export const AUR = ["#5dffae", "#3fd2ff", "#a884ff"];
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), out = (k) => 1 - (1 - k) * (1 - k), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };

@@ -1,13 +1,13 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798573871";
-import { ART, ANIM } from "./art.js?v=1798573871";
-import { pixelOn, animNew } from "./pixel.js?v=1798573871";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798575003";
+import { ART, ANIM } from "./art.js?v=1798575003";
+import { pixelOn, animNew } from "./pixel.js?v=1798575003";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798573871";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798573871";
-import { tune, said } from "./tune.js?v=1798573871";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798575003";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798575003";
+import { tune, said } from "./tune.js?v=1798575003";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -39,9 +39,9 @@ export const SKIN_INFO = {
   classic: { name: "经典", tag: "默认", desc: (c) => `${c.name}的默认造型，照人设画的简笔小人。` }
 };
 
-/* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」20 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
+/* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」、凯里的「拜年队」20 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 } /* 「拜年队」：等站长定价，还没推 */, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -100,7 +100,7 @@ export function skinOwned(c, k) {
 /* 现在能用的皮肤（已解锁的） */
 export function skinsFor(c) { return allSkinsFor(c).filter((k) => skinOwned(c, k)); }
 export const skinCost = (k) => costOf(SKIN_PRICE[k] ?? 100000);
-/* 只收曙光的皮肤和角色，写成一句，便宜的在前，一样价钱的放一起：5 个：喜灵的「糖霜」；20 个：藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」；50 个：西蒙的「王」、岩心的「源王」。曙光窗口、忧灵都从这里拿，以后加新的自动跟上 */
+/* 只收曙光的皮肤和角色，写成一句，便宜的在前，一样价钱的放一起：5 个：喜灵的「糖霜」；20 个：藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」、凯里的「拜年队」；50 个：西蒙的「王」、岩心的「源王」。曙光窗口、忧灵都从这里拿，以后加新的自动跟上 */
 export function dawnShop() {
   const L = CHARACTERS.flatMap((c) => [...(c.dawn ? [["角色" + c.name, c.dawn]] : []), ...allSkinsFor(c).filter((k) => skinCost(k).key === "dawn").map((k) => [`${c.name}的「${SKIN_INFO[k].name}」`, skinCost(k).n])]);
   return [...new Set(L.map((x) => x[1]))].sort((a, b) => a - b).map((n) => `${n} 个：${L.filter((x) => x[1] === n).map((x) => x[0]).join("、")}`).join("；");
