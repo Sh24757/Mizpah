@@ -4,11 +4,12 @@
 //   ② 小游戏一局完了报一次（miniDone）；③ 熟练度、上线天数直接看存档（下面的 VAL），不另外记。
 // 奖励只给源晶和皮肤。曙光只能打通十夜拿（站长定的），别在这里发。
 // 加一个任务：每日的写进 SETS 对应那一格，长期的写进 LONG；要数新东西，就在 DAY / ALL 里加名字，再让 tally() 或者 miniDone 报上来。
-import { CHARACTERS, CURRENCY, wan } from "./characters.js?v=1798523590";
-import { SKIN_INFO, gotSkin, setSkin, skinOf } from "./skins.js?v=1798523590";
-import { today } from "./progress.js?v=1798523590";
-import { h, toast } from "./util.js?v=1798523590";
-import { sfx } from "./sfx.js?v=1798523590";
+import { tune, byId } from "./tune.js?v=1798524070";
+import { CHARACTERS, CURRENCY, wan } from "./characters.js?v=1798524070";
+import { SKIN_INFO, gotSkin, setSkin, skinOf } from "./skins.js?v=1798524070";
+import { today } from "./progress.js?v=1798524070";
+import { h, toast } from "./util.js?v=1798524070";
+import { sfx } from "./sfx.js?v=1798524070";
 
 /* ==================== 任务清单 ==================== */
 /* 每日：四格，每格从自己那组里轮着出，同一天所有人都一样，隔天一定不同。
@@ -29,7 +30,7 @@ const SETS = [
     { k: "topdown", n: 300, gem: 200, ch: "月", s: "月下残影", t: "月下残影一局拿 300 分", to: "mini-topdown" },
     { k: "memory", n: 1, gem: 200, ch: "书", s: "星之书", t: "翻完一次星之书", to: "mini-memory" }]
 ];
-const BONUS = 500; /* 四个全做完再给 */
+const BONUS = { gem: 500 }; /* 四个全做完再给 */
 
 /* 长期：steps 一档一档 [要多少, 给多少源晶, 给哪款皮肤]，say 写成一句（n = 这一档要多少）。big：单独一张大卡片 */
 const num = (n) => (n >= 10000 ? n / 10000 + " 万" : n + " ");
@@ -47,6 +48,13 @@ const LONG = [
   { id: "mini", k: "mini", ch: "玩", steps: [[10, 500], [50, 2000], [200, 6000]], say: (n) => `玩 ${n} 局小游戏`, to: "mini" },
   { id: "login", k: "login", ch: "来", steps: [[7, 1000], [30, 3000], [100, 10000], [365, 30000]], say: (n) => `上线 ${n} 天`, tip: "不用连着", to: "" }
 ];
+/* 给多少源晶站长能在网页上改（要做到多少不能，跟任务的字、存档里的进度绑在一起） */
+tune("gem.quest", byId(SETS.flat(), "k"), { only: /\.gem$/ });
+tune("gem.quest.all", BONUS);
+tune("gem.goal", byId(LONG), { only: /\.steps\.\d+\.1$/ });
+/* 编辑页列清单用：[代号, 写成一句] / [代号, 第几档, 写成一句]，只给源晶的那些 */
+export const GEM_DAY = SETS.flat().map((t) => [t.k, t.t]);
+export const GEM_GOAL = () => LONG.flatMap((q) => q.steps.map((s, i) => [q.id, i, q.say(s[0]), s[2]])).filter((x) => !x[3]);
 /* 直接看存档的，不另外记 */
 const VAL = { mas: (p) => Object.values(p.mastery || {}).filter((m) => m && m.lv >= 10).length, login: (p) => p.loginDays || 0 };
 
@@ -77,7 +85,7 @@ function roll(q) {
 function dayList(q) {
   const L = pickDay(q.day).map((t) => { const have = q.n[t.k], done = have >= t.n, got = q.got.includes(t.k); return { to: "game", ...t, id: "d:" + t.k, key: t.k, day: true, need: t.n, have, done, got, ready: done && !got }; });
   const have = L.filter((t) => t.done).length, got = q.got.includes("all"), done = have >= L.length;
-  return [...L, { id: "d:all", key: "all", day: true, all: true, ch: "齐", t: "今天的四个全做完", gem: BONUS, need: L.length, have, done, got, ready: done && !got }];
+  return [...L, { id: "d:all", key: "all", day: true, all: true, ch: "齐", t: "今天的四个全做完", gem: BONUS.gem, need: L.length, have, done, got, ready: done && !got }];
 }
 const longList = (p, q) => LONG.map((t) => {
   const have = VAL[t.k] ? VAL[t.k](p) : q.all[t.k], lv = Math.min(int(q.lv[t.id]), t.steps.length), got = lv >= t.steps.length, [need, gem, skin] = t.steps[got ? lv - 1 : lv], done = got || have >= need;
@@ -209,7 +217,7 @@ const ART = {};
 function bigCard(api, t, done) {
   const [id, k] = t.skin.split(":"), c = CHARACTERS.find((x) => x.id === id), on = t.got && skinOf(c) === k;
   ART[k] ||= h("img", { class: "q-art", src: `art/home/q-${k}.webp?v=1`, alt: `${c.name}「${SKIN_INFO[k].name}」`, width: "440", height: "553" });
-  const see = h("button", { class: "btn small ghost", onclick: async () => { try { (await import("./charselect.js?v=1798523590")).openSkin(c, k, done); } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); } } }, "看看这款皮肤");
+  const see = h("button", { class: "btn small ghost", onclick: async () => { try { (await import("./charselect.js?v=1798524070")).openSkin(c, k, done); } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); } } }, "看看这款皮肤");
   const act = t.ready ? h("button", { class: "btn solid", onclick: () => take(api, t.id, act, done) }, "领取皮肤")
     : t.got ? h("button", { class: "btn solid", disabled: on, onclick: () => { setSkin(c, k); toast(`${c.name}换上了「${SKIN_INFO[k].name}」`); done && done(); } }, on ? "正穿着" : "穿上")
       : api.user ? h("a", { class: "btn solid", href: "#game" }, "去打") : null;
@@ -287,4 +295,4 @@ export function questSay() {
   return `今天是${day.map((t) => `「${t.t}」${t.got ? "（领了）" : t.done ? "（做完了）" : `（${score(t)}）`}`).join("、")}。${big.got ? "" : `「${big.name}」${Math.min(big.have, big.need)}/${big.need}。`}${can ? `有 ${can} 个可以领了。` : ""}`;
 }
 /* 数字都从这里拿，别处的说明文字不用另外记 */
-export const QUEST_INFO = { perDay: SETS.length, dayMost: SETS.reduce((a, g) => a + g[0].gem, BONUS), dawns: LONG[0].steps[0][0] }; /* 一天几个、全做完一共多少源晶（同一格里给的都一样）、「极光」要几次天亮 */
+export const QUEST_INFO = { perDay: SETS.length, get dayMost() { return SETS.reduce((a, g) => a + Math.max(...g.map((t) => t.gem)), BONUS.gem); }, dawns: LONG[0].steps[0][0] }; /* 一天几个、全做完一共多少源晶（同一格里给的都一样）、「极光」要几次天亮 */

@@ -1,8 +1,9 @@
 // 书架与社交玩法：精装封面、信纸火漆、打赏档位、酒馆请客烟花。扣费走 gem-aid.js。
-import { CURRENCY, gemSay } from "./characters.js?v=1798523590";
-import { h, toast } from "./util.js?v=1798523590";
-import { sfx } from "./sfx.js?v=1798523590";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798523590";
+import { tune, byId } from "./tune.js?v=1798524070";
+import { CURRENCY, gemSay } from "./characters.js?v=1798524070";
+import { h, toast } from "./util.js?v=1798524070";
+import { sfx } from "./sfx.js?v=1798524070";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798524070";
 
 /* 定价：不死长夜普通十夜大约 7000 源晶，英雄 5000～6000，第 2 批永久外观 2000～10000。本批永久款 2000～8000，消耗款按一次社交花费。 */
 export const TIP_AMOUNTS = [100, 500, 1000, 5000];
@@ -40,6 +41,8 @@ export const CHEERS = [
   { id: "aurora", name: "极光祝酒", price: 2000, desc: "极光扫过，再举杯一次", say: (n) => `${n} 以极光祝酒` }
 ];
 
+for (const k in SOCIAL) tune("gem.social." + k, byId(SOCIAL[k].filter((x) => x.price > 0)), { only: /\.price$/ }); /* 价格站长能在网页上改 */
+tune("gem.cheer", byId(CHEERS), { only: /\.price$/ });
 export const SOCIAL_KIND = { bind: "精装封面", paper: "信纸", wax: "火漆印" };
 const DEFAULT_SEL = { paper: "plain", wax: "plain" };
 let api = null, signedIn = false, isAdmin = false, owned = new Set(), sel = { ...DEFAULT_SEL }, cacheUid = "";

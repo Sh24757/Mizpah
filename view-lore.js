@@ -1,6 +1,7 @@
 // 百科：按时代排的时间线 + 不按时间的设定
 
-import { h, toast, modal } from "./util.js?v=1798523590";
+import { tune } from "./tune.js?v=1798524070";
+import { h, toast, modal } from "./util.js?v=1798524070";
 
 // 每次打开单独持有数据，退出或撤权后不向其他账号复用。
 export async function openBook(context,book,eraId) {
@@ -12,7 +13,7 @@ const pre = context.pre || {};
 
 
 // ---------- 看故事要花源晶：每个时代的时间线、每条设定的正文，1000 源晶解锁一个；站长不用 ----------
-const PRICE = 1000;
+const COST = tune("gem.lore", { one: 1000 }); /* 站长能在网页上改 */
 let me = null; /* 当前登录玩家的存档 */
 async function loadMe(api) { try { me = api.user ? await api.getPlayer() : null; } catch (_) { me = null; } return me; }
 const canRead = (api, id) => !!(api.user && api.user.isAdmin) || !!(me && (me.lore || []).includes(id));
@@ -20,11 +21,11 @@ function buyBtn(api, id, redraw, label = "解锁") {
   return h("button", { class: "btn small solid", onclick: async (ev) => {
     if (!api.user) { toast("先登录才能解锁"); return; }
     const b = ev.currentTarget, p = (await loadMe(api)) || { crystals: 0, owned: ["lenie"] }, have = p.crystals || 0;
-    if (have < PRICE) { toast(`源晶不够，还差 ${PRICE - have}`); return; }
-    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = `再点一次，花 ${PRICE} 源晶（现有 ${have}）`; return; }
-    const np = { ...p, crystals: have - PRICE, lore: [...new Set([...(p.lore || []), id])] };
+    if (have < COST.one) { toast(`源晶不够，还差 ${COST.one - have}`); return; }
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = `再点一次，花 ${COST.one} 源晶（现有 ${have}）`; return; }
+    const np = { ...p, crystals: have - COST.one, lore: [...new Set([...(p.lore || []), id])] };
     try { await api.savePlayer(np); me = np; toast("解锁了"); redraw(); } catch (e) { toast(api.errText ? api.errText(e) : String(e)); }
-  } }, `◆ ${PRICE} ${label}`);
+  } }, `◆ ${COST.one} ${label}`);
 }
 
 async function loadOverrides(api) {
@@ -131,7 +132,7 @@ async function viewLore({ api, $view, setCleanup }) {
             h("span", { class: "era-main" },
               h("span", { class: "era-title" }, h("b", { text: era.name }), h("span", { class: "era-range", text: era.range })),
               h("span", { class: "era-sum", text: era.sum }),
-              h("span", { class: "era-count", text: canRead(api, "era-" + era.id) ? `${n} 条记事 →` : `🔒 ${n} 条记事 · ◆ ${PRICE} 源晶解锁 →` }))));
+              h("span", { class: "era-count", text: canRead(api, "era-" + era.id) ? `${n} 条记事 →` : `🔒 ${n} 条记事 · ◆ ${COST.one} 源晶解锁 →` }))));
         }))));
     } else {
       body = topics().map((t) => {

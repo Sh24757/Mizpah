@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798523590";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798523590";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798524070";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798524070";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -70,6 +70,15 @@ function checkReg(name, email, pw) {
 async function sha(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+/* 站长改动：从 scores 那一条里拿出来 / 把这次改的并进去 */
+const tuneOf = (d) => { try { const m = JSON.parse(d.tune.j); return m && typeof m === "object" ? m : {}; } catch (_) { return {}; } };
+function mergeTune(map, changes) {
+  const m = { ...map };
+  for (const k in changes) if (changes[k] === null) delete m[k]; else m[k] = changes[k];
+  if (JSON.stringify(m).length > 300000) throw new Error("改的字太多，存不下了");
+  return m;
 }
 
 // ---------------- Firebase 版 ----------------
@@ -521,7 +530,30 @@ async function makeFirebase() {
     async topScores() {
       const q = F.query(F.collection(db, "scores"), F.orderBy("score", "desc"), F.limit(10));
       const snap = await F.getDocs(q);
-      return snap.docs.map((d) => ({...d.data(),uid:d.id})).filter((r) => r.score > 0); /* 只玩过星夜滑翔的人 score 是 0，不算上榜 */
+      return snap.docs.map((d) => ({...d.data(),tune:undefined,uid:d.id})).filter((r) => r.score > 0); /* 只玩过星夜滑翔的人 score 是 0，不算上榜 */
+    },
+    /* 站长改过的价格、数值、文字（tune.js）：存在站长自己那条 scores/{uid} 里，多一格 tune = { v 第几次改, j 全部改动的 JSON }。
+       现有规则正好是「谁都能看，每人只能写自己那条」，所以玩家改不了，也不用去控制台发布新规则。
+       站长是哪一条：users 里数字账号 = ADMIN_ID 的那个（规则保证别人注册不出这个号），查到以后记在本机，下次少查一回 */
+    async watchTune(cb) {
+      let id = user && user.isAdmin ? user.uid : null;
+      if (!id) try { id = localStorage.getItem("msj_boss"); } catch (_) {}
+      if (!id) {
+        const s = await F.getDocs(F.query(F.collection(db, "users"), F.where("num", "==", ADMIN_ID), F.limit(1)));
+        if (s.empty) return; id = s.docs[0].id;
+        try { localStorage.setItem("msj_boss", id); } catch (_) {}
+      }
+      F.onSnapshot(F.doc(db, "scores", id), (s) => { if (s.exists()) cb(tuneOf(s.data())); }, () => {}); /* 读不到就用默认的（或者上次记在本机的） */
+    },
+    /* changes：{ 全名: 新值，null = 恢复默认 }。只动这几项，别的设备刚改的别的项不会被盖掉。返回改完以后的全部 */
+    async saveTune(changes) {
+      if (!user || !user.isAdmin) throw new Error("只有站长能改");
+      const ref = F.doc(db, "scores", user.uid), name = user.name;
+      return F.runTransaction(db, async (tx) => {
+        const old = (await tx.get(ref)).data() || {}, map = mergeTune(tuneOf(old), changes);
+        tx.set(ref, { name, score: Number.isSafeInteger(old.score) ? old.score : 0, tune: { v: ((old.tune && old.tune.v) || 0) + 1, j: JSON.stringify(map) } }, { mergeFields: ["name", "score", "tune"] });
+        return map;
+      });
     },
     /* 星夜滑翔本周最高分：和不死长夜共用 scores/{uid}，多一个 glide = { w20261221: 分数 }，只留这一周的。
        现有规则只要求 score 是整数，所以不用去控制台改规则；没打过不死长夜的人 score 先记 0 */
@@ -804,6 +836,15 @@ function makeDemo() {
     },
     async topScores() {
       return Object.entries(store.get("scores", {})).map(([uid,d])=>({...d,uid})).sort((a, b) => b.score - a.score).slice(0, 10);
+    },
+    async watchTune(cb) {
+      const send = () => { const t = store.get("tune", null); if (t) cb(tuneOf({ tune: t })); };
+      send(); addEventListener("storage", (e) => { if (e.key === "msj_tune") send(); });
+    },
+    async saveTune(changes) {
+      if (!user || !user.isAdmin) throw new Error("只有站长能改");
+      const t = store.get("tune", null), map = mergeTune(tuneOf({ tune: t }), changes);
+      store.set("tune", { v: ((t && t.v) || 0) + 1, j: JSON.stringify(map) }); return map;
     },
     async submitGlide(pts) {
       if (!user) return false;

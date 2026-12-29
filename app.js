@@ -1,36 +1,37 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798523590";
-import { settingsCard } from "./settings.js?v=1798523590";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798523590";
-import {avatar} from "./profile.js?v=1798523590";
-import { updateSkinAccess } from "./skins.js?v=1798523590";
-import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798523590";
-import { shopPage } from "./shop.js?v=1798523590";
-import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798523590";
-import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798523590";
-import { updateWishAccess, wishPage } from "./wish.js?v=1798523590";
-import { claimRuns } from "./run-gems.js?v=1798523590";
-import { loadQuests, questPage, questCard, onQuests, questsReady } from "./quests.js?v=1798523590";
-import { openDawn, editMoney } from "./dawn.js?v=1798523590";
-import { initKeybinds } from "./keybinds.js?v=1798523590";
-import { startBackend, ROOMS } from "./backend.js?v=1798523590";
-import { SITE_NAME } from "./firebase-config.js?v=1798523590";
-import { h, toast, fmtTime, modal } from "./util.js?v=1798523590";
-import { NEWS, newsRow } from "./news.js?v=1798523590";
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798523590";
-import { createMailbox } from "./lore-mail.js?v=1798523590";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798524070";
+import { settingsCard } from "./settings.js?v=1798524070";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798524070";
+import {avatar} from "./profile.js?v=1798524070";
+import { updateSkinAccess } from "./skins.js?v=1798524070";
+import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798524070";
+import { shopPage } from "./shop.js?v=1798524070";
+import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798524070";
+import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798524070";
+import { updateWishAccess, wishPage } from "./wish.js?v=1798524070";
+import { claimRuns } from "./run-gems.js?v=1798524070";
+import { loadQuests, questPage, questCard, onQuests, questsReady } from "./quests.js?v=1798524070";
+import { openDawn, editMoney } from "./dawn.js?v=1798524070";
+import { initKeybinds } from "./keybinds.js?v=1798524070";
+import { startBackend, ROOMS } from "./backend.js?v=1798524070";
+import { SITE_NAME } from "./firebase-config.js?v=1798524070";
+import { h, toast, fmtTime, modal } from "./util.js?v=1798524070";
+import { NEWS, newsRow } from "./news.js?v=1798524070";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798524070";
+import { createMailbox } from "./lore-mail.js?v=1798524070";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1798523590"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1798524070"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1798523590"),
-  arena: () => import("./view-arena.js?v=1798523590"),
-  books: () => import("./view-books.js?v=1798523590"),
-  mini: () => import("./view-minis.js?v=1798523590")
+  game: () => import("./view-game.js?v=1798524070"),
+  arena: () => import("./view-arena.js?v=1798524070"),
+  books: () => import("./view-books.js?v=1798524070"),
+  mini: () => import("./view-minis.js?v=1798524070")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { installUiSounds } from "./sfx.js?v=1798523590";
-import { STORY_OPEN } from "./switches.js?v=1798523590";
+import { take, settle, onTune, unlockMatch } from "./tune.js?v=1798524070";
+import { installUiSounds } from "./sfx.js?v=1798524070";
+import { STORY_OPEN } from "./switches.js?v=1798524070";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -46,7 +47,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1798523590");
+    const { mountYouling } = await import("./youling.js?v=1798524070");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -78,7 +79,7 @@ function showAccount() {
       h("div", {}, h("span", { text: "名字" }), h("b", { text: u.name }), h("button", { class: "linkish", style: "margin-left:8px", onclick: () => { close(); renameDialog(); } }, "改名字")),
       h("div", {}, h("span", { text: "数字账号" }), h("b", { class: "num", text: u.num || "—" })),
       h("div", {}, h("span", { text: "邮箱" }), h("b", { text: u.email || "没填" })),
-      u.isAdmin ? h("div", {}, h("span", { text: "身份" }), h("b", { text: "站长" })) : null,
+      u.isAdmin ? h("div", {}, h("span", { text: "身份" }), h("b", { text: "站长" }), h("a", { class: "linkish", style: "margin-left:8px", href: "#tune", onclick: () => close() }, "改价格、数值、简介")) : null,
       ...(u.isAdmin ? [CURRENCY, DAWN].map((cur) => h("div", {}, h("span", { text: cur.name }), h("button", { class: "linkish", onclick: () => { close(); editMoney(api, cur, freshPurse); } }, "改我的" + cur.name))) : [])),
     h("p", { class: "auth-hint", text: "数字账号、名字、邮箱都能用来登录，密码每次都要填。" }),
     h("div", { class: "row" },
@@ -122,6 +123,7 @@ const ICONS = {
   rank: '<svg viewBox="0 0 48 48"><path d="M14 8h20v10a10 10 0 0 1-20 0z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M14 12H8v3a7 7 0 0 0 7 7M34 12h6v3a7 7 0 0 1-7 7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 28v6M16 40h16l-2-6H18z" fill="currentColor"/></svg>',
   friends: '<svg viewBox="0 0 48 48"><circle cx="18" cy="17" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="33" cy="19" r="5.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M5 40c1-8 7-12 13-12s12 4 13 12M30 29c6 0 12 3 13 10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
   settings: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 5v7M24 36v7M5 24h7M36 24h7M10.6 10.6l5 5M32.4 32.4l5 5M10.6 37.4l5-5M32.4 15.6l5-5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  tune: '<svg viewBox="0 0 48 48"><path d="M10 38l3-10 20-20 7 7-20 20z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M28 13l7 7" stroke="currentColor" stroke-width="3"/></svg>',
   shop: '<svg viewBox="0 0 48 48"><path d="M10 18h28l-3 22H13z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M17 18c0-5 3-9 7-9s7 4 7 9" fill="none" stroke="currentColor" stroke-width="3"/></svg>',
   looks: '<svg viewBox="0 0 48 48"><rect x="10" y="8" width="28" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 18h16M16 24h12M16 30h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
   social: '<svg viewBox="0 0 48 48"><path d="M8 14h32v20H8z" fill="none" stroke="currentColor" stroke-width="3"/><path d="m8 14 16 12 16-12" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
@@ -139,7 +141,7 @@ const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
 /* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
 async function showHero(c) {
   try {
-    const { openHeroCard } = await import("./charselect.js?v=1798523590");
+    const { openHeroCard } = await import("./charselect.js?v=1798524070");
     const m = myMastery();
     openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
   } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
@@ -329,7 +331,7 @@ const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin,
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
-  stopMood();
+  stopMood(); unlockMatch(); settle(); /* 站长改的价格、数值：换页时换上新的；联机打完，不再照房主的 */
   document.querySelectorAll(".modal-back, .cs-root, .sk-root, .sk-pop").forEach((m) => m.remove()); /* 弹窗、选角、皮肤页：按了手机的返回键，换页时一起收走，不然会盖在新页面上 */
   const r = location.hash.replace(/^#\/?/, "");
   syncAdmin(r).catch(console.error);
@@ -345,11 +347,21 @@ async function route() {
     if (!adminAccess()) { toast("竞技场暂时关闭，先来玩单机吧"); location.replace("#home"); return; }
     $view.replaceChildren();
   }
-  if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
+  if (top === "tune") { /* 站长编辑（view-tune.js）：只有站长能进；数据库也只收站长写的 */
+    $view.append(h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "加载中…"));
+    await Promise.race([api.authKnown, new Promise((ok) => setTimeout(ok, 15000))]);
+    if (version !== routeVersion) return;
+    if (!api.user?.isAdmin) { toast("这一页只有站长能看"); location.replace("#home"); return; }
+    const { viewTune } = await import("./view-tune.js?v=1798524070");
+    if (version !== routeVersion) return;
+    $view.replaceChildren();
+    await viewTune(ctx(), r);
+  }
+  else if ((r === "lore" || r.startsWith("era-")) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
   else if (top === "story") {
     if (!storyAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1798523590");
+      const { viewStory } = await import("./view-story.js?v=1798524070");
       if (version !== routeVersion || !storyAccess()) return;
       viewStory(ctx());
     }
@@ -417,6 +429,8 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   document.title = `${SITE_NAME} · 弥斯迦`;
   /* 先画页面，后端（Firebase）在后台连：以前是 await 后端连好才画，第一次打开要等 Firebase 下完，手机上会一直空白 */
   api = startBackend();
+  api.watchTune(take).catch(() => {}); /* 站长改过的价格、数值、文字：读到就换上，读不到照默认的（或者上次的） */
+  onTune(() => { if (/^#?\/?(game|arena|shop|looks|social|wish|quest|lore|era-.*)$/.test(location.hash)) route(); }); /* 正看着价格的页面重画一遍 */
   initKeybinds(api); // 电脑键位：登录后从账号读回来
   api.ready.then((r) => { document.getElementById("demo-bar").hidden = r.mode !== "demo"; });
   const slow = setTimeout(() => toast("账号服务还没连上，登录和聊天要等一下；一直不行就刷新试试"), 15000);

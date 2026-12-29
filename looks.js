@@ -1,8 +1,9 @@
 // 名片与视觉装扮：源晶购买、预览、装备。扣费走 gem-aid.js 的同一套余额校验。
-import { CURRENCY, gemSay } from "./characters.js?v=1798523590";
-import { h, toast } from "./util.js?v=1798523590";
-import { sfx } from "./sfx.js?v=1798523590";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798523590";
+import { CURRENCY, gemSay } from "./characters.js?v=1798524070";
+import { h, toast } from "./util.js?v=1798524070";
+import { tune, byId } from "./tune.js?v=1798524070";
+import { sfx } from "./sfx.js?v=1798524070";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798524070";
 
 /* 定价：不死长夜普通十夜大约 7000 源晶，另有 1 曙光可换 50000。英雄 5000～6000，皮肤 10000～60000。装扮是高档永久外观，2000～10000。 */
 export const LOOKS = {
@@ -56,6 +57,7 @@ export const LOOK_KIND = {
 const DEFAULT_SEL = { frame: "plain", bg: "night", name: "plain", trail: "plain", rim: "lead" };
 let api = null, signedIn = false, isAdmin = false, owned = new Set(), sel = { ...DEFAULT_SEL }, cacheUid = "";
 
+for (const k in LOOKS) tune("gem.look." + k, byId(LOOKS[k].filter((x) => x.price > 0)), { only: /\.price$/ }); /* 价格站长能在网页上改 */
 const idsOf = (kind) => new Set((LOOKS[kind] || []).map((x) => x.id));
 export const lookOf = (kind, id) => (LOOKS[kind] || []).find((x) => x.id === id) || (LOOKS[kind] || [])[0];
 export const lookKey = (kind, id) => kind + ":" + id;

@@ -1,5 +1,6 @@
 // 六生相：七情灵各自的技能，做成进场前带的“召唤师技能”，一局只带一个，用完有冷却。
 // 竞技场里每回合开始冷却都会清空。
+import { tune } from "./tune.js?v=1798524070";
 export const SPELLS = [
   { id: "xi", ch: "喜", name: "喜·游", cd: 6, col: "#ffe08a",
     desc: "闪现：朝摇杆方向瞬移一段，能穿过对手和墙。没有后摇，出招、放大招途中也能闪，不打断正在放的招。" },
@@ -14,6 +15,7 @@ export const SPELLS = [
   { id: "jing", ch: "惊", name: "惊·醒", cd: 10, col: "#e8f6ff",
     desc: "一道强光：回血，并且 4 秒内受到的伤害减少 20%。回多少跟当前血量挂钩，血越少回得越少。" }
 ];
+tune("spell", Object.fromEntries(SPELLS.map((s) => [s.id, s]))); /* 冷却和说明站长能在网页上改 */
 export const spellById = (id) => SPELLS.find((s) => s.id === id) || SPELLS[0];
 export function getSpell() { try { return localStorage.getItem("msj_spell") || "xi"; } catch (_) { return "xi"; } }
 export function setSpell(id) { try { localStorage.setItem("msj_spell", id); } catch (_) {} }

@@ -1,18 +1,19 @@
-import {avatar} from "./profile.js?v=1798523590";
-import { keyAction } from "./keybinds.js?v=1798523590";
+import { matchTune, lockMatch, unlockMatch } from "./tune.js?v=1798524070";
+import {avatar} from "./profile.js?v=1798524070";
+import { keyAction } from "./keybinds.js?v=1798524070";
 // 竞技场页面：训练场 / 人机对战 / 好友对战
-import { createArena } from "./arena.js?v=1798523590";
-import { BOT_LEVELS } from "./fighter.js?v=1798523590";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798523590";
-import { h, toast } from "./util.js?v=1798523590";
-import { grantXP } from "./progress.js?v=1798523590"; /* 账号等级、角色熟练度 */
-import { touchControls, brawlControls, schemeToggle, startPadEdit } from "./controls.js?v=1798523590";
-import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1798523590";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798523590";
-import { lungeToggle } from "./settings.js?v=1798523590";
-import { sfxToggle } from "./sfx.js?v=1798523590";
-import { charButton } from "./charselect.js?v=1798523590";
-import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1798523590";
+import { createArena } from "./arena.js?v=1798524070";
+import { BOT_LEVELS } from "./fighter.js?v=1798524070";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798524070";
+import { h, toast } from "./util.js?v=1798524070";
+import { grantXP } from "./progress.js?v=1798524070"; /* 账号等级、角色熟练度 */
+import { touchControls, brawlControls, schemeToggle, startPadEdit } from "./controls.js?v=1798524070";
+import { skinToggle, speedToggle, heroOwned, heroOwnedIn, noteHeroes } from "./skins.js?v=1798524070";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798524070";
+import { lungeToggle } from "./settings.js?v=1798524070";
+import { sfxToggle } from "./sfx.js?v=1798524070";
+import { charButton } from "./charselect.js?v=1798524070";
+import { SPELLS, spellById, getSpell, setSpell, randomSpell } from "./spells.js?v=1798524070";
 
 const touch = () => "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
@@ -21,9 +22,9 @@ function goBtn(href, label, solid) {
   return h("button", { class: "btn" + (solid ? " solid" : ""), onclick: () => { if (location.hash === href) window.dispatchEvent(new HashChangeEvent("hashchange")); else location.hash = href; } }, label);
 }
 function controls(getArena, opts) { return touchControls((a, d) => getArena() && getArena().press(a, d), opts); }
-import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1798523590"; /* 战绩、回放 */
-import { portrait } from "./charselect.js?v=1798523590";
-import { fmtTime } from "./util.js?v=1798523590";
+import { recordMatch, listRecords, replayIds, getReplay } from "./records.js?v=1798524070"; /* 战绩、回放 */
+import { portrait } from "./charselect.js?v=1798524070";
+import { fmtTime } from "./util.js?v=1798524070";
 const keysHelp = () => h("div", { class: "keys card" },
   h("div", {}, h("kbd", {}, "A"), h("kbd", {}, "D"), " 移动　", h("kbd", {}, "W"), " 跳　", h("kbd", {}, "S"), " 下平台　", h("kbd", {}, "J"), " 攻击（按住重击）　", h("kbd", {}, "I"), " 闪避　", h("kbd", {}, "U"), " 大招　", h("kbd", {}, "O"), " 六生相"),
   h("div", { class: "muted", text: "O 是六生相（召唤师技能）。对手出招的瞬间闪避会触发完美闪避。两种人机对决、匹配都可以选单人或三人组（一决死战 / 三局两胜）。" }));
@@ -185,7 +186,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   let char = await myChar(api);
   if (mode === "moba") { /* 长夜争锋（5 对 5 推塔）：自己一套页面，在 view-moba.js；暂时只给站长 */
     const no = (t, s) => $view.append(h("div", { class: "card" }, h("h2", { text: t }), h("p", { class: "muted", text: s }), h("a", { class: "btn", href: "#arena" }, "返回竞技场"))); if (!(api.user && api.user.isAdmin)) { no("长夜争锋", "这个模式还在做，暂时只有站长能玩。"); return; }
-    let M = null; $view.append(...head("长夜争锋", "正在下载…")); try { M = await import("./view-moba.js?v=1798523590"); } catch (e) { console.warn("争锋没下载完", e); no("没下载下来", "网断了一下，退出去再进来试试。"); return; } if (location.hash !== "#arena-moba") return;
+    let M = null; $view.append(...head("长夜争锋", "正在下载…")); try { M = await import("./view-moba.js?v=1798524070"); } catch (e) { console.warn("争锋没下载完", e); no("没下载下来", "网断了一下，退出去再进来试试。"); return; } if (location.hash !== "#arena-moba") return;
     bye = M.mobaPage({ api, char: ownOr(char.id), name: myName, touch: touch(), onChar: (c) => { char = c; saveMyChar(c.id); }, exit: () => { location.hash = "#arena"; } }); return;
   }
   const canvas = h("canvas"), overlay = h("div", { class: "overlay" });
@@ -254,7 +255,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   if (mode === "brawl" && !(api.user && api.user.isAdmin)) { $view.append(h("div", { class: "card" }, h("h2", { text: "长夜乱斗" }), h("p", { class: "muted", text: "这个模式还在完善，暂时只有站长能玩。" }), h("a", { class: "btn", href: "#arena" }, "返回竞技场"))); return; } /* 长夜乱斗还没完善，先只给站长 */
   if (mode === "brawl") {
     $view.append(...head("长夜乱斗")); fs.classList.add("lobby"); const exit = () => h("a", { class: "btn solid", href: "#arena" }, "返回"); let B = null; overlay.hidden = true; /* 3D 那几个文件大，进来了才下载 */
-    try { B = await Promise.all([import("./brawl.js?v=1798523590"), import("./brawl-menu.js?v=1798523590"), import("./brawl-view.js?v=1798523590")]); } catch (e) { console.warn("乱斗没下载完", e); show("没下载下来", ["网断了一下，退出去再进来试试。"], [exit()]); return; }
+    try { B = await Promise.all([import("./brawl.js?v=1798524070"), import("./brawl-menu.js?v=1798524070"), import("./brawl-view.js?v=1798524070")]); } catch (e) { console.warn("乱斗没下载完", e); show("没下载下来", ["网断了一下，退出去再进来试试。"], [exit()]); return; }
     if (!fs.isConnected) return; const [{ createBrawl }, { brawlLobby, brawlPay }, { closeStage }] = B; let L = null, last = null;
     const stop = () => { fs.classList.remove("watching"); overlay.hidden = true; if (arena) arena.destroy(); arena = null; };
     const setting = () => show("设置", [], [touch() ? schemeToggle(swapPad) : null, sfxToggle(h), h("button", { class: "btn solid", onclick: () => { overlay.hidden = true; } }, "好了")]);
@@ -415,7 +416,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     let field = MATCH ? (arg === "m25d" ? "nj" : "pt") : pv.field || "pt", ptm = pv.tm || "single";
     const savePv = () => { try { localStorage.setItem("msj_pvp", JSON.stringify({ field: MATCH ? pv.field || "pt" : field, tm: ptm })); } catch (_) {} }; /* 匹配页的场地是固定的，不改好友对战记的场地 */
     const pteam = fixTeam(loadTeam(char.id));
-    const cfgNow = () => ({ field, tm: ptm });
+    const cfgNow = () => ({ field, tm: ptm, tune: matchTune() }); /* tune：房主这时候用的数值，两边都照它打 */
     const keyOf = (c) => `${c.field}_${c.tm}`;
     let viaMatch = false, lastRes = null, lastPeer = null; // 匹配来的还是开房间来的；上一场的结果（对面走了以后还要显示）
     const HOWL = { surrender: "你投降了，这场算输。", "opp-surrender": "对手投降了。", "opp-exit": "对手退出了。", "opp-left": "对手退出了。" };
@@ -426,6 +427,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         : [h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"), h("a", { class: "btn", href: "#arena" }, "离开")])]);
     const startMatch = (peer) => {
       arena && arena.destroy(); overlay.hidden = true; lastRes = null; lastPeer = peer;
+      lockMatch(conn.cfg && conn.cfg.tune); /* 房主是旧网页、没带：照代码里的默认值，跟他一样 */
       char = ownOr(char.id);
       const cfg = conn.cfg || cfgNow(), NJ = cfg.field === "nj", TMm = cfg.tm || "single";
       const teamOpt = TMm !== "single" ? { mode: TMm, mine: pteam.map((t) => ({ char: ownOr(t.id), spell: t.spell })), theirs: null } : null;
@@ -475,6 +477,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     let matchTick = null;
     const stopTick = () => { clearInterval(matchTick); matchTick = null; };
     const match = () => {
+      unlockMatch();
       const m = api.arenaMatch(keyOf(cfgNow()), cfgNow()), t0 = Date.now(), LIMIT = 180; // 最多等 3 分钟
       show("正在匹配…", ["在找同样在匹配的玩家。现在玩的人很少，可能要等很久。"], [h("button", { class: "btn", onclick: () => { stopTick(); m.cancel(); conn = null; lobby(); } }, "取消")]);
       const clock = h("p", { class: "match-clock", text: "已经等了 0:00（最多等 3:00）" }); overlay.insertBefore(clock, overlay.querySelector(".ov-btns"));
@@ -490,7 +493,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     };
     const input = h("input", { class: "code-input", inputmode: "numeric", maxlength: "6", placeholder: "输入 6 位房间号" });
     const TMN = { single: "单人", kof: "一决死战", bo3: "三局两胜" };
-    const lobby = () => show(MATCH ? (field === "nj" ? "2.5D 匹配" : "2D 匹配") : "好友对战", [MATCH ? `你会以「${myName}」的名字进场，随机配一个同样选了${field === "nj" ? " 2.5D " : " 2D "}、同样模式的真人。` : `你会以「${myName}」的名字进场。开一个房间把房间号发给朋友，或者输入朋友的房间号加入；朋友进来照房主的设置打。`], [
+    const lobby = () => (unlockMatch(), show)(MATCH ? (field === "nj" ? "2.5D 匹配" : "2D 匹配") : "好友对战", [MATCH ? `你会以「${myName}」的名字进场，随机配一个同样选了${field === "nj" ? " 2.5D " : " 2D "}、同样模式的真人。` : `你会以「${myName}」的名字进场。开一个房间把房间号发给朋友，或者输入朋友的房间号加入；朋友进来照房主的设置打。`], [
       MATCH ? "" : h("div", { class: "seg" }, [["pt", "2D场地"], ["nj", "2.5D场地"]].map(([k, n]) => h("button", { class: field === k ? "on" : "", onclick: () => { field = k; savePv(); padBelt = k === "nj"; swapPad(); lobby(); } }, n))),
       h("div", { class: "seg" }, Object.entries(TMN).map(([k, n]) => h("button", { class: ptm === k ? "on" : "", onclick: () => { ptm = k; savePv(); lobby(); } }, n))),
       ...(ptm === "single" ? [

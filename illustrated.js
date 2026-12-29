@@ -1,8 +1,8 @@
-import {drawEnsemble} from "./ensemble.js?v=1798523590";
-import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1798523590";
-import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1798523590";
-import { drawIllustratedRun } from "./illustrated-run.js?v=1798523590";
-import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1798523590";
+import {drawEnsemble} from "./ensemble.js?v=1798524070";
+import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1798524070";
+import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1798524070";
+import { drawIllustratedRun } from "./illustrated-run.js?v=1798524070";
+import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1798524070";
 
 export const ILLUSTRATED_LOOKS = {
   chenluo: "沙金斗篷、金边书和菱晶短杖，拆解时伸手摄取金光",
@@ -31,7 +31,7 @@ let seliansCombo;
 function preloadCombo() {
   if (seliansCombo || typeof Image === "undefined") return;
   seliansCombo = new Image();
-  seliansCombo.src = new URL("./art/illustrated/selians-combo.webp?v=1", import.meta.url).href;
+  seliansCombo.src = new URL("./art/illustrated/selians-combo.webp?v=1798523014", import.meta.url).href;
 }
 
 function drawSeliansCombo(ctx, s) {

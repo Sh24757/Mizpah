@@ -5,8 +5,9 @@
    打怪攒「天赋进度」，满一格当场挑一个天赋，接着打。连着杀怪（3 秒内）另外加进度。
    难度写在 DIFF：血、伤害、数量、源晶倍率，还有每过一夜涨多少。
    game.js 只在玩家玩的老街区用它（S.nt 有东西 = 这套规矩在管）；剧情关卡、站长的其他地图、单独挑战伪源都不走这里。 */
-import { sfx } from "./sfx.js?v=1798523590";
-import { SPECIES, OLD, infoOf, AFFIX } from "./foes.js?v=1798523590";
+import { sfx } from "./sfx.js?v=1798524070";
+import { tune } from "./tune.js?v=1798524070";
+import { SPECIES, OLD, infoOf, AFFIX } from "./foes.js?v=1798524070";
 
 export const NIGHT_SEC = 1200; /* 一夜 20 分钟 */
 const SPAWN_SEC = 720, BOSS_SEC = 300; /* 不加速的话，多久把怪出完：平常的夜 12 分钟，首领夜 5 分钟 */
@@ -20,6 +21,7 @@ export const DIFF = {
   abyss: { name: "归弃", gap: 1.3, hp: 1, dmg: 0.85, x: [1.6, 5], most: 0.4, gem: 10, pts: 2.5, drop: 0.5, upHp: [1.48, 1.27], upDmg: 1.11, early: 2, affix: [2, 3], surge: 1.3 }
 };
 DIFF.endless = { ...DIFF.normal, name: "无尽长夜" };
+for (const k of ["normal", "hard", "abyss"]) tune("diff." + k, DIFF[k], { skip: ["name"], after: k === "normal" ? () => { const { hp, dmg, gem } = DIFF.normal; Object.assign(DIFF.endless, { hp, dmg, gem }); } : null }); /* 站长能在网页上改；无尽跟着普通走 */
 
 const MORE = [0.0375, 11, 0.025]; /* 每过一夜怪多几成：前 11 夜、之后 */
 const FULL = 60; /* 场上同时最多几只：再多手机带不动。挤不下的在外面等，倒一只进一只 */

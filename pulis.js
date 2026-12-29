@@ -5,9 +5,10 @@
    弱点「留在里面」：衣服给了别人，5 秒内自己受到的伤害 +25%。
    挨打的那台设备算减伤（receive 在受击方跑），联机对面只看快照（snap 里的 pa / rb / ex）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798523590";
-import { lambMend } from "./winter-lamb-fx.js?v=1798523590"; /* 「暖绒」：缝补的画面 */
+import { sfx } from "./sfx.js?v=1798524070";
+import { lambMend } from "./winter-lamb-fx.js?v=1798524070"; /* 「暖绒」：缝补的画面 */
 
+import { tune } from "./tune.js?v=1798524070";
 export const MEND_DEF = {
   patchHit: 2,     /* 普攻打中几下缝一块补丁 */
   patchMax: 5,     /* 最多几块 */
@@ -23,6 +24,7 @@ export const MEND_DEF = {
   shareCut: 0.5,   /* 转过来的那部分普利斯只吃一半 */
   shareR: 240      /* 多近算“身边” */
 };
+tune("hero.pulis.mend", MEND_DEF); /* 站长能在网页上改；角色表里也有的两边一起改 */
 export const mendOf = (f) => ({ ...MEND_DEF, ...((f.char && f.char.mend) || {}) });
 const ratio = (f) => Math.max(0, f.hp) / f.max;
 const near = (a, b, r) => Math.abs(a.x - b.x) < r && Math.abs((a.z || 0) - (b.z || 0)) < 120;

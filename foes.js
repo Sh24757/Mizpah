@@ -4,7 +4,8 @@
      gem 打死给几个源晶，pt 给几点天赋进度，from 从第几夜开始出，wt 多常见，max 场上同时最多几只，tip 第一次见到时屏幕上那句话。
    AI 里 f.st：walk 走、wind 前摇（头上有「!」）、atk 出手、rec 收招（破绽）、hurt 挨打僵住（game.js 管）。
    几个开关：f.under 在地底下，打不到；f.tough 受到的伤害乘多少；f.face 朝哪边。 */
-import { sfx } from "./sfx.js?v=1798523590";
+import { tune } from "./tune.js?v=1798524070";
+import { sfx } from "./sfx.js?v=1798524070";
 
 const M = (o) => ({ atk: 0.25, rec: 0.8, armor: 0, gem: 1, pt: 1, wt: 1, max: 9, mob: true, ...o });
 export const SPECIES = {
@@ -32,6 +33,9 @@ export const OLD = {
   brute: { name: "重尸", gem: 3, pt: 3, from: 1.9, wt: 0.4, max: 3, tip: "很硬，打几下才会破防。它砸地之前躲开" }, sentinel: { name: "岩卫", gem: 3, pt: 3, from: 3.6, wt: 0.35, max: 2, tip: "两只拳头一起砸，左右都打得到。跳起来躲" }, tidecaller: { name: "唤潮者", gem: 3, pt: 3, from: 4.4, wt: 0.3, max: 2, tip: "一次放三颗弹，能砍掉" },
   boss: { name: "长夜之影", gem: 40, pt: 0 }, feast: { name: "宴肉", gem: 1, pt: 0 }
 };
+for (const k in SPECIES) tune("foe." + k, SPECIES[k], { skip: ["name", "gem", "col"] }); /* 血、伤害、速度站长能在网页上改 */
+const FOE_GEM = {}; for (const [k, o] of Object.entries({ ...OLD, ...SPECIES })) Object.defineProperty(FOE_GEM, k, { enumerable: true, get: () => o.gem, set: (v) => { o.gem = v; } });
+tune("gem.foe", FOE_GEM);
 export const infoOf = (type) => SPECIES[type] || OLD[type] || null;
 
 /* 精英：血厚、个头大，带一两个词缀 */

@@ -1,18 +1,20 @@
-import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798523590"; /* 伤害数字 */
-import { vista, paving } from "./vistas.js?v=1798523590";
-import { keyAction } from "./keybinds.js?v=1798523590";
-import { shakeMul } from "./settings.js?v=1798523590";
+import { settle } from "./tune.js?v=1798524070";
+import { toast } from "./util.js?v=1798524070";
+import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798524070"; /* 伤害数字 */
+import { vista, paving } from "./vistas.js?v=1798524070";
+import { keyAction } from "./keybinds.js?v=1798524070";
+import { shakeMul } from "./settings.js?v=1798524070";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798523590";
-import { foesFor } from "./kairi.js?v=1798523590";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798523590";
-import { drawFx } from "./fx.js?v=1798523590";
-import { drawGhost } from "./moves.js?v=1798523590";
-import { CHARACTERS } from "./characters.js?v=1798523590";
-import { skinOf, tintOf } from "./skins.js?v=1798523590";
-import { spellById, randomSpell } from "./spells.js?v=1798523590";
-import { holdAttack } from "./controls.js?v=1798523590";
-import { sfx, watchFighter } from "./sfx.js?v=1798523590";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798524070";
+import { foesFor } from "./kairi.js?v=1798524070";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798524070";
+import { drawFx } from "./fx.js?v=1798524070";
+import { drawGhost } from "./moves.js?v=1798524070";
+import { CHARACTERS } from "./characters.js?v=1798524070";
+import { skinOf, tintOf } from "./skins.js?v=1798524070";
+import { spellById, randomSpell } from "./spells.js?v=1798524070";
+import { holdAttack } from "./controls.js?v=1798524070";
+import { sfx, watchFighter } from "./sfx.js?v=1798524070";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -24,6 +26,7 @@ const RIVAL = { cloak: "#8c2f3c", cloakDark: "#5e1f29", skin: "#f1d9b8", hair: "
 const dummyChar = (c) => ({ id: "dummy", name: "木桩", style: "swift", colors: c.colors, resist: c.resist, stats: { ...c.stats, hp: 500 } });
 
 export function createArena(canvas, o) {
+  settle(); /* 站长刚改的数值：新的一局才换上（联机照房主的，锁着不动） */
   // o.oppChar：对手 / 陪练用的角色（不给就和自己一样）
   // o: { mode: "train"|"bot"|"pvp"|"replay", char, oppChar, myName, oppName, level, conn, host, bottomSpace, trainOpp, onRound, onMatchEnd, onStats, onPrep, replay, onReplayEnd }
   // mode "replay"：放录像（o.replay = 比赛结束时 onMatchEnd 给的 replay），两个角色都像联机对手一样按快照摆，画面、镜头、血条照常画
@@ -410,7 +413,9 @@ export function createArena(canvas, o) {
 
   // ---------- 联机 ----------
   if (o.mode === "pvp") {
+    let toldOld = false;
     o.conn.onState((s) => {
+      if (!s.tv && !toldOld) { toldOld = true; toast("对面的网页还是旧版，两边的数值可能不一样，让对方刷新一下"); } /* 旧网页不认识站长改的数值 */
       if (s.c && s.c !== opp.char.id) { const c = CHARACTERS.find((x) => x.id === s.c); if (c) opp.setChar(c, { ...c.colors, cloak: RIVAL.cloak, cloakDark: RIVAL.cloakDark }); }
       { const sk = typeof s.sk === "string" ? s.sk : "classic"; const tn = typeof s.tn === "string" ? s.tn : null; if (opp.char._skin !== sk || (opp.char._tint || null) !== tn) opp.char = { ...opp.char, _skin: sk, _tint: tn }; } /* 对面用的皮肤照对面发来的画（对面解锁了什么就是什么），不用我自己选的 */
       lastNetAt = performance.now(); /* 掉线检测：最后一次收到对面状态 */
@@ -513,7 +518,7 @@ export function createArena(canvas, o) {
       R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
       if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 3 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
     }
-    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 30; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char), tn: tintOf(me.char), nu: packNums() }); } }
+    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 30; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char), tn: tintOf(me.char), nu: packNums(), tv: 1 }); } }
     fxUpdate(dt); announce();
   }
   /* 2 对 2 每帧：三个人机先想（挑目标、配合），再按“自己盯着的人排第一”的目标列表更新四个人 */

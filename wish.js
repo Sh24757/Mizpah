@@ -1,12 +1,14 @@
 // 星愿扭蛋、收藏图鉴、称号与名片陈列柜。扣费走 gem-aid.js；首页氛围在 mood.js。
-import { CURRENCY, gemSay } from "./characters.js?v=1798523590";
-import { h, toast, modal } from "./util.js?v=1798523590";
-import { sfx } from "./sfx.js?v=1798523590";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798523590";
-import { MOODS, moodOf, moodOwned, equippedMood, buyMood, equipMood, refreshMood, paintMoodPreview } from "./mood.js?v=1798523590";
+import { tune } from "./tune.js?v=1798524070";
+import { CURRENCY, gemSay } from "./characters.js?v=1798524070";
+import { h, toast, modal } from "./util.js?v=1798524070";
+import { sfx } from "./sfx.js?v=1798524070";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798524070";
+import { MOODS, moodOf, moodOwned, equippedMood, buyMood, equipMood, refreshMood, paintMoodPreview } from "./mood.js?v=1798524070";
 
-export const PULL_ONE = 1000, PULL_TEN = 9000;
+export const PULL = tune("gem.wish", { one: 1000, ten: 9000 }); /* 单抽、十连多少源晶，站长能在网页上改 */
 export const REFUND = { common: 300, rare: 800, relic: 2000, title: 800 };
+tune("gem.refund", REFUND);
 export const RATE = [
   { id: "common", name: "普通收藏", pct: 62 },
   { id: "rare", name: "稀有收藏", pct: 20 },
@@ -220,7 +222,7 @@ export function rollWishes(player, n) {
 const pulling = new Set();
 export async function pullWish(n) {
   n = n === 10 ? 10 : 1;
-  const cost = n === 10 ? PULL_TEN : PULL_ONE;
+  const cost = n === 10 ? PULL.ten : PULL.one;
   if (!api || !api.user) return { ok: false, why: "登录后才能祈愿" };
   const key = api.user.uid;
   if (pulling.has(key)) return { ok: false, why: "正在祈愿，请稍等" };
@@ -372,11 +374,11 @@ export function wishPage(api0, $view) {
     const rates = h("ul", { class: "wish-rates" }, RATE.map((x) => h("li", {}, h("b", { text: x.name }), h("span", { text: x.pct + "%" }))));
     const skip = h("label", { class: "toggle" },
       h("input", { type: "checkbox", checked: skipOn(), onchange: (e) => setSkip(e.target.checked) }), "跳过动画");
-    const oneLack = !guest && have < PULL_ONE, tenLack = !guest && have < PULL_TEN;
+    const oneLack = !guest && have < PULL.one, tenLack = !guest && have < PULL.ten;
     const one = h("button", { class: "btn solid" + (oneLack ? " lack" : ""), type: "button", disabled: busy || guest, onclick: () => goPull(1) },
-      guest ? "登录后祈愿" : oneLack ? `单抽 · 还差 ${PULL_ONE - have}` : `单抽 · ${PULL_ONE} 源晶`);
+      guest ? "登录后祈愿" : oneLack ? `单抽 · 还差 ${PULL.one - have}` : `单抽 · ${PULL.one} 源晶`);
     const ten = h("button", { class: "btn" + (tenLack ? " lack" : ""), type: "button", disabled: busy || guest, onclick: () => goPull(10) },
-      guest ? "登录后十连" : tenLack ? `十连 · 还差 ${PULL_TEN - have}` : `十连 · ${PULL_TEN} 源晶`);
+      guest ? "登录后十连" : tenLack ? `十连 · 还差 ${PULL.ten - have}` : `十连 · ${PULL.ten} 源晶`);
     body.replaceChildren(
       h("div", { class: "wish-altar" },
         h("div", { class: "wish-altar-star", text: "✧" }),
@@ -394,7 +396,7 @@ export function wishPage(api0, $view) {
   async function goPull(n) {
     if (busy) return;
     if (guest) return toast("登录后才能祈愿");
-    const cost = n === 10 ? PULL_TEN : PULL_ONE;
+    const cost = n === 10 ? PULL.ten : PULL.one;
     if (have < cost) return toast(`源晶不够，还差 ${cost - have}`);
     busy = true; paintWish();
     const r = await pullWish(n);

@@ -1,9 +1,10 @@
 // 养成第 1 步：账号等级 + 角色熟练度（修行）
 // 存在玩家存档里：p.lv / p.xp（账号），p.mastery = { 角色id: { lv, xp, n } }，p.dayKey / p.dayN（今天打了几局，前 3 局双倍）
 // 天赋（talents.js）：通用的人人都有；职业、角色的一开始有 5 个，熟练度每升 1 级多解锁 1 个，10 级全开。只在不死长夜生效
-import { h, toast, modal } from "./util.js?v=1798523590";
-import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798523590";
-import { CHARACTERS, CURRENCY } from "./characters.js?v=1798523590";
+import { tune } from "./tune.js?v=1798524070";
+import { h, toast, modal } from "./util.js?v=1798524070";
+import { GENERIC, COMBOS, CLASS_OF, classOf, ownOf, poolOf, descOf } from "./talents.js?v=1798524070";
+import { CHARACTERS, CURRENCY } from "./characters.js?v=1798524070";
 
 export const ACC_MAX = 50, MAS_MAX = 10, DAILY_DOUBLE = 3;
 // 账号：升到下一级要的经验，越往后越多
@@ -134,7 +135,7 @@ export async function openProgress(api) {
 
 // ---------- 登录天数：累计上线天数 + 连续登录天数；每天的签到奖励要自己点「领取」 ----------
 // 7 天一轮：连续第 1～7 天，第 7 天最多；连续满 7 天后从第 1 天重新开始一轮（连续天数照样往上数）
-export const LOGIN_REWARD = [30, 40, 50, 60, 80, 100, 300];
+export const LOGIN_REWARD = tune("gem.login", [30, 40, 50, 60, 80, 100, 300]);
 const dayNum = (s) => { const [y, m, d] = s.split("-").map(Number); return Math.round(new Date(y, m - 1, d).getTime() / 864e5); };
 let checking = null;
 /* 每天第一次打开网站：只记天数，不发奖励（奖励在首页的签到卡里自己领） */

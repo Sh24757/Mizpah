@@ -1,10 +1,11 @@
 // 高尔德（看守）：长盾 + 短矛。竞技场专用（characters.js 里 guard: {...}）。
 // 举盾（重击）、硬化（被动）、盾墙（大招）都在挨打的那台设备上算（receive 在受击方那边跑），联机对面只看快照（snap 里的 gu）。
 // “正面”：打过来的人 / 箭在他面朝的那一边。举盾看面朝方向；盾墙放下时定好方向，之后转身也不跟着转，绕到背后就能打。
-import { sfx } from "./sfx.js?v=1798523590";
+import { sfx } from "./sfx.js?v=1798524070";
 
 
 /* 默认数值：characters.js 的 guard 里写了的会盖掉这些 */
+import { tune } from "./tune.js?v=1798524070";
 export const GUARD_DEF = {
   blockCut: 0.8,   /* 举盾：正面伤害 -80% */
   storeMax: 40,    /* 挡下的伤害存起来，松手一矛还回去，最多还 40 */
@@ -21,6 +22,7 @@ export const GUARD_DEF = {
   ramV: 820,       /* 盾墙结束往前冲的速度 */
   ramDmg: 1.4      /* 冲撞伤害 = 攻击 × 这个 × 2 */
 };
+tune("hero.gaoerde.guard", GUARD_DEF); /* 站长能在网页上改；角色表里也有的两边一起改 */
 export const guardOf = (f) => ({ ...GUARD_DEF, ...((f.char && f.char.guard) || {}) });
 
 // 招式：普攻三下（矛、矛、盾撞），还一矛（counter），盾墙结束的冲撞（ram，尘洛复刻也用）

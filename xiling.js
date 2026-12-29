@@ -5,9 +5,10 @@
    被动「百衲衣」：6 秒一次，挨打的那一下自动把喜灵裹起来，往按着的方向瞬移一段，这一下不掉血。
    这个文件管两样：数值和画法（不死长夜、竞技场共用）；竞技场里的机制。不死长夜的机制在 game-heroes.js 的 joyKit。
    情灵没有性别：说明、注释里都只写名字，不用「他」「她」。说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798523590";
-import { popFx, blinkFx, burstFx, hatFx, aimFx, moundFx, sackFx, sackAway, sackHop, sackStep, SACK_T } from "./winter-fx.js?v=1798523590";
+import { sfx } from "./sfx.js?v=1798524070";
+import { popFx, blinkFx, burstFx, hatFx, aimFx, moundFx, sackFx, sackAway, sackHop, sackStep, SACK_T } from "./winter-fx.js?v=1798524070";
 
+import { tune } from "./tune.js?v=1798524070";
 export const JOY_DEF = {
   hop: 1,          /* 光球打中以后再弹几个人 */
   hopK: 0.6,       /* 每弹一次，伤害乘多少 */
@@ -30,6 +31,7 @@ export const JOY_DEF = {
   robeCd: 6,       /* 百衲衣：几秒一次 */
   robeD: 200       /* 百衲衣：瞬移多远 */
 };
+tune("hero.xiling.joy", JOY_DEF); /* 站长能在网页上改；角色表里也有的两边一起改 */
 export const HOLD_T = 0.3; /* 瞬移、换位以后，重击键还按着多久才开始连着丢球：点一下的人不会把换位后的两颗白丢了 */
 export const joyOf = (c) => ({ ...JOY_DEF, ...((c && c.joy) || {}) });
 export const bareHand = (o) => !!(o.joy && o.joy.cane); /* 拐杖插在别处：手是空的（两边的画法都用） */

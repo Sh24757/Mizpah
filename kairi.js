@@ -1,12 +1,13 @@
 // 凯里（精灵王）：分灵手下。竞技场专用（characters.js 里 king: {...}）。
 // 手下在凯里自己那台设备上算（人机、走位、出手、号令召回、倒戈）；联机对面只看快照（snap 里的 mn），
 // 对面打到手下时发 { k: "mhit", id } 事件回来，由凯里这边结算（arena.js）。
-import { sfx } from "./sfx.js?v=1798523590";
+import { sfx } from "./sfx.js?v=1798524070";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* 默认数值：characters.js 的 king 里写了的会盖掉这些 */
+import { tune } from "./tune.js?v=1798524070";
 export const KING_DEF = {
   heart: 50,      /* 普攻打中一次攒的人心（满 100 叫来一个手下） */
   max: 3,         /* 最多几个手下 */
@@ -24,6 +25,7 @@ export const KING_DEF = {
   ultMul: 2,
   turnAt: 0.25    /* 倒戈：血量低于这个比例 */
 };
+tune("hero.kairi.king", KING_DEF); /* 站长能在网页上改；角色表里也有的两边一起改 */
 export const kingOf = (f) => ({ ...KING_DEF, ...(f.char.king || {}) });
 
 const groundAt = (o, z) => (o.belt ? o.belt.base.ground + z - o.belt.D / 2 : o.world.ground);

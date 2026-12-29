@@ -1,12 +1,13 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798523590";
-import { ART, ANIM } from "./art.js?v=1798523590";
-import { pixelOn, animNew } from "./pixel.js?v=1798523590";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798524070";
+import { ART, ANIM } from "./art.js?v=1798524070";
+import { pixelOn, animNew } from "./pixel.js?v=1798524070";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798523590";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798523590";
+import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798524070";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798524070";
+import { tune, said } from "./tune.js?v=1798524070";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -72,6 +73,18 @@ export function allSkinsFor(c, all) {
   if (c && ILLUSTRATED_LOOKS[c.id]) choices.push("illustrated");
   if (c && OPTIMIZED_LOOKS[c.id]) choices.push("optimized");
   return choices.concat("pixel", "smooth", "classic").filter((k) => SKIN_INFO[k]);
+}
+/* 站长能在网页上改（tune.js）：皮肤的价格、名字、小标签，还有每个角色每款皮肤自己的介绍 */
+tune("price.skin", SKIN_PRICE);
+for (const k in SKIN_INFO) tune("skin." + k, SKIN_INFO[k], { skip: ["nick", "tints", "zoom", "side"] });
+/* 这个文件跟别的几个互相 import，刚加载时 ILLUSTRATED_LOOKS 这些可能还没好，所以介绍的默认字等编辑页打开时（skinTexts）才算 */
+const SAY = {};
+for (const k in SKIN_INFO) { SAY[k] = SKIN_INFO[k].desc; SKIN_INFO[k].desc = (c) => said(`skinText.${c.id}:${k}`) ?? SAY[k](c); }
+let textsOn = false;
+export function skinTexts() {
+  if (textsOn) return; textsOn = true; const T = {};
+  for (const c of CHARACTERS) for (const k of allSkinsFor(c, true)) T[c.id + ":" + k] = SAY[k](c);
+  tune("skinText", T);
 }
 export function skinOwned(c, k) {
   if (canUseFrameSkin || k === "classic") return true; /* 站长：全部皮肤，以后新加的也有 */

@@ -1,14 +1,17 @@
 // 用源晶买开局护盾、额外生命、局内复活。扣费走现有存档接口，连点只扣一次。
-import { CURRENCY, gemSay } from "./characters.js?v=1798523590";
-import { h, toast } from "./util.js?v=1798523590";
-import { sfx } from "./sfx.js?v=1798523590";
-import { miniBack } from "./mini-shell.js?v=1798523590";
+import { CURRENCY, gemSay } from "./characters.js?v=1798524070";
+import { h, toast } from "./util.js?v=1798524070";
+import { tune } from "./tune.js?v=1798524070";
+import { sfx } from "./sfx.js?v=1798524070";
+import { miniBack } from "./mini-shell.js?v=1798524070";
 
 /* 定价：签到第一天 30、小游戏一天最多几十；不死长夜一局能到几千。开局道具亲民，复活第二次略贵。 */
 export const AID = {
   night: { shield: 80, life: 120, revive: [160, 280], maxRevive: 2, shieldPct: 0.4, lifeHp: 0.55, inv: 2.2 },
   mini: { shield: 25, life: 30, revive: [40], maxRevive: 1, inv: 2 }
 };
+
+for (const k in AID) tune("gem.aid." + k, AID[k], { skip: ["maxRevive", "shieldPct", "lifeHp", "inv"] }); /* 价格站长能在网页上改 */
 
 const busy = new Set(); /* 同一账号同时只走一笔扣费 */
 

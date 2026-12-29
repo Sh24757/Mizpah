@@ -2,6 +2,8 @@
 // 每个角色有自己的数值、配色和技能名；price 是用源晶解锁的价格（0 = 初始就有）。
 // 新角色想要完全不同的招式，可以在 game.js 的 MOVES 里按 id 加一套。
 
+import { tune, byId } from "./tune.js?v=1798524070";
+
 export const CURRENCY = { name: "源晶", icon: "◆" };
 /* 曙光：比源晶难拿的货币（2026-12-25，站长要的），记在玩家存档的 dawn 里。win：老街区打完整整十夜，哪个难度给几个，每打完一次都给，这是唯一的来路，源晶买不到（站长要它稀有）；rate：反过来 1 个能换多少源晶。
    只收曙光的角色写 dawn: 几个（不写 price），只收曙光的皮肤在 skins.js 的 SKIN_PRICE 里写 { dawn: 几个 }。改名字、图标只改这一行 */
@@ -249,8 +251,18 @@ export const CHARACTERS = [
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
 
+/* 站长能在网页上改这张表（tune.js）：价格单独登记，源晶、曙光能互相换 */
+const SOLD = {};
+for (const c of CHARACTERS) {
+  Object.defineProperty(SOLD, c.id, { enumerable: true, get: () => (c.dawn ? { dawn: c.dawn } : c.price || 0), set: (v) => { if (v && v.dawn) { c.dawn = v.dawn; delete c.price; } else { c.price = v; delete c.dawn; } } });
+  tune("hero." + c.id, c, { skip: ["id", "name", "initial", "price", "dawn", "colors", "style", "look", "weapon"] });
+}
+tune("price.hero", SOLD);
+tune("gem.dawn", DAWN, { skip: ["name", "icon"] });
+
 // 每打一种敌人给多少源晶
 export const REWARDS = { walker: 2, runner: 2, brute: 6, crow: 1, boss: 40, perNight: 5 };
+tune("gem.night", REWARDS);
 
 /* 职业：全站只认这一份。选角、角色卡、玩法说明、天赋（talents.js 的 CLASS）、忧灵的回答都从这里取；加新角色要在这里写上 */
 export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士" };
