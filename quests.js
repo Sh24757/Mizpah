@@ -4,12 +4,12 @@
 //   ② 小游戏一局完了报一次（miniDone）；③ 熟练度、上线天数直接看存档（下面的 VAL），不另外记。
 // 奖励只给源晶和皮肤。曙光只能打通十夜拿（站长定的），别在这里发。
 // 加一个任务：每日的写进 SETS 对应那一格，长期的写进 LONG；要数新东西，就在 DAY / ALL 里加名字，再让 tally() 或者 miniDone 报上来。
-import { tune, byId } from "./tune.js?v=1798575003";
-import { CHARACTERS, CURRENCY, wan } from "./characters.js?v=1798575003";
-import { SKIN_INFO, gotSkin, setSkin, skinOf } from "./skins.js?v=1798575003";
-import { today } from "./progress.js?v=1798575003";
-import { h, toast } from "./util.js?v=1798575003";
-import { sfx } from "./sfx.js?v=1798575003";
+import { tune, byId } from "./tune.js?v=1798579963";
+import { CHARACTERS, CURRENCY, wan } from "./characters.js?v=1798579963";
+import { SKIN_INFO, gotSkin, setSkin, skinOf } from "./skins.js?v=1798579963";
+import { today } from "./progress.js?v=1798579963";
+import { h, toast } from "./util.js?v=1798579963";
+import { sfx } from "./sfx.js?v=1798579963";
 
 /* ==================== 任务清单 ==================== */
 /* 每日：四格，每格从自己那组里轮着出，同一天所有人都一样，隔天一定不同。
@@ -217,7 +217,7 @@ const ART = {};
 function bigCard(api, t, done) {
   const [id, k] = t.skin.split(":"), c = CHARACTERS.find((x) => x.id === id), on = t.got && skinOf(c) === k;
   ART[k] ||= h("img", { class: "q-art", src: `art/home/q-${k}.webp?v=1`, alt: `${c.name}「${SKIN_INFO[k].name}」`, width: "440", height: "553" });
-  const see = h("button", { class: "btn small ghost", onclick: async () => { try { (await import("./charselect.js?v=1798575003")).openSkin(c, k, done); } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); } } }, "看看这款皮肤");
+  const see = h("button", { class: "btn small ghost", onclick: async () => { try { (await import("./charselect.js?v=1798579963")).openSkin(c, k, done); } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); } } }, "看看这款皮肤");
   const act = t.ready ? h("button", { class: "btn solid", onclick: () => take(api, t.id, act, done) }, "领取皮肤")
     : t.got ? h("button", { class: "btn solid", disabled: on, onclick: () => { setSkin(c, k); toast(`${c.name}换上了「${SKIN_INFO[k].name}」`); done && done(); } }, on ? "正穿着" : "穿上")
       : api.user ? h("a", { class: "btn solid", href: "#game" }, "去打") : null;
