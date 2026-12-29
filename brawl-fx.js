@@ -1,8 +1,8 @@
 /* 长夜乱斗的 3D 特效（2026-12-26）：刀光、突刺、藤鞭、石柱、水、火、光圈，还有飞着的箭和光球。
    都是画一帧用的小函数，第一个参数 g 是 brawl-gl.js 的 Stage；k 是这个特效过了几成（0～1）。
    坐标跟场地一样：x 往右、y 往下（朝镜头）、z 往上。画的顺序：g.under 贴地、g.over 盖在上面、g.glow 发亮。 */
-import { Mesh, Aff, rgb, tone, mix, place } from "./brawl-gl.js?v=1798521134";
-import { orbMesh } from "./brawl-men.js?v=1798521134";
+import { Mesh, Aff, rgb, tone, mix, place } from "./brawl-gl.js?v=1798523014";
+import { orbMesh } from "./brawl-men.js?v=1798523014";
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 export const out = (k) => 1 - (1 - k) * (1 - k);

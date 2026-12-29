@@ -1,27 +1,27 @@
-import { drawForestChild } from "./forest-child.js?v=1798521134";
-import { drawSourceKing } from "./source-king.js?v=1798521134";
-import { drawKing } from "./king.js?v=1798521134";
-import { drawIllustrated } from "./illustrated.js?v=1798521134";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1798521134";
-import { drawCostumeLayer } from "./costumes.js?v=1798521134";
-import { rigLook, drawLook } from "./rig-looks.js?v=1798521134";
-import "./winter-looks.js?v=1798521134"; /* 冬天的皮肤：登记进 rig-looks.js */
-import "./winter-hare.js?v=1798521134";
-import "./winter-aurora.js?v=1798521134";
-import "./winter-deer.js?v=1798521134";
-import "./winter-lamb.js?v=1798521134";
-import "./harvest-yangu.js?v=1798521134"; /* 岩谷的「丰年」 */
-import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798521134";
-import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798521134";
+import { drawForestChild } from "./forest-child.js?v=1798523014";
+import { drawSourceKing } from "./source-king.js?v=1798523014";
+import { drawKing } from "./king.js?v=1798523014";
+import { drawIllustrated } from "./illustrated.js?v=1798523014";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1798523014";
+import { drawCostumeLayer } from "./costumes.js?v=1798523014";
+import { rigLook, drawLook } from "./rig-looks.js?v=1798523014";
+import "./winter-looks.js?v=1798523014"; /* 冬天的皮肤：登记进 rig-looks.js */
+import "./winter-hare.js?v=1798523014";
+import "./winter-aurora.js?v=1798523014";
+import "./winter-deer.js?v=1798523014";
+import "./winter-lamb.js?v=1798523014";
+import "./harvest-yangu.js?v=1798523014"; /* 岩谷的「丰年」 */
+import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798523014";
+import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798523014";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1798521134";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1798521134";
-import { skinOf } from "./skins.js?v=1798521134";
-import { drawSlash } from "./fx.js?v=1798521134";
-import { pixBody } from "./pixel.js?v=1798521134";
+import { drawHelmet } from "./moves.js?v=1798523014";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1798523014";
+import { skinOf } from "./skins.js?v=1798523014";
+import { drawSlash } from "./fx.js?v=1798523014";
+import { pixBody } from "./pixel.js?v=1798523014";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
