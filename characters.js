@@ -247,6 +247,19 @@ export const CHARACTERS = [
     passive: { name: "忍", desc: "怒气条满 100。挨一下 +14；1.5 秒没出手再挨打，或者挨重装打，+28；自己打中 +5。满了以后，接下来打中的 3 刀普攻变成真伤，打完清空。真伤不吃护盾和任何减伤，打重装翻倍。" },
     styleDesc: "剑士：越能忍，出刀越狠。普攻三刀，每刀差不多重。重击「戏刃」：抬手 0.4 秒，一刀 36 真伤，打重装是 72；砍到人，自己多一层护盾，有最大生命的三成，留 5 秒，不叠，5 秒一次。真伤打不到「恒定」里的岩心，也绕不过高尔德的盾墙。闪过去碰到人就自动砍一刀，不用按攻击，也算普攻。弱点：平常没有霸体，回血只靠大招；对面不碰他，怒气攒得慢。"
   },
+  {
+    id: "meimo", name: "梅墨", initial: "墨", title: "第二史记", era: "第二时代",
+    price: 6000, style: "swift",
+    desc: "分灵，凯里起义队伍里最年轻的一个，替大家记事。他写的史书被凯里一把火烧了，他就凭记忆从头再写一遍，这一本叫《第二史记》：只写亲眼见过、查证过的事，被抹掉的名字也都找了回来。代价是每写进去一段，自己就忘掉一段。记下一切的人，最后什么都不记得了。",
+    stats: { hp: 125, atk: 10, speed: 220, jump: 540 },
+    colors: { cloak: "#46506f", cloakDark: "#2a3049", skin: "#f0d9bf", hair: "#2f2b3a", blade: "#3a3f58", glow: "#f0a3b8" },
+    energy: { hit: 100 / 9, heavy: 100 / 9, max: 100 },
+    noAutoHeavy: true, chain3: true, bladeLen: 46, moveMul: { rx: 1.4 }, /* 大笔甩出去的墨，比刀剑够得远 */
+    scribe: { pageMax: 5, per: 0.05, buffT: 5, back: 4, turn: 0.8, cap: 0.4, shieldT: 5, dmg: { l1: 0.65, l2: 0.65, l3: 0.75, air: 0.65, heavy: 1.2 } }, /* 数值说明见 meimo.js 的 SCRIBE_DEF */
+    skill: { name: "凭记忆重写", desc: "把最近 4 秒掉的血，八成变成护盾，留 5 秒，最多是最大生命的四成。没挨打就放，等于白放。2 对 2 时队友也有一份，按队友自己掉的血算。普攻打中 9 下攒满一次。" },
+    passive: { name: "第二史记", desc: "普攻打中一次记下一页，最多 5 页，看得到书页绕着他转。书页留给重击「落笔」用。" },
+    styleDesc: "辅助：自己不算能打，靠书页和护盾撑着。普攻三笔，墨迹甩出去，比剑士够得远一点。重击「落笔」：出手那一刻用光书页，每页让自己和身边的队友伤害 +5%，持续 5 秒，最多 +25%；没有书页时是普通重击。弱点：不回血；岩谷的真伤直接穿过护盾，乐尼的「破魔」能把重写出来的护盾整层清掉。"
+  },
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
 
@@ -264,7 +277,7 @@ export const REWARDS = { walker: 2, runner: 2, brute: 6, crow: 1, boss: 40, perN
 tune("gem.night", REWARDS);
 
 /* 职业：全站只认这一份。选角、角色卡、玩法说明、天赋（talents.js 的 CLASS）、忧灵的回答都从这里取；加新角色要在这里写上 */
-export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士" };
+export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士", meimo: "辅助" };
 export const CLASS_INFO = {
   剑士: "近身连砍，有闪攻，能攻能守，最好上手",
   重装: "血厚、扛得住打，走得慢",

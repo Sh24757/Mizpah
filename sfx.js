@@ -100,6 +100,7 @@ const VOICE = {
   gaoerde: { sw: 900,  q: 0.8, ring: 1100, rv: 0.03,  tint: "triangle", pitch: 262, el: "",      motif: [1, 1, 1.5] },              /* 高尔德：矛刺破风、盾牌的铁声 */
   pulis:   { sw: 1400, q: 0.6, ring: 0,               tint: "sine",     pitch: 392, el: "",      motif: [1, 1.2, 1.5] },            /* 普利斯：布条抽过去的软声 */
   yangu:   { sw: 1150, q: 0.9, ring: 980,  rv: 0.035, tint: "triangle", pitch: 330, el: "judge", motif: [1, 1, 1.33] },              /* 岩谷：低一点的刀声，大招是一声沉闷的钟 */
+  meimo:   { sw: 1250, q: 0.45, ring: 0,              tint: "triangle", pitch: 466, el: "ink",   motif: [1, 1.19, 1.5] },            /* 梅墨：湿笔拖过纸的沙沙声，大招是一阵翻书 */
   xiling:  { sw: 1500, q: 0.7, ring: 0,               tint: "sine",     pitch: 698, el: "joy",   motif: [1, 1.26, 1.68] }            /* 喜灵：小铃铛、一串往上跳的笑声 */
 };
 const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", motif: [1, 1.25, 1.5] };
@@ -129,6 +130,7 @@ function tail(el, k = 1) {
   else if (el === "spark") for (let i = 0; i < 6; i++) nz({ at: rnd(0, 0.13), dur: 0.012, f: rnd(3600, 6800), q: 2.2, vol: 0.05 * k, a: 0.001 });
   else if (el === "gate") { tn({ at: 0.02, dur: 0.12, f: rnd(980, 1060), f1: 960, vol: 0.014 * k, a: 0.002 }); nz({ dur: 0.1, f: 420, type: "lowpass", vol: 0.09 * k, a: 0.012 }); }
   else if (el === "grain") { nz({ dur: 0.12, f: 4200, f1: 2600, q: 0.6, vol: 0.06 * k, a: 0.012 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0.02, 0.16), dur: 0.012, f: rnd(3000, 5200), q: 2.6, vol: 0.035 * k, a: 0.001 }); }
+  else if (el === "ink") nz({ dur: 0.13, f: 5200, f1: 3000, type: "highpass", q: 0.4, vol: 0.035 * k, a: 0.03 });
   else if (el === "joy") tn({ dur: 0.09, f: 1397, f1: 1865, type: "triangle", vol: 0.02 * k, a: 0.01 });
   else if (el === "ice") { tn({ dur: 0.09, f: rnd(2500, 3300), vol: 0.018 * k }); nz({ dur: 0.05, f: 6200, type: "highpass", vol: 0.045 * k }); }
 }
@@ -253,6 +255,7 @@ function ult(el, id) {
   else if (el === "dust") { for (let i = 0; i < 6; i++) tn({ at: i * 0.05, dur: 0.05, f: [740, 988, 1109, 1480][(Math.random() * 4) | 0], type: "square", lp: 3000, vol: 0.03 }); nz({ dur: 0.4, f: 3000, q: 1.5, vol: 0.07 }); }
   else if (el === "crown") { notes([392, 523, 659, 784], { dur: 0.32, type: "sawtooth", lp: 1400, vol: 0.05, step: 0.09 }); tn({ at: 0.36, dur: 0.8, f: 1047, type: "triangle", vol: 0.06 }); ring(784, 1.0, 0.05, 0.36); }
   else if (el === "joy") { notes([698, 880, 1175, 1397], { dur: 0.28, type: "triangle", vol: 0.05, step: 0.05 }); haha(6, 520, 0.045, 0.14); haha(5, 390, 0.03, 0.22); nz({ dur: 0.4, f: 2600, type: "highpass", vol: 0.06, a: 0.02 }); }
+  else if (el === "ink") { for (let i = 0; i < 9; i++) nz({ at: i * 0.045, dur: 0.05, f: rnd(2600, 4600), q: 0.8, vol: 0.09, a: 0.004 }); notes([466, 554, 698, 932], { dur: 0.5, type: "triangle", vol: 0.045, step: 0.09 }); } /* 梅墨·凭记忆重写：哗啦啦翻书，一串慢慢往上的音 */
   else if (el === "judge") { nz({ dur: 0.24, f: 260, f1: 900, type: "lowpass", vol: 0.1, a: 0.16 }); nz({ at: 0.2, dur: 0.3, f: 2600, f1: 500, q: 0.7, vol: 0.26, a: 0.004 }); tn({ at: 0.21, dur: 0.4, f: 120, f1: 46, vol: 0.24, a: 0.002 }); ring(294, 1.5, 0.07, 0.24); } /* 岩谷·止戈：吸一口气，一刀，然后安静下来 */
   else if (el === "grain") { /* 「丰年」止戈：风吹过麦田沙沙响，一刀割过去，麦粒哗地撒下来，最后一声木头钟 */
     nz({ dur: 0.26, f: 2200, f1: 4200, q: 0.5, vol: 0.09, a: 0.16 }); nz({ at: 0.21, dur: 0.24, f: 5600, f1: 900, q: 0.6, vol: 0.26, a: 0.004 }); tn({ at: 0.22, dur: 0.38, f: 120, f1: 46, vol: 0.22, a: 0.002 }); for (let i = 0; i < 34; i++) nz({ at: 0.3 + rnd(0, 0.75), dur: 0.013, f: rnd(2400, 5200), q: 2.6, vol: 0.085 * rnd(0.4, 1), a: 0.001 }); tn({ at: 0.5, dur: 0.9, f: 294, type: "triangle", vol: 0.05, a: 0.003 }); tn({ at: 0.5, dur: 0.5, f: 588, vol: 0.02, a: 0.003 }); }

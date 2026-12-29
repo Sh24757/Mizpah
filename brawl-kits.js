@@ -12,6 +12,7 @@
    E 是 brawl.js 给的工具箱（打扇形、打一条线、丢东西、地上留一片、击退、眩晕、减速、灼烧、护盾、特效……），画特效的小函数在 brawl-fx.js。 */
 import * as F from "./brawl-fx.js?v=1798579963";
 import { WRATH_DEF } from "./yangu.js?v=1798579963";
+import { SCRIBE_DEF } from "./meimo.js?v=1798579963";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, cos = Math.cos, sin = Math.sin, { ink, out } = F;
 const HAND = 27; /* 出手的地方离地多高 */
@@ -23,7 +24,7 @@ const swipe = (E, u, a, r, half, dir, thick, c0, c1, t = 0.28, lean = 0.14) => E
 const addPool = (E, u, x, y, t = 5) => { const mine = E.S.zones.filter((z) => z.u === u && z.kind === "pool"); if (mine.length >= 3) mine[0].t = Math.min(mine[0].t, 0.3); E.zone({ u, x, y, r: 66, t, kind: "pool", slow: 0.35, dps: 170, heal: 220, draw: (g, z) => F.pool(g, z.x, z.y, z.r, z.age, Math.min(1, (z.T - z.t) * 5, z.t * 2)) }); E.snd(u)?.shoot(null, "pool"); };
 const pools = (E, u) => E.S.zones.filter((z) => z.u === u && z.kind === "pool" && z.t > 0.25);
 
-/* ================= 十四个人 ================= */
+/* ================= 十五个人 ================= */
 export const KITS = {};
 const kit = (id, o) => { KITS[id] = { id, ammo: 3, reload: 1.3, dash: 6, need: 5, slow: 0.92, reach: 130, range: 95, kite: 0, sound: "swing", supT: [0.6, 0.12, 0.34], go(E, u, a) { E.run(u, a, 175, 0.22); }, ...o }; }; /* go 不写就是往前冲一段 */
 const quick = (u, n) => (n === 2 ? { t: 0.4, a0: 0.12, a1: 0.22, lock: 0.32 } : { t: 0.3, a0: 0.07, a1: 0.16, lock: 0.22 });
@@ -316,4 +317,35 @@ kit("yangu", {
     });
   },
   wantSup: (E, u, t, d) => (d < 215 && (u.hp < u.max * 0.75 || t.hp < 1000 + 9 * (u.k.wrath || 0)) ? [E.ang(u, t)] : null), wantDash: "in"
+});
+
+/* 梅墨：一支大笔。写出去的墨打中人就记一页；落笔把书页换成多打；大招把刚掉的血写成护盾，自己和身边的队友都有 */
+const PLUMP = "#f0a3b8", lossOf = (E, u, q, s) => { let v = 0; for (const [t, n] of (u.k.log && u.k.log.get(q)) || []) if (E.S.time - t <= s) v += n; return v; };
+const wrote = (E, u, q) => Math.min(q.max * SCRIBE_DEF.cap, lossOf(E, u, q, SCRIBE_DEF.back) * SCRIBE_DEF.turn);
+kit("meimo", {
+  hp: 4500, spd: 234, reload: 1.2, need: 6, slow: 0.95, reach: 232, range: 165, dash: 6, supT: [0.7, 0.16, 0.5],
+  aim: { atk: { k: "line", r: 240, w: 34 }, sup: { k: "ring", r: 300 } },
+  say: { atk: ["写", "大笔一挥，推出去一道宽宽的墨，穿过一排人；第三笔最宽最痛"], dash: ["落笔", "往前一步，用光书页，溅一地墨：每页让自己和身边的队友伤害多 5%，5 秒"], sup: ["凭记忆重写", "最近 4 秒掉的血，八成变成护盾，最多是最大生命的四成；身边的队友按自己掉的血也有一份。真伤和破魔都能破"], trait: ["第二史记", "每打中一次记一页，最多五页"] },
+  time: (u, n) => (n === 2 ? { t: 0.46, a0: 0.13, a1: 0.26, lock: 0.36 } : { t: 0.38, a0: 0.09, a1: 0.2, lock: 0.28 }),
+  fire(E, u, a, n) {
+    const big = n === 2, w = big ? 40 : 32, hot = u.k.penT > 0 ? PLUMP : null; let got = false;
+    E.shot({ u, ...muzzle(u, a, 34), ang: a, spd: 760, range: 205, w, dmg: big ? 700 : 550, pierce: true, kb: big ? 190 : 80, charge: big ? 1 : 0.8, heavy: big, hit: (t) => { if (!got) { got = true; u.k.page = Math.min(SCRIBE_DEF.pageMax, (u.k.page || 0) + 1); } E.fx({ t: 0.5, draw: (g, k) => F.blot(g, t.x, t.y, 30, k, hot) }); }, draw: (g, s, e) => F.brush(g, s.x, s.y, s.z, s.ang, w, e, hot) });
+  },
+  tick(E, u, dt) { /* 记下自己和队友每次掉的血 */
+    const L = u.k.log || (u.k.log = new Map()), H = u.k.last || (u.k.last = new Map()); if (u.k.penT > 0) u.k.penT -= dt;
+    for (const q of E.S.units) { if (q.team !== u.team) continue; const h = H.get(q); if (!q.dead && h != null && q.hp < h) { if (!L.has(q)) L.set(q, []); L.get(q).push([E.S.time, h - q.hp]); } if (q.dead) L.delete(q); H.set(q, q.dead ? null : q.hp); const T = L.get(q); while (T && T.length && E.S.time - T[0][0] > 6) T.shift(); }
+    if (!(u.k.pg > 0) && (u.k.page || 0) > 0) { u.k.pg = 0.25; E.fx({ t: 0.27, draw: (g) => { if (!u.dead) F.pages(g, u.x, u.y, u.k.page || 0, E.S.time); } }); } u.k.pg = (u.k.pg || 0) - dt;
+  },
+  bar: (u) => [(u.k.page || 0) / SCRIBE_DEF.pageMax, PLUMP], aura: (u) => (u.k.penT > 0 ? PLUMP : null),
+  go(E, u, a) {
+    E.run(u, a, 120, 0.18, { trail: PLUMP }); const n = u.k.page || 0; u.k.page = 0;
+    E.later(u, 0.18, () => { E.act(u, 2, [0.4, 0.08, 0.22], a); const x = u.x + cos(a) * 50, y = u.y + sin(a) * 50, k = SCRIBE_DEF.per * n; if (n) { u.k.penT = SCRIBE_DEF.buffT; for (const q of [u, ...E.allies(u, 320)]) { q.rageK = q.rageT > 0 ? Math.max(q.rageK, 1 + k) : 1 + k; q.rageT = SCRIBE_DEF.buffT; E.tag(q, `伤害 +${Math.round(k * 100)}%`, PLUMP); } }
+      E.ring(x, y, 95, { u, dmg: 380 + 60 * n, kb: 150, heavy: true }); E.dust(x, y, 3); E.fx({ t: 0.7, draw: (g, q) => F.blot(g, x, y, 95, q, n ? PLUMP : null) }); });
+  },
+  sup(E, u, a, v, pw) {
+    const own = u.K === KITS.meimo; let any = false;
+    for (const q of [u, ...(own ? E.allies(u, 520) : [])]) { const n = (own ? wrote(E, u, q) : Math.min(q.max * SCRIBE_DEF.cap, (q.max - q.hp) * 0.5)) * pw; if (n < 1) continue; any = true; E.shield(q, n, SCRIBE_DEF.shieldT, null, "page"); if (own) u.k.log.delete(q); E.fx({ t: 0.9, draw: (g, k) => { F.pages(g, q.x, q.y, 6, E.S.time * 3, 40 * out(Math.min(1, k * 3)), 1 - k); F.shock(g, q.x, q.y, 70, k, "#c8d2ff", 6, 30); } }); }
+    if (!any) E.tag(u, "没掉过血", "#d8dcf0");
+  },
+  wantSup(E, u) { const T = [u, ...E.allies(u, 520)], sum = T.reduce((s, q) => s + wrote(E, u, q) / q.max, 0); return sum > 0.26 || (u.hp < u.max * 0.45 && sum > 0.1) ? [u.ang] : null; }, wantDash: "in"
 });

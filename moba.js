@@ -1,6 +1,6 @@
 /* 长夜争锋（2026-12-27，站长：「可以买装备那种」）：5 对 5 推塔。三条路出小兵，打小兵、打野怪、打人赚金币和经验，买装备、升技能，推掉塔，打碎对面的水晶就赢。
    这个文件管规则：场上的一切怎么动、怎么算伤害、金币经验、视野、胜负、按键。别的文件：
-     moba-map.js 地图，moba-kits.js 14 个角色的技能，moba-items.js 装备，moba-bot.js 电脑队友和对手，
+     moba-map.js 地图，moba-kits.js 15 个角色的技能，moba-items.js 装备，moba-bot.js 电脑队友和对手，
      moba-units.js 小兵、塔、野怪的 3D 模型，moba-view.js 怎么画，moba-ui.js 按键、商店、战绩板，moba-menu.js 大厅和结算，view-moba.js 把它们接起来
    人和特效跟长夜乱斗共用：brawl-men.js、brawl-fx.js、brawl-gl.js。
    电脑：WASD 走，鼠标瞄；左键 / 空格 普攻（按住一直打），1 2 3（或 Q E R）放技能（按住看范围，松手放），F 六生相，C 主动装备，B 回城，G 商店，Tab 战绩 */
@@ -61,7 +61,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math
 const sweep = (L, keep) => { let n = 0; for (let i = 0; i < L.length; i++) if (keep(L[i])) L[n++] = L[i]; L.length = n; };
 
 /* 每个位置谁合适：前面的更合适 */
-const FIT = { top: ["selians", "yanxin", "lenie", "weijie", "yangu", "gaoerde", "kairi"], jungle: ["tengxi", "xiancai", "weijie", "lenie", "yangu"], mid: ["chaolin", "chenluo", "kairi", "xiancai"], bot: ["ximeng", "xiling", "kairi", "chenluo"], sup: ["pulis", "gaoerde", "yanxin", "selians", "chaolin"] };
+const FIT = { top: ["selians", "yanxin", "lenie", "weijie", "yangu", "gaoerde", "kairi"], jungle: ["tengxi", "xiancai", "weijie", "lenie", "yangu"], mid: ["chaolin", "chenluo", "kairi", "xiancai"], bot: ["ximeng", "xiling", "kairi", "chenluo"], sup: ["pulis", "meimo", "gaoerde", "yanxin", "selians", "chaolin"] };
 export const fitRole = (id) => Object.keys(FIT).sort((a, b) => (FIT[a].indexOf(id) + 1 || 99) - (FIT[b].indexOf(id) + 1 || 99))[0];
 /* 十个人怎么排：我定了角色和位置，剩下的按位置挑合适的，不重复 */
 function draft(mine, role) {

@@ -65,6 +65,7 @@ const S = {
   wall: ["dM4 14h56v42H4z", "aM7 17h16v10H7z M26 17h16v10H26z M45 17h12v10H45z M7 30h8v10H7z M18 30h20v10H18z M41 30h16v10H41z M7 43h16v10H7z M26 43h18v10H26z M47 43h10v10H47z", "wM8 18h14v3H8z M27 18h14v3H27z"],
   needle: ["aM6 6c6-2 10 2 9 8L58 58 14 15c-6 1-10-3-8-9z", "k" + c(11, 11, 2.4), "dM10 14c-8 14 4 22 12 16s18 2 12 14-20 8-24 16l-4-3c6-12 20-8 23-16s-6-10-13-6S2 32 6 14z", "wM18 20l34 32-32-34z"],
   sew: ["aM8 8h48v48H8z", "dM32 8h24v24H32z M8 32h24v24H8z", "wM28 14h8v3h-8z M28 22h8v3h-8z M28 38h8v3h-8z M28 46h8v3h-8z M14 28h3v8h-3z M22 28h3v8h-3z M38 28h3v8h-3z M46 28h3v8h-3z"],
+  quill: ["dM36 6l8 5-15 27-8-5z", "aM20 32l10 6-2 8c-3 6-10 8-16 12 2-8 1-14 4-20z", "wM21 36l5 3-2 6c-2 3-5 5-8 7 2-6 2-11 5-16z", "kM15 47l5 3-9 9z", "dM36 48c6-3 14-3 20 0-5 5-15 6-20 0z"],
   robe: ["aM22 6h20l14 14-8 8-2-2v32H18V26l-2 2-8-8z", "dM18 34h14v12H18z M32 22h14v12H32z M32 46h14v12H32z", "wM26 6h12l-6 10z M20 28h10v3H20z"],
   laugh: ["a" + c(32, 32, 26), "dM14 28c2-8 12-8 14 0h-4c-1-3-5-3-6 0z M36 28c2-8 12-8 14 0h-4c-1-3-5-3-6 0z M14 36h36c-2 22-34 22-36 0z", "wM18 38h28l-2 5H20z"],
   cane: ["aM28 60V24C28 4 54 4 54 22c0 7-9 7-9 0 0-9-9-8-9 2v36z", "w" + c(44, 38, 8), "dM8 30l12 6-12 6z M4 44h14v4H4z", "wM30 26c0-8 4-13 9-13-4 3-6 8-6 14z"],
@@ -93,6 +94,7 @@ export const SKILL_IC = {
   ximeng: [["arrow", "#d8ff9a", "#3a7a2a"], ["hop", "#b8f07a", "#2f6a34"], ["bigarrow", "#ffe27a", "#4a8a2a"]], xiancai: [["blades", "#ffc89a", "#7a3a9a"], ["dig", "#e8b07a", "#6a3a7a"], ["fire", "#ff9a4a", "#8a2a4a"]], yanxin: [["spikes", "#e8cf9a", "#7a5a34"], ["step", "#ffd98a", "#7a4a24"], ["rock", "#d8c8a0", "#6a4a2a"]],
   chaolin: [["pool", "#8fe8ff", "#1f6ab0"], ["flow", "#7fe4d8", "#1f7a8a"], ["wave", "#a8f0ff", "#1a5aa8"]], tengxi: [["whip", "#a8f07a", "#2a7a3a"], ["cloud", "#e0ffd0", "#3a8a5a"], ["wind", "#c8ff9a", "#2a8a4a"]], chenluo: [["shapes", "#ffe07a", "#8a5a1c"], ["hand", "#ffd98a", "#7a4a34"], ["copy", "#fff0b0", "#8a6a24"]],
   kairi: [["wide", "#a8f0b0", "#2a7a4a"], ["rally", "#ffd24a", "#2a6a44"], ["crown", "#ffd24a", "#3a7a4a"]], gaoerde: [["hook", "#ffe0a0", "#7a5a34"], ["push", "#c8d4ec", "#4a5a7a"], ["wall", "#ffd98a", "#8a5a24"]], pulis: [["needle", "#f0f4ff", "#b83a34"], ["sew", "#f0c85a", "#a8543a"], ["robe", "#f0c85a", "#5a7ab8"]], xiling: [["laugh", "#ffd64a", "#a8641c"], ["cane", "#e8a85a", "#8a4a24"], ["burst", "#ffe27a", "#c8641c"]],
+  meimo: [["quill", "#dfe6ff", "#3f4a78"], ["page", "#f0a3b8", "#5a3a5a"], ["book", "#c8d2ff", "#2f3658"]],
   yangu: [["sword", "#ffd0a8", "#8a3a24"], ["step", "#e8cf9a", "#6a5030"], ["smash", "#ffb48a", "#9a2f1c"]]
 };
 export const SPELL_IC = { xi: ["xi", "#ffe08a", "#b87a1c"], si: ["si", "#9fe7ff", "#2a6a9a"], ai: ["ai", "#b7c3ff", "#4a4aa8"], nu: ["nu", "#ff8a6a", "#9a2a24"], kong: ["kong", "#c9a6ff", "#5a2f9a"], jing: ["jing", "#e8f6ff", "#4a7ab8"] };

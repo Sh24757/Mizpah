@@ -113,7 +113,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         mcard("#arena-25d", "d25", "2.5D 对战（忍斗）", "平面走位：没有跳跃，上下是往里往外走，前后对不齐就打不到。里面有训练场和人机对决。"),
         mcard("#arena-pvp", "pvp", "好友对战", "开一个房间把房间号发给朋友，或者输入朋友的房间号加入。2D、2.5D 都可以。"),
         mcard("#arena-records", "rec", "战绩", "最近 10 场，可以看回放。"),
-        api.user && api.user.isAdmin && mcard("#arena-brawl", "brawl", "长夜乱斗 · 站长", "3D 乱斗：14 个角色，四种玩法（十人求生，三对三抢源晶、足球、守灯）。暂时只有站长能玩。"),
+        api.user && api.user.isAdmin && mcard("#arena-brawl", "brawl", "长夜乱斗 · 站长", "3D 乱斗：15 个角色，四种玩法（十人求生，三对三抢源晶、足球、守灯）。暂时只有站长能玩。"),
         api.user && api.user.isAdmin && mcard("#arena-moba", "moba", "长夜争锋 · 站长", "5 对 5 推塔：三条路、野区、小兵、灯塔，打小兵赚金币买装备，打碎对面的水晶就赢。暂时只有站长能玩。")));
     return;
   }

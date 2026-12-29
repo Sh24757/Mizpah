@@ -102,7 +102,7 @@ function skills(E, u, A, T, d, all) {
     if (q.k === "hit") { if (d > R + T.r) continue; if (q.marks && (T.marks || 0) < q.marks && !(th < 0.25)) continue; if (i === 2 && !(all && (th < 0.72 || A.foes.length > 1 || (q.hp && hp < q.hp)))) continue; go = aimAt(E, u, T, s); if (s.aim.k !== "ring" && s.aim.k !== "arc" && !s.aim.fix && i < 2 && count(E, u, s, go[0], go[1]) < 1) go = null; }
     else if (q.k === "in" || q.k === "both") { if (!all || d > R + 30 || d < reach(u) * 0.8 + T.r) continue; if (A.their && th > 0.3) continue; go = [E.ang(u, T) + rand(-L.aim, L.aim) * 0.3, null]; }
     else if (q.k === "out") { if (d > 210 || u.K.far !== true || T.K.far) continue; const a = E.ang(T, u) + A.side * 0.5; go = [a, [cos(a) * 200, sin(a) * 200]]; }
-    else if (q.k === "buff") { if (!all || d > R || (q.hp && hp > q.hp && th > 0.5)) continue; if (q.mates && !A.pals.length && hp > 0.6) continue; go = [E.ang(u, T), null]; } else continue;
+    else if (q.k === "buff") { if (q.when ? !q.when(E, u) : !all || d > R || (q.hp && hp > q.hp && th > 0.5)) continue; if (q.mates && !A.pals.length && hp > 0.6) continue; go = [E.ang(u, T), null]; } else continue;
     if (go && E.cast(u, i, go[0], go[1])) { A.castT = L.react * rand(0.5, 1.4); return; } }
 }
 /* 给队友：缝补、守望灯、惊·醒 */
