@@ -259,7 +259,7 @@ export function createBrawl(canvas, o) {
   }
   /* 大招。off：想放到离自己多远的地方（选落点的大招才用） */
   function cast(u, a, off) {
-    if (helpless(u) || u.charge < u.K.need || u.sealT > 0 || u.run) return false; const K = u.K; if (S.ball && S.ball.by === u) { u.charge = 0; E.tag(u, "大力一脚", "#ffd24a", true); return kick(u, a, 1500); }
+    if ((helpless(u) && !(u.K.free && u.stunT > 0 && !u.dead && !still() && !u.dive && !(u.rockT > 0))) || u.charge < u.K.need || u.sealT > 0 || u.run) return false; const K = u.K; /* free：岩谷晕着也能放止戈 */ if (S.ball && S.ball.by === u) { u.charge = 0; E.tag(u, "大力一脚", "#ffd24a", true); return kick(u, a, 1500); }
     u.charge = 0; u.queue = null; u.lock = 0.3; u.seenT = 1.6; u.safeT = 0; E.act(u, "sup", K.supT, a); E.snd(u)?.skill(u.char.id); if (shown(u)) E.tag(u, K.cry ? K.cry(E, u) : K.say.sup[0], "#ffd24a", true); const c = u.char.colors.glow; E.fx({ t: 0.45, draw: (g, k) => F.shock(g, u.x, u.y, 78, k, c, 9, 36) }); K.sup(E, u, a, off || [cos(a) * 240, sin(a) * 240], 1); return true;
   }
 

@@ -846,20 +846,29 @@ function mendKit(char, A) {
   };
 }
 
-/* ---------------- 岩谷：被动 忍（挨打、打中攒怒气，满了几刀真伤）；重击 戏刃（真伤）；大招 止戈（怒气越多越痛） ----------------
+/* ---------------- 岩谷：被动 忍（挨打、打中攒怒气，满了几刀真伤）；重击 戏刃（真伤）；大招 止戈（回血、砍一刀、怒气回满 5 秒） ----------------
    闯关里的真伤（pure）：不吃怪的护罩、石头身子的减伤，举着盾的正面也砍得进去（但是打不僵他）；钻在地里的、伪源不朽的时候，还是砍不动。
    伤害跟着攻击走（天赋涨攻击一起涨）。怪大多没有减伤，所以真伤的普攻在这里再多五成，不然满了怒气跟没满一样。 */
 function wrathKit(char, A) {
   const W = wrathOf({ char }), base = char.stats.atk * 2, HOT = 1.5, BASIC = /^(l[1-4]|air|dash)$/, W1 = { char: { ...char, wrath: { ...W, reach: 230 } } };
-  let rage = 0, cuts = 0, quiet = 0, hot = false, act = -1, judged = true, V = 0;
-  const cutMax = () => (A.m().r_deep ? 5 : W.cuts), quietAt = () => (A.m().r_quiet ? 1 : W.quiet), still = () => quiet >= quietAt();
+  let rage = 0, cuts = 0, burst = 0, shCd = 0, quiet = 0, hot = false, act = -1, judged = true, V = 0;
+  const isHot = () => cuts > 0 || burst > 0, burstMax = () => (A.m().r_deep ? W.burst + 2 : W.burst), cutMax = () => (A.m().r_deep ? 5 : W.cuts), quietAt = () => (A.m().r_quiet ? 1 : W.quiet), still = () => quiet >= quietAt();
   function gain(v) {
-    const P = A.P(); if (cuts > 0 || P.hp <= 0) return;
+    const P = A.P(); if (isHot() || P.hp <= 0) return;
     rage = Math.min(100, rage + v); if (rage < 100) return;
     cuts = cutMax(); A.text(P.x, P.y - 130, "忍无可忍", char.colors.glow, true); A.burst(P.x, P.y - 45, char.colors.glow, 16, 220, 0); sfx.empower();
   }
   const power = () => (W.ult + W.ultMore * rage / 100) / base * 2;
+  function landed(basic) { /* 普攻打中：真伤用掉一刀（止戈之后的 5 秒不数），没满就攒怒气 */
+    if (basic && burst > 0) return;
+    if (basic && hot && cuts > 0) { cuts--; rage = Math.round(100 * cuts / cutMax()); } else gain(W.deal);
+  }
   return {
+    noEn: () => burst > 0, /* 这 5 秒不攒大招，不然大招接着大招 */
+    dash(f) { /* 闪过去碰到人：自动砍一刀，算一刀普攻 */
+      const P = A.P(); hot = isHot(); const pure = hot; if (pure && A.m().r_reap && P.hp > 0) P.hp = Math.min(P.max, P.hp + 2);
+      if (P._dashAct !== P.act) { P._dashAct = P.act; landed(true); } void f; return [A.ATK() * W1.char.wrath.dmg.dash * 2 * (pure ? HOT : 1), pure];
+    },
     mv(name) { /* 大招的招式表；别的照 game.js 算好的来改（tune） */
       if (name !== "judge") return null;
       return { ...wrathMv(W1, "judge"), fix: null, dmg: V || power() };
@@ -870,7 +879,7 @@ function wrathKit(char, A) {
       return M;
     },
     start(name, M) {
-      quiet = 0; hot = cuts > 0; if (name === "judge") { V = power(); return { ...M, dmg: V }; }
+      quiet = 0; hot = isHot(); if (name === "judge") { V = power(); return { ...M, dmg: V }; }
       if (hot && BASIC.test(name)) return { ...M, dmg: M.dmg * HOT, ...(A.m().r_reap ? { rx: M.rx * 1.5, ry: M.ry * 1.2 } : null) };
       return M;
     },
@@ -881,31 +890,35 @@ function wrathKit(char, A) {
       if (M.judge) { if (m.r_stop && f.st !== "dead") A.B().stun(f, 2.5); return; } /* 天赋·放下兵器 */
       if (hot && m.r_reap && BASIC.test(P.move) && P.hp > 0) P.hp = Math.min(P.max, P.hp + 2); /* 天赋·割麦 */
       if (P.act === act) return; act = P.act;
-      if (hot && BASIC.test(P.move)) { cuts--; rage = Math.round(100 * cuts / cutMax()); } else gain(W.deal);
+      if (P.move === "heavy" && !(shCd > 0)) { shCd = W.shieldCd; const v = Math.round(P.max * W.shield); A.setBase(P, v, W.shieldT); A.text(P.x, P.y - 125, "护盾 +" + v, "#e9f2ff", true); } /* 戏刃打中：一层护盾，不叠 */
+      landed(BASIC.test(P.move));
     },
     hurt(dmg) {
-      const s = still(); gain(s ? (A.m().r_quiet ? 50 : W.quietTake) : W.take); const P = A.P(); if (s && !(cuts > 0)) A.text(P.x, P.y - 112, "忍", "#e8c9b0");
+      const s = still(); gain(s ? (A.m().r_quiet ? 50 : W.quietTake) : W.take); const P = A.P(); if (s && !isHot()) A.text(P.x, P.y - 112, "忍", "#e8c9b0");
       if (s && A.m().r_quiet) dmg *= 0.6; if (A.m().r_bear && P.st === "attack" && (P.move === "heavy" || P.move === "judge")) dmg *= 0.6; /* 天赋·不吭声、扛得住 */
       return Math.max(1, Math.round(dmg));
     },
-    armored: () => { const P = A.P(); return !!A.m().r_bear && P.st === "attack" && (P.move === "heavy" || P.move === "judge"); },
+    armored: () => { const P = A.P(); return P.st === "attack" && ((P.move === "judge" && P.t <= P.M.a1) || (!!A.m().r_bear && P.move === "heavy")); }, /* 止戈砍出去之前打不断 */
     skill() {
       const P = A.P(), S = A.S();
-      if (S.over || P.en < 100 || ["hurt", "skill", "aim", "dodge", "plunge"].includes(P.st) || (P.st === "attack" && P.move === "judge")) return true;
+      if (S.over || P.en < 100 || ["skill", "aim", "dodge", "plunge"].includes(P.st) || (P.st === "attack" && P.move === "judge")) return true;
+      if (P.st === "hurt") { P.st = P.ground ? "idle" : "jump"; P.t = 0; P.vx = 0; P.vy = Math.min(P.vy, 0); A.text(P.x, P.y - 152, "解控", "#e8f6ff"); } /* 被打飞的时候也放得出来 */
+      const v = Math.min(P.max - P.hp, Math.round(P.max * W.heal)); if (v > 0) { P.hp += v; sfx.heal(); A.text(P.x, P.y - 108, `+${v}`, "#7dff8a", true); A.burst(P.x, P.y - 45, "#7dff8a", 16, 200); }
       P.en -= 100; P.ultAt = P.anim; S.flash = 0.15; S.shake = Math.max(S.shake, 6); sfx.skill(char.id); A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true);
       A.startMove("judge"); P.enDone = true; P.inv = Math.max(P.inv, 0.3); judged = false; A.B().ult(); /* 自己这一刀不攒大招；抬手那一下打不断 */
       return true;
     },
     tick(dt) {
-      const P = A.P(); quiet += dt;
-      if (!judged && P.st === "attack" && P.move === "judge" && P.t >= P.M.a0) { judged = true; rage = 0; cuts = 0; A.S().shake = Math.max(A.S().shake, 9); }
+      const P = A.P(); quiet += dt; shCd = Math.max(0, shCd - dt);
+      if (burst > 0) { burst = Math.max(0, burst - dt); rage = 100 * burst / burstMax(); }
+      if (!judged && P.st === "attack" && P.move === "judge" && P.t >= P.M.a0) { judged = true; rage = 100; cuts = 0; burst = burstMax(); A.text(P.x, P.y - 118, "怒气回满", "#ffd98a", true); A.S().shake = Math.max(A.S().shake, 9); }
       if (P.st !== "attack") judged = true;
       if (A.m().r_blade && P.st === "attack" && P.move === "heavy" && P.t >= P.M.a0 && P.wvAct !== P.act) { P.wvAct = P.act; A.B().shoot({ k: "blade", x: P.x + P.face * 60, y: P.y - 46, dx: P.face, dy: 0, v: 820, dmg: A.ATK() * 1.6, r: 34, life: 0.6, pierce: 99, kb: 90, col: "#ff9d6e", s: 1.1 }); } /* 天赋·出鞘 */
     },
-    rig: () => ({ pow: A.P().st === "attack" && (A.P().move === "heavy" || A.P().move === "judge" || hot), rage, cuts }),
-    har: { rage: () => rage, cuts: () => cuts, quiet: still }, /* 「丰年」皮肤看怒气用 */
-    drawOver(ctx, cam) { const P = A.P(); if (P.hp > 0 && !P._har) wrathAura(ctx, { char, C: char.colors, x: P.x - cam, y: P.y, anim: P.anim, cuts, quietT: still() ? 99 : 0 }); },
-    hud(ctx, x, y) { bar(ctx, x, y, 110, rage / 100, cuts > 0 ? "#ffd98a" : "#d8604a", cuts > 0 ? `真伤 ×${cuts}` : `怒气 ${Math.round(rage)}${still() ? " · 忍着" : ""}`); }
+    rig: () => ({ pow: A.P().st === "attack" && (A.P().move === "heavy" || A.P().move === "judge" || hot), rage, cuts: burst > 0 ? 3 : cuts }),
+    har: { rage: () => rage, cuts: () => (burst > 0 ? 3 : cuts), quiet: still }, /* 「丰年」皮肤看怒气用 */
+    drawOver(ctx, cam) { const P = A.P(); if (P.hp > 0 && !P._har) wrathAura(ctx, { char, C: char.colors, x: P.x - cam, y: P.y, anim: P.anim, cuts, wrathT: burst, quietT: still() ? 99 : 0 }); },
+    hud(ctx, x, y) { bar(ctx, x, y, 110, rage / 100, isHot() ? "#ffd98a" : "#d8604a", burst > 0 ? `真伤 ${burst.toFixed(1)}` : cuts > 0 ? `真伤 ×${cuts}` : `怒气 ${Math.round(rage)}${still() ? " · 忍着" : ""}`); }
   };
 }
 

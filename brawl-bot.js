@@ -69,7 +69,7 @@ function dribble(E, u, A, T, d, dt) {
 
 export function think(E, u, dt) {
   const S = E.S, A = u.ai, K = u.K, L = u.L, M = S.M; for (const k of ["t", "sideT", "fireT", "supT", "dashT", "stepT"]) A[k] -= dt;
-  if (u.stunT > 0) { u.mx = u.my = 0; return; } const ball = S.ball && S.ball.by === u;
+  if (u.stunT > 0) { u.mx = u.my = 0; if (u.K.free && u.stunT > 0.3 && u.charge >= u.K.need && u.hp < u.max * 0.8 && Math.random() < dt * 4) E.cast(u, u.ang); return; } /* 岩谷：晕着也放得出止戈 */ const ball = S.ball && S.ball.by === u;
   if (A.t <= 0) { A.t = L.react * rand(0.7, 1.3); look(E, u, A); away(E, u, A); }
   if (A.sideT <= 0) { A.sideT = rand(0.7, 2); if (Math.random() < 0.6) A.side *= -1; }
   let T = A.target; if (T && (T.dead || T.dive || E.hidden(u, T))) T = A.target = null; if (A.loot && (A.loot.gone || (A.loot.hp != null && A.loot.hp <= 0))) A.loot = null;

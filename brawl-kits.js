@@ -285,33 +285,36 @@ kit("xiling", {
   wantSup: (E, u, t, d) => { if (d > 500) return null; return [E.ang(u, t), [t.x + t.vx * 0.1 - u.x, t.y + t.vy * 0.1 - u.y]]; }, wantDash: "out"
 });
 
-/* 岩谷：没有护手的长刀。挨打攒怒气，满了接下来三刀是真伤 */
+/* 岩谷：没有护手的长刀。挨打攒怒气，满了接下来三刀是真伤；止戈回血、砍一刀、怒气满 5 秒（u.k.hotT）；戏刃打中给自己一层盾 */
 const TANK = WRATH_DEF.tank; /* 真伤打重装再乘多少；尘洛复刻的止戈没有 */
+const burning = (u) => u.k.cuts > 0 || u.k.hotT > 0;
 const RED = ["#ffe9d2", "#ff6a3c"], CLAY = ["#fff4dc", "#d8a25a"];
-const rage = (E, u, v) => { if (u.k.cuts > 0) return; u.k.wrath = Math.min(100, (u.k.wrath || 0) + v); if (u.k.wrath < 100) return; u.k.cuts = 3; E.tag(u, "忍无可忍", "#ff9d6e", true); E.snd(u)?.empower(); E.fx({ t: 0.5, draw: (g, k) => F.shock(g, u.x, u.y, 80, k, "#ff6a3c", 8, 30) }); };
+const rage = (E, u, v) => { if (burning(u)) return; u.k.wrath = Math.min(100, (u.k.wrath || 0) + v); if (u.k.wrath < 100) return; u.k.cuts = 3; E.tag(u, "忍无可忍", "#ff9d6e", true); E.snd(u)?.empower(); E.fx({ t: 0.5, draw: (g, k) => F.shock(g, u.x, u.y, 80, k, "#ff6a3c", 8, 30) }); };
 kit("yangu", {
   hp: 4500, spd: 234, reload: 1.15, need: 5, dash: 5, reach: 146, range: 104, supT: [0.78, 0.3, 0.46],
   aim: { atk: { k: "arc", r: 146, a: 1.8 }, sup: { k: "line", r: 240, w: 46 } },
-  say: { atk: ["三刀", "长刀左右各一刀，第三刀从上往下劈"], dash: ["戏刃", "往前一步，抬手，一刀真伤：少掉血的本事和护盾都不管用"], sup: ["止戈", "向前一刀真伤，怒气越多越痛，砍完怒气清空；塞连斯打不死的时候也砍得死"], trait: ["忍", "挨打攒怒气，1.5 秒没出手再挨打攒得更快；攒满以后，接下来打中的 3 刀变成真伤。真伤打重装再疼五成"] },
+  say: { atk: ["三刀", "长刀左右各一刀，第三刀从上往下劈"], dash: ["戏刃", "往前一步，抬手，一刀真伤：少掉血的本事和护盾都不管用。砍到人，自己多三成血的护盾"], sup: ["止戈", "回三成血，向前一刀真伤把人砍退，怒气越多越痛；砍完怒气回满，5 秒里普攻全是真伤。晕着也能放，放了就醒。塞连斯打不死的时候也砍得死"], trait: ["忍", "挨打攒怒气，1.5 秒没出手再挨打攒得更快；攒满以后，接下来打中的 3 刀变成真伤。真伤打重装翻倍"] },
   time: (u, n) => (n === 2 ? { t: 0.44, a0: 0.14, a1: 0.25, lock: 0.36 } : { t: 0.32, a0: 0.08, a1: 0.17, lock: 0.24 }),
   begin(E, u) { u.k.actAt = E.S.time; },
   fire(E, u, a, n) {
-    const hot = u.k.cuts > 0, [c0, c1] = hot ? RED : CLAY, r = 146;
+    const hot = burning(u), [c0, c1] = hot ? RED : CLAY, r = 146;
     if (n === 2) { E.fx({ t: 0.32, draw: (g, k) => F.chop(g, u.x, u.y, HAND, r * 1.04, a, k, 0.42, c0, c1) }); E.dust(u.x + cos(a) * r * 0.8, u.y + sin(a) * r * 0.8, 3); if (hot) E.fx({ t: 0.5, draw: (g, k) => F.cracks(g, u.x + cos(a) * r * 0.8, u.y + sin(a) * r * 0.8, 44, k, 7, "#5a4636", "#ff7a3c") }); } else swipe(E, u, a, r, 0.95, n === 1 ? -1 : 1, hot ? 0.42 : 0.3, c0, c1);
-    const H = E.arc(u, a, r, n === 2 ? 1.3 : 1.8, { dmg: (n === 2 ? 620 : 540) * (hot ? 1.1 : 1), kb: n === 2 ? 220 : 90, heavy: n === 2 || hot, pure: hot, tank: TANK });
-    if (hot && H.length) { u.k.cuts--; u.k.wrath = u.k.cuts * 100 / 3; } else if (H.length) rage(E, u, 8);
+    const H = E.arc(u, a, r, n === 2 ? 1.3 : 1.8, { dmg: (n === 2 ? 620 : 540) * (hot ? 1.1 : 1), kb: n === 2 ? 220 : 90, heavy: n === 2 || hot, pure: hot, tank: TANK, ...(u.k.hotT > 0 ? { noLock: true, charge: 0 } : null) }); /* 止戈之后那 5 秒不攒大招 */
+    if (u.k.hotT > 0) return; if (hot && H.length) { u.k.cuts--; u.k.wrath = u.k.cuts * 100 / 3; } else if (H.length) rage(E, u, 8);
   },
   hurt(E, u, h) { if (!h.dot) rage(E, u, (E.S.time - (u.k.actAt ?? -9) > 1.5 ? 52 : 26) * clamp(h.dmg / 500, 0.25, 1.3)); },
-  aura: (u) => (u.k.cuts > 0 ? "#ff6a3c" : null), bar: (u) => [(u.k.wrath || 0) / 100, u.k.cuts > 0 ? "#ffd98a" : "#e0604a"],
+  tick(E, u, dt) { if (u.k.hotT > 0) { u.k.hotT = Math.max(0, u.k.hotT - dt); u.k.wrath = 100 * u.k.hotT / WRATH_DEF.burst; } },
+  aura: (u) => (burning(u) ? "#ff6a3c" : null), bar: (u) => [(u.k.wrath || 0) / 100, burning(u) ? "#ffd98a" : "#e0604a"],
   go(E, u, a) {
-    u.k.actAt = E.S.time; E.run(u, a, 105, 0.2, { trail: "#d8a25a", inv: false }); E.later(u, 0.2, () => { E.act(u, 2, [0.42, 0.14, 0.25], a); E.later(u, 0.14, () => { u.k.actAt = E.S.time; E.snd(u)?.swing(true, "yangu"); E.fx({ t: 0.34, draw: (g, k) => F.chop(g, u.x, u.y, HAND, 172, a, k, 0.36, ...RED) }); const x = u.x + cos(a) * 128, y = u.y + sin(a) * 128; E.fx({ t: 0.5, draw: (g, k) => F.cracks(g, x, y, 46, k, 7, "#5a4636", "#ff7a3c") }); E.line(u, a, 166, 30, { dmg: 700, kb: 200, heavy: true, pure: true, tank: TANK }); }); });
+    u.k.actAt = E.S.time; E.run(u, a, 105, 0.2, { trail: "#d8a25a", inv: false }); E.later(u, 0.2, () => { E.act(u, 2, [0.42, 0.14, 0.25], a); E.later(u, 0.14, () => { u.k.actAt = E.S.time; E.snd(u)?.swing(true, "yangu"); E.fx({ t: 0.34, draw: (g, k) => F.chop(g, u.x, u.y, HAND, 172, a, k, 0.36, ...RED) }); const x = u.x + cos(a) * 128, y = u.y + sin(a) * 128; E.fx({ t: 0.5, draw: (g, k) => F.cracks(g, x, y, 46, k, 7, "#5a4636", "#ff7a3c") }); const H = E.line(u, a, 166, 30, { dmg: 700, kb: 200, heavy: true, pure: true, tank: TANK }); if (H && H.length) { E.shield(u, Math.max(0, u.max * WRATH_DEF.shield - u.shield), WRATH_DEF.shieldT); E.tag(u, "护盾", "#e9f2ff"); } }); });
   },
+  free: true, /* 晕着也能放 */
   sup(E, u, a, v, pw) {
-    u.k.actAt = E.S.time; E.later(u, 0.3, () => {
-      const w = (u.k.wrath || 0) / 100; u.k.wrath = 0; u.k.cuts = 0; E.shake(u, 9); E.fx({ t: 0.42, draw: (g, k) => F.chop(g, u.x, u.y, HAND + 6, 252, a, k, 0.4 + 0.16 * w, ...RED) });
+    const own = u.K === KITS.yangu; u.k.actAt = E.S.time; u.stunT = u.laughT = u.rootT = u.slowT = 0; if (own) u.armorT = Math.max(u.armorT, 0.42); E.heal(u, u.max * WRATH_DEF.heal * pw); E.later(u, 0.3, () => {
+      const w = own ? (u.k.wrath || 0) / 100 : 0; if (own) { u.k.wrath = 100; u.k.cuts = 0; u.k.hotT = WRATH_DEF.burst; } E.shake(u, 9); E.fx({ t: 0.42, draw: (g, k) => F.chop(g, u.x, u.y, HAND + 6, 252, a, k, 0.4 + 0.16 * w, ...RED) });
       for (let i = 1; i <= 3; i++) { const x = u.x + cos(a) * 78 * i, y = u.y + sin(a) * 78 * i; E.fx({ t: 0.7, draw: (g, k) => F.cracks(g, x, y, 36 + 12 * i, k, 8, "#5a4636", "#ff7a3c") }); E.dust(x, y, 3); }
-      E.line(u, a, 246, 46, { dmg: (980 + 900 * w) * pw, kb: 340, heavy: true, pure: true, tank: u.K === KITS.yangu ? TANK : 0, noLock: true, smash: 30, charge: 0 });
+      E.line(u, a, 246, 46, { dmg: (980 + 900 * w) * pw, kb: 340, heavy: true, pure: true, tank: own ? TANK : 0, noLock: true, smash: 30, charge: 0 });
     });
   },
-  wantSup: (E, u, t, d) => (d < 215 && ((u.k.wrath || 0) > 55 || t.hp < 1250 || u.hp < u.max * 0.4) ? [E.ang(u, t)] : null), wantDash: "in"
+  wantSup: (E, u, t, d) => (d < 215 && (u.hp < u.max * 0.75 || t.hp < 1000 + 9 * (u.k.wrath || 0)) ? [E.ang(u, t)] : null), wantDash: "in"
 });

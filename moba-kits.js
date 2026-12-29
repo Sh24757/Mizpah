@@ -262,25 +262,27 @@ kit("xiling", {
 export const numOf = (d, lv, u) => Math.round(d[0] + d[1] * (Math.max(1, lv) - 1) + (u ? d[2] * u.st.atk + d[3] * u.st.ap + (d[4] || 0) * u.max : 0));
 export const skillSay = (s, lv, u) => s.t.replace(/\{(\w)\}/g, (_, k) => { const d = s[k] || [0, 0, 0, 0], add = [d[2] ? `${Math.round(d[2] * 100)}% 攻击` : "", d[3] ? `${Math.round(d[3] * 100)}% 法强` : "", d[4] ? `${+(d[4] * 100).toFixed(1)}% 生命` : ""].filter(Boolean); return numOf(d, lv, u) + (!u && add.length ? `（+${add.join("、")}）` : ""); });
 
-/* 岩谷：没有护手的长刀。挨打攒怒气，满了接下来三下普攻是真伤 */
-const HOT = ["#ffe9d2", "#ff6a3c"], CLAY = ["#fff4dc", "#d8a25a"], TRUE = { type: "true", pure: true, tank: WRATH_DEF.tank }; /* tank：打重装再乘多少 */
-const rage = (E, u, v) => { if (u.k.cuts > 0 || u.dead) return; u.k.wrath = Math.min(100, (u.k.wrath || 0) + v); if (u.k.wrath < 100) return; u.k.cuts = 3; E.tag(u, "忍无可忍", "#ff9d6e", true); E.fx({ t: 0.5, draw: (g, k) => F.shock(g, u.x, u.y, 80, k, "#ff6a3c", 8, 30) }); };
+/* 岩谷：没有护手的长刀。挨打攒怒气，满了接下来三下普攻是真伤；止戈回血、砍一刀、怒气满 5 秒（u.k.hotT）；戏刃打中英雄给自己一层盾 */
+const burning = (u) => u.k.cuts > 0 || u.k.hotT > 0;
+const HOT = ["#ffe9d2", "#ff6a3c"], CLAY = ["#fff4dc", "#d8a25a"], TRUE = { type: "true", pure: true, tank: 1.5 }; /* tank：打重装再乘多少；争锋一局长、人人有护甲，比竞技场的 2 倍低 */
+const rage = (E, u, v) => { if (burning(u) || u.dead) return; u.k.wrath = Math.min(100, (u.k.wrath || 0) + v); if (u.k.wrath < 100) return; u.k.cuts = 3; E.tag(u, "忍无可忍", "#ff9d6e", true); E.fx({ t: 0.5, draw: (g, k) => F.shock(g, u.x, u.y, 80, k, "#ff6a3c", 8, 30) }); };
 kit("yangu", {
   base: { hp: [3720, 290], atk: [180, 13.5], def: [108, 21], res: [55, 9], spd: 288, as: 0.022 }, reach: 120,
   say: { atk: "长刀左右各一刀，第三刀劈下来，旁边的敌人也会扫到一点。", trait: ["忍", "挨打攒怒气，1.5 秒没出手再挨打攒得更快。攒满以后，接下来 3 下普攻变成真伤：护甲、护盾都不管用。真伤打重装再疼五成。"] },
   hit(E, u, v, a, n) {
-    const hot = u.k.cuts > 0 && v.kind !== "minion" && !v.still, [c0, c1] = hot ? HOT : CLAY; u.k.actAt = E.S.time; /* 真伤留给人和野怪，不浪费在小兵和塔上 */
+    const hot = burning(u) && v.kind !== "minion" && !v.still, [c0, c1] = hot ? HOT : CLAY; u.k.actAt = E.S.time; /* 真伤留给人和野怪，不浪费在小兵和塔上 */
     if (n === 2) { E.fx({ t: 0.3, draw: (g, k) => F.chop(g, u.x, u.y, HAND, 122, a, k, 0.42, c0, c1) }); E.dust(v.x, v.y, 3); } else swipe(E, u, a, 122, 1, n === 1 ? -1 : 1, hot ? 0.42 : 0.3, c0, c1);
-    if (!strike(E, u, v, a, 1, { heavy: n === 2 || hot, ...(hot ? TRUE : null) })) return; cleave(E, u, v, a, 120, 1.9, 0.45); if (hot) { u.k.cuts--; u.k.wrath = u.k.cuts * 100 / 3; } else if (v.kind === "hero") rage(E, u, 6); else rage(E, u, 2);
+    if (!strike(E, u, v, a, 1, { heavy: n === 2 || hot, ...(hot ? { ...TRUE, noLock: u.k.hotT > 0 } : null) })) return; cleave(E, u, v, a, 120, 1.9, 0.45); if (u.k.hotT > 0) return; if (hot) { u.k.cuts--; u.k.wrath = u.k.cuts * 100 / 3; } else if (v.kind === "hero") rage(E, u, 6); else rage(E, u, 2);
   },
   hurt(E, u, h, by) { if (h.src === "burn" || h.src === "aura") return; rage(E, u, (E.S.time - (u.k.actAt ?? -9) > 1.5 ? 2 : 1) * (by && by.kind === "hero" ? 18 : 6)); },
-  aura: (u) => (u.k.cuts > 0 ? "#ff6a3c" : null), bar: (u) => [(u.k.wrath || 0) / 100, u.k.cuts > 0 ? "#ffd98a" : "#e0604a"],
+  tick(E, u, dt) { if (u.k.hotT > 0) { u.k.hotT = Math.max(0, u.k.hotT - dt); u.k.wrath = 100 * u.k.hotT / WRATH_DEF.burst; } },
+  aura: (u) => (burning(u) ? "#ff6a3c" : null), bar: (u) => [(u.k.wrath || 0) / 100, burning(u) ? "#ffd98a" : "#e0604a"],
   s: [
-    { n: "戏刃", t: "抬手，往前劈一刀，掉 {d} 真伤：护甲、护盾、少掉血的本事都不管用。", cd: [7.4, -0.5], ty: "true", d: [160, 48, 0.8, 0], aim: { k: "line", r: 215, w: 30 }, act: [2, 0.6, 0.26, 0.4], hold: 0.28, ai: { k: "hit", r: 195, wave: 1 },
-      go(E, u, a, off, lv, W) { u.k.actAt = E.S.time; E.later(u, 0.26, () => { E.fx({ t: 0.32, draw: (g, k) => F.chop(g, u.x, u.y, HAND, 214, a, k, 0.36, ...HOT) }); const x = u.x + cos(a) * 160, y = u.y + sin(a) * 160; E.fx({ t: 0.5, draw: (g, k) => F.cracks(g, x, y, 44, k, 7, "#5a4636", "#ff7a3c") }); E.line(u, a, 212, 30, { dmg: W(), src: 1, ...TRUE, heavy: true }); }); } },
+    { n: "戏刃", t: "抬手，往前劈一刀，掉 {d} 真伤：护甲、护盾、少掉血的本事都不管用。砍到英雄，自己多两成血的护盾。", cd: [7.4, -0.5], ty: "true", d: [160, 48, 0.8, 0], aim: { k: "line", r: 215, w: 30 }, act: [2, 0.6, 0.26, 0.4], hold: 0.28, ai: { k: "hit", r: 195, wave: 1 },
+      go(E, u, a, off, lv, W) { u.k.actAt = E.S.time; E.later(u, 0.26, () => { E.fx({ t: 0.32, draw: (g, k) => F.chop(g, u.x, u.y, HAND, 214, a, k, 0.36, ...HOT) }); const x = u.x + cos(a) * 160, y = u.y + sin(a) * 160; E.fx({ t: 0.5, draw: (g, k) => F.cracks(g, x, y, 44, k, 7, "#5a4636", "#ff7a3c") }); const H = E.line(u, a, 212, 30, { dmg: W(), src: 1, ...TRUE, heavy: true }); if (u.K === KITS.yangu && H && H.some((v) => v.kind === "hero")) { E.shield(u, Math.max(0, u.max * 0.2 - u.shield), WRATH_DEF.shieldT); E.tag(u, "护盾", "#e9f2ff"); } }); } },
     { n: "下地", t: "往前赶一段路，路上的人掉 {d}；怒气 +25，3 秒里跑得快一成五。", cd: [11, -0.8], d: [130, 42, 0.5, 0], aim: { k: "line", r: 230, w: 30, dash: 1 }, hold: 0, lock: 0, ai: { k: "both", r: 330 },
       go(E, u, a, off, lv, W) { E.run(u, a, 230, 0.24, { dmg: W(), src: 2, kb: 40, trail: "#d8a25a" }); u.atkT = 0; rage(E, u, 25); E.buff(u, "field", 3, { spdP: 0.15 }); } },
-    { n: "止戈", t: "向前一刀，掉 {d} 真伤，怒气越多越痛（满怒气多九成），砍完怒气清空；塞连斯打不死的时候也砍得死。", cd: [44, -7], ty: "true", d: [320, 150, 1, 0], aim: { k: "line", r: 285, w: 48 }, act: ["sup", 0.78, 0.3, 0.46], hold: 0.34, ai: { k: "hit", r: 250, wave: 0 },
-      go(E, u, a, off, lv, W) { u.k.actAt = E.S.time; E.later(u, 0.3, () => { const w = (u.k.wrath || 0) / 100; u.k.wrath = 0; u.k.cuts = 0; E.shake(u, 9); E.fx({ t: 0.42, draw: (g, k) => F.chop(g, u.x, u.y, HAND + 6, 288, a, k, 0.4 + 0.16 * w, ...HOT) }); for (let i = 1; i <= 3; i++) { const x = u.x + cos(a) * 88 * i, y = u.y + sin(a) * 88 * i; E.fx({ t: 0.7, draw: (g, k) => F.cracks(g, x, y, 38 + 12 * i, k, 8, "#5a4636", "#ff7a3c") }); E.dust(x, y, 3); } E.line(u, a, 284, 48, { dmg: W() * (1 + 0.9 * w), src: 3, ...TRUE, tank: u.K === KITS.yangu ? TRUE.tank : 0, noLock: true, heavy: true, kb: 160 }); }); } }
+    { n: "止戈", t: "回两成血，向前一刀把人砍退，掉 {d} 真伤，怒气越多越痛（满怒气多九成）；砍完怒气回满，5 秒里普攻全是真伤。被控制着也能放，放了就解控。塞连斯打不死的时候也砍得死。", cd: [44, -7], ty: "true", d: [320, 150, 1, 0], aim: { k: "line", r: 285, w: 48 }, act: ["sup", 0.78, 0.3, 0.46], hold: 0.34, free: true, ai: { k: "hit", r: 250, wave: 0 },
+      go(E, u, a, off, lv, W) { const own = u.K === KITS.yangu; u.k.actAt = E.S.time; u.stunT = u.laughT = u.slowT = u.airT = 0; if (own) u.armorT = Math.max(u.armorT, 0.42); E.heal(u, u.max * 0.2 * (own ? 1 : 0.8)); E.later(u, 0.3, () => { const w = own ? (u.k.wrath || 0) / 100 : 0; if (own) { u.k.wrath = 100; u.k.cuts = 0; u.k.hotT = WRATH_DEF.burst; } E.shake(u, 9); E.fx({ t: 0.42, draw: (g, k) => F.chop(g, u.x, u.y, HAND + 6, 288, a, k, 0.4 + 0.16 * w, ...HOT) }); for (let i = 1; i <= 3; i++) { const x = u.x + cos(a) * 88 * i, y = u.y + sin(a) * 88 * i; E.fx({ t: 0.7, draw: (g, k) => F.cracks(g, x, y, 38 + 12 * i, k, 8, "#5a4636", "#ff7a3c") }); E.dust(x, y, 3); } E.line(u, a, 284, 48, { dmg: W() * (1 + 0.9 * w), src: 3, ...TRUE, tank: own ? TRUE.tank : 0, noLock: true, heavy: true, kb: 160 }); }); } }
   ]
 });

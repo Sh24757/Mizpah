@@ -437,7 +437,7 @@ export function createGame(canvas, char, hooks = {}) {
     B: () => B, m: () => S.mods, cd: (v) => CD(v), /* 天赋：B 是 boons.js 那一套，m 是拿了哪些 */
     S: () => S, P: () => S.p, GROUND: () => GROUND, WORLD: () => WORLD, input, ATK, mv: (n) => mv(n),
     hitFoe: (...a) => hitFoe(...a), hurt: (d, x) => hurtPlayer(d, x), gainEn: (v) => gainEn(v), nearFoe: (r, only) => nearFoe(r, only),
-    text: (...a) => text(...a), burst: (...a) => burst(...a), slash: (...a) => slash(...a), addLayer: (...a) => addLayer(...a),
+    text: (...a) => text(...a), burst: (...a) => burst(...a), slash: (...a) => slash(...a), addLayer: (...a) => addLayer(...a), setBase: (...a) => setBase(...a),
     canAct: () => canAct(), startMove: (n) => startMove(n), attack: () => doAttack(),
     hop: (dx, dy, dist, thru) => hop(dx, dy, dist, thru), aimed: () => manualAim(), /* 喜灵的瞬移；拖着攻击键瞄的方向 */
     flush: () => { const P = S.p, M = P.st === "attack" ? P.M : null; if (M && M.shoot && !P.shot) { P.shot = true; fireArrow(M); } }, /* 手里那一颗还没丢出去就要瞬移：先丢了再走 */
@@ -1096,11 +1096,11 @@ export function createGame(canvas, char, hooks = {}) {
           if (S.mods.shadow) { hitFoe(f, ATK() * 1.2, 0, 0, P.face, false, true, true); slash(P.x, P.y - 50, P.face, C.glow); }
         }
       }
-      if (DODGE_ATK && !char.noDodgeHit && P.dodgeHit) { /* 乐尼、闲材：闪本身就是攻击，穿过的敌人必定吃 1.5 倍普攻伤害（不回血、不控） */
+      if (DODGE_ATK && !char.noDodgeHit && P.dodgeHit) { /* 乐尼、闲材、岩谷：闪本身就是攻击，不用按，穿过的敌人必定吃 1.5 倍普攻伤害（不回血、不控） */
         for (const f of S.foes) {
           if (f.st === "dead" || f.under || P.dodgeHit.has(f)) continue;
           if (Math.abs(f.x - P.x) < f.w / 2 + 46 && f.y > P.y - 110 && f.y - f.h < P.y + 20) {
-            P.dodgeHit.add(f); hitFoe(f, ATK() * MOVES.l1.dmg * 1.5 * 2, 0, 0, P.face, false, true);
+            P.dodgeHit.add(f); const [v, pure] = K && K.dash ? K.dash(f) : [ATK() * MOVES.l1.dmg * 1.5 * 2, false]; hitFoe(f, v, 0, 0, P.face, false, true, false, false, false, pure); /* 岩谷：算一刀普攻，怒气满着就是真伤 */
             slash(P.x, P.y - 50, P.face, C.glow);
           }
         }
