@@ -1,4 +1,5 @@
 import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798521134";
+import { bookHp, clearHp, paid, kindOf } from "./nums.js?v=1798521134"; /* 伤害数字 */
 import { lungeOn } from "./settings.js?v=1798521134";
 import { sfx } from "./sfx.js?v=1798521134";
 import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798521134";
@@ -116,9 +117,13 @@ export class Fighter {
     this.sightCd = 0; this.grabCd = 0; this.stealT = 0; this.weakT = 0; this.weakNew = false; this.copyChar = null; this.copyT = 0; this.copyBuffT = 0; this.copyDmgMul = 1; this.copySpdMul = 1; this.copyTrail = false; this.trailSlow = 0; this.copyStrikeT = 0; this.copyLifeUsed = false; this.spareHp = 0; this.constShield = 0; /* 尘洛：看透冷却、拆解冷却、偷伤 / 被拆解、复刻 */
     for (const m of this.minions || []) m.owner = null; this.minions = []; this.heart = 0; this.cmdCd = 0; this.kingT = 0; this.turnArmed = true; this.copyKingMul = 1; /* 凯里：分灵手下、人心、号令冷却、称王、倒戈（每回合一次） */
     this.hard = 0; this.hardT = 0; this.wallT = 0; this.wallDir = 0; this.stored = 0; this.blockHits = 0; this.guardCd = 0; this.ramPending = 0; this.ramPow = 1; mendReset(this); joyReset(this); wrathReset(this); /* 高尔德：硬化层数、盾墙、举盾存的伤害（尘洛复刻盾墙也用） */
-    this.input.left = this.input.right = false; this.noBlink = true; // 开场的无敌不闪
+    this.input.left = this.input.right = false; this.noBlink = true; clearHp(this); // 开场的无敌不闪
   }
   get ko() { return this.st === "ko"; }
+  /* 血量每变一次都记账（nums.js）：打中的地方用 num 跳数字，没跳的由 arena.js 每帧补 */
+  get hp() { return this._hp; }
+  set hp(v) { bookHp(this, v); }
+  num(n, kind, o) { if (kind !== "shield") paid(this, n); if (n > 0 && this.fx.num) this.fx.num(this, n, kind, o); }
   get dodgeAtk() { return canDodgeAtk(this.char); } /* 有没有闪攻：看职业（characters.js） */
   dzY(f) { return this.belt && f.belt ? (f.z || 0) - (this.z || 0) : 0; } // 忍斗：前后位置会让 y 也错开，比高低时要扣掉
   zOk(f, tol = 48) { return !this.belt || !f.belt || Math.abs(f.z - this.z) <= tol; } // 平面模式：前后差太多就打不到
@@ -1203,7 +1208,7 @@ export class Fighter {
       for (const enemy of targets) {
         if (enemy.ko || Math.abs(enemy.x-shot.x) > (shot.heavy?86:TIDE.radius) ||
             Math.abs(enemy.y-shot.y) > (shot.heavy?96:62) || (this.belt && Math.abs(enemy.z-shot.z)>52)) continue;
-        this.hit(enemy,{dmg:shot.dmg,kb:0,dir:shot.dir,cc:false,heavy:true});
+        this.hit(enemy,{dmg:shot.dmg,kb:0,dir:shot.dir,cc:false,heavy:true,hv:1});
       }
       return false;
     });
@@ -1326,6 +1331,7 @@ export class Fighter {
     if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !info.burn) info = { ...info, burn: [2.5, this.atkV * 0.3] }; // 闲材：打出伤害就点火，2.5 秒灼烧
     // 在扣盾前记录，打破护盾的这一击也会削减吸血。
     const shielded = info.dmg > 0 && (t.barrier > 0 || t.shieldT > 0);
+    if (info.hv == null) info = { ...info, hv: !info.spell && ((this.st === "attack" && (this.move === "heavy" || this.move === "counter" || (this.char.stone && this.empOn))) || this.st === "chase" || this.st === "emerge") ? 1 : 0 }; /* 重击键打出来的：数字是黄的（岩心按完重击强化的那一刀也算，普攻第三刀不算；箭、水弹、新月斩自己带） */
     const result = (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
     if (info.seal) t._sealBy = this; /* 谁封的：封印画成什么样看他穿的皮肤 */
     if (this._aur && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); auroraHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1, info.dir || 0); }
@@ -1342,7 +1348,7 @@ export class Fighter {
     const ls = (this.char.lifesteal || 0) * (shielded ? 0.8 : 1);
     if (info.spell) return result; // 六生相打中不回血
     if (this.st === "attack" && this.lsDone) return result; // 一刀只回一次（多段也是）
-    if (ls && !this.dashAtk && !this.ko && this.hp < this.max) { if (this.st === "attack") this.lsDone = true; this.hp = Math.min(this.max, this.hp + ls); if (Math.random() < 0.5) this.fx.text(this.x, this.y - 100, "+" + ls, "#9ff0b0"); sfx.from(this).heal(); }
+    if (ls && !this.dashAtk && !this.ko && this.hp < this.max) { if (this.st === "attack") this.lsDone = true; this.hp = Math.min(this.max, this.hp + ls); sfx.from(this).heal(); }
     return result;
   }
 
@@ -1361,8 +1367,8 @@ export class Fighter {
       if (this.burnTick <= 0) {
         this.burnTick += 0.5;
         let d = this.constT > 0 ? 0 : this.burnDps * 0.5; const rs = this.char.resist || 0; d *= (1 - rs) * (this.drT > 0 ? 0.8 : 1) * (1 - this.stoneDr()); d = Math.max(1, Math.round(d));
-        if (this.barrier > 0) { const a = Math.min(this.barrier, d); absorb(this, a); d -= a; }
-        this.hp = Math.max(0, this.hp - d); this.fx.text(this.x + rand(-12, 12), this.y - 96, String(d), "#ff9a5c");
+        if (this.barrier > 0) { const a = Math.min(this.barrier, d); absorb(this, a); d -= a; this.num(a, "shield", { small: true }); }
+        this.hp = Math.max(0, this.hp - d); this.num(d, "hit", { small: true });
         if (this.hp <= 0) { if (this.infinite) this.hp = this.max; else this.down(); }
       }
       if (this.burnT <= 0) this.burnT = 0;
@@ -1410,7 +1416,7 @@ export class Fighter {
       const want = info.dmg * 0.9; let a, left;
       if (want <= this.barrier) { a = Math.max(1, Math.round(want)); left = 0; } else { a = this.barrier; left = Math.max(0, Math.round(want - this.barrier)); }
       absorb(this, a); info = { ...info, dmg: left };
-      this.fx.text(this.x - 18, this.y - 100, "盾 -" + Math.round(a), "#e9f2ff"); if (this.barrier <= 0) { this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); sfx.shieldBreak(); }
+      this.num(a, "shield"); if (this.barrier <= 0) { this.fx.burst(this.x, this.y - 45, "#e9f2ff", 12, 200); sfx.shieldBreak(); }
     }
     if (info.grab) { // 尘洛拆解：被抓中 5 秒攻击 -30%（霸体、免控不吃）
       if (this.armored() || this.ccImm > 0) this.fx.text(this.x, this.y - 125, "霸体", "#ffd9a0");
@@ -1432,7 +1438,7 @@ export class Fighter {
     this.lastTaken = info.dmg; /* 这一下实际扣的血（减伤、护盾之后），训练场统计用 */
     if (noCC) { // 霸体或无控制的攻击：掉血但不被打断
       const hp0 = this.hp; this.hp = Math.max(0, this.hp - info.dmg); this.inv = info.seg ? 0 : 0.12; this.noteTideHurt(hp0);
-      this.fx.text(this.x + rand(-14, 14), this.y - 92 - rand(0, 22), info.trueDmg ? "真伤 " + info.dmg : String(info.dmg), info.trueDmg ? "#ffd98a" : "#ffb3b3", !!info.trueDmg);
+      this.num(info.dmg, kindOf(info.trueDmg, info.hv));
       this.spellHit(info);
       if (this.hp <= 0 && this.infinite) this.hp = this.max; else if (this.hp <= 0) this.down();
       return "hit";
@@ -1445,7 +1451,7 @@ export class Fighter {
     if (info.carry) { [this.carryV, this.carryT, this.carryWall, this.carryStun] = info.carry; this.vx = this.carryV; } // 被藤希追云顶着一起跑
     if (this.char.wind) this.wind = Math.max(0, (this.wind || 0) - this.char.wind.hitLoss); // 藤希被打退：风势掉一截
     if (this.belt && info.pushz) this.tidePushZ = info.pushz;
-    if (info.dmg > 0) this.fx.text(this.x + rand(-8, 8), this.y - 92, info.trueDmg ? "真伤 " + info.dmg : String(info.dmg), info.trueDmg ? "#ffd98a" : info.heavy ? "#ffb347" : "#fff", info.heavy || !!info.trueDmg);
+    this.num(info.dmg, kindOf(info.trueDmg, info.hv));
     if (info.stun || info.exec) this.spellHit(info); // 带眩晕 / 斩杀的控制技（闲材 5 笔焚卷等）
     if (this.hp <= 0 && this.infinite) this.hp = this.max;
     else if (this.hp <= 0) this.down();
@@ -1472,9 +1478,9 @@ export class Fighter {
   /* 普利斯·替人说话：队友那边转过来的伤害，先扣盾再扣血，不打断、不击退 */
   takeShared(v) {
     if (this.ko || this.constT > 0) return;
-    if (this.barrier > 0) { const a = Math.min(this.barrier, v); absorb(this, a); v -= a; }
+    if (this.barrier > 0) { const a = Math.min(this.barrier, v); absorb(this, a); v -= a; this.num(a, "shield"); }
     if (v <= 0) return;
-    this.hp = Math.max(0, this.hp - v); this.fx.text(this.x + rand(-10, 10), this.y - 96, String(v), "#e8c9a0");
+    this.hp = Math.max(0, this.hp - v); this.num(v, "hit");
     if (this.hp <= 0) { if (this.infinite) this.hp = this.max; else this.down(); }
   }
   // 护盾：按最大生命的比例给，持续 5 秒，不叠加（取大的那个）；stack = true：塞连斯的叠层盾，每层各自 5 秒
@@ -1760,15 +1766,15 @@ export class Fighter {
             if (skinOf(this.char)==="king") arrowBurst(this,w,(b.x0+b.x1)/2,(b.y0+b.y1)/2);
             if (w.orb && skinOf(this.char) === "winter") joyPop(this, (b.x0 + b.x1) / 2, w.y, w.heavy ? 1.4 : 1);
             if (!w.noEn && !f.minion) this.gainEn(this.enFor(w.heavyEn));
-            if (w.bsKb && this.kbCd > 0) this.hit(f, { dmg: w.dmg, kb: 0, up: 0, dir: w.dir, heavy: false, cc: false }); // 跳步射击的击退 5 秒一次，冷却中只打伤害
-            else { if (w.bsKb) this.kbCd = BS_KB_CD; this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, cc: w.cc, sure: w.sure, seg: w.seg }); }
+            if (w.bsKb && this.kbCd > 0) this.hit(f, { dmg: w.dmg, kb: 0, up: 0, dir: w.dir, heavy: false, hv: w.heavyEn ? 1 : 0, cc: false }); // 跳步射击的击退 5 秒一次，冷却中只打伤害
+            else { if (w.bsKb) this.kbCd = BS_KB_CD; this.hit(f, { dmg: w.dmg, kb: w.kb, up: w.up, dir: w.dir, heavy: w.heavy, hv: w.heavyEn ? 1 : 0, cc: w.cc, sure: w.sure, seg: w.seg }); }
             if (!w.pierce && !(w.orb && joyHop(this, w, f, targets))) w.dist = 1e9; continue; /* 喜灵的光球会弹到旁边的人身上 */
           }
           if (w.blade) { this.hit(f, { dmg: Math.round(this.atkV * 2.5), kb: 140, up: 120, dir: w.dir, heavy: false, spell: true }); w.dist = 1e9; continue; } // 恐·备的飞刃：打中一个就没了
           if ((w.noCC || w.ctl) && !f.minion) this.gainEn(this.enFor(!!w.ctl)); // 普攻第三刀 / 重击放的新月斩打中也攒能量（大招的不攒）
-          if (w.ctl) { this.hit(f, { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 380, up: 280, dir: w.dir, heavy: true, cc: true }); continue; } // 重击的新月斩：有控制
-          this.hit(f, w.noCC ? { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 0, up: 0, dir: w.dir, heavy: true, cc: false } // 第三刀的新月斩：倍率看 char.waveMul
-                             : { dmg: Math.round(this.atkV * 4), kb: 380, up: 280, dir: w.dir, heavy: true });
+          if (w.ctl) { this.hit(f, { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 380, up: 280, dir: w.dir, heavy: true, hv: 1, cc: true }); continue; } // 重击的新月斩：有控制
+          this.hit(f, w.noCC ? { dmg: Math.round(this.atkV * (this.char.waveMul || 4)), kb: 0, up: 0, dir: w.dir, heavy: true, hv: 0, cc: false } // 第三刀的新月斩：倍率看 char.waveMul
+                             : { dmg: Math.round(this.atkV * 4), kb: 380, up: 280, dir: w.dir, heavy: true, hv: 1 });
         }
       }
     }

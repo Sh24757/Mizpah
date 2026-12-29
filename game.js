@@ -1,3 +1,4 @@
+import { NUM, numText, drawNum, healLabel, kindOf, owed, paid, watchHp } from "./nums.js?v=1798521134"; /* 伤害数字 */
 import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798521134";
 import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798521134";
 import { hasHold, holdOf, leftAt } from "./holds.js?v=1798521134";
@@ -194,6 +195,7 @@ export function createGame(canvas, char, hooks = {}) {
       tl: { ult: 0, dodge: 0, prop: 0, win: 0, hard: 0, abyss: 0, base: 0 }, /* 任务要数的，见 tally() */
       big: false, street: null, nt: null, banked: 0, dawn: 0, won: false /* dawn 这一局一共拿了几个曙光；big 老街区的新规矩；street 这一夜的大街（首领夜没有）；nt 这一夜的进度；banked 已经存过的源晶 */
     };
+    watchHp(S.p); /* 血量记账：漏跳的数字在 update 里补 */
     if (!LV && hooks.talents) for (const b of hooks.talents) take(b.id); /* 站长开局直接带的天赋 */
     S.tl.base = S.picks.length;
     if (LV) { /* 剧情关卡：地图、起点由关卡给，不出夜、不出怪 */
@@ -347,7 +349,7 @@ export function createGame(canvas, char, hooks = {}) {
   }
   // 伪源（boss-weiyuan.js）：要用的东西从这里递过去
   const WY = weiyuanBoss({
-    S: () => S, p: () => S.p, text, burst, hurtPlayer: (d, x) => hurtPlayer(d, x), rand, clamp, kill: (f) => killFoe(f),
+    S: () => S, p: () => S.p, text, burst, num, foeHeal: (f, v) => foeHeal(f, v), hurtPlayer: (d, x) => hurtPlayer(d, x), rand, clamp, kill: (f) => killFoe(f),
     spawnFoe: (type, x) => spawn(type, x), ground: () => GROUND, world: () => WORLD, width: () => W,
     hpScale: () => (S.big ? NT.bossK("weiyuan") : HARD.hp), dmgScale: () => (S.big ? NT.dmgK() : HARD.dmg), feastScale: () => (S.big ? NT.feastK() : HARD.hp), regenK: () => (S.big ? 0.45 : 1)
   });
@@ -367,7 +369,10 @@ export function createGame(canvas, char, hooks = {}) {
   function slash(x, y, face, col) { // 刀光残影
     S.parts.push({ x, y, face, slash: true, life: 0.16, col });
   }
-  function text(x, y, t, col = "#ffe08a", big) { S.texts.push({ x, y, t, col, life: 1, big }); }
+  /* 伤害数字（nums.js）：num 跳一个；foeHeal 怪回的血，攒够 0.8 秒跳一次 */
+  function num(x, y, n, kind, q) { if (n > 0) numText(S.texts, x, y, n, kind, q); }
+  function foeHeal(f, v) { if (!(v > 0)) return; f.healN = (f.healN || 0) + v; if (S.time - (f.healAt || 0) < 0.8 || f.healN < 1) return; f.healAt = S.time; num(f.x + rand(-8, 8), f.y - f.h - 10, f.healN, "heal", { small: true }); f.healN = 0; }
+  function text(x, y, t, col = "#ffe08a", big) { if (healLabel(t, col)) { col = NUM.heal; S.p.gain = 0; S.p.gainNow = false; } S.texts.push({ x, y, t, col, life: 1, big }); }
   /* 遗落王城（lost-city.js）：要用的东西从这里递过去 */
   const lost = () => !LV && S.plats && S.plats.lost;
   let lcEnv = null;
@@ -458,12 +463,14 @@ export function createGame(canvas, char, hooks = {}) {
     S: () => S, ATK: () => ATK(), GROUND: () => GROUND, WORLD: () => WORLD, enMax: EN_MAX, kit: () => K, kill: (f) => killFoe(f),
     text: (...a) => text(...a), burst: (...a) => burst(...a), shake: (v) => { S.shake = Math.max(S.shake, v); },
     pts: (v) => addPts(v), soft: (f, v) => (S.big ? FO.guard(f, v, 0, false, true) : v) /* 新怪：石头身子、护罩、地底下 */
+    , num: (...a) => num(...a)
   }), { ult } = b; b.ult = () => { S.tl.ult++; ult(); }; return b; }; /* 每个角色放大招都从这里过：顺手数上 */
   let B = newBoons();
   /* 老街区的三套东西（foes.js 新怪、street.js 大街、night.js 一夜怎么过）用的工具，三份共用 */
   const AX = {
     id: char.id, S: () => S, GROUND: () => GROUND, BASEG: () => BASEG, WORLD: () => WORLD, W: () => W, CEIL: () => CEIL(), ATK: () => ATK(),
     text: (...a) => text(...a), burst: (...a) => burst(...a), slash: (...a) => slash(...a), shake: (v) => { S.shake = Math.max(S.shake, v); }, flash: (v) => { S.flash = Math.max(S.flash, v); },
+    num: (...a) => num(...a), foeHeal: (f, v) => foeHeal(f, v),
     boom: (x, y, r, col) => { S.parts.push({ blast: true, x, y, r, vx: 0, vy: 0, g: 0, life: 0.34, col }); }, /* 炸开的一圈（只是画面） */
     hurt: (d, x, src) => hurtPlayer(d, x, src), scorch: (d, x) => scorch(d, x), zap: (f, d, o) => B.zap(f, d, o), stun: (f, sec) => B.stun(f, sec),
     spawn: (type, x) => spawn(type, x), rise: (f) => FO.rise(f), lose: (f) => NT.lose(f), foes: () => FO,
@@ -558,7 +565,7 @@ export function createGame(canvas, char, hooks = {}) {
     let g = P.grudgeT > 0 ? (S.mods.x_grudge ? 1.5 : 1.2) : 1; // 记仇：挨打后 4 秒伤害 +20%（天赋·记仇到底：+50%）
     if (S.mods.retreat) { if (M.backstep) P.dblShot = true; else if (P.dblShot) { P.dblShot = false; g *= 2; text(P.x, P.y - 110, "后撤 ×2", "#ffe08a"); } } /* 天赋·后撤：跳射后下一箭翻倍 */
     const Q = K && K.arrow ? K.arrow(M) : null, X = Q ? { ...B.arrow(M.backstep), ...Q.x } : B.arrow(M.backstep), one = (v, home, k, X) => S.arrows.push({ x: P.x + v[0] * 24, y: P.y - 52 + v[1] * 24, dx: v[0], dy: v[1], spd: 950, dist: 0, range: 800, r: 16, home,
-      dmg: ATK() * M.dmg * 2 * g * k, kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: P.move === "heavy" || P.move === "l3", hit: new Set(), ...X });
+      dmg: ATK() * M.dmg * 2 * g * k, kb: M.kb, up: M.up, cc: M.cc !== false, bsKb: !!M.backstep, heavy: P.move === "heavy" || P.move === "l3", hv: P.move === "heavy", hit: new Set(), ...X });
     if (S.mods.multi && !M.backstep) { const T = B.near(P.x, P.y - 52, 800, new Set([home])) || home, w = T && T !== home ? toward(T) : [v[0], v[1] - 0.12]; one(w, T, 0.5, { ...X, ice: false }); } /* 天赋·双箭：第二支找另一个敌人 */
     if (S.mods.x_fan && M.backstep) { const seen = new Set([home]); for (const a of [-0.24, 0.24]) { const T = B.near(P.x, P.y - 52, 800, seen); if (T) seen.add(T); one([v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)], T && Math.sign(T.x - P.x) === P.face ? T : null, 0.6, { ...X, ice: false }); } } /* 天赋·散射 */
     if (Q && Q.n > 1) { /* 喜灵换位以后：一次丢两颗，第二颗找另一个敌人；自己瞄的就并排飞 */
@@ -615,7 +622,6 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.st === "attack") { if (P.lsDone) return; P.lsDone = true; } // 一刀只回一次（多段也是）
     if (S.mods.w_over) { const v = Math.min(P.hp + LIFESTEAL - P.max, P.max * 0.3 - (P.barrier || 0)); if (v > 0) setBase(P, v, 8, true); if (P.hp >= P.max) return; } /* 天赋·满溢：多出来的变成护盾 */
     P.hp = Math.min(P.max, P.hp + LIFESTEAL); sfx.heal();
-    if (Math.random() < 0.5) text(P.x + rand(-10, 10), P.y - 100, "+" + LIFESTEAL, "#9ff0b0");
   }
   function doHeavy() {
     const P = p();
@@ -801,14 +807,14 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.grudge) P.grudgeT = P.grudgeMax = char.grudge.t * (S.mods.x_grudge ? 2 : 1); // 西蒙：记仇
     if (P.barrier > 0 && dmg > 0) { // 护盾：有盾时这一下减 10%，先扣盾，打破了剩下的扣血
       const want = dmg * 0.9; let a; if (want <= P.barrier) { a = Math.max(1, Math.round(want)); dmg = 0; } else { a = P.barrier; dmg = Math.max(0, Math.round(want - P.barrier)); }
-      absorb(P, a); text(P.x - 18, P.y - 100, "盾 -" + Math.round(a), "#e9f2ff");
+      absorb(P, a); num(P.x - 18, P.y - 100, a, "shield");
       if (dmg <= 0) { P.inv = 0.3; burst(P.x, P.y - 40, "#e9f2ff", 10, 180, 0); return; }
     }
     if (S.big && NT.D.most) dmg = Math.min(dmg, Math.round(P.max * NT.D.most)); /* 归弃：再狠的一下也最多掉四成血，不会满血被秒 */
     if (P.shield > 0) { P.shield--; P.inv = 0.6; text(P.x, P.y - 100, "月之盾", "#f3e9cc", true); burst(P.x, P.y - 40, "#f3e9cc", 16, 200, 0); return; }
     if (P.armorT > 0 || (K && K.armored && K.armored()) || (!SWIFT && P.st === "attack" && (P.move !== "heavy" || S.mods.s_armor))) { // 霸体：挨打照样掉血，但不会被打断
       P.hp -= dmg; P.inv = 0.3; P.regen = 0; S.shake = 5; B.lost(dmg);
-      burst(P.x, P.y - 40, "#ff6b7a", 8, 200); text(P.x, P.y - 90, "-" + dmg, "#ff7a8a");
+      burst(P.x, P.y - 40, "#ff6b7a", 8, 200); paid(P, dmg); num(P.x, P.y - 90, dmg, "hit", { pre: "-" });
       if (P.hp <= 0) fallen();
       return;
     }
@@ -818,14 +824,14 @@ export function createGame(canvas, char, hooks = {}) {
     P.vx = dir * 260; P.vy = -220; P.ground = false;
     S.shake = 9; S.stop = 0.06;
     burst(P.x, P.y - 40, "#ff6b7a", 14, 240);
-    text(P.x, P.y - 90, "-" + dmg, "#ff7a8a");
+    paid(P, dmg); num(P.x, P.y - 90, dmg, "hit", { pre: "-" });
     if (P.hp <= 0) fallen();
   }
   function scorch(dmg, x) { /* 踩在火里：一点一点掉血，不会被打断，也没有无敌时间 */
     const P = p(); if (S.over || P.stand || P.inv > 0 || P.hp <= 0 || P.st === "burrow") return;
     if (char.resist) dmg *= 1 - char.resist; dmg = Math.max(1, Math.round(dmg));
-    if (P.barrier > 0) { const a = Math.min(P.barrier, dmg); absorb(P, a); dmg -= a; if (dmg <= 0) return; }
-    P.hp -= dmg; P.regen = 0; text(P.x + rand(-12, 12), P.y - 84, "-" + dmg, "#ffab6b"); burst(P.x, P.y - 6, "#ff9a5c", 4, 120);
+    if (P.barrier > 0) { const a = Math.min(P.barrier, dmg); absorb(P, a); dmg -= a; num(P.x - 18, P.y - 96, a, "shield", { small: true }); if (dmg <= 0) return; }
+    P.hp -= dmg; P.regen = 0; paid(P, dmg); num(P.x + rand(-12, 12), P.y - 84, dmg, "hit", { pre: "-", small: true }); burst(P.x, P.y - 6, "#ff9a5c", 4, 120);
     if (P.hp <= 0) fallen(); void x;
   }
   function fallen() { /* 血没了：第二条命 → 归潮 → 回光 → 源晶额外生命，都没有才问要不要复活 */
@@ -889,6 +895,7 @@ export function createGame(canvas, char, hooks = {}) {
   /* fixed：伤害写死，不浮动；kit：game-heroes.js 里打出来的（潮琳的水弹、凯里的手下……），也是写死的，但天赋照样算 */
   const addPts = (d) => { S.score += S.big ? d * NT.ptsK() : d; };
   const finalScore = (v) => Math.min(9999999, Math.round(v)); /* 排行榜的规则最多收到七位数 */
+  /* heavy 写 2：重击键打出来的，数字是黄的；写 true：只是打得重（第三刀、下砸、大招） */
   function hitFoe(f, dmg, kb, up, dir, heavy, noCC, noRec, fixed = false, kit = false, pure = false) { /* pure：真伤（岩谷），不吃护罩、石头身子、举着的盾 */
     f.sleep = false;
     if (f.st === "dead") return;
@@ -913,7 +920,7 @@ export function createGame(canvas, char, hooks = {}) {
     addPts(dmg); S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
     if (!p().enDone) { p().enDone = true; gainEn(enFor(p().move === "heavy" || p().st === "land") * S.mods.energy); } // 一次出招只算一次
     if (S.mods.steal) p().hp = Math.min(p().max, p().hp + S.mods.steal);
-    if (!f.quiet) text(f.x + rand(-10, 10), f.y - f.h - 10, dmg ? String(dmg) : "护罩", !dmg ? "#e9f2ff" : pure ? "#ffd98a" : crit ? "#ffb347" : "#fff", (crit || pure) && dmg > 0);
+    if (!f.quiet) { if (dmg) num(f.x + rand(-10, 10), f.y - f.h - 10, dmg, kindOf(pure, heavy === 2), { post: crit ? "!" : "" }); else text(f.x + rand(-10, 10), f.y - f.h - 10, "护罩", "#e9f2ff"); } /* 暴击不另占一种颜色，数字后面带个叹号 */
     burst(f.x, f.y - f.h * 0.55, crit ? "#ffcf70" : "#d8ecff", crit ? 12 : 7, 220);
     S.stop = Math.max(S.stop, heavy ? 0.09 : 0.045);
     S.heat = (S.heat || 0) + 1; S.shake = Math.max(S.shake, (heavy ? 7 : 3) * clamp(1.2 - S.heat * 0.25, 0.15, 1)); /* 打中得越密晃得越轻：怪少的时候和原来一样，一大群的时候画面不会一直抖 */
@@ -1045,7 +1052,7 @@ export function createGame(canvas, char, hooks = {}) {
           if (f.st === "dead" || f.under || P.hitSet.has(f)) continue;
           if (f.x + f.w / 2 > x0 && f.x - f.w / 2 < x1 && f.y > y0 && f.y - f.h < y1) {
             P.hitSet.add(f); if (P.segHits) P.segHits.add(M.multi ? P.hitIdx : 0);
-            hitFoe(f, M.fix != null ? Math.round(M.fix) : ATK() * M.dmg * 2, M.kb, M.up, P.face, P.move === "heavy" || P.move === "l3" || P.move === "l4" || !!M.fix || !!M.big, M.cc === false, false, M.fix != null, true, pure); /* fix：固定伤害（高尔德还一矛），天赋照样算 */
+            hitFoe(f, M.fix != null ? Math.round(M.fix) : ATK() * M.dmg * 2, M.kb, M.up, P.face, P.move === "heavy" || P.move === "counter" || (K && K.pow && K.pow()) ? 2 : P.move === "l3" || P.move === "l4" || !!M.fix || !!M.big, M.cc === false, false, M.fix != null, true, pure); /* fix：固定伤害（高尔德还一矛），天赋照样算 */
             healOnHit();
             if (K && K.melee) K.melee(f, M); /* 打中之后：岩心刷新大招、藤希穿背、尘洛偷力、凯里攒人心 */
             if (S.mods.s_stun && P.move === "l3") B.stun(f, 1); /* 天赋·重锤 */
@@ -1136,7 +1143,7 @@ export function createGame(canvas, char, hooks = {}) {
       if (P.t > 0.06 && P.t < 0.2) for (const f of S.foes) {
         if (f.st === "dead" || f.under || P.emHit.has(f)) continue;
         if (Math.abs(f.x - P.x) < f.w / 2 + (S.mods.c_burst ? 110 : 70) && f.y > P.y - 140 && f.y - f.h < P.y + 4) {
-          P.emHit.add(f); P.enDone = false; hitFoe(f, ATK() * 1.6 * 2 * (S.mods.c_burst ? 1.6 : 1), 120, 420, Math.sign(f.x - P.x) || P.face, true);
+          P.emHit.add(f); P.enDone = false; hitFoe(f, ATK() * 1.6 * 2 * (S.mods.c_burst ? 1.6 : 1), 120, 420, Math.sign(f.x - P.x) || P.face, 2);
           if (S.mods.c_burst) f.records = Math.min(char.recorder, (f.records || 0) + 1); /* 天赋·破土：多点一根蜡烛 */
         }
       }
@@ -1215,7 +1222,7 @@ export function createGame(canvas, char, hooks = {}) {
       for (const f of S.foes) {
         if (f.st === "dead" || f.under || w.hit.has(f)) continue;
         if (Math.hypot(f.x - w.x, f.y - f.h / 2 - w.y) < 75 * big + f.w / 2) { w.hit.add(f); const e = p().enDone; p().enDone = !!w.noEn || !(w.noCC || w.ctl); // 普攻第三刀 / 重击放的新月斩打中攒能量，大招的不攒
-          if (w.ctl) hitFoe(f, ATK() * (char.waveMul || 4) * pw, 380, 280, w.dir, true); else if (w.noCC) hitFoe(f, ATK() * (char.waveMul || 4) * pw, 0, 0, w.dir, true, true); else hitFoe(f, ATK() * 5 * pw, 360, 260, w.dir, true); p().enDone = e; healOnHit(); }
+          if (w.ctl) hitFoe(f, ATK() * (char.waveMul || 4) * pw, 380, 280, w.dir, 2); else if (w.noCC) hitFoe(f, ATK() * (char.waveMul || 4) * pw, 0, 0, w.dir, true, true); else hitFoe(f, ATK() * 5 * pw, 360, 260, w.dir, 2); p().enDone = e; healOnHit(); }
       }
       S.shots = S.shots.filter((s) => Math.hypot(s.x - w.x, s.y - w.y) > 90 * big);
       if (Math.random() < 0.6) S.parts.push({ x: w.x - w.dy * rand(-60, 60), y: w.y + w.dx * rand(-60, 60), vx: -w.dx * 60, vy: -w.dy * 60, g: 0, life: 0.3, col: glowOf(p(), C.glow), r: 3 });
@@ -1234,7 +1241,7 @@ export function createGame(canvas, char, hooks = {}) {
         if (Math.abs(f.x - a.x) < f.w / 2 + a.r && a.y > f.y - f.h - a.r && a.y < f.y + a.r) {
           if (skinOf(char)==="king") arrowBurst(P,a,f.x,f.y-f.h/2);
           if (a.orb && skinOf(char) === "winter") joyPop(P, f.x, clamp(a.y, f.y - f.h, f.y - 10), a.strong ? 1.4 : 1);
-          a.hit.add(f); const e = P.enDone; P.enDone = !!a.noEn; const kbOk = !a.bsKb || !(P.kbCd > 0); if (a.bsKb && kbOk) P.kbCd = BS_KB_CD; /* 跳步射击击退 5 秒一次 */ hitFoe(f, a.dmg, kbOk ? a.kb : 0, kbOk ? a.up : 0, a.dx >= 0 ? 1 : -1, a.heavy && kbOk, !a.cc || !kbOk); P.enDone = e; if (a.orb && K && K.orbHit) K.orbHit(a, f); /* 喜灵·笑会传染 */
+          a.hit.add(f); const e = P.enDone; P.enDone = !!a.noEn; const kbOk = !a.bsKb || !(P.kbCd > 0); if (a.bsKb && kbOk) P.kbCd = BS_KB_CD; /* 跳步射击击退 5 秒一次 */ hitFoe(f, a.dmg, kbOk ? a.kb : 0, kbOk ? a.up : 0, a.dx >= 0 ? 1 : -1, a.heavy && kbOk ? (a.hv ? 2 : true) : false, !a.cc || !kbOk); P.enDone = e; if (a.orb && K && K.orbHit) K.orbHit(a, f); /* 喜灵·笑会传染 */
           if (!flyOn(a, f)) { a.dist = 1e9; break; }
         }
       }
@@ -1315,6 +1322,7 @@ export function createGame(canvas, char, hooks = {}) {
     // 特效
     for (const q of S.parts) { if (!q.slash) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.g || 0) * dt; q.vx *= 0.96; } q.life -= dt; }
     S.parts = S.parts.filter((q) => q.life > 0);
+    if (!S.p.stand) owed(S.p, dt, (n, k, q) => num(S.p.x + rand(-10, 10), S.p.y - (k === "heal" ? 104 : 90), n, k, { ...q, pre: k === "heal" ? "+" : "-" })); /* 掉了、回了血但没跳过数字的，补上 */
     for (const t of S.texts) { t.y -= 40 * dt; t.life -= dt; }
     S.texts = S.texts.filter((t) => t.life > 0);
     S.banner -= dt;
@@ -1337,7 +1345,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (f.burnT > 0 && f.st !== "dead") { // 灼烧：每 0.5 秒烧一次
       f.burnT -= dt; f.burnTick -= dt;
       if (Math.random() < 0.35) burst(f.x + rand(-10, 10), f.y - f.h * rand(0.3, 0.9), Math.random() < 0.5 ? "#ff9a5c" : "#ffd27a", 1, 80);
-      if (f.burnTick <= 0 && !(f.immortal && !(f.mortalT > 0))) { f.burnTick += 0.5; const v = S.big ? FO.guard(f, f.burnDps * 0.5, 0, false, true) : f.burnDps * 0.5, d = v < 0.01 ? 0 : Math.max(1, Math.round(v)); /* 老街区：地底下烧不到，护罩先吃掉 */ if (d) { f.hp -= d; addPts(d); text(f.x + rand(-10, 10), f.y - f.h - 6, String(d), "#ff9a5c"); if (f.hp <= 0) { killFoe(f); } } }
+      if (f.burnTick <= 0 && !(f.immortal && !(f.mortalT > 0))) { f.burnTick += 0.5; const v = S.big ? FO.guard(f, f.burnDps * 0.5, 0, false, true) : f.burnDps * 0.5, d = v < 0.01 ? 0 : Math.max(1, Math.round(v)); /* 老街区：地底下烧不到，护罩先吃掉 */ if (d) { f.hp -= d; addPts(d); num(f.x + rand(-10, 10), f.y - f.h - 6, d, "hit", { small: true }); if (f.hp <= 0) { killFoe(f); } } }
     }
     f.t += dt; f.hitT -= dt; f.wob += dt; f.flinch = (f.flinch || 0) - dt; f.sealT = Math.max(0, (f.sealT || 0) - dt);
     if (f.st === "dead") { f.vy += 1500 * dt; f.y = Math.min(S.street && !f.fly ? Math.max(f.y, FO.floorAt(f.x, f.y - 6)) : GROUND, f.y + f.vy * dt); return; }
@@ -1904,8 +1912,8 @@ export function createGame(canvas, char, hooks = {}) {
     ctx.textAlign = "center";
     let old = S.texts.length - 80; /* 字太多（一屏几十只怪一起掉血）只画最新的八十个，大字都画 */
     for (const t of S.texts) {
-      if (old-- > 0 && !t.big) continue;
-      ctx.globalAlpha = Math.min(1, t.life * 2); ctx.fillStyle = t.col;
+      if (old-- > 0 && !t.big) continue; if (t.num && (t.x < S.cam - 60 || t.x > S.cam + W + 60)) continue; /* 屏幕外的数字不画 */
+      ctx.globalAlpha = Math.min(1, t.life * 2); if (t.num) { drawNum(ctx, t, t.x - S.cam, t.y); continue; } ctx.fillStyle = t.col;
       ctx.font = t.big ? "bold 22px 'Songti SC','Noto Serif SC',serif" : t.small ? "bold 12px system-ui,sans-serif" : "bold 15px system-ui,sans-serif"; /* small：法术、持续伤害的小字 */
       ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.strokeText(t.t, t.x - S.cam, t.y); ctx.fillText(t.t, t.x - S.cam, t.y);
     }

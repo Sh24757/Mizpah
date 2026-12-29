@@ -184,7 +184,7 @@ export function foeKit(A) {
     mender(f, dt, dx, adx) {
       if (f.st !== "walk") next(f, "walk"); face(f, dx);
       f.pickT = (f.pickT || 0) - dt; if (f.pickT <= 0 || !f.pal || f.pal.st === "dead") { f.pickT = 0.6; let b = null, bs = 0.999; for (const o of S().foes) if (o !== f && o.st !== "dead" && o.type !== "mender" && o.kind == null && Math.abs(o.x - f.x) < 420 && o.hp / o.maxHp < bs) { bs = o.hp / o.maxHp; b = o; } f.pal = b; }
-      if (f.pal) { const o = f.pal, v = o.maxHp * (o.elite || o.type === "boss" ? 0.012 : 0.06) * dt; o.hp = Math.min(o.maxHp, o.hp + v); if (Math.random() < 0.12) A.burst(o.x, o.y - o.h * 0.6, "#ff8a9a", 1, 60); if (o.hp >= o.maxHp) f.pal = null; }
+      if (f.pal) { const o = f.pal, v = o.maxHp * (o.elite || o.type === "boss" ? 0.012 : 0.06) * dt; A.foeHeal(o, Math.min(v, o.maxHp - o.hp)); o.hp = Math.min(o.maxHp, o.hp + v); if (Math.random() < 0.12) A.burst(o.x, o.y - o.h * 0.6, "#ff8a9a", 1, 60); if (o.hp >= o.maxHp) f.pal = null; }
       if (f.ground) { if (adx < 230) f.vx = -f.face * f.sp; else if (adx > 420) go(f, dt, P().x, f.y, f.sp); else f.vx = 0; }
     },
     frostling(f, dt, dx, adx) {
@@ -238,7 +238,7 @@ export function foeKit(A) {
   }
   function affixTick(f, dt) {
     if (f.st === "dead") return;
-    if (f.ax2.regen && f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.02 * dt);
+    if (f.ax2.regen && f.hp < f.maxHp) { const v = Math.min(f.maxHp - f.hp, f.maxHp * 0.02 * dt); f.hp += v; A.foeHeal(f, v); }
     if (f.ax2.ward && f.ward < f.wardMax) { f.wardT = (f.wardT || 0) - dt; if (f.wardT <= 0) f.ward = Math.min(f.wardMax, f.ward + f.wardMax * 0.4 * dt); }
     if (f.ax2.blaze && f.ground && !f.under) { f.trail = (f.trail || 0) - dt; if (f.trail <= 0 && Math.abs(f.vx) > 10) { f.trail = 0.5; fire(f.x, f.y, 26, 2.2, Math.max(2, Math.round(f.dmg * 0.25))); } }
   }

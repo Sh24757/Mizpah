@@ -42,7 +42,7 @@ function hitter(A) {
     const P = A.P(), S = A.S();
     if (!f || f.st === "dead" || f.under) return false;
     const e = P.enDone, hp = f.hp; P.enDone = true;
-    A.hitFoe(f, o.fixed !== false ? Math.max(1, Math.round(dmg)) : dmg, o.kb || 0, o.up || 0, o.dir || P.face, !!o.heavy, o.cc === false, !!o.noRec, o.fixed !== false, true); /* 最后一个 true：天赋照样算（不然潮琳、凯里的手下、追云吃不到） */
+    A.hitFoe(f, o.fixed !== false ? Math.max(1, Math.round(dmg)) : dmg, o.kb || 0, o.up || 0, o.dir || P.face, o.heavy === 2 ? 2 : !!o.heavy, o.cc === false, !!o.noRec, o.fixed !== false, true); /* 最后一个 true：天赋照样算（不然潮琳、凯里的手下、追云吃不到） */
     P.enDone = e;
     const ok = f.hp < hp;
     if (ok && o.en) A.gainEn(o.en * S.mods.energy);
@@ -292,7 +292,7 @@ function tideKit(char, A) {
         if (s.t < s.dur) return true;
         pools.push({ x: s.x, y: s.y, life: T.life }); if (pools.length > 2) pools.shift();
         S.parts.push({ ring: true, x: s.x, y: s.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#98f7e7" }); A.burst(s.x, s.y - 13, char.colors.glow, 22, 230);
-        for (const f of alive(S)) if (Math.abs(f.x - s.x) <= 86 * blast() + f.w / 2 && Math.abs(f.y - s.y) <= 96 * blast()) hit(f, s.dmg, { dir: s.dir, cc: false, heavy: true, en: en.heavy });
+        for (const f of alive(S)) if (Math.abs(f.x - s.x) <= 86 * blast() + f.w / 2 && Math.abs(f.y - s.y) <= 96 * blast()) hit(f, s.dmg, { dir: s.dir, cc: false, heavy: 2, en: en.heavy }); /* heavy 写 2：重击键打出来的，数字是黄的 */
         A.B().heavy({ x: s.x, y: s.y, dir: s.dir, force: true });
         if (A.props) A.props(s.x - 86, s.x + 86, s.y - 96, s.y + 20, null); /* 大水弹落地炸开：附近的道具也算打到 */
         return false;
@@ -419,7 +419,7 @@ function windKit(char, A) {
           const front = (f.x - P.x) * dir;
           if (front > -18 && front < 40 + f.w / 2 && f.y > P.y - 100 && f.y - f.h < P.y + 10) {
             ch.hit.add(f); hold = W.hold;
-            hit(f, W.chaseDamage * ch.pw, { dir, heavy: true, up: 40, cc: false, en: char.energy.heavy });
+            hit(f, W.chaseDamage * ch.pw, { dir, heavy: 2, up: 40, cc: false, en: char.energy.heavy });
             if (f.st !== "dead" && f.type !== "boss" && f.kind !== "weiyuan" && f.type !== "feast") ch.car.push(f);
             if (!P._deer) A.slash(P.x, P.y - 50, P.face, char.colors.glow); S.shake = Math.max(S.shake, 6);
             break;

@@ -4,6 +4,7 @@
      moba-units.js 小兵、塔、野怪的 3D 模型，moba-view.js 怎么画，moba-ui.js 按键、商店、战绩板，moba-menu.js 大厅和结算，view-moba.js 把它们接起来
    人和特效跟长夜乱斗共用：brawl-men.js、brawl-fx.js、brawl-gl.js。
    电脑：WASD 走，鼠标瞄；左键 / 空格 普攻（按住一直打），1 2 3（或 Q E R）放技能（按住看范围，松手放），F 六生相，C 主动装备，B 回城，G 商店，Tab 战绩 */
+import { NUM, BIG_MOBA, kindOf, owed, paid, watchHp, clearHp } from "./nums.js?v=1798521134"; /* 伤害数字的颜色 */
 import { ear } from "./moba-sfx.js?v=1798521134";
 import { CHARACTERS, CLASS_OF } from "./characters.js?v=1798521134";
 import { skinOf } from "./skins.js?v=1798521134";
@@ -85,7 +86,7 @@ export function createMoba(canvas, o) {
     const M = makeMap(), T = o.teams || (() => { const role = ROLES[o.role] ? o.role : fitRole(o.char.id), D = draft(o.char.id, role), order = [role, ...Object.keys(ROLES).filter((r) => r !== role)]; return [order.map((r) => [D[0][r], r]), Object.keys(ROLES).map((r) => [D[1][r], r])]; })();
     S = { M, time: 0, wait: 3, beat: 9, units: [], mobs: [], still: [], shots: [], zones: [], walls: [], fx: [], parts: [], texts: [], jobs: [], feed: [], calls: [], coins: [], camps: [], kx: 0, ky: 0, kills: [0, 0], towers: [0, 0], gold: [0, 0], first: false, over: null, aim: null, shake: 0, red: 0, nextWave: WAVE.first, wave: 0, omen: [0, 0], brains: [null, null], fogT: 0, tick: 0 };
     T.forEach((L5, t) => L5.forEach(([id, role], i) => { const mine = !t && !i, u = hero(S.units.length, id, t, role, mine, t ? L : MATES[o.level] || MOBA_LEVELS.normal), [x, y] = M.well[t], a = i * TAU / 5; u.home = { x: x + cos(a) * 70, y: y + sin(a) * 70 }; u.x = u.home.x; u.y = u.home.y; S.units.push(u); }));
-    for (const u of S.units) { u.ai = makeBot(u); if (!u.me || o.auto) u.spell = u.role === "jungle" ? "nu" : { top: "kong", sup: "jing" }[u.role] || (Math.random() < 0.7 ? "xi" : "jing"); recalc(u); u.hp = u.lag = u.max; }
+    for (const u of S.units) { u.ai = makeBot(u); if (!u.me || o.auto) u.spell = u.role === "jungle" ? "nu" : { top: "kong", sup: "jing" }[u.role] || (Math.random() < 0.7 ? "xi" : "jing"); recalc(u); u.hp = u.lag = u.max; if (!o.sim) watchHp(u, 40); }
     for (const w of M.towers) { const D = TOWERS[w.tier - 1]; S.still.push({ kind: "tower", still: true, team: w.team, lane: w.lane, tier: w.tier, name: "灯塔", x: w.x, y: w.y, z: 0, r: 46, hp: D.hp, max: D.hp, lag: D.hp, atk: D.atk, def: 190, res: 190, sight: 880, atkT: 0, tgt: null, heat: 0, dead: false, deadT: 0, vis: [1e9, 1e9], shakeT: 0, flashT: 0, warn: -99, hitBy: new Map(), buffs: {} }); }
     for (const t of [0, 1]) { const [x, y] = M.core[t]; S.still.push({ kind: "core", still: true, team: t, lane: "", tier: 4, name: "水晶", x, y, z: 0, r: 70, hp: CORE.hp, max: CORE.hp, lag: CORE.hp, atk: CORE.atk, def: 190, res: 190, sight: 880, atkT: 0, tgt: null, heat: 0, dead: false, deadT: 0, vis: [1e9, 1e9], shakeT: 0, flashT: 0, warn: -99, hitBy: new Map(), buffs: {} }); }
     M.rocks = S.still.map((q) => ({ x: q.x, y: q.y, r: q.r, q })); M.recut(); for (const c of M.camps) S.camps.push({ ...c, live: [], next: c.team >= 0 ? FIRST.camp : FIRST[c.kind === "crab" ? "crab" : c.kind], n: 0 });
@@ -100,7 +101,7 @@ export function createMoba(canvas, o) {
     const B = u.K.base, l = u.lv - 1, s = { atk: B.atk[0] + B.atk[1] * l, ap: 0, hp: B.hp[0] + B.hp[1] * l, def: B.def[0] + B.def[1] * l, res: B.res[0] + B.res[1] * l, as: (B.as || 0.016) * l, crit: 0, critD: 0, ls: 0, sv: 0, cdr: 0, spd: B.spd * PACE, spdP: 0, pen: 0, penP: 0, mpen: 0, mpenP: 0, reg: 34 + 5 * l, ten: 0, dr: 0, amp: 0 }; let apMul = 0; const H = { hit: [], skill: [], hurt: [], mul: [], tick: [], down: [], cast: [], camp: [] };
     const seen = new Set(); let boot = 0; for (const id of u.items) { const I = ITEMS[id]; for (const k in I.st) { if (I.c === "boot" && boot && k === "spd") continue; if (k === "penP" || k === "mpenP") s[k] = Math.max(s[k], I.st[k]); else s[k] += I.st[k]; } if (I.c === "boot") boot = 1; if (seen.has(id)) continue; seen.add(id); if (I.apMul) apMul += I.apMul; for (const k in H) if (I[k]) H[k].push(I[k]); }
     for (const k in u.buffs) { const b = u.buffs[k].st; if (b) for (const q in b) s[q] = (s[q] || 0) + b[q]; } if (u.K.stat) u.K.stat(u, s); s.ap *= 1 + apMul; s.cdr = Math.min(0.4, s.cdr); s.as = clamp(s.as, -0.5, 1.6); s.crit = clamp(s.crit, 0, 1); s.spd = (s.spd) * Math.max(0.3, 1 + s.spdP); if (s.spd > 420) s.spd = 420 + (s.spd - 420) * 0.5; s.ten = Math.min(0.5, s.ten);
-    u.st = s; u.hook = H; u.hunt = u.items.reduce((a, id) => Math.max(a, ITEMS[id].hunt || 0), 0); u.share = u.items.some((id) => ITEMS[id].share); const m = Math.round(s.hp); if (m !== u.max) { u.hp = u.dead ? 0 : clamp(u.hp + Math.max(0, m - u.max), 1, m); u.max = m; }
+    u.st = s; u.hook = H; u.hunt = u.items.reduce((a, id) => Math.max(a, ITEMS[id].hunt || 0), 0); u.share = u.items.some((id) => ITEMS[id].share); const m = Math.round(s.hp); if (m !== u.max) { const g = u.gain; u.hp = u.dead ? 0 : clamp(u.hp + Math.max(0, m - u.max), 1, m); u.max = m; u.gain = g; u.gainNow = false; } /* 升级、买装备涨的血不算回血 */
   }
   const mins = () => Math.max(0, S.time) / 60;
 
@@ -143,7 +144,7 @@ export function createMoba(canvas, o) {
     /* 追着一个人飞的（普攻、塔） */
     bolt(u, v, s) { const q = { z: HAND + (u.z || 0), x: u.x, y: u.y, spd: 900, d: 0, T: [], ...s, u, at: v, ang: ang(u, v) }; S.shots.push(q); return q; },
     zone(z) { z.T = z.t; z.age = 0; z.gap = 0; S.zones.push(z); return z; },
-    heal(u, n, by = u) { if (u.dead || !(n > 0)) return; const q = Math.min(n, u.max - u.hp); if (q < 1) return; u.hp += q; if (by.kind === "hero") by.healed += q; if (q > 40 && u.kind === "hero" && (u.me || (by.me && by !== u))) { E.tag(u, "+" + Math.round(q), "#7dff8a"); if (q > 220) E.fx({ t: 0.7, draw: (g, k) => F.heals(g, u.x, u.y, k) }); } },
+    heal(u, n, by = u) { if (u.dead || !(n > 0)) return; const q = Math.min(n, u.max - u.hp); if (q < 1) return; u.hp += q; if (by.kind === "hero") by.healed += q; if (q > 40 && u.kind === "hero") { u.gainNow = true; if (q > 220 && (u.me || (by.me && by !== u))) E.fx({ t: 0.7, draw: (g, k) => F.heals(g, u.x, u.y, k) }); } },
     shield(u, n, t, end = null, kind = "") { if (u.dead) return; u.shield = Math.min(u.max * 0.7, u.shield + n); u.shieldT = Math.max(u.shieldT, t); u.shieldEnd = end; u.shieldKind = kind; },
     /* 增益：id 一样的刷新时间；st 是加的属性 */
     buff(u, id, t, st = null, x = {}) { if (u.dead || !u.buffs) return; const b = u.buffs[id], same = b && JSON.stringify(b.st) === JSON.stringify(st); u.buffs[id] = { ...x, id, t, T: t, st }; if (!same && st && u.kind === "hero") u.stale = true; },
@@ -174,10 +175,12 @@ export function createMoba(canvas, o) {
   const ROW = 28, wide = (t) => t.t.length * (t.num ? 8 : t.big ? 15 : 10), high = (t) => (t.z + t.push) * 0.55 - t.y * 0.83;
   function spread(q) { let top = high(q), moved = false; for (const t of S.texts.filter((t) => Math.abs(t.x - q.x) < wide(t) + wide(q)).sort((a, b) => high(a) - high(b))) { const d = high(t) - top; if (d <= -ROW) continue; if (d >= ROW) break; if (!q.num || (d < 0 && !moved)) { q.z += (ROW + d) / 0.55; top = high(q); } else { t.push += (ROW - d) / 0.55; top = high(t); moved = true; } } }
   /* 伤害数字：蹦出来先大后小，顺着打的方向抛一道弧线再落下去。普攻小一点，技能大一点，暴击最大、后面垫一颗星芒 */
-  function number(v, u, n, crit, mine, ty, a = 0, h = {}) {
-    if (o.sim) return; const my = u && u.me ? "my" : "others", P = v.num || (v.num = {}), q = P[my]; if (q && !crit && !q.crit && S.time - q.at < 0.16 && S.time - q.t0 < 0.7 && q.txt.life > 0) { q.n += n; q.at = S.time; q.txt.t = String(q.n); q.txt.life = Math.max(q.txt.life, q.txt.T * 0.8); q.txt.pop = 0.1; return; }
-    const skill = h.src === 1 || h.src === 2 || h.src === 3, small = h.src === "burn" || h.src === "aura" || h.src === "item" || h.src === "cleave", txt = E.text(v.x + rand(-7, 7), v.y, over(v) - (mine ? 0 : 26), String(n), mine ? "#ff5a4e" : crit ? "#ffe14a" : ty === "ap" ? "#d39bff" : ty === "true" ? "#ffffff" : "#ffb04a", false, true); if (!txt) return;
-    txt.s = (crit ? 25 : skill || h.heavy ? 20.5 : small ? 13.5 : 17) * (v.kind === "minion" ? 0.86 : 1); txt.crit = crit; txt.pop = 0.1; txt.T = txt.life = crit ? 0.95 : 0.75; txt.vx = (mine ? -1 : 1) * cos(a) * rand(40, 80); txt.vz = crit ? 210 : 170; P[my] = { t0: S.time, at: S.time, n, txt, crit };
+  /* 颜色（nums.js）：真伤白、重的那一下黄、别的红、全被护盾挡掉淡蓝。一下打掉 6% 的血就放大。lost：扣完护盾真的掉了多少 */
+  function number(v, u, n, crit, mine, ty, a = 0, h = {}, lost = n) {
+    if (o.sim) return; paid(v, lost); const H = v.kind === "hero", near = (u && u.me) || mine, kind = lost > 0 ? kindOf(h.pure || ty === "true", h.heavy) : "shield", big = n > (H ? v.max : me().max * 1.5) * BIG_MOBA; /* 打小兵、野怪、塔：线按自己的血算，再高一半 */ if (!near && !E.shown(v, me().team)) return;
+    const my = (u && u.me ? "my" : "others") + kind, P = v.num || (v.num = {}), q = P[my]; if (q && !crit && !q.crit && S.time - q.at < 0.16 && S.time - q.t0 < 0.7 && q.txt.life > 0) { q.n += n; q.at = S.time; q.txt.t = String(q.n); q.txt.life = Math.max(q.txt.life, q.txt.T * 0.8); q.txt.pop = 0.1; if (big) q.txt.s = Math.max(q.txt.s, 24); if (Math.abs(v.x - q.txt.x) + Math.abs(v.y - q.txt.y) > 60) { q.txt.x = v.x; q.txt.y = v.y; } return; }
+    const skill = h.src === 1 || h.src === 2 || h.src === 3, small = h.src === "burn" || h.src === "aura" || h.src === "item" || h.src === "cleave", txt = E.text(v.x + rand(-7, 7), v.y, over(v) - (mine ? 0 : 26), String(n), NUM[kind], false, true); if (!txt) return;
+    txt.s = (big ? 26 : crit ? 22 : small ? 13.5 : near ? 17 : 14) * (v.kind === "minion" ? 0.86 : 1); txt.crit = crit; txt.pop = 0.1; txt.T = txt.life = crit ? 0.95 : 0.75; txt.vx = (mine ? -1 : 1) * cos(a) * rand(40, 80); txt.vz = crit ? 210 : 170; P[my] = { t0: S.time, at: S.time, n, txt, crit };
   }
   function call(t, sub = "", c = "#ffffff", T = 2, key = "") { if (key && S.calls.some((q) => q.key === key)) return; S.calls.push({ t, sub, c, life: T, T, key }); if (S.calls.length > 5) S.calls.splice(1, 1); }
 
@@ -201,7 +204,7 @@ export function createMoba(canvas, o) {
       struck(v, u, a, all, crit, h);
       if (u && u.kind === "hero") { if (h.src === "atk") { for (const f of u.hook.hit) f(E, u, v, h); if (u.buffs.fire && !v.still) { E.burn(v, u, 26 + 9 * u.lv, 3, "true"); E.slow(v, u.K.far ? 0.14 : 0.24, 1.6); } } else if (skill) for (const f of u.hook.skill) f(E, u, v, h); if (u.K.deal) u.K.deal(E, u, v, h); }
     }
-    if (u && v.kind === "beast") rouse(v, u); if ((u && u.me) || v.me) number(v, u, all, crit, v.me, ty, a, h); if (v.still && v.team === me().team && u && S.time - v.warn > 9) { v.warn = S.time; if (u.kind === "hero") call(v.kind === "core" ? "水晶在挨打" : "灯塔在挨打", "", "#ffb0a0", 1.2, "warn"); }
+    if (u && v.kind === "beast") rouse(v, u); if ((u && u.me) || H) number(v, u, all, crit, v.me, ty, a, h, n); if (v.still && v.team === me().team && u && S.time - v.warn > 9) { v.warn = S.time; if (u.kind === "hero") call(v.kind === "core" ? "水晶在挨打" : "灯塔在挨打", "", "#ffb0a0", 1.2, "warn"); }
     if (v.hp <= 0) die(v, u, h); return true;
   }
   /* 打中那一帧该有的全在这里，保证同时发生：闪白、往后一仰、顺着方向的火花、镜头顶一下、声音。只管样子，不改输赢。不顿帧、不慢放（站长要流畅） */
@@ -214,6 +217,8 @@ export function createMoba(canvas, o) {
     if (mine) E.kick(a, h.src === "atk" && p < 0.75 ? 1.5 : 2 + 5 * (p - 0.4)); if (v.me) { E.kick(a, 2.5 + clamp(26 * n / v.max, 0, 9)); if (p >= 1) S.shake = Math.max(S.shake, 5); S.red = Math.min(1, S.red + clamp(n / v.max * 5, 0.05, 0.55)); }
     if (mine || v.me || H || (u && u.kind === "hero")) E.snd(v)?.hit(kind, p, H ? v.char.id : v.still ? "tower" : v.kind); if (v.me && n > v.max * 0.03) tone(0.8)?.hurt(n / v.max);
   }
+  /* 回血（绿）：吸血、泉水、装备……没跳过数字的记着账，这里补。平时自己慢慢长的那点不跳（tickHero 里跳过），不然一直在冒字 */
+  function settle(dt) { if (o.sim) return; for (const u of S.units) owed(u, dt, (n, kind) => { n = Math.round(n); if (n < 1 || (u.dead && kind === "heal") || !V || !V.near(u.x, u.y) || !(u.me || E.shown(u, me().team))) return; const t = E.text(u.x + rand(-7, 7), u.y, over(u), (kind === "heal" ? "+" : "") + n, NUM[kind], false, true); t.s = u.me ? 16.5 : 13.5; t.pop = 0.1; }); }
   const suck = (u, n) => { if (n >= 1 && u.hp < u.max && !u.dead) { const q = Math.min(n, u.max - u.hp); u.hp += q; u.healed += q; } };
 
   /* ================= 金币、经验、升级 ================= */
@@ -375,7 +380,7 @@ export function createMoba(canvas, o) {
     for (const k of DOWN) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt); u.jumped = false; if (u.lag < u.hp || S.time - u.hurtAt > 0.26) u.lag += (u.hp - u.lag) * Math.min(1, dt * 9); for (let i = 0; i < 3; i++) if (u.cd[i] > 0) { u.cd[i] = Math.max(0, u.cd[i] - dt); if (u.me && !u.cd[i] && !u.dead) { u.ready[i] = S.time; tone(0.6)?.ready(i === 2); } } if (u.me && !u.dead && u.hp < u.max * 0.25 && S.time > (u.beatAt || 0)) { u.beatAt = S.time + 0.85; tone(0.7)?.heart(); } if (u.atkT > 0) u.atkT -= dt; const K = u.K, halt = E.still(); if (S.time > 0 && !S.over) { u.gold += GOLD.tick * dt; u.earned += GOLD.tick * dt; S.gold[u.team] += GOLD.tick * dt; learn(u, 1.4 * dt); }
     for (const k in u.buffs) { const b = u.buffs[k]; b.t -= dt; if (b.t <= 0) { delete u.buffs[k]; if (b.st) u.stale = true; if (b.end) b.end(); } } if (u.stale) { u.stale = false; recalc(u); }
     if (u.dead) { u.deadT += dt; if (u.deadT < 0.5 && (u.kx || u.ky)) { const e = Math.exp(-5 * dt); u.x += u.kx * dt; u.y += u.ky * dt; u.kx *= e; u.ky *= e; S.M.push(u, u.r); } if (!S.over && u.deadT > u.wait) back(u); if (u.me && !o.auto) return; think(E, u, dt); return; } if (u.markT > 0 && (u.markT -= dt) <= 0) u.marks = 0; if (u.slowT <= 0) u.slowK = 0; if (u.shieldT <= 0 && u.shield > 0) { const n = u.shield, f = u.shieldEnd; u.shield = 0; u.shieldEnd = null; u.shieldKind = ""; if (f) f(n); } if (u.magicT <= 0) u.magic = 0;
-    burnTick(u, dt); if (u.dead) return; if (u.burns.length && !o.sim && Math.random() < dt * 14 && V.near(u.x, u.y)) S.parts.push({ x: u.x + rand(-10, 10), y: u.y + 4, z: rand(10, 52), vx: 0, vy: 0, vz: 70, life: 0.4, T: 0.4, c: "#ff8a2e", r: 5, puff: true }); u.burnT = u.burns.length ? 0.2 : 0; if (K.tick) K.tick(E, u, dt); for (const f of u.hook.tick) f(E, u, dt); if (u.dead) return; u.hp = Math.min(u.max, u.hp + (u.st.reg / 5 + (S.time - u.hurtAt > 6 ? u.max * 0.012 : 0)) * dt);
+    burnTick(u, dt); if (u.dead) return; if (u.burns.length && !o.sim && Math.random() < dt * 14 && V.near(u.x, u.y)) S.parts.push({ x: u.x + rand(-10, 10), y: u.y + 4, z: rand(10, 52), vx: 0, vy: 0, vz: 70, life: 0.4, T: 0.4, c: "#ff8a2e", r: 5, puff: true }); u.burnT = u.burns.length ? 0.2 : 0; if (K.tick) K.tick(E, u, dt); for (const f of u.hook.tick) f(E, u, dt); if (u.dead) return; const g0 = u.gain; u.hp = Math.min(u.max, u.hp + (u.st.reg / 5 + (S.time - u.hurtAt > 6 ? u.max * 0.012 : 0)) * dt); u.gain = g0;
     if (halt) { u.mx = u.my = 0; } else if (u.me && !o.auto) control(u, dt); else think(E, u, dt); if (u.dead) return; if (u.act) { const A = u.act; A.t += dt; A.k = Math.min(1, A.t / A.T); if (A.t >= A.T) u.act = null; } if (u.wind) { u.wind.t += dt; if (u.wind.v.dead) u.wind = null; else { const W = u.wind; u.ang = ang(u, W.v); if (!W.pre && !u.K.far && W.t >= W.a0 - 0.07) { W.pre = true; if (!V || V.near(u.x, u.y)) E.snd(u)?.whoosh(!!u.K.heavy || W.n === 2, u.char.id); } if (W.t >= W.a0) release(u); } }
     if (u.recall > 0) { u.recall -= dt; if (hyp(u.mx, u.my) > 0.2 || u.stunT > 0) u.recall = 0; else if (u.recall <= 0) { u.recall = 0; const [x, y] = S.M.well[u.team], x0 = u.x, y0 = u.y; E.fx({ t: 0.6, draw: (g, k) => F.beam(g, x0, y0, 34, k, "#8fd0ff") }); u.x = x + rand(-60, 60); u.y = y + rand(-60, 60); u.jumped = true; E.fx({ t: 0.6, draw: (g, k) => F.beam(g, u.x, u.y, 34, k, "#8fd0ff") }); if (V && u.me) V.jump(); E.snd(u)?.flash(); } }
     const x0 = u.x, y0 = u.y, stay = u.stunT > 0 || u.rootT > 0 || u.rockT > 0 || u.goldT > 0 || !!u.wind; u.z = u.airT > 0 ? Math.max(0, 90 * sin(Math.PI * clamp(1 - u.airT / (u.airM || 1), 0, 1))) : u.run ? u.z : 0;
@@ -394,7 +399,7 @@ export function createMoba(canvas, o) {
     if (wall && q.dmg && k0 > 0.2 && Math.abs(S.M.dist(u.x, u.y) - u.r) < 3) R.t = Math.max(R.t, R.T * 0.9); if (R.t >= R.T) { if (u.run === R) u.run = null; u.z = 0; S.M.push(u, u.r); for (const v of R.carry) E.push(v, R.a, 220); u.vx = cos(R.a) * u.st.spd * 0.6; u.vy = sin(R.a) * u.st.spd * 0.6; if (q.end) q.end(); }
   }
   /* 从泉水里再出来 */
-  function back(u) { Object.assign(u, { dead: false, deadT: 0, x: u.home.x, y: u.home.y, z: 0, vx: 0, vy: 0, kx: 0, ky: 0, hp: u.max, lag: u.max, jumped: true, hurtBy: null, tgt: null, ang: u.team ? 2.4 : -0.8, nav: null }); recalc(u); u.hp = u.max; E.fx({ t: 0.7, draw: (g, k) => F.beam(g, u.x, u.y, 32, k, u.team === me().team ? "#6ab8ff" : "#ff7a6a") }); if (u.me) { tone()?.revive(); if (V) V.jump(); } }
+  function back(u) { Object.assign(u, { dead: false, deadT: 0, x: u.home.x, y: u.home.y, z: 0, vx: 0, vy: 0, kx: 0, ky: 0, hp: u.max, lag: u.max, jumped: true, hurtBy: null, tgt: null, ang: u.team ? 2.4 : -0.8, nav: null }); recalc(u); u.hp = u.max; clearHp(u); E.fx({ t: 0.7, draw: (g, k) => F.beam(g, u.x, u.y, 32, k, u.team === me().team ? "#6ab8ff" : "#ff7a6a") }); if (u.me) { tone()?.revive(); if (V) V.jump(); } }
 
   /* ================= 飞的东西 ================= */
   function tickShot(s, dt) {
@@ -433,7 +438,7 @@ export function createMoba(canvas, o) {
     if (!S.over && S.wait <= 0) for (const b of S.brains) b.tick(dt); S.odd = !S.odd; for (let i = 0, n = S.units.length; i < n; i++) tickHero(S.units[S.odd ? i : n - 1 - i], dt); for (const m of S.mobs) tickMob(m, dt); sweep(S.mobs, (m) => !(m.dead && m.deadT > 0.6)); for (const w of S.still) tickStill(w, dt); wells(dt); apart(dt);
     for (const s of S.shots) if (!s.gone) tickShot(s, dt); sweep(S.shots, (s) => !s.gone); for (const w of S.walls) w.t -= dt; sweep(S.walls, (w) => w.t > 0);
     for (const z of S.zones) { z.t -= dt; z.age += dt; if (z.t <= 0) continue; if (z.follow) { z.x = z.follow.x; z.y = z.follow.y; } z.gap -= dt; const beat = z.gap <= 0; if (beat) z.gap = 0.5; if (z.slow || (z.dps && beat)) for (const v of E.around(z.x, z.y, z.r, z.u)) { if (z.slow) E.slow(v, z.slow, 0.3); if (z.dps && beat) hurt(v, z.dps * 0.5, z.u, { src: z.src || "aura", type: z.type || "ap" }); } if (z.heal && beat) for (const v of S.units) if (v.team === z.u.team && !v.dead && v.hp < v.max && dist(v, z) < z.r + 6) { const q = Math.min(v.max - v.hp, z.heal * 0.5); v.hp += q; z.u.healed += q; } } sweep(S.zones, (z) => z.t > 0);
-    if ((S.seeT = (S.seeT || 0) - dt) <= 0) { S.seeT = 0.15; look(); } fade(dt); if (S.over) { S.over.t += dt; if (!S.over.sent && S.over.t > 3.4) { S.over.sent = true; o.hooks && o.hooks.onEnd && o.hooks.onEnd(S.over.data); } }
+    if ((S.seeT = (S.seeT || 0) - dt) <= 0) { S.seeT = 0.15; look(); } settle(dt); fade(dt); if (S.over) { S.over.t += dt; if (!S.over.sent && S.over.t > 3.4) { S.over.sent = true; o.hooks && o.hooks.onEnd && o.hooks.onEnd(S.over.data); } }
   }
   /* 站在一起的互相挤开 */
   function apart(dt) {

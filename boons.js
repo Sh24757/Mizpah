@@ -6,6 +6,7 @@
    两种伤害：「打中」= 普攻、重击、大招、手下，走 game.js 的 hitFoe，能暴击、能触发天赋；
             「法术」= 这里的 zap，不暴击、不攒能量、不算连击，也不会再触发别的天赋（不会没完没了）。
    一个天赋都没拿时，每个方法都直接回去，也不用随机数：和没有这套东西时一模一样。剧情关卡也不会用到。 */
+import { numSize } from "./nums.js?v=1798521134";
 import { sfx } from "./sfx.js?v=1798521134";
 import { addLayer, setBase } from "./shield.js?v=1798521134";
 import { drawGhost } from "./moves.js?v=1798521134";
@@ -77,16 +78,16 @@ export function boonKit(char, A) {
   }
 
   /* ---------------- 法术伤害 ---------------- */
-  function tell(f, v, col) { /* 小字，短时间里的加在一起，不刷屏 */
+  function tell(f, v) { /* 小字，短时间里的加在一起，不刷屏。跟别的伤害一样是红的，一下超过 20 才放大（nums.js） */
     const q = f._mt;
-    if (q && q.life > 0.3 && q.col === col) { q.v += v; q.t = String(q.v); q.life = Math.max(q.life, 0.55); return; }
-    const n = f._mt = { x: f.x + rnd(-14, 14), y: f.y - f.h * 0.72, t: String(v), v, col, life: 0.8, small: true }; S().texts.push(n);
+    if (q && q.life > 0.3) { q.v += v; q.t = String(q.v); q.life = Math.max(q.life, 0.55); q.num = Math.max(q.num, numSize(v, true)); return; }
+    A.num(f.x + rnd(-14, 14), f.y - f.h * 0.72, v, "hit", { small: true }); const L = S().texts, n = f._mt = L[L.length - 1]; n.v = v;
   }
   function zap(f, dmg, o = {}) {
     if (!f || !open(f)) return 0;
     let v = dmg * weak(f); if (A.soft) { v = A.soft(f, v); if (v < 0.01) { f.hitT = Math.max(f.hitT || 0, 0.07); return 1; } } /* 新怪的护罩把这一下吃掉了 */
     v = Math.max(1, Math.round(v)); f.sleep = false; f.hp -= v; A.pts(v); if (!o.dot) f.hitT = Math.max(f.hitT || 0, 0.07);
-    tell(f, v, o.col || "#cfe6ff");
+    tell(f, v);
     if ((o.kb || o.up) && !f.armor && !isBig(f) && f.type !== "feast" && f.hp > 0) {
       f.st = "hurt"; f.stun = Math.max(f.stun || 0, o.stun || 0.28); f.plan = null; f.vx = (o.dir || 1) * (o.kb || 0);
       if (o.up && !f.fly) { f.vy = -o.up; f.ground = false; }
@@ -204,7 +205,7 @@ export function boonKit(char, A) {
     if (m.split && t >= next.split) { const L = around(f, 240).slice(0, 2); if (L.length) next.split = t + 0.35; for (const o of L) { A.burst(o.x, mid(o), "#7fd8ff", 6, 150); zap(o, dmg * 0.35, { col: "#7fd8ff" }); fx.push({ k: "line", x: f.x, y: mid(f), x1: o.x, y1: mid(o), t: 0, T: 0.18, col: "#7fd8ff" }); } }
     if (c.crit) { if (m.edge) heal(2); if (m.bleed) f.bleedT = 3; }
     if (hv) {
-      if (m.hvheal && f.hvAct !== p.act) { f.hvAct = p.act; const v = Math.round(p.max * 0.03); if (p.hp < p.max) A.text(p.x + rnd(-10, 10), p.y - 104, "+" + v, "#9ff0b0"); heal(v); }
+      if (m.hvheal && f.hvAct !== p.act) { f.hvAct = p.act; const v = Math.round(p.max * 0.03); heal(v); }
       if (m.w_chase) until.chase = t + 3;
     }
     if (m.rally && t < until.lost && lostPool > 0) { const v = Math.min(lostPool, Math.max(1, lostBase * 0.2)); lostPool -= v; heal(v); }

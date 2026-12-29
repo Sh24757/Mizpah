@@ -1,3 +1,4 @@
+import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798521134"; /* 伤害数字 */
 import { vista, paving } from "./vistas.js?v=1798521134";
 import { keyAction } from "./keybinds.js?v=1798521134";
 import { shakeMul } from "./settings.js?v=1798521134";
@@ -60,11 +61,28 @@ export function createArena(canvas, o) {
   function deathCamEnd() { if (!dc.on) return; dc.on = false; o.onDeathCam && o.onDeathCam(false); }
   function deathCamStep(rdt) { dc.k = dc.on ? Math.min(1, dc.k + rdt / DC_IN) : Math.max(0, dc.k - rdt / DC_OUT); if (!dc.on && dc.k <= 0) dc.f = null; }
   const BIG_CD = 10; // 大字播报的冷却（秒）
+  /* 联机：我掉了多少、回了多少、哪一种，跟着状态一起发给对面（nu："序号,种类,多少,小字;…"，只留最近 1 秒的），对面照着跳，颜色和我这边一样 */
+  const NKEY = { hit: "h", heavy: "y", true: "t", heal: "g", shield: "s" }, NKIND = { h: "hit", y: "heavy", t: "true", g: "heal", s: "shield" };
+  let netNums = [], netN = 0, netSeen = -1;
+  const packNums = () => { const now = performance.now(); netNums = netNums.filter((q) => now - q[4] < 1000); return netN + "|" + netNums.map((q) => q.slice(0, 4).join(",")).join(";"); };
+  function readNums(str) {
+    const [top, list] = String(str).split("|"), N = +top || 0; if (netSeen < 0 || N < netSeen) { netSeen = N; return; }
+    for (const q of (list || "").split(";")) { const [i, k, n, sm] = q.split(","); if (+i > netSeen && NKIND[k] && +n > 0) fx.num(opp, Math.min(99999, +n), NKIND[k], { small: sm === "1" }); }
+    netSeen = N;
+  }
   const fx = {
     parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0,
     burst(x, y, col, n = 10, sp = 200) { for (let i = 0; i < n; i++) { const a = rand(0, 7), v = rand(sp * 0.3, sp); this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: rand(0.3, 0.7), col, r: rand(2, 4) }); } },
     bigT: {}, // 大字播报（技能名、完美闪避、护盾…）：同一种 10 秒内只播一次，不然满屏都是字
+    /* 伤害、回血、护盾挡掉的数字：不走下面的大字冷却，每一下都跳（以前重击和真伤算大字，去掉数字以后都是同一种，10 秒只出一次） */
+    num(f, n, kind, q = {}) {
+      n = Math.round(n); if (!(n > 0)) return;
+      const e = foeSide(f)[0], s = e && Math.abs(e.x - f.x) > 4 ? Math.sign(f.x - e.x) : -(f.face || 1); /* 从背对对手的那一侧冒出来，不盖住头上的名字和血条 */
+      numText(this.texts, Math.max(26, Math.min(world.width - 26, f.x + s * (n > 20 ? 56 : 46) + rand(-7, 7))), f.y - 70 - rand(0, 8), n, kind, q);
+      if (f === me && o.mode === "pvp") { netNums.push([++netN, NKEY[kind] || "h", n, q.small ? 1 : 0, performance.now()]); if (netNums.length > 24) netNums.shift(); }
+    },
     text(x, y, t, col = "#fff", big) {
+      if (healLabel(t, col)) { const f = ALL.concat().sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (f && f.gain > 0) { const v = Math.round(f.gain); f.gain = 0; f.gainNow = false; if (f === me && o.mode === "pvp" && v) netNums.push([++netN, "g", v, 0, performance.now()]); } this.texts.push({ x, y, t, col: NUM.heal, kind: "heal", num: numSize(+(/\d+/.exec(t) || [0])[0]), life: 1, T: 1 }); return; } /* 「缝补 +12」这种：名字和数字在一起，每次都出 */
       if (big && TRAIN && [me, opp].some((f) => f && f.char && f.char.skill && f.char.skill.name === t)) return; /* 训练场：放大招不播大招名，免得挡住看技能打到哪（对战照旧） */
       if (big) { const k = String(t).replace(/[\d.+\-\s]/g, ""), now = performance.now(); if (this.bigT[k] && now - this.bigT[k] < BIG_CD * 1000) return; this.bigT[k] = now; }
       this.texts.push({ x, y, t, col, big, life: 1 });
@@ -258,12 +276,13 @@ export function createArena(canvas, o) {
     else { opp.hp = opp.max; opp.st = "idle"; }
     }
     if (BELT) for (const f of [me, opp]) { f.z = BD / 2; f.vz = 0; f.world.ground = world.ground; f.y = world.ground; }
+    for (const f of [me, opp]) clearHp(f); /* 换人、回满血不算回血 */
     R.phase = "intro"; R.timer = 1.4; R.msg = TEAM ? `${me.char.name} 对 ${opp.char.name}` : `第 ${R.round} 回合`;
   }
   /* 单挑时间到：比剩余血量比例，一样多算我赢（和 2 对 2 一样）。联机只由房主判，把结果发给对面，免得两边算出来不一样 */
   const hpRate = (f) => Math.max(0, f.hp) / f.max;
   /* 时间到：输的人直接倒下，放倒地动画和死亡特写（不走第二条命、归潮、锁血） */
-  function timeKo(f) { if (!f || f.ko || f.remote) return; f.hp = 0; f.st = "ko"; f.t = 0; f.vx = 0; fx.slow = 1; fx.shake = Math.max(fx.shake || 0, 12); }
+  function timeKo(f) { if (!f || f.ko || f.remote) return; f.hp = 0; clearHp(f); f.st = "ko"; f.t = 0; f.vx = 0; fx.slow = 1; fx.shake = Math.max(fx.shake || 0, 12); }
   function timeText() { fx.text((me.x + opp.x) / 2, world.ground - 170, "时间到", "#f2ecff", true); }
   function soloTimeUp() {
     if (o.mode === "pvp") {
@@ -332,7 +351,7 @@ export function createArena(canvas, o) {
     if (!rec || rec.stop) return;
     rec.t += rdt;
     for (const q of fx.parts) if (!q._r) { q._r = 1; rec.np.push(packPart(q)); } // 特效每帧都收（等到下一张快照就没了）
-    for (const q of fx.texts) if (!q._r) { q._r = 1; rec.nt.push([Math.round(q.x), Math.round(q.y), q.t, q.col, q.big ? 1 : 0]); }
+    for (const q of fx.texts) if (!q._r) { q._r = 1; rec.nt.push(q.num ? [Math.round(q.x), Math.round(q.y), q.t, q.col, 0, q.num] : [Math.round(q.x), Math.round(q.y), q.t, q.col, q.big ? 1 : 0]); }
     if (rec.t < rec.next) return;
     if (rec.t > REC_MAX) { rec.stop = true; return; }
     rec.next = rec.t + 1 / REC_FPS;
@@ -366,7 +385,7 @@ export function createArena(canvas, o) {
   function rpFx(F) {
     const dy = world.ground - RP.head.ground;
     for (const q of F[5] || []) fx.parts.push({ ...q, y: q.y + dy });
-    for (const [x, y, t, col, big] of F[6] || []) fx.texts.push({ x, y: y + dy, t, col, big: !!big, life: 1 });
+    for (const [x, y, t, col, big, num] of F[6] || []) fx.texts.push({ x, y: y + dy, t, col, big: !!big, num: num || 0, life: 1, T: 1 });
   }
   function rpApply(i, jump) {
     const F = RF[i]; if (!F) return;
@@ -396,8 +415,9 @@ export function createArena(canvas, o) {
       { const sk = typeof s.sk === "string" ? s.sk : "classic"; const tn = typeof s.tn === "string" ? s.tn : null; if (opp.char._skin !== sk || (opp.char._tint || null) !== tn) opp.char = { ...opp.char, _skin: sk, _tint: tn }; } /* 对面用的皮肤照对面发来的画（对面解锁了什么就是什么），不用我自己选的 */
       lastNetAt = performance.now(); /* 掉线检测：最后一次收到对面状态 */
       const hp0 = opp.hp;
-      opp.load(s);
-      if (gotOpp && R.phase === "fight" && hp0 - opp.hp >= 1) fx.text(opp.x + (Math.random() - 0.5) * 16, opp.y - 92, String(Math.round(hp0 - opp.hp)), "#fff"); /* 联机：对面掉了多少血，我这边也显示（伤害是对面那边算的） */
+      opp.load(s); clearHp(opp);
+      if (typeof s.nu === "string") readNums(s.nu); /* 联机：对面掉血、回血、护盾被打，我这边也跳一样的数字（伤害是对面那边算的） */
+      else if (gotOpp && R.phase === "fight" && hp0 - opp.hp >= 1) fx.num(opp, hp0 - opp.hp, "hit"); /* 对面还开着旧版网页，没发 nu：只知道掉了多少 */
       gotOpp = true;
     });
     o.conn.onEvent((e) => {
@@ -461,6 +481,7 @@ export function createArena(canvas, o) {
         fx.burst(opp.x, opp.y - 45, "#f3d27a", 18, 200); dummyIdle = 0;
       }
     }
+    for (const f of ALL) if (!f.remote) owed(f, dt, (n, k, q) => fx.num(f, n, k, q)); /* 掉了血、回了血但没跳过数字的（吸血、斩杀、复活、遁地回血……），这里补上 */
     camUpdate(dt);
     if (o.mode === "train") { stats.comboT -= dt; if (stats.comboT <= 0 && stats.combo) { stats.combo = 0; o.onStats && o.onStats(statView()); } }
     else if (R.phase === "fight" && DUO) { /* 2 对 2：一边两个人都倒下才算这回合输 */
@@ -492,7 +513,7 @@ export function createArena(canvas, o) {
       R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
       if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 3 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
     }
-    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 30; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char), tn: tintOf(me.char) }); } }
+    if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 30; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char), tn: tintOf(me.char), nu: packNums() }); } }
     fxUpdate(dt); announce();
   }
   /* 2 对 2 每帧：三个人机先想（挑目标、配合），再按“自己盯着的人排第一”的目标列表更新四个人 */
@@ -708,8 +729,9 @@ export function createArena(canvas, o) {
       } else { ctx.globalAlpha = Math.max(0, q.life * 1.8); ctx.fillStyle = q.col; ctx.fillRect(q.x, q.y, q.r, q.r); }
     }
     ctx.globalAlpha = 1; ctx.textAlign = "center";
+    const nz = CAM ? Math.max(0.85, Math.min(1.7, 1 / cineZ)) : 1; /* 镜头拉远时数字补大一点，手机上也看得清 */
     for (const t of fx.texts) {
-      ctx.globalAlpha = Math.min(1, t.life * 2); ctx.fillStyle = t.col;
+      ctx.globalAlpha = Math.min(1, t.life * 2); if (t.num) { drawNum(ctx, t, t.x, t.y, nz); continue; } ctx.fillStyle = t.col;
       ctx.font = t.big ? "bold 22px 'Songti SC',serif" : "bold 15px system-ui"; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 3;
       ctx.strokeText(t.t, t.x, t.y); ctx.fillText(t.t, t.x, t.y);
     }

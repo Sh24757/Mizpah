@@ -4,6 +4,7 @@
      brawl-men.js 3D 小人，brawl-fx.js 特效，brawl-gl.js 画 3D 的底子，brawl-menu.js 大厅和结算
    电脑：WASD 走，鼠标瞄准；左键 / J 攻击（按住连着打），右键 / U 大招（按住看范围，松手放），空格 / Shift / E 妙具
    手机：左摇杆走；「攻」「大招」点一下自动瞄，拖着自己瞄、松手出手；「妙」用妙具 */
+import { NUM, BIG_HIT, kindOf, owed, paid, watchHp, clearHp } from "./nums.js?v=1798521134"; /* 伤害数字的颜色 */
 import { sfx } from "./sfx.js?v=1798521134";
 import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798521134";
 import { skinOf } from "./skins.js?v=1798521134";
@@ -61,6 +62,7 @@ export function createBrawl(canvas, o) {
     const mine = KITS[(o.char || {}).id] ? o.char : CHARACTERS[0], others = o.foes ? o.foes.map((id) => CHARACTERS.find((c) => c.id === id)) : shuffle(CHARACTERS.filter((c) => KITS[c.id] && c.id !== mine.id));
     if (team) { const up = M.spawns.slice(0, 3), low = shuffle(M.spawns.slice(3)); low.forEach((at, i) => S.units.push(unit(i, i ? others[i - 1] : mine, at, 0, i === 0, BRAWL_LEVELS.normal))); up.forEach((at, i) => S.units.push(unit(3 + i, others[(2 + i) % others.length], at, 1, false, L))); }
     else shuffle(M.spawns).forEach((at, i) => S.units.push(unit(i, i ? others[(i - 1) % others.length] : mine, at, i, i === 0, L)));
+    if (!o.sim) for (const u of S.units) watchHp(u, 40);
     for (const c of M.crates) S.props.push({ kind: "crate", team: -1, x: c.x, y: c.y, X: c.X, Y: c.Y, r: 27, hp: 3000, max: 3000, shakeT: 0 }); for (const s of M.safes) S.props.push({ kind: "safe", team: s.team, x: s.x, y: s.y, X: s.X, Y: s.Y, r: 34, hp: LAMP, max: LAMP, lag: LAMP, shakeT: 0, warn: -9 });
     if (M.ball) S.ball = { x: M.ball.x, y: M.ball.y, z: 15, vx: 0, vy: 0, vz: 0, by: null, last: null, cool: 0, turn: 0, roll: 0 };
     if (!team) { const cx = Math.round(rand(-5, 5)), cy = Math.round(rand(-5, 5)), h = M.W / 2 - 3; S.fog = { on: false, n: 0, next: FOG.wait, L: 0, T: 0, R: 0, B: 0, to: [h + cx, h + cy, h - cx, h - cy], cx: (M.W / 2 + cx) * TILE, cy: (M.H / 2 + cy) * TILE, grow: 1 }; }
@@ -99,7 +101,7 @@ export function createBrawl(canvas, o) {
     ring(x, y, r, { u, once, ...h }) { const G = [], c = { x, y }; for (const v of foes(u)) { if (dist(c, v) > r + RAD * 0.8 || (once && once.has(v))) continue; if (hit(v, h.dmg, u, { ...h, ang: h.ang ?? ang(c, v) })) G.push(v); if (once) once.add(v); } props(u, h.dmg, (p) => dist(c, p) < r + p.r && !(once && once.has(p)) && (once && once.add(p), true)); return G; },
     shot(s) { const q = { z: HAND + (s.u ? s.u.z : 0), d: 0, r: 8, kb: 60, hits: new Set(), T: [], ...s }; S.shots.push(q); return q; },
     zone(z) { z.T = z.t; z.age = 0; z.gap = 0; S.zones.push(z); },
-    heal(u, n, by = u) { if (u.dead || !(n > 0)) return; const q = Math.min(n, u.max - u.hp); if (q < 1) return; u.hp += q; by.healed += q; if (q > 40 && (u.me || shown(u))) { E.tag(u, "+" + Math.round(q), "#7dff8a"); if (q > 200) E.fx({ t: 0.7, draw: (g, k) => F.heals(g, u.x, u.y, k) }); } E.snd(u)?.heal(); },
+    heal(u, n, by = u) { if (u.dead || !(n > 0)) return; const q = Math.min(n, u.max - u.hp); if (q < 1) return; u.hp += q; by.healed += q; if (q > 40 && (u.me || shown(u))) { u.gainNow = true; if (q > 200) E.fx({ t: 0.7, draw: (g, k) => F.heals(g, u.x, u.y, k) }); } E.snd(u)?.heal(); },
     shield(u, n, t, end = null, kind = "") { u.shield = Math.min(u.max * 0.6, u.shield + n); u.shieldT = t; u.shieldEnd = end; u.shieldKind = kind; },
     push(u, a, v, own) { u.kx += cos(a) * v; u.ky += sin(a) * v; if (!own && v >= 480) u.flyT = 0.5; },
     /* 只摆动作：T = [多久, 打出去的时候, 收手的时候] */
@@ -132,7 +134,7 @@ export function createBrawl(canvas, o) {
   /* 木箱和长明灯 */
   function props(u, dmg, inside) { for (const p of S.props.slice()) if (p.hp > 0 && p.team !== u.team && inside(p)) breakProp(p, dmg, u); }
   function breakProp(p, dmg, u) {
-    const safe = p.kind === "safe", n = Math.min(p.hp, dmg * HURT * (u ? (1 + 0.07 * u.lights) * (u.me && !o.auto ? 1 : u.L.pow) : 1)); p.hp -= n; p.shakeT = 0.14; E.burst(p.x, p.y, safe ? "#ffe59a" : "#c98645", 5, 170, 26); E.snd(u)?.hit(safe, "yanxin"); if (u) { u.seenT = Math.max(u.seenT, 1); if (safe) { u.dealt += n; if (u.charge < u.K.need) u.charge = Math.min(u.K.need, u.charge + 0.3); if (u.me) number(p, u, Math.round(n), false); } }
+    const safe = p.kind === "safe", n = Math.min(p.hp, dmg * HURT * (u ? (1 + 0.07 * u.lights) * (u.me && !o.auto ? 1 : u.L.pow) : 1)); p.hp -= n; p.shakeT = 0.14; E.burst(p.x, p.y, safe ? "#ffe59a" : "#c98645", 5, 170, 26); E.snd(u)?.hit(safe, "yanxin"); if (u) { u.seenT = Math.max(u.seenT, 1); if (safe) { u.dealt += n; if (u.charge < u.K.need) u.charge = Math.min(u.K.need, u.charge + 0.3); } if (u.me && n >= 1) number(p, u, Math.round(n), {}); }
     if (safe && p.hp > 0) { if (p.team === me().team && S.time - p.warn > 6) { p.warn = S.time; say("长明灯在挨打", "", 1.4); tone()?.flash(); } return; } if (p.hp > 0) return;
     S.props.splice(S.props.indexOf(p), 1); S.M.clearTile(p.X, p.Y); E.burst(p.x, p.y, safe ? "#ffe59a" : "#8f5a34", 18, 260, 24); E.burst(p.x, p.y, "#ffcf5a", 10, 190, 30); E.dust(p.x, p.y, 6);
     if (safe) { E.shake(p, 12, 2000); E.fx({ t: 0.8, draw: (g, k) => { F.shock(g, p.x, p.y, 260, k, "#ffd24a", 20, 60); F.beam(g, p.x, p.y, 50, k, "#ffe59a"); } }); E.snd(null)?.crack(); if (!S.over) endTeam(1 - p.team, "长明灯碎了"); return; }
@@ -140,7 +142,7 @@ export function createBrawl(canvas, o) {
   }
   function drop(x, y, kind, v0 = 0) { const a = rand(0, TAU), v = rand(60, 130) + v0; S.items.push({ kind, x, y, z: 26, vx: cos(a) * v, vy: sin(a) * v, vz: rand(130, 210), age: 0, ph: rand(0, 6) }); }
   function pick(u, i) {
-    if (i.kind === "light") { u.lights++; const m = Math.round(life(u.K) * 0.07); u.max += m; u.hp = Math.min(u.max, u.hp + m); if (u.me) E.tag(u, "灯火 +1", "#ffd24a"); }
+    if (i.kind === "light") { u.lights++; const m = Math.round(life(u.K) * 0.07); u.max += m; const g = u.gain; u.hp = Math.min(u.max, u.hp + m); u.gain = g; u.gainNow = false; if (u.me) E.tag(u, "灯火 +1", "#ffd24a"); }
     else if (i.kind === "med") E.heal(u, u.max * 0.35); else if (i.kind === "gem") { u.gems++; if (u.me) E.tag(u, "源晶 +1", "#e0a0ff"); }
     else { u.charge = Math.min(u.K.need, u.charge + u.K.need * 0.45); if (u.me) E.tag(u, "大招 +", "#7fc4ff"); }
     E.snd(u)?.coin(); E.burst(u.x, u.y, i.kind === "med" ? "#7dff8a" : i.kind === "star" ? "#7fc4ff" : i.kind === "gem" ? "#d088ff" : "#ffd24a", 8, 130, 30);
@@ -166,7 +168,7 @@ export function createBrawl(canvas, o) {
       const X = v.x - cos(a) * 14, Y = v.y - sin(a) * 14 + 6, c = u ? u.char.colors.glow : "#ffffff"; E.fx({ t: h.heavy ? 0.32 : 0.24, draw: (g, k) => F.pop(g, X, Y, 32, k, h.clang ? "#ffe9b8" : c, h.heavy ? 1.15 : 0.8) }); E.burst(v.x, v.y, h.clang ? "#ffe9b8" : c, h.heavy ? 8 : 4, h.heavy ? 240 : 170, 30); E.snd(v)?.hit(!!h.heavy, v.char.id); if (v.me) { S.shake = Math.max(S.shake, h.heavy ? 6 : 3); S.red = Math.min(1, S.red + 0.35); tone()?.hurt(); }
     }
     if (u) { u.dealt += all; if (!h.dot) { if (u.charge < u.K.need) { u.charge = Math.min(u.K.need, u.charge + (h.charge ?? 1)); if (u.me && u.charge >= u.K.need) { E.tag(u, "大招好了", "#ffd24a"); tone()?.empower(); } } if (u.K.deal) u.K.deal(E, u, v, h); } }
-    if ((u && u.me) || v.me) number(v, u, all, v.me); if (v.hp <= 0) die(v, u, h.by || u); return true;
+    number(v, u, all, h, n); if (v.hp <= 0) die(v, u, h.by || u); return true;
   }
   /* 伤害数字：同一个人很快又挨一下，就加在一起跳 */
   /* 飘着的字不叠在一起：新数字出来，挨着它的旧字往上让一行（ROW），慢慢挪；喊招的字自己找最上面的空。离人太高的早点淡掉。镜头斜着看，高 1 看着只有 0.55，往里 1 看着有 0.83 */
@@ -177,11 +179,16 @@ export function createBrawl(canvas, o) {
       const d = high(t) - top; if (d <= -ROW) continue; if (d >= ROW) break; if (!q.num || (d < 0 && !moved)) { q.z += (ROW + d) / 0.55; top = high(q); } else { t.push += (ROW - d) / 0.55; top = high(t); moved = true; }
     }
   }
-  /* 伤害的数字：自己打的单独一个，别人打的合成一个；挨得很近的几下加在一起 */
-  function number(v, u, n, mine) {
-    const my = u && u.me ? "my" : "others", P = v.num || (v.num = {}), q = P[my]; if (q && S.time - q.at < 0.34 && S.time - q.t0 < 0.9 && q.txt.life > 0) { q.n += n; q.at = S.time; q.txt.t = String(q.n); q.txt.life = q.txt.T; q.txt.pop = 0.12; return; }
-    const txt = E.text(v.x + rand(-8, 8), v.y, over(v), String(n), mine ? "#ff6a6a" : "#ffffff", false, true); txt.pop = 0.12; P[my] = { t0: S.time, at: S.time, n, txt };
+  /* 伤害的数字：谁打谁都跳（看得见的才跳）。自己打的单独一个，别人打的合成一个；挨得很近、同一种颜色的几下加在一起。
+     颜色（nums.js）：真伤白、重的那一下黄、别的红、全被护盾挡掉淡蓝。一下打掉一成半的血才放大。hurt：扣完护盾真的掉了多少 */
+  const inSight = (v) => { const e = S.eye || me(); return v.me || v === e || (dist(v, e) < 760 && (v.team == null || v.kind || shown(v) || v.hp <= 0)); };
+  function number(v, u, n, h = {}, hurt = n) {
+    if (o.sim) return; paid(v, hurt); if (!inSight(v)) return; const near = (u && u.me) || v.me, kind = hurt > 0 ? kindOf(h.pure, h.heavy) : "shield", big = !v.kind && n > v.max * BIG_HIT, s = big ? 27 : h.dot ? 14 : near ? 18 : 15;
+    const key = (u && u.me ? "my" : "others") + kind, P = v.num || (v.num = {}), q = P[key]; if (q && S.time - q.at < 0.34 && S.time - q.t0 < 0.9 && q.txt.life > 0) { q.n += n; q.at = S.time; q.txt.t = String(q.n); q.txt.life = q.txt.T; q.txt.pop = 0.12; q.txt.s = Math.max(q.txt.s, s); if (Math.abs(v.x - q.txt.x) + Math.abs(v.y - q.txt.y) > 60) { q.txt.x = v.x; q.txt.y = v.y; } return; }
+    const txt = E.text(v.x + rand(-8, 8), v.y, v.kind === "crate" ? 78 : over(v), String(n), NUM[kind], false, true); txt.s = s; txt.pop = 0.12; P[key] = { t0: S.time, at: S.time, n, txt };
   }
+  /* 回血（绿）、雾里掉血这些没跳过数字的，记着账，这里补 */
+  function settle(dt) { if (o.sim) return; for (const u of S.units) owed(u, dt, (n, kind) => { n = Math.round(n); if (n < 1 || (u.dead && kind === "heal") || !inSight(u)) return; const t = E.text(u.x + rand(-8, 8), u.y, over(u), (kind === "heal" ? "+" : "") + n, NUM[kind], false, true); t.s = u.me ? 17 : 14; t.pop = 0.1; }); }
   function hitMinion(m, u, h) {
     if (m.ko || m.inv > 0 || m.spawn > 0.2) return false; m.flashT = 0.12; m.inv = 0.4; m.x += cos(h.ang || 0) * 12; m.y += sin(h.ang || 0) * 12; E.burst(m.x, m.y, m.traitor ? "#ff7a7a" : "#cfffe0", 6, 150, 24); E.snd(u)?.hit(false, "kairi");
     if (!m.traitor && m.owner.kingT > 0) { E.text(m.x, m.y, 50, "不倒", "#ffd24a"); return true; } m.hits += h.heavy ? 2 : 1; if (u && u !== m.owner && u.charge < u.K.need) u.charge = Math.min(u.K.need, u.charge + 0.4 * (h.charge ?? 1)); if (m.hits >= 2) { m.ko = true; m.dieT = 0; } return true;
@@ -196,7 +203,7 @@ export function createBrawl(canvas, o) {
     const left = S.units.filter((q) => !q.dead); if (v.me) { S.eye = u && !u.dead ? u : left[0] || v; endSolo(v.place, by); } else { if (left.length === 1) endSolo(left[0].me ? 1 : 0); if (S.eye === v) S.eye = u && !u.dead ? u : left[0]; }
   }
   /* 3 对 3：倒下几秒后从自己那边再出来；刚出来有一小会儿打不到，一出手就没了 */
-  function back(u, quick) { Object.assign(u, { dead: false, deadT: 0, x: u.home.x, y: u.home.y, z: 0, vx: 0, vy: 0, kx: 0, ky: 0, hp: u.max, lag: u.max, ammo: u.K.ammo, reloadT: 0, dashCd: 0, act: null, run: null, dive: null, queue: null, stunT: 0, rootT: 0, slowT: 0, burnT: 0, weakT: 0, stealT: 0, sealT: 0, rockT: 0, guardT: 0, lockT: 0, armorT: 0, kingT: 0, rideT: 0, rageT: 0, quickT: 0, marks: 0, shield: 0, shieldEnd: null, spare: 0, hurtAt: -9, safeT: quick ? 0 : 2.4, ang: u.team ? Math.PI / 2 : -Math.PI / 2, jumped: true, k: {} }); if (quick) return; E.fx({ t: 0.7, draw: (g, k) => F.beam(g, u.x, u.y, 32, k, u.team === me().team ? "#6ab8ff" : "#ff7a6a") }); if (u.me) tone()?.revive(); }
+  function back(u, quick) { Object.assign(u, { dead: false, deadT: 0, x: u.home.x, y: u.home.y, z: 0, vx: 0, vy: 0, kx: 0, ky: 0, hp: u.max, lag: u.max, ammo: u.K.ammo, reloadT: 0, dashCd: 0, act: null, run: null, dive: null, queue: null, stunT: 0, rootT: 0, slowT: 0, burnT: 0, weakT: 0, stealT: 0, sealT: 0, rockT: 0, guardT: 0, lockT: 0, armorT: 0, kingT: 0, rideT: 0, rageT: 0, quickT: 0, marks: 0, shield: 0, shieldEnd: null, spare: 0, hurtAt: -9, safeT: quick ? 0 : 2.4, ang: u.team ? Math.PI / 2 : -Math.PI / 2, jumped: true, k: {} }); clearHp(u); if (quick) return; E.fx({ t: 0.7, draw: (g, k) => F.beam(g, u.x, u.y, 32, k, u.team === me().team ? "#6ab8ff" : "#ff7a6a") }); if (u.me) tone()?.revive(); }
 
   /* ================= 分出胜负 ================= */
   const worth = (u) => u.dealt / 700 + u.kills * 2.5 + u.healed / 900 + u.goals * 6 + u.gems * 0.6;
@@ -362,7 +369,7 @@ export function createBrawl(canvas, o) {
       i.age += dt; if (i.z > 0 || i.vz > 0) { i.vz -= 700 * dt; i.z += i.vz * dt; i.x += i.vx * dt; i.y += i.vy * dt; S.M.push(i, 12); if (i.z <= 0) { i.z = 0; i.vz = 0; } } if (i.age < 0.45 || still()) continue;
       let b = null, bd = i.kind === "gem" ? 60 : 74; for (const u of S.units) if (!u.dead && !u.dive) { const d = dist(u, i); if (d < bd && !(i.kind === "med" && u.hp >= u.max * 0.98)) { bd = d; b = u; } } if (b) { const a = ang(i, b); i.x += cos(a) * 330 * dt; i.y += sin(a) * 330 * dt; if (bd < 26) { i.gone = true; pick(b, i); } }
     } S.items = S.items.filter((i) => !i.gone);
-    fade(dt); if (S.over) { S.over.t += dt; if (!S.over.sent && S.over.t > (S.over.win > 0 ? 2.2 : 1.9)) { S.over.sent = true; o.hooks && o.hooks.onEnd && o.hooks.onEnd(S.over.data); }
+    settle(dt); fade(dt); if (S.over) { S.over.t += dt; if (!S.over.sent && S.over.t > (S.over.win > 0 ? 2.2 : 1.9)) { S.over.sent = true; o.hooks && o.hooks.onEnd && o.hooks.onEnd(S.over.data); }
       if (S.over.sent && !team && S.over.win < 0 && !S.over.done) { const q = S.units.filter((u) => !u.dead); if (q.length <= 1 && (S.over.tail = (S.over.tail || 0) + dt) > 1.6) { S.over.done = true; overFn && overFn(q[0] ? q[0].name : "雾"); } } } /* 我倒了以后，剩下的人也打完了 */
   }
   /* 光看不打的东西：特效、碎屑、字 */

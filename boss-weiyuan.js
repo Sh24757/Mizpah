@@ -63,7 +63,7 @@ export function weiyuanBoss(G) {
       S().slow = 0.6; S().flash = 0.35; S().shake = 14;
       text(f.x, f.y - f.h - 50, "分裂 · 不朽被分走了", "#ffe9a8", true);
       burst(f.x, f.y - f.h * 0.6, "#fff4c8", 40, 380, 0);
-      f.hp -= Math.round(f.maxHp * WEIYUAN.split);
+      const cut = Math.round(f.maxHp * WEIYUAN.split); f.hp -= cut; G.num(f.x, f.y - f.h - 24, cut, "hit");
       return false; // 这一刀照常算伤害
     }
     if (f.hitT <= 0) { text(f.x + rand(-20, 20), f.y - f.h - 20, "不朽", "#f3e2a8"); burst(f.x, f.y - f.h * 0.6, "#f3e2a8", 6, 140, 0); }
@@ -77,7 +77,7 @@ export function weiyuanBoss(G) {
     const fs = feasts();
     // 第二阶段回得慢一半，而且最多回到一半血（打掉的进度不会被整个回满）
     const cap = f.maxHp * (f.phase === 2 ? 0.5 : 1);
-    if (fs.length && f.hp < cap) { f.regenAcc += f.maxHp * WEIYUAN.regen * (G.regenK ? G.regenK() : 1) * fs.length * (f.phase === 2 ? 0.5 : 1) * dt; if (f.regenAcc >= 1) { const r = Math.floor(f.regenAcc); f.regenAcc -= r; f.hp = Math.min(cap, f.hp + r); } }
+    if (fs.length && f.hp < cap) { f.regenAcc += f.maxHp * WEIYUAN.regen * (G.regenK ? G.regenK() : 1) * fs.length * (f.phase === 2 ? 0.5 : 1) * dt; if (f.regenAcc >= 1) { const r = Math.floor(f.regenAcc); f.regenAcc -= r; f.hp = Math.min(cap, f.hp + r); G.foeHeal(f, r); } }
     // 宴肉慢慢长回来
     f.feastT -= dt;
     if (f.feastT <= 0) { f.feastT = WEIYUAN.feastEvery * (f.phase === 2 ? 0.8 : 1); const side = Math.random() < 0.5 ? -1 : 1; addFeast(f, clamp(f.x + side * rand(300, 700), 60, WD() - 60)); }
