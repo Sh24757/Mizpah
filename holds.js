@@ -98,6 +98,12 @@ const HOLD = {
     jump: (m) => ({ hand: [15, -58], w: 46 - m.up * 10, off: m.guard ? [17, -45] : null, tail: 24, lean: 9, tuck: 0.4 }),
     block: () => ({ hand: [4, -34], w: -3, off: [17, -42], tail: 22, lean: 4, leg: 0.85, y: 2 }) /* 举盾：矮下身子，矛收在腰边 */
   },
+  /* 凯里的「拜年队」：弯刀扛在肩上，刀尖朝后，另一只手背着；跑起来刀往前一指带着队伍走 */
+  "kairi-parade": {
+    idle: (m) => ({ hand: [15, -44 + m.b * 0.3], w: -58 + wob(m, 2, 1.5), off: [-14, -35], lean: -3, leg: 0.45 }),
+    run: (m) => ({ hand: [20, -58 + m.sn], w: -34 + m.sn * 3, off: [-13, -38], lean: 7 }),
+    jump: (m) => ({ hand: [15, -66], w: -70 - m.up * 10, off: [-15, -62], lean: 2, tuck: 0.35 })
+  },
   /* 未结的「烟花」：仙女棒斜斜举在身前，另一只手叉在背后；跑起来举过头顶往后拖着，跳起来举得高高的 */
   "weijie-firework": {
     idle: (m) => ({ hand: [20, -50 + m.b * 0.3], w: -40 + wob(m, 4, 1.8), off: [-15, -37], lean: 1, leg: 0.6 }),
@@ -153,7 +159,7 @@ for (const id in HOLD) { const h = HOLD[id].idle({ b: 0, an: 0, ph: 0, sn: 0, up
 const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5] };
 export const shaftOf = (ch) => SHAFT[ch.id] || null;
 
-const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : ch.id === "gaoerde" && skinOf(ch) === "ram" ? HOLD["gaoerde-ram"] : ch.id === "weijie" && skinOf(ch) === "firework" ? HOLD["weijie-firework"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
+const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : ch.id === "gaoerde" && skinOf(ch) === "ram" ? HOLD["gaoerde-ram"] : ch.id === "weijie" && skinOf(ch) === "firework" ? HOLD["weijie-firework"] : ch.id === "kairi" && skinOf(ch) === "parade" ? HOLD["kairi-parade"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
 export const holdsAim = (ch) => !!(ch && HOLD[ch.id] && HOLD[ch.id].aim); /* 瞄准时也有自己的姿势（喜灵） */
 export const hasHold = (ch) => !!(ch && HOLD[ch.id] && !ch.unarmed);
 const angle = (p, h) => { const dx = h[0] - p[0], dy = h[1] - p[1]; return [Math.atan2(dy, dx), Math.max(3, Math.min(22, Math.hypot(dx, dy)))]; };

@@ -2,6 +2,7 @@
 // 手下在凯里自己那台设备上算（人机、走位、出手、号令召回、倒戈）；联机对面只看快照（snap 里的 mn），
 // 对面打到手下时发 { k: "mhit", id } 事件回来，由凯里这边结算（arena.js）。
 import { sfx } from "./sfx.js?v=1798573871";
+import { drawParty } from "./newyear-kairi-fx.js?v=1798573871";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -64,6 +65,7 @@ export class Minion {
   }
 }
 
+const lit = (f) => (f._par ? "#ffd35a" : f.C.glow); /* 穿「拜年队」的时候，这些小光、小字是金的 */
 // 叫来一个手下（在凯里身后一点）
 export function summon(f, n = 1, temp = 0) {
   const K = kingOf(f);
@@ -73,7 +75,7 @@ export function summon(f, n = 1, temp = 0) {
     const x = clamp(f.x - f.face * rand(30, 70), 30, f.world.width - 30);
     const m = new Minion(f, f.minionSeq, x, f.belt ? clamp((f.z || 0) + rand(-30, 30), 0, f.belt.D) : 0);
     m.temp = temp; f.minions.push(m);
-    f.fx.burst(m.x, m.y - 30, f.C.glow, 12, 180);
+    f.fx.burst(m.x, m.y - 30, lit(f), 12, 180);
   }
 }
 export const loyal = (f) => (f.minions || []).filter((m) => !m.ko && !m.traitor);
@@ -92,13 +94,13 @@ export function gainHeart(f) {
   const K = kingOf(f);
   if (loyal(f).length >= K.max) { f.heart = 100; return; }
   f.heart = Math.min(100, (f.heart || 0) + K.heart);
-  if (f.heart >= 100) { f.heart = 0; summon(f, 1); if (!f.remote) { f.fx.text(f.x, f.y - 128, "聚人", f.C.glow); sfx.from(f).summon(); } }
+  if (f.heart >= 100) { f.heart = 0; summon(f, 1); if (!f.remote) { f.fx.text(f.x, f.y - 128, "聚人", lit(f)); sfx.from(f).summon(); } }
 }
 
 // 重击·号令：所有忠心的手下立刻闪回凯里身边（前面一个、后面一个、再前面一个），马上就能出刀
 export function command(f) {
   const K = kingOf(f), L = loyal(f);
-  if (f.cmdCd > 0) { if (!f.bot && !(f._cmdTip > f.anim)) { f._cmdTip = f.anim + 0.6; f.fx.text(f.x, f.y - 118, `号令 ${f.cmdCd.toFixed(1)}`, f.C.glow); } return false; }
+  if (f.cmdCd > 0) { if (!f.bot && !(f._cmdTip > f.anim)) { f._cmdTip = f.anim + 0.6; f.fx.text(f.x, f.y - 118, `号令 ${f.cmdCd.toFixed(1)}`, lit(f)); } return false; }
   if (!L.length) { if (!f.bot && !(f._cmdTip > f.anim)) { f._cmdTip = f.anim + 0.6; f.fx.text(f.x, f.y - 118, "没有手下", "#cfc7b0"); } return false; }
   if (f.busy() || (f.st === "attack" && f.move === "heavy")) return false;
   f.cmdCd = K.cmdCd; f.cmdAt = f.anim;
@@ -107,16 +109,16 @@ export function command(f) {
   L.forEach((m, i) => {
     const [dx, dzs] = slots[i % 3];
     const x = clamp(f.x + front * dx, 20, f.world.width - 20), z = f.belt ? clamp((f.z || 0) + dzs * 22, 0, f.belt.D) : 0;
-    f.fx.burst(m.x, m.y - 30, f.C.glow, 8, 140);
+    f.fx.burst(m.x, m.y - 30, lit(f), 8, 140);
     m.x = x; m.z = z; m.y = groundAt(m, z); m.vx = 0; m.swing = -1; m.recall = 0.3;
     m.atkCd = Math.min(m.atkCd, 0.15); m.face = front;
-    f.fx.burst(x, m.y - 30, f.C.glow, 10, 160);
+    f.fx.burst(x, m.y - 30, lit(f), 10, 160);
   });
   f.act = (f.act || 0) + 1; f.st = "attack"; f.move = "heavy"; f.t = 0; f.queued = false; f.hitSet = new Set(); f.slashed = true; f.enDone = true; f.segHits = new Set(); f.shot = true;
   f.M = { t: 0.32, a0: 0.08, a1: 0.12, rx: 0, ry: 0, dmg: 0, kb: 0, up: 0, step: 0, cc: false, cmd: true };
   f.vx = 0;
-  if (!f.remote) { f.fx.text(f.x, f.y - 128, "号令", f.C.glow, true); sfx.from(f).command(); }
-  f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.3, col: f.C.glow, R: 90 });
+  if (!f.remote) { f.fx.text(f.x, f.y - 128, "号令", lit(f), true); sfx.from(f).command(); }
+  f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.3, col: lit(f), R: 90 });
   return true;
 }
 
@@ -126,8 +128,8 @@ export function crown(f) {
   f.en -= 100; f.ultAt = f.anim; f.kingT = K.ultT; f.fx.flash = 0.18; f.fx.shake = 7;
   for (const m of loyal(f)) m.hits = 0;
   summon(f, K.max);
-  f.fx.text(f.x, f.y - 130, f.char.skill.name, f.C.glow, true);
-  f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.45, col: "#ffe08a", R: 150 }, { ring: true, x: f.x, y: f.y - 45, life: 0.3, col: f.C.glow, R: 90 });
+  f.fx.text(f.x, f.y - 130, f.char.skill.name, lit(f), true);
+  f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.45, col: "#ffe08a", R: 150 }, { ring: true, x: f.x, y: f.y - 45, life: 0.3, col: lit(f), R: 90 });
 }
 
 // 尘洛复刻称王：叫来 2 个临时手下（4.2 秒后散掉），这段时间不会倒、伤害 ×1.7（70% 威力）
@@ -201,7 +203,7 @@ function landHit(f, m, T, dmg) {
   const dir = Math.sign(T.x - m.x) || m.face;
   f.hit(T, { dmg, kb: 40, up: 0, dir, heavy: false, cc: false, minion: true, noRec: true, sx: m.x });
   if (!T.minion) f.gainEn(kingOf(f).en);
-  f.fx.slash(m.x, m.y - 32, dir, f.kingT > 0 ? "#ffe08a" : f.C.glow);
+  f.fx.slash(m.x, m.y - 32, dir, f.kingT > 0 ? "#ffe08a" : lit(f));
 }
 
 // 联机对面 / 回放：手下的位置照快照平滑过去
@@ -229,11 +231,11 @@ export function loadMinions(f, s, y) {
   for (const [id, x, dy, z, face, flags, hits] of list) {
     seen.add(id);
     let m = f.minions.find((q) => q.id === id && !q.ko);
-    if (!m) { m = new Minion(f, id, x, z); m.y = y + dy; m.spawn = 0.35; f.minions.push(m); f.fx.burst(x, y + dy - 30, f.C.glow, 10, 160); }
+    if (!m) { m = new Minion(f, id, x, z); m.y = y + dy; m.spawn = 0.35; f.minions.push(m); f.fx.burst(x, y + dy - 30, lit(f), 10, 160); }
     m.tx = x; m.ty = y + dy; m.tz = z; m.face = face; m.traitor = !!(flags & 1); m.temp = flags & 8 ? 1 : 0;
     if ((flags & 4) && m.swing < 0) { m.swing = 0; m.swung = true; } else if (!(flags & 4)) m.swing = -1;
     if (hits > m.hits) m.flashT = 0.12; m.hits = hits;
-    if ((flags & 2) && Math.abs(m.x - x) > 60) { f.fx.burst(m.x, m.y - 30, f.C.glow, 8, 140); m.x = x; m.y = y + dy; m.z = z; f.fx.burst(x, y + dy - 30, f.C.glow, 10, 160); }
+    if ((flags & 2) && Math.abs(m.x - x) > 60) { f.fx.burst(m.x, m.y - 30, lit(f), 8, 140); m.x = x; m.y = y + dy; m.z = z; f.fx.burst(x, y + dy - 30, lit(f), 10, 160); }
     else if (Math.abs(m.x - x) > 200) { m.x = x; m.y = y + dy; m.z = z; }
   }
   for (const m of f.minions) if (!m.ko && !seen.has(m.id)) m.die();
@@ -243,7 +245,7 @@ export function loadMinions(f, s, y) {
 // 分灵：半透明的小精灵（尖耳朵、短刃），倒戈的变红，称王时戴小金冠
 export function drawMinions(ctx, f) {
   if (!f.minions || !f.minions.length) return;
-  const K = kingOf(f);
+  const K = kingOf(f); if (f._par) { drawParty(ctx, f, K, (m) => groundAt(m, m.z)); return; } /* 「拜年队」：打灯笼、敲锣、舞狮（newyear-kairi-fx.js） */
   for (const m of f.minions) {
     const a = m.ko ? Math.max(0, 1 - m.dieT / 0.5) : Math.min(1, 1 - Math.max(0, m.spawn) / 0.35);
     if (a <= 0) continue;

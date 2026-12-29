@@ -28,6 +28,7 @@ export const SKIN_INFO = {
   lamb: { name: "暖绒", nick: "小绵羊", tag: "羊年", zoom: 0.88, side: 12, desc: () => "羊毛卷大衣，羊毛帽子上一对小弯角，脖子挂着小铃铛，披一条织着小羊的毯子。针换成大毛衣针，拖一根红毛线，扎中的地方炸开一团羊毛。闪避团成羊毛球滚过去，二段跳踩着小绵羊弹起来。补丁是一块块织出来的；大招一群小绵羊蹦出来，织好一条大毯子裹上身。" },
   harvest: { name: "丰年", nick: "麦子", tag: "岩谷专属", zoom: 0.86, desc: () => "放下刀以后的岩谷：麦穗编的王冠，稻草蓑衣当王袍，那把戏刃打弯了，成了割麦子的镰刀。怒气越多蓑衣越黄，满了草尖烧起来。戏刃先弹一道墨线，刀照着线走；止戈是落日底下一整片麦子，一刀割倒。闪避留个稻草人，惊起几只麻雀。" },
   firework: { name: "烟花", nick: "跨年", tag: "元旦", zoom: 0.86, desc: () => "跨年夜的未结：夜空色长衣绣着一朵朵烟花，大红围巾，背上插着三支烟花，细剑换成一根噼里啪啦的仙女棒。普攻一刀三响，红、金、蓝各炸一朵。第二条命就是跨年：存下时身后亮起一面钟，停在差一分零点；倒下那一刻零点到了，他在满天烟花里站起来。强化时脚边喷泉、身后接连放花。闪避骑着一支烟花窜出去。" },
+  parade: { name: "拜年队", nick: "领队", tag: "元旦", zoom: 0.8, desc: () => "过年的精灵王领着队伍去拜年：大红王袍滚金边，绒球冠上两根长翎子，弯刀拖一条红绸。叫来的分灵各有差事，一个打灯笼，一个敲锣，一个舞狮。打中贴一张斗方：福、春、吉、喜。号令是一声大鼓，队伍立刻到齐。称王时一条金龙绕着凯里转，两边垂下春联。闪避铺开一卷红毯，二段跳踩一面小鼓。" },
   ram: { name: "守岁", nick: "大公羊", tag: "羊年", zoom: 0.84, side: 6, desc: () => "除夕夜还守着门的高尔德：一对卷起来的大羊角，铜打的羊脸遮着半张脸，肩上一大领长羊毛。盾是一扇朱红大门，硬化几层就亮几排门钉；举盾存下的伤害，让羊角从根往尖亮起来。短矛挂一盏红灯笼。大招从地里立起一座城门，六秒到了门一开，一头大公羊冲出去撞人。闪避从这扇门进、那扇门出。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
   illustrated: { name: "手绘版", tag: "专属造型", desc: (c) => `${c.name}的平涂手绘皮肤，${ILLUSTRATED_LOOKS[c.id]}。` },
@@ -40,7 +41,7 @@ export const SKIN_INFO = {
 
 /* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」20 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 } /* 「拜年队」：等站长定价，还没推 */, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -70,6 +71,7 @@ export function allSkinsFor(c, all) {
   if (c?.id === "lenie") choices.push("aurora"); /* 样子在 winter-aurora.js，特效在 winter-aurora-fx.js */
   if (c?.id === "gaoerde") choices.push("ram"); /* 羊年第二款「守岁」：样子在 newyear-gaoerde.js，特效在 newyear-gaoerde-fx.js */
   if (c?.id === "weijie") choices.push("firework"); /* 元旦的「烟花」：样子在 newyear-weijie.js，特效在 newyear-weijie-fx.js */
+  if (c?.id === "kairi") choices.push("parade"); /* 元旦的「拜年队」：样子在 newyear-kairi.js，分灵和特效在 newyear-kairi-fx.js */
   if (c?.id === "yangu") choices.push("harvest"); /* 「丰年」：样子在 harvest-yangu.js，特效在 harvest-yangu-fx.js */
   if (c && (canUseFrameSkin || all) && ANIM[c.id]) choices.push("anim");
   if (c && ART[c.id + "3d"]) choices.push("art3d");

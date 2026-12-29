@@ -573,7 +573,7 @@ function analyzeKit(char, A) {
 function kingKit(char, A) {
   const K = { ...KING_DEF, ...char.king }, hit = hitter(A);
   let heart = 0, minions = [], cmdCd = 0, kingT = 0, turnArmed = true, lastAct = -1, nid = 0;
-  const world = { ground: 0 };
+  const world = { ground: 0 }, lit = () => (A.P()._par ? "#ffd35a" : char.colors.glow); /* 穿「拜年队」的时候小光、小字是金的 */
   const loyal = () => minions.filter((m) => !m.ko && !m.traitor);
   const max = () => (A.m().k_more ? 5 : K.max), hits = () => K.hits + (A.m().k_loyal ? 2 : 0); /* 天赋·聚众、死忠 */
   const tough = { ...char, king: { ...char.king, hits: K.hits + 2 } };
@@ -593,27 +593,27 @@ function kingKit(char, A) {
     const P = A.P();
     for (let i = 0; i < n && loyal().length < max(); i++) {
       const m = new Minion(clamp(P.x - P.face * (40 + 26 * loyal().length), 20, A.WORLD() - 20), P.y); minions.push(m);
-      A.burst(m.x, m.y - 30, char.colors.glow, 12, 180);
+      A.burst(m.x, m.y - 30, lit(), 12, 180);
     }
   }
   return {
-    ready() { cmdCd = 0; }, count: () => loyal().length, kingOn: () => kingT > 0, armored: () => !!A.m().k_king && kingT > 0, /* 天赋·同心、万王之王（boons.js 用） */
+    ready() { cmdCd = 0; }, count: () => loyal().length, kingOn: () => kingT > 0, party: () => [kingT, cmdCd], armored: () => !!A.m().k_king && kingT > 0, /* 天赋·同心、万王之王（boons.js 用） */
     melee() {
       const P = A.P();
       if (P.act === lastAct || !/^(l[1-3]|air|dash)$/.test(P.move || "")) return;
       lastAct = P.act; heart += K.heart;
-      if (heart >= 100) { heart -= 100; if (loyal().length < max()) { summon(1); A.text(P.x, P.y - 120, "聚人", char.colors.glow); } }
+      if (heart >= 100) { heart -= 100; if (loyal().length < max()) { summon(1); A.text(P.x, P.y - 120, "聚人", lit()); } }
     },
     heavy(down) {
       const P = A.P(), S = A.S();
       if (!down || S.over) return true;
       if (cmdCd > 0) { A.text(P.x, P.y - 118, `号令 ${cmdCd.toFixed(1)}`, "#d8f0e0"); return true; }
       const L = loyal(); if (!L.length) { A.text(P.x, P.y - 118, "还没有手下", "#d8f0e0"); return true; }
-      cmdCd = A.cd(A.m().k_call ? 2 : K.cmdCd); if (A.m().refund && Math.random() < 0.3) { cmdCd = 0; A.text(P.x, P.y - 142, "余波", "#b4f9e6"); } /* 天赋·余波 */ A.text(P.x, P.y - 125, "号令", char.colors.glow, true); A.B().heavy({ force: true });
+      cmdCd = A.cd(A.m().k_call ? 2 : K.cmdCd); if (A.m().refund && Math.random() < 0.3) { cmdCd = 0; A.text(P.x, P.y - 142, "余波", "#b4f9e6"); } /* 天赋·余波 */ A.text(P.x, P.y - 125, "号令", lit(), true); A.B().heavy({ force: true });
       L.forEach((m, i) => {
-        A.burst(m.x, m.y - 30, char.colors.glow, 8, 140);
+        A.burst(m.x, m.y - 30, lit(), 8, 140);
         m.x = clamp(P.x + (i % 2 === 0 ? 1 : -1) * P.face * (40 + 22 * Math.floor(i / 2)), 20, A.WORLD() - 20); m.y = P.y; m.face = i % 2 === 0 ? P.face : -P.face;
-        m.atkCd = 0; m.swing = 0; m.swung = false; m.rush = !!A.m().k_call; /* 天赋·急令：这一刀翻倍 */ A.burst(m.x, m.y - 30, char.colors.glow, 10, 160);
+        m.atkCd = 0; m.swing = 0; m.swung = false; m.rush = !!A.m().k_call; /* 天赋·急令：这一刀翻倍 */ A.burst(m.x, m.y - 30, lit(), 10, 160);
       });
       return true;
     },
@@ -621,7 +621,7 @@ function kingKit(char, A) {
       const P = A.P(), S = A.S();
       if (S.over || P.en < 100 || ["hurt", "skill", "aim"].includes(P.st)) return true;
       P.en -= 100; P.ultAt = P.anim; kingT = A.m().k_king ? 12 : K.ultT; summon(max()); S.flash = 0.18; S.shake = 6; sfx.skill(char.id); A.B().ult();
-      A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true); A.burst(P.x, P.y - 40, "#ffe08a", 24, 240, 0);
+      A.text(P.x, P.y - 130, char.skill.name, lit(), true); A.burst(P.x, P.y - 40, "#ffe08a", 24, 240, 0);
       return true;
     },
     tick(dt) {
@@ -679,7 +679,7 @@ function kingKit(char, A) {
     drawUnder(ctx, cam) {
       if (!minions.length) return;
       const P = A.P(); ctx.save(); ctx.translate(-cam, 0);
-      drawMinions(ctx, { minions, kingT, anim: P.anim, C: char.colors, char: A.m().k_loyal ? tough : char });
+      drawMinions(ctx, { minions, kingT, anim: P.anim, C: char.colors, _par: P._par, char: A.m().k_loyal ? tough : char });
       ctx.restore();
     },
     hud(ctx, x, y) { bar(ctx, x, y, 110, heart / 100, "#bfe8c8", `人心 · 手下 ${loyal().length}/${max()}${cmdCd > 0 ? " · 号令 " + cmdCd.toFixed(1) : ""}${kingT > 0 ? " · 称王 " + kingT.toFixed(1) : ""}`); }

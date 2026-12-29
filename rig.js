@@ -13,6 +13,7 @@ import "./winter-lamb.js?v=1798573871";
 import "./harvest-yangu.js?v=1798573871"; /* 岩谷的「丰年」 */
 import "./newyear-gaoerde.js?v=1798573871"; /* 高尔德的「守岁」 */
 import "./newyear-weijie.js?v=1798573871"; /* 未结的「烟花」 */
+import "./newyear-kairi.js?v=1798573871"; /* 凯里的「拜年队」 */
 import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798573871";
 import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798573871";
 // 角色骨架动画：竞技场和闯关共用。
