@@ -40,6 +40,7 @@ import { lambBack, lambUnder, lambOver, lambHit } from "./winter-lamb-fx.js?v=17
 import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798567344"; /* 藤希的「鹿铃」：牵着的驯鹿 */
 import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798567344"; /* 岩谷的「丰年」 */
 import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798567344"; /* 高尔德的「守岁」 */
+import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798567344"; /* 未结的「烟花」 */
 import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798567344"; /* 天赋：有哪些 */
 import { boonKit } from "./boons.js?v=1798567344"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
@@ -918,7 +919,7 @@ export function createGame(canvas, char, hooks = {}) {
       dmg = v < 0.5 ? 0 : Math.max(1, Math.round(v));
     }
     f.hp -= dmg; if (K && K.dealt) K.dealt(f, dmg); f.hitT = 0.12;
-    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._deer && main && dmg > 0) deerHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._lamb && main && dmg > 0) lambHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._ram && main && dmg > 0) ramHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._har && main && dmg > 0) harvestHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir, !!pure);
+    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._deer && main && dmg > 0) deerHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._lamb && main && dmg > 0) lambHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._fw && main && dmg > 0) fwHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); if (P._ram && main && dmg > 0) ramHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._har && main && dmg > 0) harvestHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir, !!pure);
     if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; if (P._hare) hareHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); } // 闲材：灼烧
     addPts(dmg); S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
     if (!p().enDone) { p().enDone = true; gainEn(enFor(p().move === "heavy" || p().st === "land") * S.mods.energy); } // 一次出招只算一次
@@ -1198,7 +1199,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
     if (!P.ground && !P.climb && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover" && !P.swim) { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
-      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter", "deer", "lamb", "harvest", "ram"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
+      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter", "deer", "lamb", "harvest", "ram", "firework"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8 && !P._sled) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: glowOf(P, C.glow), r: 3 });
     }
     const oldX=P.x;
@@ -1594,8 +1595,9 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.joy) { P._sled = skinOf(char) === "winter"; if (P._sled) sledUnder(ctx, P, S.cam); } /* 「糖霜」闪避坐的雪橇 */
     if (char.mend) { sfx.dress(char.id, P._lamb && "pulis-lamb"); if (P._lamb) lambUnder(ctx, P, S.cam, LAMB_OPT); } /* 「暖绒」的特效 */
     if (char.wrath) { P._har = skinOf(char) === "harvest"; sfx.dress(char.id, P._har && "yangu-harvest"); if (P._har) harvestUnder(ctx, P, S.cam); } /* 「丰年」的特效 */
+    if (char.lifeSkill) { P._fw = skinOf(char) === "firework"; sfx.dress(char.id, P._fw && "weijie-firework"); if (P._fw) fwUnder(ctx, P, S.cam); } /* 「烟花」的特效 */
     if (char.guard) { P._ram = skinOf(char) === "ram"; sfx.dress(char.id, P._ram && "gaoerde-ram"); if (P._ram) ramUnder(ctx, P, S.cam); } /* 「守岁」的特效 */
-    drawBody(); if (P._ram) ramOver(ctx, P, S.cam); if (P._har) harvestOver(ctx, P, S.cam); if (P._sled) sledOver(ctx, P, S.cam); if (P._lamb) lambOver(ctx, P, S.cam, LAMB_OPT); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
+    drawBody(); if (P._fw) fwOver(ctx, P, S.cam); if (P._ram) ramOver(ctx, P, S.cam); if (P._har) harvestOver(ctx, P, S.cam); if (P._sled) sledOver(ctx, P, S.cam); if (P._lamb) lambOver(ctx, P, S.cam, LAMB_OPT); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
   }
   function drawBody() {
     const P = p(), at = K && K.place ? K.place() : null, x = (at ? at.x : P.x) - S.cam, y = at ? at.y : P.y, f = P.face; /* place：喜灵被百衲衣裹走的那一下，人还画在原来的地方 */
@@ -1605,11 +1607,11 @@ export function createGame(canvas, char, hooks = {}) {
       ctx.beginPath(); ctx.moveTo(x, y - 50); ctx.lineTo(x + dx * 170, y - 50 + dy * 170); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.arc(x, y - 50, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - k)); ctx.stroke(); ctx.restore();
     }
-    if (P.spareLife && P.hp > 0) { // 未结存着的第二条命：头顶一圈淡光
+    if (P.spareLife && P.hp > 0 && !P._fw) { // 未结存着的第二条命：头顶一圈淡光
       ctx.save(); ctx.strokeStyle = `rgba(159,209,255,${0.45 + 0.25 * Math.sin(S.time * 4)})`; ctx.lineWidth = 2.5; ctx.shadowColor = "#9fd1ff"; ctx.shadowBlur = 8;
       ctx.beginPath(); ctx.ellipse(x, y - 98, 13, 4, 0, 0, 7); ctx.stroke(); ctx.restore();
     }
-    if (P.buffT > 0 && P.hp > 0) { // 未结强化中
+    if (P.buffT > 0 && P.hp > 0 && !P._fw) { // 未结强化中
       ctx.save(); ctx.globalAlpha = 0.18 + 0.1 * Math.sin(S.time * 16); ctx.fillStyle = "#ffe08a"; ctx.shadowColor = "#ffe08a"; ctx.shadowBlur = 24;
       ctx.beginPath(); ctx.ellipse(x, y - 42, 32, 54, 0, 0, 7); ctx.fill(); ctx.restore();
     }
@@ -2105,6 +2107,7 @@ export function createGame(canvas, char, hooks = {}) {
     part(() => WY.drawUnder(ctx, S.cam, S.time)); // 伪源：连接花的丝、肉浪、分裂花
     if (S.big) part(() => FO.under(ctx, S.cam, W, S.time)); /* 地上的火、冰锥的影子、瞄准线、土包 */
     if (p()._aur) part(() => auroraBack(ctx, p(), S.cam)); /* 「极光」大招的帘子：在怪后面 */
+    if (p()._fw) part(() => fwBack(ctx, p(), S.cam, RAM_OPT)); /* 「烟花」：钟、大烟花、喷泉，在怪后面 */
     if (p()._ram) part(() => ramBack(ctx, p(), S.cam, RAM_OPT)); /* 「守岁」：城门、闪避的门，在怪后面 */
     if (p()._har) part(() => harvestBack(ctx, p(), S.cam, HAR_OPT)); /* 「丰年」：落日和后面那排麦子，在怪后面 */
     if (p()._deer && K && K.ram) part(() => deerBack(ctx, p(), S.cam, DEER_OPT)); /* 「鹿铃」的驯鹿：在怪后面，不挡人 */

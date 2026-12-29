@@ -109,6 +109,7 @@ VOICE["tengxi-deer"] = { sw: 1500, q: 0.6, ring: 0, tint: "triangle", pitch: 587
 VOICE["pulis-lamb"] = { sw: 1050, q: 0.5, ring: 0, tint: "triangle", pitch: 440, el: "wool", motif: [1, 1.25, 1.5] }; /* 普利斯的「暖绒」：软乎乎的羊毛声，带一颗小铃铛 */
 VOICE["yangu-harvest"] = { sw: 1650, q: 0.5, ring: 1240, rv: 0.018, tint: "triangle", pitch: 330, el: "grain", motif: [1, 1.25, 1.5] }; /* 岩谷的「丰年」：镰刀割麦子的唰唰声、麦粒撒一地 */
 VOICE["gaoerde-ram"] = { sw: 820, q: 0.7, ring: 640, rv: 0.02, tint: "triangle", pitch: 262, el: "gate", motif: [1, 1.5, 2] }; /* 高尔德的「守岁」：门环、门板的声音 */
+VOICE["weijie-firework"] = { sw: 2300, q: 0.7, ring: 0, tint: "triangle", pitch: 659, el: "spark", motif: [1, 1.26, 1.5] }; /* 未结的「烟花」：仙女棒噼里啪啦 */
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
 
@@ -123,6 +124,7 @@ function tail(el, k = 1) {
   else if (el === "crown") tn({ dur: 0.1, f: 1568, f1: 1760, vol: 0.02 * k, a: 0.01 });
   else if (el === "bells") { nz({ dur: 0.16, f: 3000, type: "highpass", q: 0.4, vol: 0.035 * k, a: 0.03 }); for (let i = 0; i < 2; i++) tn({ at: 0.02 + i * 0.05, dur: 0.12, f: rnd(2300, 2700) + i * 420, vol: 0.012 * k, a: 0.002 }); }
   else if (el === "wool") { nz({ dur: 0.12, f: 700, f1: 380, type: "lowpass", vol: 0.08 * k, a: 0.02 }); tn({ at: 0.03, dur: 0.11, f: rnd(1700, 1860), vol: 0.012 * k, a: 0.002 }); }
+  else if (el === "spark") for (let i = 0; i < 6; i++) nz({ at: rnd(0, 0.13), dur: 0.012, f: rnd(3600, 6800), q: 2.2, vol: 0.05 * k, a: 0.001 });
   else if (el === "gate") { tn({ at: 0.02, dur: 0.12, f: rnd(980, 1060), f1: 960, vol: 0.014 * k, a: 0.002 }); nz({ dur: 0.1, f: 420, type: "lowpass", vol: 0.09 * k, a: 0.012 }); }
   else if (el === "grain") { nz({ dur: 0.12, f: 4200, f1: 2600, q: 0.6, vol: 0.06 * k, a: 0.012 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0.02, 0.16), dur: 0.012, f: rnd(3000, 5200), q: 2.6, vol: 0.035 * k, a: 0.001 }); }
   else if (el === "joy") tn({ dur: 0.09, f: 1397, f1: 1865, type: "triangle", vol: 0.02 * k, a: 0.01 });
@@ -166,6 +168,18 @@ function harvest(k) {
   else if (k === "birds") { for (let i = 0; i < 7; i++) nz({ at: 0.02 + i * 0.042, dur: 0.028, f: 900, f1: 500, q: 0.9, vol: 0.07 * (1 - i * 0.1), a: 0.006 }); for (const [at, f] of [[0.05, 3500], [0.13, 4100], [0.27, 3700]]) tn({ at, dur: 0.05, f, f1: f * 0.8, vol: 0.017, a: 0.004 }); }
   else if (k === "beam") { tn({ dur: 0.08, f: 330, f1: 190, type: "triangle", vol: 0.13, a: 0.001 }); nz({ dur: 0.03, f: 1500, q: 1.4, vol: 0.09, a: 0.001 }); }
   else { nz({ dur: 0.42, f: 420, f1: 1700, type: "lowpass", vol: 0.2, a: 0.09 }); patter(9, 0.08, 0.4, 0.09); }
+}
+/* 「烟花」：pop 普攻一响（n 第几响，一响比一响低）、bang 重的一响、launch 窜出去、spin 地老鼠、save 钟一格一格走、year 零点：钟声 + 满天烟花、show 强化连着放、out 灭了 */
+function crackers(k, n = 0) {
+  const crack = (at, d, m, v) => { for (let i = 0; i < m; i++) nz({ at: at + d * (i + rnd(0, 0.8)) / m, dur: 0.012, f: rnd(3000, 6800), q: 2, vol: v * (1 - 0.6 * i / m), a: 0.001 }); }, boom = (at, v, f = 95) => { tn({ at, dur: 0.24, f, f1: f * 0.42, vol: v, a: 0.002 }); nz({ at, dur: 0.12, f: 900, f1: 260, type: "lowpass", vol: v * 1.15, a: 0.002 }); }, whee = (at, d, v, a = 620, b = 1900) => tn({ at, dur: d, f: a, f1: b, vol: v, a: 0.02 });
+  if (k === "pop") { boom(0, 0.12, [190, 165, 130][n % 3]); crack(0.02, 0.09, 4, 0.05); }
+  else if (k === "bang") { boom(0, 0.24, 105); crack(0.04, 0.24, 9, 0.07); }
+  else if (k === "launch") { nz({ dur: 0.3, f: 900, f1: 3200, q: 0.6, vol: 0.13, a: 0.02 }); whee(0.01, 0.26, 0.03); crack(0.04, 0.24, 6, 0.04); }
+  else if (k === "spin") { tn({ dur: 0.34, f: 520, f1: 980, type: "sawtooth", lp: 1600, vol: 0.03, a: 0.01, vib: [32, 140] }); crack(0, 0.3, 9, 0.05); }
+  else if (k === "save") { for (let i = 0; i < 6; i++) tn({ at: 0.1 + i * 0.09, dur: 0.03, f: i % 2 ? 1560 : 1900, type: "square", lp: 3200, vol: 0.028, a: 0.001 }); tn({ at: 0.66, dur: 0.9, f: 523, vol: 0.05, a: 0.003 }); tn({ at: 0.66, dur: 0.6, f: 1310, vol: 0.02, a: 0.003 }); crack(0.7, 0.3, 6, 0.035); }
+  else if (k === "year") { for (const [f, v, d] of [[262, 0.1, 1.7], [392, 0.05, 1.3], [660, 0.034, 1], [1047, 0.02, 0.7]]) tn({ dur: d, f, vol: v, a: 0.003 }); boom(0.26, 0.34, 78); crack(0.32, 0.5, 14, 0.07); for (const [at, v] of [[0.5, 0.16], [0.68, 0.18]]) { whee(at - 0.2, 0.18, 0.016); boom(at, v, 100); crack(at + 0.05, 0.32, 8, 0.045); } }
+  else if (k === "show") { nz({ dur: 0.5, f: 2600, f1: 5200, type: "highpass", vol: 0.05, a: 0.05 }); for (let i = 0; i < 3; i++) { boom(0.06 + i * 0.3, 0.13, 120 - i * 10); crack(0.1 + i * 0.3, 0.2, 5, 0.04); } }
+  else nz({ dur: 0.5, f: 2400, f1: 500, q: 0.5, vol: 0.07, a: 0.01 });
 }
 /* 「守岁」：hit 门环「当」一下、thump 羊角顶上去、clank 举着门挡一下、bong 城门挡一下、plant 门往地上一杵、shut 关门、open 开门、rock 蹄子踩石头、full 门钉全亮、charge 城门打开大公羊冲出去 */
 function gateway(k) {
@@ -214,6 +228,7 @@ function ult(el, id) {
   else if (el === "bells") { /* 「鹿铃」乘风：鹿抬起前腿一跺，铃铛响成一片，鹿群从身后跑过去 */
     nz({ dur: 1.1, f: 420, f1: 2600, q: 0.5, vol: 0.17, a: 0.32 }); [587, 880, 1175].forEach((f, i) => tn({ at: 0.02 + i * 0.07, dur: 0.6, f, type: "triangle", vol: 0.034, a: 0.02 })); for (let i = 0; i < 16; i++) { const f = (i % 2 ? 2637 : 2093) * rnd(0.985, 1.015), v = 0.02 * Math.sin(Math.PI * (i + 1) / 17) + 0.004; tn({ at: 0.03 + i * 0.066, dur: 0.12, f, vol: v, a: 0.002 }); tn({ at: 0.03 + i * 0.066, dur: 0.07, f: f * 2.76, vol: v * 0.35, a: 0.002 }); }
     for (let i = 0; i < 22; i++) { const at = 0.16 + i * 0.045 + rnd(0, 0.02), v = 0.085 * Math.sin(Math.PI * (i + 1) / 23); tn({ at, dur: 0.06, f: rnd(170, 270), f1: 110, type: "triangle", vol: v, a: 0.001 }); if (i % 2) nz({ at, dur: 0.03, f: 900, q: 1, vol: v * 0.8, a: 0.001 }); } }
+  else if (el === "spark") {} /* 「烟花」：大招的声音自己放（crackers 的 save / show） */
   else if (el === "gate") { /* 「守岁」：地底下轰隆隆升起一座城门，落定「咚」的一声，除夕的钟敲两下 */
     nz({ dur: 0.34, f: 150, f1: 420, type: "lowpass", vol: 0.34, a: 0.06 }); tn({ dur: 0.3, f: 52, f1: 74, vol: 0.2, a: 0.04 }); tn({ at: 0.22, dur: 0.4, f: 96, f1: 48, vol: 0.32, a: 0.002 }); nz({ at: 0.22, dur: 0.12, f: 620, type: "lowpass", vol: 0.3, a: 0.002 });
     for (const [at, v] of [[0.26, 1], [0.82, 0.6]]) [[196, 0.09, 1.5], [294, 0.045, 1.2], [494, 0.03, 0.9], [784, 0.016, 0.6]].forEach(([f, w, d]) => tn({ at, dur: d, f, vol: w * v, a: 0.004 })); }
@@ -291,6 +306,7 @@ export const sfx = {
   deer: ev((k) => { if (!throttle("deer-" + k, k === "hit" || k === "thump" ? 55 : 90)) deer(k); }), /* 藤希的「鹿铃」 */
   wool: ev((k) => { if (!throttle("wool-" + k, k === "hit" || k === "thump" ? 55 : 120)) wool(k); }), /* 普利斯的「暖绒」 */
   harvest: ev((k) => { if (!throttle("harvest-" + k, k === "hit" || k === "ink" || k === "thump" ? 55 : 90)) harvest(k); }), /* 岩谷的「丰年」 */
+  firework: ev((k, n) => { if (!throttle("fw-" + k, k === "pop" ? 34 : 90)) crackers(k, n); }), /* 未结的「烟花」 */
   gate: ev((k) => { if (!throttle("gate-" + k, k === "hit" || k === "thump" ? 55 : 90)) gateway(k); }), /* 高尔德的「守岁」 */
   ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */
   paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
