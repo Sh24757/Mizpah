@@ -10,8 +10,8 @@
      tick 每一帧；hurt 挨打前（改 h.dmg，返回 false = 这一下不算）；deal 打中以后；mul 伤害倍数；down 要倒下时（返回 true = 没倒）
      wantSup 人机什么时候放大招（返回 [角度, 落点偏移]），wantDash 人机什么时候用妙具（in 冲上去 / out 躲开）
    E 是 brawl.js 给的工具箱（打扇形、打一条线、丢东西、地上留一片、击退、眩晕、减速、灼烧、护盾、特效……），画特效的小函数在 brawl-fx.js。 */
-import * as F from "./brawl-fx.js?v=1798524070";
-import { WRATH_DEF } from "./yangu.js?v=1798524070";
+import * as F from "./brawl-fx.js?v=1798567344";
+import { WRATH_DEF } from "./yangu.js?v=1798567344";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, cos = Math.cos, sin = Math.sin, { ink, out } = F;
 const HAND = 27; /* 出手的地方离地多高 */

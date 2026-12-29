@@ -6,20 +6,20 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798524070"; /* 高尔德的「守岁」 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798524070";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798524070";
-import { mendOf } from "./pulis.js?v=1798524070";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798524070";
-import { skinOf } from "./skins.js?v=1798524070";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798524070";
-import { sledPose } from "./winter-sled.js?v=1798524070";
-import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798524070"; /* 普利斯的「暖绒」 */
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798524070"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798524070";
-import { dashPose } from "./moves.js?v=1798524070";
-import { KEEP } from "./cloud.js?v=1798524070";
-import { sfx } from "./sfx.js?v=1798524070";
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798567344"; /* 高尔德的「守岁」 */
+import { guardMv, drawWall } from "./gaoerde.js?v=1798567344";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798567344";
+import { mendOf } from "./pulis.js?v=1798567344";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798567344";
+import { skinOf } from "./skins.js?v=1798567344";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798567344";
+import { sledPose } from "./winter-sled.js?v=1798567344";
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798567344"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798567344"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798567344";
+import { dashPose } from "./moves.js?v=1798567344";
+import { KEEP } from "./cloud.js?v=1798567344";
+import { sfx } from "./sfx.js?v=1798567344";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);

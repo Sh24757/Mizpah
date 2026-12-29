@@ -1,23 +1,23 @@
-import {avatar} from "./profile.js?v=1798524070";
-import { keyAction } from "./keybinds.js?v=1798524070";
+import {avatar} from "./profile.js?v=1798567344";
+import { keyAction } from "./keybinds.js?v=1798567344";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798524070";
-import { h, toast } from "./util.js?v=1798524070";
-import { touchControls, schemeToggle } from "./controls.js?v=1798524070";
-import { poolOf, allOf } from "./talents.js?v=1798524070";
-import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798524070";
-import { newRun, endRun, noteRun, payRun, peekRun, claimRuns, lootText } from "./run-gems.js?v=1798524070";
-import { questWatch, questOver, questPause, questsReady, onQuests, doneText } from "./quests.js?v=1798524070";
-import { skinToggle, speedToggle } from "./skins.js?v=1798524070";
-import { openDawn } from "./dawn.js?v=1798524070";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798524070";
-import { lungeToggle } from "./settings.js?v=1798524070";
-import { sfxToggle } from "./sfx.js?v=1798524070";
-import { AID, aidShop, reviveBar, rankHint } from "./gem-aid.js?v=1798524070";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798567344";
+import { h, toast } from "./util.js?v=1798567344";
+import { touchControls, schemeToggle } from "./controls.js?v=1798567344";
+import { poolOf, allOf } from "./talents.js?v=1798567344";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798567344";
+import { newRun, endRun, noteRun, payRun, peekRun, claimRuns, lootText } from "./run-gems.js?v=1798567344";
+import { questWatch, questOver, questPause, questsReady, onQuests, doneText } from "./quests.js?v=1798567344";
+import { skinToggle, speedToggle } from "./skins.js?v=1798567344";
+import { openDawn } from "./dawn.js?v=1798567344";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798567344";
+import { lungeToggle } from "./settings.js?v=1798567344";
+import { sfxToggle } from "./sfx.js?v=1798567344";
+import { AID, aidShop, reviveBar, rankHint } from "./gem-aid.js?v=1798567344";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798524070"), import("./charselect.js?v=1798524070")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798567344"), import("./charselect.js?v=1798567344")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
