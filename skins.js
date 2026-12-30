@@ -138,7 +138,7 @@ export function skinOf(c) {
   let v = null; try { v = localStorage.getItem("msj_skin_" + c.id); } catch (_) {}
   if (choices.includes(v)) return v;
   if (!canUseFrameSkin) return shelved(v) && skinOwned(c, v) ? choices[0] : "classic"; /* 没选过（或选的那款没解锁）：经典。穿着的那款收起来了：换成手里剩下的最好的一款 */
-  if (c.tide) return "tideIllustrated";
+  if (c.tide && !shelved("tideIllustrated")) return "tideIllustrated";
   if (choices.includes("anim")) return "anim";
   if (choices.includes("art3d")) return "art3d";
   if (choices.includes("art")) return "art";
