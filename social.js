@@ -1,9 +1,9 @@
 // 书架与社交玩法：精装封面、信纸火漆、打赏档位、酒馆请客烟花。扣费走 gem-aid.js。
-import { tune, byId } from "./tune.js?v=1798648876";
-import { CURRENCY, gemSay } from "./characters.js?v=1798648876";
-import { h, toast } from "./util.js?v=1798648876";
-import { sfx } from "./sfx.js?v=1798648876";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798648876";
+import { tune, byId } from "./tune.js?v=1798652308";
+import { CURRENCY, gemSay } from "./characters.js?v=1798652308";
+import { h, toast } from "./util.js?v=1798652308";
+import { sfx } from "./sfx.js?v=1798652308";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798652308";
 
 /* 定价：不死长夜普通十夜大约 7000 源晶，英雄 5000～6000，第 2 批永久外观 2000～10000。本批永久款 2000～8000，消耗款按一次社交花费。 */
 export const TIP_AMOUNTS = [100, 500, 1000, 5000];

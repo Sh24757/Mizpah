@@ -2,7 +2,7 @@
    坐标跟 brawl-men.js 一样：X 往右、Y 往上、Z 朝前，面朝 +Z。英雄大约 87 高，小兵大约 50。
    每种一段：make(m, C) 拼样子，零件挂在几根骨头上（m.on(第几根)）；move(b, q) 每一帧摆骨头：b(第几根, 位置) 相对身体摆，q 是现在的动作 { ph 走路走到哪, r 跑多快 0～1, k 出手（-1 往后收，1 打出去，0 没动）, t 时间, big 第几下 }。
    我们这边是蓝的，对面是红的（side：0 蓝、1 红、2 影兵） */
-import { Mesh, Aff, tone, mix } from "./brawl-gl.js?v=1798648876";
+import { Mesh, Aff, tone, mix } from "./brawl-gl.js?v=1798652308";
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, A = Aff.make;
 /* 绕着 (x, y, z) 这一点转 */

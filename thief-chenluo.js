@@ -3,9 +3,9 @@
    手杖头上一个钥匙孔。原来的紫红长衫、沙金披肩一样都不留。
    帽子在不在头上看 hatOn（「看透」好没好）；怕死的时候帽檐压到眉毛上，披风裹到身前。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 thief-chenluo-fx.js，拿法在 holds.js 的 "chenluo-thief"。 */
-import { addLooks, fill, line, dot, shaded, cape, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798648876";
-import { ear, locks } from "./hair.js?v=1798648876";
-import { palOf, drawHat, drawCard, glow, keyhole, hatOn } from "./thief-chenluo-fx.js?v=1798648876";
+import { addLooks, fill, line, dot, shaded, cape, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798652308";
+import { ear, locks } from "./hair.js?v=1798652308";
+import { palOf, drawHat, drawCard, glow, keyhole, hatOn } from "./thief-chenluo-fx.js?v=1798652308";
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
 let S = { P: palOf(null), a: null, hat: true, fear: 0, an: 0, ready: false, col: null }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */

@@ -112,10 +112,10 @@ export const segOf = (M, i) => (!M.dmgs || i < 0 ? M : { ...M, dmg: M.dmgs[i], .
 /* 砸地那一下打不断：从第二下砍完举剑，到砸完 */
 export const slamArmor = (e, M) => !!(M && M.slam && M.hits) && e.t > M.hits[M.slam - 1] + M.win && e.t <= M.a1;
 
-/* 普攻定了几秒一下的人（塞连斯、岩心 beat: 0.8）：从这一下起手到下一下起手，砍中了也不能提前接。
+/* 普攻定了几秒一下的人（塞连斯、岩心：竞技场、忍斗 beat 0.8，不死长夜 beatRun 0.6）：从这一下起手到下一下起手，砍中了也不能提前接。
    beatNext 记下一下最早什么时候；用跳、闪取消了收招也得等到点，点早了先记着（beatTap，0.3 秒内到点就自动出） */
 export const BASIC_MV = /^(l[1-4]|air)$/;
-export const beatOf = (char, name) => (char.beat && BASIC_MV.test(name) ? char.beat : 0);
+export const beatOf = (char, name, run = false) => (char.beat && BASIC_MV.test(name) ? (run && char.beatRun) || char.beat : 0); /* run：不死长夜（肉鸽），用 beatRun */
 export function beatWait(e) { if (!(e.beatNext > e.anim + 0.02)) return false; e.beatTap = e.anim + 0.3; return true; }
 export function beatDue(e) { if (!e.beatTap) return false; if (e.anim > e.beatTap || e.st === "hurt" || e.st === "stun") { e.beatTap = 0; return false; } if (e.beatNext > e.anim + 0.02 || !(e.st === "idle" || e.st === "run" || e.st === "jump")) return false; e.beatTap = 0; return true; }
 
