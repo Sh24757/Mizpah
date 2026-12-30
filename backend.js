@@ -504,7 +504,7 @@ async function makeFirebase() {
         if ((p && p.uid) !== (peer && peer.uid)) {
           offState && offState(); offState = null; peer = p || null;
           if (peer) offState = D.onValue(D.ref(rdb, base + "/state/" + peer.uid), (s) => { const v = s.val(); if (v) stCb(v); });
-          peerCb(peer);
+          peerCb(peer, !peer); /* 对面断线，服务器把他从房间里拿掉了：也算走了，不用再等 10 秒 */
         }
       });
       const evRef = D.ref(rdb, base + "/ev/" + me.uid);
@@ -515,6 +515,8 @@ async function makeFirebase() {
         onState(cb) { stCb = cb; }, onEvent(cb) { evCb = cb; },
         sendState(st) { D.set(D.ref(rdb, base + "/state/" + me.uid), st); },
         sendEvent(e) { if (peer) return D.push(D.ref(rdb, base + "/ev/" + peer.uid), e); }, /* 返回 Promise：投降 / 退出时等它发出去再关房间 */
+        /* 我这边的网还通不通：写一格自己的状态，服务器收到了才算（5 秒没回话 = 断了）。对面没动静时用它分清是谁掉线 */
+        alive() { return Promise.race([D.set(D.ref(rdb, base + "/state/" + me.uid + "/hb"), Date.now()).then(() => true, () => false), new Promise((r) => setTimeout(() => r(false), 5000))]); },
         close() {
           offMeta(); offEv(); offState && offState();
           if (host) D.remove(D.ref(rdb, base));
@@ -804,7 +806,7 @@ function makeDemo() {
       if (typeof BroadcastChannel === "undefined") throw new Error("这个浏览器不支持演示联机");
       const host = !code;
       code = code || String(Math.floor(100000 + Math.random() * 900000));
-      let tabId; try { tabId = sessionStorage.getItem("msj_tab") || uid(); sessionStorage.setItem("msj_tab", tabId); } catch (_) { tabId = uid(); }
+      const tabId = uid(); /* 每次进房间现取一个。以前记在 sessionStorage，浏览器「复制标签页」会连它一起复制，两边一样就都把对方当成自己、配不上 */
       const me = { uid: tabId, name: ((user && user.name) || "旅人") + (host ? "" : "·二号") };
       const ch = new BroadcastChannel("mizpah-arena-" + code);
       let peer = null, stCb = () => {}, evCb = () => {}, peerCb = () => {};
@@ -827,6 +829,7 @@ function makeDemo() {
         onState(cb) { stCb = cb; }, onEvent(cb) { evCb = cb; },
         sendState(st) { post({ t: "state", s: st }); },
         sendEvent(e) { post({ t: "ev", e }); },
+        alive: () => Promise.resolve(true),
         close() { post({ t: "leave" }); ch.close(); }
       };
     },

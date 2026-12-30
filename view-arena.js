@@ -133,7 +133,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
   const replayHelp="登录后战绩会随账号同步，录像只保存在对战时的浏览器里，最多保留最近 10 场。退出无痕浏览、清除网站数据或浏览器清理存储可能让录像消失。换设备、浏览器或网址也可能读不到原录像。";
   if (mode === "records") {
     const MODE_N = { bot: "2D人机对决", ninja: "2.5D人机对决", match: "匹配", room: "好友对战" }, TM_N = { single: "单人", kof: "一决死战", bo3: "三局两胜", duo: "2 对 2" };
-    const HOW_N = { surrender: "你投降", exit: "你退出", "opp-surrender": "对手投降", "opp-exit": "对手退出", "opp-left": "对手退出" };
+    const HOW_N = { surrender: "你投降", exit: "你退出", "opp-surrender": "对手投降", "opp-exit": "对手退出", "opp-left": "对手掉线", offline: "你掉线" };
     const chars = (ids) => (ids || []).map((id) => CHARACTERS.find((c) => c.id === id)).filter(Boolean);
     const faces = (ids) => h("span", { class: "rec-faces" }, chars(ids).map((c) => h("span", { class: "rec-hero" }, portrait(c, "rec-face"), h("small", { text: c.name }))));
     const recCard = (r, can) => {
@@ -419,10 +419,10 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const cfgNow = () => ({ field, tm: ptm, tune: matchTune() }); /* tune：房主这时候用的数值，两边都照它打 */
     const keyOf = (c) => `${c.field}_${c.tm}`;
     let viaMatch = false, lastRes = null, lastPeer = null; // 匹配来的还是开房间来的；上一场的结果（对面走了以后还要显示）
-    const HOWL = { surrender: "你投降了，这场算输。", "opp-surrender": "对手投降了。", "opp-exit": "对手退出了。", "opp-left": "对手退出了。" };
+    const HOWL = { surrender: "你投降了，这场算输。", "opp-surrender": "对手投降了。", "opp-exit": "对手退出了。", "opp-left": "对手掉线或者关掉了页面，这场算你赢。", offline: "你这边断线超过 10 秒，这场算输。" };
     /* 对手走了以后：匹配页直接重新开始匹配；好友对战回到开房页面 */
     const againBtn = () => MATCH ? h("button", { class: "btn solid", onclick: () => { const c = conn; conn = null; try { c && c.close(); } catch (_) {} arena && arena.destroy(); arena = null; match(); } }, "再匹配一次") : goBtn("#arena-pvp", "重新开房", true);
-    const showEnd = (res, peer, left) => show(res.win ? "胜利" : res.how === "surrender" ? "投降" : "落败", [`${res.mine} : ${res.theirs}`, `对手：${peer.name}`, HOWL[res.how] || "", left && !/^opp-/.test(res.how || "") ? "对手已经离开。" : ""].filter(Boolean),
+    const showEnd = (res, peer, left) => show(res.win ? "胜利" : res.how === "surrender" ? "投降" : "落败", [`${res.mine} : ${res.theirs}`, `对手：${peer.name}`, HOWL[res.how] || "", left && !/^(opp-|offline)/.test(res.how || "") ? "对手已经离开。" : ""].filter(Boolean),
       [avatar(api,peer.uid,peer.name), ... (left ? [againBtn(), h("a", { class: "btn", href: "#arena" }, "离开")]
         : [h("button", { class: "btn solid", onclick: () => { conn.sendEvent({ k: "rematch" }); arena.rematch(); overlay.hidden = true; } }, "再来一局"), h("a", { class: "btn", href: "#arena" }, "离开")])]);
     const startMatch = (peer) => {
@@ -446,17 +446,29 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     const stopDog = () => { clearInterval(netDog); netDog = null; };
     const startDog = () => { stopDog(); netDog = setInterval(() => {
       if (!fs.isConnected) { stopDog(); return; }
-      if (arena && arena.netQuiet && arena.netQuiet() > 10 && !(arena.isOver && arena.isOver())) { stopDog(); const c = conn; conn = null; try { c && c.close(); } catch (_) {} onLeft(); }
+      const ms = arena && arena.ping ? arena.ping() : null; netBox.hidden = ms == null; if (ms != null) { netBox.textContent = `延迟 ${Math.round(ms)} 毫秒`; netBox.className = "net-ms " + (ms < 120 ? "good" : ms < 250 ? "mid" : "bad"); }
+      if (asking || !arena || !arena.netQuiet || arena.netQuiet() <= 10 || arena.isOver()) return;
+      /* 对面没动静，先问一下服务器：我自己的网通，才算对面掉线；我断了就是我输，不会两边都算赢 */
+      const c = conn, a = arena; asking = true;
+      (c && c.alive ? c.alive() : Promise.resolve(navigator.onLine !== false)).catch(() => false).then((up) => {
+        asking = false; if (conn !== c || arena !== a || a.isOver() || (up && a.netQuiet() <= 10)) return;
+        stopDog(); conn = null; try { c && c.close(); } catch (_) {} onLeft(!up);
+      });
     }, 1000); };
+    let asking = false; const netBox = h("div", { class: "net-ms", hidden: true, title: "一来一回要多久。120 毫秒以下很顺，250 以上会觉得慢半拍" });
+    topbar.append(netBox);
+    const away = () => !!(arena && arena.asleep && arena.asleep() > 8); /* 我自己锁屏、切到别的应用，画面停了 8 秒以上：对面那边已经算我掉线了，我这边也照输算 */
     const listen = () => conn.onPeer((peer, left) => {
       if (peer) { toast(`${peer.name} 进来了`); startMatch(peer); startDog(); }
       else if (left) { stopDog(); onLeft(); }
     });
-    function onLeft() {
+    function onLeft(mine = away()) { /* mine：走的是我自己 */
       {
-        if (arena && arena.oppLeft && arena.oppLeft()) { showEnd(lastRes, lastPeer, true); return; } // 局间准备时对面走了：算对面退出，我赢
+        netBox.hidden = true;
+        if (arena && lastRes && arena.isOver()) { showEnd(lastRes, lastPeer, true); return; }
+        if (arena && (mine ? arena.meLeft() : arena.oppLeft()) && lastRes) { showEnd(lastRes, lastPeer, true); return; } // 打到一半有人掉线：留下的人赢，战绩照记
         if (arena && arena.isOver && arena.isOver() && lastRes) { showEnd(lastRes, lastPeer, true); return; } // 已经打完：结果留着，只是不能再来一局
-        arena && arena.destroy(); arena = null; show("对手离开了", ["对手关掉了页面，或者断线超过 10 秒。"], [againBtn(), h("a", { class: "btn", href: "#arena" }, "退出")]);
+        arena && arena.destroy(); arena = null; show(mine ? "你掉线了" : "对手离开了", [mine ? "这一场还没开打，不算输赢。" : "还没开打对手就走了，不算输赢。"], [againBtn(), h("a", { class: "btn", href: "#arena" }, "退出")]);
       }
     }
     const create = async () => {
