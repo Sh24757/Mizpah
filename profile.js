@@ -1,5 +1,5 @@
 import {friendPanel} from "./friends.js?v=1798597040";
-import {openHeroCard} from "./charselect.js?v=1798597040";
+import {openHeroCard} from "./hero-card.js?v=1798597040";
 import {masTitle} from "./progress.js?v=1798597040";
 import {h,modal,toast} from "./util.js?v=1798597040";
 import {CHARACTERS} from "./characters.js?v=1798597040";

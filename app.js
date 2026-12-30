@@ -2,6 +2,7 @@ import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798597040";
 import { settingsCard } from "./settings.js?v=1798597040";
 import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798597040";
 import {avatar} from "./profile.js?v=1798597040";
+import { homeArt, openHeroCard } from "./hero-card.js?v=1798597040";
 import { updateSkinAccess } from "./skins.js?v=1798597040";
 import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798597040";
 import { shopPage } from "./shop.js?v=1798597040";
@@ -14,8 +15,8 @@ import { openDawn, editMoney } from "./dawn.js?v=1798597040";
 import { initKeybinds } from "./keybinds.js?v=1798597040";
 import { startBackend, ROOMS } from "./backend.js?v=1798597040";
 import { SITE_NAME } from "./firebase-config.js?v=1798597040";
-import { h, toast, fmtTime, modal } from "./util.js?v=1798597040";
-import { NEWS, newsRow } from "./news.js?v=1798597040";
+import { h, toast, fmtTime, modal, hscroll } from "./util.js?v=1798597040";
+import { NEWS, newsRow, newsStrip } from "./news.js?v=1798597040";
 import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798597040";
 import { createMailbox } from "./lore-mail.js?v=1798597040";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
@@ -132,20 +133,12 @@ const ICONS = {
   more: '<svg viewBox="0 0 48 48"><circle cx="11" cy="24" r="4.5" fill="currentColor"/><circle cx="24" cy="24" r="4.5" fill="currentColor"/><circle cx="37" cy="24" r="4.5" fill="currentColor"/></svg>',
 };
 function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = ICONS[k]; return s; }
-/* 首页的图都在 art/home/：角色（<角色id>.webp，默认的经典造型，不放皮肤）和封面（c-xxx.webp）都是游戏里的真实画面，加角色、小游戏时要补图。换了图就把 v 加一，不然老访客还看旧的 */
-const homeArt = (n) => `art/home/${n}.webp?v=8`;
 const cover = (href, art, title, desc) => h("a", { class: "cover", href },
   h("img", { src: homeArt(art), alt: "", loading: "lazy", width: "640", height: "400" }), h("span", { class: "cover-t" }, h("b", { text: title }), h("small", { text: desc })));
 const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
   h("div", { class: "h-head" }, h("h2", { text: title }), more ? h("a", { href }, more + " ›") : null), ...kids);
-/* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
-async function showHero(c) {
-  try {
-    const { openHeroCard } = await import("./charselect.js?v=1798597040");
-    const m = myMastery();
-    openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
-  } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
-}
+/* 点首页的角色：卡片在 hero-card.js（跟着首屏下好了），点下去马上就开 */
+const showHero = (c) => { const m = myMastery(); openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, true); };
 function homeRank() {
   const ol = h("ol", { class: "h-rank" }, h("li", { class: "muted", text: "读取中…" }));
   const say = (t) => ol.replaceChildren(h("li", { class: "muted", text: t }));
@@ -153,11 +146,11 @@ function homeRank() {
     h("i", { text: String(i + 1) }), h("span", { text: x.name || "旅人" }), h("small", { class: "muted", text: x.wave ? `第 ${x.wave} 夜` : "" }), h("b", { text: Number(x.score).toLocaleString() })))) : say("还没有人上榜，去拿第一。")).catch(() => say("排行榜读不出来，稍后再试。"));
   return ol;
 }
-/* 首页的书：最近更新的四本。一本都没有、或者读不到时整栏不显示（「书架」在下面和「更多」里都有入口） */
+/* 首页的书：最近更新的十本，一排小封面横着滑。一本都没有、或者读不到时整栏不显示（「书架」在下面和「更多」里都有入口） */
 function homeBooks() {
-  const row = h("div", { class: "bk-grid home" }), sec = homeSec("书架", "全部", "#books", row);
+  const row = h("div", { class: "bk-strip" }), sec = homeSec("书架", "全部", "#books", hscroll(row, "书架"));
   sec.hidden = true;
-  Promise.all([api.listBooks(4), loadPage("books")]).then(([list, m]) => { if (list.length) { row.replaceChildren(...list.map((b) => m.bookCard(b))); sec.hidden = false; } }).catch(() => {});
+  Promise.all([api.listBooks(10), loadPage("books")]).then(([list, m]) => { if (list.length) { row.replaceChildren(...list.map((b) => m.bookCard(b))); sec.hidden = false; } }).catch(() => {});
   return sec;
 }
 function viewHome() {
@@ -180,6 +173,7 @@ function viewHome() {
         h("h1", { text: "不死长夜" }),
         h("p", { text: "横版动作肉鸽。连斩、闪避，撑过十夜。" }),
         h("div", { class: "h-btns" }, h("a", { class: "btn solid", href: "#game" }, "开始游戏"), adminAccess() ? h("a", { class: "btn", href: "#arena" }, "去竞技场") : null))),
+    newsStrip(api, () => mailbox.badge()),
     strip,
     api.user ? newYearCard(api, purseNow) : "",
     api.user ? dailyCard(api, (n) => { const c = strip.querySelector(".me-cr"); if (c) c.textContent = `◆ ${n} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }) : "",
@@ -190,8 +184,8 @@ function viewHome() {
     homeSec("小游戏", "全部", "#mini", h("div", { class: "covers c4" },
       cover("#mini-glide", "c-glide", "星夜滑翔", "夜空里拾星躲弹"), cover("#mini-glass", "c-glass", "彩窗工坊", "画一扇会发光的窗"), cover("#mini-topdown", "c-topdown", "月下残影", "四面八方都是敌人"), cover("#mini-snake", "c-snake", "源质蛇", "越长越快"), cover("#mini-memory", "c-memory", "星之书", "翻牌配对"))),
     homeBooks(),
-    homeSec("角色", null, null, h("div", { class: "h-heroes" }, CHARACTERS.filter((c) => !c.hidden).map((c) =>
-      h("button", { class: "h-char", onclick: () => showHero(c) }, h("img", { src: homeArt(c.id), alt: "", loading: "lazy" }), h("b", { text: c.name }), h("small", { text: c.title }))))),
+    homeSec("角色", null, null, hscroll(h("div", { class: "h-heroes" }, CHARACTERS.filter((c) => !c.hidden).map((c) =>
+      h("button", { class: "h-char", onclick: () => showHero(c) }, h("img", { src: homeArt(c.id), alt: "", loading: "lazy" }), h("b", { text: c.name }), h("small", { text: c.title })))), "角色")),
     h("div", { class: "h-two" },
       homeSec("公告", api.user ? "全部" : null, "#mail", h("div", { class: "news-rows" }, NEWS.slice(0, 3).map((n) => newsRow(api, n, () => mailbox.badge())))),
       homeSec("不死长夜排行", "全部", "#rank", homeRank())),

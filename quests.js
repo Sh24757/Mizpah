@@ -272,7 +272,7 @@ export function questCard(api, onGem) {
     const btn = can.length ? h("button", { class: "btn solid daily-btn", onclick: () => take(api, null, btn, (g, p) => { onGem && onGem(p); draw(); }) }, "领取 " + [light ? DAWN.icon + " " + light : "", gem ? CURRENCY.icon + " " + gem : "", can.some((t) => t.skin) ? "皮肤" : ""].filter(Boolean).join(" 和 ")) : null;
     box.replaceChildren(
       h("div", { class: "daily-head" }, h("b", { text: "每日任务" }), h("a", { href: "#quest" }, "全部任务 ›")),
-      h("div", { class: "q-cells" }, day.map((t) => h("a", { class: "q-cell" + (t.got ? " got" : t.done ? " ready" : ""), href: "#quest", title: t.t }, h("i", { class: "tal-ch", text: t.ch }), h("b", { text: t.s }), t.got ? h("em", { text: "✓ 已领" }) : t.done ? h("em", { text: "做完了" }) : h("em", { text: score(t) }), barOf(t)))),
+      h("div", { class: "q-cells" }, day.map((t) => h("a", { class: "q-cell" + (t.got ? " got" : t.done ? " ready" : ""), href: "#quest", title: t.t }, h("i", { class: "tal-ch", text: t.ch }), h("b", { text: t.s }), t.done ? h("i", { class: "q-tick", "aria-hidden": "true", text: "✓" }) : null, h("em", { text: t.got ? "已领" : t.done ? "做完了" : score(t) }), barOf(t)))),
       btn, big.got ? "" : h("a", { class: "q-line", href: "#quest" }, suns(big), h("span", { text: big.ready ? `${big.name}：${skinName(big.skin)}可以领了` : `${big.name}：打完 ${big.need} 次十夜，换${prize(big).textContent}` }), h("i", { text: "›" })));
   };
   if (P) draw(); const off = onQuests(() => (box.isConnected ? draw() : off()));

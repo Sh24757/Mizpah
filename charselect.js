@@ -5,9 +5,11 @@ import { loadIllustrated } from "./illustrated.js?v=1798597040";
 import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798597040";
 import { h, toast } from "./util.js?v=1798597040";
 import { sfx } from "./sfx.js?v=1798597040";
-import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798597040";
+import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798597040";
 import { Fighter } from "./fighter.js?v=1798597040";
 import { skinQuest, claimNow, gotText } from "./quests.js?v=1798597040";
+import { classRow } from "./hero-card.js?v=1798597040";
+import { heroNews } from "./news.js?v=1798597040";
 import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero } from "./skins.js?v=1798597040";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
@@ -83,6 +85,16 @@ export function portrait(c, cls = "cs-face") {
   return cv;
 }
 
+/* 皮肤的小图（皮肤商店用）：一个站着不动的小人。手绘的图要现下，下好了再画一遍 */
+export function skinPic(c, k, W = 132, H = 116) {
+  const cv = h("canvas", { class: "shop-pic" }), ctx = cv.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2), world = { ground: H - 24, width: W, plats: [] };
+  cv.width = W * dpr; cv.height = H * dpr; const { zoom = 1, side = 0 } = SKIN_INFO[k];
+  const f = new Fighter({ char: { ...c, _skin: k }, name: " ", x: W / 2, face: 1, world, fx: { parts: [], burst() {}, text() {}, slash() {} } }); f.name = ""; f.inv = 0;
+  const draw = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.translate(W / 2, world.ground); ctx.scale(0.92 * zoom, 0.92 * zoom); ctx.translate(-W / 2 + side, -world.ground); f.draw(ctx); };
+  draw(); for (const ms of [400, 1500, 4000]) setTimeout(() => cv.isConnected && draw(), ms);
+  return cv;
+}
+
 // blocked(c)：返回一句话就表示这个模式里不能选（比如闯关还没做好的角色），按钮上显示这句话
 /* owned：不给 = 谁都能选（电脑、陪练）；"mine" / 数组 / null = 我自己用的，没解锁的英雄要先用源晶买（站长全部都有） */
 /* about(c)：别的玩法（长夜乱斗）用自己的一套数值和招式介绍，换掉竞技场那一套 */
@@ -120,7 +132,7 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
     const hitInfo = realHit(sel), dmg = hitInfo.total; // 跟实际打出来的一样：竞技场 Fighter.mv 算出来的普攻第一刀
     info.replaceChildren(
       h("div", { class: "char-title", text: (sel.era ? sel.era + " · " : "") + sel.title }),
-      h("h3", { text: sel.name }), classRow(sel),
+      h("h3", { text: sel.name }), classRow(sel), about ? "" : heroNews(sel.id),
       h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: sel.desc })),
       ...(about ? [] : [h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200, `${sel.stats.hp}`), bar("普攻", dmg, 40, hitInfo.label), bar("速度", sel.stats.speed, 300))]),
       myMastery() ? masteryRow(sel, myMastery()[sel.id]) : "",
@@ -220,23 +232,3 @@ function openSkins(c, onDone, first) {
   if (first && allSkinsFor(c).includes(first)) pop(first);
 }
 const questTag = (c, k) => { const q = skinQuest(c.id + ":" + k); return q ? `任务 ${q.have}/${q.need}` : "做任务拿"; };
-
-const classRow = (c) => (CLASS_OF[c.id] ? h("div", { class: "cs-class" }, h("b", { text: CLASS_OF[c.id] }), h("span", { text: CLASS_INFO[CLASS_OF[c.id]] })) : "");
-
-/* 角色卡片（看别人名片时点角色进来）：立绘、名字、定位、招式名、这个玩家的熟练度 */
-/* img：首页用，换成首页那张角色图（经典造型） */
-export function openHeroCard(c, lv, img) {
-  const back = h("div", { class: "modal-back" });
-  const close = () => back.remove();
-  back.append(h("div", { class: "modal hero-card" },
-    h("div", { class: "hero-card-top" }, img ? h("img", { class: "cs-face big", src: img, alt: "" }) : portrait(c, "cs-face big"), h("div", {},
-      h("div", { class: "char-title", text: (c.era ? c.era + " · " : "") + (c.title || "") }), h("h3", { text: c.name }), classRow(c))),
-    lv ? masteryRow(c, lv) : img ? "" : h("p", { class: "muted", text: "还没用这个角色打过。" }),
-    h("div", { class: "skill" }, h("b", { text: "简介" }), h("span", { text: c.desc || "" })),
-    h("div", { class: "skill" }, h("b", { text: "大招 · " + c.skill.name }), h("span", { text: c.skill.desc })),
-    c.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + c.passive.name }), h("span", { text: c.passive.desc })) : "",
-    c.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: c.styleDesc })) : "",
-    h("button", { class: "btn small", onclick: close }, "关闭")));
-  back.addEventListener("click", (e) => { if (e.target === back) close(); });
-  document.body.append(back);
-}

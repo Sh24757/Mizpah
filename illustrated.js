@@ -4,17 +4,6 @@ import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } f
 import { drawIllustratedRun } from "./illustrated-run.js?v=1798597040";
 import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1798597040";
 
-export const ILLUSTRATED_LOOKS = {
-  chenluo: "沙金斗篷、金边书和菱晶短杖，拆解时伸手摄取金光",
-  tengxi: "叶饰发髻、绿披风和藤杖，满风势时踩云滑行",
-  lenie: "蓝底金边短外套、皮革挎包和蓝宝石长剑",
-  weijie: "蓝灰风衣、长围巾和细剑，一次出剑闪出三段冷光",
-  selians: "全罩铁盔、暗红破披风和双手重剑",
-  ximeng: "苔绿猎装、木弓和背箭袋",
-  xiancai: "紫灰兜帽里垂下的长发、短披肩、两层裙摆、匕首和随身笔记",
-  yanxin: "岩片肩甲、赭色腰布和宽刃石剑"
-};
-
 const AIR_ATTACK_LEAN = {
   lenie: .15, weijie: .045, selians: .13, ximeng: .025, xiancai: .07, yanxin: .1
 };

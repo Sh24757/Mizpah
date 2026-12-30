@@ -5,7 +5,7 @@ import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798597040";
 import { ART, ANIM } from "./art.js?v=1798597040";
 import { pixelOn, animNew } from "./pixel.js?v=1798597040";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798597040";
+import { ILLUSTRATED_LOOKS } from "./illustrated-looks.js?v=1798597040";
 import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798597040";
 import { tune, said } from "./tune.js?v=1798597040";
 

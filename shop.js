@@ -1,9 +1,13 @@
 // 皮肤商店：把全部可买的皮肤放在一个页面里。点进去可以预览、解锁、装备（复用角色皮肤那套逻辑）。
 import { h, toast } from "./util.js?v=1798597040";
-import { CHARACTERS } from "./characters.js?v=1798597040";
-import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, isGuest, skinLabel } from "./skins.js?v=1798597040";
-import { openSkin } from "./charselect.js?v=1798597040";
-import { CURRENCY, DAWN } from "./characters.js?v=1798597040";
+import { CHARACTERS, CURRENCY, DAWN, heroCost } from "./characters.js?v=1798597040";
+import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, skinOf, heroOwned } from "./skins.js?v=1798597040";
+
+/* 小图和预览都在 charselect.js（连着整个打斗核心，1 MB 多）：进了商店才下，别改回开头的 import，不然首屏又要带上它 */
+let heavy = null;
+const load = () => (heavy ||= import("./charselect.js?v=1798597040").catch((e) => { heavy = null; throw e; }));
+/* 顶上的筛选：[代号, 名字, 留不留] */
+const FILTERS = [["all", "全部", () => true], ["mine", "我有的角色", (c) => heroOwned(c)], ["lack", "还没有的", (c, k) => !skinOwned(c, k)], ["dawn", `收${DAWN.name}的`, (c, k) => skinCost(k).key === "dawn"], ["own", "已拥有", (c, k) => skinOwned(c, k)]];
 
 export function shopPage(api, $view) {
   const page = h("div", { class: "shop-page" });
@@ -31,35 +35,35 @@ export function shopPage(api, $view) {
     }
   }
 
+  let pick = "all", who = "";
+  const pics = new Map(); /* 画过的小图留着，筛选、买完重画时不用再画一遍 */
+  const eye = new IntersectionObserver((L) => { for (const x of L) if (x.isIntersecting) { eye.unobserve(x.target); draw(x.target); } }, { rootMargin: "300px" });
+  const draw = (box) => load().then((M) => { if (!box.firstChild) box.append(M.skinPic(box.c, box.k)); }).catch(() => {}); /* 图没下来也能照常买 */
+  const picOf = (c, k) => { const id = c.id + ":" + k; let b = pics.get(id); if (!b) { b = h("span", { class: "shop-pic-box" }); b.c = c; b.k = k; pics.set(id, b); eye.observe(b); } return b; };
+  const open = async (c, k) => { try { (await load()).openSkin(c, k, () => { if (page.isConnected) pull().then(paint); }); } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); } };
+
+  const chips = h("div", { class: "shop-chips", role: "group", "aria-label": "筛选" }), sel = h("select", { class: "shop-who", "aria-label": "只看哪个角色", onchange: () => { who = sel.value; paint(); } }, h("option", { value: "", text: "所有角色" }), ...CHARACTERS.filter((c) => !c.hidden).map((c) => h("option", { value: c.id, text: c.name })));
+
   function paint() {
-    const sections = [];
+    if (guest && !["all", "dawn"].includes(pick)) pick = "all";
+    chips.replaceChildren(sel, ...FILTERS.filter(([id]) => !guest || id === "all" || id === "dawn").map(([id, name]) => h("button", { class: "chip" + (id === pick ? " on" : ""), type: "button", "aria-pressed": String(id === pick), onclick: () => { pick = id; paint(); } }, name)));
+    const keep = FILTERS.find((f) => f[0] === pick)[2], sections = [];
     for (const c of CHARACTERS) {
-      if (c.hidden) continue;
-      const skins = allSkinsFor(c).filter((k) => k !== "classic"); // 经典免费，不单独列
+      if (c.hidden || (who && c.id !== who)) continue;
+      const skins = allSkinsFor(c).filter((k) => k !== "classic" && SKIN_INFO[k] && keep(c, k)); // 经典免费，不单独列
       if (!skins.length) continue;
-      const row = h("div", { class: "shop-row" },
-        h("div", { class: "shop-char" }, h("b", { text: c.name }), h("small", { class: "muted", text: c.title })));
-      const items = h("div", { class: "shop-items" });
-      for (const k of skins) {
-        const info = SKIN_INFO[k];
-        if (!info) continue;
-        const own = skinOwned(c, k);
-        const cost = skinCost(k);
-        const item = h("button", {
-          class: "shop-item" + (own ? " own" : "") + (cost.key === "quest" ? " quest" : ""),
-          type: "button",
-          onclick: () => openSkin(c, k, () => { pull().then(paint); })
-        },
-          h("b", { text: info.name }),
-          h("span", { class: "shop-tag", text: own ? "已拥有" : cost.key === "quest" ? "做任务拿" : cost.tag }),
-          h("small", { text: info.tag || "" }),
-          h("em", { text: own ? "点击装备" : "点击预览 / 购买" }));
-        items.append(item);
-      }
-      row.append(items);
-      sections.push(row);
+      const mine = heroOwned(c);
+      sections.push(h("div", { class: "shop-row" + (mine ? "" : " nohero") },
+        h("div", { class: "shop-char" }, h("b", { text: c.name }), h("small", { class: "muted", text: c.title }), mine ? null : h("span", { class: "shop-nohero", text: `还没有这个角色（${heroCost(c).tag}）` })),
+        h("div", { class: "shop-items" }, skins.map((k) => {
+          const info = SKIN_INFO[k], own = skinOwned(c, k), cost = skinCost(k), using = own && skinOf(c) === k;
+          return h("button", { class: "shop-item" + (using ? " using" : own ? " own" : "") + (cost.key === "quest" ? " todo" : ""), type: "button", onclick: () => open(c, k) },
+            picOf(c, k), mine ? null : h("i", { class: "shop-flag", text: "没有角色" }), using ? h("i", { class: "shop-flag on", text: "使用中" }) : null,
+            h("b", { text: info.name }), h("small", { text: info.tag || "" }),
+            h("span", { class: "shop-tag", text: own ? "✓ 已拥有" : cost.key === "quest" ? "做任务拿" : cost.tag }));
+        }))));
     }
-    grid.replaceChildren(...sections);
+    grid.replaceChildren(...(sections.length ? sections : [h("p", { class: "muted shop-none", text: pick === "own" ? "还没有买过皮肤。" : "没有符合的皮肤，换个筛选看看。" })]));
   }
 
   page.append(
@@ -67,6 +71,7 @@ export function shopPage(api, $view) {
       h("h2", { text: "皮肤商店" }),
       h("span", { class: "muted", text: "全部角色皮肤，直接买或从角色页进去买" })),
     wallet,
+    chips,
     grid,
     hint,
     h("div", { class: "shop-links" },
