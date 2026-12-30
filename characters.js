@@ -2,7 +2,7 @@
 // 每个角色有自己的数值、配色和技能名；price 是用源晶解锁的价格（0 = 初始就有）。
 // 新角色想要完全不同的招式，可以在 game.js 的 MOVES 里按 id 加一套。
 
-import { tune, byId } from "./tune.js?v=1798654719";
+import { tune, byId } from "./tune.js?v=1798658182";
 
 export const CURRENCY = { name: "源晶", icon: "◆" };
 /* 曙光：比源晶难拿的货币（2026-12-25，站长要的），记在玩家存档的 dawn 里。win：老街区打完整整十夜，哪个难度给几个，每打完一次都给，这是唯一的来路，源晶买不到（站长要它稀有）；rate：反过来 1 个能换多少源晶。
@@ -276,6 +276,19 @@ export const CHARACTERS = [
     skill: { name: "站出来", desc: "往前一步，震开身边的人，刻痕直接刻满。6 秒里挨打也不掉，每道比平时更管用；时间一到全部清空。普攻打中 10 下攒满一次，这 6 秒不攒。" },
     passive: { name: "刻木", desc: "连着打中两下、中间没挨打，就刻一道，最多五道：每道伤害 +6%、出手快 4%。挨打掉一道。旗上红几道，就是刻了几道。" },
     styleDesc: "剑士：越赢越强。普攻三下，斜劈、平抹、弓步直刺。重击「插旗」：把背上的旗插到地上 6 秒，自己多一层最大生命 30% 的护盾，周围一圈是他的地盘：站在圈里挨打不掉刻痕，打中一下就能刻一道；再按一次把旗拔回来，前后的人都被扫开，但是不掉血。旗收回来 5 秒后才能再插。闪过去碰到人就有伤害，闪避途中按攻击会冲着砍一刀。受到伤害 -10%。弱点：一道刻痕都没有的时候很普通，怕被人远远地耗着打。"
+  },
+  {
+    id: "luoyin", name: "洛因", initial: "洛", title: "办学堂的人", era: "第二时代",
+    price: 6000, style: "ranged",
+    desc: "原灵，凯里从小玩到大的朋友，行商迪恩的儿子。起义的钱有一部分是他出的：嘴上说「这是大家的钱」，心里疼得要命，凯里看得出来，偏不说破。他爱教人，想办学堂，嘴上老嫌学生笨，学生有出息了比谁都高兴。后来他被赶走，名字也从功臣册里抹掉了，他就去边境办起了学堂。替他说话的，只有学生霍纳。走得太急，落下一件旧衣，普利斯一针一针替他补了好多年。",
+    stats: { hp: 105, atk: 11, speed: 212, jump: 540 },
+    colors: { cloak: "#8f4436", cloakDark: "#5f2c25", skin: "#eac7a0", hair: "#46362f", blade: "#c08a52", glow: "#ffc27a" },
+    energy: { hit: 6, heavy: 0, max: 100 },
+    resist: 0.05, noAutoHeavy: true, bladeLen: 32,
+    purse: { max: 12, range: 520, owe: 3, heal: 0.012, mate: 0.03, callCd: 4, callDmg: 0.5, oweDmg: 0.7, fade: 0.82, drag: 230, ruler: 0.5, classT: 5, classR: 200, chalk: 0.62 }, /* 数值说明见 luoyin.js 的 PURSE_DEF */
+    skill: { name: "开课", desc: "原地立起一间学堂，开 5 秒。规矩只有一条：上课不许动手。对面的人在里面每出一招，就挨一记粉笔头，手上的招被打断；自己和队友不受影响。普攻打中 17 下攒满一次。" },
+    passive: { name: "这是大家的钱", desc: "弹出去的铜钱不会没，掉在地上，走过去就能捡回来。地上的钱谁都能捡：队友捡了回一点血，钱照样归他；敌人捡了也回一点血，但是头上挂着「欠账」，最多欠 3 枚。" },
+    styleDesc: "射手：钱花出去，还要收回来。钱袋里一共 12 枚铜钱，普攻打一下弹一枚，第三枚最重；点一下自动瞄准，拖动攻击键可以自己瞄。钱袋空了，只能拿戒尺敲人，又短又轻。重击「收账」：地上的钱全飞回手里，路上碰到谁打谁；欠账的人，钱从身上硬扯出来，欠几枚挨几下，还被往这边拽一步；第一枚还能打断他手上的招。4 秒一次。先把钱撒到人身后再收，能从背后打一片。弱点：血少，没有位移；钱全撒出去还没收的时候最好欺负。"
   }
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
@@ -294,11 +307,11 @@ export const REWARDS = { walker: 2, runner: 2, brute: 6, crow: 1, boss: 40, perN
 tune("gem.night", REWARDS);
 
 /* 职业：全站只认这一份。选角、角色卡、玩法说明、天赋（talents.js 的 CLASS）、忧灵的回答都从这里取；加新角色要在这里写上 */
-export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士", meimo: "辅助", huona: "剑士" };
+export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士", meimo: "辅助", huona: "剑士", luoyin: "射手" };
 export const CLASS_INFO = {
   剑士: "近身连砍，有闪攻，能攻能守，最好上手",
   重装: "血厚、扛得住打，走得慢",
-  射手: "离得远，射箭、丢光球",
+  射手: "离得远，射箭、丢光球、弹铜钱",
   法师: "靠法术打：放水弹、偷招、召唤手下，也有拿法剑近身的",
   刺客: "跑得最快，有闪攻，血少，绕着打",
   辅助: "伤害低，靠补血和护盾撑着，还能帮队友"

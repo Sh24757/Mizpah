@@ -4,9 +4,9 @@
    每一句是 [after, "文字"]：after = 看完西蒙这一章第几幕才说（0 = 一开始就能说）。剧情进度读 localStorage 的 msj_story（view-story.js 存的）。
    新分城 3、战场 4、宫殿 5（建国、登基也算 5）、枯荣谷 6、宫变 7、封印 8、尾声 9。以后剧情改了，改这里的字和数字。
    情灵（喜灵、忧灵……）没有性别：句子里直接写名字，别写他/她。闲材是「她」，费尔是「他」。 */
-import { CHARACTERS } from "./characters.js?v=1798654719";
-import { CHAPTERS } from "./story-data.js?v=1798654719";
-import { STORY_OPEN } from "./switches.js?v=1798654719";
+import { CHARACTERS } from "./characters.js?v=1798658182";
+import { CHAPTERS } from "./story-data.js?v=1798658182";
+import { STORY_OPEN } from "./switches.js?v=1798658182";
 
 /* 剧情的幕：id → { name, open }。open = 这一幕已经能玩（不是「未完待续」） */
 export const ACTS = {};
@@ -137,9 +137,7 @@ export const PEOPLE = [
   { id: "yanxin", alias: ["岩心"] },
   { id: "yangu", alias: ["岩谷"] },
   { id: "huona", alias: ["霍纳"], extra: [[0, "凯里的起义队伍一共六个人：凯里、洛因、喜灵、梅墨、霍纳、费尔。"]] },
-  { id: "luoyin", name: "洛因", title: "霍纳的老师", alias: ["洛因"], know: [ /* 只说霍纳的介绍里写过的，别的等站长出了这个角色再说 */
-    [0, "洛因也在凯里的起义队伍里，后来被赶走了。那时候只有学生霍纳站出来替他说话。霍纳身上那块刻木就是他给的。"],
-  ], dunno: "洛因别的事，我就不知道了。" },
+  { id: "luoyin", alias: ["洛因"], extra: [[0, "凯里的起义队伍一共六个人：凯里、洛因、喜灵、梅墨、霍纳、费尔。钱有一部分就是洛因出的。"], [0, "霍纳身上那块刻木，就是他给的。"]], dunno: "他落下的那件旧衣，后来补成什么样了，你去问普利斯吧。" },
   { id: "chaolin", alias: ["潮琳", "引潮者"], extra: [[4, "救归是她和普利斯一起办的。打仗那些年，她在河边的白帐篷里救人，两边的都救。"], [7, "烬伊是她的妹妹。222 年她快要死了，找不动了，就把消息放出去，等烬伊来见她。她看不见烬伊说的源，劝烬伊停下来。那一夜，她睡着走了。"]] },
   { id: "tengxi", alias: ["藤希"] },
   { id: "chenluo", alias: ["尘洛"] },

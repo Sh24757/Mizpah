@@ -1,20 +1,20 @@
-import { settle } from "./tune.js?v=1798654719";
-import { toast } from "./util.js?v=1798654719";
-import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798654719"; /* 伤害数字 */
-import { vista, paving } from "./vistas.js?v=1798654719";
-import { keyAction } from "./keybinds.js?v=1798654719";
-import { shakeMul } from "./settings.js?v=1798654719";
+import { settle } from "./tune.js?v=1798658182";
+import { toast } from "./util.js?v=1798658182";
+import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798658182"; /* 伤害数字 */
+import { vista, paving } from "./vistas.js?v=1798658182";
+import { keyAction } from "./keybinds.js?v=1798658182";
+import { shakeMul } from "./settings.js?v=1798658182";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798654719";
-import { foesFor } from "./kairi.js?v=1798654719";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798654719";
-import { drawFx } from "./fx.js?v=1798654719";
-import { drawGhost } from "./moves.js?v=1798654719";
-import { CHARACTERS } from "./characters.js?v=1798654719";
-import { skinOf, tintOf } from "./skins.js?v=1798654719";
-import { spellById, randomSpell } from "./spells.js?v=1798654719";
-import { holdAttack } from "./controls.js?v=1798654719";
-import { sfx, watchFighter } from "./sfx.js?v=1798654719";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798658182";
+import { foesFor } from "./kairi.js?v=1798658182";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798658182";
+import { drawFx } from "./fx.js?v=1798658182";
+import { drawGhost } from "./moves.js?v=1798658182";
+import { CHARACTERS } from "./characters.js?v=1798658182";
+import { skinOf, tintOf } from "./skins.js?v=1798658182";
+import { spellById, randomSpell } from "./spells.js?v=1798658182";
+import { holdAttack } from "./controls.js?v=1798658182";
+import { sfx, watchFighter } from "./sfx.js?v=1798658182";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -227,6 +227,7 @@ export function createArena(canvas, o) {
       fx.burst(t.x, t.y - 30, "#ff8a9a", 5, 160); sfx.hit(false, "kairi"); return "hit";
     }
     if (o.mode === "pvp") {
+      if (info.gift) { o.conn.sendEvent({ k: "hit", info }); return "gift"; } /* 捡到洛因的钱：对面自己回血，这边不放挨打的画面 */
       o.conn.sendEvent({ k:"hit",info,...(info.tideCharge ? {tideCharge:info.tideCharge,r:R.round} : {}) });
       if (!(t.inv > 0) && t.st !== "dodge" && !(t.constT > 0)) t.hitVisual(info, info.cc !== false && !(t.armorT > 0)); /* 联机：对面挨打在对面那边算；这边看着打中了就先放完整的打中效果（停顿、火花、震屏、闪白、声音），不等网络（2026-12-19） */
       else { fx.burst(t.x, t.y - 45, "#ff8a9a", 6, 180); fx.stop = 0.04; sfx.hit(info.heavy, t.char.id); } /* 这边看着对面在闪 / 无敌：只放一点点（多半没打中） */ return;

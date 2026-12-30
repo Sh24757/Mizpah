@@ -1,4 +1,4 @@
-/* 闯关（不死长夜，game.js）里后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵、岩谷、梅墨、霍纳。
+/* 闯关（不死长夜，game.js）里后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵、岩谷、梅墨、霍纳、洛因。
    竞技场（fighter.js）那套是打人的，这里是打怪的版本：数值尽量照竞技场，打怪用不上的地方做了简化。
    game.js 在固定的几个地方问这里（heroKit 返回的对象，没有的方法就跳过）：
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
@@ -6,22 +6,23 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798654719"; /* 高尔德的「守岁」 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798654719";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798654719";
-import { mendOf } from "./pulis.js?v=1798654719";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798654719";
-import { skinOf } from "./skins.js?v=1798654719";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798654719";
-import { sledPose } from "./winter-sled.js?v=1798654719";
-import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798654719"; /* 普利斯的「暖绒」 */
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798654719"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798654719";
-import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798654719"; /* 梅墨 */
-import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798654719"; /* 霍纳 */
-import { dashPose } from "./moves.js?v=1798654719";
-import { KEEP } from "./cloud.js?v=1798654719";
-import { sfx } from "./sfx.js?v=1798654719";
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798658182"; /* 高尔德的「守岁」 */
+import { guardMv, drawWall } from "./gaoerde.js?v=1798658182";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798658182";
+import { mendOf } from "./pulis.js?v=1798658182";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798658182";
+import { skinOf } from "./skins.js?v=1798658182";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798658182";
+import { sledPose } from "./winter-sled.js?v=1798658182";
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798658182"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798658182"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798658182";
+import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798658182"; /* 梅墨 */
+import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798658182"; /* 霍纳 */
+import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798658182"; /* 洛因 */
+import { dashPose } from "./moves.js?v=1798658182";
+import { KEEP } from "./cloud.js?v=1798658182";
+import { sfx } from "./sfx.js?v=1798658182";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -34,6 +35,7 @@ export function heroKit(char, A) {
   if (char.king) return kingKit(char, A);
   if (char.guard) return guardKit(char, A);
   if (char.mend) return mendKit(char, A);
+  if (char.purse) return purseKit(char, A);
   if (char.joy) return joyKit(char, A);
   if (char.wrath) return wrathKit(char, A);
   if (char.scribe) return scribeKit(char, A);
@@ -1156,6 +1158,79 @@ function joyKit(char, A) {
       if (c) bar(ctx, x, y, 110, 1 - c.t / c.T, COL, `拐杖 ${(c.T - c.t).toFixed(1)}${two || (c.swaps > 0 ? " · 可换位" : "")}`);
       else bar(ctx, x, y, 110, 1 - J.cd / Math.max(0.1, A.cd(D.caneCd)), COL, (J.cd > 0 ? "留杖 " + J.cd.toFixed(1) : "留杖好了") + two);
       bar(ctx, x, y + 15, 110, 1 - J.robe / Math.max(0.1, J.robeT), "#f3e7c9", J.robe > 0 ? "百衲衣 " + J.robe.toFixed(1) : "百衲衣好了");
+    }
+  };
+}
+
+/* 洛因（办学堂的人）：规矩跟竞技场一样（luoyin.js 的 PURSE_DEF），钱一共就那么多：袋子里、飞着、地上、欠在怪身上。怪踩到钱就捡走，挂上「欠账」；打倒了，钱从身上掉出来。
+   学堂里怪一抬手就挨一记粉笔头，手上的招被打断；首领打不断，只掉血。 */
+function purseKit(char, A) {
+  const D = purseOf({ char }), COL = char.colors.glow, hit = hitter(A), RICH = 3;
+  let n = D.max, out = 0, land = [], back = [], cd = 0, at = -9, klass = null, tip = -9;
+  const max = () => D.max + (A.m().l_rich ? 8 : 0); let cap = D.max;
+  const owed = () => { let k = 0; for (const f of A.S().foes) if (f.st !== "dead" && f.owe > 0) k += f.owe; return k; };
+  const get = () => { const P = A.P(); n = Math.min(max(), n + 1); at = P.anim; sfx.purse("pick"); if (A.m().l_save && P.hp > 0) P.hp = Math.min(P.max, P.hp + P.max * 0.004); }; /* 天赋·一枚也不能少 */
+  const drop = (x, y, vx = 0, vy = -170) => land.push({ x: clamp(x, 26, A.WORLD() - 26), y: Math.min(y, A.GROUND() - 4), vx, vy, t: 0, on: false });
+  const toll = (f, k, c, dir) => { /* 一枚打在怪身上：同一次收账里越往后越轻 */
+    const i = c.hurt.get(f) || 0; c.hurt.set(f, i + 1); return hit(f, A.ATK() * k * 2 * Math.pow(D.fade, i) * (c.rich ? 2 : 1), { kb: c.rip === f && !i ? 180 : 0, up: 0, dir, cc: c.rip === f && !i, heavy: 2 }); };
+  function call() {
+    const S = A.S(), hurt = new Map(); cd = A.cd(D.callCd); sfx.purse("call"); S.shake = Math.max(S.shake, 4);
+    for (const c of land) back.push({ x: c.x, y: c.y - 6, v: 280 + rand(0, 120), t: 0, hit: new Set(), hurt, rich: A.m().l_long && c.t > RICH }); land = [];
+    for (const f of S.foes) if (f.owe > 0 && f.st !== "dead") { for (let i = 0; i < f.owe; i++) back.push({ x: f.x, y: f.y - f.h * 0.5 + (i - (f.owe - 1) / 2) * 11, v: 240, t: -i * 0.06, hit: new Set([f]), hurt, rip: f }); f.owe = 0; }
+    if (A.m().retreat) A.P().dblShot = true; A.B().heavy({ force: true });
+  }
+  function teach(dt) {
+    const S = A.S(), P = A.P(), q = klass; if (!q) return; q.t += dt; for (const c of q.chalk) c.t += dt; q.chalk = q.chalk.filter((c) => c.t < 0.3); if (q.t >= q.T + 0.35) { klass = null; return; } if (q.t < 0.15 || q.t >= q.T) return;
+    for (const f of alive(S)) {
+      const hot = f.st === "wind" || f.st === "atk" || f.st === "cast"; if (!hot) { f.hush = 0; continue; } if (f.hush || Math.abs(f.x - q.x) > q.R + f.w / 2 || Math.abs(f.y - q.y) > 260 || f.type === "feast") continue;
+      f.hush = 1; const y = f.y - f.h * 0.8, dust = A.m().l_dust; q.chalk.push({ x: f.x, y, t: 0 }); sfx.purse("chalk"); A.text(f.x, f.y - f.h - 34, "不许动手", "#f6efe0");
+      hit(f, A.ATK() * D.chalk * 2.6, { dir: Math.sign(f.x - q.x) || 1, cc: false }); A.B().stun(f, dust ? 1.1 : 0.6); if (dust) A.B().boom(f.x, y, 105, A.ATK() * 1.1, { col: "#fff8e6", kb: 60, up: 60 }); /* 天赋·粉笔灰 */
+    }
+  }
+  return {
+    ready() { cd = 0; },
+    dry: () => n <= 0 && cd <= 0 && land.length + owed() > 0 && !alive(A.S()).some((f) => Math.abs(f.x - A.P().x) < f.w / 2 + 70 && Math.abs(f.y - A.P().y) < 90), /* 袋子空了、戒尺又够不着谁：点普攻就是收账 */
+    low: () => n <= 1 && cd <= 0 && land.length + owed() > 0,
+    mv: (name) => (name === "heavy" ? purseMv(D, name) : n <= 0 && /^(l[1-3]|air|dash)$/.test(name) ? purseMv(D, name, null, true) : null),
+    arrow() { n--; out++; at = A.P().anim; return { n: 1, x: { coin: true, flat: true, spd: 920, r: 18, range: 640 } }; },
+    land(a) { if (out <= 0 || a.dropped) return; a.dropped = true; out--; const h = a.hit.size > 0; drop(a.x + (h ? Math.sign(a.dx) * rand(10, 60) : 0), a.y, Math.sign(a.dx) * (h ? 50 : 90)); }, /* 双箭多出来的那一枚不算数，落地就没了 */
+    boost: (f) => (f.owe > 0 && A.m().l_debt ? 1.3 : 1), /* 天赋·连本带利 */
+    heavy(down) {
+      const P = A.P(), S = A.S(); if (!down || S.over) return true; if (P.st === "attack" && P.move === "heavy") return true; if (!A.canAct() && P.st !== "attack") return true;
+      if (cd > 0 || !(land.length + owed())) { if (cd > 0 && P.anim > tip) { tip = P.anim + 0.6; A.text(P.x, P.y - 118, `收账 ${cd.toFixed(1)}`, "#e8cfa0"); } A.attack(); return true; }
+      A.flush(); A.startMove("heavy"); return true;
+    },
+    swing(M) { if (M.call) call(); },
+    kill(f) { if (f.owe > 0) { for (let i = 0; i < f.owe; i++) drop(f.x + (i - 1) * 14, f.y - f.h * 0.5, (i - 1) * 70 + rand(-30, 30), -210); f.owe = 0; } },
+    skill() {
+      const P = A.P(), S = A.S(); if (S.over || P.en < 100 || ["hurt", "skill", "aim", "dodge", "plunge"].includes(P.st)) return true;
+      P.en -= 100; P.ultAt = P.anim; S.flash = 0.12; S.shake = Math.max(S.shake, 7); sfx.skill(char.id); sfx.purse("bell"); A.text(P.x, P.y - 138, char.skill.name, COL, true); P.inv = Math.max(P.inv, 0.3);
+      klass = { x: P.x, y: surfaceAt(A, P.x, P.y), t: 0, T: A.m().l_late ? D.classT + 4 : D.classT, R: D.classR * (A.m().l_late ? 1.4 : 1), chalk: [] }; for (const f of S.foes) f.hush = 0; A.B().ult(); return true; /* 天赋·拖堂 */
+    },
+    newMap() { land = []; back = []; out = 0; n = max(); klass = null; for (const f of A.S().foes) f.owe = 0; },
+    tick(dt) {
+      const P = A.P(), S = A.S(); cd = Math.max(0, cd - dt); if (cap !== max()) { n += max() - cap; cap = max(); } teach(dt);
+      const L = alive(S).filter((f) => !f.fly && f.type !== "feast" && !(f.owe >= D.owe));
+      land = land.filter((c) => {
+        c.t += dt; if (!c.on) { c.vy += 1500 * dt; const y0 = c.y; c.x = clamp(c.x + c.vx * dt, 26, A.WORLD() - 26); c.y += c.vy * dt; const g = surfaceAt(A, c.x, y0); if (c.vy > 0 && c.y >= g - 3) { c.y = g - 3; if (c.vy > 260 && !c.hop) { c.hop = true; c.vy *= -0.32; c.vx *= 0.5; } else c.on = true; } return true; }
+        if (c.t < 0.35) return true; if (P.hp > 0 && Math.abs(P.x - c.x) < D.pick + 6 && P.y > c.y - 16 && P.y - 84 < c.y) { get(); return false; }
+        for (const f of L) if (!(f.owe >= D.owe) && Math.abs(f.x - c.x) < f.w / 2 + 6 && Math.abs(f.y - c.y) < 26) { f.owe = (f.owe || 0) + 1; f.hp = Math.min(f.maxHp || f.hp, f.hp + (f.maxHp || 0) * 0.01); sfx.purse("owe"); return false; }
+        return true;
+      });
+      back = back.filter((c) => {
+        c.t += dt; if (c.t < 0) { if (c.rip.st !== "dead") c.x = c.rip.x; return true; }
+        if (c.rip && !c.done) { c.done = true; if (c.rip.st !== "dead") { toll(c.rip, D.oweDmg, c, Math.sign(P.x - c.rip.x) || 1); if (A.m().l_debt) A.B().boom(c.x, c.y, 80, A.ATK() * 0.7, { col: COL, kb: 0, up: 0 }); } }
+        c.v = Math.min(1600, c.v + 3800 * dt); const dx = P.x - c.x, dy = P.y - 48 - c.y, l = Math.hypot(dx, dy) || 1, st = c.v * dt; if (l <= Math.max(22, st) || c.t > 3) { get(); return false; }
+        c.x += dx / l * st; c.y += dy / l * st; c.dx = dx / l; c.dy = dy / l;
+        for (const f of S.foes) if (f.st !== "dead" && !f.under && !c.hit.has(f) && Math.abs(f.x - c.x) < f.w / 2 + 16 && c.y > f.y - f.h - 14 && c.y < f.y + 14) { c.hit.add(f); toll(f, D.callDmg, c, Math.sign(c.dx) || 1); }
+        return true;
+      });
+    },
+    drawUnder(ctx, cam) { const an = A.P().anim; if (klass) drawClass(ctx, { ...klass, x: klass.x - cam }, an); land.forEach((c, i) => drawLying(ctx, { ...c, x: c.x - cam }, an, i, A.m().l_long && c.t > RICH)); },
+    drawOver(ctx, cam) { const S = A.S(), an = A.P().anim; if (klass) drawChalk(ctx, klass, cam); for (const c of back) if (c.t >= 0) drawFlying(ctx, c.x - cam, c.y, c.dx || 0, c.dy || 0, c.rich ? 11.5 : 9, an, true); for (const f of S.foes) if (f.owe > 0 && f.st !== "dead" && !f.under) drawOwe(ctx, f.x - cam, f.y - f.h - 22, f.owe, an + f.x * 0.01); },
+    hud(ctx, x, y) { /* 左上角：钱袋、收账、开课 */
+      const P = A.P(), m = max(), gap = m > 12 ? 5.6 : 7.4, w = gap * (m - 1) + 14; drawPurse(ctx, x + w / 2, y + 7, Math.max(0, n), m, P.anim - at, gap, m > 12 ? 2.9 : 3.8); const k = land.length + owed();
+      ctx.save(); ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = klass ? "#f6e7c4" : cd > 0 ? "#cfc9e6" : k ? "#ffcf8a" : "#cfc9e6"; ctx.fillText(klass && klass.t < klass.T ? `开课 ${(klass.T - klass.t).toFixed(1)}` : cd > 0 ? `收账 ${cd.toFixed(1)}` : k ? `能收 ${k} 枚` : "钱都在袋子里", x + w + 8, y + 11); ctx.restore();
     }
   };
 }

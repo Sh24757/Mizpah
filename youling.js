@@ -1,12 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798654719";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798654719";
-import { questSay, QUEST_INFO } from "./quests.js?v=1798654719";
-import { SPELLS } from "./spells.js?v=1798654719";
-import { ownOf } from "./talents.js?v=1798654719";
-import { keysFor, keyName } from "./keybinds.js?v=1798654719";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798654719";
-import { STORY_OPEN } from "./switches.js?v=1798654719";
-import { h } from "./util.js?v=1798654719";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798658182";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798658182";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798658182";
+import { SPELLS } from "./spells.js?v=1798658182";
+import { ownOf } from "./talents.js?v=1798658182";
+import { keysFor, keyName } from "./keybinds.js?v=1798658182";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798658182";
+import { STORY_OPEN } from "./switches.js?v=1798658182";
+import { h } from "./util.js?v=1798658182";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -91,7 +91,7 @@ function styleLines(c,key){
 }
 
 /* 招式名 → 是谁的：大招、被动、招式说明里「」括起来的名字从角色表里取，再加几个玩家常叫的。问「追云是什么」「留杖怎么用」，不用先说是哪个角色 */
-const MORE_MOVES = { xiling:["拐杖","光球","换位","换位置"], ximeng:["跳射","跳步射击"], xiancai:["遁地","蜡烛"], tengxi:["风势"], pulis:["补丁"], lenie:["新月斩"], gaoerde:["盾墙","硬化"], yangu:["戏刃","真伤","怒气"], meimo:["落笔","书页","重写"], huona:["刻痕","旗子","拔旗"] };
+const MORE_MOVES = { xiling:["拐杖","光球","换位","换位置"], ximeng:["跳射","跳步射击"], xiancai:["遁地","蜡烛"], tengxi:["风势"], pulis:["补丁"], lenie:["新月斩"], gaoerde:["盾墙","硬化"], yangu:["戏刃","真伤","怒气"], meimo:["落笔","书页","重写"], huona:["刻痕","旗子","拔旗"], luoyin:["铜钱","收账","欠账","粉笔头","戒尺","钱袋","学堂"] };
 const MOVES = CHARACTERS.flatMap(c=>[["大招",c.skill.name],["被动",c.passive.name],...[...(c.styleDesc||"").matchAll(/「([^」]+)」/g)].map(m=>["",m[1]]),...(MORE_MOVES[c.id]||[]).map(n=>["",n])].map(([kind,name])=>({kind,name,c})));
 const MOVE_ASK = /是什么|什么是|是啥|啥是|怎么(用|放|按|打|玩|弄)|有(什么|啥)用|什么意思|(什么|啥)效果|是?谁的|多久(一次)?|冷却(多久|时间)?|(这个|这一?)?(招|技能|大招|被动)|[呢啊吗的]$/g;
 const movesOf = q => { const w=q.replace(MOVE_ASK,"").replace(/的$/,""); return w.length>1?MOVES.filter(m=>m.name===w):[]; };
@@ -274,7 +274,7 @@ const RULES=[
   R("person-follow",c=>!c.people.length&&c.ctxPerson&&/^(那|他|她|它)/.test(c.q)&&(LORE_Q.test(c.q)||/后来呢|然后呢/.test(c.q)),
     c=>whoIs(c,c.ctxPerson)),
   R("rebels",c=>/起义/.test(c.q)&&/都有谁|有谁|是谁|哪些|几个|哪几|什么人|多少人|队伍/.test(c.q)&&!/西工|西蒙|工人/.test(c.q), /* 凯里的起义队伍（西工后来带的那次不算） */
-    c=>c.say("六个人：\n凯里，领头的，后来当了精灵王；\n洛因，霍纳的老师，后来被赶走了；\n霍纳，那时候只有他站出来替老师说话；\n梅墨，最年轻的那个，替大家记事；\n喜灵，一直在笑的那个；\n还有费尔。\n记不住的话，多来问我几回，我不嫌烦。",["霍纳是谁？","梅墨是谁？","凯里是谁？"]),
+    c=>c.say("六个人：\n凯里，领头的，后来当了精灵王；\n洛因，出钱的那个，也是霍纳的老师，后来被赶走了；\n霍纳，那时候只有他站出来替老师说话；\n梅墨，最年轻的那个，替大家记事；\n喜灵，一直在笑的那个；\n还有费尔。\n记不住的话，多来问我几回，我不嫌烦。",["霍纳是谁？","梅墨是谁？","凯里是谁？"]),
     ["跟凯里起义的都有谁","起义队伍有谁"]),
   R("relation",c=>c.people.length>=2 && !SKILL_Q.test(c.q),
     c=>c.people.length>=2?relation(c,c.people[0],c.people[1]):null,

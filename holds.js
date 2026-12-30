@@ -6,8 +6,8 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798654719";
-import { skinOf } from "./skins.js?v=1798654719";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798658182";
+import { skinOf } from "./skins.js?v=1798658182";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -142,6 +142,11 @@ const HOLD = {
     jump: (m) => ({ hand: [-14, -56], w: -128 - m.up * 14, off: [17, -48 + m.up * 4], behind: true, lean: -4, tuck: 0.5 })
   },
   /* 霍纳：当兵的站法，腰板笔直，马刀立在肩前，另一只手背在身后。跑起来举刀冲锋，旗子拖在后头；跳起来刀举过头顶 */
+  luoyin: { /* 洛因：重心歪在一条腿上，戒尺竖在身前一点一点的，另一只手按着钱袋；跑起来也捂着钱袋 */
+    idle: (m) => ({ hand: [20, -38 + m.b * 0.5], w: -66 - Math.max(0, Math.sin(m.an * 3.4)) * 9, off: [5, -28], lean: -3, leg: 0.4 }),
+    run: (m) => ({ hand: [13 + m.sn * 9, -42], w: -48 + m.sn * 10, off: [4, -28], lean: 13 }),
+    jump: (m) => ({ hand: [17, -62], w: -62 - m.up * 8, off: [3, -29], lean: -2, tuck: 0.7 })
+  },
   huona: {
     idle: (m) => ({ hand: [19, -37 + m.b * 0.4], w: -83 + wob(m, 0.8, 1.4), off: [-10, -35], lean: -1, leg: 0.28 }),
     run: (m) => ({ hand: [18, -55 + m.sn], w: -30 + m.sn * 3, off: [-12 - m.sn * 8, -37], lean: 16 }),
