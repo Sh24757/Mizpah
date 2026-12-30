@@ -7,8 +7,8 @@
    接法：怪和对手画之前叫 lambBack，他画之前叫 lambUnder，画完叫 lambOver；闪避时整个人换成羊毛球（winter-lamb.js 的 whole），lambPose 把姿势摆正。
    都是看他的状态自己认出来的，录像、联机也就自动有；要叫一声的只有「打中」lambHit 和「缝补」lambMend。东西记在 o.lamb 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    R = { floor(x, y) 那里往下最近的地面, st() 现在的 [补丁几块, 百衲衣还剩几秒, 盾还剩几成], who() 衣服穿在谁身上 } */
-import { sfx } from "./sfx.js?v=1798602374";
-import { WL, rnd, dots, dot, tufts, twist, wave, curlYarn, vee, blanketPic, BLANKET, swatch, yarnBall, lamb, bell, warmUp } from "./winter-flock.js?v=1798602374";
+import { sfx } from "./sfx.js?v=1798604579";
+import { WL, rnd, dots, dot, tufts, twist, wave, curlYarn, vee, blanketPic, BLANKET, swatch, yarnBall, lamb, bell, warmUp } from "./winter-flock.js?v=1798604579";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), ex = (dt, t) => 1 - Math.exp(-dt / t);
 const BR = 9, FAR = 40; /* 毛线球多大、平时离他多远 */
 const add = (a, k, T, q) => a.fx.push({ k, T, t: 0, s: a.n++ % 9, ...q });

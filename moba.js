@@ -4,17 +4,17 @@
      moba-units.js 小兵、塔、野怪的 3D 模型，moba-view.js 怎么画，moba-ui.js 按键、商店、战绩板，moba-menu.js 大厅和结算，view-moba.js 把它们接起来
    人和特效跟长夜乱斗共用：brawl-men.js、brawl-fx.js、brawl-gl.js。
    电脑：WASD 走，鼠标瞄；左键 / 空格 普攻（按住一直打），1 2 3（或 Q E R）放技能（按住看范围，松手放），F 六生相，C 主动装备，B 回城，G 商店，Tab 战绩 */
-import { NUM, BIG_MOBA, kindOf, owed, paid, watchHp, clearHp } from "./nums.js?v=1798602374"; /* 伤害数字的颜色 */
-import { ear } from "./moba-sfx.js?v=1798602374";
-import { CHARACTERS, CLASS_OF } from "./characters.js?v=1798602374";
-import { skinOf } from "./skins.js?v=1798602374";
-import { TILE, makeMap } from "./moba-map.js?v=1798602374";
-import { KITS } from "./moba-kits.js?v=1798602374";
-import { tankMul } from "./yangu.js?v=1798602374";
-import { ITEMS, buildFor, nextBuy, quote } from "./moba-items.js?v=1798602374";
-import { makeBrain, makeBot, think } from "./moba-bot.js?v=1798602374";
-import * as F from "./brawl-fx.js?v=1798602374";
-import * as Z from "./moba-fx.js?v=1798602374";
+import { NUM, BIG_MOBA, kindOf, owed, paid, watchHp, clearHp } from "./nums.js?v=1798604579"; /* 伤害数字的颜色 */
+import { ear } from "./moba-sfx.js?v=1798604579";
+import { CHARACTERS, CLASS_OF } from "./characters.js?v=1798604579";
+import { skinOf } from "./skins.js?v=1798604579";
+import { TILE, makeMap } from "./moba-map.js?v=1798604579";
+import { KITS } from "./moba-kits.js?v=1798604579";
+import { tankMul } from "./yangu.js?v=1798604579";
+import { ITEMS, buildFor, nextBuy, quote } from "./moba-items.js?v=1798604579";
+import { makeBrain, makeBot, think } from "./moba-bot.js?v=1798604579";
+import * as F from "./brawl-fx.js?v=1798604579";
+import * as Z from "./moba-fx.js?v=1798604579";
 
 /* ================= 数字都在这里，想调快慢就改这些 ================= */
 /* 对手的水平：react 多久想一次，aim 瞄歪多少，dodge 躲开的机会，lead 算不算提前量，pow 伤害倍数（自己是 1），wit 大局想得多不多；pay 源晶乘几倍，star 赢了加几颗星 */

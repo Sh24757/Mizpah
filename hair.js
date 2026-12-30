@@ -71,8 +71,9 @@ export function ear(g, skin, px) { g.fillStyle = skin; g.beginPath(); g.ellipse(
 export function ximengEye(g, brow, open = 1, { x = 8.7, y = -66.2, h = 2.6, w = 1.9, by = -70.3, tilt = -0.12, bw = 1.4 } = {}) {
   const o = Math.min(1, open); if (o < 0.35) line(g, "#1b1830", 1.4, `M${x - 2.4} ${y + 0.4}Q${x} ${y + 1.8} ${x + 2.4} ${y + 0.4}`);
   else { const e = (c, dx, dy, a, b) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + dx, y + dy, a, b * o, 0, 0, 7); g.fill(); }; e("#1b1830", 0, 0, w, h); e("#5d7a48", 0.1, h * 0.42, w * 0.62, h * 0.42); e("rgba(255,255,255,0.92)", w * 0.36, -h * 0.42 * o, 0.7, 0.75); }
-  if (brow) { const a = by + tilt * 2, b = by - tilt * 2, h = bw / 2; g.fillStyle = brow; g.beginPath(); g.moveTo(x - 3.6, a + 0.3); g.quadraticCurveTo(x - 1, a - h * 1.7, x + 3.1, b - h * 0.9); g.lineTo(x + 3, b + h * 0.9); g.quadraticCurveTo(x - 0.8, a + h * 0.5, x - 3.6, a + 0.3); g.fill(); }
+  if (brow) ximengBrow(g, brow, x, by, tilt, bw);
 }
+export function ximengBrow(g, col, x = 8.7, by = -70.3, tilt = -0.12, bw = 1.4) { const a = by + tilt * 2, b = by - tilt * 2, h = bw / 2; g.fillStyle = col; g.beginPath(); g.moveTo(x - 3.6, a + 0.3); g.quadraticCurveTo(x - 1, a - h * 1.7, x + 3.1, b - h * 0.9); g.lineTo(x + 3, b + h * 0.9); g.quadraticCurveTo(x - 0.8, a + h * 0.5, x - 3.6, a + 0.3); g.fill(); }
 
 /* ---------- 闲材：长发扎成高马尾，刘海一缕一缕，脸边垂两绺，橙色的发带和眼睛 ---------- */
 const XC = {
@@ -185,13 +186,6 @@ export function beard(g, hair, { flat = false, px = false } = {}) {
 export function longEar(g, skin, px) {
   if (px) { fill(g, skin, "M-2 -62L-3 -68L-14 -71L-9 -64Z"); return; }
   fill(g, skin, "M-2.8 -62.4Q-1.9 -65.2 -3.1 -68Q-7.8 -70.6 -14 -71Q-10.4 -64.8 -2.8 -62.4Z"); fill(g, shade(skin, "#7a3a24", 0.3), "M-4 -64.6Q-3.7 -66.4 -4.6 -67.4Q-7.8 -69.2 -11 -69.6Q-8.4 -65.6 -4 -64.6Z");
-}
-/* 潮琳的眼睛：青玉色，一道睫毛 */
-export function chaolinEye(g, col, open = 1, x = 8.7, y = -66) {
-  const D = "#14202c", o = Math.min(1, open), e = (c, dx, dy, a, b) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + dx, y + dy * o, a, b * o, 0, 0, 7); g.fill(); };
-  if (o < 0.35) { g.save(); g.translate(x, y); fill(g, D, "M3.1 0.2Q0.2 2.9 -2.8 1.1L-4.6 1.3Q-3.9 0.2 -3 -0.2Q0 1.7 3.1 0.2Z"); g.restore(); return; }
-  e("#fbfdf8", 0, 0.1, 2.3, 2.8); e(shade(col, "#1b5a60", 0.55), 0.5, 0.1, 1.8, 2.7); e("#0f2a33", 0.7, 0, 1, 1.7); e(shade(col, "#ffffff", 0.35), 0.5, 1.5, 1.1, 0.8); e("#fff", 1.2, -1.2, 0.7, 0.75);
-  g.save(); g.translate(x, y); g.scale(1, o); fill(g, D, "M3.1 -1.8Q2 -4.1 -0.2 -4.1Q-2.4 -3.8 -3.1 -2L-4.9 -2.1Q-4.3 -0.8 -3.1 -0.2Q-2.3 -2.2 -0.1 -2.8Q1.9 -3 3.1 -1.8Z"); g.restore();
 }
 /* 肩甲上的回纹：岩心的是金的，岩谷那块小石甲上刻的是同一个 */
 export const spiral = (g, c, w) => line(g, c, w, "M-6.4 4.4L-7 -3.4L3.2 -4L3.8 3L-3 3.4L-3.4 -0.6L0.2 -0.8");
