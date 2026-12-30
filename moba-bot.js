@@ -3,7 +3,7 @@
      think      每个人自己：买装备、加点、对线补刀、打野、抓人、打架、撤退、回城、躲技能
    难度（MOBA_LEVELS）只改：多久想一次、瞄得准不准、躲不躲、算不算提前量、大局想得多不多，还有伤害倍数。
    位置（role）：top 对抗路、jungle 打野、mid 中路、bot 发育路、sup 游走（跟着发育路）。 */
-import { ITEMS, nextBuy } from "./moba-items.js?v=1798599664";
+import { ITEMS, nextBuy } from "./moba-items.js?v=1798601018";
 
 const cos = Math.cos, sin = Math.sin, hypot = (x, y) => Math.sqrt(x * x + y * y), rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const LANES = ["top", "mid", "bot"];
@@ -102,7 +102,7 @@ function skills(E, u, A, T, d, all) {
     if (q.k === "hit") { if (d > R + T.r) continue; if (q.marks && (T.marks || 0) < q.marks && !(th < 0.25)) continue; if (i === 2 && !(all && (th < 0.72 || A.foes.length > 1 || (q.hp && hp < q.hp)))) continue; go = aimAt(E, u, T, s); if (s.aim.k !== "ring" && s.aim.k !== "arc" && !s.aim.fix && i < 2 && count(E, u, s, go[0], go[1]) < 1) go = null; }
     else if (q.k === "in" || q.k === "both") { if (!all || d > R + 30 || d < reach(u) * 0.8 + T.r) continue; if (A.their && th > 0.3) continue; go = [E.ang(u, T) + rand(-L.aim, L.aim) * 0.3, null]; }
     else if (q.k === "out") { if (d > 210 || u.K.far !== true || T.K.far) continue; const a = E.ang(T, u) + A.side * 0.5; go = [a, [cos(a) * 200, sin(a) * 200]]; }
-    else if (q.k === "buff") { if (!all || d > R || (q.hp && hp > q.hp && th > 0.5)) continue; if (q.mates && !A.pals.length && hp > 0.6) continue; go = [E.ang(u, T), null]; } else continue;
+    else if (q.k === "buff") { if (q.when ? !q.when(E, u) : !all || d > R || (q.hp && hp > q.hp && th > 0.5)) continue; if (q.mates && !A.pals.length && hp > 0.6) continue; go = [E.ang(u, T), null]; } else continue;
     if (go && E.cast(u, i, go[0], go[1])) { A.castT = L.react * rand(0.5, 1.4); return; } }
 }
 /* 给队友：缝补、守望灯、惊·醒 */

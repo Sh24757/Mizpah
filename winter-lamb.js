@@ -2,9 +2,9 @@
    他本来就是拿针缝补的：缝衣针换成一根大毛衣针，手里牵着的红线换成羊毛线，百衲衣换成一块块织出来的毯子。
    从头到脚一整套：羊毛卷帽子带一对小弯角、耷拉的小羊耳朵，羊毛卷大衣，红围巾挂小铃铛，红手套，靴口一圈毛。原来的衣服一样都不留。
    画法、坐标跟 rig-looks.js 一样；特效在 winter-lamb-fx.js，羊毛、毛线怎么画在 winter-flock.js。 */
-import { addLooks, fill, line, dot, shaded, strand, skirt, cape, face, eye } from "./rig-looks.js?v=1798599664";
-import { WL, fluff, twist, bell, ramHorn, stamp, woolBall, blanketPic, BLANKET } from "./winter-flock.js?v=1798599664";
-import { leash } from "./winter-lamb-fx.js?v=1798599664";
+import { addLooks, fill, line, dot, shaded, strand, skirt, cape, face, eye } from "./rig-looks.js?v=1798601018";
+import { WL, fluff, twist, bell, ramHorn, stamp, woolBall, blanketPic, BLANKET } from "./winter-flock.js?v=1798601018";
+import { leash } from "./winter-lamb-fx.js?v=1798601018";
 
 const sin = Math.sin, cos = Math.cos, PI = Math.PI, along = (f, n) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
 const [WOOL, , WOOLD] = WL.wool, RED = "#cf332f", REDD = "#9c2029", GOLD = "#f2b83e", HAIR = "#3a2a24";

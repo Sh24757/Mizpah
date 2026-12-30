@@ -4,9 +4,9 @@
    每一句是 [after, "文字"]：after = 看完西蒙这一章第几幕才说（0 = 一开始就能说）。剧情进度读 localStorage 的 msj_story（view-story.js 存的）。
    新分城 3、战场 4、宫殿 5（建国、登基也算 5）、枯荣谷 6、宫变 7、封印 8、尾声 9。以后剧情改了，改这里的字和数字。
    情灵（喜灵、忧灵……）没有性别：句子里直接写名字，别写他/她。闲材是「她」，费尔是「他」。 */
-import { CHARACTERS } from "./characters.js?v=1798599664";
-import { CHAPTERS } from "./story-data.js?v=1798599664";
-import { STORY_OPEN } from "./switches.js?v=1798599664";
+import { CHARACTERS } from "./characters.js?v=1798601018";
+import { CHAPTERS } from "./story-data.js?v=1798601018";
+import { STORY_OPEN } from "./switches.js?v=1798601018";
 
 /* 剧情的幕：id → { name, open }。open = 这一幕已经能玩（不是「未完待续」） */
 export const ACTS = {};
@@ -117,9 +117,7 @@ export const PEOPLE = [
   { id: "dongxing", name: "东星家的孙女", title: "", alias: ["东星家的孙女", "东星家", "东星"], know: [
     [8, "她家住在初之海北岸，是认路的人家；她自己是救归的人。喜灵看了二十六年没看懂的星之书，她看懂了：书是照着水里画的。"],
   ] },
-  { id: "meimo", name: "梅墨", title: "", alias: ["梅墨"], know: [
-    [0, "写过一部历史。后来凯里把它烧了。"],
-  ] },
+  { id: "meimo", alias: ["梅墨", "第二史记"], extra: [[0, "被烧掉的是他写的第一本。《第二史记》是第二本，全凭记忆。"]] },
   { id: "liming", name: "莉鸣", title: "", alias: ["莉鸣"], know: [
     [0, "未结是莉鸣收养院里的孩子，名字是她取的，希望他永不结束。她不知道，这个孩子本来就死不了。"],
   ] },

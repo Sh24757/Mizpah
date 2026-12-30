@@ -23,5 +23,7 @@ export function absorb(o, a) {
   if (o.layers) o.layers = o.layers.filter((l) => l.v > 0.01);
   if (o.barrier <= 0) { o.barrier = 0; o.barrierT = 0; o.layers = []; }
 }
+/* 底盾整块拿掉，叠层留着（乐尼的破魔清掉梅墨写的那层盾） */
+export function dropBase(o) { o.barrier = Math.min(o.barrier || 0, sumL(o)); o.barrierT = 0; }
 export const layerCount = (o) => (o.layers || []).length;
 
