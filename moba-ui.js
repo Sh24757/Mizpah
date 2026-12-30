@@ -1,14 +1,14 @@
 /* 长夜争锋打的时候屏幕上的按键（2026-12-27）：摇杆、普攻、三个技能、六生相、主动装备、回城、加点、小地图按住看别处、商店、战绩板。样式在 style.css 的「长夜争锋」。
    手机和电脑是同一套东西，电脑上摇杆、普攻键藏起来，技能排在屏幕下面正中间。规则在 moba.js，画面在 moba-view.js。 */
-import { h, toast } from "./util.js?v=1798606393";
-import { getScheme } from "./controls.js?v=1798606393";
-import { stickSens, cancelRange } from "./settings.js?v=1798606393";
-import { sfx } from "./sfx.js?v=1798606393";
-import { ITEMS, CATS, statSay } from "./moba-items.js?v=1798606393";
-import { skillSay } from "./moba-kits.js?v=1798606393";
-import { ROLES, SPELL_SAY, need } from "./moba.js?v=1798606393";
-import { spellById } from "./spells.js?v=1798606393";
-import { svg, SKILL_IC, SPELL_IC, UI_IC } from "./moba-icons.js?v=1798606393";
+import { h, toast } from "./util.js?v=1798648034";
+import { getScheme } from "./controls.js?v=1798648034";
+import { stickSens, cancelRange } from "./settings.js?v=1798648034";
+import { sfx } from "./sfx.js?v=1798648034";
+import { ITEMS, CATS, statSay } from "./moba-items.js?v=1798648034";
+import { skillSay } from "./moba-kits.js?v=1798648034";
+import { ROLES, SPELL_SAY, need } from "./moba.js?v=1798648034";
+import { spellById } from "./spells.js?v=1798648034";
+import { svg, SKILL_IC, SPELL_IC, UI_IC } from "./moba-icons.js?v=1798648034";
 
 export const pic = (ic, cls = "mb-ic", plate = true) => { const i = h("i", { class: cls }); i.innerHTML = svg(ic, plate); return i; };
 const fill = (el, ...k) => el.replaceChildren(...k.flat(9).filter((x) => x != null && x !== false)); /* 换掉里面的东西；空的跳过 */
@@ -55,7 +55,7 @@ export function mobaUI(game, o) {
   const secs = (t) => (t > 0.05 ? (t < 1 ? t.toFixed(1) : String(Math.ceil(t))) : ""); let char = "", spellId = "", act = "", bagKey = "", purse = -1, rdy = [0, 0, 0], rdyF = true;
   function step() {
     const g = game(); if (!g || !g.S) return; const S = g.S, u = g.me(); flag(root, "dead", u.dead); flag(root, "over", !!S.over); if (char !== u.char.id) { char = u.char.id; S3.forEach((s, i) => { s.ic.innerHTML = svg(SKILL_IC[char][i]); }); } if (spellId !== u.spell) { spellId = u.spell; spell.i.innerHTML = svg(SPELL_IC[spellId]); }
-    S3.forEach((s, i) => { const l = u.sk[i], c = u.cd[i], again = !!(u.cane && !u.cane.used && u.K.s[i].again && u.cane.age > 0.35), up = g.canUp(i); vary(s.b, "--k", l ? (again ? 1 : 1 - c / Math.max(0.1, u.cdMax[i])).toFixed(2) : "0"); put(s.num, again ? "换" : l ? secs(c) : ""); flag(s.b, "cool", !l || (c > 0 && !again) || u.sealT > 0); flag(s.b, "new", !l); if (u.ready[i] > 0 && u.ready[i] !== rdy[i]) { rdy[i] = u.ready[i]; if (!u.dead) bump(s.b, 1.2, 2, 460); } flag(s.box, "up", up); const n = i === 2 ? 3 : 6, key = l + "/" + n; if (s.pips._t !== key) { s.pips._t = key; s.pips.replaceChildren(...Array.from({ length: n }, (_, q) => h("i", { class: q < l ? "on" : "" }))); } });
+    S3.forEach((s, i) => { const l = u.sk[i], c = u.cd[i], again = !!u.K.s[i].again && !!((u.cane && !u.cane.used && u.cane.age > 0.35) || (u.k.flag && u.k.flag.age > 0.35)), up = g.canUp(i); vary(s.b, "--k", l ? (again ? 1 : 1 - c / Math.max(0.1, u.cdMax[i])).toFixed(2) : "0"); put(s.num, again ? u.K.s[i].againSay || "换" : l ? secs(c) : ""); flag(s.b, "cool", !l || (c > 0 && !again) || u.sealT > 0); flag(s.b, "new", !l); if (u.ready[i] > 0 && u.ready[i] !== rdy[i]) { rdy[i] = u.ready[i]; if (!u.dead) bump(s.b, 1.2, 2, 460); } flag(s.box, "up", up); const n = i === 2 ? 3 : 6, key = l + "/" + n; if (s.pips._t !== key) { s.pips._t = key; s.pips.replaceChildren(...Array.from({ length: n }, (_, q) => h("i", { class: q < l ? "on" : "" }))); } });
     if (rdyF !== !(u.spellCd > 0)) { rdyF = !(u.spellCd > 0); if (rdyF) bump(spell.b, 1.2, 2, 460); } vary(spell.b, "--k", (1 - u.spellCd / 60).toFixed(2)); put(spell.num, secs(u.spellCd)); flag(spell.b, "cool", u.spellCd > 0); flag(home.b, "on", u.recall > 0); put(home.num, u.recall > 0 ? secs(u.recall) : ""); const a = g.active() || ""; if (a !== act) { act = a; item.b.hidden = !a; if (a) item.i.innerHTML = svg(ITEMS[a].ic); } if (a) { const t = Math.max(0, (u.it["cd_" + a] || 0) - S.time); vary(item.b, "--k", (1 - t / ITEMS[a].cd).toFixed(2)); put(item.num, secs(t)); flag(item.b, "cool", t > 0); }
     { const n = Math.floor(u.gold); if (purse >= 0 && n - purse > 14) bump(bagBtn, n - purse > 90 ? 1.2 : 1.1, 1.45, n - purse > 90 ? 380 : 240); purse = n; put(gold, String(n)); } let q = g.next(); if (q && q.buy && autoOn() && !S.over) { g.buy(q.buy); q = g.next(); } const id = (q && q.buy) || ""; if (id !== quickId) { quickId = id; quick.hidden = !id; if (id) quick.replaceChildren(pic(ITEMS[id].ic), h("span", {}, h("b", { text: ITEMS[id].n }), h("small", { text: String(g.quote(id).cost) }))); }
     const key = u.items.join(); if (key !== bagKey) { bagKey = key; [...slots.children].forEach((el, i) => { const k = u.items[i]; el.innerHTML = k ? svg(ITEMS[k].ic) : ""; el.title = k ? ITEMS[k].n : ""; }); if (page === "shop") drawShop(); } if (page === "shop") put(shopGold, String(Math.floor(u.gold))), shopTick(u); if (page === "board" && (boardT = (boardT + 1) % 10) === 0) drawBoard(); flag(sigs, "cool", (u.sigAt || -99) > S.time - 20 || !!S.over); teach(g, S, u);

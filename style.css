@@ -536,6 +536,8 @@ button, .pb, a.btn { touch-action: manipulation; -webkit-tap-highlight-color: tr
 .cs-class b { flex: none; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--violet); color: var(--violet); font-size: 12px; }
 .cs-side .btn.big { width: 100%; }
 .cs-ok { display: contents; } /* 「选」按钮外面包的一层，只有手机竖着时用到 */
+/* 两栏的时候（电脑、平板、手机横着）：右边列表往下滑，左边的图和介绍钉在原地；放不下就自己滑 */
+@media (min-width: 761px), (max-height: 520px) { .cs-body { flex: 1 0 auto; } .cs-stage { position: sticky; top: 0; align-self: start; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; scrollbar-width: thin; } }
 /* 平板竖着：左边这一栏不够宽，图在上、文字在下 */
 @media (max-width: 980px) and (min-height: 521px) {
   .cs-stage { grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: center; }

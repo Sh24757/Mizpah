@@ -10,7 +10,7 @@
    接法跟「花开」一样：thiefBack / thiefUnder / thiefOver 三层，看状态自己认；要叫一声的只有「打中」thiefHit。
    东西记在 o.thieffx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    对手穿这款是墨绿、银边、琥珀色宝石（isFoe：看配色认，改尘洛的 colors.cloak 时这里要一起改）。 */
-import { sfx } from "./sfx.js?v=1798606393";
+import { sfx } from "./sfx.js?v=1798648034";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), pop = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
@@ -20,7 +20,7 @@ const FOE = { id: "b", coat: ["#2f5560", "#6a9aa6", "#1b343d", "#0f2027"], lin: 
 export const isFoe = (C) => !!C && C.cloak !== "#6b3a56";
 export const palOf = (C) => (isFoe(C) ? FOE : MINE);
 /* 复刻来的是谁的大招，信和大帽子里的光就是什么颜色 */
-export const TINT = { seal: "#9fdcff", life: "#a9c8ff", burn: "#ff9a5c", stone: "#e2bd72", oath: "#ffd9a0", bow: "#b6e88a", tide: "#7fe5cf", wind: "#bff0a8", robe: "#ff9c9c", rewrite: "#b9c2ff", joy: "#ffe08a", judge: "#ff9d6e", guard: "#c8d4e8", king: "#ffe08a", wave: "#f2dc8a" };
+export const TINT = { seal: "#9fdcff", life: "#a9c8ff", burn: "#ff9a5c", stone: "#e2bd72", oath: "#ffd9a0", bow: "#b6e88a", tide: "#7fe5cf", wind: "#bff0a8", robe: "#ff9c9c", rewrite: "#b9c2ff", joy: "#ffe08a", judge: "#ff9d6e", guard: "#c8d4e8", king: "#ffe08a", stand: "#ff8a78", wave: "#f2dc8a" };
 
 /* ---------- 画一次存成图的 ---------- */
 const pics = new Map();
@@ -110,6 +110,7 @@ const PROP = {
   life: "M0 26Q-22 8 -22 -8Q-22 -22 -10 -22Q-2 -22 0 -13Q2 -22 10 -22Q22 -22 22 -8Q22 8 0 26ZM-2 -8L-8 4L-1 4L-4 15L9 0L2 0L6 -8Z", /* 第二条命：一颗心 */
   burn: "M2 -28Q4 -14 14 -6Q22 4 17 15Q12 26 0 26Q-14 26 -18 14Q-20 4 -12 -5Q-10 2 -5 4Q-8 -14 2 -28ZM1 8Q-6 14 -4 19Q0 24 5 19Q7 14 1 8Z", /* 焚卷 */
   stone: "M-20 6L-14 -14L2 -26L18 -14L22 6L10 24L-12 24ZM-14 -14L2 -4L18 -14L2 -9ZM0 -2L-2 22L4 22L4 -2Z", /* 恒定 */
+  stand: "M-17 -31Q-13 -34 -10 -31L-10 -27Q2 -33 11 -27Q18 -23 25 -27L20 -11L25 5Q17 9 9 4Q0 -1 -10 4L-10 33L-17 33ZM-4 -21L-0.6 -22L-0.6 -8L-4 -7ZM4 -21.4L7.4 -20.4L7.4 -6.4L4 -7.6ZM12 -18.4L15.4 -17.4L14 -3.4L11 -4Z", /* 站出来：一面旗，上面刻着几道 */
   oath: "M0 32L-7 22L-7 -10L-17 -8L-17 -14L-3 -16L-3 -26A4 4 0 1 1 3 -26L3 -16L17 -14L17 -8L7 -10L7 22ZM-1.4 -8L-1.4 20L1.4 20L1.4 -8Z", /* 静默之誓：一把重剑 */
   bow: "M-24 20L10 -14L4 -20L26 -26L20 -4L14 -10L-20 24ZM-26 10L-18 12L-28 18ZM-12 26L-10 18L-18 28Z", /* 放不下的一箭 */
   tide: "M-28 18Q-22 -18 6 -20Q24 -20 26 -4Q16 -12 8 -4Q2 6 14 8Q24 9 28 18ZM-14 10Q-10 -4 0 -9Q-8 4 -2 12Z", /* 开渠：一道浪 */

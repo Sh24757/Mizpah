@@ -10,20 +10,20 @@
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
 //   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
-import { ribbonFx, popFx } from "./winter-fx.js?v=1798606393";
-import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798606393";
-import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798606393";
-import { garland, wreath } from "./winter-deer-fx.js?v=1798606393";
-import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798606393";
-import { wheatArc, digUp, inkLine } from "./harvest-yangu-fx.js?v=1798606393";
-import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=1798606393";
-import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798606393";
-import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798606393";
-import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798606393";
-import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798606393";
-import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798606393";
-import { restHold } from "./holds.js?v=1798606393";
-import { skinOf } from "./skins.js?v=1798606393";
+import { ribbonFx, popFx } from "./winter-fx.js?v=1798648034";
+import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798648034";
+import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798648034";
+import { garland, wreath } from "./winter-deer-fx.js?v=1798648034";
+import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798648034";
+import { wheatArc, digUp, inkLine } from "./harvest-yangu-fx.js?v=1798648034";
+import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=1798648034";
+import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798648034";
+import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798648034";
+import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798648034";
+import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798648034";
+import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798648034";
+import { restHold } from "./holds.js?v=1798648034";
+import { skinOf } from "./skins.js?v=1798648034";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -166,6 +166,19 @@ const STYLE = {
     heavy: { hit: 1.12, cut: [0.94, 1.75], flat: 0.2, long: 1, k: [[0.3, 150, 12, 176, 8, -5, 2, 0.95, 30, 11], [0.86, 160, 13, 190, 17, -8, 4, 1.2, 24, 10], [1.12, 20, 21, 20, 26, 12, 3, 1.35, 150, 16], [1.6, -6, 21, -30, 22, 17, 2, 1.35, 178, 19], [2.3, -8, 20, -38, 20, 17, 2, 1.3, 178, 18]] },
     judge: { hit: 1.18, cut: [0.8, 1.7], two: true, slam: 1.6, still: 1, k: [[0.5, -96, 20, -104, -8, -4, -2, 0.4], [0.88, -98, 21, -112, -10, -5, -3, 0.4], [1.2, -20, 21, -26, 10, 8, 0, 0.9], [1.6, 38, 20, 40, 26, 17, 0, 1.3], [2.65, 39, 19, 42, 26, 17, 0, 1.3]] },
     fx: "reap"
+  },
+  /* 霍纳：军刀，一步一刀，干净利落。第一刀从肩上斜劈，第二刀反手平着抹过去，第三刀弓步直刺；后手一直背在身后 */
+  huona: {
+    l1: { hit: 1.18, cut: [0.6, 1.7], k: [[0.55, -106, 17, -130, -5, -3, 0, 0.35, 160, 11], [1.15, -28, 21, -36, 7, 5, 0, 0.8, 166, 12], [1.65, 38, 20, 44, 15, 10, 0, 1, 170, 13], [2.25, 48, 18, 60, 12, 10, 0, 0.95, 168, 12]] },
+    l2: { hit: 1.18, cut: [0.6, 1.75], flat: 0.3, k: [[0.6, 150, 14, 188, 12, -3, 0, 0.85, 160, 11], [1.15, 50, 18, 66, 14, 5, 0, 1, 166, 12], [1.7, -2, 21, -16, 12, 10, 0, 1.1, 172, 13], [2.25, -10, 19, -38, 8, 10, 0, 1, 168, 12]] },
+    l3: { hit: 1.2, cut: [0.9, 1.6], big: 1, k: [[0.6, 172, 13, 2, -10, -8, 0, 0.7, 160, 12], [1.22, 0, 22, 0, 22, 19, 0, 1.35, 176, 17], [2.1, 0, 22, 0, 22, 20, 0, 1.35, 176, 17]] },
+    air: { hit: 1.15, cut: [0.5, 1.85], k: [[0.5, -118, 17, -152, -8, 0, 0, 0.3, 40, 13, { tuck: 0.8 }], [1.2, -8, 21, -12, 10, 3, 0, 0.4, 160, 15, { tuck: 0.7 }], [2, 62, 19, 76, 20, 4, 0, 0.5, 170, 16, { tuck: 0.5 }]] },
+    dash: { cut: [1, 1.75], flat: 0.22, k: [[1, 168, 15, 186, 42, 0, 4, 1.15, 160, 14], [1.4, 60, 18, 66, 38, 6, 4, 1.25, 166, 15], [1.8, 6, 21, -14, 30, 8, 3, 1.25, 176, 17], [2.2, 4, 20, -26, 26, 8, 2, 1.2, 174, 16]] },
+    /* 插旗：反手从背上抽出来，两手举高，直直往身前的地里一插。横扫：两手攥着杆抡一整圈。站出来：往前跨一大步，把旗举到最高，另一只手张开 */
+    heavy: { hit: 1.08, two: true, plant: 1.05, trail: -0.35, k: [[0.42, -122, 16, -108, -9, -5, -2, 0.35], [0.82, -84, 22, -95, -4, 1, -7, 0.35, 0, 0, { tuck: 0.25 }], [1.08, 22, 20, -90, 13, 9, 0, 0.95], [1.5, 40, 17, -90, 17, 12, 0, 1.1], [2.5, 30, 17, -87, 11, 11, 0, 1]] },
+    pull: { hit: 1.3, cut: [0.55, 1.95], flat: 0.2, two: true, long: 1, trail: -0.6, k: [[0.5, 170, 15, 206, -6, -5, 0, 0.95], [1.05, 92, 11, 100, 6, 2, 0, 1.05], [1.7, -4, 21, -18, 15, 11, 0, 1.2], [2.4, -14, 19, -62, 7, 10, 0, 1.05]] },
+    stand: { hit: 1.12, shout: 1.05, trail: -0.2, k: [[0.5, 64, 14, -72, 12, -6, 3, 0.6, 120, 10], [1.12, -56, 21, -88, -5, 16, 0, 1.25, 168, 18], [1.8, -62, 22, -91, -8, 18, 0, 1.25, 170, 19], [2.6, -60, 21, -90, -5, 17, 0, 1.15, 168, 17]] },
+    fx: "saber"
   },
   /* 梅墨：一支齐肩高的大笔，写字就是出招。第一笔是撇，从肩后往斜下带；第二笔反手往上挑；第三笔两手握着横着拉出一长道；落笔举过头顶，整支笔按到地上，墨溅一地 */
   meimo: {
@@ -337,7 +350,7 @@ export function strikeOf(ch, move, M, t, o = {}) {
   if (m.two) q.two = true;
   if (m.wob && ground) above(q, L);
   if (mem) { mem.sp = q; mem.sa = o.anim || 0; }
-  q.fx = { kind: S.fx, m, at, L, t: t - t0, abs: t, t0, a0, a1, T, u, ground, move, M, pow: !!o.pow, px: !!o.px, time: (x) => t0 + timeAt(straight(x, hit), a0, a1, T) };
+  q.fx = { kind: S.fx, m, at, L, t: t - t0, abs: t, t0, a0, a1, T, u, ground, move, M, pow: !!o.pow, win: o.win, px: !!o.px, time: (x) => t0 + timeAt(straight(x, hit), a0, a1, T) };
   return q;
 }
 /* 喜灵：出手前后，手和拐杖跟着瞄准的方向抬高、放低；o.shotA 是和身体正前方差多少（往身后丢的只看高低） */
@@ -531,6 +544,25 @@ FX.reap = {
     if (!f.ground) return; const m = f.m;
     if (m.slam) { const a = f.abs - f.time(m.slam), x = tipOf(f.at(f.time(m.slam)), f.L)[0] + 8; crack(g, x, a, 0.5, 40, "#5a2a1a"); dust(g, x, a, 0.34, "#c2ad8a", 1.2); }
     if (m.dig) { const a = f.abs - f.time(m.dig), x = 24 + f.at(f.time(m.dig)).x; dust(g, x, a, 0.24, "#b9a27c", 0.7); rocks(g, x + 6, -3, a, 4, "#8a7352", "#c9b48a", 0.7); }
+  }
+};
+/* 霍纳的军刀：一道细而亮的铁光；刻木上有几道，刀光里就拖几根红丝（f.win，没给就当满的）。第三刀是直刺，枪尖似的一道 */
+FX.saber = {
+  back(g, f, C) {
+    if (f.m.big) return; const R = track(f, 22, f.m.cut, false, f.m.long ? 0.2 : 0.14); if (!R) return; const n = R.P.length - 1, win = f.win ?? 5;
+    if (f.m.long) { sheet(g, R, 0.62, 58, "#3a5878", 0.55); sheet(g, R, 0.44, 52, "#ddd4bd", 0.8); const { O } = sheet(g, R, 0.12, 60, "#ff9a72", 0.9); edge(g, O, 0.25, "#fff3e2", 2.6, R.k); for (let j = 0; j < win; j++) { const P = R.P.map(([h], i) => mix(O[i], h, (0.17 + j * 0.055) * Math.pow(i / n, 0.75))); edge(g, P, 0.2 + rnd(j) * 0.2, "#cf4a31", 2.2, R.k * 0.9); } return; } /* 横扫：一整面旗抡过去 */
+    sheet(g, R, 0.46, 15, "#5f7592", 0.5); const { O } = sheet(g, R, 0.17, 15, "#e4ebf3", 0.92); edge(g, O, 0.3, "#ffffff", 1.8, R.k);
+    for (let j = 0; j < win; j++) { const P = R.P.map(([h], i) => mix(O[i], h, (0.2 + j * 0.075) * Math.pow(i / n, 0.75))); edge(g, P, 0.12 + rnd(j + 5) * 0.3, j % 2 ? C.glow : "#cf4a31", 1.5, R.k * 0.85); }
+  },
+  front(g, f, C) {
+    const m = f.m;
+    if (m.plant && f.ground) { const a = f.abs - f.time(m.plant), x = 40; crack(g, x, a, 0.55, 30, "#5a2a1a"); dust(g, x, a, 0.36, "#c2ad8a", 1.15); rocks(g, x, -3, a, 6, "#6b5a48", "#b39a78", 0.9); return; }
+    if (m.shout) { const a = f.abs - f.time(m.shout), life = 0.42; if (a < 0 || a > life) return; const k = 1 - a / life, e = out(clamp(a / 0.22, 0, 1)); if (f.ground) dust(g, 14, a, 0.34, "#c2ad8a", 1.2); /* 一圈往外冲的气，带着五道红痕 */
+      for (const [c, w, r] of [["#cf4a31", 5, 1], ["#ffd9b8", 2.4, 0.93]]) { see(g, k * 0.95); g.strokeStyle = c; g.lineWidth = w * k + 0.6; g.beginPath(); g.ellipse(8, -44, 124 * e * r, 58 * e * r, 0, 0, 7); g.stroke(); }
+      for (let i = 0; i < 10; i++) { const A = i * 0.628 + 0.3, d = 30 + 86 * e; lance(g, [8 + Math.cos(A) * d, -44 + Math.sin(A) * d * 0.5], Math.atan2(Math.sin(A) * 0.5, Math.cos(A)), 26 * k + 4, 5 * k, i % 2 ? C.glow : "#ffe3c8", 0.9 * k); } return; }
+    if (!m.big) return; const a = f.abs - f.time(m.cut[0]) - 0.008, life = 0.18; if (a < 0 || a > life) return; const k = 1 - a / life, q = f.at(f.abs), h = handOf(q), w = q.w + q.rot, tip = f.L + 16, win = f.win ?? 5;
+    lance(g, go(h, w, 16), w, tip + 12, 15 * k, "#5f7592", 0.5 * k, 0.8); lance(g, go(h, w, tip - 26), w, 46, 7 * k, "#ffffff", 0.95 * k);
+    for (let j = 0; j < win; j++) { const s = (j % 2 ? 1 : -1) * (3 + j * 2.1); lance(g, go(go(h, w, 18 + rnd(j) * 14 + 16 * (1 - k)), w + Math.PI / 2, s), w, tip * (0.5 + rnd(j + 3) * 0.3), 2.2 * k, j % 2 ? C.glow : "#cf4a31", 0.85 * k); }
   }
 };
 /* 梅墨的笔：一道浓墨，外沿一圈淡淡的白边（夜里也看得清），里头几丝飞白；笔尖甩出去的墨点飞得比笔远。落笔用掉了书页（f.pow），墨里带梅红 */

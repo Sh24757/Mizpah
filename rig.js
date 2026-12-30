@@ -1,33 +1,33 @@
-import { drawForestChild } from "./forest-child.js?v=1798606393";
-import { drawSourceKing } from "./source-king.js?v=1798606393";
-import { drawKing } from "./king.js?v=1798606393";
-import { drawIllustrated } from "./illustrated.js?v=1798606393";
-import { drawTideIllustrated } from "./tide-illustrated.js?v=1798606393";
-import { drawCostumeLayer } from "./costumes.js?v=1798606393";
-import { rigLook, drawLook } from "./rig-looks.js?v=1798606393";
-import "./winter-looks.js?v=1798606393"; /* 冬天的皮肤：登记进 rig-looks.js */
-import "./winter-hare.js?v=1798606393";
-import "./winter-aurora.js?v=1798606393";
-import "./winter-deer.js?v=1798606393";
-import "./winter-lamb.js?v=1798606393";
-import "./harvest-yangu.js?v=1798606393"; /* 岩谷的「丰年」 */
-import "./newyear-gaoerde.js?v=1798606393"; /* 高尔德的「守岁」 */
-import "./newyear-weijie.js?v=1798606393"; /* 未结的「烟花」 */
-import "./newyear-kairi.js?v=1798606393"; /* 凯里的「拜年队」 */
-import "./lantern-looks.js?v=1798606393"; /* 未结的「灯芯」 */
-import "./bloom-selians.js?v=1798606393"; /* 塞连斯的「花开」 */
-import "./thief-chenluo.js?v=1798606393"; /* 尘洛的「怪盗」 */
-import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798606393";
-import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798606393";
+import { drawForestChild } from "./forest-child.js?v=1798648034";
+import { drawSourceKing } from "./source-king.js?v=1798648034";
+import { drawKing } from "./king.js?v=1798648034";
+import { drawIllustrated } from "./illustrated.js?v=1798648034";
+import { drawTideIllustrated } from "./tide-illustrated.js?v=1798648034";
+import { drawCostumeLayer } from "./costumes.js?v=1798648034";
+import { rigLook, drawLook } from "./rig-looks.js?v=1798648034";
+import "./winter-looks.js?v=1798648034"; /* 冬天的皮肤：登记进 rig-looks.js */
+import "./winter-hare.js?v=1798648034";
+import "./winter-aurora.js?v=1798648034";
+import "./winter-deer.js?v=1798648034";
+import "./winter-lamb.js?v=1798648034";
+import "./harvest-yangu.js?v=1798648034"; /* 岩谷的「丰年」 */
+import "./newyear-gaoerde.js?v=1798648034"; /* 高尔德的「守岁」 */
+import "./newyear-weijie.js?v=1798648034"; /* 未结的「烟花」 */
+import "./newyear-kairi.js?v=1798648034"; /* 凯里的「拜年队」 */
+import "./lantern-looks.js?v=1798648034"; /* 未结的「灯芯」 */
+import "./bloom-selians.js?v=1798648034"; /* 塞连斯的「花开」 */
+import "./thief-chenluo.js?v=1798648034"; /* 尘洛的「怪盗」 */
+import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798648034";
+import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798648034";
 // 角色骨架动画：竞技场和闯关共用。
 // 原点在脚底、面朝右（调用前先 translate 到脚底、scale(face,1)）。
 // 角度都用“身前方向”：0 = 正前方，+π/2 = 正下方，-π/2 = 正上方，π = 正后方。
 // 每个动作分成：起手（往回蓄）→ 出手（快速挥过去，带刀光拖影）→ 收招（慢慢回到站姿）。
-import { drawHelmet } from "./moves.js?v=1798606393";
-import { artOf, animOf, preloadAnim } from "./art.js?v=1798606393";
-import { skinOf } from "./skins.js?v=1798606393";
-import { drawSlash } from "./fx.js?v=1798606393";
-import { pixBody } from "./pixel.js?v=1798606393";
+import { drawHelmet } from "./moves.js?v=1798648034";
+import { artOf, animOf, preloadAnim } from "./art.js?v=1798648034";
+import { skinOf } from "./skins.js?v=1798648034";
+import { drawSlash } from "./fx.js?v=1798648034";
+import { pixBody } from "./pixel.js?v=1798648034";
 
 const PI = Math.PI, D = PI / 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -186,7 +186,7 @@ export function poseOf(s, rig) {
   // ---------- 出招 ----------
   const M = s.M;
   // 平滑、像素、优化版：每个角色照自己的武器出招（strikes.js）；手绘人偶在 illustrated-action.js 里用同一份，剧情里的人不走这里
-  const K = hasStrike(ch) && STRIKE_SKINS.has(skinOf(ch)) ? s.st === "attack" && M ? strikeOf(ch, s.move, M, t, { ground: s.ground, mem: rig, anim: an, shotA: s.shotA, bare: s.bare, pow: s.empowered || s.pow, chain: s.chain })
+  const K = hasStrike(ch) && STRIKE_SKINS.has(skinOf(ch)) ? s.st === "attack" && M ? strikeOf(ch, s.move, M, t, { ground: s.ground, mem: rig, anim: an, shotA: s.shotA, bare: s.bare, win: s.win, pow: s.empowered || s.pow, chain: s.chain })
     : s.st === "skill" && ch.autoWave ? strikeOf(ch, "skill", WAVE_M, t, { ground: s.ground, mem: rig, anim: an }) : null : null;
   if (K) strikePose(P, K);
   else if ((s.st === "attack" && M) || (s.st === "skill" && !bow)) {

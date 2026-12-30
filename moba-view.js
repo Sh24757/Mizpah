@@ -1,13 +1,13 @@
 /* 长夜争锋怎么画（2026-12-27）：镜头、地图、人、小兵、塔、特效、看不见的地方变暗，上面一层是血条、比分、小地图。规则在 moba.js，这里只看，不改场上的东西。
    两张画布叠着（跟长夜乱斗一样）：下面 3D（brawl-gl.js 的 Stage，开了 fog），上面 2D。摇杆、技能键、商店是网页元素，在 moba-ui.js。 */
-import { place, Aff } from "./brawl-gl.js?v=1798606393";
-import { Figure } from "./brawl-men.js?v=1798606393";
-import { props } from "./brawl-map.js?v=1798606393";
-import { openStage, sizeStage, pace, lite, word, label, BLUE, RED, MINE, GOLD } from "./brawl-view.js?v=1798606393";
-import { Mob, still, glowOf } from "./moba-units.js?v=1798606393";
-import { TILE, N, LOOK, buildMap, miniMap } from "./moba-map.js?v=1798606393";
-import * as F from "./brawl-fx.js?v=1798606393";
-import * as Z from "./moba-fx.js?v=1798606393";
+import { place, Aff } from "./brawl-gl.js?v=1798648034";
+import { Figure, flagCuts } from "./brawl-men.js?v=1798648034";
+import { props } from "./brawl-map.js?v=1798648034";
+import { openStage, sizeStage, pace, lite, word, label, BLUE, RED, MINE, GOLD } from "./brawl-view.js?v=1798648034";
+import { Mob, still, glowOf } from "./moba-units.js?v=1798648034";
+import { TILE, N, LOOK, buildMap, miniMap } from "./moba-map.js?v=1798648034";
+import * as F from "./brawl-fx.js?v=1798648034";
+import * as Z from "./moba-fx.js?v=1798648034";
 
 const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, hypot = (x, y) => Math.sqrt(x * x + y * y), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rand = (a, b) => a + Math.random() * (b - a), { ink } = F, BIG = 1.32, DARK = "rgba(18,12,34,.9)";
 let land = null, base = null; /* 地图每局一样：3D 模型、小地图底图只做一次 */
@@ -60,7 +60,7 @@ export function mobaView(canvas, o) {
   /* ---------- 3D 这一层 ---------- */
   function person(u, i, dt) {
     const f = figs[i], q = looks[i], hid = !u.dead && !shown(u); q.a += ((hid ? 0 : u.bush && mine(u) ? 0.62 : 1) - q.a) * Math.min(1, dt * 12); if (u.dead && u.deadT > 0.9) { q.a = 0; return; }
-    const out = u.emergeT > 0 ? u.emergeT / 0.2 : 0, king = u.kingT > 0, win = S.over && S.over.side === u.team && S.over.t > 0.3; f.empty = !!u.cane || !!(u.k.needle && !u.k.needle.gone); const on = q.a > 0.04 && !u.dive && (seen(u.x, u.y, 90) || u.me); if (!on && !u.me && !(q.a > 0.04 && seen(u.x, u.y, 300))) { if (f.face != null) f.face = u.ang; return; }
+    const out = u.emergeT > 0 ? u.emergeT / 0.2 : 0, king = u.kingT > 0, win = S.over && S.over.side === u.team && S.over.t > 0.3; f.empty = !!u.cane || !!(u.k.needle && !u.k.needle.gone); f.away = !!u.k.flag; const on = q.a > 0.04 && !u.dive && (seen(u.x, u.y, 90) || u.me); if (!on && !u.me && !(q.a > 0.04 && seen(u.x, u.y, 300))) { if (f.face != null) f.face = u.ang; return; }
     const L = u.dead ? 0 : lunge(u); f.step(dt, { x: u.x + cos(u.ang) * L, y: u.y + sin(u.ang) * L, z: u.z - 58 * out, ang: u.ang, vx: u.vx, vy: u.vy, act: u.act, hold: win && !u.dead ? "win" : u.guardT > 0 || (u.run && u.run.o.hold === "guard") ? "guard" : u.run ? "dash" : null, hurt: clamp(u.flashT * 5, 0, 0.6), stun: u.stunT > 0, ko: u.dead ? clamp(u.deadT / 0.9, 0, 1) : 0, scale: BIG * (king ? 1.14 : 1), look: 0.2 }); if (!u.dead) reel(u, f.B, S.time, "hero"); u.hand = [f.grip[0], f.grip[2], f.grip[1]]; if (!on) return; const t = time, x = u.x, y = u.y; if (!u.dead && !u.run && !u.dive && hypot(u.vx, u.vy) > 150 && Math.random() < dt * 5) S.parts.push({ x: x - u.vx * 0.06 + rand(-5, 5), y: y - u.vy * 0.06 + rand(-3, 3), z: 5, vx: rand(-14, 14), vy: rand(-10, 10), vz: rand(12, 30), life: 0.42, T: 0.42, c: "#e8dcc4", r: rand(4, 7), puff: true }); /* 跑起来脚下的土 */
     if (!u.dead) {
       const c = ringOf(u); G.disc(x, y, 28, ink(c, 0.22 * q.a)); G.hoop(x, y, u.me ? 29 : 27, u.me ? 4.4 : 3.6, ink(c, 0.95 * q.a)); if (u.buffs.frost) { G.dash(x, y, 38, 4, 7, ink("#6fd0ff", 0.85 * q.a)); G.disc(x, y, 42, ink("#6fd0ff", 0.18 * q.a), 0); } if (u.buffs.fire) { G.dash(x, y, 43, 4, 5, ink("#ff7a3a", 0.9 * q.a)); G.disc(x, y, 46, ink("#ff7a3a", 0.18 * q.a), 0); }
@@ -70,7 +70,7 @@ export function mobaView(canvas, o) {
       if (u.stunT > 0 && !(u.airT > 0)) for (let j = 0; j < 3; j++) { const a = t * 6 + j * TAU / 3; G.puff(x + cos(a) * 21, y + sin(a) * 16, 92, 6, ink(u.laughT > 0 ? "#fff0a0" : GOLD, 1), 0.6); } if (u.slowT > 0.05) G.hoop(x, y, 22, 5, ink("#8ab8ff", 0.6)); if (u.rootT > 0.2 && !u.wind && !u.act) G.dash(x, y, 26, 5, 6, ink("#ff8a7a", 0.9)); if (u.sealT > 0) G.dash(x, y, 33, 3, 6, ink("#d9a8ff", 0.9)); if (u.spare) for (const s of [0, Math.PI]) G.puff(x + cos(t * 2 + s) * 24, y + sin(t * 2 + s) * 24, 40, 6, ink("#8fd0ff", 0.9), 0.2, G.glow); if (u.buffs.shadow || u.buffs.tide) G.puff(x, y, 60 + 6 * sin(t * 3), 34, ink(u.buffs.shadow ? "#a86aff" : "#5fe0f0", 0.2), 0, G.glow);
       if (u.cane) { const c5 = u.cane, k = Math.min(1, c5.age * 6, c5.t * 3); G.disc(c5.x, c5.y, 34, ink(GOLD, 0.3 * k), 0); if (!c5.used && u.me) G.dash(c5.x, c5.y, 30, 3, 8, ink(GOLD, 0.8 * k)); F.put(G, "cane", c5.x, c5.y, 2 * Math.abs(sin(t * 3)), c5.ang, 1.12 * k); }
     }
-    const fl = u.goldT > 0 ? [1, 0.8, 0.25, 0.85] : u.flashT > 0 ? [1, 1, 1, clamp(u.flashT * 9, 0.2, 0.85)] : u.burns.length ? [1, 0.45, 0.1, 0.16] : u.buffs.rage ? [1, 0.75, 0.2, 0.2] : u.slowT > 0.05 ? [0.45, 0.6, 1, 0.22] : null; if (!(u.rockT > 0 && u.rockT < 1.72)) G.add(f.mesh, f.B, { flash: fl, alpha: q.a > 0.97 ? 1 : q.a, shadow: q.a > 0.6 });
+    const fl = u.goldT > 0 ? [1, 0.8, 0.25, 0.85] : u.flashT > 0 ? [1, 1, 1, clamp(u.flashT * 9, 0.2, 0.85)] : u.burns.length ? [1, 0.45, 0.1, 0.16] : u.buffs.rage ? [1, 0.75, 0.2, 0.2] : u.slowT > 0.05 ? [0.45, 0.6, 1, 0.22] : null; if (!(u.rockT > 0 && u.rockT < 1.72)) G.add(f.mesh, f.B, { flash: fl, alpha: q.a > 0.97 ? 1 : q.a, shadow: q.a > 0.6 }); if (f.cloth && !u.dead) flagCuts(f, G, u.k.n, q.a, u.k.sayT > 0);
   }
   function patches(u, t) { const C = ["#f0c85a", "#7fb0e8", "#e08a9a", "#8fd08a", "#c8a0e0"], k = 0.45 + 0.5 * clamp(u.shield / (u.max * 0.3), 0, 1); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + t * 0.9, z = 20 + 26 * ((i * 2) % 3) / 2 + 3 * sin(t * 3 + i), X = u.x + cos(a) * 36, Y = u.y + sin(a) * 36, tx = -sin(a) * 9, ty = cos(a) * 9, c = ink(C[i % 5], k); G.tri([X - tx, Y - ty, z - 9], [X + tx, Y + ty, z - 9], [X + tx, Y + ty, z + 9], c); G.tri([X - tx, Y - ty, z - 9], [X + tx, Y + ty, z + 9], [X - tx, Y - ty, z + 9], c); } }
   function creature(m, dt) {

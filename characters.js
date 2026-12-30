@@ -2,7 +2,7 @@
 // 每个角色有自己的数值、配色和技能名；price 是用源晶解锁的价格（0 = 初始就有）。
 // 新角色想要完全不同的招式，可以在 game.js 的 MOVES 里按 id 加一套。
 
-import { tune, byId } from "./tune.js?v=1798606393";
+import { tune, byId } from "./tune.js?v=1798648034";
 
 export const CURRENCY = { name: "源晶", icon: "◆" };
 /* 曙光：比源晶难拿的货币（2026-12-25，站长要的），记在玩家存档的 dawn 里。win：老街区打完整整十夜，哪个难度给几个，每打完一次都给，这是唯一的来路，源晶买不到（站长要它稀有）；rate：反过来 1 个能换多少源晶。
@@ -260,6 +260,19 @@ export const CHARACTERS = [
     passive: { name: "第二史记", desc: "普攻打中一次记下一页，最多 5 页，看得到书页绕着他转。书页留给重击「落笔」用。" },
     styleDesc: "辅助：自己不算能打，靠书页和护盾撑着。普攻三笔，墨迹甩出去，比剑士够得远一点。重击「落笔」：出手那一刻用光书页，每页让自己和身边的队友伤害 +5%，持续 5 秒，最多 +25%；没有书页时是普通重击。弱点：不回血；岩谷的真伤直接穿过护盾，乐尼的「破魔」能把重写出来的护盾整层清掉。"
   },
+  {
+    id: "huona", name: "霍纳", initial: "霍", title: "站出来的人", era: "第二时代",
+    price: 6000, style: "swift",
+    desc: "洛因的学生，凯里起义队伍六个人里的一个。老师被赶走的时候，只有他站出来说话，结果被改封到东北海边，最远最穷的地方。他替老师说了话，却没有跟老师走，只把老师给的那块刻木一直带在身上。务实、好胜，什么都要赢，只在老师面前低头。后来的皇裔大国，就是从他这一支出来的。",
+    stats: { hp: 145, atk: 11, speed: 225, jump: 540 },
+    colors: { cloak: "#3a5878", cloakDark: "#233a55", skin: "#ecc9a4", hair: "#8a3e28", blade: "#c3cad4", glow: "#ff7a52" },
+    energy: { hit: 10, heavy: 10, max: 100 },
+    resist: 0.1, noAutoHeavy: true, chain3: true, bladeLen: 44, moveMul: { rx: 1.12 },
+    notch: { max: 5, dmg: 0.06, haste: 0.04, hits: 2, ringHits: 1, gate: 1.2, flagT: 6, flagR: 150, shield: 0.3, flagCd: 5, ultT: 6, ultK: 1.5, mul: { l1: 0.8, l2: 0.8, l3: 0.96, air: 0.8, dash: 0.86, heavy: 1.1, stand: 1.3 } }, /* 数值说明见 huona.js 的 NOTCH_DEF */
+    skill: { name: "站出来", desc: "往前一步，震开身边的人，刻痕直接刻满。6 秒里挨打也不掉，每道比平时更管用；时间一到全部清空。普攻打中 10 下攒满一次，这 6 秒不攒。" },
+    passive: { name: "刻木", desc: "连着打中两下、中间没挨打，就刻一道，最多五道：每道伤害 +6%、出手快 4%。挨打掉一道。旗上红几道，就是刻了几道。" },
+    styleDesc: "剑士：越赢越强。普攻三下，斜劈、平抹、弓步直刺。重击「插旗」：把背上的旗插到地上 6 秒，自己多一层最大生命 30% 的护盾，周围一圈是他的地盘：站在圈里挨打不掉刻痕，打中一下就能刻一道；再按一次把旗拔回来，前后的人都被扫开，但是不掉血。旗收回来 5 秒后才能再插。闪过去碰到人就有伤害，闪避途中按攻击会冲着砍一刀。受到伤害 -10%。弱点：一道刻痕都没有的时候很普通，怕被人远远地耗着打。"
+  }
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
 
@@ -277,7 +290,7 @@ export const REWARDS = { walker: 2, runner: 2, brute: 6, crow: 1, boss: 40, perN
 tune("gem.night", REWARDS);
 
 /* 职业：全站只认这一份。选角、角色卡、玩法说明、天赋（talents.js 的 CLASS）、忧灵的回答都从这里取；加新角色要在这里写上 */
-export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士", meimo: "辅助" };
+export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士", meimo: "辅助", huona: "剑士" };
 export const CLASS_INFO = {
   剑士: "近身连砍，有闪攻，能攻能守，最好上手",
   重装: "血厚、扛得住打，走得慢",

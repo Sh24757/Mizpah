@@ -6,8 +6,8 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798606393";
-import { skinOf } from "./skins.js?v=1798606393";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798648034";
+import { skinOf } from "./skins.js?v=1798648034";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -140,6 +140,12 @@ const HOLD = {
     idle: (m) => ({ hand: [9, -33 + m.b * 0.5], w: 142 + wob(m, 1.2, 1.5), two: true, lean: 7, leg: 0.55, y: 1 }),
     run: (m) => ({ hand: [-11, -36 + m.sn], w: 172 + m.sn * 3, off: [15 + m.sn * 6, -40], lean: 18 }),
     jump: (m) => ({ hand: [-14, -56], w: -128 - m.up * 14, off: [17, -48 + m.up * 4], behind: true, lean: -4, tuck: 0.5 })
+  },
+  /* 霍纳：当兵的站法，腰板笔直，马刀立在肩前，另一只手背在身后。跑起来举刀冲锋，旗子拖在后头；跳起来刀举过头顶 */
+  huona: {
+    idle: (m) => ({ hand: [19, -37 + m.b * 0.4], w: -83 + wob(m, 0.8, 1.4), off: [-10, -35], lean: -1, leg: 0.28 }),
+    run: (m) => ({ hand: [18, -55 + m.sn], w: -30 + m.sn * 3, off: [-12 - m.sn * 8, -37], lean: 16 }),
+    jump: (m) => ({ hand: [9, -71], w: -122 - m.up * 12, off: [-19, -47], lean: 2, tuck: 0.5 })
   },
   /* 岩谷的「丰年」：刀换成了长柄镰刀。收工歇一歇的样子：柄拄在身前，另一只手叉着腰；跑起来镰刀扛在肩上；跳起来抡过头顶。tail0：没单独写的时候手后面露多长一截柄 */
   "yangu-harvest": {

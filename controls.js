@@ -1,10 +1,10 @@
-import { keysFor, keyName } from "./keybinds.js?v=1798606393";
-import { stickSens, cancelRange } from "./settings.js?v=1798606393";
-import { touchSet } from "./sync.js?v=1798606393";
-import { canDodgeAtk } from "./characters.js?v=1798606393";
+import { keysFor, keyName } from "./keybinds.js?v=1798648034";
+import { stickSens, cancelRange } from "./settings.js?v=1798648034";
+import { touchSet } from "./sync.js?v=1798648034";
+import { canDodgeAtk } from "./characters.js?v=1798648034";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1798606393";
+import { h } from "./util.js?v=1798648034";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -442,12 +442,12 @@ export function brawlControls(game) {
   const atk = stick("aim-zone az-atk", ...aim("atk", (g, v) => g.attack(v)), atkT), sup = stick("aim-zone az-sup", ...aim("sup", (g, v) => g.super(v)), supT);
   const dashT = h("span", { text: "妙" }), dashCd = h("small"), dashBtn = h("button", { class: "pb bz-dash" }, dashT, dashCd);
   dashBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); go((g) => g.dash(null)); });
-  /* 好没好一眼看得出来：键外面一圈是还差几成，没好的时候变暗，大招好了发光。喜灵的拐杖还在地上时「妙」变成「换」；带着球时「攻」变成「踢」 */
+  /* 好没好一眼看得出来：键外面一圈是还差几成，没好的时候变暗，大招好了发光。喜灵的拐杖还在地上时「妙」变成「换」，霍纳的旗还插着时变成「拔」；带着球时「攻」变成「踢」 */
   const keys = [[atk, "atk"], [sup, "sup"], [dashBtn, "dash"]]; for (const [el] of keys) el.append(h("i", { class: "cdr" })); const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   let seen = false; const tick = setInterval(() => {
     if (!atk.isConnected) { if (seen) clearInterval(tick); return; } seen = true; const g = game(), s = g && g.status && g.status(); if (!s) return; pad.classList.toggle("off", s.over); /* 打完了（或者求生里倒下了）：键收起来 */
     for (const [el, k] of keys) { const v = (k === "atk" && s.ball ? 1 : s[k]).toFixed(2); if (el._k === v) continue; el._k = v; el.style.setProperty("--k", v); el.classList.toggle("cool", v < 1); }
-    put(dashT, s.again ? "换" : "妙"); put(atkT, s.ball ? "踢" : "攻"); put(dashCd, s.cd > 0.05 ? s.cd.toFixed(s.cd < 1 ? 1 : 0) : "");
+    put(dashT, s.again || "妙"); put(atkT, s.ball ? "踢" : "攻"); put(dashCd, s.cd > 0.05 ? s.cd.toFixed(s.cd < 1 ? 1 : 0) : "");
   }, 80);
   const pad = h("div", { class: "pad4 brawl-pad" }, move, h("div", { class: "bz-right" }, sup, atk, dashBtn)); return pad;
 }

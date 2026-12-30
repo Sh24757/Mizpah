@@ -6,12 +6,12 @@
    两种伤害：「打中」= 普攻、重击、大招、手下，走 game.js 的 hitFoe，能暴击、能触发天赋；
             「法术」= 这里的 zap，不暴击、不攒能量、不算连击，也不会再触发别的天赋（不会没完没了）。
    一个天赋都没拿时，每个方法都直接回去，也不用随机数：和没有这套东西时一模一样。剧情关卡也不会用到。 */
-import { numSize } from "./nums.js?v=1798606393";
-import { sfx } from "./sfx.js?v=1798606393";
-import { addLayer, setBase } from "./shield.js?v=1798606393";
-import { drawGhost } from "./moves.js?v=1798606393";
-import { skinOf } from "./skins.js?v=1798606393";
-import { drawOrb } from "./xiling.js?v=1798606393";
+import { numSize } from "./nums.js?v=1798648034";
+import { sfx } from "./sfx.js?v=1798648034";
+import { addLayer, setBase } from "./shield.js?v=1798648034";
+import { drawGhost } from "./moves.js?v=1798648034";
+import { skinOf } from "./skins.js?v=1798648034";
+import { drawOrb } from "./xiling.js?v=1798648034";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 const STAND = { lean: 0.08, legA: 0.35, armA: 0.9, sy: 1 };
@@ -21,7 +21,7 @@ export const isBig = (f) => f.type === "boss" || f.kind === "weiyuan";
 export function boonKit(char, A) {
   const RANGED = char.style === "ranged", TIDE = !!char.tide, CHAIN = char.style === "heavy" || !!char.chain3;
   const NO_CD = ["lenie", "weijie", "selians", "yangu"].includes(char.id), GLOW = char.colors.glow;
-  const HV = { ximeng: 5, xiancai: 3, yanxin: 1.5, chaolin: 1.5, tengxi: 3, chenluo: 3, kairi: 4, xiling: 5 }[char.id] || 1.2; /* 重击大约几秒一次：震荡按这个算伤害，谁拿都不亏 */
+  const HV = { ximeng: 5, xiancai: 3, yanxin: 1.5, chaolin: 1.5, tengxi: 3, chenluo: 3, kairi: 4, xiling: 5, huona: 6 }[char.id] || 1.2; /* 重击大约几秒一次：震荡按这个算伤害，谁拿都不亏 */
   const S = () => A.S(), P = () => A.S().p, M = () => A.S().mods, ATK = () => A.ATK();
   const on = () => { const s = A.S(); return !!s && s.picks.length > 0; };
 

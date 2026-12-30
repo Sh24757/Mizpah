@@ -7,10 +7,10 @@
    真伤 = info.trueDmg：不吃护盾、抗性、减伤（fighter.js 的 receive、gaoerde.js 的 guardReceive 里跳过）；岩心恒定、高尔德的盾墙、闪避、格挡照样拦得住。
    怒气只在自己这台设备上算，联机对面看快照（snap 里的 wr）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798606393";
-import { CLASS_OF } from "./characters.js?v=1798606393";
+import { sfx } from "./sfx.js?v=1798648034";
+import { CLASS_OF } from "./characters.js?v=1798648034";
 
-import { tune } from "./tune.js?v=1798606393";
+import { tune } from "./tune.js?v=1798648034";
 export const WRATH_DEF = {
   take: 14,        /* 挨一下加多少怒气 */
   quiet: 1.5,      /* 几秒没出手算「忍着」 */

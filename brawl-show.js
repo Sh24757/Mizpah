@@ -1,11 +1,11 @@
 /* 长夜乱斗的大厅、选角色、结算后面那张 3D 画面（2026-12-26）：一个台子，角色站在上面，后面一圈慢慢转的光。
    站在哪、画多大由页面上的框决定（brawl-menu.js 的 .bl-spot）：框的底边正中就是脚下，框多高就画多高。
    头像也在这里拍：face(角色, 皮肤, 底色)，拍过的留着，选角色、进场、结算都用。 */
-import { Mesh, rgb, tone, mix, place } from "./brawl-gl.js?v=1798606393";
-import { Figure } from "./brawl-men.js?v=1798606393";
-import { props } from "./brawl-map.js?v=1798606393";
-import { KITS } from "./brawl-kits.js?v=1798606393";
-import { openStage, sizeStage } from "./brawl-view.js?v=1798606393";
+import { Mesh, rgb, tone, mix, place } from "./brawl-gl.js?v=1798648034";
+import { Figure, flagCuts } from "./brawl-men.js?v=1798648034";
+import { props } from "./brawl-map.js?v=1798648034";
+import { KITS } from "./brawl-kits.js?v=1798648034";
+import { openStage, sizeStage } from "./brawl-view.js?v=1798648034";
 
 const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, rand = (a, b) => a + Math.random() * (b - a), ink = (c, a = 1) => { const q = rgb(c); return [q[0], q[1], q[2], a]; };
 
@@ -28,7 +28,7 @@ const faces = new Map();
 export function face(id, skin = "", bg = "#8f7bff", ready = false) { /* ready：只要拍过的，没拍过返回空 */
   const key = id + "|" + skin + "|" + bg, old = faces.get(key); if (old || ready) return old || ""; const G = openStage(null); if (!G || G.dead) return "";
   const W = G.W, H = G.H, sc = G.scale, S = 150, f = new Figure(id, skin); if (G.foggy) G.shroud(null); /* 争锋：打到一半拍头像，别把「看不见的地方」盖上来 */ G.scale = 1; G.resize(S, S, 1.6); G.look(0, 0, S * 60 / 66, { pitch: 0.12, z: 46, fov: 0.36 }); light(G); G.sky = [0, 0, 0]; G.time = 0;
-  sky(G, mix(bg, "#ffffff", 0.34), tone(bg, 0.82)); for (let i = 0; i < 24; i++) f.step(1 / 30, { x: 0, y: 0, z: 0, ang: Math.PI / 2 + 0.38, vx: 0, vy: 0, look: 0.02 }); G.add(f.mesh, f.B, { shadow: false, line: 1.2 }); G.render({});
+  sky(G, mix(bg, "#ffffff", 0.34), tone(bg, 0.82)); for (let i = 0; i < 24; i++) f.step(1 / 30, { x: 0, y: 0, z: 0, ang: Math.PI / 2 + 0.38, vx: 0, vy: 0, look: 0.02 }); G.add(f.mesh, f.B, { shadow: false, line: 1.2 }); flagCuts(f, G, 3); G.render({});
   const c = document.createElement("canvas"); c.width = c.height = S * 1.6; c.getContext("2d").drawImage(G.cv, 0, 0); const url = c.toDataURL("image/png"); G.scale = sc; if (W) sizeStage(W, H); faces.set(key, url); return url;
 }
 
@@ -50,7 +50,7 @@ export function makeShow(canvas) {
     if (n === 1 && mode) { const z = 3 * sin(t * 2.4); if (mode === "solo") { G.add(P.crate, place(-47, -30, 0, Math.PI / 2 + 0.35, 0.66)); G.add(P.light, place(47, -26, 6 + z, t * 1.4, 1.1)); } else if (mode === "mine") for (const [x, y, s, a] of [[-50, -22, 1.5, 0], [46, -34, 1.25, 1], [54, 4, 0.95, 2]]) G.add(P.gem, place(x, y, 3 + 3 * sin(t * 2.4 + a), t * 1.1 + a, s)); else if (mode === "ball") G.add(P.ball, place(48, 6, 14 + Math.abs(sin(t * 2.6)) * 16, t * 1.4, 0.95)); else G.add(P.safe0, place(-46, -34, 0, Math.PI / 2, 0.62)); }
     list.forEach((q, i) => {
       const [x, y] = SEAT[seat][i] || [0, 0]; q.pop += (1 - q.pop) * Math.min(1, dt * 11); if (q.act && (q.act.k += dt / q.act.T) >= 1) q.act = null;
-      q.fig.step(dt, { x, y, z: 0, ang: Math.PI / 2 + (n > 1 ? -x * 0.0026 : 0.22) + (i ? 0 : turn), vx: 0, vy: 0, act: q.act, hold: q.win ? "win" : null, look: q.sad ? -0.34 : 0.04, scale: (n > 1 ? (i ? 0.98 : 1.1) : 1.12) * (0.82 + 0.18 * q.pop), squash: 1 + 0.1 * sin(q.pop * Math.PI) }); G.add(q.fig.mesh, q.fig.B, { flash: q.pop < 0.9 ? [1, 1, 1, 0.8 * (1 - q.pop)] : null, line: 1.15 });
+      q.fig.step(dt, { x, y, z: 0, ang: Math.PI / 2 + (n > 1 ? -x * 0.0026 : 0.22) + (i ? 0 : turn), vx: 0, vy: 0, act: q.act, hold: q.win ? "win" : null, look: q.sad ? -0.34 : 0.04, scale: (n > 1 ? (i ? 0.98 : 1.1) : 1.12) * (0.82 + 0.18 * q.pop), squash: 1 + 0.1 * sin(q.pop * Math.PI) }); G.add(q.fig.mesh, q.fig.B, { flash: q.pop < 0.9 ? [1, 1, 1, 0.8 * (1 - q.pop)] : null, line: 1.15 }); flagCuts(q.fig, G, q.win ? 5 : 3); /* 霍纳的旗 */
     });
     if (n && !list[0].win && !list[0].sad && (idle -= dt) <= 0) { idle = rand(6, 11); flourish(); }
     for (let i = 0; i < 16; i++) { const a = i * 2.4, q = (t * (0.1 + (i % 5) * 0.022) + i * 0.137) % 1, d = 44 + (i * 37) % 70; G.puff(cos(a) * d * (n > 1 ? 1.7 : 1), sin(a) * 40 - 10, q * 124, 1.5 + (i % 3) * 0.7, [255, 246, 200, 0.9 * sin(q * Math.PI)], 0.2, G.glow); }

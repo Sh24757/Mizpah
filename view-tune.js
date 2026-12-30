@@ -2,29 +2,30 @@
    改好点保存，存进数据库（backend.js 的 saveTune），玩家那边读到就换上（tune.js）。每一项叫什么、能填多少在 tune-map.js。
    没保存的改动放在 draft 里，在几页之间来回看不会丢；这台设备上也记一份（KEEP），刷新、关掉网页再回来还在。
    没存就离开：站内换到别的页会弹窗问，关网页时浏览器自己会问。 */
-import { h, toast, modal } from "./util.js?v=1798606393";
-import { CHARACTERS, CLASS_OF, CURRENCY, DAWN, costOf } from "./characters.js?v=1798606393";
-import { defaultOf, saved, take, okValue } from "./tune.js?v=1798606393";
-import { SKIN_INFO, SKIN_PRICE, allSkinsFor, skinTexts, shelved } from "./skins.js?v=1798606393";
-import { SPELLS } from "./spells.js?v=1798606393";
-import { LOOKS, LOOK_KIND } from "./looks.js?v=1798606393";
-import { MOODS } from "./mood.js?v=1798606393";
-import { SOCIAL, CHEERS } from "./social.js?v=1798606393";
-import { SPECIES, OLD } from "./foes.js?v=1798606393";
-import { STATS, ENERGY, OWN, HERO_TEXT, FOE, DIFFS, DIFF_ROWS, UNIT, show, back, wrong, findOld } from "./tune-map.js?v=1798606393";
-import { GEM_DAY, GEM_WEEK, GEM_GOAL } from "./quests.js?v=1798606393";
+import { h, toast, modal } from "./util.js?v=1798648034";
+import { CHARACTERS, CLASS_OF, CURRENCY, DAWN, costOf } from "./characters.js?v=1798648034";
+import { defaultOf, saved, take, okValue } from "./tune.js?v=1798648034";
+import { SKIN_INFO, SKIN_PRICE, allSkinsFor, skinTexts, shelved } from "./skins.js?v=1798648034";
+import { SPELLS } from "./spells.js?v=1798648034";
+import { LOOKS, LOOK_KIND } from "./looks.js?v=1798648034";
+import { MOODS } from "./mood.js?v=1798648034";
+import { SOCIAL, CHEERS } from "./social.js?v=1798648034";
+import { SPECIES, OLD } from "./foes.js?v=1798648034";
+import { STATS, ENERGY, OWN, HERO_TEXT, FOE, DIFFS, DIFF_ROWS, UNIT, show, back, wrong, findOld } from "./tune-map.js?v=1798648034";
+import { GEM_DAY, GEM_WEEK, GEM_GOAL } from "./quests.js?v=1798648034";
 /* 这几个只为了让它们把自己的表登记上 */
-import {} from "./gaoerde.js?v=1798606393";
-import {} from "./kairi.js?v=1798606393";
-import {} from "./pulis.js?v=1798606393";
-import {} from "./meimo.js?v=1798606393";
-import {} from "./yangu.js?v=1798606393";
-import {} from "./xiling.js?v=1798606393";
-import {} from "./night.js?v=1798606393";
-import {} from "./gem-aid.js?v=1798606393";
-import {} from "./wish.js?v=1798606393";
-import {} from "./view-lore.js?v=1798606393";
-import {} from "./progress.js?v=1798606393";
+import {} from "./gaoerde.js?v=1798648034";
+import {} from "./kairi.js?v=1798648034";
+import {} from "./pulis.js?v=1798648034";
+import {} from "./meimo.js?v=1798648034";
+import {} from "./yangu.js?v=1798648034";
+import {} from "./huona.js?v=1798648034";
+import {} from "./xiling.js?v=1798648034";
+import {} from "./night.js?v=1798648034";
+import {} from "./gem-aid.js?v=1798648034";
+import {} from "./wish.js?v=1798648034";
+import {} from "./view-lore.js?v=1798648034";
+import {} from "./progress.js?v=1798648034";
 
 const CSS = `
 .tn-page{max-width:760px;margin:0 auto;padding-bottom:120px}
@@ -199,7 +200,7 @@ export async function viewTune({ api, $view, setCleanup }, r) {
   const has = (at) => [...new Set([...Object.keys(base()), ...Object.keys(draft)])].some((k) => at.some((a) => k.startsWith(a)) && !same(val(k), defaultOf(k)));
 
   /* ---------- 各页 ---------- */
-  const put = (k) => (shelved(k) ? "收起来了，玩家现在看不到、买不了" : undefined);
+  const away = (k) => (shelved(k) ? "收起来了，玩家现在看不到、买不了" : undefined); /* 别叫 put：上面记改动的那个就叫 put，重名以后改什么都存不进去（2026-12-30 修） */
   const onlyOne = (k) => CHARACTERS.filter((x) => allSkinsFor(x, true).includes(k)).length === 1; /* 一个角色专属的皮肤 */
   function heroPage(c) {
     const at = `hero.${c.id}.`, about = HERO_TEXT.filter(([p]) => /desc$/i.test(p)).map(([p, n]) => [at + p, n]);
@@ -211,14 +212,14 @@ export async function viewTune({ api, $view, setCleanup }, r) {
       box("简介和说明", true, HERO_TEXT.map(([p, n]) => textRow(at + p, n))),
       box("基础数值", false, nums(STATS)), box("攒大招", false, nums(ENERGY)), box("自己的招式", false, nums(OWN[c.id])),
       box("皮肤", false, skins.map((k) => [
-        onlyOne(k) ? [costRow("price.skin." + k, `「${SKIN_INFO[k].name}」的价格`, put(k)), textRow(`skin.${k}.name`, "皮肤的名字")] : null,
+        onlyOne(k) ? [costRow("price.skin." + k, `「${SKIN_INFO[k].name}」的价格`, away(k)), textRow(`skin.${k}.name`, "皮肤的名字")] : null,
         textRow(`skinText.${c.id}:${k}`, `「${SKIN_INFO[k].name}」的介绍`)]))
     ];
   }
   const PAGES = {
     skins: ["皮肤价格", ["price.skin."], () => [h("p", { class: "muted", text: "一款皮肤几个角色都有的，价格是一起的。买过的人不受影响。" }),
-      box("只有一个角色有", true, Object.keys(SKIN_PRICE).filter(onlyOne).map((k) => costRow("price.skin." + k, `${heroName(CHARACTERS.find((x) => allSkinsFor(x, true).includes(k)))} · ${SKIN_INFO[k].name}`, put(k)))),
-      box("好几个角色都有", true, Object.keys(SKIN_PRICE).filter((k) => k !== "classic" && !onlyOne(k)).map((k) => costRow("price.skin." + k, SKIN_INFO[k].name, put(k))))]],
+      box("只有一个角色有", true, Object.keys(SKIN_PRICE).filter(onlyOne).map((k) => costRow("price.skin." + k, `${heroName(CHARACTERS.find((x) => allSkinsFor(x, true).includes(k)))} · ${SKIN_INFO[k].name}`, away(k)))),
+      box("好几个角色都有", true, Object.keys(SKIN_PRICE).filter((k) => k !== "classic" && !onlyOne(k)).map((k) => costRow("price.skin." + k, SKIN_INFO[k].name, away(k))))]],
     prices: ["别的价格", ["gem.look.", "gem.mood.", "gem.social.", "gem.cheer.", "gem.aid.", "gem.wish.", "gem.refund.", "gem.lore."], () => [h("p", { class: "muted", text: "这些只收源晶，最少 1。" }),
       box("不死长夜开局和复活", true, gemRow("gem.aid.night.shield", "开局护盾", 1), gemRow("gem.aid.night.life", "额外生命", 1), gemRow("gem.aid.night.revive.0", "第一次复活", 1), gemRow("gem.aid.night.revive.1", "第二次复活", 1)),
       box("小游戏开局和复活", false, gemRow("gem.aid.mini.shield", "开局护盾", 1), gemRow("gem.aid.mini.life", "额外生命", 1), gemRow("gem.aid.mini.revive.0", "复活", 1)),

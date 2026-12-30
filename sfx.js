@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798606393";
+import { touchSet } from "./sync.js?v=1798648034";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();
@@ -103,6 +103,7 @@ const VOICE = {
   pulis:   { sw: 1400, q: 0.6, ring: 0,               tint: "sine",     pitch: 392, el: "",      motif: [1, 1.2, 1.5] },            /* 普利斯：布条抽过去的软声 */
   yangu:   { sw: 1150, q: 0.9, ring: 980,  rv: 0.035, tint: "triangle", pitch: 330, el: "judge", motif: [1, 1, 1.33] },              /* 岩谷：低一点的刀声，大招是一声沉闷的钟 */
   meimo:   { sw: 1250, q: 0.45, ring: 0,              tint: "triangle", pitch: 466, el: "ink",   motif: [1, 1.19, 1.5] },            /* 梅墨：湿笔拖过纸的沙沙声，大招是一阵翻书 */
+  huona:   { sw: 2100, q: 1.2, ring: 1320, rv: 0.03,  tint: "triangle", pitch: 349, el: "drum",  motif: [1, 1, 1.5] },              /* 霍纳：铁马刀的铮声，大招是一通鼓 */
   xiling:  { sw: 1500, q: 0.7, ring: 0,               tint: "sine",     pitch: 698, el: "joy",   motif: [1, 1.26, 1.68] }            /* 喜灵：小铃铛、一串往上跳的笑声 */
 };
 const DEF = { sw: 1800, q: 0.8, ring: 0, tint: "triangle", pitch: 440, el: "", motif: [1, 1.25, 1.5] };
@@ -310,6 +311,7 @@ function ult(el, id) {
   else if (el === "crown") { notes([392, 523, 659, 784], { dur: 0.32, type: "sawtooth", lp: 1400, vol: 0.05, step: 0.09 }); tn({ at: 0.36, dur: 0.8, f: 1047, type: "triangle", vol: 0.06 }); ring(784, 1.0, 0.05, 0.36); }
   else if (el === "joy") { notes([698, 880, 1175, 1397], { dur: 0.28, type: "triangle", vol: 0.05, step: 0.05 }); haha(6, 520, 0.045, 0.14); haha(5, 390, 0.03, 0.22); nz({ dur: 0.4, f: 2600, type: "highpass", vol: 0.06, a: 0.02 }); }
   else if (el === "ink") { for (let i = 0; i < 9; i++) nz({ at: i * 0.045, dur: 0.05, f: rnd(2600, 4600), q: 0.8, vol: 0.09, a: 0.004 }); notes([466, 554, 698, 932], { dur: 0.5, type: "triangle", vol: 0.045, step: 0.09 }); } /* 梅墨·凭记忆重写：哗啦啦翻书，一串慢慢往上的音 */
+  else if (el === "drum") { for (const [at, f, v] of [[0, 150, 0.2], [0.11, 150, 0.2], [0.24, 92, 0.34]]) { tn({ at, dur: 0.26, f, f1: f * 0.45, vol: v, a: 0.002 }); nz({ at, dur: 0.05, f: 900, q: 0.8, vol: v * 0.6, a: 0.002 }); } nz({ at: 0.24, dur: 0.42, f: 700, f1: 260, type: "lowpass", vol: 0.16, a: 0.02 }); notes([349, 349, 523], { at: 0.02, dur: 0.34, type: "sawtooth", lp: 1500, vol: 0.04, step: 0.11 }); } /* 霍纳·站出来：咚、咚、咚，最后一下踩在地上 */
   else if (el === "judge") { nz({ dur: 0.24, f: 260, f1: 900, type: "lowpass", vol: 0.1, a: 0.16 }); nz({ at: 0.2, dur: 0.3, f: 2600, f1: 500, q: 0.7, vol: 0.26, a: 0.004 }); tn({ at: 0.21, dur: 0.4, f: 120, f1: 46, vol: 0.24, a: 0.002 }); ring(294, 1.5, 0.07, 0.24); } /* 岩谷·止戈：吸一口气，一刀，然后安静下来 */
   else if (el === "grain") { /* 「丰年」止戈：风吹过麦田沙沙响，一刀割过去，麦粒哗地撒下来，最后一声木头钟 */
     nz({ dur: 0.26, f: 2200, f1: 4200, q: 0.5, vol: 0.09, a: 0.16 }); nz({ at: 0.21, dur: 0.24, f: 5600, f1: 900, q: 0.6, vol: 0.26, a: 0.004 }); tn({ at: 0.22, dur: 0.38, f: 120, f1: 46, vol: 0.22, a: 0.002 }); for (let i = 0; i < 34; i++) nz({ at: 0.3 + rnd(0, 0.75), dur: 0.013, f: rnd(2400, 5200), q: 2.6, vol: 0.085 * rnd(0.4, 1), a: 0.001 }); tn({ at: 0.5, dur: 0.9, f: 294, type: "triangle", vol: 0.05, a: 0.003 }); tn({ at: 0.5, dur: 0.5, f: 588, vol: 0.02, a: 0.003 }); }
@@ -385,6 +387,12 @@ export const sfx = {
   gate: ev((k) => { if (!throttle("gate-" + k, k === "hit" || k === "thump" ? 55 : 90)) gateway(k); }), /* 高尔德的「守岁」 */
   ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */
   paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
+  notch: ev((k) => { /* 霍纳：cut 在木头上刻一道、plant 旗插进地里、pull 旗拔出来 */
+    if (throttle("notch-" + k, 70)) return;
+    if (k === "cut") { tn({ dur: 0.05, f: 1180, f1: 820, type: "triangle", vol: 0.13, a: 0.001 }); tn({ dur: 0.09, f: 560, f1: 500, vol: 0.08, a: 0.001 }); nz({ dur: 0.05, f: 3400, q: 1.4, vol: 0.06, a: 0.001 }); }
+    else if (k === "plant") { tn({ dur: 0.26, f: 150, f1: 48, vol: 0.32, a: 0.002 }); nz({ dur: 0.12, f: 700, type: "lowpass", vol: 0.32, a: 0.002 }); tn({ dur: 0.1, f: 420, f1: 300, type: "triangle", vol: 0.1, a: 0.001 }); for (let i = 0; i < 3; i++) nz({ at: 0.09 + i * 0.08, dur: 0.07, f: 900 + i * 260, q: 0.6, vol: 0.09, a: 0.02 }); } /* 闷响，然后布抖三下 */
+    else { nz({ dur: 0.2, f: 700, f1: 2600, q: 0.7, vol: 0.18, a: 0.05 }); tn({ dur: 0.12, f: 210, f1: 420, type: "triangle", vol: 0.08 }); }
+  }),
   joy: ev((k) => { /* 喜灵：blink 闪走、swap 换位、robe 百衲衣裹走（「糖霜」是 sack：礼物袋装走；sled：闪避的雪橇）、laugh 一片大笑、giggle 笑出声 */
     if (throttle("joy-" + k, k === "giggle" ? 160 : 60)) return;
     if (k === "blink") { tn({ dur: 0.16, f: 520, f1: 1560, vol: 0.06 }); nz({ dur: 0.14, f: 2800, type: "highpass", vol: 0.08 }); tn({ at: 0.04, dur: 0.05, f: 210, f1: 120, type: "square", lp: 900, vol: 0.1 }); } /* 最后一声：拐杖戳在地上 */
