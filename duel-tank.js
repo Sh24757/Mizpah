@@ -7,7 +7,7 @@
      rec   血越少后摇越短，两成血时短几成（以前 0.5）
      flinch 1 = 普攻也守「连吃三下就护住」，不会把人一直打僵到死
      hp、atk 换掉角色表里的生命、攻击；guard 换掉高尔德举盾的数 */
-import { tune } from "./tune.js?v=1798651078";
+import { tune } from "./tune.js?v=1798652308";
 export const DUEL = {
   selians: { dmg: 1, heavy: 1, hit: 1, low: 0, rec: 0, flinch: 1 },
   yanxin: { dmg: 0.85, heavy: 1, hit: 1, low: 0, rec: 0.5, flinch: 0 },
