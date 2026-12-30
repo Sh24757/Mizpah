@@ -1,13 +1,14 @@
 /* 长夜乱斗的大厅（2026-12-26）：大厅、选角色、选玩法、进场对阵、结算，还有每个角色的奖杯。
    场上的一切在 brawl.js；这里后面那张 3D（角色站在台子上）在 brawl-show.js。样式在 style.css 的「长夜乱斗：大厅」。
    选过什么记在这台设备上（localStorage 的 msj_brawl）；奖杯登录了就跟着账号走（存档里的 cups：{ 角色 id: 几个 }）。 */
-import { h } from "./util.js?v=1798598811";
-import { CHARACTERS, CLASS_OF, CURRENCY } from "./characters.js?v=1798598811";
-import { openCharSelect } from "./charselect.js?v=1798598811";
-import { heroOwned, skinsFor, skinOf, setSkin, SKIN_INFO } from "./skins.js?v=1798598811";
-import { BRAWL_LEVELS, BRAWL_MAPS, BRAWL_MODES, BRAWL_KITS, shortName } from "./brawl.js?v=1798598811";
-import { makeMap, miniMap } from "./brawl-map.js?v=1798598811";
-import { makeShow, face } from "./brawl-show.js?v=1798598811";
+import { h, toast } from "./util.js?v=1798599664";
+import { CHARACTERS, CLASS_OF, CURRENCY } from "./characters.js?v=1798599664";
+import { openCharSelect } from "./charselect.js?v=1798599664";
+import { CUP_GIFTS, cupSum, cupLooks, gotLooks, lookOwned } from "./looks.js?v=1798599664";
+import { heroOwned, skinsFor, skinOf, setSkin, SKIN_INFO } from "./skins.js?v=1798599664";
+import { BRAWL_LEVELS, BRAWL_MAPS, BRAWL_MODES, BRAWL_KITS, shortName } from "./brawl.js?v=1798599664";
+import { makeMap, miniMap } from "./brawl-map.js?v=1798599664";
+import { makeShow, face } from "./brawl-show.js?v=1798599664";
 
 /* 颜色：[亮, 深]。每种玩法一套，每个职业一套 */
 const MODE_C = { solo: ["#79dd63", "#138a5c"], mine: ["#c78cff", "#5a2fc4"], ball: ["#62c0ff", "#2352cf"], lamp: ["#ffb950", "#dc4f24"] };
@@ -43,8 +44,8 @@ const KEYS = { touch: "左边摇杆走路。红色的攻击键点一下自动瞄
 /* fs：全屏那一层；canvas：游戏画布。o：{ api, char, name, touch, onChar(角色), play({ mode, map, level }), setting() 打开设置, leave() 这一局不要了, quit() 退出 }。浏览器开不了 3D 会抛错 no-webgl */
 export function brawlLobby(fs, canvas, o) {
   const box = h("div", { class: "bl", hidden: true }), show = makeShow(canvas), signed = !!o.api.user; let char = o.char, q = pickOf(), cups = (signed ? null : read().cups) || {}, coin = null, page = "", timer = 0; fs.append(box);
-  const fmt = (v) => v.toLocaleString("en-US"), cupOf = (id) => cups[id] || 0, total = () => Object.values(cups).reduce((a, b) => a + b, 0), look = (c) => { const k = skinOf(c); return LOOK3D[c.id] === k ? k : ""; }, skin3 = (id, k) => (LOOK3D[id] === k ? k : "");
-  const sync = async () => { if (!signed) return; try { const p = await o.api.getPlayer(); if (!p) return; coin = p.crystals || 0; cups = { ...(p.cups || {}) }; if (page === "home") home(); else for (const e of box.querySelectorAll(".coin b")) e.textContent = fmt(coin); } catch (_) {} };
+  const fmt = (v) => v.toLocaleString("en-US"), cupOf = (id) => cups[id] || 0, total = () => cupSum(cups), look = (c) => { const k = skinOf(c); return LOOK3D[c.id] === k ? k : ""; }, skin3 = (id, k) => (LOOK3D[id] === k ? k : "");
+  const sync = async () => { if (!signed) return; try { const p = await o.api.getPlayer(); if (!p) return; coin = p.crystals || 0; cups = { ...(p.cups || {}) }; if (cupLooks(p)) cupClaim(o.api).then((t) => t && toast(t, 4000)).catch(() => {}); /* 出奖励以前奖杯就够了的，进大厅补上 */ if (page === "home") home(); else for (const e of box.querySelectorAll(".coin b")) e.textContent = fmt(coin); } catch (_) {} };
 
   /* 换一页。cls 决定样子；gl 后面要不要 3D */
   function open(name, cls, kids, gl = true) { clearTimeout(timer); box.onclick = null; page = name; box.className = "bl bl-" + cls; box.replaceChildren(...kids.flat().filter(Boolean)); box.hidden = false; fs.classList.add("lobby"); if (gl) show.start(); else show.stop(); }
@@ -65,13 +66,19 @@ export function brawlLobby(fs, canvas, o) {
     q = pickOf(); const M = BRAWL_MODES[q.mode], c = char;
     open("home", "home", [
       spot([{ id: c.id, skin: look(c) }], MODE_C[q.mode], q.mode),
-      h("div", { class: "bl-top" }, h("div", { class: "bl-me" }, pic(c.id, look(c), tintOf(c)[0]), h("div", {}, h("b", { text: o.name }), cup(total()))), h("span", { class: "bl-gap" }), gems(), btn("sq", [ic("menu")], o.setting), btn("sq", [ic("out")], o.quit)),
+      h("div", { class: "bl-top" }, h("div", { class: "bl-me", role: "button", tabindex: "0", title: "奖杯奖励", onclick: gifts }, pic(c.id, look(c), tintOf(c)[0]), h("div", {}, h("b", { text: o.name }), cup(total()), nextGift())), h("span", { class: "bl-gap" }), gems(), btn("sq", [ic("menu")], o.setting), btn("sq", [ic("out")], o.quit)),
       h("div", { class: "bl-side" }, btn("tall", [ic("men"), "角色"], chars), btn("tall", [h("i", { class: "bl-i q" }, "?"), "怎么玩"], help)),
       h("div", { class: "bl-name" }, title(c)),
       h("div", { class: "bl-foot" }, tone(btn("mode", [ic(q.mode, "big"), h("span", {}, h("b", { text: M.name }), h("small", { text: `${M.tag} · ${q.map ? BRAWL_MAPS[q.map].name : "随机场地"} · ${BRAWL_LEVELS[q.level].name}` })), h("em", { text: "换" })], modes), MODE_C[q.mode]), btn("go", ["对战"], play))]);
   }
   const play = () => { if (!heroOwned(char)) { char = LIST[0]; o.onChar(char); } o.play({ mode: q.mode, map: q.map, level: q.level }); };
 
+  /* 奖杯奖励：所有角色的奖杯加起来，到数送名片边框。点左上角自己的名字能看 */
+  const nextGift = () => { const g = CUP_GIFTS.find((x) => !lookOwned("frame", x.id)); return g ? h("small", { class: "bl-next", text: `再 ${Math.max(1, g.cup - total())} 个送边框 ›` }) : null; };
+  function gifts() {
+    const sum = total(), el = h("div", { class: "bl-pop", onclick: (e) => { if (e.target === el) el.remove(); } }, h("div", { class: "bl-card" }, h("h3", { text: "奖杯奖励" }), h("p", { text: `所有角色的奖杯加起来，现在有 ${sum} 个。到数就送，后来掉了也不收回。` }),
+      CUP_GIFTS.map((x) => { const got = signed && lookOwned("frame", x.id); return h("div", { class: "bl-giftrow" }, h("div", { class: "look-card", "data-frame": x.id, "data-bg": "night" }, h("div", { class: "look-card-in" }, h("b", { text: o.name }))), h("div", {}, h("b", { text: `名片边框「${x.name}」` }), h("small", { text: got ? "✓ 已经是你的了，去「名片与装扮」里换上" : signed ? `${Math.min(sum, x.cup)} / ${x.cup}` : `满 ${x.cup} 个送，登录以后才算` }), h("i", { class: "bl-giftbar" }, h("i", { style: `width:${got ? 100 : Math.min(100, 100 * sum / x.cup)}%` })))); }), btn("ok", ["知道了"], () => el.remove()))); box.append(el);
+  }
   function help() {
     const el = h("div", { class: "bl-pop", onclick: (e) => { if (e.target === el) el.remove(); } }, h("div", { class: "bl-card" }, h("h3", { text: "怎么玩" }), h("p", {}, h("b", { text: o.touch ? "手机" : "电脑" }), KEYS[o.touch ? "touch" : "pc"]), h("ul", {}, HELP.map((t) => h("li", { text: t }))), ...Object.entries(BRAWL_MODES).map(([k, M]) => h("p", {}, ic(k), h("b", { text: M.name }), M.say)), btn("ok", ["知道了"], () => el.remove()))); box.append(el);
   }
@@ -138,5 +145,14 @@ export function brawlLobby(fs, canvas, o) {
 /* 一局打完：源晶和奖杯一起存进账号。没存上才返回一句话 */
 export async function brawlPay(api, r, id) {
   if (!api.user) return r.reward ? `登录后能拿 ${CURRENCY.icon} ${r.reward}` : ""; if (!r.reward && !r.cups) return "";
-  try { const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, cups = { ...(p.cups || {}) }; cups[id] = Math.max(0, (cups[id] || 0) + r.cups); await api.savePlayer({ ...p, crystals: (p.crystals || 0) + r.reward, cups }); return ""; } catch (e) { return "没存上：" + api.errText(e); }
+  let add = [];
+  try {
+    await api.editPlayer((p) => { /* 奖杯、源晶、到数送的边框记在同一笔；可能会被叫好几遍，别往外攒 */
+      const cups = { ...(p.cups || {}) }; cups[id] = Math.max(0, (cups[id] || 0) + r.cups); const g = cupLooks(p, cups); add = g ? g.add : [];
+      return { crystals: (p.crystals || 0) + r.reward, cups, ...(g ? { looks: g.looks } : {}) };
+    });
+    gotLooks(add); return giftSay(add);
+  } catch (e) { return "没存上：" + api.errText(e); }
 }
+const giftSay = (add) => (add.length ? `奖杯满 ${add.at(-1).cup} 了，送你名片边框${add.map((x) => `「${x.name}」`).join("")}` : "");
+async function cupClaim(api) { let add = []; await api.editPlayer((p) => { const g = cupLooks(p); add = g ? g.add : []; return g ? { looks: g.looks } : null; }); gotLooks(add); return giftSay(add); }

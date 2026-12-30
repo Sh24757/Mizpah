@@ -1,9 +1,9 @@
 // 名片与视觉装扮：源晶购买、预览、装备。扣费走 gem-aid.js 的同一套余额校验。
-import { CURRENCY, gemSay } from "./characters.js?v=1798598811";
-import { h, toast } from "./util.js?v=1798598811";
-import { tune, byId } from "./tune.js?v=1798598811";
-import { sfx } from "./sfx.js?v=1798598811";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798598811";
+import { CURRENCY, gemSay } from "./characters.js?v=1798599664";
+import { h, toast } from "./util.js?v=1798599664";
+import { tune, byId } from "./tune.js?v=1798599664";
+import { sfx } from "./sfx.js?v=1798599664";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798599664";
 
 /* 定价：不死长夜普通十夜大约 7000 源晶，另有 1 曙光可换 50000。英雄 5000～6000，皮肤 10000～60000。装扮是高档永久外观，2000～10000。 */
 export const LOOKS = {
@@ -12,7 +12,10 @@ export const LOOKS = {
     { id: "silver", name: "星辉银框", price: 4000, desc: "冷银描边，角上缀着细星" },
     { id: "laurel", name: "月桂金纹", price: 6000, desc: "金线绕成月桂，偏暖" },
     { id: "glass", name: "彩窗琉璃", price: 8000, desc: "彩窗一样的分色边" },
-    { id: "abyss", name: "深渊星雾", price: 10000, desc: "暗紫雾边，星点慢慢闪" }
+    { id: "abyss", name: "深渊星雾", price: 10000, desc: "暗紫雾边，星点慢慢闪" },
+    /* cup：不卖，长夜乱斗的奖杯（所有角色加起来）到这个数送。拿到就是自己的，后来掉了奖杯也不收回 */
+    { id: "cupsilver", name: "乱斗银杯", price: 0, cup: 100, desc: "银白的边，乱斗打出来的" },
+    { id: "cupgold", name: "乱斗金杯", price: 0, cup: 300, desc: "熔金的边，一圈亮光慢慢转" }
   ],
   bg: [
     { id: "night", name: "夜色", price: 0, desc: "默认的深夜底" },
@@ -59,6 +62,14 @@ let api = null, signedIn = false, isAdmin = false, owned = new Set(), sel = { ..
 
 for (const k in LOOKS) tune("gem.look." + k, byId(LOOKS[k].filter((x) => x.price > 0)), { only: /\.price$/ }); /* 价格站长能在网页上改 */
 const idsOf = (kind) => new Set((LOOKS[kind] || []).map((x) => x.id));
+export const CUP_GIFTS = LOOKS.frame.filter((x) => x.cup);
+export const cupSum = (cups) => Object.values(cups || {}).reduce((a, n) => a + (Number.isSafeInteger(n) && n > 0 ? n : 0), 0);
+/* 奖杯够了、还没拿的边框。返回要存的 looks，没有新的返回 null。在 editPlayer 里用，奖杯和边框记在同一笔 */
+export function cupLooks(p, cups = p && p.cups) {
+  const sum = cupSum(cups), have = Array.isArray(p && p.looks) ? p.looks : [], add = CUP_GIFTS.filter((x) => sum >= x.cup && !have.includes("frame:" + x.id));
+  return add.length ? { looks: [...have, ...add.map((x) => "frame:" + x.id)], add } : null;
+}
+export const gotLooks = (list) => { for (const x of list) owned.add("frame:" + x.id); rememberLocal(); }; /* 刚拿到的：马上认得 */
 export const lookOf = (kind, id) => (LOOKS[kind] || []).find((x) => x.id === id) || (LOOKS[kind] || [])[0];
 export const lookKey = (kind, id) => kind + ":" + id;
 export const glassTypeOf = (t) => LOOKS.glass.find((x) => x.t === t) || null;
@@ -75,7 +86,7 @@ function cleanOwned(list) {
   for (const x of list) {
     if (typeof x !== "string" || x.length > 40) continue;
     const [k, id] = x.split(":");
-    if (LOOKS[k] && idsOf(k).has(id) && lookOf(k, id).price > 0) out.push(x);
+    if (LOOKS[k] && idsOf(k).has(id) && (lookOf(k, id).price > 0 || lookOf(k, id).cup)) out.push(x);
   }
   return [...new Set(out)];
 }
@@ -93,7 +104,7 @@ export function publicLooks(p = {}) {
 export function lookOwned(kind, id) {
   const item = lookOf(kind, id);
   if (!item) return false;
-  if (!item.price) return true;
+  if (!item.price && !item.cup) return true;
   if (isAdmin) return true;
   return signedIn && owned.has(lookKey(kind, id));
 }
@@ -254,16 +265,16 @@ export function looksPage(api0, $view) {
     paintPreview();
     grid.replaceChildren(...LOOKS[tab].map((item) => {
       const own = lookOwned(tab, item.id), on = tab !== "glass" && equipped(tab) === item.id;
-      const lack = !guest && !own && have < item.price;
+      const lack = !own && (item.cup || (!guest && have < item.price));
       const btn = h("button", {
         class: "look-item" + (on ? " on" : "") + (own ? " own" : "") + (lack ? " lack" : ""),
         type: "button",
         onclick: () => onPick(item)
       },
         h("b", { text: item.name }),
-        h("span", { text: item.price ? (own ? "已拥有" : gemSay(item.price)) : "免费" }),
+        h("span", { text: item.cup ? (own ? "已拥有" : `乱斗奖杯满 ${item.cup} 送`) : item.price ? (own ? "已拥有" : gemSay(item.price)) : "免费" }),
         h("small", { text: item.desc }),
-        h("em", { text: on ? "装备中" : own ? (tab === "glass" ? "去工坊选用" : "点击装备") : lack ? `还差 ${item.price - have}` : "点击预览" }));
+        h("em", { text: on ? "装备中" : own ? (tab === "glass" ? "去工坊选用" : "点击装备") : item.cup ? "不卖，点击预览" : lack ? `还差 ${item.price - have}` : "点击预览" }));
       btn.addEventListener("mouseenter", () => { preview[tab] = item.id; paintPreview(); });
       btn.addEventListener("focus", () => { preview[tab] = item.id; paintPreview(); });
       return btn;
@@ -284,6 +295,7 @@ export function looksPage(api0, $view) {
       if (err) toast(err); else { toast("已装备「" + item.name + "」"); preview = { ...sel }; paint(); }
       return;
     }
+    if (item.cup) { toast(`长夜乱斗的奖杯加起来满 ${item.cup} 个就送`); return; }
     if (guest) { toast("登录后才能用源晶购买"); return; }
     if (have < item.price) { toast(`源晶不够，还差 ${item.price - have}`); return; }
     const mark = tab + ":" + item.id;

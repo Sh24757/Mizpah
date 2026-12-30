@@ -1,9 +1,10 @@
 // 像素风（马赛克）：角色先画到一张很小的画布上，再放大贴回去，放大时不做平滑，就变成一格一格的像素。
 // 所有动作都照常用，只是画风变了。以后做 3D / 高质量美术再换掉。
+import { touchSet } from "./sync.js?v=1798599664";
 export const PX = 3; // 一个像素 = 3 个游戏单位（怪物、木桩）
 export const PX_HERO = 2; // 像素皮肤的角色细一档：头发、面具、眼镜看得清
 export function pixelOn() { try { return localStorage.getItem("msj_pixel") !== "0"; } catch (_) { return true; } }
-export function setPixel(v) { try { localStorage.setItem("msj_pixel", v ? "1" : "0"); } catch (_) {} }
+export function setPixel(v) { try { localStorage.setItem("msj_pixel", v ? "1" : "0"); } catch (_) {} touchSet("msj_pixel"); }
 const pool = new WeakMap(), owner = new WeakMap(); // owner：小画布的画笔 → 它属于哪一份
 // 开始：返回一块小画布（已经设好坐标，照原来的坐标画就行）；像素风关掉时返回 null
 export function pixBegin(key, x, y, w = 300, h = 300, below = 70, force = false, px = PX) {

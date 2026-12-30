@@ -1,20 +1,20 @@
-import { settle } from "./tune.js?v=1798598811";
-import { toast } from "./util.js?v=1798598811";
-import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798598811"; /* 伤害数字 */
-import { vista, paving } from "./vistas.js?v=1798598811";
-import { keyAction } from "./keybinds.js?v=1798598811";
-import { shakeMul } from "./settings.js?v=1798598811";
+import { settle } from "./tune.js?v=1798599664";
+import { toast } from "./util.js?v=1798599664";
+import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798599664"; /* 伤害数字 */
+import { vista, paving } from "./vistas.js?v=1798599664";
+import { keyAction } from "./keybinds.js?v=1798599664";
+import { shakeMul } from "./settings.js?v=1798599664";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798598811";
-import { foesFor } from "./kairi.js?v=1798598811";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798598811";
-import { drawFx } from "./fx.js?v=1798598811";
-import { drawGhost } from "./moves.js?v=1798598811";
-import { CHARACTERS } from "./characters.js?v=1798598811";
-import { skinOf, tintOf } from "./skins.js?v=1798598811";
-import { spellById, randomSpell } from "./spells.js?v=1798598811";
-import { holdAttack } from "./controls.js?v=1798598811";
-import { sfx, watchFighter } from "./sfx.js?v=1798598811";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798599664";
+import { foesFor } from "./kairi.js?v=1798599664";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798599664";
+import { drawFx } from "./fx.js?v=1798599664";
+import { drawGhost } from "./moves.js?v=1798599664";
+import { CHARACTERS } from "./characters.js?v=1798599664";
+import { skinOf, tintOf } from "./skins.js?v=1798599664";
+import { spellById, randomSpell } from "./spells.js?v=1798599664";
+import { holdAttack } from "./controls.js?v=1798599664";
+import { sfx, watchFighter } from "./sfx.js?v=1798599664";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -199,7 +199,7 @@ export function createArena(canvas, o) {
   /* 2 对 2 站位：两边各一前一后（前后错开，不挤在一条线上），队友站在自己身后一点 */
   function duoPlace() {
     for (const [f, x, face, zk] of [[me, leftX(), 1, 0.3], [ally, leftX() - 70, 1, 0.72], [opp, rightX(), -1, 0.3], [opp2, rightX() + 70, -1, 0.72]]) {
-      f.reset(x, face); f.z = BD * zk; f.vz = 0; f.world.ground = world.ground + f.z - BD / 2; f.y = f.world.ground; f.ty = f.y; f._duoT = null; f._wasKo = false;
+      f.reset(x, face); f.z = BD * zk; f.vz = 0; if (f.remote) f.tz0 = f.z; f.world.ground = world.ground + f.z - BD / 2; f.y = f.world.ground; f.ty = f.y; f._duoT = null; f._wasKo = false;
     }
     lastKo = null;
   }
@@ -211,6 +211,7 @@ export function createArena(canvas, o) {
   const VS_T = 3.5; /* 开场「匹配成功」界面：显示双方角色、出场顺序、六生相，停几秒再报第 1 回合 */
   const VS_ON = !RP && o.mode !== "train";
   let gotOpp = o.mode !== "pvp";
+  let netMs = null, pingAt = 0, loopAt = performance.now();
   let lastNetAt = performance.now(); /* 联机：收到对面第一份状态以前不知道对面带了谁 */
   const startVs = () => { if (VS_ON) { R.phase = "vs"; R.timer = VS_T; R.sub = ""; } };
   startVs();
@@ -333,13 +334,20 @@ export function createArena(canvas, o) {
   function quit(how, iWon) {
     if (R.over || RP || o.mode === "train") return null;
     R.over = true; R.phase = "ko"; R.timer = 99; R.sub = ""; deathCamEnd();
-    R.msg = iWon ? (how === "exit" || how === "left" ? "对手退出" : "对手投降") : how === "exit" ? "退出" : "投降";
+    R.msg = iWon ? (how === "left" ? "对手掉线" : how === "exit" ? "对手退出" : "对手投降") : how === "offline" ? "掉线" : how === "exit" ? "退出" : "投降";
     announce();
     o.onPrep && o.onPrep(false);
     let sent = null;
     if (!iWon && o.mode === "pvp") { try { sent = o.conn.sendEvent({ k: "surrender", how, r: R.round }); } catch (_) {} }
     endMatch({ win: iWon, how: iWon ? "opp-" + how : how });
     return sent;
+  }
+
+  function gone(how, iWon) {
+    if (RP || matchDone) return matchDone;
+    if (R.over) { deathCamEnd(); endMatch({ win: !!R.win }); return true; }
+    if (R.phase === "vs" || !gotOpp) return false;
+    quit(how, iWon); return true;
   }
 
   // ---------- 录像（回放用）：每秒 15 张双方快照 + 回合信息 + 新出来的特效 ----------
@@ -426,6 +434,8 @@ export function createArena(canvas, o) {
       gotOpp = true;
     });
     o.conn.onEvent((e) => {
+      if (e.k === "ping") { o.conn.sendEvent({ k: "pong", t: e.t }); return; } /* 量延迟：对面发来的时间原样还回去 */
+      if (e.k === "pong") { const ms = performance.now() - e.t; if (ms >= 0 && ms < 20000) netMs = netMs == null ? ms : netMs * 0.6 + ms * 0.4; return; }
       if (e.k === "hit" && R.phase === "fight") {
         const hit = me.receive(e.info);
         if (e.tideCharge && e.r === R.round && hit === "hit") o.conn.sendEvent({k:"tideHit",r:R.round,charge:e.tideCharge});
@@ -518,6 +528,8 @@ export function createArena(canvas, o) {
       R.timer -= dt; R.sub = String(Math.max(1, Math.ceil(R.timer)));
       if (R.timer <= 0) { R.round++; resetRound(); R.timer = 1; R.sub = ""; o.onPrep && o.onPrep(false); } /* 3 秒到：这时才收起尸体、换下一个角色、两人回到起点，报一下谁对谁再开始 */
     }
+    loopAt = performance.now();
+    if (o.mode === "pvp" && performance.now() - pingAt > 2000) { pingAt = performance.now(); try { o.conn.sendEvent({ k: "ping", t: +pingAt.toFixed(1) }); } catch (_) {} } /* 两秒量一次延迟 */
     if (o.mode === "pvp") { sendT -= dt; if (sendT <= 0) { sendT = 1 / 30; o.conn.sendState({ ...me.snap(), sk: skinOf(me.char), tn: tintOf(me.char), nu: packNums(), tv: 1 }); } }
     fxUpdate(dt); announce();
   }
@@ -548,8 +560,8 @@ export function createArena(canvas, o) {
       else if (m === "败") end ? sfx.lose() : sfx.roundLose();
       else if (m === "击倒！") sfx.roundWin();
       else if (m === "倒下了") sfx.roundLose();
-      else if (/^对手(投降|退出)$/.test(m)) sfx.win();
-      else if (m === "投降" || m === "退出") sfx.lose();
+      else if (/^对手(投降|退出|掉线)$/.test(m)) sfx.win();
+      else if (m === "投降" || m === "退出" || m === "掉线") sfx.lose();
     }
     if (R.sub !== ann.sub && /^\d$/.test(R.sub || "")) sfx.count();
     ann.msg = R.msg; ann.sub = R.sub; ann.phase = R.phase;
@@ -918,7 +930,11 @@ export function createArena(canvas, o) {
       const p = quit(how, false);
       return Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, p ? 1500 : 0))]);
     },
-    oppLeft() { if (R.phase === "prep" && !R.over) { quit("left", true); return true; } return false; }, // 局间准备时对面直接关掉了：当成对面退出
+    /* 联机：有人掉线。留下的人赢，走的人输；还在「谁对谁」那个画面、没开打的不算。已经分出胜负、特写还没放完的，照打出来的结果。
+       返回 true = 有结果了（onMatchEnd 已经叫过） */
+    oppLeft() { return gone("left", true); }, meLeft() { return gone("offline", false); },
+    asleep: () => (performance.now() - loopAt) / 1000, /* 我这边的画面停了几秒（锁屏、切到后台时浏览器不画） */
+    ping: () => netMs, /* 联机延迟（毫秒，一来一回）；还不知道 = null */
     isOver: () => R.over,
     netQuiet: () => (performance.now() - lastNetAt) / 1000, /* 联机：多少秒没收到对面的状态了 */
     fighters: () => ALL, /* 测试用：场上的人 */

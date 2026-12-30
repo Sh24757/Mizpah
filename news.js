@@ -1,27 +1,36 @@
 /* 公告：首页显示最近三条（没登录也能看），全部的在站内邮箱里（要登录）。新的写在最上面，id 不能重复。
    邮箱里一封一行，点开才看全文；看过了也一直留着。有没看过的，顶栏邮箱亮红点。看过哪些存在这台设备（localStorage msj_news_<账号>）。
    公告写在代码里，所以玩家看到新公告 = 这次推送已经上线了。 */
-import { h, modal } from "./util.js?v=1798598811";
+import { h, modal } from "./util.js?v=1798599664";
 
+/* hero: ["角色id"] = 改了这个角色：选角色、角色卡片上会写「最近改过」（三十天内的，点开看改了什么） */
 /* hide: true = 收起来，谁都看不到，也不算未读（联机和竞技场那几条：竞技场关着，重新开放时去掉就行） */
 const ALL = [
+  { id: "2026-12-29-many", t: "12 月 29 日", title: "一口气改了三十多处", hero: ["ximeng"], body: [
+    "任务页多了「每周任务」四个，周一换新的，一周最多 9000 源晶。领完的长期任务收起来了。",
+    "网站打开更快：第一次进来少下一大半。",
+    "皮肤商店有小图了，能按角色、价钱筛，没有的角色、正在穿的都标出来。",
+    "设置、彩窗工坊收好的窗、写书没保存的字，登录以后跟着账号走，换台设备也在。",
+    "书架能收藏了，出了新章会亮红点；看书时顶上写着第几章。",
+    "不死长夜：西蒙的大招只瞄怪，不再射箱子；坦克挨打，同一刀只回一次能量；灵动普攻打空中的敌人，敌人照常往下掉。",
+    "星愿十连先问一句再扣源晶。"] },
   { id: "2027-01-01-newyear", t: "元旦", title: "元旦快乐：1 月 1 日送曙光", body: [
     "1 月 1 日这一天登录，送 2 个曙光。",
     "当天打一局《不死长夜》，打倒 50 只怪，再送 3 个。",
     "在首页最上面、或者「任务」里点领取。那天做到、忘了领的，到 1 月 3 日都还能领。",
     "5 个曙光正好能换喜灵的皮肤「糖霜」。"] },
-  { id: "2026-12-29-yangu2", t: "12 月 29 日", title: "岩谷加强", body: [
+  { id: "2026-12-29-yangu2", hero: ["yangu"], t: "12 月 29 日", title: "岩谷加强", body: [
     "大招「止戈」现在先回三成血，再把人砍退；砍完怒气回满 5 秒，这 5 秒普攻全是真伤。被控制着也能放，放了就解控。",
     "重击「戏刃」砍到人，自己多一层护盾，有最大生命的三成，5 秒一次。",
     "闪过去碰到人就有伤害，不用再按攻击。",
     "真伤打重装从多五成改成翻倍，挨重装打怒气也攒得更快。"] },
-  { id: "2026-12-28-yangu", t: "12 月 28 日", title: "新角色：岩谷", body: [
+  { id: "2026-12-28-yangu", hero: ["yangu"], t: "12 月 28 日", title: "新角色：岩谷", body: [
     "剑士，岩心之子，称号「止戈」。挨打攒怒气，忍着不出手攒得更快。",
     "怒气满了，接下来打中的 3 刀是真伤：护盾、减伤都不管用，打重装更疼。",
     "重击「戏刃」抬手慢，一刀真伤，专门对付血厚、有护盾的重装。",
     "大招「止戈」往前一刀，怒气越多越疼。",
     "6000 源晶解锁，《不死长夜》里能用，还有 6 个专属天赋。"] },
-  { id: "2026-12-26-xiling", t: "12 月 26 日", title: "新角色：西怜／喜灵", body: [
+  { id: "2026-12-26-xiling", hero: ["xiling"], t: "12 月 26 日", title: "新角色：西怜／喜灵", body: [
     "射手，七情灵里的「喜」。普攻丢出会笑的光球，打中以后会弹到旁边下一个敌人身上。",
     "重击瞬移出去，拐杖留在原地帮着打；再按一次重击，就跟拐杖换位置。",
     "大招瞬移到你选的地方，把一圈敌人笑得停下来。挨打时百衲衣会带着自动躲开，6 秒一次。",
@@ -76,16 +85,31 @@ const markRead = (api, id) => { const s = seen(api); s.add(id); try { localStora
 /* 信箱红点用：有几条没看过（点开那一封才算看过） */
 export const newsUnread = (api) => { if (!api.user) return 0; const s = seen(api); return NEWS.filter((n) => !s.has(n.id)).length; };
 
+/* 看全文的弹窗 */
+function openNews(n) {
+  const close = modal(h("h3", { text: n.title }), h("small", { class: "muted" }, "站长公告 · " + n.t),
+    h("ul", { class: "news-body" }, ...n.body.map((l) => h("li", { text: l }))),
+    h("button", { class: "btn", onclick: () => close() }, "关闭"));
+}
+/* 某个角色最近改过什么：一行，点开看全文。三十天里没改过就什么都不写 */
+export function heroNews(id) {
+  const n = NEWS.find((x) => x.hero && x.hero.includes(id) && Date.now() - new Date(x.id.slice(0, 10) + "T00:00") < 30 * 864e5);
+  return n ? h("button", { class: "hero-news", type: "button", onclick: () => openNews(n) }, h("b", { text: "最近改过" }), h("span", { text: `${n.t} · ${n.title}` }), h("i", { text: "›" })) : "";
+}
+/* 首页最上面那一行：最近改了什么。下面还有三条公告，全部的在信箱 */
+export function newsStrip(api, onRead) {
+  const n = NEWS[0]; if (!n) return "";
+  const b = h("button", { class: "news-strip" + (!api.user || seen(api).has(n.id) ? "" : " unread"), type: "button", onclick: () => { if (api.user) { markRead(api, n.id); b.classList.remove("unread"); onRead && onRead(); } openNews(n); } }, h("b", { text: "最近改了什么" }), h("span", { text: n.title }), h("small", { text: n.t }), h("i", { text: "›" }));
+  return b;
+}
+
 /* 一条公告一行（信封、标题、日期），点开看全文。首页和信箱共用；没登录也能看，只是不记「看过了」。onRead：看完一封，刷新红点 */
 export function newsRow(api, n, onRead) {
   const b = h("button", { class: "news-row" + (!api.user || seen(api).has(n.id) ? "" : " unread") },
     h("span", { class: "news-env", text: "✉" }), h("span", { class: "news-title", text: n.title }), h("span", { class: "news-date muted", text: n.t }));
   b.addEventListener("click", () => {
     if (api.user) { markRead(api, n.id); b.classList.remove("unread"); onRead && onRead(); }
-    let close = null;
-    close = modal(h("h3", { text: n.title }), h("small", { class: "muted" }, "站长公告 · " + n.t),
-      h("ul", { class: "news-body" }, ...n.body.map((l) => h("li", { text: l }))),
-      h("button", { class: "btn", onclick: () => close && close() }, "关闭"));
+    openNews(n);
   });
   return b;
 }

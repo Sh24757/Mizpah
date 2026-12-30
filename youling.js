@@ -1,12 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798598811";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798598811";
-import { questSay, QUEST_INFO } from "./quests.js?v=1798598811";
-import { SPELLS } from "./spells.js?v=1798598811";
-import { ownOf } from "./talents.js?v=1798598811";
-import { keysFor, keyName } from "./keybinds.js?v=1798598811";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798598811";
-import { STORY_OPEN } from "./switches.js?v=1798598811";
-import { h } from "./util.js?v=1798598811";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798599664";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798599664";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798599664";
+import { SPELLS } from "./spells.js?v=1798599664";
+import { ownOf } from "./talents.js?v=1798599664";
+import { keysFor, keyName } from "./keybinds.js?v=1798599664";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798599664";
+import { STORY_OPEN } from "./switches.js?v=1798599664";
+import { h } from "./util.js?v=1798599664";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -253,7 +253,7 @@ const RULES=[
     c=>c.say(DAWN.name+"要在《不死长夜》熬完整整十夜才有："+dawnWins()+"，每打完一次都给。源晶买不到它。\n反过来可以，1 个能换"+gemSay(DAWN.rate)+"，点钱包里的 "+DAWN.icon+" 就行，换了就换不回来。\n只收它的有"+dawnShop()+"，别急着全换掉。",["怎么赚源晶？","归弃难不难？","皮肤多少钱？"],"game"),
     [DAWN.name+"是什么",DAWN.name+"怎么拿",DAWN.name+"有什么用"]),
   R("quest",c=>/任务|日常|(五|5)次天亮|天亮(五|5)次/.test(c.q)||/极光/.test(c.q)&&!/穹顶|渐变|名字|首页|氛围|烟花|庆祝/.test(c.q),
-    c=>{ const s=questSay(); return c.say("顶上的「任务」里，每天有"+["","一","两","三","四","五"][QUEST_INFO.perDay]+"个，0 点换一批，全做完一共给 "+QUEST_INFO.dayMost+" 源晶。长期的一直攒着，不会清掉。\n"+(s?s+"\n":"登录以后才记进度。\n")+questSkins()+"也在那儿，不卖：打完整整十夜 "+QUEST_INFO.dawns+" 次就给。可以分开打，一次一次攒……别一晚上硬撑。",["怎么赚源晶？","怎么跳过一夜？","归弃难不难？"],"quest"); },
+    c=>{ const s=questSay(); return c.say("顶上的「任务」里，每天有"+["","一","两","三","四","五"][QUEST_INFO.perDay]+"个，0 点换一批，全做完一共给 "+QUEST_INFO.dayMost+" 源晶。每周还有四个大一点的，周一换。长期的一直攒着，不会清掉。\n"+(s?s+"\n":"登录以后才记进度。\n")+questSkins()+"也在那儿，不卖：打完整整十夜 "+QUEST_INFO.dawns+" 次就给。可以分开打，一次一次攒……别一晚上硬撑。",["怎么赚源晶？","怎么跳过一夜？","归弃难不难？"],"quest"); },
     ["每天有什么任务","任务在哪","极光皮肤怎么拿"]),
   R("skin-one",c=>/皮肤|价格|解锁|怎么(拿|得|弄|买|获得)|哪里(拿|买)/.test(c.q)&&!!namedSkin(c.q),
     c=>{ const {who,k,name}=namedSkin(c.q), cost=skinCost(k), n=heroName(who); if(shelved(k)) return c.say("「"+name+"」是"+n+"的皮肤，先收起来了，现在买不到，也穿不上。以前买过的没有丢，重新开放以后接着能穿。",["怎么换皮肤？",DAWN.name+"是什么？","怎么赚源晶？"],"game"); return c.say("「"+name+"」是"+n+"的皮肤，"+(cost.key==="quest"?"不卖，做任务拿":"要 "+cost.say)+"。\n进选角界面选中"+n+"，再点「皮肤」，能先看会动的样子，喜欢再解锁。",["怎么赚源晶？",DAWN.name+"是什么？","怎么换皮肤？"],"game"); },

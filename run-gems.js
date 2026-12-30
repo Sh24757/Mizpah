@@ -1,7 +1,7 @@
-import { CURRENCY, DAWN } from "./characters.js?v=1798598811";
-import { addTally, tallyLeft, setQuests, lateSay } from "./quests.js?v=1798598811";
-import { nyTally } from "./newyear.js?v=1798598811";
-import { toast } from "./util.js?v=1798598811";
+import { CURRENCY, DAWN } from "./characters.js?v=1798599664";
+import { addTally, tallyLeft, setQuests, lateSay } from "./quests.js?v=1798599664";
+import { nyTally } from "./newyear.js?v=1798599664";
+import { toast } from "./util.js?v=1798599664";
 // 不死长夜打到一半走人，这一局拿到的源晶也存进账号（2026-12-25 站长要的）。
 // 每一局有个编号，在本机记一笔：一共拿了多少（n）、已经存进账号多少（paid）；打完十夜给的曙光（d、dpaid）、任务要数的东西（q、qp：打倒几只、撑过几夜……）也一样。打的时候每隔几秒更新一次。
 // 打完、中途退出、重新开始、换模式都从 payRun 走，只补「还没存过的那部分」，所以同一局不会发两遍。
@@ -44,7 +44,7 @@ export function payRun(api, id, change) {
       saw = r; was = p; owe = owed(r, api); light = owedDawn(r, api); late = 0;
       const q = owedTally(r, api), some = owe || light || q; if (!some && !change) return null;
       const got = q ? addTally(p, q, r.t) : null; if (got) late = got.owe;
-      return { crystals: (p.crystals || 0) + owe + late, dawn: (p.dawn || 0) + light, ...(some ? { run: { id, n: r.paid + owe, d: (r.dpaid || 0) + light, q: r.q || {} } } : {}), ...(got ? { quest: got.quest, ...nyTally(p, q, r.t) } : {}), ...(change || {}) };
+      return { crystals: (p.crystals || 0) + owe + late, dawn: (p.dawn || 0) + light, ...(some ? { run: { id, n: r.paid + owe, d: (r.dpaid || 0) + light, q: r.q || {} } } : {}), ...(got ? { quest: got.quest, week: got.week, ...nyTally(p, q, r.t) } : {}), ...(change || {}) };
     });
     const r = read(id); if (saw && r) write(id, { ...r, paid: saw.paid + owe, dpaid: (saw.dpaid || 0) + light, qp: saw.q || {}, t: Date.now() });
     if (player) setQuests(player); lateSay(late);

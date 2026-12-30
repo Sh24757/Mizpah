@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798598811";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798598811";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798599664";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798599664";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -16,7 +16,7 @@ export function publicStats(p={},full=true){ /* full：带上账号等级和熟�
   const look=(v,ok,fb)=>typeof v==="string"&&ok.includes(v)?v:fb;
   const out={...base,lv:Number.isSafeInteger(p.lv)?Math.max(1,Math.min(50,p.lv)):1,mas,ld:n(p.loginDays,100000),ls:n(p.loginStreak,100000)};
   /* 默认装扮不写进公开名片：线上规则还没加上 cf/cb/nc 时，没换装的人名片同步不会被拒 */
-  const cf=look(p.cf||(p.lookSel&&p.lookSel.frame),["plain","silver","laurel","glass","abyss"],"plain");
+  const cf=look(p.cf||(p.lookSel&&p.lookSel.frame),["plain","silver","laurel","glass","abyss","cupsilver","cupgold"],"plain");
   const cb=look(p.cb||(p.lookSel&&p.lookSel.bg),["night","mist","lake","ember","galaxy"],"night");
   const nc=look(p.nc||(p.lookSel&&p.lookSel.name),["plain","stardust","amber","crimson","jade","aurora"],"plain");
   if(cf!=="plain")out.cf=cf; if(cb!=="night")out.cb=cb; if(nc!=="plain")out.nc=nc;
@@ -373,6 +373,18 @@ async function makeFirebase() {
       if (!user || user.uid !== uid) return;
       await F.setDoc(F.doc(db, "private", uid), { youling: F.deleteField() }, { merge: true });
     },
+    /* 跟着账号走的设置、彩窗、草稿（sync.js）：private/{uid} 的 sync 字段，跟忧灵的记忆放一起。fn(现在的) 返回要改的几样（null = 删掉），不用改就返回 null。读和写在同一笔事务里 */
+    async editSync(fn) {
+      if (!user) return null;
+      const uid = user.uid, ref = F.doc(db, "private", uid);
+      return F.runTransaction(db, async (tx) => {
+        const s = await tx.get(ref), cur = (s.exists() && s.data().sync) || {};
+        if (user?.uid !== uid) throw Error("账号已切换");
+        const d = fn({ ...cur }); if (!d) return cur;
+        tx.set(ref, { sync: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v || F.deleteField()])) }, { merge: true });
+        const all = { ...cur, ...d }; for (const k in all) if (!all[k]) delete all[k]; return all;
+      });
+    },
     async getPlayer() {
       if (!user) return null;
       const uid=user.uid;
@@ -386,7 +398,7 @@ async function makeFirebase() {
       if (!user) return;
       const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys;
       delete d.streak; delete d.records;
-      delete d.quest; delete d.run; delete d.ny27; /* ny27：元旦活动（newyear.js） */ /* 任务进度、最近一局存到哪：只有 editPlayer 能改。别处拿着旧存档保存，不会把刚攒的盖掉 */
+      delete d.quest; delete d.run; delete d.ny27; delete d.week; delete d.bookFav; /* ny27：元旦活动（newyear.js） */ /* 任务进度、最近一局存到哪：只有 editPlayer 能改。别处拿着旧存档保存，不会把刚攒的盖掉 */
       const base=d[originBalance],ref=F.doc(db,"players",user.uid);
       delete d[originBalance];delete d.giftId;delete d.sentGift;delete d.tipId;delete d.sentTip;
       if(base&&base.uid!==user.uid)throw Error("账号已切换，请刷新");
@@ -504,7 +516,7 @@ async function makeFirebase() {
         if ((p && p.uid) !== (peer && peer.uid)) {
           offState && offState(); offState = null; peer = p || null;
           if (peer) offState = D.onValue(D.ref(rdb, base + "/state/" + peer.uid), (s) => { const v = s.val(); if (v) stCb(v); });
-          peerCb(peer);
+          peerCb(peer, !peer); /* 对面断线，服务器把他从房间里拿掉了：也算走了，不用再等 10 秒 */
         }
       });
       const evRef = D.ref(rdb, base + "/ev/" + me.uid);
@@ -515,6 +527,8 @@ async function makeFirebase() {
         onState(cb) { stCb = cb; }, onEvent(cb) { evCb = cb; },
         sendState(st) { D.set(D.ref(rdb, base + "/state/" + me.uid), st); },
         sendEvent(e) { if (peer) return D.push(D.ref(rdb, base + "/ev/" + peer.uid), e); }, /* 返回 Promise：投降 / 退出时等它发出去再关房间 */
+        /* 我这边的网还通不通：写一格自己的状态，服务器收到了才算（5 秒没回话 = 断了）。对面没动静时用它分清是谁掉线 */
+        alive() { return Promise.race([D.set(D.ref(rdb, base + "/state/" + me.uid + "/hb"), Date.now()).then(() => true, () => false), new Promise((r) => setTimeout(() => r(false), 5000))]); },
         close() {
           offMeta(); offEv(); offState && offState();
           if (host) D.remove(D.ref(rdb, base));
@@ -681,7 +695,8 @@ function makeDemo() {
       const entry=Object.entries(store.get("users3",{})).find(([,u])=>u.uid===uid);
       return {account:entry&&{name:entry[1].name,num:entry[0]},stats:publicStats(store.get("player_"+uid,{}))};
     },
-    async savePlayer(data) { if (!user) return; const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys; delete d.quest; delete d.run; delete d.ny27; store.set("player_" + user.uid, { ...store.get("player_" + user.uid, {}), ...d }); },
+    async editSync(fn) { if (!user) return null; const k = "cloud_" + user.uid, cur = store.get(k, {}), d = fn({ ...cur }); if (!d) return cur; const all = { ...cur, ...d }; for (const x in all) if (!all[x]) delete all[x]; store.set(k, all); return all; }, /* 说明见正式版那个 */
+    async savePlayer(data) { if (!user) return; const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys; delete d.quest; delete d.run; delete d.ny27; delete d.week; delete d.bookFav; store.set("player_" + user.uid, { ...store.get("player_" + user.uid, {}), ...d }); },
     async editPlayer(fn) { if (!user) return null; const k = "player_" + user.uid, cur = store.get(k, { crystals: 0, owned: ["lenie"] }), d = fn({ ...cur }); if (!d) return cur; const p = { ...cur, ...d }; store.set(k, p); return p; }, /* 说明见正式版那个 */
     async tipBook(bookId, amount, note) {
       if (!user) throw new Error("先登录");
@@ -804,7 +819,7 @@ function makeDemo() {
       if (typeof BroadcastChannel === "undefined") throw new Error("这个浏览器不支持演示联机");
       const host = !code;
       code = code || String(Math.floor(100000 + Math.random() * 900000));
-      let tabId; try { tabId = sessionStorage.getItem("msj_tab") || uid(); sessionStorage.setItem("msj_tab", tabId); } catch (_) { tabId = uid(); }
+      const tabId = uid(); /* 每次进房间现取一个。以前记在 sessionStorage，浏览器「复制标签页」会连它一起复制，两边一样就都把对方当成自己、配不上 */
       const me = { uid: tabId, name: ((user && user.name) || "旅人") + (host ? "" : "·二号") };
       const ch = new BroadcastChannel("mizpah-arena-" + code);
       let peer = null, stCb = () => {}, evCb = () => {}, peerCb = () => {};
@@ -827,6 +842,7 @@ function makeDemo() {
         onState(cb) { stCb = cb; }, onEvent(cb) { evCb = cb; },
         sendState(st) { post({ t: "state", s: st }); },
         sendEvent(e) { post({ t: "ev", e }); },
+        alive: () => Promise.resolve(true),
         close() { post({ t: "leave" }); ch.close(); }
       };
     },

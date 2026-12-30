@@ -1,37 +1,39 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798598811";
-import { settingsCard } from "./settings.js?v=1798598811";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798598811";
-import {avatar} from "./profile.js?v=1798598811";
-import { updateSkinAccess } from "./skins.js?v=1798598811";
-import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798598811";
-import { shopPage } from "./shop.js?v=1798598811";
-import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798598811";
-import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798598811";
-import { updateWishAccess, wishPage } from "./wish.js?v=1798598811";
-import { claimRuns } from "./run-gems.js?v=1798598811";
-import { loadQuests, questPage, questCard, newYearCard, onQuests, questsReady } from "./quests.js?v=1798598811";
-import { openDawn, editMoney } from "./dawn.js?v=1798598811";
-import { initKeybinds } from "./keybinds.js?v=1798598811";
-import { startBackend, ROOMS } from "./backend.js?v=1798598811";
-import { SITE_NAME } from "./firebase-config.js?v=1798598811";
-import { h, toast, fmtTime, modal } from "./util.js?v=1798598811";
-import { NEWS, newsRow } from "./news.js?v=1798598811";
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798598811";
-import { createMailbox } from "./lore-mail.js?v=1798598811";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798599664";
+import { settingsCard } from "./settings.js?v=1798599664";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798599664";
+import {avatar} from "./profile.js?v=1798599664";
+import { homeArt, openHeroCard } from "./hero-card.js?v=1798599664";
+import { updateSkinAccess } from "./skins.js?v=1798599664";
+import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798599664";
+import { shopPage } from "./shop.js?v=1798599664";
+import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798599664";
+import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798599664";
+import { updateWishAccess, wishPage } from "./wish.js?v=1798599664";
+import { claimRuns } from "./run-gems.js?v=1798599664";
+import { loadQuests, questPage, questCard, newYearCard, onQuests, questsReady } from "./quests.js?v=1798599664";
+import { openDawn, editMoney } from "./dawn.js?v=1798599664";
+import { initKeybinds } from "./keybinds.js?v=1798599664";
+import { startBackend, ROOMS } from "./backend.js?v=1798599664";
+import { SITE_NAME } from "./firebase-config.js?v=1798599664";
+import { h, toast, fmtTime, modal, hscroll } from "./util.js?v=1798599664";
+import { NEWS, newsRow, newsStrip } from "./news.js?v=1798599664";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798599664";
+import { createMailbox } from "./lore-mail.js?v=1798599664";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1798598811"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1798599664"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1798598811"),
-  arena: () => import("./view-arena.js?v=1798598811"),
-  books: () => import("./view-books.js?v=1798598811"),
-  mini: () => import("./view-minis.js?v=1798598811")
+  game: () => import("./view-game.js?v=1798599664"),
+  arena: () => import("./view-arena.js?v=1798599664"),
+  books: () => import("./view-books.js?v=1798599664"),
+  mini: () => import("./view-minis.js?v=1798599664")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { take, settle, onTune, unlockMatch } from "./tune.js?v=1798598811";
-import { installUiSounds } from "./sfx.js?v=1798598811";
-import { STORY_OPEN } from "./switches.js?v=1798598811";
+import { take, settle, onTune, unlockMatch } from "./tune.js?v=1798599664";
+import { installUiSounds } from "./sfx.js?v=1798599664";
+import { startSync } from "./sync.js?v=1798599664";
+import { STORY_OPEN } from "./switches.js?v=1798599664";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -47,7 +49,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1798598811");
+    const { mountYouling } = await import("./youling.js?v=1798599664");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -132,20 +134,12 @@ const ICONS = {
   more: '<svg viewBox="0 0 48 48"><circle cx="11" cy="24" r="4.5" fill="currentColor"/><circle cx="24" cy="24" r="4.5" fill="currentColor"/><circle cx="37" cy="24" r="4.5" fill="currentColor"/></svg>',
 };
 function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = ICONS[k]; return s; }
-/* 首页的图都在 art/home/：角色（<角色id>.webp，默认的经典造型，不放皮肤）和封面（c-xxx.webp）都是游戏里的真实画面，加角色、小游戏时要补图。换了图就把 v 加一，不然老访客还看旧的 */
-const homeArt = (n) => `art/home/${n}.webp?v=9`;
 const cover = (href, art, title, desc) => h("a", { class: "cover", href },
   h("img", { src: homeArt(art), alt: "", loading: "lazy", width: "640", height: "400" }), h("span", { class: "cover-t" }, h("b", { text: title }), h("small", { text: desc })));
 const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },
   h("div", { class: "h-head" }, h("h2", { text: title }), more ? h("a", { href }, more + " ›") : null), ...kids);
-/* 点首页的角色：角色卡片在 charselect.js 里（会带上整个打斗核心），点了才下 */
-async function showHero(c) {
-  try {
-    const { openHeroCard } = await import("./charselect.js?v=1798598811");
-    const m = myMastery();
-    openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, homeArt(c.id));
-  } catch (e) { console.error(e); toast("没打开，检查一下网络再点一次"); }
-}
+/* 点首页的角色：卡片在 hero-card.js（跟着首屏下好了），点下去马上就开 */
+const showHero = (c) => { const m = myMastery(); openHeroCard(c, api.user && m && m[c.id] ? m[c.id].lv : 0, true); };
 function homeRank() {
   const ol = h("ol", { class: "h-rank" }, h("li", { class: "muted", text: "读取中…" }));
   const say = (t) => ol.replaceChildren(h("li", { class: "muted", text: t }));
@@ -153,11 +147,11 @@ function homeRank() {
     h("i", { text: String(i + 1) }), h("span", { text: x.name || "旅人" }), h("small", { class: "muted", text: x.wave ? `第 ${x.wave} 夜` : "" }), h("b", { text: Number(x.score).toLocaleString() })))) : say("还没有人上榜，去拿第一。")).catch(() => say("排行榜读不出来，稍后再试。"));
   return ol;
 }
-/* 首页的书：最近更新的四本。一本都没有、或者读不到时整栏不显示（「书架」在下面和「更多」里都有入口） */
+/* 首页的书：最近更新的十本，一排小封面横着滑。一本都没有、或者读不到时整栏不显示（「书架」在下面和「更多」里都有入口） */
 function homeBooks() {
-  const row = h("div", { class: "bk-grid home" }), sec = homeSec("书架", "全部", "#books", row);
+  const row = h("div", { class: "bk-strip" }), sec = homeSec("书架", "全部", "#books", hscroll(row, "书架"));
   sec.hidden = true;
-  Promise.all([api.listBooks(4), loadPage("books")]).then(([list, m]) => { if (list.length) { row.replaceChildren(...list.map((b) => m.bookCard(b))); sec.hidden = false; } }).catch(() => {});
+  Promise.all([api.listBooks(10), loadPage("books").then((m) => m.loadFavs(api).then(() => m))]).then(([list, m]) => { if (list.length) { row.replaceChildren(...list.map((b) => m.bookCard(b))); sec.hidden = false; } }).catch(() => {});
   return sec;
 }
 function viewHome() {
@@ -180,6 +174,7 @@ function viewHome() {
         h("h1", { text: "不死长夜" }),
         h("p", { text: "横版动作肉鸽。连斩、闪避，撑过十夜。" }),
         h("div", { class: "h-btns" }, h("a", { class: "btn solid", href: "#game" }, "开始游戏"), adminAccess() ? h("a", { class: "btn", href: "#arena" }, "去竞技场") : null))),
+    newsStrip(api, () => mailbox.badge()),
     strip,
     api.user ? newYearCard(api, purseNow) : "",
     api.user ? dailyCard(api, (n) => { const c = strip.querySelector(".me-cr"); if (c) c.textContent = `◆ ${n} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }) : "",
@@ -190,8 +185,8 @@ function viewHome() {
     homeSec("小游戏", "全部", "#mini", h("div", { class: "covers c4" },
       cover("#mini-glide", "c-glide", "星夜滑翔", "夜空里拾星躲弹"), cover("#mini-glass", "c-glass", "彩窗工坊", "画一扇会发光的窗"), cover("#mini-topdown", "c-topdown", "月下残影", "四面八方都是敌人"), cover("#mini-snake", "c-snake", "源质蛇", "越长越快"), cover("#mini-memory", "c-memory", "星之书", "翻牌配对"))),
     homeBooks(),
-    homeSec("角色", null, null, h("div", { class: "h-heroes" }, CHARACTERS.filter((c) => !c.hidden).map((c) =>
-      h("button", { class: "h-char", onclick: () => showHero(c) }, h("img", { src: homeArt(c.id), alt: "", loading: "lazy" }), h("b", { text: c.name }), h("small", { text: c.title }))))),
+    homeSec("角色", null, null, hscroll(h("div", { class: "h-heroes" }, CHARACTERS.filter((c) => !c.hidden).map((c) =>
+      h("button", { class: "h-char", onclick: () => showHero(c) }, h("img", { src: homeArt(c.id), alt: "", loading: "lazy" }), h("b", { text: c.name }), h("small", { text: c.title })))), "角色")),
     h("div", { class: "h-two" },
       homeSec("公告", api.user ? "全部" : null, "#mail", h("div", { class: "news-rows" }, NEWS.slice(0, 3).map((n) => newsRow(api, n, () => mailbox.badge())))),
       homeSec("不死长夜排行", "全部", "#rank", homeRank())),
@@ -328,7 +323,7 @@ function viewChat() {
 }
 
 // ---------- 路由 ----------
-const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), shop: () => shopPage(api, $view), social: () => socialPage(api, $view), wish: () => wishPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(true))), rank: () => rankPage(api, $view), quest: () => { cleanup = questPage(api, $view); } };
+const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), shop: () => shopPage(api, $view), social: () => socialPage(api, $view), wish: () => wishPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(api))), rank: () => rankPage(api, $view), quest: () => { cleanup = questPage(api, $view); } };
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
@@ -353,7 +348,7 @@ async function route() {
     await Promise.race([api.authKnown, new Promise((ok) => setTimeout(ok, 15000))]);
     if (version !== routeVersion) return;
     if (!api.user?.isAdmin) { toast("这一页只有站长能看"); location.replace("#home"); return; }
-    const { viewTune } = await import("./view-tune.js?v=1798598811");
+    const { viewTune } = await import("./view-tune.js?v=1798599664");
     if (version !== routeVersion) return;
     $view.replaceChildren();
     await viewTune(ctx(), r);
@@ -362,7 +357,7 @@ async function route() {
   else if (top === "story") {
     if (!storyAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1798598811");
+      const { viewStory } = await import("./view-story.js?v=1798599664");
       if (version !== routeVersion || !storyAccess()) return;
       viewStory(ctx());
     }
@@ -449,6 +444,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
     else loadQuests(api);
     watchFriends(api);
     mailbox.listen();
+    startSync(api); /* 设置、彩窗、草稿跟着账号走（sync.js） */
     updateSkinAccess(u, api);
     updateLookAccess(u, api);
     updateSocialAccess(u, api);
