@@ -1,7 +1,7 @@
 // 皮肤商店：把全部可买的皮肤放在一个页面里。点进去可以预览、解锁、装备（复用角色皮肤那套逻辑）。
 import { h, toast } from "./util.js?v=1798597040";
 import { CHARACTERS } from "./characters.js?v=1798597040";
-import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, isGuest, skinLabel } from "./skins.js?v=1798597040";
+import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, isGuest, skinLabel, skinTag } from "./skins.js?v=1798597040";
 import { openSkin } from "./charselect.js?v=1798597040";
 import { CURRENCY, DAWN } from "./characters.js?v=1798597040";
 
@@ -52,7 +52,7 @@ export function shopPage(api, $view) {
         },
           h("b", { text: info.name }),
           h("span", { class: "shop-tag", text: own ? "已拥有" : cost.key === "quest" ? "做任务拿" : cost.tag }),
-          h("small", { text: info.tag || "" }),
+          h("small", { text: skinTag(k) || "" }),
           h("em", { text: own ? "点击装备" : "点击预览 / 购买" }));
         items.append(item);
       }

@@ -133,7 +133,7 @@ const ICONS = {
 };
 function svgIcon(k) { const s = h("span", { class: "tile-ico" }); s.innerHTML = ICONS[k]; return s; }
 /* 首页的图都在 art/home/：角色（<角色id>.webp，默认的经典造型，不放皮肤）和封面（c-xxx.webp）都是游戏里的真实画面，加角色、小游戏时要补图。换了图就把 v 加一，不然老访客还看旧的 */
-const homeArt = (n) => `art/home/${n}.webp?v=8`;
+const homeArt = (n) => `art/home/${n}.webp?v=9`;
 const cover = (href, art, title, desc) => h("a", { class: "cover", href },
   h("img", { src: homeArt(art), alt: "", loading: "lazy", width: "640", height: "400" }), h("span", { class: "cover-t" }, h("b", { text: title }), h("small", { text: desc })));
 const homeSec = (title, more, href, ...kids) => h("section", { class: "h-sec" },

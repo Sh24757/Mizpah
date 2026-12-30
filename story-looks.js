@@ -3,7 +3,7 @@
    story-data.js 的 CAST 里写 fig: "st-xxx" 就用这里的样子；写 fig: "gaoerde" 这种，就用角色本来的样子。
    head 画脸和头发，torso / over 画上身，skirt 画下摆，back 画背后的披风，hold 画手里拿的东西（fh 前手、bh 后手的位置）。 */
 import { addLooks, lookById, tone, fill, line, dot, seg, shaded, cloth, strand, cape, skirt, face, cap, eye, patches, simonFace, girlFace, RAGS, SHADE } from "./rig-looks.js?v=1798597040";
-import { ximengHair, ear as roundEar, xiancaiHair, hoodBack, hoodFront, HOOD, ribbonBow, blush, wisps, crown, shade } from "./hair.js?v=1798597040";
+import { ximengHair, ear as roundEar, xiancaiHair, hoodBack, hoodFront, HOOD, ribbonBow, blush, wisps, crown, shade, longEar } from "./hair.js?v=1798597040";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -83,7 +83,7 @@ function soldier({ tabard, trim, metal, plume, scarf }) {
   };
 }
 
-const ximeng = lookById("ximeng"), pulis = lookById("pulis"), kairi = lookById("kairi"), chaolin = lookById("chaolin"), xiling = lookById("xiling"), gaoerde = lookById("gaoerde");
+const ximeng = lookById("ximeng"), pulis = lookById("pulis"), kairi = lookById("kairi"), xiling = lookById("xiling"), gaoerde = lookById("gaoerde");
 /* 费尔的样子（下面拄手杖、提灯两种都用它） */
 const FEIER = {
     leg: ["#2a3040", 5.4, "#1c202c", "#5a6a8a"], arm: (C) => ({ col: C.cloak, w: 6, cuff: "#c8b98a" }),
@@ -230,8 +230,15 @@ addLooks({
     torso(g, C) { shaded(g, C.cloak, "M-10 -27L-8.8 -56L9.8 -56L11 -27Z"); fill(g, "#eef3ea", "M-2 -52L9 -52L10.4 -30L-3 -30Z"); line(g, "#eef3ea", 2, "M-2 -52L-5 -57M9 -52L7 -57"); line(g, "#5fb3a6", 1.8, "M-1 -41Q1.4 -44.4 3.6 -41Q6 -37.6 8.6 -41"); },
     head(g, C, A) { face(g, C); eye(g, A, { h: 2.1, brow: C.hair, tilt: 0.4 }); fill(g, C.hair, "M4 -79L13.6 -74.4L9 -73L5 -70.6Z"); fill(g, "#eef3ea", "M-11.6 -60Q-15 -84.4 1.4 -84.4Q12 -84 13.4 -76Q2 -79 -4.4 -71L-6.6 -57.6Z"); line(g, "#5fb3a6", 1.6, "M-8 -76Q-5 -79.6 -2 -77Q1 -74.6 4 -78Q7 -81 10 -78.6"); }, over() {},
   },
-  /* 潮琳：几十年过去，头发白了，还是那件白裙和浪花披肩 */
-  "st-chaolin": { ...chaolin, hold: null },
+  /* 潮琳：几十年过去，头发白了、留长了，换上长裙，披肩还是那圈浪花边（这一身只在剧情里用；平时的样子在 rig-looks.js 的 chaolin）。尖耳朵跟年轻时一样 */
+  "st-chaolin": { under: true, hold: null,
+    leg: ["#c98f66", 5, "#2b5a58", "#7fe5cf"], arm: (C) => ({ col: "#e4efe6", w: 5.6, wide: 7.5, trim: C.cloak }),
+    back(g, C, A) { strand(g, A, C.hair, A.H(-9, -62), A.P.hairA - 0.35, 38, 7.5, 4, { wave: 0.17, curl: 0.3 }); const p = A.H(-10, -61); dot(g, C.glow, p[0], p[1], 3); },
+    skirt(g, C, A) { skirt(g, A, C.cloak, { len: 21, out: 4, x0: -9.6, x1: 10.6, hem: "wave", n: 5 }); skirt(g, A, "#e4efe6", { len: 16.5, out: 3, x0: -9.6, x1: 10.6, hem: "wave", folds: [0.5, 0.78] }); },
+    torso(g, C) { shaded(g, "#e4efe6", "M-9.6 -28L-8.6 -56L9.6 -56L10.6 -28Z"); fill(g, C.cloakDark, "M-10 -36.4h21.4v4.6h-21.4z"); line(g, C.glow, 1.6, "M4 -33L5 -22M7 -33L9 -24"); },
+    head(g, C, A) { face(g, C); eye(g, A, { h: 2.1, brow: C.hair, tilt: 0.4, mouth: "M9 -60.6Q10.6 -60 12 -60.8" }); cap(g, C); fill(g, C.hair, "M-11.5 -73Q-14.6 -64 -12.4 -58.6L-7 -59.6Q-6.4 -67 -3 -71ZM3 -81.6L14.6 -76L13.4 -71.6Q9 -75.6 3.4 -71L1 -75Z"); line(g, tone(C.hair, 0.22), 1.3, "M6 -80Q-4 -80 -9 -68M10 -77Q2 -77.6 -4.6 -69");
+      line(g, "#e8d9b0", 1.8, "M-15 -80L-5 -70"); dot(g, C.glow, -15.4, -80.4, 2.6); longEar(g, C.skin); dot(g, C.glow, -3.6, -61, 1.5); },
+    over(g, C) { fill(g, C.cloak, "M-13 -41Q-13.6 -58.6 1 -58.4Q14.4 -57.6 14.4 -42Q9.4 -36.6 5 -42Q0 -36.6 -4 -42Q-9 -36.6 -13 -41Z"); line(g, C.glow, 1.8, "M-13 -43Q-9 -38.6 -4 -44Q0 -38.6 5 -44Q9.4 -38.6 14.4 -44"); dot(g, tone(C.glow, 0.3), 5, -53, 2.4); } },
   /* 烬伊：黑发，发尾和裙边像烧着的炭，一直没有灭 */
   "st-jinyi": {
     leg: ["#2a1c22", 5, "#1a1216", "#c2502a"], arm: (C) => ({ col: C.cloak, w: 5.4, wide: 8.5, trim: "#ff7a3a" }), under: true,

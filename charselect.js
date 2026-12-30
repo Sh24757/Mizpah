@@ -8,7 +8,7 @@ import { sfx } from "./sfx.js?v=1798597040";
 import { CHARACTERS, CLASS_OF, CLASS_INFO, heroCost } from "./characters.js?v=1798597040";
 import { Fighter } from "./fighter.js?v=1798597040";
 import { skinQuest, claimNow, gotText } from "./quests.js?v=1798597040";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero } from "./skins.js?v=1798597040";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798597040";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -173,11 +173,13 @@ function openSkins(c, onDone, first) {
     const cv = h("canvas", { class: "sk-cv" });
     const own = skinOwned(c, k);
     const card = h("button", { class: "sk-card" + (k === cur ? " on" : "") + (own ? "" : " locked"), onclick: () => pop(k) },
-      cv, h("div", { class: "sk-name" }, h("b", { text: SKIN_INFO[k].name }), h("span", { class: "sk-tag" + (own ? "" : " " + skinCost(k).key), text: own ? SKIN_INFO[k].tag : skinCost(k).key === "quest" && !isGuest() ? questTag(c, k) : skinCost(k).tag })),
+      cv, h("div", { class: "sk-name" }, h("b", { text: SKIN_INFO[k].name }), h("span", { class: "sk-tag" + (own ? "" : " " + skinCost(k).key), text: own ? skinTag(k) : skinCost(k).key === "quest" && !isGuest() ? questTag(c, k) : skinCost(k).tag })),
       k === cur ? h("span", { class: "sk-using", text: "使用中" }) : !own ? h("span", { class: "sk-using sk-lock", text: "未解锁" }) : null);
     grid.append(card);
     const pv = makePreview(cv, { w: 150, h: 130 }); pv.set({ ...c, _skin: k }); pvs.push(pv); cards[k] = pv;
   }
+  const kept = keptSkins(c); /* 买过、现在收起来的：说一声，免得以为丢了 */
+  if (kept.length) root.append(h("p", { class: "muted sk-kept", text: `你买过的${kept.map((k) => `「${SKIN_INFO[k].name}」`).join("")}先收起来了，没有丢，重新开放以后接着能穿。` }));
   document.body.append(root);
   function pop(k) {
     const cv = h("canvas", { class: "sk-cv big" });
@@ -208,6 +210,7 @@ function openSkins(c, onDone, first) {
         cv,
         h("h3", { text: `${SKIN_INFO[k].name} · ${c.name}` }),
         dots, h("p", { text: SKIN_INFO[k].desc(c) + (T ? `买一次，${T.length} 个颜色都能换。` : "") }),
+        shelved(k) ? h("p", { class: "muted", style: "font-size:13px", text: "这款收起来了，玩家看不到，现在只有站长能穿。" }) : null,
         !own ? h("p", { class: "muted", style: "font-size:13px", text: isGuest() ? "游客只能用经典皮肤。登录后可以解锁其他皮肤。" : quest ? quest.say : `解锁要 ${cost.say}${cost.key === "dawn" ? `（《不死长夜》打完十夜才有）` : ""}，解锁后永久能用，换设备也在。` }) : null,
         h("div", { class: "sk-pop-btns" },
           h("button", { class: "btn ghost", onclick: () => { pv.stop(); box.remove(); } }, "返回"),

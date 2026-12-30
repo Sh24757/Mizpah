@@ -1,5 +1,5 @@
 import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798597040";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins } from "./skins.js?v=1798597040";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798597040";
 import { questSay, QUEST_INFO } from "./quests.js?v=1798597040";
 import { SPELLS } from "./spells.js?v=1798597040";
 import { ownOf } from "./talents.js?v=1798597040";
@@ -77,7 +77,7 @@ const heroList = k => CHARACTERS.filter(c=>kind(c)===k).map(c=>heroName(c)+(hero
 /* 皮肤多少钱：最便宜到最贵（只收曙光的不算） */
 const skinRange = () => { const L=Object.values(SKIN_PRICE).filter(n=>n>0); return wan(Math.min(...L))+"到"+gemSay(Math.max(...L)); };
 /* 单独起了名字的皮肤（雪兔、糖霜、源王……）：直接问它多少钱 */
-const namedSkin = q => { for(const c of CHARACTERS) for(const k of allSkinsFor(c)){ const name=SKIN_INFO[k].name; if(name.length>1&&!["illustrated","optimized","pixel","smooth","classic"].includes(k)&&(q.includes(name)||SKIN_INFO[k].nick&&q.includes(SKIN_INFO[k].nick))) return {who:c,k,name}; } return null; };
+const namedSkin = q => { for(const c of CHARACTERS) for(const k of allSkinsFor(c,true)){ const name=SKIN_INFO[k].name; if(k!=="anim"&&name.length>1&&!["illustrated","optimized","pixel","smooth","classic"].includes(k)&&(q.includes(name)||SKIN_INFO[k].nick&&q.includes(SKIN_INFO[k].nick))) return {who:c,k,name}; } return null; };
 const dawnWins = () => "普通给 "+DAWN.win.normal+" 个，困难 "+DAWN.win.hard+" 个，归弃 "+DAWN.win.abyss+" 个";
 
 /* 招式说明：按句号切，免得切在分号上半句话 */
@@ -256,10 +256,10 @@ const RULES=[
     c=>{ const s=questSay(); return c.say("顶上的「任务」里，每天有"+["","一","两","三","四","五"][QUEST_INFO.perDay]+"个，0 点换一批，全做完一共给 "+QUEST_INFO.dayMost+" 源晶。长期的一直攒着，不会清掉。\n"+(s?s+"\n":"登录以后才记进度。\n")+questSkins()+"也在那儿，不卖：打完整整十夜 "+QUEST_INFO.dawns+" 次就给。可以分开打，一次一次攒……别一晚上硬撑。",["怎么赚源晶？","怎么跳过一夜？","归弃难不难？"],"quest"); },
     ["每天有什么任务","任务在哪","极光皮肤怎么拿"]),
   R("skin-one",c=>/皮肤|价格|解锁|怎么(拿|得|弄|买|获得)|哪里(拿|买)/.test(c.q)&&!!namedSkin(c.q),
-    c=>{ const {who,k,name}=namedSkin(c.q), cost=skinCost(k), n=heroName(who); return c.say("「"+name+"」是"+n+"的皮肤，"+(cost.key==="quest"?"不卖，做任务拿":"要 "+cost.say)+"。\n进选角界面选中"+n+"，再点「皮肤」，能先看会动的样子，喜欢再解锁。",["怎么赚源晶？",DAWN.name+"是什么？","怎么换皮肤？"],"game"); },
+    c=>{ const {who,k,name}=namedSkin(c.q), cost=skinCost(k), n=heroName(who); if(shelved(k)) return c.say("「"+name+"」是"+n+"的皮肤，先收起来了，现在买不到，也穿不上。以前买过的没有丢，重新开放以后接着能穿。",["怎么换皮肤？",DAWN.name+"是什么？","怎么赚源晶？"],"game"); return c.say("「"+name+"」是"+n+"的皮肤，"+(cost.key==="quest"?"不卖，做任务拿":"要 "+cost.say)+"。\n进选角界面选中"+n+"，再点「皮肤」，能先看会动的样子，喜欢再解锁。",["怎么赚源晶？",DAWN.name+"是什么？","怎么换皮肤？"],"game"); },
     []),
-  R("skin",c=>/皮肤|换装|衣服好看|换外观/.test(c.q)&&!c.topic,
-    c=>c.say("进选角界面，选中角色再点「皮肤」。经典那款不要钱，别的"+skinRange()+"，越精致越贵。专属的只收"+DAWN.name+"："+dawnShop()+"。"+questSkins()+"不卖，做任务拿。记得先预览，喜欢再解锁。游客只能用经典皮肤。",["怎么赚源晶？",DAWN.name+"是什么？","怎么练招？"],"train"),
+  R("skin",c=>/皮肤|换装|衣服好看|换外观|手绘版|优化版/.test(c.q)&&!c.topic,
+    c=>c.say((shelved("illustrated")&&/手绘|优化版|专属/.test(c.q)?"手绘版、优化版，还有「王」「源王」「森林之子」「引潮者」先收起来了，现在买不到。以前买过的没有丢，重新开放以后接着能穿。\n":"")+"进选角界面，选中角色再点「皮肤」。经典那款不要钱，别的"+skinRange()+"，越精致越贵。有的只收"+DAWN.name+"："+dawnShop()+"。"+questSkins()+"不卖，做任务拿。记得先预览，喜欢再解锁。游客只能用经典皮肤。",["怎么赚源晶？",DAWN.name+"是什么？","怎么练招？"],"train"),
     ["怎么换皮肤","皮肤在哪换","皮肤多少钱"]),
   R("coin",c=>/源晶|赚钱|攒钱|怎么赚|没钱了/.test(c.q)&&!/价格|解锁|买/.test(c.q),
     c=>c.say("先登录，免得白忙一场。打《不死长夜》可以攒源晶，困难给三倍，归弃给十倍。打到一半退出，拿到的也照样存进账号。\n每天的「任务」全做完给 "+QUEST_INFO.dayMost+"。赢人机对决也能拿。打完十夜拿到的"+DAWN.name+"，1 个还能换"+gemSay(DAWN.rate)+"。",["归弃难不难？",DAWN.name+"是什么？","换皮肤"],"game"),

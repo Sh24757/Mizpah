@@ -8,13 +8,14 @@ import { pixelOn, animNew } from "./pixel.js?v=1798597040";
 import { ILLUSTRATED_LOOKS } from "./illustrated.js?v=1798597040";
 import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798597040";
 import { tune, said } from "./tune.js?v=1798597040";
+import { FRAME_SKINS_OPEN } from "./switches.js?v=1798597040";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
   lenie: "套着大一号的外套，浅色头发乱糟糟的，斜挎着小包", weijie: "一身蓝长衣，束着白发，浅色围巾拖在身后", selians: "全盔板甲，披着破旧的暗红披风，盔顶一簇红缨",
-  ximeng: "一头往后吹的乱发，穿绿猎装，背着红羽箭袋，衣角缝着一块旧布", xiancai: "扎着高马尾，系橙色发带，手里两把短刀，腰上挂着记录", yanxin: "一脸络腮胡，扛着石头护肩，系着赭色腰布",
-  chaolin: "扎着低马尾，浪花边披肩配白长裙", tengxi: "两个发髻各夹一片叶子，穿一身叶子裙", chenluo: "戴单片眼镜，长袍拖到脚踝，背着那本神阶书",
-  kairi: "尖耳朵、长头发，戴金冠披绿袍", gaoerde: "半张脸遮着旧面具，一手长盾一手短矛", pulis: "穿着一块块缝起来的百衲衣，剑像一根穿着红线的针", yangu: "挽着袖子一身农人打扮，斗笠背在身后，腰上挂着酒葫芦，手里那把旧刀没有护手",
+  ximeng: "一头往后吹的乱发，穿绿猎装，背着红羽箭袋，衣角缝着一块旧布", xiancai: "扎着高马尾，系橙色发带，手里两把短刀，腰上挂着记录", yanxin: "一脸修短的络腮胡，肩上扣着一块錾了回纹的金甲，系着赭金色长腰带，拄一把山里凿出来的石剑",
+  chaolin: "深青色短发里露出一对尖耳朵，披着浪花边的短披风，手里一根玉头潮杖", tengxi: "两个发髻各夹一片叶子，穿一身叶子裙", chenluo: "一头睡乱了的黑发，戴着金边单片镜，披沙金色披肩，手里总托着那本神阶书",
+  kairi: "尖耳朵、长头发，戴金冠披绿袍", gaoerde: "半张脸遮着旧面具，一手长盾一手短矛", pulis: "穿着一块块缝起来的百衲衣，剑像一根穿着红线的针", yangu: "戴一顶竹斗笠，陶红短褂挽着袖子，腰上挂着酒葫芦，一边肩上留着块小石甲，手里那把旧刀没有护手",
   xiling: "一头浅色乱发，金色长袍外面披着那件百衲衣，拄一根弯头拐杖"
 };
 export const SKIN_INFO = {
@@ -58,9 +59,18 @@ export function loadSkinSave(p) {
   for (const id in sel) { try { localStorage.setItem("msj_skin_" + id, sel[id]); } catch (_) {} }
 }
 
-/* 这个角色有哪些皮肤（不管解没解锁）。all = 联机对面 / 预览用：逐帧动画也算 */
+/* 收起来的皮肤：开关在 switches.js 的 FRAME_SKINS_OPEN。站长照样能看、能穿；玩家看不到、买不了、穿不上，买过的还在存档里 */
+const SHELF = new Set(["illustrated", "tideIllustrated", "optimized", "king", "sourceKing", "forestChild"]);
+export const shelved = (k) => !FRAME_SKINS_OPEN && SHELF.has(k);
+/* 玩家买过、现在收起来的那几款（皮肤页上说一声，免得以为丢了） */
+export const keptSkins = (c) => (canUseFrameSkin ? [] : allSkinsFor(c, true).filter((k) => shelved(k) && skinOwned(c, k)));
+/* 小标签：站长看到收起来的那几款，写明玩家看不到 */
+export const skinTag = (k) => (shelved(k) ? "收起来了" : SKIN_INFO[k].tag);
+
+/* 这个角色有哪些皮肤（不管解没解锁）。all = 联机对面 / 预览用：逐帧动画、收起来的也算 */
 export function allSkinsFor(c, all) {
-  if (c?.tide) return ["tideIllustrated", "optimized", "pixel", "smooth", "classic"];
+  const seen = (k) => SKIN_INFO[k] && (all || canUseFrameSkin || !shelved(k));
+  if (c?.tide) return ["tideIllustrated", "optimized", "pixel", "smooth", "classic"].filter(seen);
   const choices = [];
   if (c?.id === "tengxi") choices.push("forestChild", "deer"); /* deer：冬天的皮肤「鹿铃」，样子在 winter-deer.js，鹿在 winter-reindeer.js，特效在 winter-deer-fx.js */
   if (c?.id === "pulis") choices.push("lamb"); /* 羊年第一款「暖绒」，样子在 winter-lamb.js，小羊、毛线在 winter-flock.js，特效在 winter-lamb-fx.js */
@@ -78,7 +88,7 @@ export function allSkinsFor(c, all) {
   if (c && ART[c.id]) choices.push("art");
   if (c && ILLUSTRATED_LOOKS[c.id]) choices.push("illustrated");
   if (c && OPTIMIZED_LOOKS[c.id]) choices.push("optimized");
-  return choices.concat("pixel", "smooth", "classic").filter((k) => SKIN_INFO[k]);
+  return choices.concat("pixel", "smooth", "classic").filter(seen);
 }
 /* 站长能在网页上改（tune.js）：皮肤的价格、名字、小标签，还有每个角色每款皮肤自己的介绍 */
 tune("price.skin", SKIN_PRICE);
@@ -127,7 +137,7 @@ export function skinOf(c) {
   const choices = skinsFor(c);
   let v = null; try { v = localStorage.getItem("msj_skin_" + c.id); } catch (_) {}
   if (choices.includes(v)) return v;
-  if (!canUseFrameSkin) return "classic"; /* 没选过（或选的那款没解锁）：经典 */
+  if (!canUseFrameSkin) return shelved(v) && skinOwned(c, v) ? choices[0] : "classic"; /* 没选过（或选的那款没解锁）：经典。穿着的那款收起来了：换成手里剩下的最好的一款 */
   if (c.tide) return "tideIllustrated";
   if (choices.includes("anim")) return "anim";
   if (choices.includes("art3d")) return "art3d";

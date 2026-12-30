@@ -5,7 +5,7 @@
 import { h, toast, modal } from "./util.js?v=1798597040";
 import { CHARACTERS, CLASS_OF, CURRENCY, DAWN, costOf } from "./characters.js?v=1798597040";
 import { defaultOf, saved, take, okValue } from "./tune.js?v=1798597040";
-import { SKIN_INFO, SKIN_PRICE, allSkinsFor, skinTexts } from "./skins.js?v=1798597040";
+import { SKIN_INFO, SKIN_PRICE, allSkinsFor, skinTexts, shelved } from "./skins.js?v=1798597040";
 import { SPELLS } from "./spells.js?v=1798597040";
 import { LOOKS, LOOK_KIND } from "./looks.js?v=1798597040";
 import { MOODS } from "./mood.js?v=1798597040";
@@ -198,6 +198,7 @@ export async function viewTune({ api, $view, setCleanup }, r) {
   const has = (at) => [...new Set([...Object.keys(base()), ...Object.keys(draft)])].some((k) => at.some((a) => k.startsWith(a)) && !same(val(k), defaultOf(k)));
 
   /* ---------- 各页 ---------- */
+  const put = (k) => (shelved(k) ? "收起来了，玩家现在看不到、买不了" : undefined);
   const onlyOne = (k) => CHARACTERS.filter((x) => allSkinsFor(x, true).includes(k)).length === 1; /* 一个角色专属的皮肤 */
   function heroPage(c) {
     const at = `hero.${c.id}.`, about = HERO_TEXT.filter(([p]) => /desc$/i.test(p)).map(([p, n]) => [at + p, n]);
@@ -209,14 +210,14 @@ export async function viewTune({ api, $view, setCleanup }, r) {
       box("简介和说明", true, HERO_TEXT.map(([p, n]) => textRow(at + p, n))),
       box("基础数值", false, nums(STATS)), box("攒大招", false, nums(ENERGY)), box("自己的招式", false, nums(OWN[c.id])),
       box("皮肤", false, skins.map((k) => [
-        onlyOne(k) ? [costRow("price.skin." + k, `「${SKIN_INFO[k].name}」的价格`), textRow(`skin.${k}.name`, "皮肤的名字")] : null,
+        onlyOne(k) ? [costRow("price.skin." + k, `「${SKIN_INFO[k].name}」的价格`, put(k)), textRow(`skin.${k}.name`, "皮肤的名字")] : null,
         textRow(`skinText.${c.id}:${k}`, `「${SKIN_INFO[k].name}」的介绍`)]))
     ];
   }
   const PAGES = {
     skins: ["皮肤价格", ["price.skin."], () => [h("p", { class: "muted", text: "一款皮肤几个角色都有的，价格是一起的。买过的人不受影响。" }),
-      box("只有一个角色有", true, Object.keys(SKIN_PRICE).filter(onlyOne).map((k) => costRow("price.skin." + k, `${heroName(CHARACTERS.find((x) => allSkinsFor(x, true).includes(k)))} · ${SKIN_INFO[k].name}`))),
-      box("好几个角色都有", true, Object.keys(SKIN_PRICE).filter((k) => k !== "classic" && !onlyOne(k)).map((k) => costRow("price.skin." + k, SKIN_INFO[k].name)))]],
+      box("只有一个角色有", true, Object.keys(SKIN_PRICE).filter(onlyOne).map((k) => costRow("price.skin." + k, `${heroName(CHARACTERS.find((x) => allSkinsFor(x, true).includes(k)))} · ${SKIN_INFO[k].name}`, put(k)))),
+      box("好几个角色都有", true, Object.keys(SKIN_PRICE).filter((k) => k !== "classic" && !onlyOne(k)).map((k) => costRow("price.skin." + k, SKIN_INFO[k].name, put(k))))]],
     prices: ["别的价格", ["gem.look.", "gem.mood.", "gem.social.", "gem.cheer.", "gem.aid.", "gem.wish.", "gem.refund.", "gem.lore."], () => [h("p", { class: "muted", text: "这些只收源晶，最少 1。" }),
       box("不死长夜开局和复活", true, gemRow("gem.aid.night.shield", "开局护盾", 1), gemRow("gem.aid.night.life", "额外生命", 1), gemRow("gem.aid.night.revive.0", "第一次复活", 1), gemRow("gem.aid.night.revive.1", "第二次复活", 1)),
       box("小游戏开局和复活", false, gemRow("gem.aid.mini.shield", "开局护盾", 1), gemRow("gem.aid.mini.life", "额外生命", 1), gemRow("gem.aid.mini.revive.0", "复活", 1)),
