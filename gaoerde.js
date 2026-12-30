@@ -1,12 +1,13 @@
 // 高尔德（看守）：长盾 + 短矛。竞技场专用（characters.js 里 guard: {...}）。
 // 举盾（重击）、硬化（被动）、盾墙（大招）都在挨打的那台设备上算（receive 在受击方那边跑），联机对面只看快照（snap 里的 gu）。
 // “正面”：打过来的人 / 箭在他面朝的那一边。举盾看面朝方向；盾墙放下时定好方向，之后转身也不跟着转，绕到背后就能打。
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798648876"; /* 「守岁」：挡下一下，门环晃一晃 */
-import { sfx } from "./sfx.js?v=1798648876";
+import { duelOf } from "./duel-tank.js?v=1798651078";
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798651078"; /* 「守岁」：挡下一下，门环晃一晃 */
+import { sfx } from "./sfx.js?v=1798651078";
 
 
 /* 默认数值：characters.js 的 guard 里写了的会盖掉这些 */
-import { tune } from "./tune.js?v=1798648876";
+import { tune } from "./tune.js?v=1798651078";
 export const GUARD_DEF = {
   blockCut: 0.8,   /* 举盾：正面伤害 -80% */
   storeMax: 40,    /* 挡下的伤害存起来，松手一矛还回去，最多还 40 */
@@ -24,7 +25,7 @@ export const GUARD_DEF = {
   ramDmg: 1.4      /* 冲撞伤害 = 攻击 × 这个 × 2 */
 };
 tune("hero.gaoerde.guard", GUARD_DEF); /* 站长能在网页上改；角色表里也有的两边一起改 */
-export const guardOf = (f) => ({ ...GUARD_DEF, ...((f.char && f.char.guard) || {}) });
+export const guardOf = (f) => ({ ...GUARD_DEF, ...((f.char && f.char.guard) || {}), ...((f.hpMul && duelOf(f.char).guard) || {}) }); /* hpMul 只有对决里的人有：对决另外一套数 */
 
 // 招式：普攻三下（矛、矛、盾撞），还一矛（counter），盾墙结束的冲撞（ram，尘洛复刻也用）
 export function guardMv(f, name) {

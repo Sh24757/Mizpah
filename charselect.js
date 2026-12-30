@@ -1,16 +1,17 @@
-import { loadIllustrated } from "./illustrated.js?v=1798648876";
+import { loadIllustrated } from "./illustrated.js?v=1798651078";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798648876";
-import { h, toast } from "./util.js?v=1798648876";
-import { sfx } from "./sfx.js?v=1798648876";
-import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798648876";
-import { Fighter } from "./fighter.js?v=1798648876";
-import { skinQuest, claimNow, gotText } from "./quests.js?v=1798648876";
-import { classRow } from "./hero-card.js?v=1798648876";
-import { heroNews } from "./news.js?v=1798648876";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798648876";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798651078";
+import { h, toast } from "./util.js?v=1798651078";
+import { sfx } from "./sfx.js?v=1798651078";
+import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798651078";
+import { Fighter } from "./fighter.js?v=1798651078";
+import { duelStats } from "./duel-tank.js?v=1798651078";
+import { skinQuest, claimNow, gotText } from "./quests.js?v=1798651078";
+import { classRow } from "./hero-card.js?v=1798651078";
+import { heroNews } from "./news.js?v=1798651078";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798651078";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -137,7 +138,7 @@ export function openCharSelect({ title = "选择角色", current, owned, onPick,
       ...(about ? [] : [h("div", { class: "stats" }, bar("生命", sel.stats.hp, 200, `${sel.stats.hp}`), bar("普攻", dmg, 40, hitInfo.label), bar("速度", sel.stats.speed, 300))]),
       myMastery() ? masteryRow(sel, myMastery()[sel.id]) : "",
       h("button", { class: "skin-btn", onclick: () => openSkins(sel, draw) }, h("span", { text: "皮肤" }), h("b", { text: skinLabel(sel) }), h("i", { text: `${skinsFor(sel).length}/${allSkinsFor(sel).length} 款 ›` })),
-      ...(about ? about(sel) : [h("p", { class: "muted admin-only", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${sel.stats.hp} → ${Math.round(sel.stats.hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
+      ...(about ? about(sel) : [h("p", { class: "muted admin-only", style: "margin:2px 0 6px;font-size:12px", text: `提醒：竞技场里所有角色血量 ×2.5（${sel.name} ${duelStats(sel).hp} → ${Math.round(duelStats(sel).hp * 2.5)}），对局打得久一点；闯关里是原本的 ${sel.stats.hp}。` }),
       h("div", { class: "skill" }, h("b", { text: "大招 · " + sel.skill.name }), h("span", { text: sel.skill.desc })),
       sel.passive ? h("div", { class: "skill" }, h("b", { text: "被动 · " + sel.passive.name }), h("span", { text: sel.passive.desc })) : "",
       sel.styleDesc ? h("div", { class: "skill" }, h("b", { text: "玩法" }), h("span", { text: sel.styleDesc })) : ""]),
