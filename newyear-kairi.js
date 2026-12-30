@@ -2,8 +2,8 @@
    过年的精灵王：大红王袍滚金边，绣着祥云；肩上一圈白绒；金冠换成戏台上的绒球冠，两根长长的翎子往后弯；弯刀上系一条红绸。尖耳朵、长发还在。
    原来的绿袍、绿宝石、黑点白绒领都不留。人心攒了一半，冠上的绒球就亮起来。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；分灵和特效在 newyear-kairi-fx.js，拿法在 holds.js 的 "kairi-parade"。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, cloth, cape, skirt, face, eye, cap } from "./rig-looks.js?v=1798597040";
-import { PC, VIO, isFoe, glow } from "./newyear-kairi-fx.js?v=1798597040";
+import { addLooks, tone, fill, line, dot, shaded, strand, cloth, cape, skirt, face, eye, cap } from "./rig-looks.js?v=1798598811";
+import { PC, VIO, isFoe, glow } from "./newyear-kairi-fx.js?v=1798598811";
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, G = PC.gold, FUR = PC.fur, HAIR = "#ecd296";
 let R = PC.red; /* 袍子的颜色：对手穿的是紫的。每画一个人，最先叫的是 arm，在那里换 */
