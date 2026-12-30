@@ -3,8 +3,8 @@
    背上斜挎一只竹筒，插着三支烟花；腰上挂一串小鞭炮；细剑是一根仙女棒，剑身是银丝，尖上一直噼里啪啦。原来的浅色围巾、腰扣都不留。
    第二条命存着的时候，中间那支烟花的引线点着了；用掉以后那支就没了。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 newyear-weijie-fx.js，拿法在 holds.js 的 "weijie-firework"。 */
-import { addLooks, fill, line, dot, shaded, strand, skirt, face, cap } from "./rig-looks.js?v=1798647458";
-import { FC, HUE, crackle, glow, rocket } from "./newyear-weijie-fx.js?v=1798647458";
+import { addLooks, fill, line, dot, shaded, strand, skirt, face, cap } from "./rig-looks.js?v=1798648876";
+import { FC, HUE, crackle, glow, rocket } from "./newyear-weijie-fx.js?v=1798648876";
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
 const N = FC.night, R = FC.red, G = FC.gold, HAIR = ["#efe9f6", "#ffffff", "#b9afd0"];
