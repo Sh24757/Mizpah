@@ -116,6 +116,12 @@ const HOLD = {
     run: (m) => ({ hand: [21, -44 + m.sn * 0.8], w: -26 + m.sn * 3, off: [-14, -38], lean: 15 }),
     jump: (m) => ({ hand: [17, -62], w: -52 - m.up * 12, off: [-18, -58], lean: 7, tuck: 0.4 })
   },
+  /* 塞连斯的「花开」：剑拄在身前，一只手搭在剑柄上，另一只手垂着，像一座忘了搬走的石像。跑起来剑拖在身后，一路掉花瓣；跳起来还是抡到肩后 */
+  "selians-bloom": {
+    idle: (m) => ({ hand: [23, -59], w: 93, off: [-13, -33 + m.b * 0.5], lean: 1, leg: 0.45, pin: true }),
+    run: (m) => ({ hand: [-9, -39 + m.sn], w: 171 + m.sn * 3, off: [15 + m.sn * 5, -41], lean: 17 }),
+    jump: (m) => ({ hand: [-2, -70], w: -158 - m.up * 8, two: true, lean: -8, tuck: 0.3 })
+  },
   /* 高尔德的「守岁」：灯杆竖着杵在身前，灯笼垂在矛头底下；另一只手往后扶着那扇大门。跑起来矛夹在腰边、矛尖抬一点，灯笼才不拖地 */
   "gaoerde-ram": {
     idle: (m) => ({ hand: [20, -39 + m.b * 0.4], w: -79 + wob(m, 0.6, 1.4), off: m.guard ? [17, -42] : [-15, -37 + m.b * 0.4], tail: 37, pin: true, lean: 1, leg: 0.55 }),
@@ -171,7 +177,7 @@ for (const id in HOLD) { const h = HOLD[id].idle({ b: 0, an: 0, ph: 0, sn: 0, up
 const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5], meimo: [15, "#8a6a48", 3.6] };
 export const shaftOf = (ch) => SHAFT[ch.id] || null;
 
-const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : ch.id === "gaoerde" && skinOf(ch) === "ram" ? HOLD["gaoerde-ram"] : ch.id === "weijie" && skinOf(ch) === "firework" ? HOLD["weijie-firework"] : ch.id === "weijie" && skinOf(ch) === "wick" ? HOLD["weijie-wick"] : ch.id === "kairi" && skinOf(ch) === "parade" ? HOLD["kairi-parade"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
+const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : ch.id === "gaoerde" && skinOf(ch) === "ram" ? HOLD["gaoerde-ram"] : ch.id === "weijie" && skinOf(ch) === "firework" ? HOLD["weijie-firework"] : ch.id === "weijie" && skinOf(ch) === "wick" ? HOLD["weijie-wick"] : ch.id === "kairi" && skinOf(ch) === "parade" ? HOLD["kairi-parade"] : ch.id === "selians" && skinOf(ch) === "bloom" ? HOLD["selians-bloom"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
 export const holdsAim = (ch) => !!(ch && HOLD[ch.id] && HOLD[ch.id].aim); /* 瞄准时也有自己的姿势（喜灵） */
 export const hasHold = (ch) => !!(ch && HOLD[ch.id] && !ch.unarmed);
 const angle = (p, h) => { const dx = h[0] - p[0], dy = h[1] - p[1]; return [Math.atan2(dy, dx), Math.max(3, Math.min(22, Math.hypot(dx, dy)))]; };
