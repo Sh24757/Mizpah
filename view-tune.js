@@ -202,11 +202,11 @@ export async function viewTune({ api, $view, setCleanup }, r) {
       Object.entries(LOOK_KIND).map(([k, n]) => box(n, false, LOOKS[k].map((x) => gemRow(`gem.look.${k}.${x.id}.price`, x.name, 1)))),
       [["bind", "精装封面"], ["paper", "信纸"], ["wax", "火漆印"]].map(([k, n]) => box(n, false, SOCIAL[k].map((x) => gemRow(`gem.social.${k}.${x.id}.price`, x.name, 1)))),
       box("酒馆请客", false, CHEERS.map((x) => gemRow(`gem.cheer.${x.id}.price`, x.name, 1)))]],
-    gems: ["源晶怎么来", ["gem.login.", "gem.quest.", "gem.goal.", "gem.dawn.", "gem.night.", "gem.foe."], () => [
+    gems: ["源晶怎么来", ["gem.login.", "gem.quest.", "gem.goal.", "gem.newyear.", "gem.dawn.", "gem.night.", "gem.foe."], () => [
       box("每天签到", true, [0, 1, 2, 3, 4, 5, 6].map((i) => gemRow("gem.login." + i, `第 ${i + 1} 天`))),
       box("每日任务", false, GEM_DAY.map(([k, t]) => gemRow(`gem.quest.${k}.gem`, t)), gemRow("gem.quest.all.gem", "四个全做完")),
       box("长期任务", false, GEM_GOAL().map(([k, i, t]) => gemRow(`gem.goal.${k}.steps.${i}.1`, t))),
-      box("曙光", false, numRow("gem.dawn.win.normal", "普通打完十夜给几个", "i", 0, 9999), numRow("gem.dawn.win.hard", "困难打完十夜给几个", "i", 0, 9999), numRow("gem.dawn.win.abyss", "归弃打完十夜给几个", "i", 0, 9999), gemRow("gem.dawn.rate", "1 个曙光换多少源晶", 1)),
+      box("曙光", false, numRow("gem.dawn.win.normal", "普通打完十夜给几个", "i", 0, 9999), numRow("gem.dawn.win.hard", "困难打完十夜给几个", "i", 0, 9999), numRow("gem.dawn.win.abyss", "归弃打完十夜给几个", "i", 0, 9999), gemRow("gem.dawn.rate", "1 个曙光换多少源晶", 1), numRow("gem.newyear.login", "元旦那天登录送几个", "i", 0, 99), numRow("gem.newyear.play", "元旦那天打一局送几个", "i", 0, 99)),
       box("打不死长夜", false, gemRow("gem.night.perNight", "每清完一夜（再乘第几夜）"), Object.entries({ ...OLD, ...SPECIES }).map(([k, o]) => gemRow("gem.foe." + k, "打倒" + o.name)))]],
     foes: ["不死长夜的怪", ["foe.", "diff."], () => [h("p", { class: "muted", text: "行尸、奔尸、夜鸦这些老怪和首领的血写在打斗代码里，这里改不了单只的，可以改下面的难度，一起变硬变软。" }),
       DIFFS.map(([k, n]) => box("难度：" + n, k === "normal", DIFF_ROWS.map(([p, t, kd, a, z]) => numRow(`diff.${k}.${p}`, t, kd, a, z)))),

@@ -2,10 +2,11 @@
 // 存在玩家存档里：p.quest = { day 这批每日任务是哪天的, n 今天的计数, got 今天领过的, all 一直累计的, lv 每个长期任务领到第几档 }，只有 api.editPlayer 能改它。
 // 计数从哪来：① 不死长夜一局的：game.js 的 tally() → run-gems.js，跟源晶记在同一笔里，断网、网页突然关掉都不会丢，也不会算两遍；
 //   ② 小游戏一局完了报一次（miniDone）；③ 熟练度、上线天数直接看存档（下面的 VAL），不另外记。
-// 奖励只给源晶和皮肤。曙光只能打通十夜拿（站长定的），别在这里发。
+// 奖励只给源晶和皮肤。曙光只能打通十夜拿（站长定的），别在这里发。唯一的例外是元旦活动（newyear.js，站长要的）：只有 1 月 1 日那天有。
 // 加一个任务：每日的写进 SETS 对应那一格，长期的写进 LONG；要数新东西，就在 DAY / ALL 里加名字，再让 tally() 或者 miniDone 报上来。
 import { tune, byId } from "./tune.js?v=1798579963";
-import { CHARACTERS, CURRENCY, wan } from "./characters.js?v=1798579963";
+import { nyList, nyLogin, nyTally, nyTake, nyHead } from "./newyear.js?v=1798579963";
+import { CHARACTERS, CURRENCY, DAWN, wan } from "./characters.js?v=1798579963";
 import { SKIN_INFO, gotSkin, setSkin, skinOf } from "./skins.js?v=1798579963";
 import { today } from "./progress.js?v=1798579963";
 import { h, toast } from "./util.js?v=1798579963";
@@ -91,7 +92,7 @@ const longList = (p, q) => LONG.map((t) => {
   const have = VAL[t.k] ? VAL[t.k](p) : q.all[t.k], lv = Math.min(int(q.lv[t.id]), t.steps.length), got = lv >= t.steps.length, [need, gem, skin] = t.steps[got ? lv - 1 : lv], done = got || have >= need;
   return { to: "game", ...t, id: "l:" + t.id, key: t.id, lv, need, gem, skin, t: t.say(need), have, done, got, ready: done && !got };
 });
-const flat = (p) => { const q = roll(norm(p)).q; return [...dayList(q), ...longList(p, q)]; };
+const flat = (p) => { const q = roll(norm(p)).q; return [...nyList(p), ...dayList(q), ...longList(p, q)]; };
 
 /* 把一局的计数加进存档。at：什么时候打的（昨天打的今天才补上，就记在昨天那批里）。返回 { quest 新的任务存档, owe 昨天没领的 } */
 export function addTally(p, t, at = Date.now()) {
@@ -122,33 +123,34 @@ export async function loadQuests(api) {
   const uid = api.user.uid;
   try {
     await flush(api).catch(() => {}); let p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, owe = 0;
-    if (roll(norm(p)).owe) { p = await api.editPlayer((c) => { const r = roll(norm(c)); owe = r.owe; return owe ? { crystals: (c.crystals || 0) + owe, quest: r.q } : null; }); lateSay(owe); }
+    if (roll(norm(p)).owe || nyLogin(p)) { p = await api.editPlayer((c) => { const r = roll(norm(c)), ny = nyLogin(c); owe = r.owe; return owe || ny ? { ...(owe ? { crystals: (c.crystals || 0) + owe, quest: r.q } : {}), ...ny } : null; }); lateSay(owe); }
     if (api.user && api.user.uid === uid) setQuests(p);
   } catch (e) { console.warn("任务没读到", e); }
   return P;
 }
 
 /* 领奖励。id：领哪一个；不写就把能领的全领了。奖励和「领过了」记在同一笔里，连点两下、两台设备同时点都只给一次。
-   返回 { gem, skins, n }，一个都没领到返回 null */
+   返回 { gem, dawn, skins, n }，一个都没领到返回 null */
 export async function claim(api, id) {
   if (!api.user) throw Error("登录后才能领");
   let got = null, owe = 0;
   const p = await api.editPlayer((c) => {
-    const r = roll(norm(c)); let q = r.q; owe = r.owe; got = { gem: 0, skins: [], n: 0 };
-    const next = () => [...dayList(q), ...longList(c, q)].find((t) => t.ready && (!id || t.id === id));
+    const r = roll(norm(c)); let q = r.q; owe = r.owe; let ny = {}; got = { gem: 0, dawn: 0, skins: [], n: 0 };
+    const next = () => [...nyList({ ...c, ...ny }), ...dayList(q), ...longList(c, q)].find((t) => t.ready && (!id || t.id === id));
     for (let t = next(); t; t = id ? null : next()) {
-      got.n++; got.gem += t.gem || 0; if (t.skin) got.skins.push(t.skin);
+      got.n++; got.gem += t.gem || 0; got.dawn += t.dawn || 0; if (t.skin) got.skins.push(t.skin);
+      if (t.ev) { ny = nyTake({ ...c, ...ny }, t.key); continue; }
       q = t.day ? { ...q, got: [...q.got, t.key], all: { ...q.all, daily: q.all.daily + (t.all ? 0 : 1) } } : { ...q, lv: { ...q.lv, [t.key]: t.lv + 1 } };
     }
     if (!got.n && !owe) return null;
-    return { crystals: (c.crystals || 0) + got.gem + owe, quest: q, ...(got.skins.length ? { skins: [...new Set([...(Array.isArray(c.skins) ? c.skins : []), ...got.skins])] } : {}) };
+    return { crystals: (c.crystals || 0) + got.gem + owe, quest: q, ...(got.dawn ? { ...ny, dawn: (c.dawn || 0) + got.dawn } : {}), ...(got.skins.length ? { skins: [...new Set([...(Array.isArray(c.skins) ? c.skins : []), ...got.skins])] } : {}) };
   });
   got.skins.forEach(gotSkin); setQuests(p); lateSay(owe);
   return got.n ? got : null;
 }
 export const claimNow = (id) => claim(API, id); /* 选角界面手里没有 api */
 const skinName = (k) => { const [id, s] = k.split(":"), c = CHARACTERS.find((x) => x.id === id); return `皮肤「${SKIN_INFO[s].name} · ${c.name}」`; };
-export const gotText = (g) => (g.gem ? "领到 " : "领到") + [g.gem ? `${CURRENCY.icon} ${g.gem} ${CURRENCY.name}` : "", ...g.skins.map(skinName)].filter(Boolean).join("、");
+export const gotText = (g) => (g.gem || g.dawn ? "领到 " : "领到") + [g.dawn ? `${DAWN.icon} ${g.dawn} ${DAWN.name}` : "", g.gem ? `${CURRENCY.icon} ${g.gem} ${CURRENCY.name}` : "", ...g.skins.map(skinName)].filter(Boolean).join("、");
 /* 点了领取：领、响一声、说领到了什么。done(领到的东西)：外面刷新钱包用 */
 async function take(api, id, btn, done) {
   if (btn.disabled) return; btn.disabled = true;
@@ -192,7 +194,7 @@ export function questWatch() {
 }
 
 /* ==================== 画 ==================== */
-const prize = (t) => h("span", { class: "q-gem" + (t.skin ? " skin" : ""), text: t.skin ? "皮肤「" + SKIN_INFO[t.skin.split(":")[1]].name + "」" : `${CURRENCY.icon} ${wan(t.gem)}` });
+const prize = (t) => h("span", { class: "q-gem" + (t.skin ? " skin" : t.dawn ? " dawn" : ""), text: t.dawn ? `${DAWN.icon} ${t.dawn}` : t.skin ? "皮肤「" + SKIN_INFO[t.skin.split(":")[1]].name + "」" : `${CURRENCY.icon} ${wan(t.gem)}` });
 const barOf = (t) => h("span", { class: "q-bar" }, h("i", { style: `width:${Math.min(100, (t.have / t.need) * 100)}%` }));
 const score = (t) => `${wan(Math.min(t.have, t.need))} / ${wan(t.need)}`;
 const link = (t) => (t.to ? h("a", { class: "btn small ghost", href: "#" + t.to }, "去做") : null);
@@ -236,11 +238,12 @@ export function questPage(api, $view) {
   const root = h("div", { class: "quest" }); $view.append(root);
   const draw = () => {
     if (!root.isConnected) return;
-    const L = rows(), big = L.find((t) => t.big), day = L.filter((t) => t.day), rank = (t) => (t.ready ? 0 : t.got ? 2 : 1), long = L.filter((t) => !t.day && !t.big).sort((a, b) => rank(a) - rank(b)), can = L.filter((t) => t.ready);
+    const L = rows(), big = L.find((t) => t.big), day = L.filter((t) => t.day), ny = L.filter((t) => t.ev), rank = (t) => (t.ready ? 0 : t.got ? 2 : 1), long = L.filter((t) => !t.day && !t.big && !t.ev).sort((a, b) => rank(a) - rank(b)), can = L.filter((t) => t.ready);
     const all = can.length > 1 ? h("button", { class: "btn solid small", onclick: () => take(api, null, all, draw) }, `一起领（${can.length}）`) : null;
     root.replaceChildren(
       h("div", { class: "page-head q-head" }, h("h2", { text: "任务" }), all, api.user ? h("span", { class: "q-purse", text: P ? `${CURRENCY.icon} ${P.crystals || 0} ${CURRENCY.name}` : "" }) : null),
       api.user ? "" : h("p", { class: "q-login" }, api.authSettled ? "登录以后才记进度。" : "正在连接账号…", api.authSettled ? h("a", { class: "btn small solid", href: "#login", onclick: () => { try { sessionStorage.setItem("afterLogin", "#quest"); } catch (_) {} } }, "去登录") : null),
+      ...(ny.length ? [nyHead(), h("div", { class: "q-list" }, ny.map((t) => row(api, t, draw)))] : []),
       bigCard(api, big, draw),
       h("div", { class: "q-sec" }, h("h3", { text: "每日任务" }), h("span", { class: "muted", text: leftText() })), h("div", { class: "q-list" }, day.map((t) => row(api, t, draw))),
       h("div", { class: "q-sec" }, h("h3", { text: "长期任务" }), h("span", { class: "muted", text: "一直攒着，不会清掉" })), h("div", { class: "q-list" }, long.map((t) => row(api, t, draw))));
@@ -250,13 +253,23 @@ export function questPage(api, $view) {
   return () => { off(); clearInterval(clock); };
 }
 
-/* 首页：签到卡下面那张，今天的四个 + 一起领。onGem(新的源晶数) 刷新首页上的钱包 */
+/* 首页：元旦活动那张，排在签到上面。活动没开就空着。onGem(最新的存档) 刷新首页上的钱包 */
+export function newYearCard(api, onGem) {
+  const box = h("section", { class: "daily ny-home" }); box.hidden = true;
+  const draw = () => {
+    const L = P ? nyList(P) : []; box.hidden = !L.length || L.every((t) => t.got); if (box.hidden) return;
+    box.replaceChildren(nyHead(), h("div", { class: "q-list" }, L.map((t) => row(api, t, (g, p) => { onGem && onGem(p); draw(); }))));
+  };
+  draw(); let on = false; const off = onQuests(() => { if (box.isConnected) on = true; else if (on) return off(); draw(); }); return box;
+}
+
+/* 首页：签到卡下面那张，今天的四个 + 一起领。onGem(最新的存档) 刷新首页上的钱包 */
 export function questCard(api, onGem) {
   const box = h("section", { class: "daily q-home" }, h("div", { class: "muted", text: "任务读取中…" }));
   const draw = () => {
     if (!P) return;
-    const L = rows(), day = L.filter((t) => t.day && !t.all), can = L.filter((t) => t.ready), gem = can.reduce((a, t) => a + (t.gem || 0), 0), big = L.find((t) => t.big);
-    const btn = can.length ? h("button", { class: "btn solid daily-btn", onclick: () => take(api, null, btn, (g, p) => { onGem && onGem(p.crystals || 0); draw(); }) }, `领取 ${gem ? CURRENCY.icon + " " + gem : ""}${can.some((t) => t.skin) ? (gem ? " 和" : "") + "皮肤" : ""}`) : null;
+    const L = rows(), day = L.filter((t) => t.day && !t.all), can = L.filter((t) => t.ready), gem = can.reduce((a, t) => a + (t.gem || 0), 0), light = can.reduce((a, t) => a + (t.dawn || 0), 0), big = L.find((t) => t.big);
+    const btn = can.length ? h("button", { class: "btn solid daily-btn", onclick: () => take(api, null, btn, (g, p) => { onGem && onGem(p); draw(); }) }, "领取 " + [light ? DAWN.icon + " " + light : "", gem ? CURRENCY.icon + " " + gem : "", can.some((t) => t.skin) ? "皮肤" : ""].filter(Boolean).join(" 和 ")) : null;
     box.replaceChildren(
       h("div", { class: "daily-head" }, h("b", { text: "每日任务" }), h("a", { href: "#quest" }, "全部任务 ›")),
       h("div", { class: "q-cells" }, day.map((t) => h("a", { class: "q-cell" + (t.got ? " got" : t.done ? " ready" : ""), href: "#quest", title: t.t }, h("i", { class: "tal-ch", text: t.ch }), h("b", { text: t.s }), t.got ? h("em", { text: "✓ 已领" }) : t.done ? h("em", { text: "做完了" }) : h("em", { text: score(t) }), barOf(t)))),

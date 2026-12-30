@@ -384,7 +384,7 @@ async function makeFirebase() {
       if (!user) return;
       const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys;
       delete d.streak; delete d.records;
-      delete d.quest; delete d.run; /* 任务进度、最近一局存到哪：只有 editPlayer 能改。别处拿着旧存档保存，不会把刚攒的盖掉 */
+      delete d.quest; delete d.run; delete d.ny27; /* ny27：元旦活动（newyear.js） */ /* 任务进度、最近一局存到哪：只有 editPlayer 能改。别处拿着旧存档保存，不会把刚攒的盖掉 */
       const base=d[originBalance],ref=F.doc(db,"players",user.uid);
       delete d[originBalance];delete d.giftId;delete d.sentGift;delete d.tipId;delete d.sentTip;
       if(base&&base.uid!==user.uid)throw Error("账号已切换，请刷新");
@@ -678,7 +678,7 @@ function makeDemo() {
       const entry=Object.entries(store.get("users3",{})).find(([,u])=>u.uid===uid);
       return {account:entry&&{name:entry[1].name,num:entry[0]},stats:publicStats(store.get("player_"+uid,{}))};
     },
-    async savePlayer(data) { if (!user) return; const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys; delete d.quest; delete d.run; store.set("player_" + user.uid, { ...store.get("player_" + user.uid, {}), ...d }); },
+    async savePlayer(data) { if (!user) return; const d = { ...data }; if (!d.__keys) delete d.keys; delete d.__keys; delete d.quest; delete d.run; delete d.ny27; store.set("player_" + user.uid, { ...store.get("player_" + user.uid, {}), ...d }); },
     async editPlayer(fn) { if (!user) return null; const k = "player_" + user.uid, cur = store.get(k, { crystals: 0, owned: ["lenie"] }), d = fn({ ...cur }); if (!d) return cur; const p = { ...cur, ...d }; store.set(k, p); return p; }, /* 说明见正式版那个 */
     async tipBook(bookId, amount, note) {
       if (!user) throw new Error("先登录");

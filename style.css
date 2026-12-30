@@ -1724,3 +1724,9 @@ body:has(.night-fs > .overlay:not([hidden])) .toast { bottom: auto; top: calc(10
 .shop-item em { font-style: normal; font-size: 12px; color: var(--muted); }
 .shop-hint, .shop-links { margin-top: 16px; }
 .shop-links { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ===== 元旦活动（newyear.js）===== */
+.q-gem.dawn { color: #ffb36b; }
+.ny-head { margin: 0 2px 8px; } .ny-head h3 { color: #ffb36b; } .quest .ny-head { margin-top: 6px; } .ny-head + .q-list + .q-big { margin-top: 18px; } .home .ny-head h3 { font-size: 18px; }
+.ny-home { border-color: rgba(255,171,107,.6); background: linear-gradient(120deg, rgba(255,122,92,.14), rgba(255,200,120,.08)); }
+.ny-say { color: #ffb36b; font-size: 14px; line-height: 1.6; }

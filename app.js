@@ -9,7 +9,7 @@ import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } fr
 import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798579963";
 import { updateWishAccess, wishPage } from "./wish.js?v=1798579963";
 import { claimRuns } from "./run-gems.js?v=1798579963";
-import { loadQuests, questPage, questCard, onQuests, questsReady } from "./quests.js?v=1798579963";
+import { loadQuests, questPage, questCard, newYearCard, onQuests, questsReady } from "./quests.js?v=1798579963";
 import { openDawn, editMoney } from "./dawn.js?v=1798579963";
 import { initKeybinds } from "./keybinds.js?v=1798579963";
 import { startBackend, ROOMS } from "./backend.js?v=1798579963";
@@ -161,14 +161,14 @@ function homeBooks() {
   return sec;
 }
 function viewHome() {
-  let strip = null;
+  let strip = null, purseNow = null; /* purseNow(存档)：刷新那一条里的源晶、曙光 */
   if (api.user) {
     strip = h("div", { class: "home-me" }, h("button", { class: "me-btn", onclick: showAccount }, h("b", { text: api.user.name }), api.user.isAdmin ? h("span", { class: "badge", text: "站长" }) : null));
     const cr = h(api.user.isAdmin ? "button" : "span", { class: "me-cr", text: "◆ …", title: api.user.isAdmin ? "站长：点一下改源晶" : null }), purse = h("div", { class: "me-purse" }, cr); strip.append(purse);
     if (api.user.isAdmin) cr.onclick = () => editMoney(api, CURRENCY, (n) => { cr.textContent = `◆ ${n} 源晶 ✎`; });
     const lvSlot = h("span"); strip.insertBefore(lvSlot, purse);
     const gem = (p) => { cr.textContent = `◆ ${(p && p.crystals) || 0} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); dw.textContent = `${DAWN.icon} ${(p && p.dawn) || 0} ${DAWN.name} ›`; };
-    const dw = h("button", { class: "me-cr dawn", text: DAWN.icon + " …", title: `${DAWN.name}：怎么拿、有什么用`, onclick: () => openDawn(api, () => api.getPlayer().then(gem).catch(() => {})) }); purse.append(dw);
+    purseNow = gem; const dw = h("button", { class: "me-cr dawn", text: DAWN.icon + " …", title: `${DAWN.name}：怎么拿、有什么用`, onclick: () => openDawn(api, () => api.getPlayer().then(gem).catch(() => {})) }); purse.append(dw);
     strip.append(h("a", { class: "btn small", href: "#looks" }, "装扮"), h("a", { class: "btn small", href: "#social" }, "书信"), h("a", { class: "btn small", href: "#wish" }, "星愿"), h("a", { class: "btn small", href: "#shop" }, "商店"));
     api.getPlayer().then((p) => { lvSlot.replaceWith(accountBadge(p)); }).catch(() => lvSlot.remove()); /* 账号等级挂在首页 */
     api.getPlayer().then(gem).catch(() => purse.remove());
@@ -181,8 +181,9 @@ function viewHome() {
         h("p", { text: "横版动作肉鸽。连斩、闪避，撑过十夜。" }),
         h("div", { class: "h-btns" }, h("a", { class: "btn solid", href: "#game" }, "开始游戏"), adminAccess() ? h("a", { class: "btn", href: "#arena" }, "去竞技场") : null))),
     strip,
+    api.user ? newYearCard(api, purseNow) : "",
     api.user ? dailyCard(api, (n) => { const c = strip.querySelector(".me-cr"); if (c) c.textContent = `◆ ${n} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }) : "",
-    api.user ? questCard(api, (n) => { const c = strip.querySelector(".me-cr"); if (c) c.textContent = `◆ ${n} 源晶` + (api.user && api.user.isAdmin ? " ✎" : ""); }) : "", /* 今天的任务 */
+    api.user ? questCard(api, purseNow) : "", /* 今天的任务 */
     storyAccess() ? h("div", { class: "h-links" }, link("story", "剧情"), adminAccess() ? h("a", { class: "h-link", href: "#arena-brawl" }, svgIcon("arena"), "长夜乱斗") : null, adminAccess() ? h("a", { class: "h-link", href: "#arena-moba" }, svgIcon("arena"), "长夜争锋") : null) : "", /* 乱斗、争锋只有站长看得到 */
     !adminAccess() ? "" : homeSec("竞技场", "全部", "#arena", h("div", { class: "covers c3" },
       cover("#arena-2d", "c-2d", "2D 对战", "能跳、能下砸"), cover("#arena-25d", "c-25d", "2.5D 对战", "平面走位，比身法"), cover("#arena-pvp", "c-pvp", "好友对战", "开房间，和朋友打"))),

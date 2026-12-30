@@ -2,6 +2,7 @@
    只有曙光换源晶这一个方向：站长要它稀有，曙光只能打通十夜拿，别加源晶买曙光。站长能直接改自己的（editMoney） */
 import { CURRENCY, DAWN, wan, gemSay } from "./characters.js?v=1798579963";
 import { dawnShop } from "./skins.js?v=1798579963";
+import { nyDawn } from "./newyear.js?v=1798579963";
 import { h, toast, modal } from "./util.js?v=1798579963";
 
 /* 拿 n 个曙光换源晶。返回 null = 换好了，否则返回一句为什么没换成 */
@@ -68,6 +69,7 @@ export function openDawn(api, onDone) {
     api.user && api.user.isAdmin ? h("button", { class: "btn small", onclick: () => { close(); editMoney(api, DAWN, onDone); } }, `✎ 改我的${DAWN.name}`) : null,
     h("h4", { text: "怎么拿" }), h("p", { class: "muted", text: "只能打完《不死长夜》整整十夜拿，每次都给：" }),
     h("div", { class: "run-stats" }, box(`${DAWN.icon} ${DAWN.win.normal}`, "普通"), box(`${DAWN.icon} ${DAWN.win.hard}`, "困难"), box(`${DAWN.icon} ${DAWN.win.abyss}`, "归弃")),
+    nyDawn() ? h("p", { class: "ny-say", text: nyDawn() }) : null,
     h("h4", { text: "买什么" }), h("p", { class: "muted", text: dawnShop() + "。角色在选角界面直接解锁，皮肤要点进「皮肤」。" }),
     h("h4", { text: "换成" + CURRENCY.name }), h("p", { class: "muted", text: `1 个换 ${gemSay(DAWN.rate)}。${CURRENCY.name}换不回${DAWN.name}。` }),
     h("div", { class: "dawn-buy" }, h("div", { class: "dawn-n" }, less, num, more, all), ok),
