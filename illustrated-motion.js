@@ -1,4 +1,4 @@
-import { ILLUSTRATED_MOTION_FRAMES } from "./illustrated-motion-frames.js?v=1798660128";
+import { ILLUSTRATED_MOTION_FRAMES } from "./illustrated-motion-frames.js?v=1798662492";
 
 const sheets = new Map();
 const CAST = {

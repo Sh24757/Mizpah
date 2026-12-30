@@ -1,14 +1,14 @@
 /* 长夜争锋打的时候屏幕上的按键（2026-12-27）：摇杆、普攻、三个技能、六生相、主动装备、回城、加点、小地图按住看别处、商店、战绩板。样式在 style.css 的「长夜争锋」。
    手机和电脑是同一套东西，电脑上摇杆、普攻键藏起来，技能排在屏幕下面正中间。规则在 moba.js，画面在 moba-view.js。 */
-import { h, toast } from "./util.js?v=1798660128";
-import { getScheme } from "./controls.js?v=1798660128";
-import { stickSens, cancelRange } from "./settings.js?v=1798660128";
-import { sfx } from "./sfx.js?v=1798660128";
-import { ITEMS, CATS, statSay } from "./moba-items.js?v=1798660128";
-import { skillSay } from "./moba-kits.js?v=1798660128";
-import { ROLES, SPELL_SAY, need } from "./moba.js?v=1798660128";
-import { spellById } from "./spells.js?v=1798660128";
-import { svg, SKILL_IC, SPELL_IC, UI_IC } from "./moba-icons.js?v=1798660128";
+import { h, toast } from "./util.js?v=1798662492";
+import { getScheme } from "./controls.js?v=1798662492";
+import { stickSens, cancelRange } from "./settings.js?v=1798662492";
+import { sfx } from "./sfx.js?v=1798662492";
+import { ITEMS, CATS, statSay } from "./moba-items.js?v=1798662492";
+import { skillSay } from "./moba-kits.js?v=1798662492";
+import { ROLES, SPELL_SAY, need } from "./moba.js?v=1798662492";
+import { spellById } from "./spells.js?v=1798662492";
+import { svg, SKILL_IC, SPELL_IC, UI_IC } from "./moba-icons.js?v=1798662492";
 
 export const pic = (ic, cls = "mb-ic", plate = true) => { const i = h("i", { class: cls }); i.innerHTML = svg(ic, plate); return i; };
 const fill = (el, ...k) => el.replaceChildren(...k.flat(9).filter((x) => x != null && x !== false)); /* 换掉里面的东西；空的跳过 */

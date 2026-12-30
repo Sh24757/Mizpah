@@ -1,8 +1,8 @@
-import {avatar} from "./profile.js?v=1798660128";
-import { newsUnread, newsLetters } from "./news.js?v=1798660128";
-import {h,toast} from "./util.js?v=1798660128";
-import {DAWN} from "./characters.js?v=1798660128";
-import {letterCard} from "./social.js?v=1798660128";
+import {avatar} from "./profile.js?v=1798662492";
+import { newsUnread, newsLetters } from "./news.js?v=1798662492";
+import {h,toast} from "./util.js?v=1798662492";
+import {DAWN} from "./characters.js?v=1798662492";
+import {letterCard} from "./social.js?v=1798662492";
 
 const labels={pending:"等待审批",approved:"已同意",denied:"已拒绝",revoked:"已撤销"};
 const day=86400000;
@@ -12,6 +12,7 @@ const card=(title,...body)=>h("section",{class:"card lore-letter"},h("h3",{},tit
 
 export function createMailbox(api,redraw){
   let direct=[],stopDirect,lastRead="",unavailable=false;
+  let kept=null; /* 读好的百科：同一个账号十分钟内换页（总页、条目、时代来回点）不重读，重读一次要读一百多个文档。换账号、撤权、连不上就扔掉 */
   const readKey=()=>"msj_letters_"+owner;
   let owner,stop,letters=null,failed=false,epoch=0,seen="";
   const mine=()=>letters?.[0];
@@ -34,7 +35,7 @@ export function createMailbox(api,redraw){
     const u=api.user;
     if(owner===u?.uid && (stop || stopDirect) && !failed){badge();return}
     const current=++epoch;
-    stopDirect?.();stopDirect=null;direct=[];lastRead="";unavailable=false;
+    stopDirect?.();stopDirect=null;direct=[];lastRead="";unavailable=false;kept=null;
     stop?.();stop=null;letters=null;owner=u?.uid;failed=false;seen="";
     if(!u)return;
     try{seen=localStorage.getItem(key())||""}catch{}
@@ -42,6 +43,7 @@ export function createMailbox(api,redraw){
       if(current!==epoch||api.user?.uid!==owner)return;
       const prev=allowed();
       letters=items;failed=error;badge();
+      if(!allowed())kept=null;
       redraw(prev!==allowed());
     };
     if(api.watchLetters){
@@ -132,15 +134,17 @@ export function createMailbox(api,redraw){
           m.status==="approved"?action("撤销访问",()=>decide("revoked")):null);
       }));
   }
-  async function open(view,eraId){
-    if(!allowed()){view.append(approval());return}
+  /* path：空 = 总页，era-xx = 一个时代，lore-xx = 一条设定 */
+  async function open(view,path=""){
+    if(!allowed()){kept=null;view.append(approval());return}
     const uid=api.user.uid;
     const active=()=>view.isConnected && api.user?.uid===uid && allowed();
+    if(kept&&kept.uid===uid&&Date.now()-kept.at<600000){kept.book.show(view,path);return}
     view.append(card("百科","正在读取…"));
     /* 以前是一样一样排队：读完正文→下页面代码→读改动→读存档，每一步都要等一来一回。
        现在四样同时开始，等最慢的那一样就行 */
     const quiet=p=>(p.catch(()=>{}),p);
-    const lorePage=quiet(import("./view-lore.js?v=1798660128"));
+    const lorePage=quiet(import("./view-lore.js?v=1798662492"));
     const pre={overrides:quiet(api.loreOverrides()),me:api.getPlayer().catch(()=>null)};
     try{
       const book=await api.loreBook();
@@ -159,14 +163,16 @@ export function createMailbox(api,redraw){
             if(hash!=="1f630ea8926f703a203af0ec7beec95003f93669c445242826e9900be74839ed")throw Error("文件与原版百科不符");
             if(!active())return;
             await api.importBook(raw);
-            if(active())await open(view,eraId);
+            if(active())await open(view,path);
           },true)));
         return;
       }
       const {openBook}=await lorePage;
       if(!active())return;
-      view.replaceChildren();
-      await openBook({api,$view:view,pre},book,eraId);
+      const S=await openBook({api,pre},book);
+      if(!active())return;
+      kept={uid,at:Date.now(),book:S};
+      S.show(view,path);
     }catch(e){
       if(active())view.replaceChildren(admin()?settings():card("百科暂不可用","请检查连接或前往站内邮箱查看授权。"));
     }

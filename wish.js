@@ -1,10 +1,10 @@
 // 星愿扭蛋、收藏图鉴、称号与名片陈列柜。扣费走 gem-aid.js；首页氛围在 mood.js。
-import { tune } from "./tune.js?v=1798660128";
-import { CURRENCY, gemSay } from "./characters.js?v=1798660128";
-import { h, toast, modal } from "./util.js?v=1798660128";
-import { sfx } from "./sfx.js?v=1798660128";
-import { spendGems, readWallet } from "./gem-aid.js?v=1798660128";
-import { MOODS, moodOf, moodOwned, equippedMood, buyMood, equipMood, refreshMood, paintMoodPreview } from "./mood.js?v=1798660128";
+import { tune } from "./tune.js?v=1798662492";
+import { CURRENCY, gemSay } from "./characters.js?v=1798662492";
+import { h, toast, modal } from "./util.js?v=1798662492";
+import { sfx } from "./sfx.js?v=1798662492";
+import { spendGems, readWallet } from "./gem-aid.js?v=1798662492";
+import { MOODS, moodOf, moodOwned, equippedMood, buyMood, equipMood, refreshMood, paintMoodPreview } from "./mood.js?v=1798662492";
 
 export const PULL = tune("gem.wish", { one: 1000, ten: 9000 }); /* 单抽、十连多少源晶，站长能在网页上改 */
 export const REFUND = { common: 300, rare: 800, relic: 2000, title: 800 };

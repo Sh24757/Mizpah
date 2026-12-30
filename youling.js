@@ -1,12 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798660128";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798660128";
-import { questSay, QUEST_INFO } from "./quests.js?v=1798660128";
-import { SPELLS } from "./spells.js?v=1798660128";
-import { ownOf } from "./talents.js?v=1798660128";
-import { keysFor, keyName } from "./keybinds.js?v=1798660128";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798660128";
-import { STORY_OPEN } from "./switches.js?v=1798660128";
-import { h } from "./util.js?v=1798660128";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798662492";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798662492";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798662492";
+import { SPELLS } from "./spells.js?v=1798662492";
+import { ownOf } from "./talents.js?v=1798662492";
+import { keysFor, keyName } from "./keybinds.js?v=1798662492";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798662492";
+import { STORY_OPEN } from "./switches.js?v=1798662492";
+import { h } from "./util.js?v=1798662492";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -1019,7 +1019,7 @@ export function mountYouling(api){
     if(!user?.isAdmin){show.destroy();return;}
     if(admin!==!!user?.isAdmin){ admin=!!user?.isAdmin; states.clear(); }  /* 换了身份就重新算上下文 */
     if(!panel.hidden)toggle(false);
-    page=route.startsWith("era-")?"lore":route||"home";
+    page=/^(era|lore)-/.test(route)?"lore":route||"home";
     root.hidden=!["home","game","arena","mini","lore","story"].includes(page);
     if(uid!==user?.uid){ flush(); saveChats(); uid=user?.uid; loadMem(uid); loadChats(uid); }
     else if(!chat)startChat();
