@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798667187";
+import { touchSet } from "./sync.js?v=1798667446";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();

@@ -7,25 +7,25 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798667187"; /* 高尔德的「守岁」 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798667187";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798667187";
-import { mendOf } from "./pulis.js?v=1798667187";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798667187";
-import { skinOf } from "./skins.js?v=1798667187";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798667187";
-import { sledPose } from "./winter-sled.js?v=1798667187";
-import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798667187"; /* 普利斯的「暖绒」 */
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798667187"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798667187";
-import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798667187"; /* 梅墨 */
-import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798667187"; /* 霍纳 */
-import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798667187"; /* 洛因 */
-import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798667187"; /* 费尔 */
-import { infoOf } from "./foes.js?v=1798667187";
-import { dashPose } from "./moves.js?v=1798667187";
-import { KEEP } from "./cloud.js?v=1798667187";
-import { sfx } from "./sfx.js?v=1798667187";
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798667446"; /* 高尔德的「守岁」 */
+import { guardMv, drawWall } from "./gaoerde.js?v=1798667446";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798667446";
+import { mendOf } from "./pulis.js?v=1798667446";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798667446";
+import { skinOf } from "./skins.js?v=1798667446";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798667446";
+import { sledPose } from "./winter-sled.js?v=1798667446";
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798667446"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798667446"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798667446";
+import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798667446"; /* 梅墨 */
+import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798667446"; /* 霍纳 */
+import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798667446"; /* 洛因 */
+import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798667446"; /* 费尔 */
+import { infoOf } from "./foes.js?v=1798667446";
+import { dashPose } from "./moves.js?v=1798667446";
+import { KEEP } from "./cloud.js?v=1798667446";
+import { sfx } from "./sfx.js?v=1798667446";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -1308,7 +1308,7 @@ function leanKit(char, A) {
   function betray(q) { /* 翻脸 */
     const P = A.P(), S = A.S(), L = q.lean; if (!L) return; const k = clamp(L.v / 100, 0, 1), m = mid(D.stab[0], D.stab[1], k), dir = Math.sign(q.x - P.x) || P.face, panic = A.m().f_panic, R = mid(D.boomR[0], D.boomR[1], k) * (panic ? 1.4 : 1); leave(q); Object.assign(q, { under: false, guard: false, face: dir, inv: 0, ward: 0, st: "walk" }); S.foes.push(q); /* 从背后捅：盾挡不着 */
     stab = { x: q.x, y: q.y, x1: q.x, y1: q.y, k: Math.max(k, 0.55), t: 0 }; S.shake = Math.max(S.shake, 6 + 8 * k); sfx.lean(k > 0.6 ? "stab2" : "stab"); q.dmg0 = q.dmg; q.dmg = Math.min(q.dmg, 1); hit(q, A.ATK() * m * 2, { heavy: 2, kb: 150, up: 110, dir, en: 10 }); sly = 0; const dead = q.st === "dead"; if (!dead) q.dmg = q.dmg0; q.dmg0 = 0;
-    A.text(q.x, q.y - q.h - 74, `翻脸 ×${(m / D.stab[0]).toFixed(1).replace(/\.0$/, "")}`, "#ffe08a", true); cd = A.cd(D.cd); A.B().heavy({ force: true });
+    A.text(q.x, Math.min(q.y - q.h - 74, P.y - 192), /* 比「几连杀」那行再高一截，别叠在一起 */ `翻脸 ×${(m / D.stab[0]).toFixed(1).replace(/\.0$/, "")}`, "#ffe08a", true); cd = A.cd(D.cd); A.B().heavy({ force: true });
     if (dead || panic) { const y = q.y - q.h * 0.4; S.parts.push({ blast: true, x: q.x, y, r: R, vx: 0, vy: 0, g: 0, life: 0.34, col: "#ffb35c" }); for (const o of alive(S)) if (o !== q && Math.abs(o.x - q.x) < R + o.w / 2 && Math.abs(o.y - o.h / 2 - y) < R) { hit(o, A.ATK() * 2 * mid(D.boom[0], D.boom[1], k), { heavy: true, kb: 240, up: 170, dir: Math.sign(o.x - q.x) || dir }); if (panic) A.B().stun(o, 1.2); } }
     if (dead) { const v = Math.round(P.max * mid(D.heal[0], D.heal[1], k)); if (P.hp > 0 && P.hp < P.max) { P.hp = Math.min(P.max, P.hp + v); A.text(P.x, P.y - 132, `+${v}`, "#9ff0b0"); } if (A.m().f_quick) { cd = Math.min(cd, 0.15); again = true; } } /* 天赋·翻脸不认人 */
     else { q.mad = D.mad; q.hasteK = (q.hasteK || 1) * D.madSpd; q.dmg = Math.round(q.dmg * D.madDmg); q.st = "hurt"; q.stun = 0.35; q.t = 0; A.text(q.x, q.y - q.h - 66, "发疯了", "#ff7a6a", true); sfx.lean("mad"); }

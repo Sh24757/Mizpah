@@ -8,12 +8,12 @@
    大招「倒戈」：几秒里影子跟本人一样狠、打不散，对手叫出来的手下全倒过来，时间一到自己翻脸，信任按满的算。
    影子只在费尔自己那台设备上算；联机对面、录像看快照（snap 里的 ln）。对面打到影子时发 { k: "mhit", id }，由费尔这边结算（arena.js）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx, watchFighter } from "./sfx.js?v=1798667187";
-import { CHARACTERS } from "./characters.js?v=1798667187";
-import { tune } from "./tune.js?v=1798667187";
-import { absorb } from "./shield.js?v=1798667187";
-import { mendTakeMul } from "./pulis.js?v=1798667187";
-import { kindOf } from "./nums.js?v=1798667187";
+import { sfx, watchFighter } from "./sfx.js?v=1798667446";
+import { CHARACTERS } from "./characters.js?v=1798667446";
+import { tune } from "./tune.js?v=1798667446";
+import { absorb } from "./shield.js?v=1798667446";
+import { mendTakeMul } from "./pulis.js?v=1798667446";
+import { kindOf } from "./nums.js?v=1798667446";
 export const LEAN_DEF = {
   cd: 6,            /* 影子没了以后，几秒才能再借 */
   lampR: 440,       /* 灯照多远 */
@@ -157,7 +157,7 @@ export function leanSwing(f, M) {
 function betray(f, p) {
   const s = f.shade; if (!s || s.ko) return; const D = leanOf(f), T = s.of, k = clamp((f.trust || 0) / 100, 0, 1), m = lerp(D.stab[0], D.stab[1], k) * p, dir = T ? Math.sign(T.x - f.x) || f.face : f.face;
   f.stabFx = { x: s.x, y: s.y, x1: T ? T.x : s.x, y1: T ? T.y : s.y, k, t: 0 }; f.fx.shake = Math.max(f.fx.shake || 0, 5 + 7 * k); sfx.from(f).lean(k > 0.6 ? "stab2" : "stab"); f.fx.burst(s.x, s.y - 45, INK, 20, 260); f.turnT = 0;
-  if (T && !T.ko) { real(f, T, { dmg: f.atkV * m * 2, kb: 90 + 260 * k, up: 50 + 170 * k, dir, heavy: k > 0.5, hv: 1, cc: true, stun: k >= 1 ? D.stun : 0 }); f.fx.text(T.x, T.y - UP - 20, `翻脸 ×${(m / D.stab[0]).toFixed(1).replace(/\.0$/, "")}`, "#ffe08a", true); f.gainEn(f.enFor(true)); }
+  if (T && !T.ko) { real(f, T, { dmg: f.atkV * m * 2, kb: 90 + 260 * k, up: 50 + 170 * k, dir, heavy: k > 0.5, hv: 1, cc: true, stun: k >= 1 ? D.stun : 0 }); f.fx.text(T.x, T.y - UP - 44, `翻脸 ×${(m / D.stab[0]).toFixed(1).replace(/\.0$/, "")}`, "#ffe08a", true); f.gainEn(f.enFor(true)); }
   f.shade = null; f.trust = 0; f.leanCd = Math.max(f.leanCd || 0, D.cd); f.ghost = { x: s.x, y: s.y, face: s.face, t: 0, how: "stab" };
 }
 /* 大招·倒戈。尘洛复刻也走这里（p 威力） */
