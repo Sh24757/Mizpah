@@ -5,10 +5,10 @@
    被动「百衲衣」：6 秒一次，挨打的那一下自动把喜灵裹起来，往按着的方向瞬移一段，这一下不掉血。
    这个文件管两样：数值和画法（不死长夜、竞技场共用）；竞技场里的机制。不死长夜的机制在 game-heroes.js 的 joyKit。
    情灵没有性别：说明、注释里都只写名字，不用「他」「她」。说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798647458";
-import { popFx, blinkFx, burstFx, hatFx, aimFx, moundFx, sackFx, sackAway, sackHop, sackStep, SACK_T } from "./winter-fx.js?v=1798647458";
+import { sfx } from "./sfx.js?v=1798648034";
+import { popFx, blinkFx, burstFx, hatFx, aimFx, moundFx, sackFx, sackAway, sackHop, sackStep, SACK_T } from "./winter-fx.js?v=1798648034";
 
-import { tune } from "./tune.js?v=1798647458";
+import { tune } from "./tune.js?v=1798648034";
 export const JOY_DEF = {
   hop: 1,          /* 光球打中以后再弹几个人 */
   hopK: 0.6,       /* 每弹一次，伤害乘多少 */

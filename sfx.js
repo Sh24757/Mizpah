@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798647458";
+import { touchSet } from "./sync.js?v=1798648034";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();
@@ -116,6 +116,7 @@ VOICE["gaoerde-ram"] = { sw: 820, q: 0.7, ring: 640, rv: 0.02, tint: "triangle",
 VOICE["weijie-firework"] = { sw: 2300, q: 0.7, ring: 0, tint: "triangle", pitch: 659, el: "spark", motif: [1, 1.26, 1.5] }; /* 未结的「烟花」：仙女棒噼里啪啦 */
 VOICE["weijie-wick"] = { sw: 1250, q: 0.55, ring: 0, tint: "triangle", pitch: 494, el: "wick", motif: [1, 1.2, 1.5] }; /* 未结的「灯芯」：火苗被风带一下的「呼」 */
 VOICE["selians-bloom"] = { sw: 560, q: 0.6, ring: 392, rv: 0.026, tint: "triangle", pitch: 196, el: "petal", motif: [1, 1.5, 2], heavy: true }; /* 塞连斯的「花开」：还是沉重的剑，带一阵花叶声 */
+VOICE["chenluo-thief"] = { sw: 2700, q: 0.9, ring: 0, tint: "triangle", pitch: 622, el: "cards", motif: [1, 1.19, 1.41] }; /* 尘洛的「怪盗」：一张纸牌弹出去的「唰」 */
 VOICE["kairi-parade"] = { sw: 1500, q: 0.6, ring: 1320, rv: 0.02, tint: "triangle", pitch: 587, el: "festa", motif: [1, 1.19, 1.5] }; /* 凯里的「拜年队」：绸子甩开、小镲 */
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
@@ -134,6 +135,7 @@ function tail(el, k = 1) {
   else if (el === "festa") { nz({ dur: 0.12, f: 1500, f1: 700, q: 0.5, vol: 0.07 * k, a: 0.02 }); nz({ at: 0.03, dur: 0.07, f: 6800, type: "highpass", vol: 0.022 * k, a: 0.001 }); }
   else if (el === "spark") for (let i = 0; i < 6; i++) nz({ at: rnd(0, 0.13), dur: 0.012, f: rnd(3600, 6800), q: 2.2, vol: 0.05 * k, a: 0.001 });
   else if (el === "wick") { nz({ dur: 0.14, f: 620, f1: 1500, q: 0.6, vol: 0.075 * k, a: 0.025 }); nz({ at: rnd(0.02, 0.1), dur: 0.01, f: rnd(2600, 4200), q: 2, vol: 0.04 * k, a: 0.001 }); }
+  else if (el === "cards") { nz({ dur: 0.05, f: 5200, f1: 3000, q: 0.8, vol: 0.06 * k, a: 0.002 }); nz({ at: 0.035, dur: 0.035, f: 3400, q: 1.6, vol: 0.05 * k, a: 0.001 }); }
   else if (el === "petal") { nz({ dur: 0.2, f: 2600, f1: 4200, q: 0.5, vol: 0.05 * k, a: 0.05 }); nz({ at: 0.05, dur: 0.1, f: 1100, q: 0.8, vol: 0.04 * k, a: 0.02 }); }
   else if (el === "gate") { tn({ at: 0.02, dur: 0.12, f: rnd(980, 1060), f1: 960, vol: 0.014 * k, a: 0.002 }); nz({ dur: 0.1, f: 420, type: "lowpass", vol: 0.09 * k, a: 0.012 }); }
   else if (el === "grain") { nz({ dur: 0.12, f: 4200, f1: 2600, q: 0.6, vol: 0.06 * k, a: 0.012 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0.02, 0.16), dur: 0.012, f: rnd(3000, 5200), q: 2.6, vol: 0.035 * k, a: 0.001 }); }
@@ -229,6 +231,22 @@ function petal(k) {
   else if (k === "guard") { [587, 740, 880].forEach((f, i) => pluck(f, 0.034, i * 0.06, 0.4)); rustle(0, 0.2, 0.07); }
   else if (k === "drop") { rustle(0, 0.3, 0.1, 4200, 1500); [880, 659, 494].forEach((f, i) => pluck(f, 0.024, i * 0.05, 0.26)); }
   else { [494, 440, 392, 294].forEach((f, i) => pluck(f, 0.032, 0.1 + i * 0.2, 0.8)); rustle(0.3, 0.9, 0.05, 1500, 2600); }
+}
+/* 「怪盗」：hit 牌钉上去，thump 手套抓到了，dash 披风一卷，step 踩在牌上，slam 一圈牌甩开，sight 帽子被打飞（木塞「啵」一声加一声口哨），ready 帽子落回头上，steal 宝石到手，read 信丢出去、火漆「啪」地盖上，show 一阵小鼓、「当当」变出来，scare 心跳，out 倒下 */
+function heist(k) {
+  const flick = (at, v, f = 4600) => { nz({ at, dur: 0.028, f, f1: f * 0.55, q: 1, vol: v, a: 0.001 }); }, ding = (f, v, at = 0, d = 0.4) => { tn({ at, dur: d, f, vol: v, a: 0.002 }); tn({ at, dur: d * 0.5, f: f * 2.76, vol: v * 0.3, a: 0.002 }); }, cloth = (at, d, v) => nz({ at, dur: d, f: 420, f1: 1500, q: 0.5, vol: v, a: d * 0.25 }), pizz = (f, v, at = 0, d = 0.16) => { tn({ at, dur: d, f, type: "triangle", vol: v, a: 0.002 }); tn({ at, dur: d * 0.5, f: f * 2, vol: v * 0.3, a: 0.002 }); };
+  if (k === "hit") { flick(0, 0.13); tn({ dur: 0.05, f: 520, f1: 300, type: "triangle", vol: 0.05, a: 0.001 }); }
+  else if (k === "thump") { cloth(0, 0.1, 0.16); tn({ dur: 0.12, f: 150, f1: 70, vol: 0.13, a: 0.002 }); pizz(415, 0.05, 0.02); }
+  else if (k === "dash") { cloth(0, 0.24, 0.17); flick(0.06, 0.05); pizz(311, 0.022, 0.02); pizz(370, 0.022, 0.09); }
+  else if (k === "step") { flick(0, 0.1, 3800); pizz(466, 0.045); pizz(622, 0.04, 0.05); }
+  else if (k === "slam") { tn({ dur: 0.2, f: 110, f1: 46, vol: 0.17, a: 0.002 }); cloth(0, 0.22, 0.14); for (let i = 0; i < 9; i++) flick(0.03 + i * 0.022, 0.065, 3000 + i * 260); }
+  else if (k === "sight") { tn({ dur: 0.07, f: 260, f1: 820, vol: 0.12, a: 0.002 }); nz({ dur: 0.05, f: 900, q: 1, vol: 0.12, a: 0.001 }); tn({ at: 0.06, dur: 0.4, f: 700, f1: 1500, vol: 0.035, a: 0.03, glide: 0.3, vib: [9, 18] }); }
+  else if (k === "ready") { cloth(0, 0.07, 0.07); ding(1245, 0.02, 0.02, 0.2); }
+  else if (k === "steal") { [932, 1109, 1397, 1865].forEach((f, i) => ding(f, 0.03, i * 0.045, 0.34)); flick(0, 0.06); }
+  else if (k === "read") { nz({ dur: 0.2, f: 1600, f1: 4200, q: 0.7, vol: 0.09, a: 0.05 }); tn({ at: 0.2, dur: 0.09, f: 180, f1: 90, vol: 0.15, a: 0.002 }); nz({ at: 0.2, dur: 0.05, f: 1500, q: 1, vol: 0.12, a: 0.001 }); pizz(311, 0.05, 0.26); pizz(370, 0.05, 0.36); pizz(466, 0.055, 0.46, 0.26); }
+  else if (k === "show") { for (let i = 0; i < 6; i++) nz({ at: i * 0.026, dur: 0.03, f: 1900, q: 0.8, vol: 0.05 + i * 0.012, a: 0.001 }); for (const f of [466, 587, 698, 932]) tn({ at: 0.17, dur: 0.5, f, type: "triangle", vol: 0.036, a: 0.004 }); ding(1865, 0.026, 0.17, 0.7); nz({ at: 0.17, dur: 0.35, f: 6200, type: "highpass", vol: 0.04, a: 0.003 }); }
+  else if (k === "scare") { for (const at of [0, 0.14, 0.42, 0.56]) tn({ at, dur: 0.1, f: 74, f1: 50, vol: 0.2, a: 0.004 }); pizz(622, 0.03, 0.04); pizz(587, 0.03, 0.12); }
+  else { [466, 440, 415, 311].forEach((f, i) => pizz(f, 0.05, 0.05 + i * 0.16, 0.34)); cloth(0.7, 0.3, 0.07); }
 }
 /* 「守岁」：hit 门环「当」一下、thump 羊角顶上去、clank 举着门挡一下、bong 城门挡一下、plant 门往地上一杵、shut 关门、open 开门、rock 蹄子踩石头、full 门钉全亮、charge 城门打开大公羊冲出去 */
 function gateway(k) {
@@ -364,6 +382,7 @@ export const sfx = {
   party: ev((k) => { if (!throttle("pt-" + k, k === "ding" ? 90 : k === "slap" ? 60 : 110)) festa(k); }), /* 凯里的「拜年队」 */
   firework: ev((k, n) => { if (!throttle("fw-" + k, k === "pop" ? 34 : 90)) crackers(k, n); }), /* 未结的「烟花」 */
   wick: ev((k) => { if (!throttle("wick-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) candle(k); }), /* 未结的「灯芯」 */
+  thief: ev((k) => { if (!throttle("thief-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) heist(k); }), /* 尘洛的「怪盗」 */
   bloom: ev((k) => { if (!throttle("bloom-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) petal(k); }), /* 塞连斯的「花开」 */
   gate: ev((k) => { if (!throttle("gate-" + k, k === "hit" || k === "thump" ? 55 : 90)) gateway(k); }), /* 高尔德的「守岁」 */
   ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */

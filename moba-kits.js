@@ -10,9 +10,9 @@
      aim 瞄准时地上画什么：line 一条（r 多远、w 半宽）、arc 扇形（a 张多开）、ring 身边一圈、spot 落在一个地方（R 落点多大）、self 只对自己
      act 动作 [姿势, 多久, 打出去, 收手]，spd 飞多快（自动瞄准算提前量），go(E, u, a 朝哪, off 落点, lv 几级, W 取威力) 放出来
      ai 电脑什么时候用：k 是 hit 打人、in 冲上去、out 躲开、both 都行、buff 要打起来时、mend 给队友，wave 能不能拿来清兵 */
-import * as FX from "./brawl-fx.js?v=1798647458";
-import { WRATH_DEF } from "./yangu.js?v=1798647458";
-import { SCRIBE_DEF } from "./meimo.js?v=1798647458";
+import * as FX from "./brawl-fx.js?v=1798648034";
+import { WRATH_DEF } from "./yangu.js?v=1798648034";
+import { SCRIBE_DEF } from "./meimo.js?v=1798648034";
 /* 刀光、下劈、刺、鞭子：掉血的那一刻，刀已经挥到人身上了（2026-12-28）。原来是从头挥起，掉了血刀才到，所以打着没感觉。长夜乱斗还是从头挥起 */
 const on = (k, lead) => lead + (1 - lead) * k, F = { ...FX,
   cut: (g, x, y, z, r, a, half, dir, k, ...q) => FX.cut(g, x, y, z, r, a, half, dir, on(k, 0.27), ...q), chop: (g, x, y, z, r, a, k, ...q) => FX.chop(g, x, y, z, r, a, on(k, 0.34), ...q),
