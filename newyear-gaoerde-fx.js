@@ -8,7 +8,7 @@
    接法跟「丰年」一样：怪和对手画之前叫 ramBack，人画之前叫 ramUnder，画完叫 ramOver；都是看他的状态自己认出来的，录像、联机也就自动有。要叫一声的只有「打中」ramHit 和「挡下」ramKnock。
    东西记在 o.ramfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    R = { st() 现在的 [硬化几成, 存了几成, 盾墙还剩几秒, 盾墙朝哪, 背后也有没有], floor(x, y) 那里往下最近的地面 } */
-import { sfx } from "./sfx.js?v=1798606078";
+import { sfx } from "./sfx.js?v=1798606393";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), ex = (dt, t) => 1 - Math.exp(-dt / t);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 /* red 朱漆：面、亮、暗；gold 铜金；wood 门框；horn 羊角；wool 长毛：面、亮、暗、最深；face 羊脸 */
