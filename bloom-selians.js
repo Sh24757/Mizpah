@@ -3,8 +3,8 @@
    腰和腿是普通的板甲；重剑被藤缠着，护手是两截发了芽的树枝。原来的暗红披风、红盔缨一样都不留。头盔一直戴着，缝里还是黑的，什么都看不见。
    血越少花开得越多：每朵花有自己的一条线（at 的 th），开了几成看 S.lv（特效那边算好的：满血 0.22，快没血 1.08，锁血 1.2）。没开的是花苞。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 bloom-selians-fx.js，拿法在 holds.js 的 "selians-bloom"。 */
-import { addLooks, fill, line, dot, shaded, cape, tone, SHADE } from "./rig-looks.js?v=1798652308";
-import { flower, leaf, glow, palOf, pic } from "./bloom-selians-fx.js?v=1798652308";
+import { addLooks, fill, line, dot, shaded, cape, tone, SHADE } from "./rig-looks.js?v=1798654575";
+import { flower, leaf, glow, palOf, pic } from "./bloom-selians-fx.js?v=1798654575";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 铁：面、亮、暗、最暗；青苔；旧金 */
