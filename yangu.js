@@ -7,10 +7,11 @@
    真伤 = info.trueDmg：不吃护盾、抗性、减伤（fighter.js 的 receive、gaoerde.js 的 guardReceive 里跳过）；岩心恒定、高尔德的盾墙、闪避、格挡照样拦得住。
    怒气只在自己这台设备上算，联机对面看快照（snap 里的 wr）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798654575";
-import { CLASS_OF } from "./characters.js?v=1798654575";
+import { duelOf } from "./duel-tank.js?v=1798654719";
+import { sfx } from "./sfx.js?v=1798654719";
+import { CLASS_OF } from "./characters.js?v=1798654719";
 
-import { tune } from "./tune.js?v=1798654575";
+import { tune } from "./tune.js?v=1798654719";
 export const WRATH_DEF = {
   take: 14,        /* 挨一下加多少怒气 */
   quiet: 1.5,      /* 几秒没出手算「忍着」 */
@@ -33,7 +34,7 @@ export const WRATH_DEF = {
   copy: 60         /* 尘洛复刻：没有怒气，按这个数算（再 ×0.7）；回血、真伤的几秒也 ×0.7 */
 };
 tune("hero.yangu.wrath", WRATH_DEF); /* 站长能在网页上改；角色表里也有的两边一起改 */
-export const wrathOf = (f) => ({ ...WRATH_DEF, ...((f.char && f.char.wrath) || {}) });
+export const wrathOf = (f) => ({ ...WRATH_DEF, ...((f.char && f.char.wrath) || {}), ...((f.hpMul && duelOf(f.char).wrath) || {}) }); /* hpMul 只有对决里的人有：对决另外一套数（duel-tank.js） */
 export const judgeDmg = (f) => { const W = wrathOf(f); return Math.round(W.ult + W.ultMore * Math.min(100, f.wrath || 0) / 100); };
 const BASIC = /^(l[1-3]|air|dash)$/;
 /* 现在普攻是不是真伤：忍满了的那几刀，或者止戈之后的 5 秒 */
@@ -141,7 +142,7 @@ export function botJudge(me, opp, ad, dy, open) {
   const W = wrathOf(me), low = me.hp / me.max;
   if (low < 0.3 && ad < 340) return true;
   if (ad > W.reach - 14 || dy > 80 || !me.zOk(opp, 42)) return false;
-  if (opp.hp <= judgeDmg(me) * (isTank(opp.char) ? W.tank : 1)) return true;
+  if (opp.hp <= judgeDmg(me) * (isTank(opp.char) ? wrathOf(me).tank : 1)) return true;
   if (low > 1 - W.heal * 0.8) return false;
   return low < 0.5 || open || Math.random() < 0.35;
 }

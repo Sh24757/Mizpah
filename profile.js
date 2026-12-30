@@ -1,13 +1,13 @@
-import {friendPanel} from "./friends.js?v=1798654575";
-import {openHeroCard} from "./hero-card.js?v=1798654575";
-import {masTitle} from "./progress.js?v=1798654575";
-import {h,modal,toast} from "./util.js?v=1798654575";
-import {giveDawn} from "./dawn.js?v=1798654575";
-import {CHARACTERS,DAWN} from "./characters.js?v=1798654575";
-import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798654575";
-import {ADMIN_ID} from "./firebase-config.js?v=1798654575";
-import {applyCardLook,nameClass,publicLooks} from "./looks.js?v=1798654575";
-import {publicWish,titleOf,relicOf,wishIcon} from "./wish.js?v=1798654575";
+import {friendPanel} from "./friends.js?v=1798654719";
+import {openHeroCard} from "./hero-card.js?v=1798654719";
+import {masTitle} from "./progress.js?v=1798654719";
+import {h,modal,toast} from "./util.js?v=1798654719";
+import {giveDawn} from "./dawn.js?v=1798654719";
+import {CHARACTERS,DAWN} from "./characters.js?v=1798654719";
+import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798654719";
+import {ADMIN_ID} from "./firebase-config.js?v=1798654719";
+import {applyCardLook,nameClass,publicLooks} from "./looks.js?v=1798654719";
+import {publicWish,titleOf,relicOf,wishIcon} from "./wish.js?v=1798654719";
 
 function seal(uid,name){
   const hue=Array.from(uid).reduce((n,c)=>(n*31+c.codePointAt(0))%360,0);
