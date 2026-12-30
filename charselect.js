@@ -1,22 +1,22 @@
-import { loadIllustrated } from "./illustrated.js?v=1798647458";
+import { loadIllustrated } from "./illustrated.js?v=1798648159";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798647458";
-import { h, toast } from "./util.js?v=1798647458";
-import { sfx } from "./sfx.js?v=1798647458";
-import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798647458";
-import { Fighter } from "./fighter.js?v=1798647458";
-import { skinQuest, claimNow, gotText } from "./quests.js?v=1798647458";
-import { classRow } from "./hero-card.js?v=1798647458";
-import { heroNews } from "./news.js?v=1798647458";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798647458";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798648159";
+import { h, toast } from "./util.js?v=1798648159";
+import { sfx } from "./sfx.js?v=1798648159";
+import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798648159";
+import { Fighter } from "./fighter.js?v=1798648159";
+import { skinQuest, claimNow, gotText } from "./quests.js?v=1798648159";
+import { classRow } from "./hero-card.js?v=1798648159";
+import { heroNews } from "./news.js?v=1798648159";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798648159";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
   try {
     const f = new Fighter({ char: c, x: 0, face: 1, world: { width: 1000, ground: 0 }, fx: { text() {}, burst() {}, parts: [], slash() {}, shake: 0 } });
-    const M = f.mv("l1"), per = Math.round(f.atkV * M.dmg * 2), n = M.multi && M.noLunge && M.hits ? M.hits.length : 1;
+    const M = f.mv("l1"), per = Math.round(f.atkV * M.dmg * 2), n = M.multi && (M.noLunge || M.twin) && M.hits ? M.hits.length : 1;
     return { total: per * n, label: n > 1 ? `${n}×${per}` : String(per) };
   } catch (_) { return { total: c.stats.atk, label: String(c.stats.atk) }; }
 }

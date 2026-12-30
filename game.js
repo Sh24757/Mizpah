@@ -1,55 +1,55 @@
-import { settle } from "./tune.js?v=1798647458";
-import { NUM, numText, drawNum, healLabel, kindOf, owed, paid, watchHp } from "./nums.js?v=1798647458"; /* 伤害数字 */
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798647458";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798647458";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798647458";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798647458";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798647458";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798647458";
-import { randomCastle } from "./room-gen.js?v=1798647458";
-import { hitProps, drawProps } from "./props.js?v=1798647458";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798647458";
-import { LOST } from "./lost-city.js?v=1798647458"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798647458";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798647458";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798647458";
-import { keyAction } from "./keybinds.js?v=1798647458";
-import { shakeMul, lungeOn } from "./settings.js?v=1798647458";
+import { settle } from "./tune.js?v=1798648159";
+import { NUM, numText, drawNum, healLabel, kindOf, owed, paid, watchHp } from "./nums.js?v=1798648159"; /* 伤害数字 */
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798648159";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798648159";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798648159";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798648159";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798648159";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798648159";
+import { randomCastle } from "./room-gen.js?v=1798648159";
+import { hitProps, drawProps } from "./props.js?v=1798648159";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798648159";
+import { LOST } from "./lost-city.js?v=1798648159"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798648159";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798648159";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798648159";
+import { keyAction } from "./keybinds.js?v=1798648159";
+import { shakeMul, lungeOn } from "./settings.js?v=1798648159";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798647458";
-import { sfx } from "./sfx.js?v=1798647458";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798647458";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798647458";
-import { holdAttack } from "./controls.js?v=1798647458";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798647458";
-import { skinOf, tintOf } from "./skins.js?v=1798647458";
-import { drawFx } from "./fx.js?v=1798647458";
-import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798647458";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798647458";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798647458";
-import { ride, mount, foam } from "./cloud.js?v=1798647458";
-import { heroKit } from "./game-heroes.js?v=1798647458"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798647458";
-import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798647458"; /* 闲材的「雪兔」 */
-import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, glowOf } from "./winter-aurora-fx.js?v=1798647458"; /* 乐尼的「极光」 */
-import { flashOn, flashOff } from "./flash.js?v=1798647458"; /* 挨打闪白 */
-import { sledUnder, sledOver } from "./winter-sled.js?v=1798647458"; /* 喜灵「糖霜」的闪避：雪橇 */
-import { lambBack, lambUnder, lambOver, lambHit } from "./winter-lamb-fx.js?v=1798647458"; /* 普利斯的「暖绒」 */
-import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798647458"; /* 藤希的「鹿铃」：牵着的驯鹿 */
-import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798647458"; /* 岩谷的「丰年」 */
-import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798647458"; /* 高尔德的「守岁」 */
-import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798647458"; /* 未结的「烟花」 */
-import { wickBack, wickUnder, wickOver, wickHit } from "./lantern-fx.js?v=1798647458"; /* 未结的「灯芯」 */
-import { bloomBack, bloomUnder, bloomOver, bloomHit, bloomWave } from "./bloom-selians-fx.js?v=1798647458"; /* 塞连斯的「花开」 */
-import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798647458"; /* 凯里的「拜年队」 */
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798647458"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798647458"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798648159";
+import { sfx } from "./sfx.js?v=1798648159";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798648159";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798648159";
+import { holdAttack } from "./controls.js?v=1798648159";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798648159";
+import { skinOf, tintOf } from "./skins.js?v=1798648159";
+import { drawFx } from "./fx.js?v=1798648159";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798648159";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798648159";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep, rushMv, rushStep, comboMv, segOf, slamArmor, twinMv, beatOf, beatWait, beatDue } from "./moves.js?v=1798648159";
+import { ride, mount, foam } from "./cloud.js?v=1798648159";
+import { heroKit } from "./game-heroes.js?v=1798648159"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798648159";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798648159"; /* 闲材的「雪兔」 */
+import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, glowOf } from "./winter-aurora-fx.js?v=1798648159"; /* 乐尼的「极光」 */
+import { flashOn, flashOff } from "./flash.js?v=1798648159"; /* 挨打闪白 */
+import { sledUnder, sledOver } from "./winter-sled.js?v=1798648159"; /* 喜灵「糖霜」的闪避：雪橇 */
+import { lambBack, lambUnder, lambOver, lambHit } from "./winter-lamb-fx.js?v=1798648159"; /* 普利斯的「暖绒」 */
+import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798648159"; /* 藤希的「鹿铃」：牵着的驯鹿 */
+import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798648159"; /* 岩谷的「丰年」 */
+import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798648159"; /* 高尔德的「守岁」 */
+import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798648159"; /* 未结的「烟花」 */
+import { wickBack, wickUnder, wickOver, wickHit } from "./lantern-fx.js?v=1798648159"; /* 未结的「灯芯」 */
+import { bloomBack, bloomUnder, bloomOver, bloomHit, bloomWave } from "./bloom-selians-fx.js?v=1798648159"; /* 塞连斯的「花开」 */
+import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798648159"; /* 凯里的「拜年队」 */
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798648159"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798648159"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798647458";
-import { makeStreet, streetKit } from "./street.js?v=1798647458";
-import { nightKit } from "./night.js?v=1798647458";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798648159";
+import { makeStreet, streetKit } from "./street.js?v=1798648159";
+import { nightKit } from "./night.js?v=1798648159";
 
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
@@ -120,14 +120,17 @@ export function createGame(canvas, char, hooks = {}) {
     const B = MOVES[name], k = (MM.t || 1) * (S && S.p.decisiveT > 0 ? 0.7 : 1); // 闲材果断：出刀快 30%
     // 塞连斯的重击：连砍三下，每下 = 普攻伤害，没有霸体
     if (!SWIFT && name === "heavy") {
-      const L = MOVES.l1, d = L.dmg * (MM.dmg || 1); // 每下 = 普攻伤害
+      const L = MOVES.l1; if (char.combo) return comboMv(char, L, MM); /* 塞连斯：越砍越重，第三下砸地 */
+      const d = L.dmg * (MM.dmg || 1); // 每下 = 普攻伤害
       return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (MM.rx || 1), ry: L.ry * (MM.ry || 1),
         dmg: d, kb: 160, up: 0, step: 70, energy: 8, multi: true };
     }
-    const R = { ...B, t: !SWIFT && TANK_REC[name] ? B.a1 * k + TANK_REC[name] : B.t * k + (SWIFT ? 0 : 0.24) + (name !== "heavy" ? (char.recover || 0) * (S && S.p.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
+    const R = { ...B, t: beatOf(char, name) || (!SWIFT && TANK_REC[name]) ? beatOf(char, name) || B.a1 * k + TANK_REC[name] : B.t * k + (SWIFT ? 0 : 0.24) + (name !== "heavy" ? (char.recover || 0) * (S && S.p.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (MM.rx || 1), ry: B.ry * (MM.ry || 1),
       dmg: B.dmg * (MM.dmg || 1) * (SWIFT ? 0.9 : 1), kb: B.kb * (MM.kb || 1), step: SWIFT ? 0 : B.step,
       cc: !(SWIFT && name !== "heavy") }; // 灵动型普攻没有控制（不打僵、不击退）
     if (K && K.tune) return K.tune(name, R); /* 岩谷：三刀差不多重，戏刃抬手久 */
+    if (char.rush && name === "heavy") return rushMv(char, R); /* 未结：突刺 */
+    if (char.twin) return twinMv(char, R, name, 0.05, 0.06); /* 尘洛：一次打两下。这里以前打中了也不能提前接，所以比竞技场慢一点 */
     if (S && S.mods.w_four && char.multiHit) return multiSplit({ ...R, dmg: R.dmg * (char.multiHit + 1) / char.multiHit }, name, char.multiHit + 1); /* 天赋·第四刺：多一段，每段一样痛 */
     return multiSplit(R, name, char.multiHit);
   }
@@ -534,10 +537,11 @@ export function createGame(canvas, char, hooks = {}) {
     else if (SWIFT && !char.noAutoHeavy && !char.autoWave && /^(l[1-3]|air|dash)$/.test(name)) { /* 地上、空中、冲刺斩都算 */ P.lc = (P.lc || 0) + 1; if (P.lc >= 2) { P.lc = 0; P.hReady = 5; text(P.x, P.y - 120, "重击就绪", "#ffe08a"); } }
     let M = mv(name); if (auto) M = { ...M, cc: false };
     if (K && K.start) M = K.start(name, M) || M; /* 岩心强化普攻、尘洛拆解冷却 */
+    if (beatOf(char, name)) P.beatNext = P.anim + M.t; /* 塞连斯：0.6 秒一下 */
     P.st = "attack"; P.move = name; P.M = M; P.t = 0; P.queued = false; P.autoH = auto; P.hitSet = new Set(); P.slashed = false; P.dashAtk = false; P.lsDone = false; P.enDone = false; P.lcDone = false; P.segHits = new Set();
     if (M.step && P.ground) P.vx = P.face * M.step * 2.2;
     P.shot = false; P.recDone = false; P.heavyWaved = false; if (M.fast) P.hitIdx = -1;
-    if (name === "heavy" && S.mods.w_pierce) { P.pgo = false; P.M = M = { ...M, dmg: M.dmg * 1.5, rx: M.rx + 16, a1: M.a0 + 0.17, t: Math.max(M.t, M.a0 + 0.28) }; } /* 天赋·穿心：未结的重击往前突进一大段 */
+    if (name === "heavy" && S.mods.w_pierce) P.M = M = { ...M, dmg: M.dmg * 1.5, rx: M.rx + 16, rush: M.rush + 70, through: true }; /* 天赋·穿心：冲得更远，一路穿过去 */
     if (M.shoot) { const T = nearFoe(); if (T) P.face = Math.sign(T.x - P.x) || P.face; }
     if (M.backstep) { // 西蒙跳步射击：5 秒一次；位移 = 按的方向 / 手动瞄的反方向 / 地上往后、空中往上
       const D = Math.hypot(input.ax || 0, input.ay || 0) >= 0.4 ? [input.ax, input.ay] : [(input.right ? 1 : 0) - (input.left ? 1 : 0), (input.down ? 1 : 0) - (input.up ? 1 : 0)], J = ST.jump;
@@ -611,7 +615,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (SWIFT && P.st === "plunge") { P.buf = "attack"; return; } // 下砸途中按的键先记着，落地马上出
     if (P.st === "attack") { P.queued = true; return; }
     if (P.st === "dodge") { /* 闪攻：闪避途中出刀（这一刀不回血） */ emberBurst(); const vx = P.vx || P.face * 400, vy = P.vy; startMove("dash"); P.vx = vx; P.vy = vy * 0.5; P.dashAtk = true; P.dashSkip = new Set(P.dodgeHit); if (P.dodgeHit) P.hitSet = P.dodgeHit; sfx.swing(false, char.id); return; }
-    if (!canAct()) return;
+    if (!canAct() || (char.beat && beatWait(P))) return;
     if (!P.ground) return startMove("air");
     startMove("l1");
   }
@@ -819,7 +823,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
     if (S.big && NT.D.most) dmg = Math.min(dmg, Math.round(P.max * NT.D.most)); /* 归弃：再狠的一下也最多掉四成血，不会满血被秒 */
     if (P.shield > 0) { P.shield--; P.inv = 0.6; text(P.x, P.y - 100, "月之盾", "#f3e9cc", true); burst(P.x, P.y - 40, "#f3e9cc", 16, 200, 0); return; }
-    if (P.armorT > 0 || (K && K.armored && K.armored()) || (!SWIFT && P.st === "attack" && (P.move !== "heavy" || S.mods.s_armor))) { // 霸体：挨打照样掉血，但不会被打断
+    if (P.armorT > 0 || (K && K.armored && K.armored()) || (!SWIFT && P.st === "attack" && (P.move !== "heavy" || S.mods.s_armor || slamArmor(P, P.M)))) { // 霸体：挨打照样掉血，但不会被打断
       P.hp -= dmg; P.inv = 0.3; P.regen = 0; S.shake = 5; B.lost(dmg);
       burst(P.x, P.y - 40, "#ff6b7a", 8, 200); paid(P, dmg); num(P.x, P.y - 90, dmg, "hit", { pre: "-" });
       if (P.hp <= 0) fallen();
@@ -911,7 +915,7 @@ export function createGame(canvas, char, hooks = {}) {
     const P = p();
     if (char.recorder && dmg > 0 && !noRec && f._recAct !== P.act) { f._recAct = P.act; f.records = Math.min(char.recorder, (f.records || 0) + 1); } // 闲材：打出伤害就点蜡烛（大招不算），同一个动作对同一个敌人只点一根
     const main = !fixed || kit, more = main ? S.mods.crit + B.crit(f) : 0; /* 天赋只认 main：普攻、重击、大招、手下；下砸这种固定伤害不算 */
-    const cnt = main && S.mods.counter && P.st !== "dodge" && (P.counterT > 0 || (P.cntAct === P.act && P.st === "attack" && P.M && P.M.multi)); if (cnt) { P.counterT = 0; P.cntAct = P.act; } /* 天赋·闪反：闪完第一刀必暴击（一刀分三段的，三段都暴击） */
+    const cnt = main && S.mods.counter && P.st !== "dodge" && (P.counterT > 0 || (P.cntAct === P.act && P.st === "attack" && P.M && P.M.multi && !P.M.twin)); if (cnt) { P.counterT = 0; P.cntAct = P.act; } /* 天赋·闪反：闪完第一刀必暴击（一刀分三段的，三段都暴击） */
     const rate = fixed ? (more > 0 || (main && S.mods.critD) ? 0.12 + more : 0) : 0.12 + more; /* 伤害写死的（潮琳的水弹……）本来不暴击，拿了暴击类的天赋才开始算 */
     const k = main ? B.boost(f) * (K && K.boost ? K.boost(f) : 1) : 1, crit = cnt || (rate > 0 && Math.random() < rate), cm = crit ? 1.6 + S.mods.critD : 1;
     if (!fixed) dmg = Math.round(dmg * k * cm * rand(0.9, 1.1)); else if (k * cm !== 1) dmg = Math.max(1, Math.round(dmg * k * cm));
@@ -1019,6 +1023,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (K && K.tick) K.tick(dt, moving);
     B.tick(dt, moving); /* 天赋：法术、道具、身上的状态 */
     if (RANGED && input.heavyHeld && canAct() && (P.st === "idle" || P.st === "run" || P.st === "jump")) { if (char.joy) { if (!(P.joy && P.joy.hold > 0)) doAttack(); } else if (P.bsCd > 0) doAttack(); else startMove("heavy"); } /* 喜灵：按住只连着丢球，瞬移要重新按；瞬移完等一小会儿才开始丢，点一下不会把换位后的两颗白丢了 */ // 西蒙按住重击：跳步射击 5 秒一次，冷却中一直普通射箭
+    if (P.beatTap && beatDue(P)) doAttack(); /* 塞连斯：点早了的那一下，到点就出 */
     if (P.heavyGap > 0) { // 塞连斯三连砍之间的空档
       P.heavyGap -= dt;
       if (P.heavyGap <= 0) { P.heavyGap = 0; if (input.heavyHeld && P.ground && (P.st === "idle" || P.st === "run")) startMove("heavy"); }
@@ -1029,8 +1034,9 @@ export function createGame(canvas, char, hooks = {}) {
       if (moving) { P.vx = moving * spd; P.face = moving; if (P.ground) P.st = "run"; }
       else { P.vx *= P.ground ? 0.0 : 0.9; if (P.ground) P.st = "idle"; }
     } else if (P.st === "attack") {
-      const M = P.M || mv(P.move);
-      if (P.move === "dash") { P.vx *= Math.pow(0.08, dt); } // 闪攻：带着冲刺的速度滑出去
+      let M = P.M || mv(P.move);
+      if (M.rush && rushStep(P, M, dt, S.foes.filter((f) => f.st !== "dead" && !f.under && f.y > P.y - 90 && f.y - f.h < P.y), (f) => (f.w || 40) / 2)) { /* 未结突刺：正在往前冲 */ }
+      else if (P.move === "dash") { P.vx *= Math.pow(0.08, dt); } // 闪攻：带着冲刺的速度滑出去
       else if (M.backstep) { P.vx *= Math.pow(0.12, dt); } // 后跳：顺着惯性往后滑
       else if (SWIFT) { // 灵动型：边砍边走、随时转身
         if (moving) { P.vx = moving * spd * (M.shoot ? 0.55 : 0.85); if (!P.faceLock) P.face = moving; } else P.vx *= Math.pow(0.002, dt);
@@ -1044,10 +1050,12 @@ export function createGame(canvas, char, hooks = {}) {
         let i = M.hits.findIndex((h0) => P.t >= h0 && P.t <= h0 + M.win);
         if (M.fast && P.hitIdx + 1 < M.hits.length && P.t >= M.hits[P.hitIdx + 1]) i = P.hitIdx + 1; /* 一帧跨过了一整段：一帧补一段 */
         active = i >= 0;
-        if (i >= 0 && i !== P.hitIdx) { P.hitIdx = i; P.hitSet = new Set(P.move === "dash" ? P.dashSkip : null); /* 闪过去已经自动挨过一刀的人，分段的闪攻（未结）不再打 */ if (!M.noLunge) P.slashed = false; if (P.ground && !M.noLunge) P.vx = P.face * 120; }
+        if (i >= 0 && i !== P.hitIdx) { P.hitIdx = i; P.hitSet = new Set(P.move === "dash" ? P.dashSkip : null); /* 闪过去已经自动挨过一刀的人，分段的闪攻（未结）不再打 */ if (!M.noLunge) P.slashed = false; if (P.ground && !M.noLunge && !M.twin) P.vx = P.face * 120;
+          if (M.twin) P.enDone = false; /* 尘洛：两下各攒各的能量 */
+          if (i === M.slam) { S.shake = Math.max(S.shake, 10); sfx.land(true); } }
       }
-      if (P.move === "heavy" && S.mods.w_pierce && !P.pgo && P.t >= M.a0) { P.pgo = true; P.lg = null; P.lungeT = 0.17; P.lungeV = P.face * 1030; } /* 天赋·穿心：刺出去的同时往前冲 */
       if (M.shoot && !P.shot && P.t >= M.a0) { P.shot = true; fireArrow(M); } // 西蒙：到点放箭
+      if (active && M.dmgs) M = segOf(M, P.hitIdx); /* 塞连斯：这一下多疼、砸多远 */
       if (active && !M.shoot) {
         const back = M.both ? M.rx : SWIFT ? 10 : 40; /* both：前后一起打（霍纳） */ // 身后的判定：塞连斯的剑能扫到自己身后一小段
         const x0 = P.face > 0 ? P.x - back : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + back;

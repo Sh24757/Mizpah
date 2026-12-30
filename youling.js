@@ -1,12 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798647458";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798647458";
-import { questSay, QUEST_INFO } from "./quests.js?v=1798647458";
-import { SPELLS } from "./spells.js?v=1798647458";
-import { ownOf } from "./talents.js?v=1798647458";
-import { keysFor, keyName } from "./keybinds.js?v=1798647458";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798647458";
-import { STORY_OPEN } from "./switches.js?v=1798647458";
-import { h } from "./util.js?v=1798647458";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798648159";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798648159";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798648159";
+import { SPELLS } from "./spells.js?v=1798648159";
+import { ownOf } from "./talents.js?v=1798648159";
+import { keysFor, keyName } from "./keybinds.js?v=1798648159";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798648159";
+import { STORY_OPEN } from "./switches.js?v=1798648159";
+import { h } from "./util.js?v=1798648159";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -369,7 +369,7 @@ const RULES=[
     c=>{
       c.state.style="1";
       if(/最强|哪个强/.test(c.q)) return c.say("没有最强的，只有最熟的。\n不过你要是想先挑个顺手的：近战还是远程？喜欢硬一点，还是灵活一点？",["我喜欢近战","我喜欢远程","肉一点的"]);
-      return c.say("看你喜欢怎么打。\n不花源晶的有乐尼、未结、塞连斯：乐尼灵活，塞连斯一刀顶两刀，未结伤害高但血少。\n想远远打就攒源晶换西蒙或潮琳，想站得住就看岩心、高尔德。",["我喜欢近战","我喜欢远程","肉一点的"],"train");
+      return c.say("看你喜欢怎么打。\n不花源晶的有乐尼、未结、塞连斯：乐尼灵活，塞连斯三连重砍越砍越重，未结伤害高但血少。\n想远远打就攒源晶换西蒙或潮琳，想站得住就看岩心、高尔德。",["我喜欢近战","我喜欢远程","肉一点的"],"train");
     },
     ["我该玩谁","选什么角色好","新手用哪个"]),
   R("newest",c=>!c.hero&&!c.people.length&&/新(出的?|来的|上的)?(角色|人物|英雄)|最新.{0,4}(角色|人物|英雄)|刚出的.{0,3}(角色|人物)/.test(c.q)&&!/皮肤/.test(c.q),

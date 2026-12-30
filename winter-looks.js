@@ -1,9 +1,9 @@
 /* 冬天的皮肤（2026-12-28，站长：「先搞皮肤比较不错」）。骨架、动作、判定都不动，只换样子；画法和 rig-looks.js 一样，坐标见那边最上面。
    这里是喜灵的「糖霜」，登记名 xiling-winter，皮肤代号 winter（skins.js 的 SKIN_INFO）；闲材的「雪兔」在 winter-hare.js。糖拐杖、铃铛画在 xiling.js（th = "winter"），手里的、插在地上的、丢出去的都跟着换。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798647458";
-import { caneShape } from "./xiling.js?v=1798647458";
-import { driftFx, gift, sweet, RAGW } from "./winter-fx.js?v=1798647458";
-import { ballOf } from "./classic.js?v=1798647458";
+import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798648159";
+import { caneShape } from "./xiling.js?v=1798648159";
+import { driftFx, gift, sweet, RAGW } from "./winter-fx.js?v=1798648159";
+import { ballOf } from "./classic.js?v=1798648159";
 
 const path = (() => { const m = new Map(); return (d) => { let p = m.get(d); if (!p) m.set(d, p = new Path2D(d)); return p; }; })();
 function rags(g, x, y, w, h, z) {

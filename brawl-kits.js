@@ -10,9 +10,9 @@
      tick 每一帧；hurt 挨打前（改 h.dmg，返回 false = 这一下不算）；deal 打中以后；mul 伤害倍数；down 要倒下时（返回 true = 没倒）
      wantSup 人机什么时候放大招（返回 [角度, 落点偏移]），wantDash 人机什么时候用妙具（in 冲上去 / out 躲开），wantAgain 人机什么时候按第二下，againSay 第二下叫什么
    E 是 brawl.js 给的工具箱（打扇形、打一条线、丢东西、地上留一片、击退、眩晕、减速、灼烧、护盾、特效……），画特效的小函数在 brawl-fx.js。 */
-import * as F from "./brawl-fx.js?v=1798647458";
-import { WRATH_DEF } from "./yangu.js?v=1798647458";
-import { SCRIBE_DEF } from "./meimo.js?v=1798647458";
+import * as F from "./brawl-fx.js?v=1798648159";
+import { WRATH_DEF } from "./yangu.js?v=1798648159";
+import { SCRIBE_DEF } from "./meimo.js?v=1798648159";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, cos = Math.cos, sin = Math.sin, { ink, out } = F;
 const HAND = 27; /* 出手的地方离地多高 */
@@ -332,13 +332,13 @@ const burning = (u) => u.k.cuts > 0 || u.k.hotT > 0;
 const RED = ["#ffe9d2", "#ff6a3c"], CLAY = ["#fff4dc", "#d8a25a"];
 const rage = (E, u, v) => { if (burning(u)) return; u.k.wrath = Math.min(100, (u.k.wrath || 0) + v); if (u.k.wrath < 100) return; u.k.cuts = 3; E.tag(u, "忍无可忍", "#ff9d6e", true); E.snd(u)?.empower(); E.fx({ t: 0.5, draw: (g, k) => F.shock(g, u.x, u.y, 80, k, "#ff6a3c", 8, 30) }); };
 kit("yangu", {
-  hp: 4500, spd: 234, reload: 1.15, need: 5, dash: 5, reach: 146, range: 104, supT: [0.78, 0.3, 0.46],
-  aim: { atk: { k: "arc", r: 146, a: 1.8 }, sup: { k: "line", r: 240, w: 46 } },
-  say: { atk: ["三刀", "长刀左右各一刀，第三刀从上往下劈"], dash: ["戏刃", "往前一步，抬手，一刀真伤：少掉血的本事和护盾都不管用。砍到人，自己多三成血的护盾"], sup: ["止戈", "回三成血，向前一刀真伤把人砍退，怒气越多越痛；砍完怒气回满，5 秒里普攻全是真伤。晕着也能放，放了就醒。塞连斯打不死的时候也砍得死"], trait: ["忍", "挨打攒怒气，1.5 秒没出手再挨打攒得更快；攒满以后，接下来打中的 3 刀变成真伤。真伤打重装翻倍"] },
+  hp: 4500, spd: 234, reload: 1.15, need: 5, dash: 5, reach: 172, range: 122, supT: [0.78, 0.3, 0.46],
+  aim: { atk: { k: "arc", r: 172, a: 1.8 }, sup: { k: "line", r: 240, w: 46 } },
+  say: { atk: ["三刀", "长刀左右各一刀，第三刀从上往下劈。比塞连斯的重剑还够得远"], dash: ["戏刃", "往前一步，抬手，一刀真伤：少掉血的本事和护盾都不管用。砍到人，自己多三成血的护盾"], sup: ["止戈", "回三成血，向前一刀真伤把人砍退，怒气越多越痛；砍完怒气回满，5 秒里普攻全是真伤。晕着也能放，放了就醒。塞连斯打不死的时候也砍得死"], trait: ["忍", "挨打攒怒气，1.5 秒没出手再挨打攒得更快；攒满以后，接下来打中的 3 刀变成真伤。真伤打重装翻倍"] },
   time: (u, n) => (n === 2 ? { t: 0.44, a0: 0.14, a1: 0.25, lock: 0.36 } : { t: 0.32, a0: 0.08, a1: 0.17, lock: 0.24 }),
   begin(E, u) { u.k.actAt = E.S.time; },
   fire(E, u, a, n) {
-    const hot = burning(u), [c0, c1] = hot ? RED : CLAY, r = 146;
+    const hot = burning(u), [c0, c1] = hot ? RED : CLAY, r = 172; /* 146 → 172：能拉扯重装（2026-12-30） */
     if (n === 2) { E.fx({ t: 0.32, draw: (g, k) => F.chop(g, u.x, u.y, HAND, r * 1.04, a, k, 0.42, c0, c1) }); E.dust(u.x + cos(a) * r * 0.8, u.y + sin(a) * r * 0.8, 3); if (hot) E.fx({ t: 0.5, draw: (g, k) => F.cracks(g, u.x + cos(a) * r * 0.8, u.y + sin(a) * r * 0.8, 44, k, 7, "#5a4636", "#ff7a3c") }); } else swipe(E, u, a, r, 0.95, n === 1 ? -1 : 1, hot ? 0.42 : 0.3, c0, c1);
     const H = E.arc(u, a, r, n === 2 ? 1.3 : 1.8, { dmg: (n === 2 ? 620 : 540) * (hot ? 1.1 : 1), kb: n === 2 ? 220 : 90, heavy: n === 2 || hot, pure: hot, tank: WRATH_DEF.tank, ...(u.k.hotT > 0 ? { noLock: true, charge: 0 } : null) }); /* 止戈之后那 5 秒不攒大招 */
     if (u.k.hotT > 0) return; if (hot && H.length) { u.k.cuts--; u.k.wrath = u.k.cuts * 100 / 3; } else if (H.length) rage(E, u, 8);

@@ -10,18 +10,18 @@
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
 //   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
-import { ribbonFx, popFx } from "./winter-fx.js?v=1798647458";
-import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798647458";
-import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798647458";
-import { garland, wreath } from "./winter-deer-fx.js?v=1798647458";
-import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798647458";
-import { wheatArc, digUp, inkLine } from "./harvest-yangu-fx.js?v=1798647458";
-import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=1798647458";
-import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798647458";
-import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798647458";
-import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798647458";
-import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798647458";
-import { restHold } from "./holds.js?v=1798647458";
+import { ribbonFx, popFx } from "./winter-fx.js?v=1798648159";
+import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798648159";
+import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798648159";
+import { garland, wreath } from "./winter-deer-fx.js?v=1798648159";
+import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798648159";
+import { wheatArc, digUp, inkLine } from "./harvest-yangu-fx.js?v=1798648159";
+import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=1798648159";
+import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798648159";
+import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798648159";
+import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798648159";
+import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798648159";
+import { restHold } from "./holds.js?v=1798648159";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -114,7 +114,7 @@ const STYLE = {
   },
   /* 尘洛：杖头当笔，在面前画一个图，画完推出去。普攻一三角、普攻二菱形、第三下八角星 */
   chenluo: {
-    l1: { hit: 1.25, glyph: 3 }, l2: { hit: 1.25, glyph: 4 }, l3: { hit: 1.25, glyph: 8 }, air: { hit: 1.25, glyph: 3, tuck: 0.7 },
+    l1: { hit: 1.25, glyph: 3 }, l2: { hit: 1.25, glyph: 4 }, l3: { hit: 1.25, glyph: 8 }, air: { hit: 1.25, glyph: 3, tuck: 0.7 }, air2: { hit: 1.25, glyph: 4, tuck: 0.7 },
     dash: { cut: [1, 1.7], k: [[1, 30, 14, -20, 30, 0, 2, 1, 60, 12], [1.35, 0, 21, 0, 32, 5, 2, 1.15, 70, 13], [2, 0, 21, 0, 28, 6, 2, 1.15, 70, 13]] },
     heavy: "l3",
     grab: { hit: 1.12, cut: [0.8, 3], k: [[0.7, 160, 11, -30, -10, -6, 0, 0.6, 70, 13], [1.15, 0, 22, 0, 20, 12, 0, 1.1, 80, 13], [1.8, 0, 22, 0, 20, 13, 0, 1.1, 80, 13], [2.25, 40, 11, -50, 0, 3, 0, 0.6, 60, 12]] },
@@ -279,7 +279,9 @@ const phase = (t, a0, a1, T) => t < a0 ? t / Math.max(a0, 1e-3) : t < a1 ? 1 + (
 const bend = (u, h) => u <= 1 ? u * h : u <= 2 ? h + (u - 1) * (2 - h) : u, straight = (x, h) => x <= h ? x / h : x <= 2 ? 1 + (x - h) / (2 - h) : x;
 const timeAt = (u, a0, a1, T) => u <= 1 ? u * a0 : u <= 2 ? a0 + (u - 1) * (a1 - a0) : a1 + (u - 2) * (T - a1);
 
+const TWIN = { l1: ["l1", "l2"], l2: ["l2", "l3"], l3: ["l2", "l3"], air: ["air", "air2"] };
 function pick(S, move, M) {
+  if (M && M.twin) return TWIN[move] || TWIN.l1; /* 尘洛：一次普攻画两个图 */
   let n = M && M.grab ? "grab" : M && M.cmd ? "cmd" : M && M.ram ? "ram" : move === "l4" ? (S.l4 ? "l4" : "heavy") : move, m = S[n];
   if (n === "ram" && !m) return null;
   if (!m) m = S.l1;
@@ -316,7 +318,7 @@ export function strikeOf(ch, move, M, t, o = {}) {
   let last = true;
   if (Array.isArray(m)) { /* 塞连斯三连：每一下用普攻里的一招，前一下的收尾接后一下的起手 */
     const H = M.hits || [a0], w = M.win || 0.1; let i = 0; while (i < H.length - 1 && t >= H[i] + w) i++;
-    const sub = (j) => S[m[j % m.length]]; t0 = i ? H[i - 1] + w : 0; if (i) { from = finish(keyed(sub(i - 1), 2), sub(i - 1), ground); }
+    const sub = (j) => S[m[j % m.length]]; t0 = i ? H[i - 1] + w : 0; if (i) { from = sub(i - 1).glyph ? draws(sub(i - 1), 2, ground, o.len || 35) : finish(keyed(sub(i - 1), 2), sub(i - 1), ground); }
     a0 = H[i] - t0; a1 = a0 + w; last = i === H.length - 1; T = last ? T - t0 : a1 + 0.001; m = sub(i);
   }
   const hit = m.hit || 1, beat = (time) => bend(phase(time - t0, a0, a1, T), hit), stop = mem && mem.sc != null ? mem.sc : Infinity;
@@ -410,6 +412,22 @@ function rocks(g, x, y, age, n, col, col2, pow = 1) {
 /* 地上的裂纹 */
 function crack(g, x, age, life, w, col) { const k = 1 - age / life; if (age < 0 || k <= 0) return; const e = out(clamp(age / 0.06, 0, 1)); see(g, k * 0.9); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (const [d, y] of [[1, 3], [-0.7, 4], [0.5, 7], [-0.35, 7.5]]) { g.moveTo(x, 1); g.lineTo(x + d * w * 0.35 * e, y * 0.4); g.lineTo(x + d * w * 0.6 * e, y); g.lineTo(x + d * w * e, y * 0.7 + 1); } g.stroke(); }
 
+/* 塞连斯重击第三下：从剑砸到的地方，一排石头往前掀到 far 那么远（判定砸多远就画多远），上面推着一道气浪 */
+function quake(g, x0, age, far, C, col = ["#8f8474", "#c9bda6", "#cdbfa8", "#fff4e2", "#ffb98a", "#c23a36"]) {
+  const life = 0.42; if (age < 0 || age > life) return; const k = age / life, run = out(clamp(age / 0.16, 0, 1)), end = far + 8, n = 6;
+  for (let i = 0; i < n; i++) { const p = i / (n - 1), t0 = p * 0.09, b = age - t0; if (b < 0) continue; const x = lerp(x0 - 6, end - 6, p), h = out(clamp(b / 0.06, 0, 1)) * (1 - smooth(clamp((b - 0.16) / 0.16, 0, 1))), H = (30 - Math.abs(p - 0.35) * 18) * h, w = 8 + rnd(i) * 3;
+    see(g, 1); g.fillStyle = col[0]; g.beginPath(); g.moveTo(x - w, 1); g.lineTo(x + 4, -H); g.lineTo(x + w, 1); g.fill(); g.fillStyle = col[1]; g.beginPath(); g.moveTo(x - w, 1); g.lineTo(x + 4, -H); g.lineTo(x, 1); g.fill(); }
+  const x = lerp(x0, end, run); g.lineCap = "round";
+  for (const [d, c, w, al] of [[0, col[3], 4, 0.95], [-9, col[4], 7, 0.55], [-20, col[5], 9, 0.35]]) { see(g, al * (1 - k)); g.strokeStyle = c; g.lineWidth = w * (1 - k * 0.6); g.beginPath(); g.ellipse(x + d - 12, 0, 14, 46 + 14 * run, 0, -Math.PI / 2, 0); g.stroke(); }
+  dust(g, x - 8, age, 0.38, col[2], 1.3);
+}
+/* 未结突刺：冲过去的时候身后拖几道风 */
+function gust(g, f, C) {
+  const a = f.abs - f.a0, len = f.a1 - f.a0; if (a < 0 || a > len + 0.12) return; const k = a < len ? 1 : 1 - (a - len) / 0.12, L = Math.min(1, a / 0.08) * 105;
+  [[-72, 0.7, 2.6], [-55, 1, 5], [-38, 0.85, 3.4], [-20, 0.6, 2.4]].forEach(([y, l, w], i) => { const x = 4 - (i % 2) * 10; lance(g, [x, y], Math.PI, L * l * (0.85 + 0.15 * Math.sin(f.abs * 60 + i)), w * k * 2, i === 1 ? "#ffffff" : C.glow, 0.6 * k, 0.25); });
+  if (f.ground) dust(g, -14, a % 0.2, 0.2, "#cfd8e6", 0.6);
+}
+
 const FX = {
   /* 阔剑：一整片弯月，外沿一道亮边 */
   sword: { back(g, f, C) {
@@ -429,7 +447,7 @@ const FX = {
   great: { back(g, f, C) {
     const R = track(f, 24, f.m.cut, false, 0.16); if (!R) return;
     sheet(g, R, 0.8, 6, "#c23a36", 0.42); const { O } = sheet(g, R, 0.6, 6, "#ffb98a", 0.55); sheet(g, R, 0.3, 6, "#fff4e2", 0.85); edge(g, O, 0.3, "#ffffff", 3.4, R.k);
-  }, front(g, f) { if (!f.ground) return; if (f.m.slam) { const a = f.abs - f.time(f.m.slam), x = tipOf(f.at(f.time(f.m.slam + 0.02)), f.L)[0] - 4; crack(g, x, a, 0.42, 30, "#2b2420"); dust(g, x, a, 0.36, "#cdbfa8", 1.25); rocks(g, x, -4, a, 5, "#8f8474", "#c9bda6", 0.8); } else { const a = f.abs - f.time(1.2), q = f.at(f.abs); dust(g, q.x + 10 - 26 * Math.min(1, a * 3), a, 0.24, "#cdbfa8", 0.6); } } },
+  }, front(g, f, C) { if (!f.ground) return; if (f.m.slam) { const a = f.abs - f.time(f.m.slam), x = tipOf(f.at(f.time(f.m.slam + 0.02)), f.L)[0] - 4; if (f.M.dmgs) quake(g, x, a, f.M.slamRx, C); crack(g, x, a, 0.42, f.M.dmgs ? 58 : 30, "#2b2420"); dust(g, x, a, 0.36, "#cdbfa8", 1.25); rocks(g, x, -4, a, 5, "#8f8474", "#c9bda6", 0.8); } else { const a = f.abs - f.time(1.2), q = f.at(f.abs); dust(g, q.x + 10 - 26 * Math.min(1, a * 3), a, 0.24, "#cdbfa8", 0.6); } } },
   /* 弓：放箭那一下，弓前面荡开一圈气 */
   bow: { front(g, f, C) {
     const age = f.t - f.a0; if (age < 0 || age > 0.16) return; const k = age / 0.16, q = f.at(f.abs), h = handOf(q), a = q.w, big = f.move === "l3" || f.move === "heavy", c = go(h, a, 12 + 26 * out(k));
@@ -640,7 +658,7 @@ const PETALS = {
     const R = track(f, 24, f.m.cut, false, 0.17), S = STYLE.selians, big = !!f.m.slam, hv = f.move === "heavy", c = cutOf(C), n = hv ? (f.m === S.l1 ? 2 : f.m === S.l2 ? 3 : 0) : f.m === S.l2 ? 1 : 0; if (!R) return;
     sheet(g, R, 0.74, 7, c[0], 0.42); const { O } = sheet(g, R, 0.5, 7, c[1], 0.78); sheet(g, R, 0.2, 7, c[2], 0.95); edge(g, O, 0.3, "#ffffff", 2.8, R.k * 0.95); see(g, 1); petalArc(g, C, O, R.k, f.abs, n, big);
   },
-  front(g, f) { if (!f.ground) return; if (f.m.slam) { const a = f.abs - f.time(f.m.slam), x = tipOf(f.at(f.time(f.m.slam + 0.02)), f.L)[0] - 4; crack(g, x, a, 0.42, 30, "#33402c"); dust(g, x, a, 0.34, "#c9d3b4", 1.1); } else { const a = f.abs - f.time(1.2), q = f.at(f.abs); dust(g, q.x + 10 - 26 * Math.min(1, a * 3), a, 0.24, "#c9d3b4", 0.55); } }
+  front(g, f, C) { if (!f.ground) return; if (f.m.slam) { const a = f.abs - f.time(f.m.slam), x = tipOf(f.at(f.time(f.m.slam + 0.02)), f.L)[0] - 4; if (f.M.dmgs) { const c = cutOf(C); quake(g, x, a, f.M.slamRx, C, ["#66794f", "#a9c07c", "#c9d3b4", c[2], c[1], c[0]]); } crack(g, x, a, 0.42, f.M.dmgs ? 58 : 30, "#33402c"); dust(g, x, a, 0.34, "#c9d3b4", 1.1); } else { const a = f.abs - f.time(1.2), q = f.at(f.abs); dust(g, q.x + 10 - 26 * Math.min(1, a * 3), a, 0.24, "#c9d3b4", 0.55); } }
 };
 /* 「丰年」：刀走过的地方是一片麦浪；第三刀铲出红薯；戏刃是木匠弹墨线，线多长刀就打多远（f.M.rx） */
 const GRAIN = {
@@ -667,7 +685,7 @@ FX.orb = {
 };
 /* 画特效。坐标：脚底 0、朝右（和身体一样）。back = 在人后面（刀光），front = 在人前面（火花、碎石、线） */
 export function strikeFx(g, layer, q, C) {
-  const f = q && q.fx, e = f && FX[f.kind]; if (!e || !e[layer]) return;
+  const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : e; if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }

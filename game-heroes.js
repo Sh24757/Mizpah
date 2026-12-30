@@ -6,22 +6,22 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798647458"; /* 高尔德的「守岁」 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798647458";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798647458";
-import { mendOf } from "./pulis.js?v=1798647458";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798647458";
-import { skinOf } from "./skins.js?v=1798647458";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798647458";
-import { sledPose } from "./winter-sled.js?v=1798647458";
-import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798647458"; /* 普利斯的「暖绒」 */
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798647458"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798647458";
-import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798647458"; /* 梅墨 */
-import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798647458"; /* 霍纳 */
-import { dashPose } from "./moves.js?v=1798647458";
-import { KEEP } from "./cloud.js?v=1798647458";
-import { sfx } from "./sfx.js?v=1798647458";
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798648159"; /* 高尔德的「守岁」 */
+import { guardMv, drawWall } from "./gaoerde.js?v=1798648159";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798648159";
+import { mendOf } from "./pulis.js?v=1798648159";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798648159";
+import { skinOf } from "./skins.js?v=1798648159";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798648159";
+import { sledPose } from "./winter-sled.js?v=1798648159";
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798648159"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798648159"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798648159";
+import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798648159"; /* 梅墨 */
+import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798648159"; /* 霍纳 */
+import { dashPose } from "./moves.js?v=1798648159";
+import { KEEP } from "./cloud.js?v=1798648159";
+import { sfx } from "./sfx.js?v=1798648159";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -86,7 +86,8 @@ function stoneKit(char, A) {
     heavy(down) {
       const P = A.P();
       if (!down || constT > 0) return true;
-      if (empCd > 0 || empT > 0) return true;
+      if (empCd > 0) { if (tip <= 0) { tip = 0.6; A.text(P.x, P.y - 118, `强化 ${empCd.toFixed(1)}`, "#d8c79a"); } return true; }
+      if (empT > 0) return true;
       if (!(freeSt(P) || P.st === "attack")) return true;
       empCd = A.cd(K.empCd); empT = K.emp; A.text(P.x, P.y - 120, "强化", char.colors.glow); A.burst(P.x, P.y - 45, char.colors.glow, 10, 160);
       return true;
@@ -94,7 +95,7 @@ function stoneKit(char, A) {
     start(name, M) {
       if (name === "heavy") return M;
       empOn = empT > 0; empHit = false;
-      if (empOn) { empT = 0; return { ...M, dmg: M.dmg * K.empDmg, cc: false, t: M.a1 + A.cd(A.m().y_fast ? 0.4 : K.empRec) }; } /* 天赋·收放自如；后摇比强化的冷却还长，所以「疾咏」对他是缩短后摇 */
+      if (empOn) { empT = 0; return { ...M, dmg: M.dmg * K.empDmg, cc: false, t: M.a1 + A.cd(A.m().y_fast ? 0.4 : K.empRec) }; } /* 天赋·收放自如；「疾咏」对他是冷却、后摇都缩短 */
       return M; /* 普攻后摇和竞技场一样，看 moves.js 的 TANK_REC */
     },
     melee() {
@@ -120,11 +121,6 @@ function stoneKit(char, A) {
         if (constT <= 0) { constT = 0; const sh = Math.round(P.max * K.shield); A.addLayer(P, sh, 5); A.text(P.x, P.y - 125, "护盾 +" + sh, "#e9f2ff", true); if (A.m().y_quake) quake(); }
       }
       idle -= dt; if (idle <= 0 && b > 0) b = Math.max(0, b - 12 * dt);
-      /* 按住重击：自动强化并挥剑，收招后还按着就接下一刀 */
-      if (A.input.heavyHeld && P.ground && (P.st === "idle" || P.st === "run") && !(constT > 0)) {
-        if (!(empT > 0) && !(empCd > 0)) { empCd = A.cd(K.empCd); empT = K.emp; A.text(P.x, P.y - 120, "强化", char.colors.glow); }
-        if (empT > 0) A.attack();
-      }
     },
     hurt(dmg, fromX, src) {
       const P = A.P();
@@ -148,7 +144,7 @@ function stoneKit(char, A) {
         ctx.beginPath(); ctx.ellipse(x, P.y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
       }
     },
-    hud(ctx, x, y) { bar(ctx, x, y, 110, b / 100, "#c9a96a", `不动如岩 减伤 ${Math.round(cut() * b)}%`); }
+    hud(ctx, x, y) { bar(ctx, x, y, 110, b / 100, "#c9a96a", `不动如岩 减伤 ${Math.round(cut() * b)}%${empT > 0 ? " · 强化 " + empT.toFixed(1) : empCd > 0 ? " · 强化冷却 " + empCd.toFixed(1) : ""}`); }
   };
 }
 

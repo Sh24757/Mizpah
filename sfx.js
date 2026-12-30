@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798647458";
+import { touchSet } from "./sync.js?v=1798648159";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();
@@ -485,7 +485,7 @@ export function watchFighter(f, mode = "local") {
     else if (R && st === "chase") S().dash(id);
   }
   if (R && st === "attack" && (ps !== "attack" || now.move !== p.move || (now.nt != null && p.nt != null && now.nt < p.nt - 0.05)) && !(f.char.style === "ranged" || f.char.tide)) S().swing(now.move === "heavy", id); /* 联机对手 / 回放：出招那一下放挥刀声（射箭、水弹看飞出去的东西） */
-  if (R && st === "attack" && ps === "attack" && now.move === p.move && now.hk > Math.max(1, p.hk)) S().swing(now.move === "heavy", id); /* 连着的第二、第三刀 */
+  if (R && st === "attack" && ps === "attack" && now.move === p.move && now.hk > Math.max(1, p.hk)) { S().swing(now.move === "heavy", id); if (f.char.combo && now.move === "heavy" && now.hk === 3) S().land(true); } /* 连着的第二、第三刀；塞连斯第三下砸地 */
   if (!R) { if (now.jumps > p.jumps && !now.gd) S().jump(id, now.jumps > 1); }
   else if (p.gd && !now.gd && st === "jump") S().jump(id, false);
   if (!R && !p.gd && now.gd && st !== "land" && p.vy > 520) S().land(false);

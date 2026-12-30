@@ -83,3 +83,46 @@ export function multiSplit(R, name, n) {
     multi: true, noLunge: true, dmg: R.dmg / n };
 }
 
+/* ===== 2026-12-30 站长改的三招（game.js、fighter.js 共用）=====
+   未结的重击「突刺」：抬手不变，刺出去的同时往前冲 rush.dist 那么远，把人往后推。rush.dmg 是没算对手减伤的伤害（强化、天赋照样乘）。
+   路上顶到人就贴着他推，不从他身上穿过去（天赋「穿心」through：冲得更远，一路穿过去） */
+export function rushMv(char, R) {
+  const H = char.rush, w = 0.17;
+  return { ...R, dmg: H.dmg / (char.stats.atk * 2), kb: H.kb, up: H.up, step: 0, a1: R.a0 + w, t: R.a0 + w + 0.17, rush: H.dist };
+}
+/* 冲的那一小段：自己定速度，返回 true = 这一帧别的走路、减速都不算。foes 只放挡得住路的（高低、前后对得上的），half(f) 半个身宽 */
+export function rushStep(e, M, dt, foes, half = () => 0) {
+  if (e.t < M.a0) { e.rushL = M.rush; return false; }
+  if (!(e.rushL > 0)) return false;
+  e.faceLock = true; e.lungeT = 0;
+  if (e.t > M.a1) { e.rushL = 0; e.vx = 0; return true; }
+  let go = Math.min(M.rush / Math.max(0.05, M.a1 - M.a0 - 0.01) * dt, e.rushL);
+  if (!M.through) for (const f of foes) { const d = (f.x - e.x) * e.face; if (d > 0) go = Math.min(go, Math.max(0, d - half(f) - 44)); }
+  e.rushL -= go; e.vx = dt > 0 ? e.face * go / dt : 0; return true;
+}
+
+/* 塞连斯的重击「越砍越重」：三下一下比一下疼，第三下砸地，把身前一片人震开。combo.hits 是竞技场里的伤害（那边坦克伤害 ×1.3，这里先除掉；不死长夜按同样的比例） */
+export function comboMv(char, L, m) {
+  const c = char.combo, k = 1 / (char.stats.atk * 2 * 1.3);
+  return { t: 1.12, hits: [0.18, 0.42, 0.72], win: 0.1, a0: 0.18, a1: 0.82, rx: L.rx * (m.rx || 1), ry: L.ry * (m.ry || 1), dmg: c.hits[0] * k, dmgs: c.hits.map((v) => v * k),
+    kb: 160, up: 0, step: 70, energy: 8, multi: true, cc: true, slam: 2, slamRx: c.reach, slamKb: c.kb, slamUp: c.up };
+}
+/* 一招里每一下不一样的：第 i 下用哪些数 */
+export const segOf = (M, i) => (!M.dmgs || i < 0 ? M : { ...M, dmg: M.dmgs[i], ...(i === M.slam ? { rx: M.slamRx, kb: M.slamKb, up: M.slamUp, big: true } : null) });
+/* 砸地那一下打不断：从第二下砍完举剑，到砸完 */
+export const slamArmor = (e, M) => !!(M && M.slam && M.hits) && e.t > M.hits[M.slam - 1] + M.win && e.t <= M.a1;
+
+/* 普攻定了几秒一下的人（塞连斯 beat: 0.6）：从这一下起手到下一下起手，砍中了也不能提前接。
+   beatNext 记下一下最早什么时候；用跳、闪取消了收招也得等到点，点早了先记着（beatTap，0.3 秒内到点就自动出） */
+export const BASIC_MV = /^(l[1-4]|air)$/;
+export const beatOf = (char, name) => (char.beat && BASIC_MV.test(name) ? char.beat : 0);
+export function beatWait(e) { if (!(e.beatNext > e.anim + 0.02)) return false; e.beatTap = e.anim + 0.3; return true; }
+export function beatDue(e) { if (!e.beatTap) return false; if (e.anim > e.beatTap || e.st === "hurt" || e.st === "stun") { e.beatTap = 0; return false; } if (e.beatNext > e.anim + 0.02 || !(e.st === "idle" || e.st === "run" || e.st === "jump")) return false; e.beatTap = 0; return true; }
+
+/* 尘洛：一次普攻打两下（twin）。两下都算完整的一下（各有各的命中、能量、停顿），打完整套才接得上下一次。
+   slow / late：不死长夜里两下隔得久一点、收招慢一点 */
+export function twinMv(char, R, name, slow = 0, late = 0) {
+  const gap = char.twin.gap + slow, rest = char.twin.rest + late; if (!/^(l[1-3]|air)$/.test(name)) return R;
+  const air = name === "air", a1 = R.a0 + gap + 0.08;
+  return { ...R, hits: [R.a0, R.a0 + gap], win: 0.08, a1, t: a1 + rest + (air ? 0.05 : 0), dmg: R.dmg * (air ? 0.65 : 1), multi: true, twin: true };
+}
