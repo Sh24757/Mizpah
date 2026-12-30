@@ -479,7 +479,7 @@ function windKit(char, A) {
 /* ---------------- 尘洛：被动 看透 / 怕死；重击 拆解；大招 复刻（怪没有大招：按怪的种类复刻成对应的六子大招，威力 70%） ---------------- */
 function analyzeKit(char, A) {
   const N = char.analyze, hit = hitter(A);
-  let sight = 0, grabCd = 0, steal = 0, copy = null, left = 0, copyT = 0, constT = 0, fastT = 0, tip = 0;
+  let sight = 0, grabCd = 0, steal = 0, copy = null, left = 0, copyT = 0, constT = 0, fastT = 0, tip = 0, cv = null; /* cv：刚按了复刻（「怪盗」看这个画信、画大帽子） */
   const fear = () => { const P = A.P(); return P.hp > 0 && P.hp < P.max * N.fear; };
   const KINDS = {
     seal: { name: "破魔", from: ["wisp", "tidecaller", "crow", "boss"] },
@@ -520,13 +520,13 @@ function analyzeKit(char, A) {
         const T = A.nearFoe(1400, true);
         if (!T) { A.text(P.x, P.y - 125, "附近没有能看透的", "#bfb59a"); return true; }
         copy = kindOf(T); copyT = N.copyT; left = A.m().n_twice ? 2 : 1; P.ultAt = P.anim;
-        A.text(P.x, P.y - 130, "复刻 · " + KINDS[copy].name, char.colors.glow, true); A.burst(T.x, T.y - T.h / 2, char.colors.glow, 14, 160, 0);
+        A.text(P.x, P.y - 130, "复刻 · " + KINDS[copy].name, char.colors.glow, true); if (!P._thief) A.burst(T.x, T.y - T.h / 2, char.colors.glow, 14, 160, 0); cv = { at: P.anim, kind: "read", x: T.x, y: T.y - T.h * 0.6 };
         return true;
       }
       const k = copy, p = A.m().n_more ? 1.4 : N.copyPow, first = left === (A.m().n_twice ? 2 : 1); /* 天赋·超越原版：威力 140% */
       if (--left > 0) copyT = Math.max(copyT, 6); else { copy = null; copyT = 0; } /* 天赋·留底：还能再放一次，不用再花能量 */
       if (first || left < 0) P.en = Math.max(0, P.en - 100); P.ultAt = P.anim;
-      S.flash = 0.18; S.shake = Math.max(S.shake, 7); sfx.skill(char.id); A.B().ult();
+      S.flash = 0.18; S.shake = Math.max(S.shake, 7); sfx.skill(char.id); A.B().ult(); cv = { at: P.anim, kind: k };
       A.text(P.x, P.y - 130, "复刻 · " + KINDS[k].name, char.colors.glow, true);
       S.parts.push({ ring: true, x: P.x, y: P.y - 40, vx: 0, vy: 0, g: 0, life: 0.35, col: char.colors.glow });
       if (k === "seal") {
@@ -554,11 +554,12 @@ function analyzeKit(char, A) {
       if (sight <= 0) { /* 看透：白躲一下 */
         if (A.m().n_sight) { const f = A.B().who(fromX, src); if (f) A.B().zap(f, A.ATK() * 1.5, { col: "#f2dc8a", kb: 170, up: 80, dir: Math.sign(f.x - P.x) || 1 }); } A.B().perfect(); /* 天赋·先看一步：躲开的同时反打一下 */
         sight = A.m().n_sight ? 2 : N.sightCd; P.inv = Math.max(P.inv, 0.3); A.gainEn(30); S.slow = 0.5; sfx.perfect();
-        A.text(P.x, P.y - 110, "看透 · 完美闪避", "#f2dc8a", true); A.burst(P.x, P.y - 40, "#f2dc8a", 14, 180, 0);
+        A.text(P.x, P.y - 110, "看透 · 完美闪避", "#f2dc8a", true); if (!P._thief) A.burst(P.x, P.y - 40, "#f2dc8a", 14, 180, 0);
         return null;
       }
       return dmg;
     },
+    thief: () => ({ sight, steal, copyT: copy ? copyT : 0, kind: copy, fear: fear(), cv }),
     drawOver(ctx, cam) {
       const P = A.P(), x = P.x - cam;
       if (constT > 0) { ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = "#d8c79a"; ctx.beginPath(); ctx.ellipse(x, P.y - 46, 34, 56, 0, 0, 7); ctx.fill(); ctx.restore(); }

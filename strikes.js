@@ -20,8 +20,10 @@ import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=179
 import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798606393";
 import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798606393";
 import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798606393";
+import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798606393";
 import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798606393";
 import { restHold } from "./holds.js?v=1798606393";
+import { skinOf } from "./skins.js?v=1798606393";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -119,6 +121,17 @@ const STYLE = {
     heavy: "l3",
     grab: { hit: 1.12, cut: [0.8, 3], k: [[0.7, 160, 11, -30, -10, -6, 0, 0.6, 70, 13], [1.15, 0, 22, 0, 20, 12, 0, 1.1, 80, 13], [1.8, 0, 22, 0, 20, 13, 0, 1.1, 80, 13], [2.25, 40, 11, -50, 0, 3, 0, 0.6, 60, 12]] },
     fx: "glyph"
+  },
+  /* 尘洛的「怪盗」：手杖一甩，牌从杖头飞出去。普攻一从下往前甩，普攻二反手往上挑，第三下转一圈再推；拆解是后手的白手套往前一伸，抓到了往回一缩 */
+  "chenluo-thief": {
+    l1: { hit: 1.12, cut: [0.84, 1.5], card: [3, 4], k: [[0.55, 146, 13, 196, -7, -4, 0, 0.45, 40, 14], [0.85, -70, 17, -118, -6, -1, 0, 0.5, 70, 14], [1.15, -8, 21, -6, 11, 7, 0, 0.95, 168, 19], [2.1, 6, 20, 14, 10, 8, 0, 0.9, 172, 18]] },
+    l2: { hit: 1.12, cut: [0.6, 1.5], card: [4, 8], up: 1, k: [[0.55, 74, 13, 118, 15, -2, 0, 0.75, 40, 13], [0.85, 40, 17, 62, 9, 2, 0, 0.75, 90, 14], [1.15, -10, 21, -14, -2, 6, 0, 0.75, 155, 18], [2.1, -34, 19, -52, -6, 6, 0, 0.65, 160, 17]] },
+    l3: { hit: 1.2, cut: [0.4, 1.7], card: [3, 8, 4], k: [[0.4, -96, 19, -92, -8, -3, 0, 0.35, 150, 14], [0.85, -80, 20, -300, -8, -3, -2, 0.35, 160, 16], [1.2, -4, 22, -362, 16, 11, 0, 1.15, 180, 20], [2.2, 0, 21, -356, 15, 12, 0, 1.1, 180, 20]] },
+    air: { hit: 1.12, cut: [0.75, 1.6], card: [3, 4], k: [[0.5, -128, 17, -170, -6, 0, 0, 0.3, 40, 15, { tuck: 0.8 }], [1.15, 14, 21, 20, 12, 3, 0, 0.4, 170, 19, { tuck: 0.7 }], [2, 40, 19, 52, 16, 3, 0, 0.4, 175, 18, { tuck: 0.6 }]] },
+    dash: { cut: [1.1, 1.7], card: [8, 3], k: [[1, -150, 16, -178, 36, 0, 3, 1.1, 20, 15], [1.4, 0, 21, 0, 34, 6, 3, 1.25, 178, 19], [2, -6, 21, -12, 28, 7, 2, 1.2, 178, 19]] },
+    heavy: "l3",
+    grab: { hit: 1.1, k: [[0.65, 150, 14, 214, -9, -6, 0, 0.6, 150, 9], [1.1, 172, 18, 200, 22, 12, 0, 1.2, -4, 22], [1.8, 172, 18, 198, 21, 13, 0, 1.2, -4, 22], [2.35, 150, 14, 212, 4, 5, 0, 0.7, 30, 13]] },
+    fx: "cards"
   },
   /* 凯里：国王的宽刃弯刀（王剑）。腰板挺直、一只手背在后面，手腕一翻平着划出去，再反手划回来；重击是举刀往前一指 */
   kairi: {
@@ -274,7 +287,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -290,7 +303,7 @@ export const ownSlash = (ch, skin) => hasStrike(ch) && !PLAIN.has(skin);
    o：ground 站在地上，classic 经典小人，mem 记着上一刻姿势的东西（接招时从手停的地方接着走），anim 时间，shotA 弓（光球）指着哪，bare 喜灵的拐杖不在手上，pow 岩心强化，
       chain 已经按了下一下（坦克用）：砍完不收回站姿，剑停在收尾的地方，下一下直接从那儿起手 */
 export function strikeOf(ch, move, M, t, o = {}) {
-  const S = STYLE[ch && ch.id]; if (!S || !M) return null;
+  const S = STYLE[ch && ch.id === "chenluo" && skinOf(ch) === "thief" ? "chenluo-thief" : ch && ch.id]; if (!S || !M) return null; /* 「怪盗」甩牌，不画图，自己一套手势 */
   let m = pick(S, move, M); if (!m) return null;
   const ground = o.ground !== false, R = o.rest || restOf(ch, o.classic, o.bare), L = o.len || (o.bare ? 10 : len(ch)), mem = o.mem; /* rest：站着时的姿势；len：武器多长（手绘的人和这里的身材不一样，见 illustrated-action.js） */
   let T = M.t || 0.3, a0 = M.a0 ?? 0.08, a1 = M.a1 ?? 0.16, t0 = 0, from = R;
@@ -634,6 +647,13 @@ FX.orb = {
   }
 };
 /* 画特效。坐标：脚底 0、朝右（和身体一样）。back = 在人后面（刀光），front = 在人前面（火花、碎石、线） */
+/* 「怪盗」：手杖划一道梅红的弧，牌从杖头飞出去，一段伤害一张；拆解是伸出去的白手套 */
+FX.cards = {
+  back(g, f, C) { if (f.M.grab) return; const R = track(f, 20, f.m.cut, false, 0.14); if (!R) return; const foe = C.cloak !== "#6b3a56"; sheet(g, R, 0.42, 7, foe ? "#1fa595" : "#bb3a7c", 0.6); const { O } = sheet(g, R, 0.2, 7, foe ? "#dfeaf0" : "#f4cf74", 0.85); edge(g, O, 0.35, "#ffffff", 1.6, R.k); },
+  front(g, f, C) { see(g, 1);
+    if (f.M.grab) { const t = f.abs, c0 = f.time(0.82), c1 = f.time(2.35), hit = f.M.t < 0.6; if (t < c0 || t > c1) return; const q = f.at(t), h = handB(q), far = (f.M.rx || 86) + 2 - 28, u = smooth(clamp((t - c0) / Math.max(0.02, f.time(1.1) - c0), 0, 1)), back = smooth(clamp((t - f.time(1.62)) / Math.max(0.03, f.time(2.25) - f.time(1.62)), 0, 1)), x = lerp(h[0] + 3, far, u * (1 - back)), shut = t > f.time(1.25); reach(g, C, h, x, h[1] - 3 + (hit ? 0 : 9 * back), shut, hit && shut); return; }
+    const c = f.m.card, H = f.M.hits && f.M.hits.length > 1 ? f.M.hits : [f.a0], end = f.t0 + f.T; H.forEach((h0, i) => { const more = H.length > 1 ? 1 : c.length; for (let j = 0; j < more; j++) { const t0 = Math.max(0.01, h0 - 0.045) + j * 0.022, life = Math.min(0.2, Math.max(0.12, end - t0 - 0.005)), k = (f.abs - t0) / life; if (k <= 0 || k >= 1) continue; const q = f.at(t0 + 0.02), h = handOf(q), a = (f.m.up ? -0.1 : 0.03) + (j - (more - 1) / 2) * 0.2 + (H.length > 1 ? (i - (H.length - 1) / 2) * 0.16 : 0), l = Math.max(34, (f.M.rx || 74) + 6 - h[0]); flyCard(g, C, c[(i + j) % c.length], h[0] + 6, h[1] - 2, a, l, k, f.move === "l3" ? 1.2 : 1); } }); }
+};
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind]; if (!e || !e[layer]) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
