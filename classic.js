@@ -6,6 +6,7 @@ import { handOf, handB, tipOf } from "./strikes.js?v=1798606393";
 import { shaftOf, holdFx } from "./holds.js?v=1798606393";
 import { RAGS, caneShape, drawOrb } from "./xiling.js?v=1798606393";
 import { ximengHair, ear, xiancaiHair, ribbonBow, blush, shade, locks, beard, longEar, hat, spiral } from "./hair.js?v=1798606393";
+import { drawFlag, drawPole } from "./huona-flag.js?v=1798606393";
 
 const cache = new Map();
 const path = (d) => { let p = cache.get(d); if (!p) cache.set(d, p = new Path2D(d)); return p; };
@@ -137,6 +138,14 @@ const LOOKS = {
     head(g, C) { dot(g, C.hair, -7.4, -81.6, 5.2); face(g, C); cap(g, C); fill(g, C.hair, "M-11.4 -72L-12 -58L-7.4 -60L-5.4 -68ZM1 -82L13.6 -75L14 -68L10.4 -73L4 -74.6Z"); line(g, "#8a6a48", 1.9, "M-15.6 -86.4L0.6 -77.4"); fill(g, "#efe6d2", "M-15 -87.6L-20.4 -89.8L-16.6 -85Z"); dot(g, "#c8476a", -2.2, -79, 1.7); line(g, "#3a3f58", 1.7, "M2.4 -61.8L6 -63.2"); line(g, "#4a3a3a", 1.3, "M5.4 -71.2L11 -71.6"); },
     armW: 6.4, blade(g, C, L) { /* 大笔：竹杆、铜箍，笔头半白半墨 */
       line(g, "#8a6a48", 3.8, `M0 8L0 ${L - 17}`); line(g, "#c9a26a", 1.2, `M-1 10L-1 ${L - 19}`); g.shadowBlur = 0; fill(g, "#c8a050", `M-3.6 ${L - 19}h7.2v4h-7.2z`); fill(g, "#efe6d2", `M-3.8 ${L - 15}Q-6.8 ${L - 8} -3.4 ${L - 3}L3.4 ${L - 3}Q6.8 ${L - 8} 3.8 ${L - 15}Z`); fill(g, "#dfe6ff", `M-6.2 ${L - 8}Q-4.4 ${L + 1} 0 ${L + 6}Q4.4 ${L + 1} 6.2 ${L - 8}Z`); fill(g, "#1f2338", `M-5 ${L - 8}Q-3.6 ${L} 0 ${L + 4.4}Q3.6 ${L} 5 ${L - 8}Q0 ${L - 5} -5 ${L - 8}Z`); } },
+  huona: { legs: ["#cdc2ab", 5.8, "#2c2a31"], fore: "#9a4030", /* 旧军大衣、木头扣子、一边铁肩甲，背上插着旧船帆拼的旗，腰上挂着刻木 */
+    back(g, C, s) { if (s.noFlag) return; const r = Math.min(1, s.v / 240); drawFlag(g, { p: [-19, -102], q: [-15.4, -77], ang: 2.62 + r * 0.62, len: 37, an: s.anim, run: r, n: s.win ?? 5, flat: true }); drawPole(g, [-7, -24], [-19, -103]); },
+    torso(g, C) { fill(g, "#8a392b", "M-11 -15L-9 -34L11 -34L14 -15Z"); fill(g, C.cloak, "M-14 -13.6L-9.6 -56L10.6 -56L15.6 -13.6L8 -15.4L4.4 -31L0.4 -15Z"); fill(g, "#4c6c90", "M-1.6 -55.6L10.4 -55.6L10.2 -38L2 -38Z"); line(g, "#5f4631", 2.7, "M-9 -54L10.4 -39"); for (const y of [-52, -47.2, -42.4]) { dot(g, "#cda36a", 0.4 + (y + 52) * 0.16, y, 1.35); dot(g, "#cda36a", 8.8, y, 1.35); } fill(g, "#33261f", "M-11.6 -37h24v5.2h-24z"); fill(g, "#a6aeb9", "M2.6 -37.8h6.8v6.8h-6.8z"); fill(g, "#33261f", "M4.4 -36h3.2v3.2h-3.2z"); fill(g, "#7a5230", "M7.4 -30h6.6v11h-6.6z"); fill(g, "#d9ae74", "M8.4 -29h4.6v9h-4.6z"); line(g, "#7a4a26", 1.1, "M8.6 -27h2.6M8.6 -25h2.6M8.6 -23h2.6M8.6 -21h2.6"); },
+    head(g, C) { const dk = shade(C.hair, "#120c1e", 0.34); locks(g, "huona", C.hair, "back", { ...FLAT, lite: "#f0a070" }); face(g, C); fill(g, shade(C.hair, C.skin, 0.26), "M-9.6 -72.6Q-11 -64 -7.6 -58L-4.8 -59.4Q-5.6 -62.4 -4.8 -65L-1.4 -64.6L0.6 -62.4L1.6 -73.4Z"); ear(g, C.skin, true); line(g, dk, 2.1, "M5 -72.2L12 -71.4"); locks(g, "huona", C.hair, "top", { ...FLAT, lite: "#f0a070" }); },
+    over(g, C) { fill(g, C.cloakDark, "M-9.4 -58.8Q-10.4 -54 -8 -50.8L4 -52.4L11.4 -51.4Q13 -55 11.4 -58.6Q3 -53.8 -9.4 -58.8Z"); fill(g, "#b0432f", "M5.4 -55.9Q9 -56.4 11.6 -58L11.8 -52.6L6 -52.6Z"); fill(g, "#5c636e", "M-13 -47Q-15.4 -58.4 -4 -59.6Q5 -58.6 4.6 -47.8Q-4 -43 -13 -47Z"); fill(g, "#9aa2ae", "M-11.8 -48.4Q-13.4 -57.2 -4 -58.4Q3.6 -57.4 3.4 -49Q-4 -45.2 -11.8 -48.4Z"); line(g, "#5c636e", 1.3, "M-11.8 -51Q-4 -47.6 3.4 -51.4"); },
+    blade(g, C, L) { /* 铁马刀：窄窄一条，只有一面刃，刀尖微微往上翘；护手弯下来护着指头，柄上缠着旧布 */
+      fill(g, "#7c8592", `M2.4 21L2.5 ${L - 22}Q2.6 ${L - 9} 3.8 ${L}Q-1.8 ${L - 5} -2.8 ${L - 16}L-2.6 21Z`); fill(g, C.blade, `M0.7 21L0.8 ${L - 20}Q1.2 ${L - 8} 3.8 ${L}Q-1.8 ${L - 5} -2.8 ${L - 16}L-2.6 21Z`); g.shadowBlur = 0; line(g, "#f2f5f9", 1, `M-2 24L-2.2 ${L - 17}Q-1.4 ${L - 6} 2.6 ${L - 1.8}`);
+      line(g, "#4a392e", 4.2, "M0 9L0 19"); line(g, "#bda985", 1.1, "M-2 11.4L2 12.8M-2 14L2 15.4M-2 16.6L2 18"); line(g, "#6b727d", 2.4, "M5.2 20.6L-5.4 20.6Q-8.8 13 -2.4 7.8"); dot(g, "#6b727d", 0, 7.8, 2.5); } },
   pulis: { low: 2, legs: ["#4a3b30", 5.5, "#7a5a3c"],
     back: (g, C, s) => cape(g, C.cloakDark, s, { len: 38, wide: 8, hem: "rag" }),
     torso(g) { /* 百衲衣：一块一块拼起来的 */
@@ -169,7 +178,7 @@ const headOf = (g, L, C, s, back) => { /* back：回头看着身后（西蒙往�
 };
 /* 身体（不含拿武器的那只手）。o：bob 上下、legA 迈腿、vx 速度、anim 时间、lookBack 回头 */
 export function classicBody(g, ch, C, o) {
-  const L = lookOf(ch), s = { v: Math.abs(o.vx || 0), anim: o.anim || 0, lean: o.pose ? o.pose.lean : 0 }, b = o.bob, sw = Math.sin(o.legA) * 14, [lc, lw, boot] = L.legs, sp = lw > 7 ? 7 : 4.5;
+  const L = lookOf(ch), s = { v: Math.abs(o.vx || 0), anim: o.anim || 0, lean: o.pose ? o.pose.lean : 0, win: o.win, noFlag: o.noFlag }, b = o.bob, sw = Math.sin(o.legA) * 14, [lc, lw, boot] = L.legs, sp = lw > 7 ? 7 : 4.5;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0;
   if (o.pose) return posed(g, C, s, o.pose, L, o);
   g.save(); g.translate(0, -b); L.back(g, C, s); L.off && L.off(g, C); g.restore();
