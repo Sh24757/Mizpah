@@ -1,12 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798662492";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798662492";
-import { questSay, QUEST_INFO } from "./quests.js?v=1798662492";
-import { SPELLS } from "./spells.js?v=1798662492";
-import { ownOf } from "./talents.js?v=1798662492";
-import { keysFor, keyName } from "./keybinds.js?v=1798662492";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798662492";
-import { STORY_OPEN } from "./switches.js?v=1798662492";
-import { h } from "./util.js?v=1798662492";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798667187";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798667187";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798667187";
+import { SPELLS } from "./spells.js?v=1798667187";
+import { ownOf } from "./talents.js?v=1798667187";
+import { keysFor, keyName } from "./keybinds.js?v=1798667187";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798667187";
+import { STORY_OPEN } from "./switches.js?v=1798667187";
+import { h } from "./util.js?v=1798667187";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -91,9 +91,9 @@ function styleLines(c,key){
 }
 
 /* 招式名 → 是谁的：大招、被动、招式说明里「」括起来的名字从角色表里取，再加几个玩家常叫的。问「追云是什么」「留杖怎么用」，不用先说是哪个角色 */
-const MORE_MOVES = { xiling:["拐杖","光球","换位","换位置"], ximeng:["跳射","跳步射击"], xiancai:["遁地","蜡烛"], tengxi:["风势"], pulis:["补丁"], lenie:["新月斩"], gaoerde:["盾墙","硬化"], yangu:["戏刃","真伤","怒气"], meimo:["落笔","书页","重写"], huona:["刻痕","旗子","拔旗"], luoyin:["铜钱","收账","欠账","粉笔头","戒尺","钱袋","学堂"] };
-const MOVES = CHARACTERS.flatMap(c=>[["大招",c.skill.name],["被动",c.passive.name],...[...(c.styleDesc||"").matchAll(/「([^」]+)」/g)].map(m=>["",m[1]]),...(MORE_MOVES[c.id]||[]).map(n=>["",n])].map(([kind,name])=>({kind,name,c})));
-const MOVE_ASK = /是什么|什么是|是啥|啥是|怎么(用|放|按|打|玩|弄)|有(什么|啥)用|什么意思|(什么|啥)效果|是?谁的|多久(一次)?|冷却(多久|时间)?|(这个|这一?)?(招|技能|大招|被动)|[呢啊吗的]$/g;
+const MORE_MOVES = { xiling:["拐杖","光球","换位","换位置"], ximeng:["跳射","跳步射击"], xiancai:["遁地","蜡烛"], tengxi:["风势"], pulis:["补丁"], lenie:["新月斩"], gaoerde:["盾墙","硬化"], yangu:["戏刃","真伤","怒气"], meimo:["落笔","书页","重写"], huona:["刻痕","旗子","拔旗"], luoyin:["铜钱","收账","欠账","粉笔头","戒尺","钱袋","学堂"], feier:["靠山","影子","那几夜"] };
+const MOVES = CHARACTERS.flatMap(c=>[["大招",c.skill.name],["被动",c.passive.name],...[...(c.styleDesc||"").matchAll(/「([^」]+)」/g)].map(m=>["",m[1]]),...(MORE_MOVES[c.id]||[]).map(n=>["",n])].map(([kind,name])=>({kind,name,c})).filter((m,i,L)=>L.findIndex(o=>o.name===m.name)===i)); /* 「」里的名字跟上面那几个撞了，只留一个，免得同一段话说两遍 */
+const MOVE_ASK = /^怎么|是什么|什么是|是啥|啥是|怎么(用|放|按|打|玩|弄)|有(什么|啥)用|什么意思|(什么|啥)效果|是?谁的|多久(一次)?|冷却(多久|时间)?|(这个|这一?)?(招|技能|大招|被动)|[呢啊吗的]$/g;
 const movesOf = q => { const w=q.replace(MOVE_ASK,"").replace(/的$/,""); return w.length>1?MOVES.filter(m=>m.name===w):[]; };
 const upTo = (text,n=90) => { let t=""; for(const x of text.split(/(?<=。)/)){ if(t && (t+x).length>n) break; t+=x; } return t; };
 
@@ -192,7 +192,7 @@ function aboutTopic(ctx,t){
 /* ---------- 角色招式 ---------- */
 /* 只报了招式名：说是谁的、干什么的。同名的（百衲衣）都说 */
 function moveAnswer(ctx,list){
-  const {say,setHero}=ctx, line=({kind,name,c})=>kind==="大招"?c.skill.desc:kind==="被动"?c.passive.desc:styleLines(c,name);
+  const {say,setHero}=ctx, line=({kind,name,c})=>kind==="大招"?c.skill.desc:kind==="被动"?c.passive.desc:(c.styleDesc||"").includes(name)?styleLines(c,name):[c.passive.desc,c.skill.desc].find(t=>t.includes(name))||styleLines(c,name); /* 「那几夜」写在被动里 */
   if(list.length===1){ const m=list[0]; setHero(m.c); return say(`${heroName(m.c)} · ${m.kind?m.kind+"「"+m.name+"」\n":""}${line(m)}`,["怎么操作？",m.kind==="被动"?"大招呢？":"被动呢？","换个角色"],"train"); }
   return say(list.map(m=>`${heroName(m.c)}的${m.kind||"招式"}「${m.name}」：${upTo(line(m))}`).join("\n"),list.map(m=>heroName(m.c)+"怎么玩").slice(0,3),"train");
 }

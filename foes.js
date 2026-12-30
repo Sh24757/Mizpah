@@ -4,8 +4,8 @@
      gem 打死给几个源晶，pt 给几点天赋进度，from 从第几夜开始出，wt 多常见，max 场上同时最多几只，tip 第一次见到时屏幕上那句话。
    AI 里 f.st：walk 走、wind 前摇（头上有「!」）、atk 出手、rec 收招（破绽）、hurt 挨打僵住（game.js 管）。
    几个开关：f.under 在地底下，打不到；f.tough 受到的伤害乘多少；f.face 朝哪边。 */
-import { tune } from "./tune.js?v=1798662492";
-import { sfx } from "./sfx.js?v=1798662492";
+import { tune } from "./tune.js?v=1798667187";
+import { sfx } from "./sfx.js?v=1798667187";
 
 const M = (o) => ({ atk: 0.25, rec: 0.8, armor: 0, gem: 1, pt: 1, wt: 1, max: 9, mob: true, ...o });
 export const SPECIES = {
@@ -85,7 +85,7 @@ export function foeKit(A) {
   }
   const next = (f, st) => { f.st = st; f.t = 0; if (st === "walk" || st === "wind") f.didHit = false; };
   const shot = (o) => S().shots.push({ life: 3, ...o });
-  const fire = (x, y, r, sec, dmg) => { haz.push({ k: "fire", x, y, r, life: sec, dmg, next: 0.25, s: rnd(0, 9) }); if (haz.length > 40) haz.shift(); };
+  const fire = (x, y, r, sec, dmg, pal = !!P().pal) => { haz.push({ k: "fire", x, y, r, life: sec, dmg, next: 0.25, s: rnd(0, 9), pal }); /* pal：费尔的靠山放的，烧不到他 */ if (haz.length > 40) haz.shift(); };
   function blast(x, y, r, dmg, o = {}) { /* 炸一圈：玩家挨 dmg，别的怪挨 foe（按自己最大生命的几成） */
     A.boom(x, y, r, o.col || "#c9e06a"); A.burst(x, y, o.col || "#c9e06a", 26, 340); A.shake(9); sfx.gain(0.6).crack();
     const p = P(); if (Math.abs(p.x - x) < r + 12 && Math.abs(p.y - 40 - y) < r + 30 && dmg > 0) A.hurt(dmg, x);
@@ -193,7 +193,7 @@ export function foeKit(A) {
     },
     frostling(f, dt, dx, adx) {
       const p = P();
-      if (f.st === "walk") { face(f, dx); const ty = Math.max(A.CEIL() + 20, p.y - 160) + Math.sin(f.wob * 2.4) * 14; f.vx = clamp((p.x - f.face * 210 - f.x) * 1.5, -f.sp * (adx > A.W() * 0.6 ? 2.2 : 1), f.sp * (adx > A.W() * 0.6 ? 2.2 : 1)); f.vy = (ty - f.y) * 2; if (adx < f.range && f.t > 1.3) { next(f, "wind"); for (let i = -1; i <= 1; i++) { const x = clamp(p.x + (p.vx || 0) * 0.3 + i * rnd(64, 92), 20, A.WORLD() - 20); haz.push({ k: "ice", x, y: floorAt(x, p.y - 8), warn: 0.72 + Math.abs(i) * 0.12, life: 1.2, dmg: f.dmg }); } } }
+      if (f.st === "walk") { face(f, dx); const ty = Math.max(A.CEIL() + 20, p.y - 160) + Math.sin(f.wob * 2.4) * 14; f.vx = clamp((p.x - f.face * 210 - f.x) * 1.5, -f.sp * (adx > A.W() * 0.6 ? 2.2 : 1), f.sp * (adx > A.W() * 0.6 ? 2.2 : 1)); f.vy = (ty - f.y) * 2; if (adx < f.range && f.t > 1.3) { next(f, "wind"); for (let i = -1; i <= 1; i++) { const x = clamp(p.x + (p.vx || 0) * 0.3 + i * rnd(64, 92), 20, A.WORLD() - 20); haz.push({ pal: !!P().pal, k: "ice", x, y: floorAt(x, p.y - 8), warn: 0.72 + Math.abs(i) * 0.12, life: 1.2, dmg: f.dmg }); } } }
       else if (f.st === "wind") { f.vx *= 0.9; f.vy = Math.sin(f.wob * 4) * 10; if (f.t > f.wind) next(f, "atk"); }
       else if (f.st === "atk") { if (f.t > f.atk) next(f, "rec"); }
       else { f.vx *= 0.94; f.vy = Math.sin(f.wob * 2) * 16; if (f.t > f.rec) next(f, "walk"); }
@@ -266,8 +266,8 @@ export function foeKit(A) {
   function onDeath(f) {
     if (f.type === "bloat" && !f.popped) haz.push({ k: "boom", x: f.x, y: f.y - 30, r: 112, warn: 0.55, life: 0.6, dmg: Math.round(f.dmg * 0.7), foe: 0.55 });
     if (f.type === "slime" && !f.small) for (const d of f.elite ? [-1, 0, 1] : [-1, 1]) { const o = A.spawn("slime", clamp(f.x + d * 18, 30, A.WORLD() - 30)); shrink(o); o.free = true; o.y = f.y; o.hp = o.maxHp = Math.max(6, Math.round(f.maxHp * (f.elite ? 0.12 : 0.34))); o.dmg = Math.max(1, Math.round(f.dmg * 0.6)); o.vx = d * 220; o.vy = -300; o.ground = false; o.st = "atk"; o.didHit = true; }
-    if (f.type === "torcher") fire(f.x, f.y, 34, 2, Math.max(2, Math.round(f.dmg * 0.3)));
-    if (f.ax2 && f.ax2.blaze) { fire(f.x, f.y, 80, 3.5, Math.max(2, Math.round(f.dmg * 0.3))); A.burst(f.x, f.y - 30, "#ff9a5c", 24, 300); }
+    if (f.type === "torcher") fire(f.x, f.y, 34, 2, Math.max(2, Math.round(f.dmg * 0.3)), !f.dmg);
+    if (f.ax2 && f.ax2.blaze) { fire(f.x, f.y, 80, 3.5, Math.max(2, Math.round(f.dmg * 0.3)), !f.dmg); A.burst(f.x, f.y - 30, "#ff9a5c", 24, 300); }
     if (f.ax2 && f.ax2.burst) for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2; shot({ look: "spark", x: f.x, y: f.y - f.h / 2, vx: Math.cos(a) * 250, vy: Math.sin(a) * 250, life: 1.5, dmg: Math.max(3, Math.round(f.dmg * 0.6)) }); }
   }
 
@@ -278,15 +278,15 @@ export function foeKit(A) {
     if (!haz.length) return;
     for (const h of haz) {
       if (h.k === "boom") { h.warn -= dt; if (h.warn <= 0 && !h.done) { h.done = true; h.life = 0; blast(h.x, h.y, h.r, h.dmg, { foe: h.foe }); } continue; }
-      if (h.k === "ice") { h.warn -= dt; h.life = h.warn > 0 ? 1 : h.life - dt * 3; if (h.warn <= 0 && !h.done) { h.done = true; h.life = 0.8; A.burst(h.x, h.y - 6, "#bfe9ff", 10, 200); if (Math.abs(p.x - h.x) < 34 && p.y > h.y - 90 && p.y < h.y + 12) { if (!(p.inv > 0)) p.slowT = 1.6; A.hurt(h.dmg, h.x); } } continue; }
+      if (h.k === "ice") { h.warn -= dt; h.life = h.warn > 0 ? 1 : h.life - dt * 3; if (h.warn <= 0 && !h.done) { h.done = true; h.life = 0.8; A.burst(h.x, h.y - 6, "#bfe9ff", 10, 200); if (h.pal) { for (const f of S().foes) if (f.st !== "dead" && !f.under && Math.abs(f.x - h.x) < 34 + f.w / 2 && f.y > h.y - 90 && f.y < h.y + 12) A.zap(f, Math.max(20, f.maxHp * (f.elite || f.type === "boss" ? 0.03 : 0.14)), { col: "#bfe9ff" }); } else if (Math.abs(p.x - h.x) < 34 && p.y > h.y - 90 && p.y < h.y + 12) { if (!(p.inv > 0)) p.slowT = 1.6; A.hurt(h.dmg, h.x); } } continue; }
       h.life -= dt; h.next -= dt;
-      if (h.next <= 0) { h.next = 0.5; if (Math.abs(p.x - h.x) < h.r + 6 && Math.abs(p.y - h.y) < 26 && p.st !== "dodge") A.scorch(h.dmg, h.x);
+      if (h.next <= 0) { h.next = 0.5; if (!h.pal && Math.abs(p.x - h.x) < h.r + 6 && Math.abs(p.y - h.y) < 26 && p.st !== "dodge") A.scorch(h.dmg, h.x);
         for (const f of S().foes) if (f.st !== "dead" && !f.fly && !f.under && f.type !== "torcher" && !(f.ax2 && f.ax2.blaze) && Math.abs(f.x - h.x) < h.r + f.w / 2 && Math.abs(f.y - h.y) < 30) A.zap(f, Math.max(4, f.maxHp * (f.elite || f.type === "boss" ? 0.01 : 0.07)), { dot: true, col: "#ffab6b" }); }
     }
     haz = haz.filter((h) => h.life > 0);
   }
   /* 弹落地：火瓶碎开 */
-  function landed(s) { if (s.look === "bottle") { const y = Math.min(G(), s.y); fire(s.x, floorAt(s.x, y - 20), 58, 3.2, Math.max(2, Math.round(s.dmg * 0.45))); A.burst(s.x, y - 4, "#ff9a5c", 16, 240); sfx.gain(0.4).crack(); } }
+  function landed(s) { if (s.look === "bottle") { const y = Math.min(G(), s.y); fire(s.x, floorAt(s.x, y - 20), 58, 3.2, Math.max(2, Math.round(s.dmg * 0.45)), !!s.pal); A.burst(s.x, y - 4, "#ff9a5c", 16, 240); sfx.gain(0.4).crack(); } }
 
   /* ==================== 画 ==================== */
   const disk = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };

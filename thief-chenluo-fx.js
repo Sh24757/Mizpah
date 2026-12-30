@@ -10,7 +10,7 @@
    接法跟「花开」一样：thiefBack / thiefUnder / thiefOver 三层，看状态自己认；要叫一声的只有「打中」thiefHit。
    东西记在 o.thieffx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    对手穿这款是墨绿、银边、琥珀色宝石（isFoe：看配色认，改尘洛的 colors.cloak 时这里要一起改）。 */
-import { sfx } from "./sfx.js?v=1798662492";
+import { sfx } from "./sfx.js?v=1798667187";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), pop = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 

@@ -10,20 +10,20 @@
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
 //   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
-import { ribbonFx, popFx } from "./winter-fx.js?v=1798662492";
-import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798662492";
-import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798662492";
-import { garland, wreath } from "./winter-deer-fx.js?v=1798662492";
-import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798662492";
-import { wheatArc, digUp, inkLine } from "./harvest-yangu-fx.js?v=1798662492";
-import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=1798662492";
-import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798662492";
-import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798662492";
-import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798662492";
-import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798662492";
-import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798662492";
-import { restHold } from "./holds.js?v=1798662492";
-import { skinOf } from "./skins.js?v=1798662492";
+import { ribbonFx, popFx } from "./winter-fx.js?v=1798667187";
+import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798667187";
+import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798667187";
+import { garland, wreath } from "./winter-deer-fx.js?v=1798667187";
+import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798667187";
+import { wheatArc, digUp, inkLine } from "./harvest-yangu-fx.js?v=1798667187";
+import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=1798667187";
+import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798667187";
+import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798667187";
+import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798667187";
+import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798667187";
+import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798667187";
+import { restHold } from "./holds.js?v=1798667187";
+import { skinOf } from "./skins.js?v=1798667187";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -201,6 +201,22 @@ const STYLE = {
     dash: { cut: [1, 1.6], pull: 1.7, long: 1, k: [[1, 150, 13, 4, 34, 0, 3, 1.1, 170, 16], [1.35, 0, 21, 2, 36, 5, 3, 1.3, 178, 18], [2, 2, 21, 4, 30, 6, 3, 1.3, 178, 18]] },
     fx: "thread"
   },
+  /* 费尔：拐杖。敲一下、戳一下、反过来一钩，力气不大，打完赶紧缩回去。投靠：拐杖往后一收，另一只手把灯伸到前面；翻脸：猫着腰躲在后面，忽然一步窜出去捅到底；倒戈：灯举过头顶。
+     那几夜（b1~b3）：腰板直起来了，抡圆了扫，前后都打得到 */
+  feier: {
+    l1: { hit: 1.12, cut: [0.6, 1.5], k: [[0.55, -96, 16, -140, -2, -3, 0, 0.3, 150, 13], [1.12, -8, 20, 16, 13, 6, 0, 0.75, 158, 14], [1.6, 8, 19, 38, 15, 7, 0, 0.8, 160, 14], [2.2, 10, 15, 46, 9, 5, 0, 0.6, 156, 13]] },
+    l2: { hit: 1.14, cut: [0.9, 1.5], poke: 1, k: [[0.6, 168, 12, 6, 2, -5, 0, 0.5, 150, 13], [1.16, 2, 22, 2, 17, 10, 0, 1.05, 168, 15], [1.65, 2, 22, 2, 17, 10, 0, 1.05, 168, 15], [2.3, 70, 12, 24, 8, 4, 0, 0.6, 156, 13]] },
+    l3: { hit: 1.2, cut: [1, 1.85], k: [[0.6, 112, 17, 152, 18, -4, 1, 0.9, 150, 14], [1.15, 34, 21, 34, 12, 6, 0, 1, 160, 15], [1.75, -48, 20, -60, -5, 9, -1, 0.7, 168, 16], [2.3, -58, 17, -80, -4, 8, 0, 0.6, 160, 15]] },
+    air: { hit: 1.14, cut: [0.5, 1.8], k: [[0.5, -112, 16, -150, -6, 0, 0, 0.3, 150, 15, { tuck: 0.8 }], [1.2, -4, 20, -4, 10, 3, 0, 0.4, 165, 16, { tuck: 0.7 }], [2, 58, 18, 74, 18, 4, 0, 0.5, 172, 16, { tuck: 0.5 }]] },
+    dash: "l1",
+    heavy: { cut: [9, 9.1], k: [[0.5, 128, 14, 156, -8, -4, 0, 0.5, 60, 13], [1, 134, 14, 160, -5, 3, 0, 0.75, -10, 23], [2, 134, 14, 160, -4, 3, 0, 0.75, -10, 23], [2.6, 100, 13, 120, 2, 1, 0, 0.5, 60, 14]] },
+    turn: { cut: [9, 9.1], k: [[0.5, 120, 14, 140, 6, -2, 1, 0.5, 40, 14], [1, 112, 16, 100, -9, 1, -1, 0.65, -84, 24], [2.2, 112, 16, 100, -9, 1, -1, 0.65, -84, 24], [2.7, 80, 15, 95, 0, 0, 0, 0.4, 20, 14]] },
+    stab: { hit: 1.08, cut: [0.9, 1.6], poke: 1, big: 1, k: [[0.45, 174, 12, 6, 12, -9, 3, 0.9, 140, 10], [0.82, 178, 15, 2, 14, -12, 4, 1.05, 140, 10], [1.08, 0, 22, 0, 27, 20, 0, 1.4, 178, 17], [2.1, 0, 22, 0, 26, 21, 0, 1.4, 178, 17]] },
+    b1: { hit: 1.2, cut: [0.45, 1.85], flat: 0.17, big: 1, k: [[0.45, 166, 16, 204, -4, -3, 0, 0.7, 40, 14], [1.15, 52, 18, 70, 2, 3, 0, 0.95, 140, 15], [1.8, -6, 22, -34, 8, 9, 0, 1.1, 180, 18], [2.35, -12, 20, -58, 4, 8, 0, 1, 176, 16]] },
+    b2: { hit: 1.2, cut: [0.45, 1.85], flat: -0.17, big: 1, k: [[0.45, -18, 18, 62, 4, 4, 0, 0.8, 170, 16], [1.15, 40, 18, -66, 2, 5, 0, 0.95, 120, 15], [1.8, 166, 20, -196, -4, 7, 0, 1, 20, 18], [2.35, 160, 18, -208, -4, 7, 0, 0.95, 26, 16]] },
+    b3: { hit: 1.2, cut: [0.35, 1.95], flat: 0.19, big: 2, k: [[0.35, -10, 18, 150, -6, -2, -2, 0.5, 170, 17], [1.95, 0, 22, -540, 5, 8, -4, 0.5, 180, 20, { tuck: 0.25 }], [2.45, 4, 20, -560, 5, 9, 0, 0.9, 178, 18]] },
+    fx: "cane"
+  },
   /* 洛因：戒尺当弹弓使，一挑一拨，把铜钱磕出去；第三下转手腕，从上往下重重一磕。收账：手往前一摊，再往怀里一收 */
   luoyin: {
     l1: { cut: [0.7, 1.6], k: [[0.55, 60, 14, 84, 4, -2, 0, 0.3, 120, 12], [1.02, -10, 20, -34, -3, 3, 0, 0.6, 165, 14], [1.6, -28, 19, -58, -5, 4, 0, 0.6, 165, 14], [2.2, -30, 17, -62, -4, 3, 0, 0.5, 160, 13]] },
@@ -305,6 +321,7 @@ const timeAt = (u, a0, a1, T) => u <= 1 ? u * a0 : u <= 2 ? a0 + (u - 1) * (a1 -
 const TWIN = { l1: ["l1", "l2"], l2: ["l2", "l3"], l3: ["l2", "l3"], air: ["air", "air2"] };
 function pick(S, move, M) {
   if (M && M.twin) return TWIN[move] || TWIN.l1; /* 尘洛：一次普攻画两个图 */
+  if (M && M.brave) return S["b" + move[1]] || S.b1; /* 费尔·那几夜 */
   let n = M && M.grab ? "grab" : M && M.cmd ? "cmd" : M && M.ram ? "ram" : move === "l4" ? (S.l4 ? "l4" : "heavy") : move, m = S[n];
   if (n === "ram" && !m) return null;
   if (!m) m = S.l1;
@@ -704,6 +721,26 @@ FX.orb = {
     star(g, go(p, a, 5), 15 * big * (1 - k) + 2, 0.4 + k, "#fffbe6", 1 - k); see(g, (1 - k) * 0.95); g.strokeStyle = C.glow; g.lineWidth = 3 * (1 - k) + 0.5;
     g.beginPath(); g.arc(p[0], p[1], (6 + 17 * out(k)) * big, 0, 7); g.stroke();
     for (let i = 0; i < 5; i++) { const b = a + (rnd(i) - 0.5) * 1.7, d = (14 + rnd(i + 3) * 26) * out(k) * big; see(g, 1 - k); g.fillStyle = i % 2 ? "#fff4c8" : C.glow; g.beginPath(); g.arc(p[0] + Math.cos(b) * d, p[1] + Math.sin(b) * d, 2.4 * (1 - k * 0.6), 0, 7); g.fill(); }
+  }
+};
+/* 费尔的拐杖：平时一道细细的木色光，戳到底迸一颗小星；翻脸那一下又长又直；那几夜抡一整圈，里头带着灯的暖光 */
+/* 抡一整圈：贴着腰高的一个扁圈，画多宽判定就多宽。side 1 身前那半圈，-1 身后那半圈 */
+function hoop(g, f, C, side) {
+  const m = f.m, c0 = f.time(m.cut[0]), c1 = f.time(m.cut[1]), life = 0.17, t = f.abs; if (t <= c0 || t > c1 + life) return; const k = t <= c1 ? 1 : 1 - (t - c1) / life, b = Math.min(t, c1), a = Math.max(c0, b - (c1 - c0) * 0.62), n = 24, rx = f.M.rx || 118, cy = -41, A = [];
+  if (b - a < 1e-3) return; for (let i = 0; i <= n; i++) A.push(f.at(lerp(a, b, i / n)).wr); const at = (an, d) => [6 + Math.cos(an) * d, cy + m.flat * 1.15 * Math.sin(an) * d];
+  g.save(); g.beginPath(); g.rect(-400, side > 0 ? cy : cy - 200, 800, 200); g.clip(); /* 只画半边 */
+  for (const [w, col, al] of [[0.3, "#ffb04d", 0.4], [0.17, C.glow, 0.8], [0.06, "#fff8e2", 1]]) { see(g, al * k); g.fillStyle = col; g.beginPath(); A.forEach((an, i) => { const p = at(an, rx); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); for (let i = n; i >= 0; i--) { const p = at(A[i], rx * (1 - w * Math.pow(i / n, 0.6))); g.lineTo(p[0], p[1] - 9 * w * (i / n) * (side > 0 ? 1 : 0.4)); } g.closePath(); g.fill(); }
+  g.restore();
+}
+FX.cane = {
+  back(g, f, C) {
+    const m = f.m; if (m.poke || !m.cut || m.cut[0] > 5) return; if (m.big) { hoop(g, f, C, -1); return; } const R = track(f, 16, m.cut, false, 0.12); if (!R) return;
+    sheet(g, R, 0.34, 6, "#8a5c38", 0.45); const { O } = sheet(g, R, 0.14, 6, "#f0dcae", 0.8); edge(g, O, 0.35, "#fff8e4", 1.5, R.k);
+  },
+  front(g, f, C) {
+    const m = f.m; if (!m.cut || m.cut[0] > 5) return; if (m.big && !m.poke) hoop(g, f, C, 1); const age = f.abs - f.time(1), life = m.big ? 0.2 : 0.14; if (m.big === 2 && f.ground) dust(g, 0, age, 0.34, "#cdbd98", 1.2); if (age < 0 || age > life) return; const k = 1 - age / life, q = f.at(f.abs), h = handOf(q), a = q.w + q.rot;
+    if (m.poke) { const l = f.L + (m.big ? 34 : 14), e = Math.min(1, age / 0.03); lance(g, go(h, a, 6), a, l * e, (m.big ? 15 : 8) * k, m.big ? "#8f5bd8" : C.glow, 0.6 * k, 0.8); lance(g, go(h, a, 12), a, (l - 8) * e, (m.big ? 6 : 3.4) * k, "#ffffff", 0.95 * k); star(g, go(h, a, l + 2), (m.big ? 17 : 9) * (0.5 + 0.5 * k), 0.2, "#fff6d8", k); return; }
+    if (!m.big) star(g, tipOf(f.at(f.time(1.1)), f.L), 8 * k + 2, 0.4 + age * 6, "#fff2cc", k);
   }
 };
 /* 洛因：戒尺划一道短短的木色光，磕在铜钱上迸几点铜星子；收账是一圈一圈往手心里收的铜光 */

@@ -1,20 +1,20 @@
-import { settle } from "./tune.js?v=1798662492";
-import { toast } from "./util.js?v=1798662492";
-import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798662492"; /* 伤害数字 */
-import { vista, paving } from "./vistas.js?v=1798662492";
-import { keyAction } from "./keybinds.js?v=1798662492";
-import { shakeMul } from "./settings.js?v=1798662492";
+import { settle } from "./tune.js?v=1798667187";
+import { toast } from "./util.js?v=1798667187";
+import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798667187"; /* 伤害数字 */
+import { vista, paving } from "./vistas.js?v=1798667187";
+import { keyAction } from "./keybinds.js?v=1798667187";
+import { shakeMul } from "./settings.js?v=1798667187";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798662492";
-import { foesFor } from "./kairi.js?v=1798662492";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798662492";
-import { drawFx } from "./fx.js?v=1798662492";
-import { drawGhost } from "./moves.js?v=1798662492";
-import { CHARACTERS } from "./characters.js?v=1798662492";
-import { skinOf, tintOf } from "./skins.js?v=1798662492";
-import { spellById, randomSpell } from "./spells.js?v=1798662492";
-import { holdAttack } from "./controls.js?v=1798662492";
-import { sfx, watchFighter } from "./sfx.js?v=1798662492";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798667187";
+import { foesFor } from "./kairi.js?v=1798667187";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798667187";
+import { drawFx } from "./fx.js?v=1798667187";
+import { drawGhost } from "./moves.js?v=1798667187";
+import { CHARACTERS } from "./characters.js?v=1798667187";
+import { skinOf, tintOf } from "./skins.js?v=1798667187";
+import { spellById, randomSpell } from "./spells.js?v=1798667187";
+import { holdAttack } from "./controls.js?v=1798667187";
+import { sfx, watchFighter } from "./sfx.js?v=1798667187";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -241,6 +241,7 @@ export function createArena(canvas, o) {
     }
     return r;
   };
+  if (o.mode === "pvp") me.onTurn = () => o.conn.sendEvent({ k: "turn", r: R.round }); /* 费尔·倒戈 */
   if (o.mode==="pvp") me.onTidePlunge = (x,y,z) => {
     o.conn.sendEvent({k:"tidePlunge",r:R.round,x,height:world.ground-y,z});
   };
@@ -449,7 +450,8 @@ export function createArena(canvas, o) {
           [e.x,e.height,e.z].every(Number.isFinite)) {
         me.clearTidePools(e.x,world.ground-e.height,e.z);
       }
-      else if (e.k === "mhit" && e.r === R.round && R.phase === "fight") { const m = (me.minions || []).find((q) => q.id === e.id && !q.ko); if (m && e.info) m.receive(e.info); } /* 对面打到了我的分灵手下 */
+      else if (e.k === "mhit" && e.r === R.round && R.phase === "fight") { const m = (me.minions || []).concat(me.shade || []).find((q) => q.id === e.id && !q.ko); if (m && e.info) m.receive(e.info); } /* 对面打到了我的分灵手下、我借来的影子 */
+      else if (e.k === "turn" && e.r === R.round && R.phase === "fight") { for (const m of me.minions || []) if (!m.ko && !m.traitor) { m.traitor = true; m.hits = 0; fx.text(m.x, m.y - 80, "倒戈", "#ff6b6b", true); } } /* 对面的费尔放了倒戈：我的手下反过来打我 */
       else if (e.k === "grabHit" && e.r === R.round && R.phase === "fight" && me.char.analyze && !me.ko) me.gainSteal();
       else if (e.k === "ko") { if (e.r === R.round) endRound(true, e.out); }
       else if (e.k === "time" && e.r === R.round && R.phase === "fight") { /* 单挑时间到（房主判的） */

@@ -1,4 +1,4 @@
-import {hoodBack,hoodFront,xiancaiEye,blush,lips} from "./hair.js?v=1798662492"
+import {hoodBack,hoodFront,xiancaiEye,blush,lips} from "./hair.js?v=1798667187"
 // Head crop, hip height, lean, tucked feet, hand travel and cloth palette.
 // Positions are in double-resolution sprite units, relative to the feet.
 const styles={

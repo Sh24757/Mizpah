@@ -6,8 +6,8 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798662492";
-import { skinOf } from "./skins.js?v=1798662492";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798667187";
+import { skinOf } from "./skins.js?v=1798667187";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -146,6 +146,12 @@ const HOLD = {
     idle: (m) => ({ hand: [20, -38 + m.b * 0.5], w: -66 - Math.max(0, Math.sin(m.an * 3.4)) * 9, off: [5, -28], lean: -3, leg: 0.4 }),
     run: (m) => ({ hand: [13 + m.sn * 9, -42], w: -48 + m.sn * 10, off: [4, -28], lean: 13 }),
     jump: (m) => ({ hand: [17, -62], w: -62 - m.up * 8, off: [3, -29], lean: -2, tuck: 0.7 })
+  },
+  /* 费尔：驼着背，拐杖拄在身前，另一只手提着灯，灯一直在抖。跑起来把灯举在前面照路，拐杖夹在胳膊底下往后拖；跳起来两只手都扬起来 */
+  feier: {
+    idle: (m) => ({ hand: [20, -42], w: 91, off: [-15 + Math.sin(m.an * 19) * 0.5, -37 + m.b * 0.5], pin: true, lean: 7, leg: 0.3, y: 1 }),
+    run: (m) => ({ hand: [-9, -37 + m.sn], w: 166 + m.sn * 4, off: [21 + m.sn * 2, -49 + Math.sin(m.an * 21) * 0.5], lean: 20, y: 1 }),
+    jump: (m) => ({ hand: [18, -52], w: 42 - m.up * 10, off: [-21, -57 + m.up * 5], lean: 3, tuck: 0.7 })
   },
   huona: {
     idle: (m) => ({ hand: [19, -37 + m.b * 0.4], w: -83 + wob(m, 0.8, 1.4), off: [-10, -35], lean: -1, leg: 0.28 }),

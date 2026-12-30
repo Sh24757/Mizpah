@@ -1,4 +1,5 @@
 /* 闯关（不死长夜，game.js）里后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵、岩谷、梅墨、霍纳、洛因。
+   费尔（靠山是真的怪）在最后面的 leanKit。
    竞技场（fighter.js）那套是打人的，这里是打怪的版本：数值尽量照竞技场，打怪用不上的地方做了简化。
    game.js 在固定的几个地方问这里（heroKit 返回的对象，没有的方法就跳过）：
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
@@ -6,23 +7,25 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798662492"; /* 高尔德的「守岁」 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798662492";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798662492";
-import { mendOf } from "./pulis.js?v=1798662492";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798662492";
-import { skinOf } from "./skins.js?v=1798662492";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798662492";
-import { sledPose } from "./winter-sled.js?v=1798662492";
-import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798662492"; /* 普利斯的「暖绒」 */
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798662492"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798662492";
-import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798662492"; /* 梅墨 */
-import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798662492"; /* 霍纳 */
-import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798662492"; /* 洛因 */
-import { dashPose } from "./moves.js?v=1798662492";
-import { KEEP } from "./cloud.js?v=1798662492";
-import { sfx } from "./sfx.js?v=1798662492";
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798667187"; /* 高尔德的「守岁」 */
+import { guardMv, drawWall } from "./gaoerde.js?v=1798667187";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798667187";
+import { mendOf } from "./pulis.js?v=1798667187";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798667187";
+import { skinOf } from "./skins.js?v=1798667187";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798667187";
+import { sledPose } from "./winter-sled.js?v=1798667187";
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798667187"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798667187"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798667187";
+import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798667187"; /* 梅墨 */
+import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798667187"; /* 霍纳 */
+import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798667187"; /* 洛因 */
+import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798667187"; /* 费尔 */
+import { infoOf } from "./foes.js?v=1798667187";
+import { dashPose } from "./moves.js?v=1798667187";
+import { KEEP } from "./cloud.js?v=1798667187";
+import { sfx } from "./sfx.js?v=1798667187";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -35,6 +38,7 @@ export function heroKit(char, A) {
   if (char.king) return kingKit(char, A);
   if (char.guard) return guardKit(char, A);
   if (char.mend) return mendKit(char, A);
+  if (char.lean) return leanKit(char, A);
   if (char.purse) return purseKit(char, A);
   if (char.joy) return joyKit(char, A);
   if (char.wrath) return wrathKit(char, A);
@@ -1231,6 +1235,171 @@ function purseKit(char, A) {
     hud(ctx, x, y) { /* 左上角：钱袋、收账、开课 */
       const P = A.P(), m = max(), gap = m > 12 ? 5.6 : 7.4, w = gap * (m - 1) + 14; drawPurse(ctx, x + w / 2, y + 7, Math.max(0, n), m, P.anim - at, gap, m > 12 ? 2.9 : 3.8); const k = land.length + owed();
       ctx.save(); ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = klass ? "#f6e7c4" : cd > 0 ? "#cfc9e6" : k ? "#ffcf8a" : "#cfc9e6"; ctx.fillText(klass && klass.t < klass.T ? `开课 ${(klass.T - klass.t).toFixed(1)}` : cd > 0 ? `收账 ${cd.toFixed(1)}` : k ? `能收 ${k} 枚` : "钱都在袋子里", x + w + 8, y + 11); ctx.restore();
+    }
+  };
+}
+
+/* ---------------- 费尔：谁强就躲到谁后面 ----------------
+   重击「投靠」：灯照住一只怪，它就成了靠山。靠山是真的那只怪：从 S.foes 里拿出来放在这里（pals），所以别的地方都当它不存在（打不到它、不算在剩下的怪里）；
+     它还用自己原来的打法（foes.js / game.js 的 updateFoe），只是走那一步的时候 S.p 换成一个站在目标那儿的假人（stand），打到假人就等于打到那只怪。
+   再按「翻脸」：窜到它背后捅一下，信任越满越疼；死了炸一圈、回血，没死就放回 S.foes 里发疯。
+   被动「怕」、那几夜跟竞技场一样；大招「倒戈」：灯光里的怪分两边，互相拿对方当目标（lure）。
+   crew：摇铃人靠山叫来的，也归他，一阵子就散，不占靠山的位置。数值看 feier.js 的 PAL_DEF。 */
+function leanKit(char, A) {
+  const D = PAL_DEF, SPD = () => char.lean.spd ?? LEAN_DEF.spd, hit0 = hitter(A), hit = (o, v, op) => (A.P().hp > 0 ? hit0(o, v, op) : false), /* 他倒下了，怪就不再替他打（不然打死了怪，天赋还会给他回血） */ mid = (a, b, k) => a + (b - a) * k, UPY = 118;
+  let pals = [], crew = [], cd = 0, fear = 0, braveT = 0, tip = 0, beam = null, stab = null, trails = [], split = null, aim = null, stock = 0, feign = 0, feignCd = 0, sly = 0, again = false, lampy = 0;
+  const SPECIAL = { mender: 1, lantern: 1, thief: 1 }, WT = { runner: 0.9, crow: 0.7, wisp: 0.8, spider: 0.9, brute: 1.7, sentinel: 1.5, hound: 0.8, bloat: 3, archer: 1.1, torcher: 0.8, slime: 0.8, burrower: 1.3, wheel: 1.1, gargoyle: 1.4, shade: 1.5, jailer: 1.9 };
+  const all = () => [...pals, ...crew], most = () => (A.m().f_two ? 2 : 1), nameOf = (q) => (infoOf(q.type) || {}).name || "靠山", can = (f) => !(f.type === "boss" || f.kind || f.type === "feast" || f.story || f.immortal);
+  const trust = (q, v) => { const L = q.lean; if (!L || L.crew) return; const a = L.v; L.v = Math.min(100, a + v); if (a < 100 && L.v >= 100) { A.text(q.x, q.y - q.h - 40, "信任满了", GOLD, true); sfx.lean("full"); } };
+  /* 站在 t 那儿的假人。S.p 换成它，怪就朝它走、朝它打；打中了叫 stand */
+  const dummy = (own, key, t, stand) => { const d = own[key] || (own[key] = { inv: 0, st: "idle", t: 0, hp: 1, max: 1, en: 0, barrier: 0, shield: 0 }); d.x = t.x; d.y = t.y; d.vx = t.vx || 0; d.vy = t.vy || 0; d.face = t.face || 1; d.ground = t.ground !== false; d.stand = stand; d.me = A.P(); d.slowT = 0; d.pal = false; return d; };
+  const real = (fn) => { const S = A.S(), d = S.p; S.p = d.me || d; try { return fn(); } finally { S.p = d; } }; /* 假人站着的时候要算伤害、发奖励，先把费尔换回来 */
+  const nothing = () => {};
+
+  /* ---------- 靠山 ---------- */
+  function take(f, v0 = 0, isCrew = false) { /* 这只怪过来了 */
+    const S = A.S(); S.foes = S.foes.filter((o) => o !== f); Object.assign(f, { sleep: false, st: "walk", t: 0, stun: 0, plan: null, didHit: false, under: false, burnT: 0, nav: null, riseT: 0, pull: false, hook: 0, sealT: 0, mad: 0 });
+    f.lean = { v: v0, inv: 0, age: 0, haste0: f.hasteK || 1, crew: isCrew ? 12 : 0, purse: f.type === "thief" ? 12 : 0, tick: 0 }; if (!isCrew) f.hp = Math.max(f.hp, Math.round(f.maxHp * 0.7)); (isCrew ? crew : pals).push(f);
+    if (!isCrew) { A.burst(f.x, f.y - f.h * 0.5, GOLD, 20, 220); A.text(f.x, f.y - f.h - 48, `${nameOf(f)} · 靠山`, GOLD, true); sfx.lean("take"); }
+  }
+  const leave = (q) => { pals = pals.filter((o) => o !== q); crew = crew.filter((o) => o !== q); q.hasteK = q.lean ? q.lean.haste0 : 1; q.lean = null; };
+  function fall(q) { /* 靠山被打死了：信任白攒 */
+    const S = A.S(), was = q.lean && q.lean.crew; leave(q); q.under = false; q.dmg = 0; q.popped = q.type === "bloat" ? false : q.popped; q.hp = 0; S.foes.push(q); A.slay(q); if (was) return; cd = Math.max(cd, A.cd(D.cd)); if (!(braveT > 0)) fear = Math.min(100, fear + 25); A.text(q.x, q.y - q.h - 50, "靠山倒了", "#b9c4e0", true); sfx.lean("gone");
+  }
+  function harm(q, dmg, src) { /* 别的怪打到靠山 */
+    const L = q.lean; if (!L || L.inv > 0) return; L.inv = 0.35; const tough = (A.m().f_tree ? 0.65 : 1) * (lampy > 0 ? 0.7 : 1), v = Math.max(dmg * D.cut, q.maxHp * D.least * (q.elite ? 0.3 : 1)) * tough; q.hp -= v; q.hitT = 0.1; q.flinch = 0.12; q.flinchDir = src ? Math.sign(q.x - src.x) || 1 : 1;
+    A.num(q.x + rand(-10, 10), q.y - q.h - 8, Math.round(v), "hit", { small: true, pre: "-" }); A.burst(q.x, q.y - q.h * 0.5, "#ffb0a0", 4, 140); trust(q, D.tTake); if (q.hp <= 0) fall(q);
+  }
+  function blow(q, T, k = 1) { /* 靠山打中了 T：旁边的一起挨。算费尔打的，天赋照样算 */
+    const S = A.S(), L = q.lean, wt = (WT[q.type] || 1) * (q.elite ? 1.6 : 1) * (L && L.crew ? 0.5 : 1), v = A.ATK() * D.dmg * 2 * wt * k * (1 + 0.35 * (L ? L.v : 0) / 100) * (A.m().f_tree ? 1.4 : 1) * (lampy > 0 ? 1.25 : 1), cx = T.x, cy = T.y - T.h / 2; let n = 0;
+    for (const o of alive(S)) if (o === T || (Math.abs(o.x - cx) < 60 + o.w / 2 && Math.abs(o.y - o.h / 2 - cy) < 70)) { if (hit(o, v * (o === T ? 1 : 0.6), { kb: 110, up: 50, dir: Math.sign(o.x - q.x) || q.face, en: 1 })) n++; if (o.st === "dead") trust(q, D.tKill); }
+    if (n && L) { trust(q, D.tHit); if (A.m().f_tree) q.hp = Math.min(q.maxHp, q.hp + q.maxHp * 0.02); } return n;
+  }
+  function prey(q) { /* 靠山打谁：离它近的，别离费尔太远；不会飞的够不着天上的 */
+    const P = A.P(); let best = null, bd = 1e9; for (const o of alive(A.S())) { if (o.type === "feast" && q.type === "bloat") continue; const d = Math.hypot(o.x - q.x, (o.y - q.y) * 1.3); if (Math.abs(o.x - P.x) > 620 || d > 760 || (o.fly && !q.fly && o.y < q.y - 120)) continue; const v = d + (o === q.lean.at ? -60 : 0); if (v < bd) { bd = v; best = o; } } q.lean.at = best; return best;
+  }
+  function special(q, dt) { /* 不打架的那几种：缝补匠缝他，提灯鬼给他照着，偷晶鬼把偷来的孝敬给他 */
+    const P = A.P(), L = q.lean, gx = P.x - P.face * (q.type === "lantern" ? 10 : 56), dx = gx - q.x; q.st = "walk"; q.t = 0; q.wob += dt; q.hitT -= dt; q.flinch = (q.flinch || 0) - dt; q.face = Math.sign(P.x - q.x) || q.face; L.tick += dt;
+    const fast = clamp(Math.abs(dx) * 3, 0, 420); q.x += Math.abs(dx) > 10 ? Math.sign(dx) * Math.min(Math.abs(dx), fast * dt) : 0; q.vx = Math.sign(dx) * (Math.abs(dx) > 14 ? fast : 0);
+    if (q.fly) q.y += (P.y - 118 + Math.sin(q.wob * 1.7) * 8 - q.y) * Math.min(1, dt * 5); else { const fl = surfaceAt(A, q.x, Math.min(q.y, P.y)); q.y += (fl - q.y) * Math.min(1, dt * 14); q.ground = true; }
+    if (q.type === "mender") { L.sew = P.hp > 0 && P.hp < P.max; if (L.sew) { P.hp = Math.min(P.max, P.hp + P.max * 0.022 * dt); trust(q, 4 * dt); if (Math.random() < 0.15) A.burst(P.x, P.y - 40, "#ff8a9a", 1, 60); } else for (const o of pals) if (o !== q) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.05 * dt); }
+    else if (q.type === "lantern") { lampy = 0.2; trust(q, 3 * dt); }
+    else if (L.tick > 1.5 && L.purse > 0) { L.tick = 0; L.purse--; A.gem(1); A.text(q.x, q.y - 60, "+1◆", "#9fe7ff"); trust(q, 9); if (!L.purse) q.free = true; } /* 一共就偷了那么多，给完了死的时候就不再掉 */
+  }
+  function drive(q, dt) { /* 靠山走一步 */
+    const P = A.P(), S = A.S(), L = q.lean; L.inv -= dt; L.age += dt; trust(q, D.tSec * dt); if (L.crew && (L.crew -= dt) <= 0) { leave(q); A.burst(q.x, q.y - 30, "#6a5cb0", 10, 160); return; }
+    if (Math.abs(q.x - P.x) > 860 || Math.abs(q.y - P.y) > 560) { A.burst(q.x, q.y - 30, GOLD, 8, 140); q.x = clamp(P.x - P.face * 50, 30, A.WORLD() - 30); q.y = q.fly ? P.y - 110 : surfaceAt(A, q.x, P.y); q.vx = q.vy = 0; q.nav = null; q.st = "walk"; q.t = 0; A.burst(q.x, q.y - 30, GOLD, 8, 140); }
+    if (SPECIAL[q.type]) { special(q, dt); return; }
+    const T = prey(q), far = Math.abs(P.x - q.x);
+    if (T) { q.hasteK = L.haste0 * 1.35; const d = dummy(L, "d", T, () => real(() => blow(q, T))), x0 = d.x; d.pal = true; if (T.fly) d.y += 24; q.t += dt * 0.35; A.step(q, dt, d); if (d.x !== x0 && T.type !== "boss" && !T.kind) T.x = clamp(d.x, 20, A.WORLD() - 20); } /* 狱卒的钩子：把那只怪真的拽过来 */
+    else { q.hasteK = L.haste0 * clamp(far / 90, 1, 3.6); const d = dummy(L, "d", { x: P.x + P.face * 40, y: P.y, vx: P.vx, vy: 0, face: P.face, ground: true }, nothing); d.pal = true; if (q.type !== "slime" && q.type !== "burrower") q.t = Math.min(q.t, 0.05); if (far > 70 || q.fly || q.type === "slime" || q.type === "burrower" || q.st !== "walk") A.step(q, dt, d); else { q.vx = 0; q.st = "walk"; q.wob += dt; q.face = P.face; if (!q.ground) A.step(q, dt, d); } }
+    if (q.type === "ringer") { const mine = S.foes.filter((o) => o.by === q && !o.lean); if (mine.length) { S.foes = S.foes.filter((o) => !mine.includes(o)); for (const o of mine) if (crew.length < 4) { o.riseT = 0; take(o, 0, true); } } } /* 摇铃叫来的也归他 */
+    if (q.st === "dead") { leave(q); if (!L.crew) { cd = Math.max(cd, A.cd(1.2)); A.text(q.x, q.y - 80, "它自己炸了", "#c9e06a"); } } else if (q.x < 22 || q.x > A.WORLD() - 22) q.x = clamp(q.x, 24, A.WORLD() - 24);
+  }
+  /* 灯会照住谁：先看面朝的那边，挑最壮的（谁强就躲到谁后面）；拖着攻击键就往拖的那边找 */
+  function choose() {
+    const P = A.P(), m = A.aimed(), dir = m && Math.abs(m[0]) > 0.2 ? Math.sign(m[0]) : P.face, L = alive(A.S()).filter((f) => can(f) && !f.sleep && Math.abs(f.x - P.x) < D.lampR && Math.abs(f.y - f.h / 2 - (P.y - 40)) < 175); let best = null, bs = -1;
+    for (const f of L) { const d = Math.abs(f.x - P.x), v = (Math.sign(f.x - P.x) === dir || d < 30 ? 2.4 : 1) * Math.pow(f.maxHp * (SPECIAL[f.type] ? 2 : 1), 0.7) * (1.25 - d / D.lampR * 0.7); if (v > bs) { bs = v; best = f; } } return best;
+  }
+  function slip(x, y, ground) { const P = A.P(), a = { x: P.x, y: P.y }; trails.push({ x0: a.x, y0: a.y, x1: x, y1: y, t: 0 }); Object.assign(P, { x, y, vx: 0, vy: 0, ground, dropT: 0, climb: null }); if (ground) { P.jumps = 0; P.airDash = false; } P.inv = Math.max(P.inv, 0.3); } /* 一溜小跑窜过去 */
+  function behind(q) { /* 窜到它背后 */
+    const P = A.P(), side = Math.sign(P.x - q.x) || -P.face, gx = q.x + side * 46, dx = gx - P.x, dy = q.y - P.y, l = Math.hypot(dx, dy); if (l > 26 && !SPECIAL[q.type] && !q.fly) { const t = A.hop(dx / l, dy / l, l, true); slip(t.x, t.y, t.ground); } if (Math.abs(q.x - P.x) > 92 || Math.abs(q.y - P.y) > 80 || q.fly) { q.x = clamp(P.x - side * 46, 26, A.WORLD() - 26); q.y = P.y; q.vx = q.vy = 0; } P.face = -side;
+  }
+  function betray(q) { /* 翻脸 */
+    const P = A.P(), S = A.S(), L = q.lean; if (!L) return; const k = clamp(L.v / 100, 0, 1), m = mid(D.stab[0], D.stab[1], k), dir = Math.sign(q.x - P.x) || P.face, panic = A.m().f_panic, R = mid(D.boomR[0], D.boomR[1], k) * (panic ? 1.4 : 1); leave(q); Object.assign(q, { under: false, guard: false, face: dir, inv: 0, ward: 0, st: "walk" }); S.foes.push(q); /* 从背后捅：盾挡不着 */
+    stab = { x: q.x, y: q.y, x1: q.x, y1: q.y, k: Math.max(k, 0.55), t: 0 }; S.shake = Math.max(S.shake, 6 + 8 * k); sfx.lean(k > 0.6 ? "stab2" : "stab"); q.dmg0 = q.dmg; q.dmg = Math.min(q.dmg, 1); hit(q, A.ATK() * m * 2, { heavy: 2, kb: 150, up: 110, dir, en: 10 }); sly = 0; const dead = q.st === "dead"; if (!dead) q.dmg = q.dmg0; q.dmg0 = 0;
+    A.text(q.x, q.y - q.h - 74, `翻脸 ×${(m / D.stab[0]).toFixed(1).replace(/\.0$/, "")}`, "#ffe08a", true); cd = A.cd(D.cd); A.B().heavy({ force: true });
+    if (dead || panic) { const y = q.y - q.h * 0.4; S.parts.push({ blast: true, x: q.x, y, r: R, vx: 0, vy: 0, g: 0, life: 0.34, col: "#ffb35c" }); for (const o of alive(S)) if (o !== q && Math.abs(o.x - q.x) < R + o.w / 2 && Math.abs(o.y - o.h / 2 - y) < R) { hit(o, A.ATK() * 2 * mid(D.boom[0], D.boom[1], k), { heavy: true, kb: 240, up: 170, dir: Math.sign(o.x - q.x) || dir }); if (panic) A.B().stun(o, 1.2); } }
+    if (dead) { const v = Math.round(P.max * mid(D.heal[0], D.heal[1], k)); if (P.hp > 0 && P.hp < P.max) { P.hp = Math.min(P.max, P.hp + v); A.text(P.x, P.y - 132, `+${v}`, "#9ff0b0"); } if (A.m().f_quick) { cd = Math.min(cd, 0.15); again = true; } } /* 天赋·翻脸不认人 */
+    else { q.mad = D.mad; q.hasteK = (q.hasteK || 1) * D.madSpd; q.dmg = Math.round(q.dmg * D.madDmg); q.st = "hurt"; q.stun = 0.35; q.t = 0; A.text(q.x, q.y - q.h - 66, "发疯了", "#ff7a6a", true); sfx.lean("mad"); }
+  }
+  /* ---------- 倒戈：灯光里的怪分两边 ---------- */
+  function turn() {
+    const P = A.P(), S = A.S(), L = alive(S).filter((f) => !f.sleep && Math.abs(f.x - P.x) < D.turnR && Math.abs(f.y - P.y) < 300), side = new Map(); let n = 0;
+    for (const f of L) if (f.type === "boss" || f.kind === "weiyuan") { f.blindT = D.blindT; f.seen = { x: P.x, y: P.y }; A.text(f.x, f.y - f.h - 40, "看不见他了", "#b9c4e0", true); }
+    L.filter(can).sort((a, b) => b.maxHp - a.maxHp).slice(0, D.turnMax).forEach((f, i) => { side.set(f, i % 4 === 0 || i % 4 === 3 ? 0 : 1); n++; f.st = "walk"; f.t = 0.5; f.plan = null; f.haste1 = f.hasteK || 1; f.hasteK = f.haste1 * 2; });
+    if (n) split = { t: D.turnT, side, n }; S.shots = S.shots.filter((s) => s.pal || Math.hypot(s.x - P.x, s.y - P.y) > D.turnR); /* 飞着的弹也没人管了 */ return n;
+  }
+  const bite = (f, o) => hit(o, Math.max(A.ATK() * 1.2, o.maxHp * D.turnHit * (o.elite ? 0.35 : 1)), { cc: false, kb: 70, dir: Math.sign(o.x - f.x) || 1 }); /* 倒戈：f 打 o 一下 */
+  const foeOf = (f, s) => { let b = null, bd = 1e9; for (const [o, t] of split.side) if (t !== s && o.st !== "dead" && !o.under && !o.lean) { const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < bd) { bd = d; b = o; } } return b; };
+  function settle() { /* 打完了：赢的那边里最壮的，算他的人 */
+    const L = [...split.side.keys()].filter((f) => { f.hasteK = f.haste1 || 1; return f.st !== "dead" && !f.lean && !f.under; }), S = A.S(); const n = [0, 0]; for (const f of L) n[split.side.get(f)]++; const w = n[0] >= n[1] ? 0 : 1, won = L.filter((f) => split.side.get(f) === w).sort((a, b) => b.maxHp - a.maxHp); split = null;
+    for (const f of L) A.B().stun(f, 1); if (won.length && pals.length < most() && S.foes.includes(won[0])) { const f = won[0]; take(f, 45); A.text(f.x, f.y - f.h - 48, "赢的这边，算他的", GOLD, true); cd = 0; }
+  }
+  /* ---------- 装死 ---------- */
+  function wake(hot) { const P = A.P(); if (!(feign > 0)) return; feign = 0; feignCd = 5; sly = 2.5; if (P.st === "feign") { P.st = "idle"; P.t = 0; } if (hot) A.text(P.x, P.y - UPY, "没死", GOLD); }
+  function nerve() { braveT = D.braveT + (A.m().f_night ? 4 : 0); fear = 100; const P = A.P(); A.text(P.x, P.y - UPY - 12, "那几夜", GOLD, true); A.burst(P.x, P.y - 45, GOLD, 24, 260); sfx.lean("brave"); A.S().shake = Math.max(A.S().shake, 5); }
+  const near = () => { const P = A.P(); let n = 0; for (const f of alive(A.S())) if (Math.abs(f.x - P.x) < D.nearR && Math.abs(f.y - P.y) < 130) n += f.type === "boss" ? 3 : 1; return Math.min(D.nearMax, n); };
+
+  return {
+    ready() { cd = 0; },
+    mv: (name) => leanMv({ braveRx: D.braveRx }, name, braveT > 0),
+    dmg: () => (braveT > 0 ? D.braveDmg : 1) * (sly > 0 && A.P().st === "attack" ? 2.5 : 1) * (lampy > 0 ? 1.25 : 1), /* sly：装死爬起来的第一下 */
+    spd: () => 1 + SPD() * (braveT > 0 ? 0.6 : fear / 100),
+    armored: () => braveT > 0,
+    boost: (f) => (f.mad > 0 ? D.madTake : 1) * (f.blindT > 0 ? D.blindTake : 1),
+    melee(f) { if (sly > 0) sly = Math.min(sly, 0.05); if (braveT > 0 && A.m().f_night) { const P = A.P(); if (P.hp > 0) P.hp = Math.min(P.max, P.hp + P.max * 0.01); } void f; },
+    heavy(down) {
+      const P = A.P(), S = A.S(); if (!down || S.over) return true; if (P.st === "attack" && /^(heavy|stab|turn)$/.test(P.move)) return true; if (!A.canAct() && P.st !== "attack" && P.st !== "feign") return true; wake();
+      if (pals.length) { const L = pals.slice().sort((a, b) => b.lean.v - a.lean.v), q = L.find((o) => (o.x - P.x) * P.face > 0 && Math.abs(o.x - P.x) < 130) || L[0]; if (pals.length < most() && !(cd > 0) && q.lean.v < 100 && choose()) { P.act = (P.act || 0) + 1; aim = null; A.startMove("heavy"); return true; } aim = q; q.lean.inv = 0.5; behind(q); A.startMove("stab"); return true; } /* 天赋·两头下注：还能再找一个，就先找；满了的先捅 */
+      if (cd > 0) { if (tip <= 0) { tip = 0.6; A.text(P.x, P.y - UPY, `投靠 ${cd.toFixed(1)}`, "#e6d3a4"); } A.attack(); return true; }
+      A.startMove("heavy"); return true;
+    },
+    swing(M) {
+      const P = A.P(); if (M.lamp) { const f = choose(); sfx.lean("lamp"); if (f) P.face = Math.sign(f.x - P.x) || P.face; beam = { x: f ? f.x : P.x + P.face * D.lampR, y: f ? f.y - f.h * 0.5 : P.y - 44, t: 0, miss: !f }; if (!f) { A.text(P.x, P.y - UPY, "没照到谁", "#cfc7b0"); cd = Math.max(cd, 0.5); return; } take(f, again ? 50 : 0); again = false; }
+      else if (M.stab) { const q = aim; aim = null; if (q && q.lean) betray(q); }
+    },
+    skill() {
+      const P = A.P(), S = A.S(); if (S.over || P.en < 100 || ["hurt", "skill", "aim", "dodge"].includes(P.st)) return true; wake(); P.en -= 100; P.ultAt = P.anim; S.flash = 0.16; S.shake = Math.max(S.shake, 7); sfx.skill(char.id); sfx.lean("turn"); if (P.st === "attack") { P.st = "idle"; P.move = null; } A.startMove("turn"); const n = turn(); A.text(P.x, P.y - UPY - 14, n ? `${char.skill.name} · ${n} 只` : char.skill.name, GOLD, true); beam = { x: P.x + P.face * 300, y: P.y - 40, t: 0, all: true }; A.B().ult(); return true;
+    },
+    dodge() { /* 天赋·装死：站着不推方向按闪避，躺下 */
+      const P = A.P(), q = A.input; if (feign > 0) { wake(true); return false; } if (!A.m().f_dead || feignCd > 0 || !P.ground || !A.canAct() || braveT > 0) return false; if (q.left || q.right || Math.hypot(q.ax || 0, q.ay || 0) >= 0.3 || (q.dodgeDir && performance.now() - q.dodgeT < 150) || (q.lt && performance.now() - q.lt < 260 && Math.abs(q.lx) > 0.3)) return false;
+      feign = 2.8; P.act = (P.act || 0) + 1; Object.assign(P, { st: "feign", t: 0, vx: 0, move: null, M: null, queued: false }); A.text(P.x, P.y - 60, "装死", "#cfc7b0", true); sfx.lean("dead"); return true;
+    },
+    state(dt, moving) { const P = A.P(); if (P.st !== "feign") return false; P.vx = 0; P.inv = Math.max(P.inv, 0.12); feign -= dt; if (P.t > 0.35 && moving) { wake(true); return false; } if (feign <= 0) { feign = 0.01; wake(true); } if (!P.ground) { feign = 0.01; wake(); } return P.st === "feign"; },
+    wrapped: () => feign > 0, /* 躺着的时候人不闪 */
+    rigSt: (st) => (st === "feign" ? "ko" : st === "hover" ? "aim" : st),
+    hurt(dmg, fromX, src) {
+      const P = A.P(); if (!(dmg > 0)) return dmg; for (const q of pals) { const d = q.x - P.x, s = Math.sign((fromX ?? P.x) - P.x); if (!q.under && Math.sign(d) === s && Math.abs(d) < 155 && Math.abs(q.y - P.y) < 90) { harm(q, dmg, src); return null; } } /* 躲在靠山身后：它替你挨 */
+      if (!(braveT > 0)) { fear = Math.min(100, fear + D.fearHit); if (fear >= 100) nerve(); } return lampy > 0 ? Math.max(1, Math.round(dmg * 0.7)) : dmg;
+    },
+    /* 怪这一步朝谁去。返回一个假人，不用管就返回 null */
+    lure(f) {
+      const P = A.P(); if (split && split.side.has(f)) { const o = foeOf(f, split.side.get(f)), d = dummy(f, "d1", o || { x: f.x + f.face * 300, y: f.y, face: 1 }, o ? () => real(() => bite(f, o)) : nothing); d.pal = true; return d; }
+      if (f.blindT > 0) return dummy(f, "d1", { ...f.seen, face: P.face }, nothing); let b = null, bd = Math.hypot(f.x - P.x, (f.y - P.y) * 0.8) + 30; if (feign > 0) bd = 1e9; for (const q of all()) if (!q.under && q.type !== "lantern") { const d = Math.hypot(f.x - q.x, (f.y - q.y) * 0.8); if (d < bd) { bd = d; b = q; } }
+      if (b) return dummy(f, "d1", b, (dmg) => real(() => harm(b, dmg, f))); if (feign > 0) return dummy(f, "d1", { x: f.x + (f.x < P.x ? -260 : 260), y: f.y, face: 1 }, nothing); return null; /* 装死：没人理他 */
+    },
+    palShot(s, o) { if (s.pal.lean) blow(s.pal, o, 0.9); else bite(s.pal, o); },
+    palSkip: (s, o) => !s.pal.lean && !(split && split.side.has(o) && split.side.get(o) !== split.side.get(s.pal)), /* 倒戈时射出来的：只打另一边的 */
+    tick(dt) {
+      const P = A.P(), S = A.S(); for (const [k, v] of [["cd", cd], ["tip", tip], ["sly", sly], ["feignCd", feignCd], ["lampy", lampy]]) if (v > 0) { const n = Math.max(0, v - dt); if (k === "cd") cd = n; else if (k === "tip") tip = n; else if (k === "sly") sly = n; else if (k === "feignCd") feignCd = n; else lampy = n; }
+      if (beam && (beam.t += dt) > 0.6) beam = null; if (stab && (stab.t += dt) > 0.5) stab = null; for (const t of trails) t.t += dt; trails = trails.filter((t) => t.t < 0.28); if (feign > 0 && P.st !== "feign") { feign = 0; feignCd = 5; sly = 2.5; }
+      if (braveT > 0) { braveT -= dt; if (braveT <= 0) { braveT = 0; fear = 0; A.text(P.x, P.y - UPY, "又怕了", "#b9c4e0"); } } else if (P.hp > 0 && !(feign > 0)) { const n = near(); fear = clamp(fear + (n ? n * D.fearNear : -D.fearDown) * dt, 0, 100); if (fear >= 100) nerve(); }
+      if (stock) { stock = 0; for (const q of all()) { q.x = clamp(P.x - P.face * rand(30, 80), 30, A.WORLD() - 30); q.y = q.fly ? P.y - 110 : surfaceAt(A, q.x, P.y); q.vx = q.vy = 0; q.nav = null; q.st = "walk"; q.t = 0; q.under = false; } }
+      if (S.over) return; for (const q of all()) drive(q, dt);
+      if (all().length) S.shots = S.shots.filter((s) => { if (s.pal || s.flesh) return true; for (const q of all()) if (!q.under && Math.abs(s.x - q.x) < q.w / 2 + 6 && s.y > q.y - q.h - 4 && s.y < q.y + 6) { harm(q, s.dmg, { x: s.x - Math.sign(s.vx) * 9 }); A.burst(s.x, s.y, "#ffb0a0", 6, 130, 0); return false; } return true; }); /* 箭、弹打在靠山身上 */
+      if (split) { split.t -= dt; for (const f of split.side.keys()) if (f.st === "walk" || f.st === "wind" || f.st === "rec") f.t += dt * 1.4; const n = [0, 0]; for (const [f, s] of split.side) if (f.st !== "dead" && !f.lean) n[s]++; if (split.t <= 0 || !n[0] || !n[1]) settle(); }
+      for (const f of S.foes) { if (f.blindT > 0) f.blindT -= dt; if (f.mad > 0 && (f.mad -= dt) <= 0) { f.mad = 0; f.hasteK = (f.hasteK || 1) / D.madSpd; f.dmg = Math.round(f.dmg / D.madDmg); } }
+    },
+    newMap() { stock = 1; split = null; beam = null; stab = null; trails = []; aim = null; for (const q of all()) { q.lean.at = null; q.lean.d = null; } },
+    cam: () => null,
+    pals: () => pals, /* 测试用 */
+    drawUnder(ctx, cam) {
+      const P = A.P(), S = A.S(), an = S.time; for (const t of trails) { const k = 1 - t.t / 0.28; ctx.save(); ctx.globalAlpha = 0.5 * k; ctx.strokeStyle = "#5a6fa8"; ctx.lineCap = "round"; for (const [y, w] of [[-20, 10], [-44, 14], [-66, 8]]) { ctx.lineWidth = w * k; ctx.beginPath(); ctx.moveTo(t.x0 - cam, t.y0 + y); ctx.lineTo(t.x1 - cam, t.y1 + y); ctx.stroke(); } ctx.restore(); }
+      for (const q of all()) { const x = q.x - cam; ctx.save(); if (!q.fly) { ctx.strokeStyle = GOLD; ctx.globalAlpha = q.lean.crew ? 0.4 : 0.85; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, q.y + 1, q.w * 0.72, 7, 0, 0, 7); ctx.stroke(); } if (q.type === "lantern") { const g = ctx.createRadialGradient(x, q.y - 20, 8, x, q.y - 20, 170); g.addColorStop(0, "rgba(255,217,138,0.4)"); g.addColorStop(1, "rgba(255,200,110,0)"); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, q.y - 20, 170, 0, 7); ctx.fill(); }
+        if (q.type === "mender" && q.lean.sew) { ctx.globalAlpha = 0.9; ctx.strokeStyle = "#ff7a92"; ctx.lineWidth = 2.5; ctx.setLineDash([9, 6]); ctx.lineDashOffset = -an * 60; ctx.beginPath(); ctx.moveTo(x + q.face * 30, q.y - 46); ctx.quadraticCurveTo((x + P.x - cam) / 2, P.y - 96, P.x - cam, P.y - 44); ctx.stroke(); } if (q.under) { ctx.globalAlpha = 1; ctx.fillStyle = "#5a4430"; ctx.beginPath(); ctx.ellipse(x, q.y, 24, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#8a6a4a"; ctx.beginPath(); ctx.ellipse(x - 6, q.y - 4, 11, 6, 0, 0, 7); ctx.fill(); } ctx.restore(); A.paintFoe(q); }
+      if (!(cd > 0) && pals.length < most() && P.hp > 0 && !S.over) { const f = choose(); if (f) { const x = f.x - cam, y = f.y - f.h - 22 + Math.sin(an * 5) * 2.5; ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = GOLD; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 5, y - 8); ctx.lineTo(x + 5, y - 8); ctx.lineTo(x + 6, y + 2); ctx.lineTo(x, y + 7); ctx.lineTo(x - 6, y + 2); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = "#fff8dc"; ctx.beginPath(); ctx.ellipse(x, y - 2, 2, 3.6, 0, 0, 7); ctx.fill(); ctx.restore(); } } /* 灯会照住谁，头上一盏小灯 */
+    },
+    drawOver(ctx, cam) {
+      const P = A.P(), S = A.S(), an = S.time; for (const q of all()) if (!q.lean.crew && !q.under) { drawTrust(ctx, q.x - cam, q.y - q.h - 22, q.lean.v, an, nameOf(q), 1); ctx.save(); ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(q.x - cam - 24, q.y - q.h - 15, 48, 4); ctx.fillStyle = "#7ee08a"; ctx.fillRect(q.x - cam - 23, q.y - q.h - 14, 46 * clamp(q.hp / q.maxHp, 0, 1), 2); ctx.restore(); }
+      if (split) for (const [f, s] of split.side) if (f.st !== "dead" && !f.lean) { const x = f.x - cam, y = f.y - f.h - 14; if (x < -40 || x > 3000) continue; ctx.save(); ctx.globalAlpha = 0.95; ctx.fillStyle = s ? INK : GOLD; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 2; ctx.beginPath(); if (s) { ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y - 6); ctx.lineTo(x, y + 4); } else ctx.ellipse(x, y - 1, 5, 5, 0, 0, 7); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
+      for (const f of S.foes) if (f.st !== "dead" && !f.under && (f.mad > 0 || f.blindT > 0)) { ctx.save(); ctx.textAlign = "center"; ctx.font = "bold 13px 'Songti SC','Noto Serif SC',serif"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.fillStyle = f.mad > 0 ? "#ff7a6a" : "#b9c4e0"; const s = f.mad > 0 ? "疯了" : "看不见", y = f.y - f.h - 14 + (f.mad > 0 ? Math.sin(an * 22) * 1.6 : 0); ctx.strokeText(s, f.x - cam, y); ctx.fillText(s, f.x - cam, y); ctx.restore(); }
+      if (beam) { const [x, y] = lampAt(P); if (beam.all) { const k = clamp(1 - beam.t / 0.6, 0, 1); ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(x - cam, y, 10, x - cam, y, D.turnR); g.addColorStop(0, `rgba(255,220,140,${0.6 * k})`); g.addColorStop(1, "rgba(255,206,110,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x - cam, y, D.turnR, 0, 7); ctx.fill(); ctx.restore(); } else drawBeam(ctx, x - cam, y, beam.x - cam, beam.y, beam.t, beam.miss ? 60 : 46); }
+      if (stab) drawStab(ctx, stab, cam); if (braveT > 0 && P.hp > 0) drawBrave(ctx, P.x - cam, P.y, P.anim, braveT);
+    },
+    hud(ctx, x, y) {
+      const q = pals.slice().sort((a, b) => b.lean.v - a.lean.v)[0]; if (split) bar(ctx, x, y, 110, split.t / D.turnT, GOLD, `倒戈 ${split.t.toFixed(1)}`); else if (q) bar(ctx, x, y, 110, q.lean.v / 100, q.lean.v >= 100 ? "#fff3c4" : GOLD, q.lean.v >= 100 ? "可以翻脸了" : `${nameOf(q)} · 信任 ${Math.floor(q.lean.v)}`); else bar(ctx, x, y, 110, 1 - cd / Math.max(0.1, A.cd(D.cd)), GOLD, cd > 0 ? `投靠 ${cd.toFixed(1)}` : "找个靠山");
+      if (braveT > 0) bar(ctx, x, y + 15, 110, braveT / (D.braveT + (A.m().f_night ? 4 : 0)), "#ffe9b0", `那几夜 ${braveT.toFixed(1)}`); else bar(ctx, x, y + 15, 110, fear / 100, fear > 70 ? "#cfe0ff" : "#8fa6d8", "怕");
     }
   };
 }

@@ -74,7 +74,7 @@
 
   /* ---------- 游戏画面 ---------- */
   /* 一个字的多半是图标（天赋的字、店招牌），留着 */
-  const C = CanvasRenderingContext2D.prototype; for (const k of ["fillText", "strokeText", "measureText"]) { const f = C[k]; C[k] = function (s, ...a) { return f.call(this, typeof s === "string" && CJK.test(s) && (s.length > 1 || s === "磁" || s === "盾") ? t(s) : s, ...a); }; }
+  const C = CanvasRenderingContext2D.prototype; for (const k of ["fillText", "strokeText", "measureText"]) { const f = C[k]; C[k] = function (s, ...a) { return f.call(this, typeof s === "string" && CJK.test(s) && (s.length > 1 || s === "磁" || s === "盾" || s === "怕") ? t(s) : s, ...a); }; }
   for (const k of ["alert", "confirm", "prompt"]) { const f = window[k]; window[k] = function (s, ...a) { return f.call(window, t(s), ...a); }; }
   window.mzT = t; window.mzMissing = () => [...missing];
 })();

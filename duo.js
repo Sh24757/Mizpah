@@ -12,6 +12,7 @@ export function duoFoes(self, foes, focus) {
   const alive = foes.filter((f) => !f.ko).sort((a, b) => (a === focus ? -1 : b === focus ? 1 : gap(self, a) - gap(self, b)));
   const out = alive.concat(foes.filter((f) => f.ko));
   for (const e of foes) for (const m of e.minions || []) if (!m.ko && !m.traitor) out.push(m);
+  for (const e of foes) if (e.shade && !e.shade.ko) out.push(e.shade); /* 费尔身边的影子 */
   for (const m of self.minions || []) if (!m.ko && m.traitor) out.push(m);
   return out;
 }

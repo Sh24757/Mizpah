@@ -1,10 +1,10 @@
-import { keysFor, keyName } from "./keybinds.js?v=1798662492";
-import { stickSens, cancelRange } from "./settings.js?v=1798662492";
-import { touchSet } from "./sync.js?v=1798662492";
-import { canDodgeAtk } from "./characters.js?v=1798662492";
+import { keysFor, keyName } from "./keybinds.js?v=1798667187";
+import { stickSens, cancelRange } from "./settings.js?v=1798667187";
+import { touchSet } from "./sync.js?v=1798667187";
+import { canDodgeAtk } from "./characters.js?v=1798667187";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1798662492";
+import { h } from "./util.js?v=1798667187";
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -51,6 +51,7 @@ function heavyName(c) {
   if (!c) return "重击";
   if (c.tide) return "重击发射水潭";
   if (c.burrow) return "遁地（再按钻出来）";
+  if (c.lean) return "投靠 / 翻脸";
   if (c.purse) return "收账（地上的钱全收回来）";
   if (c.joy) return "留杖 / 和拐杖换位";
   if (c.style === "ranged") return "跳步射击（按住连射）";

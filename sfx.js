@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798662492";
+import { touchSet } from "./sync.js?v=1798667187";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();
@@ -104,6 +104,7 @@ const VOICE = {
   yangu:   { sw: 1150, q: 0.9, ring: 980,  rv: 0.035, tint: "triangle", pitch: 330, el: "judge", motif: [1, 1, 1.33] },              /* 岩谷：低一点的刀声，大招是一声沉闷的钟 */
   meimo:   { sw: 1250, q: 0.45, ring: 0,              tint: "triangle", pitch: 466, el: "ink",   motif: [1, 1.19, 1.5] },            /* 梅墨：湿笔拖过纸的沙沙声，大招是一阵翻书 */
   huona:   { sw: 2100, q: 1.2, ring: 1320, rv: 0.03,  tint: "triangle", pitch: 349, el: "drum",  motif: [1, 1, 1.5] },              /* 霍纳：铁马刀的铮声，大招是一通鼓 */
+  feier:   { sw: 1180, q: 0.9, ring: 0,               tint: "triangle", pitch: 262, el: "lamp", motif: [1, 1.19, 0.89] },             /* 费尔：木拐杖闷闷一敲，大招是灯一亮、底下一声低的 */
   luoyin:  { sw: 1650, q: 1.1, ring: 0,               tint: "triangle", pitch: 415, el: "school", motif: [1, 1.33, 1.12] },          /* 洛因：铜钱叮当、戒尺啪的一声，大招是上课钟 */
   xiling:  { sw: 1500, q: 0.7, ring: 0,               tint: "sine",     pitch: 698, el: "joy",   motif: [1, 1.26, 1.68] }            /* 喜灵：小铃铛、一串往上跳的笑声 */
 };
@@ -312,6 +313,7 @@ function ult(el, id) {
   else if (el === "crown") { notes([392, 523, 659, 784], { dur: 0.32, type: "sawtooth", lp: 1400, vol: 0.05, step: 0.09 }); tn({ at: 0.36, dur: 0.8, f: 1047, type: "triangle", vol: 0.06 }); ring(784, 1.0, 0.05, 0.36); }
   else if (el === "joy") { notes([698, 880, 1175, 1397], { dur: 0.28, type: "triangle", vol: 0.05, step: 0.05 }); haha(6, 520, 0.045, 0.14); haha(5, 390, 0.03, 0.22); nz({ dur: 0.4, f: 2600, type: "highpass", vol: 0.06, a: 0.02 }); }
   else if (el === "ink") { for (let i = 0; i < 9; i++) nz({ at: i * 0.045, dur: 0.05, f: rnd(2600, 4600), q: 0.8, vol: 0.09, a: 0.004 }); notes([466, 554, 698, 932], { dur: 0.5, type: "triangle", vol: 0.045, step: 0.09 }); } /* 梅墨·凭记忆重写：哗啦啦翻书，一串慢慢往上的音 */
+  else if (el === "lamp") { notes([262, 311, 392, 466], { at: 0.04, dur: 0.5, type: "triangle", vol: 0.05, step: 0.07 }); tn({ dur: 0.6, f: 98, f1: 62, vol: 0.18, a: 0.02 }); nz({ dur: 0.5, f: 420, f1: 1500, q: 0.6, vol: 0.1, a: 0.12 }); } /* 费尔·倒戈 */
   else if (el === "school") { notes([415, 523, 622, 830], { at: 0.05, dur: 0.4, type: "triangle", vol: 0.045, step: 0.08 }); tn({ dur: 0.24, f: 130, f1: 60, vol: 0.2, a: 0.002 }); nz({ dur: 0.18, f: 600, type: "lowpass", vol: 0.2, a: 0.01 }); } /* 洛因·开课：木头架子咚地立起来（钟声在 purse 的 bell） */
   else if (el === "drum") { for (const [at, f, v] of [[0, 150, 0.2], [0.11, 150, 0.2], [0.24, 92, 0.34]]) { tn({ at, dur: 0.26, f, f1: f * 0.45, vol: v, a: 0.002 }); nz({ at, dur: 0.05, f: 900, q: 0.8, vol: v * 0.6, a: 0.002 }); } nz({ at: 0.24, dur: 0.42, f: 700, f1: 260, type: "lowpass", vol: 0.16, a: 0.02 }); notes([349, 349, 523], { at: 0.02, dur: 0.34, type: "sawtooth", lp: 1500, vol: 0.04, step: 0.11 }); } /* 霍纳·站出来：咚、咚、咚，最后一下踩在地上 */
   else if (el === "judge") { nz({ dur: 0.24, f: 260, f1: 900, type: "lowpass", vol: 0.1, a: 0.16 }); nz({ at: 0.2, dur: 0.3, f: 2600, f1: 500, q: 0.7, vol: 0.26, a: 0.004 }); tn({ at: 0.21, dur: 0.4, f: 120, f1: 46, vol: 0.24, a: 0.002 }); ring(294, 1.5, 0.07, 0.24); } /* 岩谷·止戈：吸一口气，一刀，然后安静下来 */
@@ -389,6 +391,18 @@ export const sfx = {
   gate: ev((k) => { if (!throttle("gate-" + k, k === "hit" || k === "thump" ? 55 : 90)) gateway(k); }), /* 高尔德的「守岁」 */
   ice: ev((k) => { if (!throttle("ice-" + k, k === "hit" ? 55 : 40)) ice(k); }), /* 乐尼的「极光」 */
   paw: ev((heavy) => { if (!throttle("paw", 55)) snow(heavy ? "thump" : "hit"); }), /* 闲材的「雪兔」打中 */
+  lean: ev((k) => { /* 费尔：lamp 灯一亮、take 影子（怪）站过来、full 信任满了、stab / stab2 翻脸（信任少 / 多）、gone 影子散了、mad 没捅死它发疯了、brave 那几夜、turn 倒戈、dead 装死躺下 */
+    if (throttle("lean-" + k, 70)) return;
+    if (k === "lamp") { ring(rnd(1750, 1900), 0.22, 0.045); nz({ dur: 0.26, f: 700, f1: 2600, q: 0.7, vol: 0.11, a: 0.05 }); tn({ at: 0.02, dur: 0.2, f: 392, f1: 523, type: "triangle", vol: 0.06, a: 0.02 }); }
+    else if (k === "take") { tn({ dur: 0.42, f: 82, f1: 147, vol: 0.2, a: 0.09 }); nz({ dur: 0.4, f: 260, f1: 900, q: 0.8, vol: 0.12, a: 0.14 }); tn({ at: 0.12, dur: 0.3, f: 196, f1: 233, type: "triangle", vol: 0.06, a: 0.05 }); }
+    else if (k === "full") { ring(1046, 0.3, 0.05); ring(1568, 0.26, 0.035, 0.09); }
+    else if (k === "stab" || k === "stab2") { const b = k === "stab2"; nz({ dur: 0.07, f: 1900, q: 0.9, vol: 0.24, a: 0.001 }); tn({ dur: b ? 0.34 : 0.18, f: b ? 150 : 190, f1: b ? 42 : 80, vol: b ? 0.34 : 0.22, a: 0.002 }); nz({ at: 0.03, dur: b ? 0.4 : 0.2, f: b ? 500 : 900, f1: 160, type: "lowpass", vol: b ? 0.28 : 0.14, a: 0.004 }); if (b) { tn({ at: 0.05, dur: 0.4, f: 311, f1: 233, type: "sawtooth", lp: 900, vol: 0.06, a: 0.01 }); ring(2100, 0.14, 0.035, 0.03); } }
+    else if (k === "gone") { nz({ dur: 0.4, f: 1600, f1: 380, q: 0.7, vol: 0.1, a: 0.02 }); tn({ dur: 0.3, f: 220, f1: 110, type: "triangle", vol: 0.07, a: 0.01 }); }
+    else if (k === "mad") { tn({ dur: 0.5, f: 120, f1: 210, type: "sawtooth", lp: 700, vol: 0.13, a: 0.03 }); nz({ dur: 0.45, f: 500, f1: 1200, q: 1.2, vol: 0.13, a: 0.04 }); }
+    else if (k === "brave") { for (const at of [0, 0.16]) tn({ at, dur: 0.26, f: 98, f1: 60, vol: 0.28, a: 0.002 }); notes([262, 392, 523], { at: 0.06, dur: 0.5, type: "triangle", vol: 0.06, step: 0.1 }); }
+    else if (k === "dead") { nz({ dur: 0.16, f: 320, type: "lowpass", vol: 0.24, a: 0.002 }); tn({ dur: 0.34, f: 300, f1: 130, type: "triangle", vol: 0.07, a: 0.02 }); }
+    else { tn({ dur: 0.5, f: 131, f1: 98, vol: 0.16, a: 0.03 }); ring(1244, 0.4, 0.04, 0.04); nz({ dur: 0.5, f: 600, f1: 2200, q: 0.6, vol: 0.1, a: 0.1 }); }
+  }),
   purse: ev((k) => { /* 洛因：pick 捡起一枚、owe 被人捡走、call 收账、bell 上课钟、chalk 粉笔头 */
     if (throttle("purse-" + k, k === "pick" ? 42 : 60)) return;
     if (k === "pick") { ring(rnd(2900, 3300), 0.12, 0.026); tn({ dur: 0.03, f: 1500, f1: 1100, type: "triangle", vol: 0.035, a: 0.001 }); }
