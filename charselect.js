@@ -1,16 +1,16 @@
-import { loadIllustrated } from "./illustrated.js?v=1798606393";
+import { loadIllustrated } from "./illustrated.js?v=1798645741";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798606393";
-import { h, toast } from "./util.js?v=1798606393";
-import { sfx } from "./sfx.js?v=1798606393";
-import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798606393";
-import { Fighter } from "./fighter.js?v=1798606393";
-import { skinQuest, claimNow, gotText } from "./quests.js?v=1798606393";
-import { classRow } from "./hero-card.js?v=1798606393";
-import { heroNews } from "./news.js?v=1798606393";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798606393";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798645741";
+import { h, toast } from "./util.js?v=1798645741";
+import { sfx } from "./sfx.js?v=1798645741";
+import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798645741";
+import { Fighter } from "./fighter.js?v=1798645741";
+import { skinQuest, claimNow, gotText } from "./quests.js?v=1798645741";
+import { classRow } from "./hero-card.js?v=1798645741";
+import { heroNews } from "./news.js?v=1798645741";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798645741";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -31,7 +31,7 @@ export function makePreview(canvas, size) {
   let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0;
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
-    f.name = ""; f.inv = 0; step = 0; t = 0; zoom = SKIN_INFO[skinOf(c)].zoom || 1; side = SKIN_INFO[skinOf(c)].side || 0; /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
+    f.name = ""; f.inv = 0; step = 0; t = 0; zoom = (SKIN_INFO[skinOf(c)].zoom || 1) * (c.notch ? 0.9 : 1); side = SKIN_INFO[skinOf(c)].side || (c.notch ? 6 : 0); /* 霍纳背上插着旗：缩一点，别顶到边 */ /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
     showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c));
   };
   const scale = size.k || Math.min(1.8, H / 120);
@@ -88,7 +88,7 @@ export function portrait(c, cls = "cs-face") {
 /* 皮肤的小图（皮肤商店用）：一个站着不动的小人。手绘的图要现下，下好了再画一遍 */
 export function skinPic(c, k, W = 132, H = 116) {
   const cv = h("canvas", { class: "shop-pic" }), ctx = cv.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2), world = { ground: H - 24, width: W, plats: [] };
-  cv.width = W * dpr; cv.height = H * dpr; const { zoom = 1, side = 0 } = SKIN_INFO[k];
+  cv.width = W * dpr; cv.height = H * dpr; const { zoom = c.notch ? 0.92 : 1, side = c.notch ? 6 : 0 } = SKIN_INFO[k];
   const f = new Fighter({ char: { ...c, _skin: k }, name: " ", x: W / 2, face: 1, world, fx: { parts: [], burst() {}, text() {}, slash() {} } }); f.name = ""; f.inv = 0;
   const draw = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.translate(W / 2, world.ground); ctx.scale(0.92 * zoom, 0.92 * zoom); ctx.translate(-W / 2 + side, -world.ground); f.draw(ctx); };
   draw(); for (const ms of [400, 1500, 4000]) setTimeout(() => cv.isConnected && draw(), ms);

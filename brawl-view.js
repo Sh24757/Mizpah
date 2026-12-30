@@ -1,10 +1,10 @@
 /* 长夜乱斗怎么画（2026-12-26）：镜头、场地、小人、特效，还有上面一层的血条和分数。规则在 brawl.js，这里只看，不改场上的东西。
    两张画布叠着：下面一张是 3D（brawl-gl.js 的 Stage，整个页面只开一张，大厅和结算也用它），上面一张是 2D（字、血条、分数）。
    手机跟不上的时候自己降画质：先把 3D 画布变小，再少描一点边（grade）。 */
-import { Stage, Aff, place } from "./brawl-gl.js?v=1798606393";
-import { Figure } from "./brawl-men.js?v=1798606393";
-import { TILE, buildMap, props } from "./brawl-map.js?v=1798606393";
-import * as F from "./brawl-fx.js?v=1798606393";
+import { Stage, Aff, place } from "./brawl-gl.js?v=1798645741";
+import { Figure, flagCuts } from "./brawl-men.js?v=1798645741";
+import { TILE, buildMap, props } from "./brawl-map.js?v=1798645741";
+import * as F from "./brawl-fx.js?v=1798645741";
 
 const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rand = (a, b) => a + Math.random() * (b - a), { ink } = F;
 const SANS = `"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif`;
@@ -56,7 +56,7 @@ export function makeView(canvas, o) {
   /* ---------- 3D 这一层 ---------- */
   function person(u, i, dt) {
     const f = figs[i], q = looks[i], hid = !u.dead && !shown(u); q.a += ((hid ? 0 : 1) - q.a) * Math.min(1, dt * 12); if (u.dead && u.deadT > 0.9) { q.a = 0; return; }
-    const out = u.emergeT > 0 ? u.emergeT / 0.2 : 0, king = u.kingT > 0; f.empty = !!u.cane || !!(u.k.needle && !u.k.needle.gone); const on = q.a > 0.04 && !u.dive && (seen(u.x, u.y, 90) || u.me);
+    const out = u.emergeT > 0 ? u.emergeT / 0.2 : 0, king = u.kingT > 0; f.empty = !!u.cane || !!(u.k.needle && !u.k.needle.gone); f.away = !!u.k.flag; const on = q.a > 0.04 && !u.dive && (seen(u.x, u.y, 90) || u.me);
     f.step(dt, { x: u.x, y: u.y, z: u.z - 58 * out, ang: u.ang, vx: u.vx, vy: u.vy, act: u.act, hold: S.over && S.over.win > 0 && (u.me || u.team === me().team) && !u.dead && S.over.t > 0.3 ? "win" : u.guardT > 0 || (u.run && u.run.o.hold === "guard") ? "guard" : u.run ? "dash" : null, hurt: clamp(u.flashT * 9, 0, 1), stun: u.stunT > 0, ko: u.dead ? clamp(u.deadT / 0.9, 0, 1) : 0, scale: BIG * (king ? 1.14 : 1), look: 0.2 });
     u.hand = [f.grip[0], f.grip[2], f.grip[1]]; if (!on) return; const t = time, x = u.x, y = u.y;
     if (!u.dead) {
@@ -67,7 +67,7 @@ export function makeView(canvas, o) {
       if (king) F.put(G, "crown", x, y, 104 + 2 * sin(t * 4), t * 1.4, 1.05); if (u.rockT > 0) F.put(G, "shell", x, y, 0, 1.2, 1.2 * Math.min(1, (2.05 - u.rockT) * 9)); if (u.burnT > 0) F.flame(G, x - 6, y + 8, 6, 26, t + i, 0.8); if (u.rideT > 0) F.leaves(G, x, y, 40, 0.32 + 0.2 * sin(t), 7, t * 9);
       if (u.stunT > 0) for (let j = 0; j < 3; j++) { const a = t * 6 + j * TAU / 3; G.puff(x + cos(a) * 21, y + sin(a) * 16, 92, 6, ink(u.laughT > 0 ? "#fff0a0" : GOLD, 1), 0.6); } if (u.slowT > 0.05) G.hoop(x, y, 22, 5, ink("#8ab8ff", 0.6)); if (u.sealT > 0) G.dash(x, y, 31, 3, 6, ink("#d9a8ff", 0.9)); if (u.spare) for (const s of [0, Math.PI]) G.puff(x + cos(t * 2 + s) * 24, y + sin(t * 2 + s) * 24, 40, 6, ink("#8fd0ff", 0.9), 0.2, G.glow);
     }
-    const fl = u.flashT > 0 ? [1, 1, 1, 0.7] : u.burnT > 0 ? [1, 0.45, 0.1, 0.18] : u.rageT > 0 ? [1, 0.75, 0.2, 0.2] : u.slowT > 0.05 ? [0.45, 0.6, 1, 0.22] : null; if (!(u.rockT > 0 && u.rockT < 1.92)) G.add(f.mesh, f.B, { flash: fl, alpha: q.a > 0.97 ? 1 : q.a, shadow: q.a > 0.6 });
+    const fl = u.flashT > 0 ? [1, 1, 1, 0.7] : u.burnT > 0 ? [1, 0.45, 0.1, 0.18] : u.rageT > 0 ? [1, 0.75, 0.2, 0.2] : u.slowT > 0.05 ? [0.45, 0.6, 1, 0.22] : null; if (!(u.rockT > 0 && u.rockT < 1.92)) G.add(f.mesh, f.B, { flash: fl, alpha: q.a > 0.97 ? 1 : q.a, shadow: q.a > 0.6 }); if (f.cloth && !u.dead) flagCuts(f, G, u.k.n, q.a, u.k.sayT > 0);
   }
   /* 普利斯的百衲衣：一圈拼布绕着身体 */
   function patches(u, t) { const C = ["#f0c85a", "#7fb0e8", "#e08a9a", "#8fd08a", "#c8a0e0"], k = 0.45 + 0.5 * clamp(u.shield / (u.max * 0.3), 0, 1); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + t * 0.9, z = 20 + 26 * ((i * 2) % 3) / 2 + 3 * sin(t * 3 + i), X = u.x + cos(a) * 36, Y = u.y + sin(a) * 36, tx = -sin(a) * 9, ty = cos(a) * 9, c = ink(C[i % 5], k); G.tri([X - tx, Y - ty, z - 9], [X + tx, Y + ty, z - 9], [X + tx, Y + ty, z + 9], c); G.tri([X - tx, Y - ty, z - 9], [X + tx, Y + ty, z + 9], [X - tx, Y - ty, z + 9], c); } }
@@ -154,7 +154,7 @@ export function makeView(canvas, o) {
   function feed(g) { S.feed.forEach((f, i) => { const y = (W < 560 ? 66 : 24) + i * 21, z = 12.5, t = me().team, col = (q) => (!q ? "#dcc6ff" : q.me ? "#9dffb0" : q.team === t ? "#a8d4ff" : "#ffb3aa"); g.globalAlpha = Math.min(1, f.t); word(g, f.b.name, W - 12, y, z, col(f.b), "right"); const w = g.measureText(f.b.name).width; word(g, "击倒", W - 18 - w, y, 10.5, "#ffffff", "right"); word(g, f.a ? f.a.name : "长夜之雾", W - 45 - w, y, z, col(f.a), "right"); }); g.globalAlpha = 1; }
   /* 电脑：下面一排三个键 */
   function keys(g, u, T) {
-    const Q = u.K, s = clamp(H * 0.09, 50, 66), gap = 12, again = !!(u.cane && !u.cane.used && Q.again), ball = S.ball && S.ball.by === u, L = [["左键", ball ? "踢球" : Q.say.atk[0], u.ammo >= 1 || ball ? 1 : u.reloadT / Q.reload, "#ff5f4a"], ["空格", again ? "换位" : Q.say.dash[0], again ? 1 : 1 - u.dashCd / u.dashMax, "#43c85a"], ["右键", ball ? "大力一脚" : Q.say.sup[0], u.sealT > 0 ? 0 : u.charge / Q.need, GOLD]], x0 = W - (s + gap) * 3 - 12, y = H - s - 30;
+    const Q = u.K, s = clamp(H * 0.09, 50, 66), gap = 12, again = !!(((u.cane && !u.cane.used) || u.k.flag) && Q.again), ball = S.ball && S.ball.by === u, L = [["左键", ball ? "踢球" : Q.say.atk[0], u.ammo >= 1 || ball ? 1 : u.reloadT / Q.reload, "#ff5f4a"], ["空格", again ? Q.againSay || "换位" : Q.say.dash[0], again ? 1 : 1 - u.dashCd / u.dashMax, "#43c85a"], ["右键", ball ? "大力一脚" : Q.say.sup[0], u.sealT > 0 ? 0 : u.charge / Q.need, GOLD]], x0 = W - (s + gap) * 3 - 12, y = H - s - 30;
     L.forEach(([key, name, k, c], i) => { const x = x0 + i * (s + gap), on = k >= 0.999, cx = x + s / 2, cy = y + s / 2; k = clamp(k, 0, 1); g.fillStyle = "rgba(18,12,34,.66)"; g.beginPath(); g.arc(cx, cy, s / 2, 0, TAU); g.fill(); g.save(); g.beginPath(); g.arc(cx, cy, s / 2 - 3, 0, TAU); g.clip(); g.globalAlpha = on ? 0.95 : 0.4; g.fillStyle = c; g.fillRect(x, y + s * (1 - k), s, s * k); g.restore(); g.lineWidth = 3; g.strokeStyle = on ? (i === 2 ? `rgba(255,255,255,${0.7 + 0.3 * sin(T * 8)})` : "rgba(255,255,255,.9)") : "rgba(255,255,255,.3)"; g.beginPath(); g.arc(cx, cy, s / 2 - 1.5, 0, TAU); g.stroke(); const f = Math.min(s * 0.3, s * 0.86 / name.length); word(g, name, cx, cy + f * 0.36, f, on ? "#ffffff" : "#d8d0ea"); word(g, key, cx, y + s + 17, 12, "#e6def8"); if (i === 1 && !on && u.dashCd > 0.05) word(g, u.dashCd.toFixed(1), cx, y - 5, 12, "#ffffff"); });
   }
 

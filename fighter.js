@@ -1,20 +1,20 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798606393";
-import { bookHp, clearHp, paid, kindOf } from "./nums.js?v=1798606393"; /* 伤害数字 */
-import { lungeOn } from "./settings.js?v=1798606393";
-import { sfx } from "./sfx.js?v=1798606393";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798606393";
-import { ride, mount, foam, KEEP } from "./cloud.js?v=1798606393";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798606393";
-import { skinOf, tintOf } from "./skins.js?v=1798606393";
-import { drawFx } from "./fx.js?v=1798606393";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798606393";
-import { spellById } from "./spells.js?v=1798606393";
-import { canDodgeAtk } from "./characters.js?v=1798606393";
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798606393";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798606393";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798606393";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798606393";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798606393";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798645741";
+import { bookHp, clearHp, paid, kindOf } from "./nums.js?v=1798645741"; /* 伤害数字 */
+import { lungeOn } from "./settings.js?v=1798645741";
+import { sfx } from "./sfx.js?v=1798645741";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798645741";
+import { ride, mount, foam, KEEP } from "./cloud.js?v=1798645741";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798645741";
+import { skinOf, tintOf } from "./skins.js?v=1798645741";
+import { drawFx } from "./fx.js?v=1798645741";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798645741";
+import { spellById } from "./spells.js?v=1798645741";
+import { canDodgeAtk } from "./characters.js?v=1798645741";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798645741";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798645741";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798645741";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798645741";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798645741";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -69,24 +69,24 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798606393";
-import { bareHand, joyPop, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh, sackOff, joyLate } from "./xiling.js?v=1798606393";
-import { hareUnder, hareOver, hareHit, hareMound, lampRow, lampOn, soilOf } from "./winter-hare-fx.js?v=1798606393"; /* 闲材的「雪兔」 */
-import { flashOn, flashOff } from "./flash.js?v=1798606393"; /* 挨打闪白 */
-import { sledUnder, sledOver, sledPose } from "./winter-sled.js?v=1798606393"; /* 喜灵「糖霜」的闪避：雪橇 */
-import { lambBack, lambUnder, lambOver, lambPose, lambHit } from "./winter-lamb-fx.js?v=1798606393"; /* 普利斯的「暖绒」 */
-import { deerBack, deerUnder, deerOver, deerPose, deerHit, deerTrail, skis } from "./winter-deer-fx.js?v=1798606393"; /* 藤希的「鹿铃」：牵着的驯鹿 */
-import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, sealOn, glowOf } from "./winter-aurora-fx.js?v=1798606393"; /* 乐尼的「极光」 */
-import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798606393"; /* 岩谷的「丰年」 */
-import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798606393"; /* 高尔德的「守岁」 */
-import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798606393"; /* 未结的「烟花」 */
-import { wickBack, wickUnder, wickOver, wickHit } from "./lantern-fx.js?v=1798606393"; /* 未结的「灯芯」 */
-import { bloomBack, bloomUnder, bloomOver, bloomHit } from "./bloom-selians-fx.js?v=1798606393"; /* 塞连斯的「花开」 */
-import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798606393"; /* 凯里的「拜年队」 */
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798606393";
-import { wrathMv, wrathTaken, wrathInfo, wrathLanded, wrathUlt, judgeSwing, wrathTick, wrathReset, wrathStart, hotCut, tankMul, snapWrath, loadWrath, wrathTags, wrathBar, wrathAura, botPlay, botJudge, WRATH_DEF, isHot, isTank, wrathFree, wrathDash, botBreak } from "./yangu.js?v=1798606393";
-import { notchMul, notchMv, notchLanded, notchTaken, notchHeavy, notchStart, notchSwing, notchUlt, standing, notchTick, notchReset, snapNotch, loadNotch, notchUnder, notchOver, notchTags, notchBar, flagAt, botFlag, botStand, NOTCH_DEF } from "./huona.js?v=1798606393"; /* 霍纳 */
-import { scribeMv, noteLoss, scribeLanded, scribeHeavy, penMul, scribeUlt, copyRewrite, dropRewrite, scribeTick, scribeReset, snapScribe, loadScribe, scribeTags, scribeDraw, botPen, botRewrite, botCopyRewrite } from "./meimo.js?v=1798606393"; /* 梅墨 */
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798645741";
+import { bareHand, joyPop, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh, sackOff, joyLate } from "./xiling.js?v=1798645741";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, lampOn, soilOf } from "./winter-hare-fx.js?v=1798645741"; /* 闲材的「雪兔」 */
+import { flashOn, flashOff } from "./flash.js?v=1798645741"; /* 挨打闪白 */
+import { sledUnder, sledOver, sledPose } from "./winter-sled.js?v=1798645741"; /* 喜灵「糖霜」的闪避：雪橇 */
+import { lambBack, lambUnder, lambOver, lambPose, lambHit } from "./winter-lamb-fx.js?v=1798645741"; /* 普利斯的「暖绒」 */
+import { deerBack, deerUnder, deerOver, deerPose, deerHit, deerTrail, skis } from "./winter-deer-fx.js?v=1798645741"; /* 藤希的「鹿铃」：牵着的驯鹿 */
+import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, sealOn, glowOf } from "./winter-aurora-fx.js?v=1798645741"; /* 乐尼的「极光」 */
+import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798645741"; /* 岩谷的「丰年」 */
+import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798645741"; /* 高尔德的「守岁」 */
+import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798645741"; /* 未结的「烟花」 */
+import { wickBack, wickUnder, wickOver, wickHit } from "./lantern-fx.js?v=1798645741"; /* 未结的「灯芯」 */
+import { bloomBack, bloomUnder, bloomOver, bloomHit } from "./bloom-selians-fx.js?v=1798645741"; /* 塞连斯的「花开」 */
+import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798645741"; /* 凯里的「拜年队」 */
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798645741";
+import { wrathMv, wrathTaken, wrathInfo, wrathLanded, wrathUlt, judgeSwing, wrathTick, wrathReset, wrathStart, hotCut, tankMul, snapWrath, loadWrath, wrathTags, wrathBar, wrathAura, botPlay, botJudge, WRATH_DEF, isHot, isTank, wrathFree, wrathDash, botBreak } from "./yangu.js?v=1798645741";
+import { notchMul, notchMv, notchLanded, notchTaken, notchHeavy, notchStart, notchSwing, notchUlt, standing, notchTick, notchReset, snapNotch, loadNotch, notchUnder, notchOver, notchTags, notchBar, flagAt, botFlag, botStand, NOTCH_DEF } from "./huona.js?v=1798645741"; /* 霍纳 */
+import { scribeMv, noteLoss, scribeLanded, scribeHeavy, penMul, scribeUlt, copyRewrite, dropRewrite, scribeTick, scribeReset, snapScribe, loadScribe, scribeTags, scribeDraw, botPen, botRewrite, botCopyRewrite } from "./meimo.js?v=1798645741"; /* 梅墨 */
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { dmg: 1.3, lowAt: 0.2, recCut: 0.5, stoneLow: 0.4 }; // 坦克加强（2026-12-14，竞技场和忍斗都算）
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
@@ -1362,7 +1362,7 @@ export class Fighter {
     if (this.char.recorder && info.dmg > 0 && !info.spell && !info.noRec && !info.burn) info = { ...info, burn: [2.5, this.atkV * 0.3] }; // 闲材：打出伤害就点火，2.5 秒灼烧
     // 在扣盾前记录，打破护盾的这一击也会削减吸血。
     const shielded = info.dmg > 0 && (t.barrier > 0 || t.shieldT > 0);
-    if (info.hv == null) info = { ...info, hv: !info.spell && ((this.st === "attack" && (this.move === "heavy" || this.move === "counter" || (this.char.stone && this.empOn))) || this.st === "chase" || this.st === "emerge") ? 1 : 0 }; /* 重击键打出来的：数字是黄的（岩心按完重击强化的那一刀也算，普攻第三刀不算；箭、水弹、新月斩自己带） */
+    if (info.hv == null) info = { ...info, hv: !info.spell && ((this.st === "attack" && (this.move === "heavy" || this.move === "counter" || this.move === "pull" || (this.char.stone && this.empOn))) || this.st === "chase" || this.st === "emerge") ? 1 : 0 }; /* 重击键打出来的：数字是黄的（岩心按完重击强化的那一刀也算，普攻第三刀不算；箭、水弹、新月斩自己带） */
     const result = (this.onHit || ((tt, i) => tt.receive(i)))(t, info);
     if (info.seal) t._sealBy = this; /* 谁封的：封印画成什么样看他穿的皮肤 */
     if (this._aur && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); auroraHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1, info.dir || 0); }

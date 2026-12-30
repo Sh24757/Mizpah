@@ -4,16 +4,16 @@
      brawl-men.js 3D 小人，brawl-fx.js 特效，brawl-gl.js 画 3D 的底子，brawl-menu.js 大厅和结算
    电脑：WASD 走，鼠标瞄准；左键 / J 攻击（按住连着打），右键 / U 大招（按住看范围，松手放），空格 / Shift / E 妙具
    手机：左摇杆走；「攻」「大招」点一下自动瞄，拖着自己瞄、松手出手；「妙」用妙具 */
-import { NUM, BIG_HIT, kindOf, owed, paid, watchHp, clearHp } from "./nums.js?v=1798606393"; /* 伤害数字的颜色 */
-import { sfx } from "./sfx.js?v=1798606393";
-import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798606393";
-import { skinOf } from "./skins.js?v=1798606393";
-import { TILE, BRAWL_MAPS, makeMap } from "./brawl-map.js?v=1798606393";
-import { KITS } from "./brawl-kits.js?v=1798606393";
-import { tankMul } from "./yangu.js?v=1798606393";
-import { makeBot, think } from "./brawl-bot.js?v=1798606393";
-import { makeView } from "./brawl-view.js?v=1798606393";
-import * as F from "./brawl-fx.js?v=1798606393";
+import { NUM, BIG_HIT, kindOf, owed, paid, watchHp, clearHp } from "./nums.js?v=1798645741"; /* 伤害数字的颜色 */
+import { sfx } from "./sfx.js?v=1798645741";
+import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798645741";
+import { skinOf } from "./skins.js?v=1798645741";
+import { TILE, BRAWL_MAPS, makeMap } from "./brawl-map.js?v=1798645741";
+import { KITS } from "./brawl-kits.js?v=1798645741";
+import { tankMul } from "./yangu.js?v=1798645741";
+import { makeBot, think } from "./brawl-bot.js?v=1798645741";
+import { makeView } from "./brawl-view.js?v=1798645741";
+import * as F from "./brawl-fx.js?v=1798645741";
 
 export { BRAWL_MAPS, KITS as BRAWL_KITS };
 /* 四种玩法。time 一局最多几秒（0 不限） */
@@ -262,7 +262,7 @@ export function createBrawl(canvas, o) {
   }
   function release(u) { const A = u.act, K = u.K; A.done = true; const q = E.snd(u); if (q) { if (SHOTS[K.sound]) q.shoot(u.char.id, SHOTS[K.sound]); else if (K.sound !== "dust") q.swing(!!K.heavy || A.n === 2, u.char.id); } K.fire(E, u, A.ang, A.n, A.flash); }
   function dash(u, a) { /* 妙具 */
-    if (helpless(u) || u.run) return false; const K = u.K; if (K.again && u.cane) { if (K.again(E, u, a)) return true; } if (u.dashCd > 0) return false;
+    if (helpless(u) || u.run) return false; const K = u.K; if (K.again && (u.cane || u.k.flag)) { if (K.again(E, u, a)) return true; } if (u.dashCd > 0) return false;
     u.dashCd = u.dashMax = u.rideT > 0 ? 1 : K.dash; u.act = null; u.queue = null; u.lock = 0; u.ang = a; E.snd(u)?.dash(u.char.id); K.go(E, u, a); return true;
   }
   /* 大招。off：想放到离自己多远的地方（选落点的大招才用） */
@@ -431,7 +431,7 @@ export function createBrawl(canvas, o) {
     setHidden(v) { hidden = v; if (!v && V) V.jump(); }, /* 不画，只算：结算页开着的时候 */
     get supReady() { return !!S && me().charge >= me().K.need; },
     /* 手机按键用：每个招好了几成 */
-    status() { if (!S) return null; const u = me(), again = !!(u.cane && !u.cane.used && u.K.again); return { over: !!S.over, atk: u.ammo >= 1 ? 1 : u.reloadT / u.K.reload, ammo: u.ammo, max: u.K.ammo, dash: again ? 1 : clamp(1 - u.dashCd / u.dashMax, 0, 1), cd: again ? 0 : u.dashCd, again, ball: !!(S.ball && S.ball.by === u), sup: u.sealT > 0 ? 0 : clamp(u.charge / u.K.need, 0, 1) }; },
+    status() { if (!S) return null; const u = me(), again = !!(((u.cane && !u.cane.used) || u.k.flag) && u.K.again); return { over: !!S.over, atk: u.ammo >= 1 ? 1 : u.reloadT / u.K.reload, ammo: u.ammo, max: u.K.ammo, dash: again ? 1 : clamp(1 - u.dashCd / u.dashMax, 0, 1), cd: again ? 0 : u.dashCd, again: again && (u.K.againSay || "换位").slice(0, 1), ball: !!(S.ball && S.ball.by === u), sup: u.sealT > 0 ? 0 : clamp(u.charge / u.K.need, 0, 1) }; },
     destroy() { if (!alive) return; alive = false; if (S && S.over && !S.over.sent) { S.over.sent = true; o.hooks && o.hooks.onEnd && o.hooks.onEnd(S.over.data, true); } /* 结算还没出来就走了：奖励照发 */ else { const r = leftNow(); if (r && o.hooks && o.hooks.onEnd) o.hooks.onEnd(r, true); } cancelAnimationFrame(raf); if (o.sim) return; removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", letGo); document.removeEventListener("visibilitychange", onVis); canvas.removeEventListener("pointerdown", md); removeEventListener("pointermove", mm); removeEventListener("pointerup", mu); canvas.removeEventListener("contextmenu", cm); V.destroy(); },
     _: { E, tick: (dt) => update(dt), draw: (dt = 1 / 60) => V && V.draw(S, dt, dt), get V() { return V; } } /* 测试用 */
   };

@@ -1,8 +1,8 @@
 /* 长夜乱斗的 3D 特效（2026-12-26）：刀光、突刺、藤鞭、石柱、水、火、光圈，还有飞着的箭和光球。
    都是画一帧用的小函数，第一个参数 g 是 brawl-gl.js 的 Stage；k 是这个特效过了几成（0～1）。
    坐标跟场地一样：x 往右、y 往下（朝镜头）、z 往上。画的顺序：g.under 贴地、g.over 盖在上面、g.glow 发亮。 */
-import { Mesh, Aff, rgb, tone, mix, place } from "./brawl-gl.js?v=1798606393";
-import { orbMesh } from "./brawl-men.js?v=1798606393";
+import { Mesh, Aff, rgb, tone, mix, place } from "./brawl-gl.js?v=1798645741";
+import { orbMesh } from "./brawl-men.js?v=1798645741";
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 export const out = (k) => 1 - (1 - k) * (1 - k);
@@ -98,6 +98,7 @@ const build = () => {
   make("needle", (m) => { m.lathe([[0, -20], [2.2, -18], [2.9, -10], [2.5, 4], [1.6, 18], [0, 28]], "#f6f9ff", { m: Aff.make(0, 0, 0, Math.PI / 2, 0, 0), seg: 8, gloss: 1 }); m.ball(0, 0, -13, 1.2, 3, 3.6, "#7a8294", { seg: 7, ring: 5, line: 0 }); });
   make("orb", (m) => orbMesh(m, 0, 0, 0, 12.5, "#ffd64a")); make("orb2", (m) => orbMesh(m, 0, 0, 0, 9, "#ffd64a"));
   make("cane", (m) => { m.tube([0, 0, 0], [0, 42, 0], 2.1, 2.2, "#a86a3c", { seg: 8 }); m.horn([[0, 40, 0], [0, 49, 0], [4, 55, 0], [11, 55.6, 0], [15.4, 51, 0], [15.2, 45, 0]], [2.2, 2.3, 2.5, 2.5, 2.3, 1.5], "#a86a3c", { seg: 8, up: [0, 0, 1] }); m.lathe([[2.4, 2], [3, 3], [3, 6], [2.4, 7]], "#ffd64a", { seg: 9, gloss: 0.8 }); orbMesh(m, 8.6, 45, 0, 6.6, "#ffd64a"); });
+  make("flagpole", (m) => { m.tube([0, 0, 0], [0, 78, 0], 1.7, 1.5, "#8f6038", { seg: 7 }); m.lathe([[1.8, 77], [3.2, 79.5], [0, 90]], "#a4aebd", { seg: 7, gloss: 0.9 }); for (const y of [54, 74]) m.lathe([[1.6, y - 1], [2.2, y], [1.6, y + 1]], "#3f6285", { seg: 7, line: 0 }); });
   make("spike", (m) => { const p = (x, z, r, h, tx, tz, s) => m.lathe([[r * 1.05, -6], [r, h * 0.22], [r * 0.72, h * 0.62], [r * 0.3, h * 0.92], [0, h]], (u, v) => tone("#a98d66", 0.72 + 0.5 * v + 0.05 * sin(u * 20 + s)), { m: Aff.mul(Aff.make(x, 0, z, tx, 0, tz), Aff.make(0, 0, 0, 0, s)), seg: 6, facet: true }); p(0, 0, 15, 52, 0.08, 0.05, 0.4); p(-13, 6, 9, 32, 0.16, 0.34, 1.4); p(13, 4, 9.6, 36, 0.05, -0.3, 2.2); p(2, 13, 8, 22, 0.4, 0, 3); });
   make("shell", (m) => { m.ball(0, 30, 0, 38, 42, 36, (u, v) => tone("#a98d66", 0.7 + 0.42 * v + 0.08 * sin(u * 37 + v * 9)), { seg: 9, ring: 6, facet: true, e: 0.86 }); for (let i = 0; i < 7; i++) { const a = i * TAU / 7; m.lathe([[9, -4], [8, 8], [3, 20], [0, 24]], (u, v) => tone("#a98d66", 0.76 + 0.4 * v), { m: Aff.mul(Aff.make(sin(a) * 33, 0, cos(a) * 32, cos(a) * 0.3, 0, -sin(a) * 0.3), Aff.make(0, 0, 0, 0, i)), seg: 5, facet: true }); } });
   make("wave", (m) => { const W = 96, prof = [[16, 0], [11, 20], [21, 40], [10, 50], [-16, 36], [-44, 0]], at = (u, v) => { const x = (u * 2 - 1) * W, q = v * 5, i = Math.min(4, Math.floor(q)), k = q - i, a = prof[i], b = prof[i + 1], s = 1 - 0.34 * (x / W) ** 2, w = 2.4 * sin(u * 16); return [-x, lerp(a[1], b[1], k) * s, (lerp(a[0], b[0], k) + w) - 30 * (x / W) ** 2]; }; m.grid(20, 10, at, (u, v) => (v < 0.44 ? mix("#1f7fc8", "#6fdcf4", v * 2.1) : mix("#c8f6ff", "#2f98d8", Math.min(1, (v - 0.44) * 2.4))), { gloss: 0.7, emit: 0.18, line: 0.6, flip: true }); for (let i = 0; i < 19; i++) { const u = (i + 0.5) / 19, p = at(u, 0.5), r = 6.4 + 3 * sin(i * 2.7); m.ball(p[0], p[1] + 1, p[2] + 2 * sin(i * 5), r, r * 0.9, r, "#ffffff", { seg: 7, ring: 5, emit: 0.6, line: 0.5 }); } });
@@ -133,6 +134,14 @@ export function brush(g, x, y, z, a, w, al = 1, hot = null) {
 export function blot(g, x, y, r, k, hot = null) { const e = 1 - clamp((k - 0.55) / 0.45, 0, 1), q = out(clamp(k * 4, 0, 1)); for (const [c, m] of [["#dfe6ff", 1.08], [hot || "#8f9cd0", 1.03], ["#1f2338", 1]]) { g.disc(x, y, r * 0.62 * q * m, ink(c, 0.9 * e), 0.2, 1.3); for (let i = 0; i < 9; i++) { const a = i * 2.4, d = r * (0.6 + 0.4 * ((i * 5) % 4) / 3) * q, s = r * (0.07 + 0.05 * (i % 3)); g.disc(x + cos(a) * d, y + sin(a) * d, s * m + (m - 1) * 12, ink(c, 0.9 * e), 0.2, 1.4); } } }
 /* 绕着人转的几页纸 */
 export function pages(g, x, y, n, t, r = 34, al = 1) { for (let i = 0; i < n; i++) { const a = t * 1.1 + i * TAU / Math.max(n, 1), X = x + cos(a) * r, Y = y + sin(a) * r, z = 40 + 4 * sin(t * 2.4 + i), C = cos(a + 1.57), S = sin(a + 1.57), q = (u, v, d = 0) => [X + C * u + cos(a) * d, Y + S * u + sin(a) * d, z + v], K = ink("#f4ebd6", al), D = ink("#1f2338", al); const A = q(-7, -9), B = q(7, -9), E = q(-7, 9), F = q(7, 9); g.tri(A, B, E, K, g.over); g.tri(E, B, F, K, g.over); for (let j = -1; j <= 1; j++) g.ribbon([[...q(j * 3.8, 6, 0.6), 1.5, al], [...q(j * 3.8, -4 + 2 * j, 0.6), 1.5, al]], D, g.over); } }
+/* 霍纳插在地上的旗：n 旗上红几道，k 插到底没有，hot 站出来的时候 */
+export function ensign(g, x, y, a, n, t, k = 1, hot = false) {
+  if (!(k > 0.02)) return; const z0 = 40 * (1 - k); put(g, "flagpole", x, y, z0, a, 1.15); const H = 88 + z0, L = 46, h = 25, at = (u, v) => [x + 2 + L * u, y + 5 * sin(t * 6 - u * 5) * u, H - v * h - 3 * u + 2.4 * sin(t * 6 - u * 5 + 1) * u], N = 8, C = [ink("#efe5cd", 1), ink("#dccfb2", 1)], D = ink("#3f6285", 1), R = ink(hot ? "#e2961e" : "#d8412c", 1);
+  for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N, fold = C[Math.sin(t * 6 - u0 * 5) > 0.2 ? 0 : 1]; for (const [v0, v1, c] of [[0, 0.14, D], [0.14, 0.86, fold], [0.86, 1, D]]) { const p = at(u0, v0), q = at(u1, v0), r = at(u0, v1), s = at(u1, v1); g.tri(p, q, r, c, g.over); g.tri(q, s, r, c, g.over); } }
+  for (let i = 0; i < n; i++) { const p = at(0.14 + i * 0.16, 0.26), q = at(0.1 + i * 0.16, 0.74); g.ribbon([[p[0], p[1] + 1.5, p[2], 2, 1], [q[0], q[1] + 1.5, q[2], 1.6, 1]], R, g.over); }
+}
+/* 他的地盘：地上一圈 */
+export function domain(g, x, y, r, t, k, on = true, left = 1) { const e = Math.min(1, k); g.disc(x, y, r * out(e), ink("#c2402c", on ? 0.2 : 0.12), 0.9); g.hoop(x, y, r * out(e), 5, ink(on ? "#ffb08a" : "#d8a890", 0.85)); g.dash(x, y, r * out(e) - 9, 3, 14, ink("#ffe3cf", 0.6 * Math.max(0.25, left))); }
 /* 闪开时的一道影子 */
 export const streak = (g, x0, y0, x1, y1, z, w, k, c) => { const e = 1 - k; g.ribbon([[x0, y0, z, w * 0.2 * e, 0.2 * e], [lerp(x0, x1, 0.5), lerp(y0, y1, 0.5), z + 6, w * 0.7 * e, 0.7 * e], [x1, y1, z, w * e, e]], ink(c)); };
 /* 一条布裹成的圈（百衲衣） */

@@ -68,6 +68,8 @@ const S = {
   quill: ["dM36 6l8 5-15 27-8-5z", "aM20 32l10 6-2 8c-3 6-10 8-16 12 2-8 1-14 4-20z", "wM21 36l5 3-2 6c-2 3-5 5-8 7 2-6 2-11 5-16z", "kM15 47l5 3-9 9z", "dM36 48c6-3 14-3 20 0-5 5-15 6-20 0z"],
   robe: ["aM22 6h20l14 14-8 8-2-2v32H18V26l-2 2-8-8z", "dM18 34h14v12H18z M32 22h14v12H32z M32 46h14v12H32z", "wM26 6h12l-6 10z M20 28h10v3H20z"],
   laugh: ["a" + c(32, 32, 26), "dM14 28c2-8 12-8 14 0h-4c-1-3-5-3-6 0z M36 28c2-8 12-8 14 0h-4c-1-3-5-3-6 0z M14 36h36c-2 22-34 22-36 0z", "wM18 38h28l-2 5H20z"],
+  flag: ["dM15 4h5v54h-5z", "aM20 8h36l-8 11 8 11H20z", "kM26 13h3v12h-3z M33 13h3v12h-3z M40 13h3v12h-3z", "dM4 56c6-6 22-6 28 0l-3 4H7z", "wM22 10h26l-1 2H22z"],
+  stand: ["a" + c(32, 13, 8), "aM22 24h20l6 20h-8v16H24V44h-8z", "dM2 30l11 4-11 4z M62 30l-11 4 11 4z M6 10l10 8-4 3z M58 10l-10 8 4 3z", "wM26 27h5v14h-5z"],
   cane: ["aM28 60V24C28 4 54 4 54 22c0 7-9 7-9 0 0-9-9-8-9 2v36z", "w" + c(44, 38, 8), "dM8 30l12 6-12 6z M4 44h14v4H4z", "wM30 26c0-8 4-13 9-13-4 3-6 8-6 14z"],
   /* ---------- 六生相 ---------- */
   xi: ["aM8 34C16 12 40 8 54 24l6-6v22H38l8-8c-8-9-20-8-26 4z", "dM6 46h22v5H6z M12 55h18v4H12z", "wM18 26c6-8 16-10 24-5-9-1-17 1-24 5z"], si: ["dM8 10h48v44H8z", "aM12 14h40v36H12z", "wM16 18h32v6H16z", "dM20 30h24v16H20z"], ai: ["a" + c(32, 32, 25), "dM14 28h36v8H14z", "wM18 18c8-7 20-7 28 0-9-3-19-3-28 0z"],
@@ -95,6 +97,7 @@ export const SKILL_IC = {
   chaolin: [["pool", "#8fe8ff", "#1f6ab0"], ["flow", "#7fe4d8", "#1f7a8a"], ["wave", "#a8f0ff", "#1a5aa8"]], tengxi: [["whip", "#a8f07a", "#2a7a3a"], ["cloud", "#e0ffd0", "#3a8a5a"], ["wind", "#c8ff9a", "#2a8a4a"]], chenluo: [["shapes", "#ffe07a", "#8a5a1c"], ["hand", "#ffd98a", "#7a4a34"], ["copy", "#fff0b0", "#8a6a24"]],
   kairi: [["wide", "#a8f0b0", "#2a7a4a"], ["rally", "#ffd24a", "#2a6a44"], ["crown", "#ffd24a", "#3a7a4a"]], gaoerde: [["hook", "#ffe0a0", "#7a5a34"], ["push", "#c8d4ec", "#4a5a7a"], ["wall", "#ffd98a", "#8a5a24"]], pulis: [["needle", "#f0f4ff", "#b83a34"], ["sew", "#f0c85a", "#a8543a"], ["robe", "#f0c85a", "#5a7ab8"]], xiling: [["laugh", "#ffd64a", "#a8641c"], ["cane", "#e8a85a", "#8a4a24"], ["burst", "#ffe27a", "#c8641c"]],
   meimo: [["quill", "#dfe6ff", "#3f4a78"], ["page", "#f0a3b8", "#5a3a5a"], ["book", "#c8d2ff", "#2f3658"]],
+  huona: [["stab", "#ffe3cf", "#3a5878"], ["flag", "#f0e4c8", "#a8362a"], ["stand", "#ffe08a", "#a8431c"]],
   yangu: [["sword", "#ffd0a8", "#8a3a24"], ["step", "#e8cf9a", "#6a5030"], ["smash", "#ffb48a", "#9a2f1c"]]
 };
 export const SPELL_IC = { xi: ["xi", "#ffe08a", "#b87a1c"], si: ["si", "#9fe7ff", "#2a6a9a"], ai: ["ai", "#b7c3ff", "#4a4aa8"], nu: ["nu", "#ff8a6a", "#9a2a24"], kong: ["kong", "#c9a6ff", "#5a2f9a"], jing: ["jing", "#e8f6ff", "#4a7ab8"] };

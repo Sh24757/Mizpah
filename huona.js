@@ -5,9 +5,9 @@
    弱点：一道都没有的时候很普通；怕被远远地耗着打。
    刻痕只在自己这台设备上算，联机对面看快照（snap 里的 nt）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798606393";
-import { plantedFlag, drawPole, drawFlag } from "./huona-flag.js?v=1798606393";
-import { tune } from "./tune.js?v=1798606393";
+import { sfx } from "./sfx.js?v=1798645741";
+import { plantedFlag, drawPole, drawFlag } from "./huona-flag.js?v=1798645741";
+import { tune } from "./tune.js?v=1798645741";
 export const NOTCH_DEF = {
   max: 5,          /* 最多刻几道 */
   dmg: 0.06,       /* 每道多打几成 */
@@ -26,7 +26,7 @@ export const NOTCH_DEF = {
 };
 tune("hero.huona.notch", NOTCH_DEF); /* 站长能在网页上改；角色表里也有的两边一起改 */
 export const notchOf = (f) => ({ ...NOTCH_DEF, ...((f.char && f.char.notch) || {}) });
-const BASIC = /^(l[1-3]|air|dash)$/, PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RED = "#ff8a62";
+const BASIC = /^(l[1-3]|air|dash)$/, PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RED = "#ff8a62", UP = 160; /* 冒的字放在名字上面 */
 const fresh = () => ({ n: 0, hits: 0, act: -1, gate: 0, cd: 0, ultT: 0, flag: null, at: -9 });
 const N = (f) => f.notch || (f.notch = fresh());
 
@@ -59,7 +59,7 @@ export function onGround(f) {
 const safe = (f) => f.notch.ultT > 0 || onGround(f);
 function cut(f, k = 1) { /* 刻一道 */
   const D = notchOf(f), s = N(f); if (s.n >= D.max || f.ko) return; s.n = Math.min(D.max, s.n + k); s.at = f.anim; sfx.from(f).notch("cut");
-  f.fx.text(f.x, f.y - 118, s.n >= D.max ? "刻满了" : `刻痕 ${s.n}`, s.n >= D.max ? "#ffd98a" : RED, s.n >= D.max);
+  if (s.n >= D.max) f.fx.text(f.x, f.y - UP, "刻满了", "#ffd98a", true); /* 中间几道不冒字：头顶五个小格、背上的旗都看得到，字多了挡名字 */
 }
 /* 打中了：连着打中几下刻一道。一次出手只算一次；打凯里的手下不算 */
 export function notchLanded(f, dash) {
@@ -69,13 +69,13 @@ export function notchLanded(f, dash) {
 /* 挨打（receive 里确定这一下打到了才叫；灼烧这种一直掉血的不算） */
 export function notchTaken(f, info) {
   const s = f.notch; if (!s || f.remote || !(info.dmg > 0) || safe(f)) return; s.hits = 0;
-  if (!(s.n > 0) || s.gate > 0) return; s.gate = notchOf(f).gate; s.n--; s.at = f.anim; f.fx.text(f.x, f.y - 118, "刻痕 -1", "rgba(230,215,205,0.9)");
+  if (!(s.n > 0) || s.gate > 0) return; s.gate = notchOf(f).gate; s.n--; s.at = f.anim; f.fx.text(f.x, f.y - UP, "刻痕 -1", "rgba(230,215,205,0.9)");
 }
 /* 重击键：旗在背上就插，插着就拔；还没好就照常普攻 */
 export function notchHeavy(f) {
   const s = N(f); if (f.ko || f.busy() || (f.st === "attack" && ["heavy", "pull", "stand"].includes(f.move))) return;
   if (s.flag && !s.flag.back) { if (f.ground) f.start("pull"); else f.attack(); return; }
-  if (s.cd > 0 || !f.ground) { if (s.cd > 0 && !f.bot && !(f._flagTip > f.anim)) { f._flagTip = f.anim + 0.6; f.fx.text(f.x, f.y - 118, `插旗 ${s.cd.toFixed(1)}`, "#d8cdb8"); } f.attack(); return; }
+  if (s.cd > 0 || !f.ground) { if (s.cd > 0 && !f.bot && !(f._flagTip > f.anim)) { f._flagTip = f.anim + 0.6; f.fx.text(f.x, f.y - UP, `插旗 ${s.cd.toFixed(1)}`, "#d8cdb8"); } f.attack(); return; }
   f.start("heavy");
 }
 /* 出手：拔旗的话，旗先从地上飞回手里 */
@@ -89,13 +89,13 @@ export function notchSwing(f, M) {
   } else if (M.pull) { home(f); f.fx.shake = Math.max(f.fx.shake || 0, 5); }
   else if (M.stand) {
     s.n = D.max; s.hits = 0; s.ultT = D.ultT; s.at = f.anim; f.fx.shake = Math.max(f.fx.shake || 0, 9);
-    f.fx.text(f.x, f.y - 118, "刻满了", "#ffd98a", true); f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.45, col: f.C.glow, R: D.ultR });
+    f.fx.text(f.x, f.y - UP, "刻满了", "#ffd98a", true); f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.45, col: f.C.glow, R: D.ultR });
   }
 }
 function home(f) { const s = N(f); if (!s.flag) return; s.flag = null; s.cd = notchOf(f).flagCd; } /* 旗回到背上（手里） */
 /* 大招：松手就放 */
 export function notchUlt(f) {
-  f.en -= 100; f.ultAt = f.anim; f.fx.flash = 0.12; f.fx.text(f.x, f.y - 138, f.char.skill.name, f.C.glow, true); f.start("stand");
+  f.en -= 100; f.ultAt = f.anim; f.fx.flash = 0.12; f.fx.text(f.x, f.y - UP - 20, f.char.skill.name, f.C.glow, true); f.start("stand");
 }
 export const standing = (f) => f.move === "stand" && f.st === "attack" && f.t <= ((f.M && f.M.a1) || 0.26); /* 往前那一步打不断 */
 export function notchTick(f, dt) {
@@ -104,7 +104,7 @@ export function notchTick(f, dt) {
   if (f.remote) return;
   s.gate = Math.max(0, s.gate - dt); s.cd = Math.max(0, s.cd - dt);
   if (q && (f.ko || q.t >= q.T || (q.back && q.back.t > 0.24))) { if (!q.back) { q.back = { t: 0, x: q.x, y: q.y }; q.T = 1e9; sfx.from(f).notch("pull"); } else home(f); } /* 到时间了，自己飞回背上 */
-  if (s.ultT > 0) { s.ultT = f.ko ? 0 : Math.max(0, s.ultT - dt); if (!(s.ultT > 0)) { s.n = 0; s.hits = 0; s.at = f.anim; if (!f.ko) f.fx.text(f.x, f.y - 118, "话说完了", "rgba(230,215,205,0.9)"); } }
+  if (s.ultT > 0) { s.ultT = f.ko ? 0 : Math.max(0, s.ultT - dt); if (!(s.ultT > 0)) { s.n = 0; s.hits = 0; s.at = f.anim; if (!f.ko) f.fx.text(f.x, f.y - UP, "话说完了", "rgba(230,215,205,0.9)"); } }
 }
 export function notchReset(f) { f.notch = f.char.notch ? fresh() : null; }
 export const snapNotch = (f) => { const s = f.notch; if (!f.char.notch || !s) return null; const q = s.flag; return [s.n, +s.ultT.toFixed(1), +s.cd.toFixed(1), q ? [Math.round(q.x), Math.round(q.y - f.y), q.z == null ? null : Math.round(q.z), +q.t.toFixed(2), q.face, q.back ? +q.back.t.toFixed(2) : -1] : 0]; };

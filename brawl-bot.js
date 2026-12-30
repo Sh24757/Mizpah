@@ -2,7 +2,7 @@
    每一帧两件事：先想「该去哪」（躲雾、血少就撤、带球往门里冲、捡源晶、守灯），再想「该打谁」。
    3 对 3 每队三个人有分工（role）：0 冲在前面，1 跟着打，2 留在后面守。
    难度只改：多久想一次、瞄得准不准、会不会躲、会不会算提前量（BRAWL_LEVELS）。 */
-import { TILE } from "./brawl-map.js?v=1798606393";
+import { TILE } from "./brawl-map.js?v=1798645741";
 
 const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 
@@ -113,6 +113,7 @@ export function think(E, u, dt) {
   if (T && !u.run && !ball) {
     if (u.charge >= K.need && A.supT <= 0 && u.sealT <= 0) { A.supT = L.react * rand(0.8, 2.4); const w = los || ["ximeng", "xiling", "xiancai"].includes(u.char.id) ? K.wantSup(E, u, T, d) : null; if (w) E.cast(u, w[0] + rand(-L.aim, L.aim) * 0.6, w[1]); }
     if (K.again && u.cane && !u.cane.used && u.cane.age > 0.5 && d < 170 && E.dist(u.cane, T) > d + 90 && A.dashT <= 0) { A.dashT = 1.2; E.dash(u, a); }
+    if (K.wantAgain && u.k.flag && A.dashT <= 0 && !u.act && K.wantAgain(E, u, T, d)) { A.dashT = 0.8; E.dash(u, a); } /* 霍纳：拔旗 */
     if (A.dashT <= 0 && u.dashCd <= 0 && !u.act && !scared && !A.rush) {
       const reach = K.reach; if (K.wantDash === "in" && los && d > reach * 0.85 && d < reach + 200 && u.ammo >= 1 && hp > 0.25) { A.dashT = rand(1, 3) + L.react * 2; if (Math.random() < 0.75) E.dash(u, a + rand(-0.15, 0.15)); }
       else if (K.wantDash === "out" && ((K.kite && d < K.kite * 0.8) || (u.char.id === "pulis" && (u.k.patch || 0) >= 3 && hp < 0.6))) { A.dashT = rand(0.8, 2); E.dash(u, Math.atan2(A.fy, A.fx)); }
