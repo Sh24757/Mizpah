@@ -4,16 +4,16 @@
      brawl-men.js 3D 小人，brawl-fx.js 特效，brawl-gl.js 画 3D 的底子，brawl-menu.js 大厅和结算
    电脑：WASD 走，鼠标瞄准；左键 / J 攻击（按住连着打），右键 / U 大招（按住看范围，松手放），空格 / Shift / E 妙具
    手机：左摇杆走；「攻」「大招」点一下自动瞄，拖着自己瞄、松手出手；「妙」用妙具 */
-import { NUM, BIG_HIT, kindOf, owed, paid, watchHp, clearHp } from "./nums.js?v=1798601018"; /* 伤害数字的颜色 */
-import { sfx } from "./sfx.js?v=1798601018";
-import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798601018";
-import { skinOf } from "./skins.js?v=1798601018";
-import { TILE, BRAWL_MAPS, makeMap } from "./brawl-map.js?v=1798601018";
-import { KITS } from "./brawl-kits.js?v=1798601018";
-import { tankMul } from "./yangu.js?v=1798601018";
-import { makeBot, think } from "./brawl-bot.js?v=1798601018";
-import { makeView } from "./brawl-view.js?v=1798601018";
-import * as F from "./brawl-fx.js?v=1798601018";
+import { NUM, BIG_HIT, kindOf, owed, paid, watchHp, clearHp } from "./nums.js?v=1798601426"; /* 伤害数字的颜色 */
+import { sfx } from "./sfx.js?v=1798601426";
+import { CHARACTERS, canDodgeAtk } from "./characters.js?v=1798601426";
+import { skinOf } from "./skins.js?v=1798601426";
+import { TILE, BRAWL_MAPS, makeMap } from "./brawl-map.js?v=1798601426";
+import { KITS } from "./brawl-kits.js?v=1798601426";
+import { tankMul } from "./yangu.js?v=1798601426";
+import { makeBot, think } from "./brawl-bot.js?v=1798601426";
+import { makeView } from "./brawl-view.js?v=1798601426";
+import * as F from "./brawl-fx.js?v=1798601426";
 
 export { BRAWL_MAPS, KITS as BRAWL_KITS };
 /* 四种玩法。time 一局最多几秒（0 不限） */
@@ -300,7 +300,7 @@ export function createBrawl(canvas, o) {
       if (wall && q.dmg && !q.smash && Math.abs(diff(Math.atan2(u.y - y0, u.x - x0), R.a)) > 1.2) R.t = R.T;
       if (R.t >= R.T) { if (u.run === R) u.run = null; u.ranAt = S.time; u.z = 0; for (const v of R.carry) E.push(v, R.a, 260); u.vx = cos(R.a) * K.spd * 0.6; u.vy = sin(R.a) * K.spd * 0.6; if (q.end) q.end(); }
     } else {
-      let sp = K.spd * (K.fast ? K.fast(u) : 1) * (1 - u.slowK) * (u.rageT > 0 ? 1.25 : 1) * (u.guardT > 0 ? 0.6 : 1) * (u.quickT > 0 ? 1.15 : 1) * (u.rideT > 0 && u.char.id !== "tengxi" ? 1.3 : 1); if (u.act) sp *= K.slow; if (u.dive) sp *= 1.45; if (S.ball && S.ball.by === u) sp *= 0.8; const f = Math.min(1, dt * 16);
+      let sp = K.spd * (K.fast ? K.fast(u) : 1) * (1 - u.slowK) * (u.rageT > 0 && !(u.rageK < 1.3) ? 1.25 : 1) /* 梅墨的落笔只加伤害，不加速 */ * (u.guardT > 0 ? 0.6 : 1) * (u.quickT > 0 ? 1.15 : 1) * (u.rideT > 0 && u.char.id !== "tengxi" ? 1.3 : 1); if (u.act) sp *= K.slow; if (u.dive) sp *= 1.45; if (S.ball && S.ball.by === u) sp *= 0.8; const f = Math.min(1, dt * 16);
       u.vx += ((stay ? 0 : u.mx * sp) - u.vx) * f; u.vy += ((stay ? 0 : u.my * sp) - u.vy) * f; u.x += (u.vx + u.kx) * dt; u.y += (u.vy + u.ky) * dt; const e = Math.exp(-6 * dt), kv = Math.hypot(u.kx, u.ky); u.kx *= e; u.ky *= e;
       if (S.M.push(u, RAD) && u.flyT > 0 && kv > 330 && Math.hypot(u.x - x0, u.y - y0) < kv * dt * 0.6) { u.flyT = 0; u.kx = u.ky = 0; stun(u, 0.4); E.tag(u, "撞墙", "#ffd9a0"); E.dust(u.x, u.y, 8); E.shake(u, 6, 300); E.snd(u)?.crack(); }
       if (u.dive) { const Q = u.dive; Q.t += dt; if (Math.random() < dt * 30) E.dust(u.x, u.y, 1, "#b98a5c"); if (Q.t >= Q.T) { u.dive = null; u.emergeT = 0.2; u.inv = 0.15; E.snd(u)?.emerge(); E.burst(u.x, u.y, "#a8764a", 12, 200, 8); if (Q.end) Q.end(); } }

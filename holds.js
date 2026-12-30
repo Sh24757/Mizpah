@@ -6,8 +6,8 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798601018";
-import { skinOf } from "./skins.js?v=1798601018";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798601426";
+import { skinOf } from "./skins.js?v=1798601426";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -129,6 +129,12 @@ const HOLD = {
     run: (m) => ({ hand: [14, -43 + m.sn], w: -152 + m.sn * 4, off: [-13 - m.sn * 9, -36], tail: 17, tail0: 17, lean: 15 }),
     jump: (m) => ({ hand: [5, -71], w: -128 - m.up * 14, two: true, grip: 11, tail: 17, tail0: 17, lean: -5, tuck: 0.5 })
   },
+  /* 梅墨：大笔竖着提在身前，另一只手拢在腰边，站得很直。跑起来把笔夹在胳膊底下、笔头朝后，跳起来提笔要写 */
+  meimo: {
+    idle: (m) => ({ hand: [18, -39 + m.b * 0.6], w: -72 + wob(m, 1.6, 1.6), off: [6, -37], tail: 17, lean: 1, leg: 0.35 }),
+    run: (m) => ({ hand: [-6, -43 + m.sn], w: 186 + m.sn * 3, off: [15 + m.sn * 7, -41], tail: 24, lean: 15 }),
+    jump: (m) => ({ hand: [16, -63], w: -52 - m.up * 14, off: [-19, -50], tail: 17, lean: 2, tuck: 0.6 })
+  },
   /* 普利斯：捏着针往下扎的手势，红线牵在另一只手上。跑起来把针斜插在背后，空出两只手；跳起来针尖朝前 */
   pulis: {
     idle: (m) => ({ hand: [19, -58 + m.b], w: 82 + wob(m, 2, 1.9), off: [12, -36], thread: true, lean: 5, leg: 0.45 }),
@@ -156,7 +162,7 @@ const HOLD = {
 const ALSO = { hurt: "idle", stun: "idle", burrow: "idle", emerge: "jump", ko: "down", dead: "down" };
 for (const id in HOLD) { const h = HOLD[id].idle({ b: 0, an: 0, ph: 0, sn: 0, up: 0 }); const idle = HOLD[id].idle; HOLD[id].down = h.two && h.pin ? idle : h.pin ? (m) => ({ ...idle(m), off: [-8, -31] }) : () => ({ hand: [14, -33], w: 84, off: [-8, -31], ow: 96, tail: h.tail && 14, lean: 0, leg: 0.3 }); }
 /* 后面还有 slide：手往杖头那边挪了多少（喜灵的拐杖，站着时手搭在杖头上，打的时候握着杖身） */
-const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5] };
+const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5], meimo: [15, "#8a6a48", 3.6] };
 export const shaftOf = (ch) => SHAFT[ch.id] || null;
 
 const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : ch.id === "gaoerde" && skinOf(ch) === "ram" ? HOLD["gaoerde-ram"] : ch.id === "weijie" && skinOf(ch) === "firework" ? HOLD["weijie-firework"] : ch.id === "kairi" && skinOf(ch) === "parade" ? HOLD["kairi-parade"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */

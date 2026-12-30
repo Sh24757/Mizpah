@@ -1,4 +1,4 @@
-/* 闯关（不死长夜，game.js）里九个后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵、岩谷。
+/* 闯关（不死长夜，game.js）里十个后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵、岩谷、梅墨。
    竞技场（fighter.js）那套是打人的，这里是打怪的版本：数值尽量照竞技场，打怪用不上的地方做了简化。
    game.js 在固定的几个地方问这里（heroKit 返回的对象，没有的方法就跳过）：
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
@@ -6,20 +6,21 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798601018"; /* 高尔德的「守岁」 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798601018";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798601018";
-import { mendOf } from "./pulis.js?v=1798601018";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798601018";
-import { skinOf } from "./skins.js?v=1798601018";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798601018";
-import { sledPose } from "./winter-sled.js?v=1798601018";
-import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798601018"; /* 普利斯的「暖绒」 */
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798601018"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798601018";
-import { dashPose } from "./moves.js?v=1798601018";
-import { KEEP } from "./cloud.js?v=1798601018";
-import { sfx } from "./sfx.js?v=1798601018";
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798601426"; /* 高尔德的「守岁」 */
+import { guardMv, drawWall } from "./gaoerde.js?v=1798601426";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798601426";
+import { mendOf } from "./pulis.js?v=1798601426";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798601426";
+import { skinOf } from "./skins.js?v=1798601426";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798601426";
+import { sledPose } from "./winter-sled.js?v=1798601426";
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798601426"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798601426"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798601426";
+import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798601426"; /* 梅墨 */
+import { dashPose } from "./moves.js?v=1798601426";
+import { KEEP } from "./cloud.js?v=1798601426";
+import { sfx } from "./sfx.js?v=1798601426";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -34,6 +35,7 @@ export function heroKit(char, A) {
   if (char.mend) return mendKit(char, A);
   if (char.joy) return joyKit(char, A);
   if (char.wrath) return wrathKit(char, A);
+  if (char.scribe) return scribeKit(char, A);
   return null;
 }
 
@@ -921,6 +923,46 @@ function wrathKit(char, A) {
     har: { rage: () => rage, cuts: () => (burst > 0 ? 3 : cuts), quiet: still }, /* 「丰年」皮肤看怒气用 */
     drawOver(ctx, cam) { const P = A.P(); if (P.hp > 0 && !P._har) wrathAura(ctx, { char, C: char.colors, x: P.x - cam, y: P.y, anim: P.anim, cuts, wrathT: burst, quietT: still() ? 99 : 0 }); },
     hud(ctx, x, y) { bar(ctx, x, y, 110, rage / 100, isHot() ? "#ffd98a" : "#d8604a", burst > 0 ? `真伤 ${burst.toFixed(1)}` : cuts > 0 ? `真伤 ×${cuts}` : `怒气 ${Math.round(rage)}${still() ? " · 忍着" : ""}`); }
+  };
+}
+
+/* ---------------- 梅墨：普攻打中记一页；重击 落笔（书页换成 5 秒多打）；大招 凭记忆重写（最近几秒掉的血写成护盾） ----------------
+   闯关里只有自己。掉的血每帧看一次血量记下来（被盾挡掉的不算）；护盾是叠层盾，怪没有真伤，也没有破魔。 */
+function scribeKit(char, A) {
+  const K = scribeOf({ char }), W = { char };
+  let n = 0, act = -1, pageAt = -9, penT = 0, penK = 0, log = [], last = null, sh = null, shV = 0, sh0 = 5, soak = 0;
+  const max = () => (A.m().s_thick ? 8 : K.pageMax), back = () => (A.m().s_long ? 6 : K.back), cap = () => (A.m().s_long ? 0.6 : K.cap);
+  const page = () => { const P = A.P(); if (n >= max() || P.hp <= 0) return; n++; pageAt = P.anim; if (n === max()) A.text(P.x, P.y - 118, "写满了", char.colors.glow); };
+  const lost = () => { const P = A.P(); let v = 0; for (const [t, d] of log) if (P.anim - t <= back()) v += d; return v; };
+  return {
+    tune: (name, R) => (name === "l4" ? { ...scribeMv(W, name, R), dmg: R.dmg * 0.8 } : scribeMv(W, name, R)),
+    dmg: () => (penT > 0 ? 1 + penK : 1),
+    start(name, M) { /* 落笔：出手那一刻用光书页，这一笔自己也算 */
+      const P = A.P(); if (name !== "heavy" || !(n > 0)) return M;
+      const k = K.per * n; penK = penT > 0 ? Math.max(penK, k) : k; penT = K.buffT; A.text(P.x, P.y - 118, `落笔 伤害 +${Math.round(k * 100)}%`, char.colors.glow, true);
+      if (A.m().s_press) A.B().boom(P.x + P.face * 50, P.y - 30, 150, A.ATK() * (0.8 + 0.7 * n), { col: "#c8d2ff", kb: 260 }); /* 天赋·力透纸背 */
+      n = 0; return M;
+    },
+    melee(f, M) { const P = A.P(); void f; void M; if (P.act === act || P.move === "heavy") return; act = P.act; page(); },
+    hurt(dmg) { const k = A.m().s_note ? 1 - 0.03 * n : 1; if (A.m().s_note) page(); return Math.max(1, Math.round(dmg * k)); }, /* 天赋·亲眼所见 */
+    skill() {
+      const P = A.P(), S = A.S(); if (S.over || P.en < 100 || sh || ["hurt", "skill", "aim"].includes(P.st)) return true;
+      const v = Math.min(Math.round(P.max * cap()), Math.round(lost() * K.turn));
+      P.en -= 100; P.ultAt = P.anim; S.flash = 0.1; S.shake = Math.max(S.shake, 5); sfx.skill(char.id); A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true);
+      if (v < 1) A.text(P.x, P.y - 108, "没掉过血，写不出盾", "#d8dcf0"); else { A.addLayer(P, v, K.shieldT); sh = P.layers[P.layers.length - 1]; shV = v; sh0 = K.shieldT; soak = 0; log = []; A.text(P.x, P.y - 108, `护盾 +${v}`, "#c8d2ff", true); }
+      A.burst(P.x, P.y - 45, char.colors.glow, 18, 200); A.B().ult(); return true;
+    },
+    tick(dt) {
+      const P = A.P(); if (last != null && P.hp < last) log.push([P.anim, last - P.hp]); last = P.hp; while (log.length && P.anim - log[0][0] > 8) log.shift();
+      if (penT > 0) penT = Math.max(0, penT - dt);
+      if (A.m().s_dry && P.st === "attack" && P.move === "l3" && P.t >= P.M.a0 && P.wvAct !== P.act) { P.wvAct = P.act; A.B().shoot({ k: "blade", x: P.x + P.face * 50, y: P.y - 46, dx: P.face, dy: 0, v: 760, dmg: A.ATK() * 1.5, r: 32, life: 0.55, pierce: 99, kb: 70, col: "#9fb0f0", s: 1 }); page(); } /* 天赋·飞白 */
+      if (sh) { if ((P.layers || []).includes(sh)) { soak += Math.max(0, shV - sh.v); shV = sh.v; } else { sh = null; if (A.m().s_ash && P.hp > 0) { A.B().boom(P.x, P.y - 45, 190, A.ATK() * 3 + soak * 2, { col: "#ff9a5c", kb: 300 }); A.text(P.x, P.y - 132, "烧不掉的书", "#ffc79a", true); } } } /* 天赋·烧不掉的书 */
+    },
+    rig: () => ({ pow: A.P().st === "attack" && A.P().move === "heavy" && penT > 0 }), hot: () => A.P().st === "attack" && A.P().move === "heavy" && penT > 0,
+    look: () => { const P = A.P(); return { x: P.x, y: P.y, anim: P.anim, pages: n, max: max(), pageAt, penT, penK, rewriteT: sh ? sh.t : 0, rewriteT0: sh0 }; },
+    drawUnder(ctx, cam) { if (A.P().hp > 0) { const s = this.look(); drawScribe(ctx, { ...s, x: s.x - cam }, false); } },
+    drawOver(ctx, cam) { if (A.P().hp > 0) { const s = this.look(); drawScribe(ctx, { ...s, x: s.x - cam }, true); } },
+    hud(ctx, x, y) { const v = Math.min(Math.round(A.P().max * cap()), Math.round(lost() * K.turn)); bar(ctx, x, y, 110, n / max(), char.colors.glow, `书页 ${n}/${max()}${penT > 0 ? ` · 落笔 ${penT.toFixed(1)}` : ""}${sh ? ` · 重写 ${sh.t.toFixed(1)}` : v > 0 ? ` · 能写盾 ${v}` : ""}`); }
   };
 }
 

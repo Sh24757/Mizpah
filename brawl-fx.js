@@ -1,8 +1,8 @@
 /* 长夜乱斗的 3D 特效（2026-12-26）：刀光、突刺、藤鞭、石柱、水、火、光圈，还有飞着的箭和光球。
    都是画一帧用的小函数，第一个参数 g 是 brawl-gl.js 的 Stage；k 是这个特效过了几成（0～1）。
    坐标跟场地一样：x 往右、y 往下（朝镜头）、z 往上。画的顺序：g.under 贴地、g.over 盖在上面、g.glow 发亮。 */
-import { Mesh, Aff, rgb, tone, mix, place } from "./brawl-gl.js?v=1798601018";
-import { orbMesh } from "./brawl-men.js?v=1798601018";
+import { Mesh, Aff, rgb, tone, mix, place } from "./brawl-gl.js?v=1798601426";
+import { orbMesh } from "./brawl-men.js?v=1798601426";
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 export const out = (k) => 1 - (1 - k) * (1 - k);
@@ -122,6 +122,17 @@ export function pool(g, x, y, r, t, k) { const R = r * k; g.disc(x, y, R, ink("#
 export function rampart(g, x, y, a, t, al = 1) { const N = 9, R = 48, H = 66; for (const [c, e, to, r, h] of [["#ffd24a", 0.4, g.over, R, H], ["#ffb52e", 0.26, g.glow, R + 3, H + 5]]) { let p = null, q = null; for (let i = 0; i <= N; i++) { const b = a + (i / N * 2 - 1) * 1.12, X = x + cos(b) * r, Y = y + sin(b) * r, k = Math.abs(i / N * 2 - 1), z1 = h * (1 - 0.2 * k * k), K = ink(c, e * al * (0.75 + 0.25 * sin(t * 6 + i))), lo = [X, Y, 0], hi = [X, Y, z1]; if (p) { g.tri(p, lo, q, K, to); g.tri(q, lo, hi, K, to); } p = lo; q = hi; } } const E = [], F = []; for (let i = 0; i <= N; i++) { const b = a + (i / N * 2 - 1) * 1.12, k = Math.abs(i / N * 2 - 1); E.push([x + cos(b) * R, y + sin(b) * R, H * (1 - 0.2 * k * k), 2.6, al]); F.push([x + cos(b) * R, y + sin(b) * R, 4, 2.2, al * 0.8]); } g.ribbon(E, ink("#fff2b8"), g.over); g.ribbon(F, ink("#ffd76a"), g.over); for (const i of [0, N]) g.ribbon([[E[i][0], E[i][1], 2, 2.4, al], [E[i][0], E[i][1], E[i][2], 2.4, al]], ink("#fff2b8"), g.over); g.fan(x, y, R + 12, a, 1.12, ink("#ffd24a", 0.35 * al)); }
 /* 缝衣针和拖着的红线：从针到手 */
 export function thread(g, x0, y0, z0, x1, y1, z1, slack, c = "#ff3b2f") { const P = []; for (let i = 0; i <= 12; i++) { const t = i / 12, s = sin(t * Math.PI); P.push([lerp(x0, x1, t) + sin(t * 9) * slack * 0.12 * s, lerp(y0, y1, t), lerp(z0, z1, t) - slack * s * 0.6 + sin(t * 13) * slack * 0.1, 1.9, 1]); } g.ribbon(P, ink(c), g.over); }
+/* 梅墨的一笔墨：往前推的一道弯墨，淡白的外沿、浓墨的里子，后面拖着飞白和墨点。w 半宽，al 多浓 */
+export function brush(g, x, y, z, a, w, al = 1, hot = null) {
+  const C = cos(a), S = sin(a), N = 12, at = (q, R, back) => { const X = cos(q) * R * 0.5 - w * 0.3 - back, Y = sin(q) * R; return [x + C * X - S * Y, y + S * X + C * Y, z + 3 * cos(q * 2)]; };
+  for (const [c, R, th, e] of [["#dfe6ff", 1.1, 0.78, 0.9], [hot || "#8f9cd0", 1.03, 0.68, 0.95], ["#1f2338", 0.98, 0.58, 1]]) { const K = ink(c, e * al); let p0 = null, p1 = null; for (let i = 0; i <= N; i++) { const q = (i / N * 2 - 1) * 1.3, b0 = at(q, R * w, 0), b1 = at(q * 0.96, R * w * 0.94, th * w * cos(q * 1.15) + 1); if (i) { g.tri(p0, b0, p1, K, g.over); g.tri(p1, b0, b1, K, g.over); } p0 = b0; p1 = b1; } }
+  for (let i = -2; i <= 2; i++) { const Y = i * w * 0.34, X = -w * (0.45 + 0.09 * i * i), l = w * (0.9 + 0.35 * ((i * 7 + 14) % 3)), P = (u) => [x + C * u - S * Y, y + S * u + C * Y, z]; g.ribbon([[...P(X), 4.6, al], [...P(X - l), 0.6, 0]], ink(i % 2 ? "#3f4a78" : "#1f2338"), g.over); }
+  g.disc(x, y, w * 1.1, ink("#1f2338", 0.25 * al), 0.4);
+}
+/* 一滩墨：地上摊开，边上溅几点 */
+export function blot(g, x, y, r, k, hot = null) { const e = 1 - clamp((k - 0.55) / 0.45, 0, 1), q = out(clamp(k * 4, 0, 1)); for (const [c, m] of [["#dfe6ff", 1.08], [hot || "#8f9cd0", 1.03], ["#1f2338", 1]]) { g.disc(x, y, r * 0.62 * q * m, ink(c, 0.9 * e), 0.2, 1.3); for (let i = 0; i < 9; i++) { const a = i * 2.4, d = r * (0.6 + 0.4 * ((i * 5) % 4) / 3) * q, s = r * (0.07 + 0.05 * (i % 3)); g.disc(x + cos(a) * d, y + sin(a) * d, s * m + (m - 1) * 12, ink(c, 0.9 * e), 0.2, 1.4); } } }
+/* 绕着人转的几页纸 */
+export function pages(g, x, y, n, t, r = 34, al = 1) { for (let i = 0; i < n; i++) { const a = t * 1.1 + i * TAU / Math.max(n, 1), X = x + cos(a) * r, Y = y + sin(a) * r, z = 40 + 4 * sin(t * 2.4 + i), C = cos(a + 1.57), S = sin(a + 1.57), q = (u, v, d = 0) => [X + C * u + cos(a) * d, Y + S * u + sin(a) * d, z + v], K = ink("#f4ebd6", al), D = ink("#1f2338", al); const A = q(-7, -9), B = q(7, -9), E = q(-7, 9), F = q(7, 9); g.tri(A, B, E, K, g.over); g.tri(E, B, F, K, g.over); for (let j = -1; j <= 1; j++) g.ribbon([[...q(j * 3.8, 6, 0.6), 1.5, al], [...q(j * 3.8, -4 + 2 * j, 0.6), 1.5, al]], D, g.over); } }
 /* 闪开时的一道影子 */
 export const streak = (g, x0, y0, x1, y1, z, w, k, c) => { const e = 1 - k; g.ribbon([[x0, y0, z, w * 0.2 * e, 0.2 * e], [lerp(x0, x1, 0.5), lerp(y0, y1, 0.5), z + 6, w * 0.7 * e, 0.7 * e], [x1, y1, z, w * e, e]], ink(c)); };
 /* 一条布裹成的圈（百衲衣） */

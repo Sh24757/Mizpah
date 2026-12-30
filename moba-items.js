@@ -12,7 +12,7 @@
        use(E, u)          主动：按一下按键，返回 true 才进冷却；cd 几秒
      u.it 是装备自己记东西的地方（冷却、层数）
    属性：atk 攻击、ap 法强、hp 生命、def 护甲、res 魔抗、as 攻速、crit 暴击、critD 暴击伤害、ls 吸血、sv 法术吸血、cdr 冷却、spd 移速、spdP 移速几成、pen / penP 穿甲、mpen / mpenP 穿魔、reg 每 5 秒回血、ten 韧性（被控制的时间短几成） */
-import * as F from "./brawl-fx.js?v=1798601018";
+import * as F from "./brawl-fx.js?v=1798601426";
 const { ink } = F;
 
 /* 特效在冷却就返回 false；好了就开始算冷却 */
@@ -110,7 +110,7 @@ export const BUILDS = {
   lenie: ["frostaxe", "bCool", "maul", "moon", "hunter", "undying"], weijie: ["edge", "bQuick", "frostaxe", "moon", "maul", "undying"], selians: ["furnace", "bIron", "frostaxe", "warden", "bloodstone", "ward"],
   ximeng: ["nightfall", "bQuick", "gale", "maul", "moon", "ember"], xiancai: ["maul", "bCool", "hunter", "moon", "nightfall", "ember"], yanxin: ["furnace", "bCalm", "warden", "ward", "bloodstone", "froststone"],
   chaolin: ["echo", "bCurse", "frostbook", "eternal", "pierce", "hourglass"], tengxi: ["frostaxe", "bCool", "maul", "hunter", "moon", "ember"], chenluo: ["echo", "bCurse", "pyre", "eternal", "pierce", "hourglass"],
-  kairi: ["wisp", "bQuick", "chalice", "eternal", "pierce", "hourglass"], gaoerde: ["froststone", "bIron", "warden", "ward", "thorn", "undying"], pulis: ["guide", "bCool", "watch", "ward", "warden", "bloodstone"], xiling: ["chain", "bQuick", "nightfall", "gale", "maul", "ember"], yangu: ["frostaxe", "bCool", "bloodstone", "maul", "hunter", "undying"]
+  kairi: ["wisp", "bQuick", "chalice", "eternal", "pierce", "hourglass"], gaoerde: ["froststone", "bIron", "warden", "ward", "thorn", "undying"], pulis: ["guide", "bCool", "watch", "ward", "warden", "bloodstone"], xiling: ["chain", "bQuick", "nightfall", "gale", "maul", "ember"], meimo: ["guide", "bCool", "watch", "echo", "ward", "warden"], yangu: ["frostaxe", "bCool", "bloodstone", "maul", "hunter", "undying"]
 };
 /* 去打野的：先买猎刀那一系；去辅助的：先买提灯 */
 export function buildFor(id, role, kind) { const B = BUILDS[id].slice(), jun = kind === "ap" ? "jStaff" : kind === "tank" ? "jHide" : "jBlade"; if (role === "jungle" && !B.includes(jun)) { B.splice(kind === "tank" ? 4 : 5, 1); B.unshift(jun); } if (role === "sup" && !B.includes("guide")) { B.splice(5, 1); B.unshift("guide"); } return B; }
