@@ -1,7 +1,7 @@
 /* 「雪兔」（闲材的冬天皮肤，2026-12-28）的整套特效。只管画，不改判定。衣服、胡萝卜刀在 winter-hare.js。
    每画一帧，人画之前叫 hareUnder，画完叫 hareOver。遁地、钻出来、放大招、闪避、跑、跳，都是看她的状态自己认出来的，判定那边什么都不用加（录像里也就自动有）；
    只有「打中」要在打中的地方叫一声 hareHit。东西记在 o.hare 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798648159";
+import { sfx } from "./sfx.js?v=1798648551";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, min = Math.min, clamp = (v, a, b) => Math.max(a, min(b, v)), out = (k) => 1 - (1 - k) * (1 - k), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 const ICE = "#bcd8f7", SNOW = "#ffffff", PINK = "#f3a9b4";
 /* 三个颜色：near 近耳朵（边、面、里），far 远耳朵，leap 闪避留下的兔子，fire 烟花兔子的轮廓 */

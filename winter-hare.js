@@ -1,10 +1,10 @@
 /* 冬天的皮肤「雪兔」（闲材，2026-12-28）。代号 hare，登记名 xiancai-hare。骨架、动作、判定都不动，只换样子和特效。
    她会钻地，兔子也会：一件连帽白绒大衣，兔耳朵长在帽子上，两把胡萝卜短刀，腰上一盏小兔子灯；敌人头上的蜡烛换成兔子灯。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 winter-hare-fx.js。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, girlFace } from "./rig-looks.js?v=1798648159";
-import { drawLamp, hareEar } from "./winter-hare-fx.js?v=1798648159";
-import { tintOf } from "./skins.js?v=1798648159";
-import { HOOD, wisps, shade } from "./hair.js?v=1798648159";
+import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, girlFace } from "./rig-looks.js?v=1798648551";
+import { drawLamp, hareEar } from "./winter-hare-fx.js?v=1798648551";
+import { tintOf } from "./skins.js?v=1798648551";
+import { HOOD, wisps, shade } from "./hair.js?v=1798648551";
 
 const TAU = Math.PI * 2, PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const path = (() => { const m = new Map(); return (d) => { let p = m.get(d); if (!p) m.set(d, p = new Path2D(d)); return p; }; })();
