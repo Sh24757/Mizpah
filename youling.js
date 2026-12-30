@@ -1,12 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798658182";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798658182";
-import { questSay, QUEST_INFO } from "./quests.js?v=1798658182";
-import { SPELLS } from "./spells.js?v=1798658182";
-import { ownOf } from "./talents.js?v=1798658182";
-import { keysFor, keyName } from "./keybinds.js?v=1798658182";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798658182";
-import { STORY_OPEN } from "./switches.js?v=1798658182";
-import { h } from "./util.js?v=1798658182";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798660128";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798660128";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798660128";
+import { SPELLS } from "./spells.js?v=1798660128";
+import { ownOf } from "./talents.js?v=1798660128";
+import { keysFor, keyName } from "./keybinds.js?v=1798660128";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798660128";
+import { STORY_OPEN } from "./switches.js?v=1798660128";
+import { h } from "./util.js?v=1798660128";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -505,6 +505,15 @@ const PERSONA = `你是「忧灵」，网页游戏《弥斯迦》（Mizpah）里
 
 const GUIDE = `网站里能去的地方：竞技场（2D训练场有木桩和影子陪练；2D人机对决分简单、普通、困难、归弃四档；忍斗是2.5D，没有跳跃，上下是往里往外走；好友对战开房后把六位房间号发给朋友；战绩里能看回放，回放只存在打那一局的设备上）；闯关《不死长夜》（普通、困难、归弃三档，源晶分别是1倍、3倍、10倍，另有没有尽头的无尽长夜；一夜20分钟，怪按固定的节奏慢慢出，不等玩家打完，越难的档出得越快；可以加速让怪出得快一倍，怪全部出来以后能跳过，没打完的怪会跟到下一夜、一开场就全部出来，第5夜长夜之影和第10夜伪源不能跳过；归弃第5夜起血和伤害是普通的五倍，天赋和回血球给得最少；打怪攒天赋进度，满一格当场挑一个天赋；打完普通可以留着天赋继续打困难或无尽；中途退出，这一局的夜数和天赋就没了，拿到的源晶会存进账号，要先登录）；剧情（从西蒙的第一幕看起）；百科（要站长批准）；小游戏；登录/注册；聊天频道。只有${DODGE_ATK.join("和")}有闪攻（闪避途中按攻击，冲着砍一刀），别的职业要等闪完才出手。源晶用来解锁角色和皮肤，打不死长夜、赢人机能拿，要先登录。皮肤在选角界面选中角色后点「皮肤」，经典免费，别的${skinRange()}。${DAWN.name}是更难拿的货币：不死长夜打完整整十夜才有，${dawnWins()}，源晶买不到；反过来 1 个能换${gemSay(DAWN.rate)}（点钱包里的${DAWN.icon}），换了换不回来；只收${DAWN.name}的有${dawnShop()}。任务（顶栏「任务」）：每天${QUEST_INFO.perDay}个，0 点换一批，全做完一共 ${QUEST_INFO.dayMost} 源晶；长期任务一直攒着，做完一档领一档；${questSkins()}只能做任务拿：打完整整十夜 ${QUEST_INFO.dawns} 次，可以分开打，普通、困难、归弃都算。`;
 
+/* ---------- 英文版（lang.js）：AI 用英文答，招呼、推荐问题换成英文；规则那套只认中文，接不上 AI 时说一句「听不清」 ---------- */
+const EN = typeof document !== "undefined" && document.documentElement.lang === "en", tr = (t) => (EN && window.mzT ? window.mzT(t) : t);
+const EN_CHIPS = [["What should I do first?", "How do I earn crystals?", "Who is Simon?"], ["Which hero suits a beginner?", "What is a perfect dodge?", "Who is Xiling?"], ["How do I get Dawn?", "What are talents?", "I'm a little tired today"]];
+const EN_INTRO = "Don't hit Start just yet. I'm Youling. Ask me if you're lost.\n…And if you're not, you can still stop by to talk.", EN_LOST = "The wind is loud on this road, and I didn't quite catch that. Ask me again in a moment?";
+const EN_WORDS = [[/crystals?/gi, "源晶"], [/\bdawn\b/gi, "曙光"], [/ultimate/gi, "大招"], [/passive/gi, "被动"], [/skins?/gi, "皮肤"], [/talents?/gi, "天赋"], [/lane duel/gi, "忍斗"], [/undying night/gi, "不死长夜"], [/quests?/gi, "任务"], [/story/gi, "剧情"]];
+/* 英文问题里的人名、常用词换回中文，规则才认得出问的是谁，好把对的资料交给 AI */
+const zhq = (t) => { if (!EN) return t; let q = t; for (const [zh, en] of Object.entries((window.MZ_EN && window.MZ_EN.names) || {})) q = q.replace(new RegExp("\\b" + en.replace(/[^\w]/g, ".") + "\\b", "gi"), zh); for (const [re, zh] of EN_WORDS) q = q.replace(re, zh); return q; };
+const enSystem = (sys) => (EN ? "The player is reading the English version of this site. ALWAYS reply in natural English, one to three short sentences, even though the notes below are in Chinese. Never output Chinese characters. Use these English names: " + Object.entries((window.MZ_EN && window.MZ_EN.names) || {}).map(([a, b]) => a + "=" + b).join(", ") + ", 忧灵=Youling, 源晶=crystals, 曙光=Dawn, 不死长夜=Undying Night.\n\n" + sys.replace("用忧灵的口吻，用中文", "用忧灵的口吻，用英文") + "\n\nRemember: answer in English only." : sys);
+
 const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 const heroFull = (c) => `${heroName(c)}（${CLASS_OF[c.id] ? "职业" + CLASS_OF[c.id] + "，" : ""}${c.title}${c.era ? "，" + c.era : ""}）：玩法：${c.styleDesc || ""} 被动「${c.passive.name}」：${c.passive.desc} 大招「${c.skill.name}」：${c.skill.desc} 生命${c.stats.hp}、攻击${c.stats.atk}、速度${c.stats.speed}；${heroCost(c).n ? "解锁要" + heroCost(c).say : "不用花源晶"}。`;
 const heroShort = (c) => `${heroName(c)}（${c.title}）被动「${c.passive.name}」，大招「${c.skill.name}」，${heroCost(c).n ? heroCost(c).say : "免费"}`;
@@ -801,6 +810,7 @@ export function mountYouling(api){
   }
   function regreet(){
     chat.msgs=[];chat.hist=[];states.delete(chat.id);chat.at=Date.now();
+    if(EN){ chat.msgs.push({me:false,t:EN_INTRO});chat.chips=EN_CHIPS[0];render();return; }
     const [text,items]=tips[page]||intro;
     chat.msgs.push({me:false,t:greet(mem,text,prevLast,Date.now(),!tips[page])});chat.chips=items;
     render();
@@ -809,7 +819,7 @@ export function mountYouling(api){
     const b=el("div",m.me?"yl-me":"yl-reply",m.t);
     if(m.link&&paths[m.link]){
       const [name,route]=paths[m.link];
-      b.append(h("a",{href:"#"+route,onclick:()=>toggle(false)},name+"  ↗"));
+      b.append(h("a",{href:"#"+route,onclick:()=>toggle(false)},tr(name)+"  ↗"));
     }
     return b;
   }
@@ -831,7 +841,7 @@ export function mountYouling(api){
     choices.replaceChildren(...items.map(text=>h("button",{onclick:()=>ask(text)},text)));
     log.scrollTop=log.scrollHeight;
   }
-  function setChips(c,items){ c.chips=items; if(c===chat)suggest(items); }
+  function setChips(c,items){ if(EN)items=EN_CHIPS[turns%EN_CHIPS.length]; c.chips=items; if(c===chat)suggest(items); }
   /* 长期记忆（见上面「长期记忆」）：mem 跟账号走，删聊天不动它 */
   let mem=blankMem(),memUid=null,memLoad=null,prevLast=0,visited=false,saveTimer=0,turns=0;
   const memKey=id=>"msj_yl_m_"+id;
@@ -884,19 +894,19 @@ export function mountYouling(api){
     if(!c.named&&!c.title)c.title=chatTitle(text);  /* 第一句问话当标题 */
     c.at=Date.now();
     const st=stateOf(c);
-    const people=findPeople(norm(text));
-    const reply=answer(text,st);  /* 规则先算好：链接、推荐问题用它的；AI 接不上就用它的话 */
+    const q=zhq(text),people=findPeople(norm(q));
+    const reply=answer(q,st);if(EN&&!privateKind(text))reply.text=EN_LOST;  /* 规则先算好：链接、推荐问题用它的；AI 接不上就用它的话 */
     if(privateKind(text)||!norm(text)){ say(c,reply.text,false,reply.link);setChips(c,reply.chips);saveChats();return; }  /* 私人信息不发出去，也不记 */
     openVisit(); turns++;
-    noteTurn(mem,{people,topic:findTopic(norm(text)),rule:reply.rule,hero:st.hero}); saveMem();
+    noteTurn(mem,{people,topic:findTopic(norm(q)),rule:reply.rule,hero:st.hero}); saveMem();
     const my=c.waiting=Date.now();
     c.hist.push({role:"user",content:scrub(text).slice(0,400)});
     if(c.hist.length>HIST_MAX)c.hist.splice(0,c.hist.length-HIST_MAX);
     c.chips=[];saveChats();
     if(c===chat){ log.append(waitBubble());choices.replaceChildren();send.disabled=true;log.scrollTop=log.scrollHeight; }
-    const focus={...(people.length?{people}:{people:[st.person],heroes:[st.hero]}),topic:findTopic(norm(text))};  /* 这回问到的人；没点名就用规则认出来的上下文 */
+    const focus={...(people.length?{people}:{people:[st.person],heroes:[st.hero]}),topic:findTopic(norm(q))};  /* 这回问到的人；没点名就用规则认出来的上下文 */
     const sys=aiSystem(st.progress!=null?st.progress:storyProgress(),focus,!!st.admin)+"\n\n"+memSystem(mem,prevLast,turns);
-    const got=await askAI(sys,c.hist.slice());  /* 只发这个聊天自己的最近 8 句 */
+    const got=await askAI(enSystem(sys),c.hist.slice());  /* 只发这个聊天自己的最近 8 句 */
     if(c.waiting!==my)return;  /* 等的时候这个聊天被删了，或者点了「忘掉我」 */
     c.waiting=0;
     const out=got?got.text:reply.text;

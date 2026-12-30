@@ -39,6 +39,9 @@ body:not(.is-admin) .admin-only { display: none; } /* 只给站长看的字（ap
 .nav { display: flex; gap: 4px; margin-left: 6px; }
 .nav a { color: var(--muted); padding: 6px 10px; border-radius: 8px; font-size: 15px; }
 .nav a.on { color: var(--text); background: var(--card); }
+.lang-btn { margin-left: auto; font: inherit; font-size: 13px; line-height: 1; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,0.16)); background: none; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.lang-btn:hover { color: var(--text); }
+.lang-btn + script + .who { margin-left: 0; }
 .who { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .who .name { color: var(--text); max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 960px) {
