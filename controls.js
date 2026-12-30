@@ -53,7 +53,7 @@ function heavyName(c) {
   if (c.burrow) return "遁地（再按钻出来）";
   if (c.joy) return "留杖 / 和拐杖换位";
   if (c.style === "ranged") return "跳步射击（按住连射）";
-  if (c.stone) return "强化普攻（按住自动连发）";
+  if (c.stone) return "强化下一下普攻（3 秒一次）";
   if (c.wind) return "追云（花掉风势往前冲，顶人撞墙）";
   if (c.style === "heavy") return "三连砍（按住一直砍）";
   if (c.autoWave) return "重击 + 新月斩（空中按住 = 悬停瞄准）";

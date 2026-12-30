@@ -2,14 +2,14 @@ import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=17
 import { bookHp, clearHp, paid, kindOf } from "./nums.js?v=1798648876"; /* 伤害数字 */
 import { lungeOn } from "./settings.js?v=1798648876";
 import { sfx } from "./sfx.js?v=1798648876";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep } from "./moves.js?v=1798648876";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep, rushMv, rushStep, comboMv, segOf, slamArmor, twinMv, beatOf, beatWait, beatDue } from "./moves.js?v=1798648876";
 import { ride, mount, foam, KEEP } from "./cloud.js?v=1798648876";
 import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798648876";
 import { skinOf, tintOf } from "./skins.js?v=1798648876";
 import { drawFx } from "./fx.js?v=1798648876";
 import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798648876";
 import { spellById } from "./spells.js?v=1798648876";
-import { canDodgeAtk } from "./characters.js?v=1798648876";
+import { canDodgeAtk, CHARACTERS } from "./characters.js?v=1798648876";
 import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798648876";
 import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798648876";
 import { hasHold, holdOf, leftAt } from "./holds.js?v=1798648876";
@@ -82,6 +82,7 @@ import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=17
 import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798648876"; /* 未结的「烟花」 */
 import { wickBack, wickUnder, wickOver, wickHit } from "./lantern-fx.js?v=1798648876"; /* 未结的「灯芯」 */
 import { bloomBack, bloomUnder, bloomOver, bloomHit } from "./bloom-selians-fx.js?v=1798648876"; /* 塞连斯的「花开」 */
+import { thiefBack, thiefUnder, thiefOver, thiefBed, thiefHit, thiefStep, thiefPose } from "./thief-chenluo-fx.js?v=1798648876"; /* 尘洛的「怪盗」 */
 import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798648876"; /* 凯里的「拜年队」 */
 import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798648876";
 import { wrathMv, wrathTaken, wrathInfo, wrathLanded, wrathUlt, judgeSwing, wrathTick, wrathReset, wrathStart, hotCut, tankMul, snapWrath, loadWrath, wrathTags, wrathBar, wrathAura, botPlay, botJudge, WRATH_DEF, isHot, isTank, wrathFree, wrathDash, botBreak } from "./yangu.js?v=1798648876";
@@ -118,7 +119,7 @@ export class Fighter {
     Object.assign(this, { x, y: this.world.ground, vx: 0, vy: 0, face, ground: true, hp: Math.round(this.ST.hp * this.hpMul), max: Math.round(this.ST.hp * this.hpMul), en: 0,
       st: "idle", t: 0, move: null, ultAt: null, oathPending: false, queued: false, hitSet: null, inv: 0.8, anim: 0, jumps: 0, dodgeCd: 0, perfectWin: 0,
       perfected: false, waves: [], dropT: 0, subCd: 0, hitT: 0, lifeUsed: false, spareLife: false, buffT: 0, lsDone: false, tx: x, ty: this.world.ground,
-      spellCd: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
+      spellCd: 0, beatNext: 0, beatTap: 0, stunT: 0, shieldT: 0, barrier: 0, barrierT: 0, segHits: null, drT: 0, ccImm: 0, walls: [], spellVec: null }); // 六生相：冷却、眩晕、盾、减伤、免控、思·构的墙
     this.poolVisual = this.waveVisual = null;
     this.tideDash = 0; this.tideLand = null; this.tidePools = []; this.tideAim = null; this.tideCursor = null; this.tideCastFace = null; this.tideGate = 0; this.tideCastCd = 0; this.tideWarpCd = 0; this.tideHurt = []; this.tideBasicReadyAt = 0; this.tideTap = 0; this.tideLine = null; this.tideShots = []; this.tideShift = 0; this.tideRevived = false; this.tidePushZ = 0; this.tideFlow = null; this.tideUltPool = null;
     if (this.char.stone) { this.heavyHeld = false; this.empT = 0; this.empCd = 0; }
@@ -283,12 +284,12 @@ export class Fighter {
     let M = this.mv(name); if (auto) M = { ...M, cc: false };
     if (this.char.stone) { // 岩心：重击 = 给下一下普攻上强化（2 秒内有效，过时自动消失）；强化普攻没有控制，打中直接刷新大招。普攻后摇看 TANK_REC，强化普攻后摇 2 秒
       const S = this.char.stone;
-      if (name === "heavy") { if (this.empCd > 0) return; this.empCd = S.empCd; this.empT = S.emp; if (!this.remote) { this.fx.text(this.x, this.y - 120, "强化", this.C.glow); this.fx.burst(this.x, this.y - 45, this.C.glow, 10, 160); } return; }
+      if (name === "heavy") { if (this.empCd > 0) { if (!this.bot && !this.remote && !(this._empTip > this.anim)) { this._empTip = this.anim + 0.6; this.fx.text(this.x, this.y - 118, `强化 ${this.empCd.toFixed(1)}`, "#d8c79a"); } return; } this.empCd = S.empCd; this.empT = S.emp; if (!this.remote) { this.fx.text(this.x, this.y - 120, "强化", this.C.glow); this.fx.burst(this.x, this.y - 45, this.C.glow, 10, 160); } return; }
       this.empOn = this.empT > 0; this.empHit = false;
       if (this.empOn) { this.empT = 0; M = { ...M, dmg: M.dmg * S.empDmg, cc: false, t: M.a1 + S.empRec }; }
     }
     if (!this.swift && M.t > M.a1) { const low = this.tankLow(); if (low > 0) M = { ...M, t: M.a1 + (M.t - M.a1) * (1 - TANK.recCut * low) }; } // 坦克：血越少后摇越短，两成血时后摇少一半（2026-12-14）
-    this.M = M;
+    this.M = M; if (beatOf(this.char, name)) this.beatNext = this.anim + Math.min(M.t, beatOf(this.char, name)); /* 塞连斯、岩心：0.8 秒一下。岩心强化那一下后摇 2 秒，照旧能用闪取消，不算进来 */
     if (M.grab) { this.grabCd = this.char.analyze.grabCd; this.vx = this.face * 260; } // 尘洛：拆解往前一抓
     if (this.char.tide) this.tideCastFace = Math.sign((this.nearFoe(900)?.x ?? this.x)-this.x) || this.face;
     else if (M.shoot && !this.belt) { const T = this.nearFoe(); if (T) this.face = Math.sign(T.x - this.x) || this.face; } // 西蒙：出手先转向最近的对手
@@ -472,7 +473,7 @@ export class Fighter {
     if (this.char.guard || name === "ram") { const g = guardMv(this, name); if (g) return g; } // 高尔德：矛、盾撞、还一矛、盾墙冲撞
     const B = MOVES[name], m = this.MM, k = (m.t || 1) * (this.decisiveT > 0 ? 0.7 : 1), sw = this.swift; // 闲材果断：出刀快 30%
     if (!sw && name === "heavy" && !this.char.stone) { // 重剑：三连重砍，每下 = 普攻伤害，没有霸体
-      const L = MOVES.l1;
+      const L = MOVES.l1; if (this.char.combo) return comboMv(this.char, L, m); /* 塞连斯：越砍越重，第三下砸地 */
       return { t: 1.05, hits: [0.18, 0.42, 0.66], win: 0.1, a0: 0.18, a1: 0.76, rx: L.rx * (m.rx || 1), ry: L.ry * (m.ry || 1),
         dmg: L.dmg * (m.dmg || 1), kb: 160, up: 0, step: 70, multi: true, cc: true };
     }
@@ -488,12 +489,14 @@ export class Fighter {
     }
     if (this.char.wrath && name === "judge") return wrathMv(this, name);
     if (this.char.notch && /^(heavy|pull|stand)$/.test(name)) return notchMv(this, name); /* 霍纳：插旗、拔旗横扫、站出来 */
-    const R = { ...B, t: !sw && TANK_REC[name] ? B.a1 * k + TANK_REC[name] : B.t * k + (sw ? 0 : 0.24) + (name !== "heavy" ? (this.char.recover || 0) * (this.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
+    const R = { ...B, t: beatOf(this.char, name) || (!sw && TANK_REC[name]) ? beatOf(this.char, name) || B.a1 * k + TANK_REC[name] : B.t * k + (sw ? 0 : 0.24) + (name !== "heavy" ? (this.char.recover || 0) * (this.decisiveT > 0 ? 0.7 : 1) : 0), a0: B.a0 * k, a1: B.a1 * k, rx: B.rx * (m.rx || 1), ry: B.ry * (m.ry || 1),
       dmg: B.dmg * (m.dmg || 1) * (sw ? 0.9 : 1), kb: B.kb * (m.kb || 1), step: sw ? 0 : B.step,
       cc: true, flinch: sw && name !== "heavy" ? FLINCH : 0 }; // 灵动型普攻：小控制（2026-12-19 加回来）：挨打的人往后仰一下、滑一点，0.2 秒后恢复
     if (this.char.wrath) return wrathMv(this, name, R); /* 岩谷：三刀差不多重，戏刃抬手 0.4 秒 */
     if (this.char.notch) return notchMv(this, name, R); /* 霍纳：刻痕越多出手越快，第三刀直刺 */
     if (this.char.scribe) return scribeMv(this, name, R); /* 梅墨：三笔都贴着写 */
+    if (this.char.rush && name === "heavy") return rushMv(this.char, R); /* 未结：突刺 */
+    if (this.char.twin) return twinMv(this.char, R, name); /* 尘洛：一次打两下 */
     return multiSplit(R, name, this.char.multiHit);
   }
   // 出刀方向：拖了攻击键 = 朝拖的方向（手动）；没拖 = 自动朝最近的对手，够不着就往前冲一小步（自动）
@@ -514,7 +517,7 @@ export class Fighter {
     if (this.swift && this.st === "plunge") { this.buf = "attack"; return; } // 下砸途中按的键先记着，落地马上出
     if (this.st === "attack") { this.queued = true; return; }
     if (this.st === "dodge") { /* 闪攻：闪避途中出刀（这一刀不回血） */ const vx = this.vx || this.face * 400, vy = this.vy; this.start("dash"); this.vx = vx; this.vy = vy * 0.5; this.dashAtk = true; this.dashSkip = new Set(this.dodgeHit); if (this.dodgeHit) this.hitSet = this.dodgeHit; return; }
-    if (this.busy()) return;
+    if (this.busy() || (this.char.beat && beatWait(this))) return;
     if (this.char.tide && this.ground) { this.tideAlt = !this.tideAlt; this.start(this.tideAlt ? "l1" : "l2"); return; } // 潮琳：两个抬手的动作换着来
     this.start(this.ground ? "l1" : "air");
   }
@@ -589,6 +592,7 @@ export class Fighter {
     this.sightCd = A.sightCd; this.inv = Math.max(this.inv, 0.25);
     this.gainEn(this.bot ? 15 : 30); if (!this.bot) this.fx.slow = 0.5; // 和完美闪避一样：人机不慢放、能量减半
     this.fx.text(this.x, this.y - 110, "看透 · 完美闪避", this.C.glow, true);
+    if (this._thief) return "perfect"; /* 「怪盗」：留下的是一顶帽子，自己画 */
     this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: dashPose(-(info.dir || this.face), 0, this.face), life: 0.3, col: this.C.glow });
     this.fx.parts.push({ ring: true, x: this.x, y: this.y - 45, life: 0.3, col: this.C.glow, R: 60 });
     return "perfect";
@@ -651,7 +655,7 @@ export class Fighter {
       this.copyVisual = {at:this.anim, kind:"read"};
       this.copyChar = T.char; this.copyName = T.char.skill.name; this.copyT = A.copyT;
       this.fx.text(this.x, this.y - 130, `复刻 · ${T.char.skill.name}`, this.C.glow, true);
-      this.fx.parts.push({ ring: true, x: T.x, y: T.y - 45, life: 0.45, col: this.C.glow, R: 70 }, { ring: true, x: this.x, y: this.y - 45, life: 0.35, col: this.C.glow, R: 90 });
+      if (!this._thief) this.fx.parts.push({ ring: true, x: T.x, y: T.y - 45, life: 0.45, col: this.C.glow, R: 70 }, { ring: true, x: this.x, y: this.y - 45, life: 0.35, col: this.C.glow, R: 90 });
       return;
     }
     const C = this.copyChar, kind = this.copyKind(C), tg = (this._targets || []).filter((f) => !f.ko);
@@ -1369,6 +1373,7 @@ export class Fighter {
     if (this._deer && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); deerHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1, info.dir || 0); }
     if (this._lamb && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); lambHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1, info.dir || 0); }
     if (this._par && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); parHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1, !!info.minion); }
+    if (this._thief && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); thiefHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy || info.grab ? 1.3 : 1, info.dir || 0); }
     if (this._bloom && info.dmg > 0 && (!info.spell || (this.ultAt != null && Math.abs(this.anim - this.ultAt - OATH_IMPACT_AT) < 0.04)) && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); bloomHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1, info.dir || 0); }
     if (this._wick && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); wickHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1, info.dir || 0); }
     if (this._fw && info.dmg > 0 && !info.spell && !["ko", "blocked", "immune", "dodged", "perfect", "sealed"].includes(result)) { const b = t.hurtbox(); fwHit(this, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, info.heavy ? 1.3 : 1); }
@@ -1411,7 +1416,7 @@ export class Fighter {
     }
   }
   // 霸体：塞连斯大招（armorT）和重剑普攻中。挡控制，也挡负面效果（破魔、眩晕、蜡烛这些），纯伤害照吃
-  armored() { return this.armorT > 0 || (!!this.char.notch && standing(this)) || /* 霍纳：站出来那一步打不断 */ (this.move === "judge" && this.st === "attack" && this.t <= ((this.M && this.M.a1) || 0.36)) || (!this.swift && this.st === "attack" && this.move !== "heavy" && (this.char.stone || this.t <= ((this.M && this.M.a1) || 0.3))); } /* 岩心例外：后摇也霸体 */ /* 重剑普攻：只有出招到挥完剑那一段霸体，后摇没有 */
+  armored() { return this.armorT > 0 || (!!this.char.notch && standing(this)) || /* 霍纳：站出来那一步打不断 */ (!!this.char.combo && this.st === "attack" && this.move === "heavy" && slamArmor(this, this.M || this.mv("heavy"))) /* 塞连斯砸地 */ || (this.move === "judge" && this.st === "attack" && this.t <= ((this.M && this.M.a1) || 0.36)) || (!this.swift && this.st === "attack" && this.move !== "heavy" && (this.char.stone || this.t <= ((this.M && this.M.a1) || 0.3))); } /* 岩心例外：后摇也霸体 */ /* 重剑普攻：只有出招到挥完剑那一段霸体，后摇没有 */
   receive(info) {
     if (this.ko) return "ko";
     this._noLock = !!info.noLock;
@@ -1601,7 +1606,7 @@ export class Fighter {
     mendTick(this, dt); /* 普利斯：缝补冷却、百衲衣、留在里面 */
     scribeTick(this, dt); /* 梅墨：落笔、重写还剩几秒 */
     if (this.belt) this.beltMove(dt);
-    if (this.empT > 0) this.empT -= dt; if (this.empCd > 0) this.empCd -= dt; /* 强化冷却 1 秒 */ // 岩心的强化：2 秒没用掉就没了
+    if (this.empT > 0) this.empT -= dt; if (this.empCd > 0) this.empCd -= dt; /* 强化冷却 3 秒 */ // 岩心的强化：2 秒没用掉就没了
     if (this.constT > 0) { this.constT -= dt; this._ctxT = (this._ctxT || 0) - dt; if (this.constT <= 0) { this.constT = 0; if (!this.remote) { this.gainBarrier(this.char.stone ? this.char.stone.shield : this.constShield || 0); this.fx.text(this.x, this.y - 120, "恒定结束 · 护盾", "#e9f2ff"); } } }
     if (this.char.stone && this.constT > 0) { this.stoneB = 100; this.stoneIdle = 3; } // 恒定期间被动条一直满，结束后 3 秒才开始掉（2026-12-12）
     if (this.char.stone) { this.stoneIdle = (this.stoneIdle || 0) - dt; if (this.stoneIdle <= 0 && this.stoneB > 0) this.stoneB = Math.max(0, this.stoneB - 12 * dt); }
@@ -1611,11 +1616,7 @@ export class Fighter {
     this.windSlowFrom(targets);
     if (this.char.wind) this.windTick(dt, moving);
     const spd = this.spdV * (held ? (this.input.walk ?? 1) : 1) * (this.wallT > 0 ? GUARD_WALL_MOVE : 1); /* 盾墙期间慢一点 */
-    // 岩心：长按时自动完成蓄力和挥剑，等整段收招结束才接下一刀。
-    if (this.char.stone && this.isMe && this.heavyHeld && this.ground && (this.st === "idle" || this.st === "run")) {
-      if (!(this.empT > 0) && !(this.empCd > 0)) this.start("heavy");
-      if (this.empT > 0) this.attack();
-    }
+    if (this.beatTap && !this.remote && beatDue(this)) this.attack(); /* 塞连斯、岩心：点早了的那一下，到点就出 */
     if (this.char.style === "ranged" && this.heavyHeld && !this.bot && !this.remote && (this.st === "idle" || this.st === "run" || this.st === "jump")) { if (this.char.joy) { if (!(this.joy && this.joy.hold > 0)) this.attack(); } else if (this.bsCd > 0) this.attack(); else this.start("heavy"); } // 西蒙按住重击：跳步射击 5 秒一次，冷却中一直普通射箭（中途跳了也接着射）
     if (this.heavyGap > 0) { // 塞连斯三连砍之间的空档
       this.heavyGap -= dt;
@@ -1626,8 +1627,9 @@ export class Fighter {
       if (moving) { this.vx = moving * spd; if (!this.belt && !(this.wallT > 0)) this.face = moving; if (this.ground) this.st = "run"; } /* 盾墙期间往后走不转身 */
       else { this.vx = this.ground ? 0 : this.vx * 0.9; if (this.ground) this.st = "idle"; }
     } else if (this.st === "attack") {
-      const M = this.M || this.mv(this.move);
+      let M = this.M || this.mv(this.move);
       if (this.move === "dash") this.vx *= Math.pow(0.08, dt);
+      else if (M.rush && rushStep(this, M, dt, targets.filter((f) => !f.ko && this.zOk(f) && Math.abs(f.y - this.y - this.dzY(f)) < 90))) { /* 未结突刺：正在往前冲 */ }
       else if (M.ram) this.vx *= Math.pow(0.25, dt); // 盾墙冲撞：往前滑
       else if (this.move === "counter") this.vx *= Math.pow(0.002, dt);
       else if (M.backstep) this.vx *= Math.pow(0.12, dt); // 后跳：顺着惯性往后滑
@@ -1637,13 +1639,16 @@ export class Fighter {
       if (M.multi) {
         const i = M.hits.findIndex((h0) => this.t >= h0 && this.t <= h0 + M.win);
         active = i >= 0;
-        if (i >= 0 && i !== this.hitIdx) { this.hitIdx = i; this.hitSet = new Set(this.move === "dash" ? this.dashSkip : null); /* 闪过去已经自动挨过一刀的人，分段的闪攻（未结）不再打 */ if (!M.noLunge) this.slashed = false; if (this.ground && !M.noLunge) this.vx = this.face * 120; }
+        if (i >= 0 && i !== this.hitIdx) { this.hitIdx = i; this.hitSet = new Set(this.move === "dash" ? this.dashSkip : null); /* 闪过去已经自动挨过一刀的人，分段的闪攻（未结）不再打 */ if (!M.noLunge) this.slashed = false; if (this.ground && !M.noLunge && !M.twin) this.vx = this.face * 120;
+          if (M.twin) this.enDone = false; /* 尘洛：两下各攒各的能量 */
+          if (i === M.slam) { this.fx.shake = Math.max(this.fx.shake || 0, 10); sfx.from(this).land(true); } }
       }
       if (M.shoot && !this.shot && this.t >= M.a0) { this.shot = true; this.fireArrow(M); } // 西蒙：到点放箭
       if (this.move === "heavy" && this.char.autoWave && !this.shot && this.t >= M.a0) { // 乐尼：重击同时放出一道带控制的新月斩（和这一刀共用命中名单，近身不会吃两次）
         this.shot = true; const d = this.belt ? this.face : this.face;
         this.waves.push({ x: this.x + d * 30, y: this.y - 50, dx: d, dy: 0, dir: d, dist: 0, hit: this.hitSet, ctl: true, z: this.belt ? this.z : null }); this.fx.shake = Math.max(this.fx.shake, 6);
       }
+      if (active && M.dmgs) M = segOf(M, this.hitIdx); /* 塞连斯：这一下多疼、砸多远 */
       if (active && !M.shoot && !M.cmd) {
         const back = M.both ? M.rx : this.swift ? 30 : 40; /* both：前后一起打（霍纳的横扫、站出来） */ /* 身后的判定：自己身体也算（2026-12-19，以前灵动只有 10，两个人叠在一起、对面稍微靠后就打不到）；塞连斯的剑能扫到自己身后一小段 */
         const pass = this.passing && this.move === "l3"; // 藤希穿身而过的第三下：身前身后都算
@@ -1676,7 +1681,7 @@ export class Fighter {
           }
         }
       }
-      const early = this.queued && this.landed && this.ground && /^l[12]$/.test(this.move) && !M.multi && !M.shoot && !this.char.tide && this.t >= M.a1 + 0.03; /* 打中了：挥完这一刀就接下一刀，不用等收招（2026-12-19 灵动型；2026-12-25 两个坦克也给，和高尔德一样）；打中后也可以跳起来取消收招 */
+      const early = this.queued && this.landed && this.ground && /^l[12]$/.test(this.move) && !M.multi && !M.shoot && !this.char.tide && !this.char.beat && this.t >= M.a1 + 0.03; /* 打中了：挥完这一刀就接下一刀，不用等收招（2026-12-19 灵动型；2026-12-25 两个坦克也给，和高尔德一样）；打中后也可以跳起来取消收招 */
       if (this.t >= M.t || early) {
         if (this.move === "heavy" && M.multi && this.char.heavyShield && this.segHits && this.segHits.size >= M.hits.length) this.gainBarrier(this.char.heavyShield, 5, true); // 塞连斯：重击三下全中 → 叠一层护盾（每层各自 5 秒）
         if (this.move === "heavy" && M.multi && this.heavyHeld) this.heavyGap = HEAVY_GAP;
@@ -1832,7 +1837,7 @@ export class Fighter {
     if (!this.ground && this.st !== "dodge" && this.st !== "aim" && this.st !== "plunge" && this.st !== "hover") this.vy += 1500 * dt;
     this._targets = targets;
     if (this.st === "dodge") {
-      this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; if (!["anim", "tideIllustrated", "illustrated", "king", "sourceKing", "forestChild", "hare", "aurora", "winter", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom"].includes(skinOf(this.char))) /* 逐帧皮肤不留代码小人残影 */ this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
+      this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; if (!["anim", "tideIllustrated", "illustrated", "king", "sourceKing", "forestChild", "hare", "aurora", "winter", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief"].includes(skinOf(this.char))) /* 逐帧皮肤不留代码小人残影 */ this.fx.parts.push({ ghost: true, x: this.x, y: this.y, vx: 0, vy: 0, face: this.face, pose: this.dashPose, life: 0.2, col: this.C.glow }); }
       if (Math.random() < 0.8 && !this._sled) this.fx.parts.push({ x: this.x + rand(-8, 8), y: this.y - rand(10, 70), vx: -this.vx * 0.2, vy: -this.vy * 0.2, life: 0.22, col: glowOf(this, this.C.glow), r: 3 });
     }
     const px = this.x;
@@ -1873,7 +1878,7 @@ export class Fighter {
       }
       this.jumps = 0; this.airDash = false; this.airLeap = false; if (this.st === "jump") this.st = "idle";
       if (this.st === "plunge") { // 下砸落地：全角色统一伤害
-        this.st = "land"; this.t = 0; this.vx = 0; this.fx.shake = 9; this.fx.burst(this.x, y, this._aur ? "#d9f3ff" : this._wick ? "#ffb347" : this._bloom ? "#ff9fae" : this.char.tide ? this.C.glow : "#ffe08a", 22, 300); // 落地后摇 0.4 秒
+        this.st = "land"; this.t = 0; this.vx = 0; this.fx.shake = 9; this.fx.burst(this.x, y, this._aur ? "#d9f3ff" : this._wick ? "#ffb347" : this._bloom ? "#ff9fae" : this._thief ? "#e2b2ff" : this.char.tide ? this.C.glow : "#ffe08a", 22, 300); // 落地后摇 0.4 秒
         for (const f of this._targets || []) {
           if (f.ko) continue;
           if (f.char?.tide) {
@@ -1972,8 +1977,12 @@ export class Fighter {
   }
 
   // ---------- 绘制 ----------
-  drawBack(ctx) { if (this._aur) auroraBack(ctx, this, 0); if (this.char.wind && skinOf(this.char) === "deer") deerBack(ctx, this, 0, this._deerOpt || (this._deerOpt = deerOpt(this))); if (this.char.mend) { this._lamb = skinOf(this.char) === "lamb"; if (this._lamb) lambBack(ctx, this, 0, this._lambOpt || (this._lambOpt = lambOpt(this))); } if (this.char.wrath && skinOf(this.char) === "harvest") harvestBack(ctx, this, 0, this._harOpt || (this._harOpt = harvestOpt(this))); if (this.char.guard && skinOf(this.char) === "ram") ramBack(ctx, this, 0, this._ramOpt || (this._ramOpt = ramOpt(this))); if (this.char.lifeSkill && skinOf(this.char) === "firework") fwBack(ctx, this, 0, this._fwOpt || (this._fwOpt = { floor: deerOpt(this).floor })); if (this.char.lifeSkill && skinOf(this.char) === "wick") wickBack(ctx, this, 0, this._wickOpt || (this._wickOpt = { slam: 120, again: 0, floor: deerOpt(this).floor })); if (this.char.id === "selians" && skinOf(this.char) === "bloom") bloomBack(ctx, this, 0, this._bloomOpt || (this._bloomOpt = { slam: 120, floor: deerOpt(this).floor })); if (this.char.king && skinOf(this.char) === "parade") parBack(ctx, this, 0, this._parOpt || (this._parOpt = { king: () => this.kingT, cmd: () => this.cmdCd, twin: () => !this.isMe && (this._targets || []).some((t) => t._par), floor: deerOpt(this).floor })); } /* 谁都没画的时候先画的背景（arena.js 叫） */
-  drawLate(ctx) { if (this._par) parOver(ctx, this, 0); if (this._fw) fwOver(ctx, this, 0); if (this._wick) wickOver(ctx, this, 0); if (this._bloom) bloomOver(ctx, this, 0); if (this._ram) ramOver(ctx, this, 0); if (this._har) harvestOver(ctx, this, 0); if (this._lamb) lambOver(ctx, this, 0, this._lambOpt); if (this._hare) hareOver(ctx, this, 0); if (this._deer) deerOver(ctx, this, 0); if (this._aur) auroraOver(ctx, this, 0); if (this.joy) joyLate(ctx, this, skinOf(this.char)); } /* 所有人都画完了再画的（arena.js 叫，叫之前记 late）：「雪兔」打中的爪印不会被对手挡住 */
+  drawBack(ctx) { if (this._aur) auroraBack(ctx, this, 0); if (this.char.wind && skinOf(this.char) === "deer") deerBack(ctx, this, 0, this._deerOpt || (this._deerOpt = deerOpt(this))); if (this.char.mend) { this._lamb = skinOf(this.char) === "lamb"; if (this._lamb) lambBack(ctx, this, 0, this._lambOpt || (this._lambOpt = lambOpt(this))); } if (this.char.wrath && skinOf(this.char) === "harvest") harvestBack(ctx, this, 0, this._harOpt || (this._harOpt = harvestOpt(this))); if (this.char.guard && skinOf(this.char) === "ram") ramBack(ctx, this, 0, this._ramOpt || (this._ramOpt = ramOpt(this))); if (this.char.lifeSkill && skinOf(this.char) === "firework") fwBack(ctx, this, 0, this._fwOpt || (this._fwOpt = { floor: deerOpt(this).floor })); if (this.char.lifeSkill && skinOf(this.char) === "wick") wickBack(ctx, this, 0, this._wickOpt || (this._wickOpt = { slam: 120, again: 0, floor: deerOpt(this).floor })); if (this.char.id === "selians" && skinOf(this.char) === "bloom") bloomBack(ctx, this, 0, this._bloomOpt || (this._bloomOpt = { slam: 120, floor: deerOpt(this).floor })); if (this.char.analyze && skinOf(this.char) === "thief") thiefBack(ctx, this, 0, this._thiefOpt || (this._thiefOpt = this.thiefOpt())); if (this.char.king && skinOf(this.char) === "parade") parBack(ctx, this, 0, this._parOpt || (this._parOpt = { king: () => this.kingT, cmd: () => this.cmdCd, twin: () => !this.isMe && (this._targets || []).some((t) => t._par), floor: deerOpt(this).floor })); } /* 谁都没画的时候先画的背景（arena.js 叫） */
+  thiefOpt() { /* 「怪盗」要知道的：看透、偷伤、复刻各还剩几秒，手里拿的是谁的大招。联机对手、录像里只有大招的名字，照名字找 */
+    let name = null, kind = null; const near = (at) => { let T = null, d = 1e9; for (const t of this._targets || []) if (!t.ko && Math.abs(t.x - this.x) < d) { d = Math.abs(t.x - this.x); T = t; } return T ? { ...at, x: T.x, y: T.y - 50 } : at; };
+    return { slam: 120, floor: deerOpt(this).floor, st: () => { const n = this.copyT > 0 ? this.copyName : null; if (n !== name) { name = n; const c = n && (this.copyChar || CHARACTERS.find((q) => q.skill && q.skill.name === n)); kind = c ? this.copyKind(c) : null; } return { sight: this.sightCd || 0, steal: this.stealT || 0, copyT: this.copyT || 0, kind, fear: this.fear(), cv: this.copyVisual ? near(this.copyVisual) : null }; } };
+  }
+  drawLate(ctx) { if (this._thief) thiefOver(ctx, this, 0); if (this._par) parOver(ctx, this, 0); if (this._fw) fwOver(ctx, this, 0); if (this._wick) wickOver(ctx, this, 0); if (this._bloom) bloomOver(ctx, this, 0); if (this._ram) ramOver(ctx, this, 0); if (this._har) harvestOver(ctx, this, 0); if (this._lamb) lambOver(ctx, this, 0, this._lambOpt); if (this._hare) hareOver(ctx, this, 0); if (this._deer) deerOver(ctx, this, 0); if (this._aur) auroraOver(ctx, this, 0); if (this.joy) joyLate(ctx, this, skinOf(this.char)); } /* 所有人都画完了再画的（arena.js 叫，叫之前记 late）：「雪兔」打中的爪印不会被对手挡住 */
   draw(ctx) {
     const C = this.C, x = this.x, y = this.y, f = this.face, G = this.world.ground;
     if (this.windTrail && this.windTrail.length) { if (this._deer) deerTrail(ctx, this.windTrail, 0, this.char.wind.trailLife); else drawWindTrail(ctx, this.windTrail, this.anim); } // 藤希乘风的风痕
@@ -1989,6 +1998,7 @@ export class Fighter {
     if (this.char.wrath) { this._har = skinOf(this.char) === "harvest"; sfx.dress(this.char.id, this._har && "yangu-harvest"); if (this._har) { if (!this.late) this.drawBack(ctx); harvestUnder(ctx, this, 0); } else wrathAura(ctx, this); } /* 岩谷：忍着、满了的那层气；「丰年」换成脚边的麦子 */
     if (this.char.lifeSkill) { const sk = skinOf(this.char); this._fw = sk === "firework"; this._wick = sk === "wick"; sfx.dress(this.char.id, (this._fw && "weijie-firework") || (this._wick && "weijie-wick")); if ((this._fw || this._wick) && !this.late) this.drawBack(ctx); if (this._fw) fwUnder(ctx, this, 0); if (this._wick) wickUnder(ctx, this, 0); } /* 未结的「烟花」「灯芯」 */
     if (this.char.id === "selians") { this._bloom = skinOf(this.char) === "bloom"; sfx.dress("selians", this._bloom && "selians-bloom"); if (this._bloom) { if (!this.late) this.drawBack(ctx); bloomUnder(ctx, this, 0); } } /* 塞连斯的「花开」 */
+    if (this.char.analyze) { this._thief = skinOf(this.char) === "thief"; sfx.dress(this.char.id, this._thief && "chenluo-thief"); if (this._thief) { if (!this.late) this.drawBack(ctx); thiefUnder(ctx, this, 0); } } /* 尘洛的「怪盗」 */
     if (this.char.guard) { this._ram = skinOf(this.char) === "ram"; sfx.dress(this.char.id, this._ram && "gaoerde-ram"); if (this._ram) { if (!this.late) this.drawBack(ctx); ramUnder(ctx, this, 0); } } /* 高尔德的「守岁」 */
     if (this.char.joy) { this._sled = skinOf(this.char) === "winter"; if (this._sled) sledUnder(ctx, this, 0); } /* 「糖霜」闪避坐的雪橇 */
     for (const wl of this.walls) { // 思·构的墙
@@ -2097,7 +2107,7 @@ export class Fighter {
       ctx.restore();
     }
     const realCtx = ctx, po = skinOf(this.char) === "pixel" ? pixBegin(this, x, y, 300, 300, 70, true, PX_HERO) : null; if (po) ctx = po.ctx; // 像素风：身体先画到小画布上（有立绘的角色不走像素）
-    const jx = (this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0) + (this.quake && this.fx && this.fx.stop > 0 ? Math.sin(performance.now() * 0.12) * this.quake : 0); // 挨打往后一抖；顿帧时左右抖
+    const jx = (this.jolt > 0 ? (this.joltDir || 1) * 6 * (this.jolt / 0.12) : 0) + (this.quake && this.fx && this.fx.stop > 0 ? Math.sin(performance.now() * 0.12) * this.quake : 0) + (this._thief ? thiefStep(this) : 0); // 挨打往后一抖；顿帧时左右抖；「怪盗」看透时往后一缩
     // 闲材遁地：往下沉进地里（地面以下的部分不画），完全下去后只剩一个会走的土包
     const sink = this.st === "burrow" ? clamp(this.t / 0.18, 0, 1) : this.st === "emerge" ? clamp(1 - this.t / 0.14, 0, 1) : 0;
     if (this.st === "burrow" && sink >= 1 && this._hare) hareMound(ctx, x, G, this.anim, f, Math.min(1, Math.abs(this.vx) / 240), this._hare);
@@ -2188,7 +2198,7 @@ export class Fighter {
       poolAge: this.poolVisual ? this.anim-this.poolVisual.at : -1, poolBack:this.poolVisual?.dir===-f,
       waveAge: this.waveVisual ? this.anim-this.waveVisual.at : -1, waveBack:this.waveVisual?.dx*f<0,
       waveAngle: this.waveVisual ? Math.atan2(this.waveVisual.dy,Math.abs(this.waveVisual.dx))*180/Math.PI : 0,
-      guardUp: this.st === "block" || (this.wallT > 0 && this.wallDir === f), guardBlock: this.st === "block", bare: bareHand(this), sack: !!this.joy && sackOff(this), pose: this._sled ? sledPose(this) : this._deer ? deerPose(this) : this._lamb ? lambPose(this) : null, lead: this._deer ? this.deer : null, lamb: this._lamb ? this.lamb : null, ram: this._ram ? this.ramfx : null, fw: this._fw ? this.fwfx : null, wick: this._wick ? this.wickfx : null, bloom: this._bloom ? this.bloomfx : null, par: this._par ? this.parfx : null, ...(this._har ? { rage: this.wrath || 0, cuts: this.cuts || 0 } : null),
+      guardUp: this.st === "block" || (this.wallT > 0 && this.wallDir === f), guardBlock: this.st === "block", bare: bareHand(this), sack: !!this.joy && sackOff(this), pose: this._sled ? sledPose(this) : this._deer ? deerPose(this) : this._lamb ? lambPose(this) : this._thief ? thiefPose(this) : null, thief: this._thief ? this.thieffx : null, lead: this._deer ? this.deer : null, lamb: this._lamb ? this.lamb : null, ram: this._ram ? this.ramfx : null, fw: this._fw ? this.fwfx : null, wick: this._wick ? this.wickfx : null, bloom: this._bloom ? this.bloomfx : null, par: this._par ? this.parfx : null, ...(this._har ? { rage: this.wrath || 0, cuts: this.cuts || 0 } : null),
       win: this.notch ? this.notch.n : undefined, flag: this.char.notch ? flagAt(this) : undefined,
       char: this.char, tideBack: this.tideCastFace!=null && this.tideCastFace!==f, tideShift: this.tideShift, tideDash: this.tideDash, tideLand: this.tideLand, skillPending: this.skillPending, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, dodgeBack: this.dodgeBack, dodgeVertical: this.dodgeVertical, constT: this.constT, empowered: this.char.wrath ? hotCut(this) : this.char.scribe ? this.move === "heavy" && this.penT > 0 : this.remote ? this.illustratedEmpower === 2 : this.empOn, empowering: this.remote ? this.illustratedEmpower === 1 : this.empT > 0, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
@@ -2200,7 +2210,7 @@ export class Fighter {
     if (po) { ctx = realCtx; pixEnd(ctx, po); } ctx.globalAlpha = 1;
     if (jp) ctx.restore();
     if (this._sled) sledOver(ctx, this, 0); if (this._deer && !this.late) deerOver(ctx, this, 0); if (this._lamb && !this.late) lambOver(ctx, this, 0, this._lambOpt); joyOver(ctx, this, skinOf(this.char)); scribeDraw(ctx, this, true); if (this.char.notch) notchOver(ctx, this); /* 梅墨：身前的书页和字；霍纳：站出来的刻痕；喜灵：瞬移的光、百衲衣、大招的光标；谁在笑 */
-    if (this._par && !this.late) parOver(ctx, this, 0); if (this._fw && !this.late) fwOver(ctx, this, 0); if (this._wick && !this.late) wickOver(ctx, this, 0); if (this._bloom && !this.late) bloomOver(ctx, this, 0); if (this._ram && !this.late) ramOver(ctx, this, 0); if (this._har && !this.late) harvestOver(ctx, this, 0); if (this._hare && !this.late) hareOver(ctx, this, 0); if (this._aur && !this.late) auroraOver(ctx, this, 0);
+    if (this._thief) { thiefBed(ctx, this, 0); if (!this.late) thiefOver(ctx, this, 0); } if (this._par && !this.late) parOver(ctx, this, 0); if (this._fw && !this.late) fwOver(ctx, this, 0); if (this._wick && !this.late) wickOver(ctx, this, 0); if (this._bloom && !this.late) bloomOver(ctx, this, 0); if (this._ram && !this.late) ramOver(ctx, this, 0); if (this._har && !this.late) harvestOver(ctx, this, 0); if (this._hare && !this.late) hareOver(ctx, this, 0); if (this._aur && !this.late) auroraOver(ctx, this, 0);
     if (!this._ram) drawWall(ctx, this); // 高尔德盾墙（「守岁」是一座城门，自己画）
     if (kingFx) drawGrudge(ctx,this);
     if (this.st === "hover" && !this.remote && !this._aur) { // 乐尼空中蓄力：方向线 + 剩余时间
@@ -2249,6 +2259,7 @@ export class Fighter {
         if (this.hard > 0) tags.push([`硬化×${this.hard}`, "#d8dce6"]); // 高尔德被动
         if (this.st === "block") tags.push([this.stored > 0 ? `举盾 存${Math.min(guardOf(this).storeMax, Math.round(this.stored))}` : "举盾", "#e8ecf4"]);
         else if (this.char.guard && this.guardCd > 0) tags.push([`举盾 ${this.guardCd.toFixed(1)}`, "rgba(220,225,235,0.7)"]);
+        if (this.char.stone && !this.remote) { if (this.empT > 0) tags.push([`强化 ${this.empT.toFixed(1)}`, "#ffd98a"]); else if (this.empCd > 0) tags.push([`强化冷却 ${this.empCd.toFixed(1)}`, "rgba(232,216,168,0.7)"]); } /* 岩心：强化还剩几秒 / 几秒后能再强化 */
         mendTags(this, tags); /* 普利斯：补丁、缝补冷却、百衲衣 */
         notchTags(this, tags); /* 霍纳：旗、站出来 */
         wrathTags(this, tags); /* 岩谷：还剩几刀真伤 */
@@ -2419,7 +2430,7 @@ export class Bot {
     }
     const move = opp.st === "attack" ? (opp.M || opp.mv(opp.move)) : null;
     const danger = aligned && (move
-      ? move.rx > 0 && opp.threatening(move.rx + 30, me) && opp.t + 0.17 >= move.a0
+      ? move.rx > 0 && opp.threatening(move.rx + (move.rush || 0) * 0.8 + 30, me) && opp.t + 0.17 >= move.a0
       : (opp.st === "skill" && ad < 175) || (opp.st === "chase" && opp.threatening(150, me))); // 藤希追云冲过来也要闪
     if (danger && this.lastDefendedAct !== opp.act && me.dodgeCd <= 0) {
       this.lastDefendedAct = opp.act;
@@ -2499,6 +2510,7 @@ export class Bot {
     }
     if ((opp.char.style === "ranged" || this.L.smart) && ad > 180 && ad < 450 && aligned &&
         Math.random() < this.L.dodge * 0.45 && this.dodgeIn(me, dir)) return;
+    if (me.char.rush && !this.training && aligned && me.ground && !me.busy() && me.st !== "attack" && ad > reach && ad < me.mv("heavy").rx + me.char.rush.dist * 0.75 && !(opp.inv > 0) && !opp.threatening(230, me) && (this.heavyFits(me, opp) || Math.random() < 0.3 * (this.L.iq || 0))) { stop(); me.face = dir; me.press("heavy", true); return; } /* 未结：离得远一点就用突刺摸过去 */
     if (ad > (this.training ? 80 : reach)) { go(dir); return; }
     stop();
     if (!me.busy() && me.st !== "attack") me.face = dir;
@@ -2651,7 +2663,7 @@ export class Bot {
   heavyFits(me, opp) {
     if (me.char.stone || me.char.burrow || me.char.wind || me.char.king || me.char.guard || me.char.style === "ranged" || opp.inv > 0 || opp.armorT > 0 || opp.ko || (me.char.analyze && me.grabCd > 0)) return false;
     const H = me.mv("heavy"), d = Math.abs(opp.x - me.x);
-    if (d > H.rx + (H.step || 0) * 0.6 + 10 || Math.abs(opp.y - me.y) > 90 || (me.belt && !me.zOk(opp, 30))) return false;
+    if (d > H.rx + (H.step || 0) * 0.6 + (H.rush || 0) * 0.8 + 10 || Math.abs(opp.y - me.y) > 90 || (me.belt && !me.zOk(opp, 30))) return false;
     if (opp.st === "stun") return true;
     if (opp.st === "hurt") return opp.t + H.a0 < 0.34;
     if (opp.st === "aim") return true;

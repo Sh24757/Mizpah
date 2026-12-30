@@ -16,6 +16,7 @@ import "./newyear-weijie.js?v=1798648876"; /* 未结的「烟花」 */
 import "./newyear-kairi.js?v=1798648876"; /* 凯里的「拜年队」 */
 import "./lantern-looks.js?v=1798648876"; /* 未结的「灯芯」 */
 import "./bloom-selians.js?v=1798648876"; /* 塞连斯的「花开」 */
+import "./thief-chenluo.js?v=1798648876"; /* 尘洛的「怪盗」 */
 import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798648876";
 import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798648876";
 // 角色骨架动画：竞技场和闯关共用。

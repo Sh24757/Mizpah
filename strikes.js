@@ -20,8 +20,10 @@ import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=179
 import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798648876";
 import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798648876";
 import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798648876";
+import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798648876";
 import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798648876";
 import { restHold } from "./holds.js?v=1798648876";
+import { skinOf } from "./skins.js?v=1798648876";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */
@@ -114,11 +116,23 @@ const STYLE = {
   },
   /* 尘洛：杖头当笔，在面前画一个图，画完推出去。普攻一三角、普攻二菱形、第三下八角星 */
   chenluo: {
-    l1: { hit: 1.25, glyph: 3 }, l2: { hit: 1.25, glyph: 4 }, l3: { hit: 1.25, glyph: 8 }, air: { hit: 1.25, glyph: 3, tuck: 0.7 },
+    l1: { hit: 1.25, glyph: 3 }, l2: { hit: 1.25, glyph: 4 }, l3: { hit: 1.25, glyph: 8 }, air: { hit: 1.25, glyph: 3, tuck: 0.7 }, air2: { hit: 1.25, glyph: 4, tuck: 0.7 },
     dash: { cut: [1, 1.7], k: [[1, 30, 14, -20, 30, 0, 2, 1, 60, 12], [1.35, 0, 21, 0, 32, 5, 2, 1.15, 70, 13], [2, 0, 21, 0, 28, 6, 2, 1.15, 70, 13]] },
     heavy: "l3",
     grab: { hit: 1.12, cut: [0.8, 3], k: [[0.7, 160, 11, -30, -10, -6, 0, 0.6, 70, 13], [1.15, 0, 22, 0, 20, 12, 0, 1.1, 80, 13], [1.8, 0, 22, 0, 20, 13, 0, 1.1, 80, 13], [2.25, 40, 11, -50, 0, 3, 0, 0.6, 60, 12]] },
     fx: "glyph"
+  },
+  /* 尘洛的「怪盗」：手杖一甩，牌从杖头飞出去。普攻一从下往前甩，普攻二反手往上挑，第三下转一圈再推；拆解是后手的白手套往前一伸，抓到了往回一缩 */
+  "chenluo-thief": {
+    l1: { hit: 1.12, cut: [0.84, 1.5], card: [3, 4], k: [[0.55, 146, 13, 196, -7, -4, 0, 0.45, 40, 14], [0.85, -70, 17, -118, -6, -1, 0, 0.5, 70, 14], [1.15, -8, 21, -6, 11, 7, 0, 0.95, 168, 19], [2.1, 6, 20, 14, 10, 8, 0, 0.9, 172, 18]] },
+    l2: { hit: 1.12, cut: [0.6, 1.5], card: [4, 8], up: 1, k: [[0.55, 74, 13, 118, 15, -2, 0, 0.75, 40, 13], [0.85, 40, 17, 62, 9, 2, 0, 0.75, 90, 14], [1.15, -10, 21, -14, -2, 6, 0, 0.75, 155, 18], [2.1, -34, 19, -52, -6, 6, 0, 0.65, 160, 17]] },
+    l3: { hit: 1.2, cut: [0.4, 1.7], card: [3, 8, 4], k: [[0.4, -96, 19, -92, -8, -3, 0, 0.35, 150, 14], [0.85, -80, 20, -300, -8, -3, -2, 0.35, 160, 16], [1.2, -4, 22, -362, 16, 11, 0, 1.15, 180, 20], [2.2, 0, 21, -356, 15, 12, 0, 1.1, 180, 20]] },
+    air: { hit: 1.12, cut: [0.75, 1.6], card: [3, 4], k: [[0.5, -128, 17, -170, -6, 0, 0, 0.3, 40, 15, { tuck: 0.8 }], [1.15, 14, 21, 20, 12, 3, 0, 0.4, 170, 19, { tuck: 0.7 }], [2, 40, 19, 52, 16, 3, 0, 0.4, 175, 18, { tuck: 0.6 }]] },
+    air2: { hit: 1.12, cut: [0.6, 1.5], card: [4, 3], up: 1, k: [[0.55, 70, 14, 112, 14, 0, 0, 0.4, 60, 16, { tuck: 0.7 }], [1.15, -14, 21, -18, 4, 3, 0, 0.4, 165, 18, { tuck: 0.7 }], [2, -36, 19, -50, 0, 3, 0, 0.4, 165, 17, { tuck: 0.6 }]] }, /* 空中一次打两下，第二下往上挑 */
+    dash: { cut: [1.1, 1.7], card: [8, 3], k: [[1, -150, 16, -178, 36, 0, 3, 1.1, 20, 15], [1.4, 0, 21, 0, 34, 6, 3, 1.25, 178, 19], [2, -6, 21, -12, 28, 7, 2, 1.2, 178, 19]] },
+    heavy: "l3",
+    grab: { hit: 1.1, k: [[0.65, 150, 14, 214, -9, -6, 0, 0.6, 150, 9], [1.1, 172, 18, 200, 22, 12, 0, 1.2, -4, 22], [1.8, 172, 18, 198, 21, 13, 0, 1.2, -4, 22], [2.35, 150, 14, 212, 4, 5, 0, 0.7, 30, 13]] },
+    fx: "cards"
   },
   /* 凯里：国王的宽刃弯刀（王剑）。腰板挺直、一只手背在后面，手腕一翻平着划出去，再反手划回来；重击是举刀往前一指 */
   kairi: {
@@ -279,7 +293,9 @@ const phase = (t, a0, a1, T) => t < a0 ? t / Math.max(a0, 1e-3) : t < a1 ? 1 + (
 const bend = (u, h) => u <= 1 ? u * h : u <= 2 ? h + (u - 1) * (2 - h) : u, straight = (x, h) => x <= h ? x / h : x <= 2 ? 1 + (x - h) / (2 - h) : x;
 const timeAt = (u, a0, a1, T) => u <= 1 ? u * a0 : u <= 2 ? a0 + (u - 1) * (a1 - a0) : a1 + (u - 2) * (T - a1);
 
+const TWIN = { l1: ["l1", "l2"], l2: ["l2", "l3"], l3: ["l2", "l3"], air: ["air", "air2"] };
 function pick(S, move, M) {
+  if (M && M.twin) return TWIN[move] || TWIN.l1; /* 尘洛：一次普攻画两个图 */
   let n = M && M.grab ? "grab" : M && M.cmd ? "cmd" : M && M.ram ? "ram" : move === "l4" ? (S.l4 ? "l4" : "heavy") : move, m = S[n];
   if (n === "ram" && !m) return null;
   if (!m) m = S.l1;
@@ -287,7 +303,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -303,7 +319,7 @@ export const ownSlash = (ch, skin) => hasStrike(ch) && !PLAIN.has(skin);
    o：ground 站在地上，classic 经典小人，mem 记着上一刻姿势的东西（接招时从手停的地方接着走），anim 时间，shotA 弓（光球）指着哪，bare 喜灵的拐杖不在手上，pow 岩心强化，
       chain 已经按了下一下（坦克用）：砍完不收回站姿，剑停在收尾的地方，下一下直接从那儿起手 */
 export function strikeOf(ch, move, M, t, o = {}) {
-  const S = STYLE[ch && ch.id]; if (!S || !M) return null;
+  const S = STYLE[ch && ch.id === "chenluo" && skinOf(ch) === "thief" ? "chenluo-thief" : ch && ch.id]; if (!S || !M) return null; /* 「怪盗」甩牌，不画图，自己一套手势 */
   let m = pick(S, move, M); if (!m) return null;
   const ground = o.ground !== false, R = o.rest || restOf(ch, o.classic, o.bare), L = o.len || (o.bare ? 10 : len(ch)), mem = o.mem; /* rest：站着时的姿势；len：武器多长（手绘的人和这里的身材不一样，见 illustrated-action.js） */
   let T = M.t || 0.3, a0 = M.a0 ?? 0.08, a1 = M.a1 ?? 0.16, t0 = 0, from = R;
@@ -316,7 +332,7 @@ export function strikeOf(ch, move, M, t, o = {}) {
   let last = true;
   if (Array.isArray(m)) { /* 塞连斯三连：每一下用普攻里的一招，前一下的收尾接后一下的起手 */
     const H = M.hits || [a0], w = M.win || 0.1; let i = 0; while (i < H.length - 1 && t >= H[i] + w) i++;
-    const sub = (j) => S[m[j % m.length]]; t0 = i ? H[i - 1] + w : 0; if (i) { from = finish(keyed(sub(i - 1), 2), sub(i - 1), ground); }
+    const sub = (j) => S[m[j % m.length]]; t0 = i ? H[i - 1] + w : 0; if (i) { from = sub(i - 1).glyph ? draws(sub(i - 1), 2, ground, o.len || 35) : finish(keyed(sub(i - 1), 2), sub(i - 1), ground); }
     a0 = H[i] - t0; a1 = a0 + w; last = i === H.length - 1; T = last ? T - t0 : a1 + 0.001; m = sub(i);
   }
   const hit = m.hit || 1, beat = (time) => bend(phase(time - t0, a0, a1, T), hit), stop = mem && mem.sc != null ? mem.sc : Infinity;
@@ -410,6 +426,22 @@ function rocks(g, x, y, age, n, col, col2, pow = 1) {
 /* 地上的裂纹 */
 function crack(g, x, age, life, w, col) { const k = 1 - age / life; if (age < 0 || k <= 0) return; const e = out(clamp(age / 0.06, 0, 1)); see(g, k * 0.9); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (const [d, y] of [[1, 3], [-0.7, 4], [0.5, 7], [-0.35, 7.5]]) { g.moveTo(x, 1); g.lineTo(x + d * w * 0.35 * e, y * 0.4); g.lineTo(x + d * w * 0.6 * e, y); g.lineTo(x + d * w * e, y * 0.7 + 1); } g.stroke(); }
 
+/* 塞连斯重击第三下：从剑砸到的地方，一排石头往前掀到 far 那么远（判定砸多远就画多远），上面推着一道气浪 */
+function quake(g, x0, age, far, C, col = ["#8f8474", "#c9bda6", "#cdbfa8", "#fff4e2", "#ffb98a", "#c23a36"]) {
+  const life = 0.42; if (age < 0 || age > life) return; const k = age / life, run = out(clamp(age / 0.16, 0, 1)), end = far + 8, n = 6;
+  for (let i = 0; i < n; i++) { const p = i / (n - 1), t0 = p * 0.09, b = age - t0; if (b < 0) continue; const x = lerp(x0 - 6, end - 6, p), h = out(clamp(b / 0.06, 0, 1)) * (1 - smooth(clamp((b - 0.16) / 0.16, 0, 1))), H = (30 - Math.abs(p - 0.35) * 18) * h, w = 8 + rnd(i) * 3;
+    see(g, 1); g.fillStyle = col[0]; g.beginPath(); g.moveTo(x - w, 1); g.lineTo(x + 4, -H); g.lineTo(x + w, 1); g.fill(); g.fillStyle = col[1]; g.beginPath(); g.moveTo(x - w, 1); g.lineTo(x + 4, -H); g.lineTo(x, 1); g.fill(); }
+  const x = lerp(x0, end, run); g.lineCap = "round";
+  for (const [d, c, w, al] of [[0, col[3], 4, 0.95], [-9, col[4], 7, 0.55], [-20, col[5], 9, 0.35]]) { see(g, al * (1 - k)); g.strokeStyle = c; g.lineWidth = w * (1 - k * 0.6); g.beginPath(); g.ellipse(x + d - 12, 0, 14, 46 + 14 * run, 0, -Math.PI / 2, 0); g.stroke(); }
+  dust(g, x - 8, age, 0.38, col[2], 1.3);
+}
+/* 未结突刺：冲过去的时候身后拖几道风 */
+function gust(g, f, C) {
+  const a = f.abs - f.a0, len = f.a1 - f.a0; if (a < 0 || a > len + 0.12) return; const k = a < len ? 1 : 1 - (a - len) / 0.12, L = Math.min(1, a / 0.08) * 105;
+  [[-72, 0.7, 2.6], [-55, 1, 5], [-38, 0.85, 3.4], [-20, 0.6, 2.4]].forEach(([y, l, w], i) => { const x = 4 - (i % 2) * 10; lance(g, [x, y], Math.PI, L * l * (0.85 + 0.15 * Math.sin(f.abs * 60 + i)), w * k * 2, i === 1 ? "#ffffff" : C.glow, 0.6 * k, 0.25); });
+  if (f.ground) dust(g, -14, a % 0.2, 0.2, "#cfd8e6", 0.6);
+}
+
 const FX = {
   /* 阔剑：一整片弯月，外沿一道亮边 */
   sword: { back(g, f, C) {
@@ -429,7 +461,7 @@ const FX = {
   great: { back(g, f, C) {
     const R = track(f, 24, f.m.cut, false, 0.16); if (!R) return;
     sheet(g, R, 0.8, 6, "#c23a36", 0.42); const { O } = sheet(g, R, 0.6, 6, "#ffb98a", 0.55); sheet(g, R, 0.3, 6, "#fff4e2", 0.85); edge(g, O, 0.3, "#ffffff", 3.4, R.k);
-  }, front(g, f) { if (!f.ground) return; if (f.m.slam) { const a = f.abs - f.time(f.m.slam), x = tipOf(f.at(f.time(f.m.slam + 0.02)), f.L)[0] - 4; crack(g, x, a, 0.42, 30, "#2b2420"); dust(g, x, a, 0.36, "#cdbfa8", 1.25); rocks(g, x, -4, a, 5, "#8f8474", "#c9bda6", 0.8); } else { const a = f.abs - f.time(1.2), q = f.at(f.abs); dust(g, q.x + 10 - 26 * Math.min(1, a * 3), a, 0.24, "#cdbfa8", 0.6); } } },
+  }, front(g, f, C) { if (!f.ground) return; if (f.m.slam) { const a = f.abs - f.time(f.m.slam), x = tipOf(f.at(f.time(f.m.slam + 0.02)), f.L)[0] - 4; if (f.M.dmgs) quake(g, x, a, f.M.slamRx, C); crack(g, x, a, 0.42, f.M.dmgs ? 58 : 30, "#2b2420"); dust(g, x, a, 0.36, "#cdbfa8", 1.25); rocks(g, x, -4, a, 5, "#8f8474", "#c9bda6", 0.8); } else { const a = f.abs - f.time(1.2), q = f.at(f.abs); dust(g, q.x + 10 - 26 * Math.min(1, a * 3), a, 0.24, "#cdbfa8", 0.6); } } },
   /* 弓：放箭那一下，弓前面荡开一圈气 */
   bow: { front(g, f, C) {
     const age = f.t - f.a0; if (age < 0 || age > 0.16) return; const k = age / 0.16, q = f.at(f.abs), h = handOf(q), a = q.w, big = f.move === "l3" || f.move === "heavy", c = go(h, a, 12 + 26 * out(k));
@@ -640,7 +672,7 @@ const PETALS = {
     const R = track(f, 24, f.m.cut, false, 0.17), S = STYLE.selians, big = !!f.m.slam, hv = f.move === "heavy", c = cutOf(C), n = hv ? (f.m === S.l1 ? 2 : f.m === S.l2 ? 3 : 0) : f.m === S.l2 ? 1 : 0; if (!R) return;
     sheet(g, R, 0.74, 7, c[0], 0.42); const { O } = sheet(g, R, 0.5, 7, c[1], 0.78); sheet(g, R, 0.2, 7, c[2], 0.95); edge(g, O, 0.3, "#ffffff", 2.8, R.k * 0.95); see(g, 1); petalArc(g, C, O, R.k, f.abs, n, big);
   },
-  front(g, f) { if (!f.ground) return; if (f.m.slam) { const a = f.abs - f.time(f.m.slam), x = tipOf(f.at(f.time(f.m.slam + 0.02)), f.L)[0] - 4; crack(g, x, a, 0.42, 30, "#33402c"); dust(g, x, a, 0.34, "#c9d3b4", 1.1); } else { const a = f.abs - f.time(1.2), q = f.at(f.abs); dust(g, q.x + 10 - 26 * Math.min(1, a * 3), a, 0.24, "#c9d3b4", 0.55); } }
+  front(g, f, C) { if (!f.ground) return; if (f.m.slam) { const a = f.abs - f.time(f.m.slam), x = tipOf(f.at(f.time(f.m.slam + 0.02)), f.L)[0] - 4; if (f.M.dmgs) { const c = cutOf(C); quake(g, x, a, f.M.slamRx, C, ["#66794f", "#a9c07c", "#c9d3b4", c[2], c[1], c[0]]); } crack(g, x, a, 0.42, f.M.dmgs ? 58 : 30, "#33402c"); dust(g, x, a, 0.34, "#c9d3b4", 1.1); } else { const a = f.abs - f.time(1.2), q = f.at(f.abs); dust(g, q.x + 10 - 26 * Math.min(1, a * 3), a, 0.24, "#c9d3b4", 0.55); } }
 };
 /* 「丰年」：刀走过的地方是一片麦浪；第三刀铲出红薯；戏刃是木匠弹墨线，线多长刀就打多远（f.M.rx） */
 const GRAIN = {
@@ -666,8 +698,16 @@ FX.orb = {
   }
 };
 /* 画特效。坐标：脚底 0、朝右（和身体一样）。back = 在人后面（刀光），front = 在人前面（火花、碎石、线） */
+/* 「怪盗」：手杖划一道梅红的弧，牌从杖头飞出去，一段伤害一张；拆解是伸出去的白手套 */
+FX.cards = {
+  back(g, f, C) { if (f.M.grab) return; const R = track(f, 20, f.m.cut, false, 0.14); if (!R) return; const foe = C.cloak !== "#6b3a56"; sheet(g, R, 0.42, 7, foe ? "#1fa595" : "#bb3a7c", 0.6); const { O } = sheet(g, R, 0.2, 7, foe ? "#dfeaf0" : "#f4cf74", 0.85); edge(g, O, 0.35, "#ffffff", 1.6, R.k); },
+  front(g, f, C) { see(g, 1);
+    if (f.M.grab) { const t = f.abs, c0 = f.time(0.82), c1 = f.time(2.35), hit = f.M.t < 0.6; if (t < c0 || t > c1) return; const q = f.at(t), h = handB(q), far = (f.M.rx || 86) + 2 - 28, u = smooth(clamp((t - c0) / Math.max(0.02, f.time(1.1) - c0), 0, 1)), back = smooth(clamp((t - f.time(1.62)) / Math.max(0.03, f.time(2.25) - f.time(1.62)), 0, 1)), x = lerp(h[0] + 3, far, u * (1 - back)), shut = t > f.time(1.25); reach(g, C, h, x, h[1] - 3 + (hit ? 0 : 9 * back), shut, hit && shut); return; }
+    if (f.M.twin) { const N = f.move === "l1" || f.move === "air" ? [3, 4] : [4, 8]; f.M.hits.forEach((h0, i) => { const t0 = Math.max(0.01, h0 - 0.045), k = (f.abs - t0) / Math.min(0.2, f.M.t - t0 - 0.005); if (k <= 0 || k >= 1) return; flyCard(g, C, N[i], 30, -46 - 4 * i, i ? -0.09 : 0.04, Math.max(40, (f.M.rx || 74) - 24), k, i && f.move !== "l1" ? 1.25 : 1.08); }); return; } /* 一次打两下：一下一张牌，从固定的地方飞出去（两下是两套手势，中间换手不能让牌跳一下） */
+    const c = f.m.card, H = f.M.hits && f.M.hits.length > 1 ? f.M.hits : [f.a0], end = f.t0 + f.T; H.forEach((h0, i) => { const more = H.length > 1 ? 1 : c.length; for (let j = 0; j < more; j++) { const t0 = Math.max(0.01, h0 - 0.045) + j * 0.022, life = Math.min(0.2, Math.max(0.12, end - t0 - 0.005)), k = (f.abs - t0) / life; if (k <= 0 || k >= 1) continue; const q = f.at(t0 + 0.02), h = handOf(q), a = (f.m.up ? -0.1 : 0.03) + (j - (more - 1) / 2) * 0.2 + (H.length > 1 ? (i - (H.length - 1) / 2) * 0.16 : 0), l = Math.max(34, (f.M.rx || 74) + 6 - h[0]); flyCard(g, C, c[(i + j) % c.length], h[0] + 6, h[1] - 2, a, l, k, f.move === "l3" ? 1.2 : 1); } }); }
+};
 export function strikeFx(g, layer, q, C) {
-  const f = q && q.fx, e = f && FX[f.kind]; if (!e || !e[layer]) return;
+  const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : e; if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }

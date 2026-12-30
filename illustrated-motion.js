@@ -27,7 +27,7 @@ export function illustratedMotion(s, basePose, rig) {
       if (t <= M.a1) return "airStrike";
       return ground ? null : "airRecover";
     }
-    if (move === "heavy" || s.empowered || (M.multi && !M.noLunge && M.hits?.length)) {
+    if (move === "heavy" || s.empowered || (M.multi && !M.noLunge && !M.twin && M.hits?.length)) {
       if (t > M.a1) return "heavyRecover";
       if (basePose !== "strike") return "heavyWind";
       const hit = M.hits?.findLastIndex(at => t >= at);

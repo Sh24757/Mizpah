@@ -21,7 +21,7 @@ export const isBig = (f) => f.type === "boss" || f.kind === "weiyuan";
 export function boonKit(char, A) {
   const RANGED = char.style === "ranged", TIDE = !!char.tide, CHAIN = char.style === "heavy" || !!char.chain3;
   const NO_CD = ["lenie", "weijie", "selians", "yangu"].includes(char.id), GLOW = char.colors.glow;
-  const HV = { ximeng: 5, xiancai: 3, yanxin: 1.5, chaolin: 1.5, tengxi: 3, chenluo: 3, kairi: 4, xiling: 5, huona: 6 }[char.id] || 1.2; /* 重击大约几秒一次：震荡按这个算伤害，谁拿都不亏 */
+  const HV = { ximeng: 5, xiancai: 3, yanxin: 3, chaolin: 1.5, tengxi: 3, chenluo: 3, kairi: 4, xiling: 5, huona: 6 }[char.id] || 1.2; /* 重击大约几秒一次：震荡按这个算伤害，谁拿都不亏 */
   const S = () => A.S(), P = () => A.S().p, M = () => A.S().mods, ATK = () => A.ATK();
   const on = () => { const s = A.S(); return !!s && s.picks.length > 0; };
 
@@ -170,7 +170,7 @@ export function boonKit(char, A) {
   const heavyNow = () => { const p = P(), K = A.kit(); return p.st === "emerge" || (p.st === "attack" && (p.move === "heavy" || p.move === "counter" || !!(K && K.pow && K.pow()))); };
   function boost(f) { /* 这一下乘多少 */
     if (!on()) return 1;
-    const m = M(), p = P(), act = p.act, multi = p.st === "attack" && p.M && p.M.multi; let k = weak(f), x = 1;
+    const m = M(), p = P(), act = p.act, multi = p.st === "attack" && p.M && p.M.multi && !p.M.twin; let k = weak(f), x = 1;
     const once = (key, ok) => { if (ok) { one[key] = act; return true; } return !!multi && one[key] === act; };
     if (m.first) { if (f.firstAct == null) { f.firstAct = act; x *= 2; } else if (multi && f.firstAct === act) x *= 2; }
     if (m.riposte && once("rip", t < until.rip && p.st !== "dodge")) { if (until.rip) A.text(p.x, p.y - 116, "回身", "#ffe9b0"); until.rip = 0; x *= 1.8; }

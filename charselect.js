@@ -16,7 +16,7 @@ import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost,
 function realHit(c) {
   try {
     const f = new Fighter({ char: c, x: 0, face: 1, world: { width: 1000, ground: 0 }, fx: { text() {}, burst() {}, parts: [], slash() {}, shake: 0 } });
-    const M = f.mv("l1"), per = Math.round(f.atkV * M.dmg * 2), n = M.multi && M.noLunge && M.hits ? M.hits.length : 1;
+    const M = f.mv("l1"), per = Math.round(f.atkV * M.dmg * 2), n = M.multi && (M.noLunge || M.twin) && M.hits ? M.hits.length : 1;
     return { total: per * n, label: n > 1 ? `${n}×${per}` : String(per) };
   } catch (_) { return { total: c.stats.atk, label: String(c.stats.atk) }; }
 }
