@@ -2,10 +2,10 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb } from "./classic.js?v=1798602139";
-import { drawHelmet } from "./moves.js?v=1798602139";
-import { holdFx } from "./holds.js?v=1798602139";
-import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade, locks, beard, longEar, chaolinEye, hat, spiral } from "./hair.js?v=1798602139";
+import { classicWeapon, palmOrb } from "./classic.js?v=1798602374";
+import { drawHelmet } from "./moves.js?v=1798602374";
+import { holdFx } from "./holds.js?v=1798602374";
+import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade, locks, beard, longEar, chaolinEye, hat, spiral } from "./hair.js?v=1798602374";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -335,7 +335,7 @@ function shield(g, h, lean, C, front) {
 LOOKS["xiancai-opt"].weapon = LOOKS.xiancai.weapon; LOOKS["xiancai-opt"].off = LOOKS.xiancai.off;
 
 /* fig：剧情里的人（story-looks.js）长相另外指定，动作还是按 id 来 */
-export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || (["winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade"].includes(sk) && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
+export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || (["winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick"].includes(sk) && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
 /* 剧情里的人的样子写在 story-looks.js，用这里的画法，画好了登记进来 */
 export const addLooks = (o) => Object.assign(LOOKS, o);
 export const lookById = (id) => LOOKS[id];

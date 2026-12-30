@@ -1,8 +1,8 @@
-import {drawEnsemble} from "./ensemble.js?v=1798602139";
-import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1798602139";
-import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1798602139";
-import { drawIllustratedRun } from "./illustrated-run.js?v=1798602139";
-import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1798602139";
+import {drawEnsemble} from "./ensemble.js?v=1798602374";
+import { drawSeliansMotion, loadSeliansMotion } from "./selians-motion.js?v=1798602374";
+import { illustratedMotion, illustratedMotionFrame, preloadIllustratedMotion } from "./illustrated-motion.js?v=1798602374";
+import { drawIllustratedRun } from "./illustrated-run.js?v=1798602374";
+import { ILLUSTRATED_SPRITES } from "./illustrated-sprites.js?v=1798602374";
 
 const AIR_ATTACK_LEAN = {
   lenie: .15, weijie: .045, selians: .13, ximeng: .025, xiancai: .07, yanxin: .1

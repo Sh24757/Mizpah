@@ -6,8 +6,8 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798602139";
-import { skinOf } from "./skins.js?v=1798602139";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798602374";
+import { skinOf } from "./skins.js?v=1798602374";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
@@ -110,6 +110,12 @@ const HOLD = {
     run: (m) => ({ hand: [12, -64 + m.sn * 0.8], w: -136 + m.sn * 4, off: [-14, -40], lean: 14 }),
     jump: (m) => ({ hand: [13, -70], w: -66 - m.up * 12, off: [-19, -60], lean: 6, tuck: 0.4 })
   },
+  /* 未结的「灯芯」：像守夜的人掌灯，剑竖在身前，火苗在最上面，另一只手虚虚护着；跑起来剑尖朝前压低，火往后飘；跳起来举高 */
+  "weijie-wick": {
+    idle: (m) => ({ hand: [19, -42 + m.b * 0.4], w: -68 + wob(m, 2, 1.6), off: [-14, -36], lean: 2, leg: 0.5 }),
+    run: (m) => ({ hand: [21, -44 + m.sn * 0.8], w: -26 + m.sn * 3, off: [-14, -38], lean: 15 }),
+    jump: (m) => ({ hand: [17, -62], w: -52 - m.up * 12, off: [-18, -58], lean: 7, tuck: 0.4 })
+  },
   /* 高尔德的「守岁」：灯杆竖着杵在身前，灯笼垂在矛头底下；另一只手往后扶着那扇大门。跑起来矛夹在腰边、矛尖抬一点，灯笼才不拖地 */
   "gaoerde-ram": {
     idle: (m) => ({ hand: [20, -39 + m.b * 0.4], w: -79 + wob(m, 0.6, 1.4), off: m.guard ? [17, -42] : [-15, -37 + m.b * 0.4], tail: 37, pin: true, lean: 1, leg: 0.55 }),
@@ -165,7 +171,7 @@ for (const id in HOLD) { const h = HOLD[id].idle({ b: 0, an: 0, ph: 0, sn: 0, up
 const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5], meimo: [15, "#8a6a48", 3.6] };
 export const shaftOf = (ch) => SHAFT[ch.id] || null;
 
-const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : ch.id === "gaoerde" && skinOf(ch) === "ram" ? HOLD["gaoerde-ram"] : ch.id === "weijie" && skinOf(ch) === "firework" ? HOLD["weijie-firework"] : ch.id === "kairi" && skinOf(ch) === "parade" ? HOLD["kairi-parade"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
+const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : ch.id === "gaoerde" && skinOf(ch) === "ram" ? HOLD["gaoerde-ram"] : ch.id === "weijie" && skinOf(ch) === "firework" ? HOLD["weijie-firework"] : ch.id === "weijie" && skinOf(ch) === "wick" ? HOLD["weijie-wick"] : ch.id === "kairi" && skinOf(ch) === "parade" ? HOLD["kairi-parade"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
 export const holdsAim = (ch) => !!(ch && HOLD[ch.id] && HOLD[ch.id].aim); /* 瞄准时也有自己的姿势（喜灵） */
 export const hasHold = (ch) => !!(ch && HOLD[ch.id] && !ch.unarmed);
 const angle = (p, h) => { const dx = h[0] - p[0], dy = h[1] - p[1]; return [Math.atan2(dy, dx), Math.max(3, Math.min(22, Math.hypot(dx, dy)))]; };
