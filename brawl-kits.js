@@ -10,9 +10,9 @@
      tick 每一帧；hurt 挨打前（改 h.dmg，返回 false = 这一下不算）；deal 打中以后；mul 伤害倍数；down 要倒下时（返回 true = 没倒）
      wantSup 人机什么时候放大招（返回 [角度, 落点偏移]），wantDash 人机什么时候用妙具（in 冲上去 / out 躲开），wantAgain 人机什么时候按第二下，againSay 第二下叫什么
    E 是 brawl.js 给的工具箱（打扇形、打一条线、丢东西、地上留一片、击退、眩晕、减速、灼烧、护盾、特效……），画特效的小函数在 brawl-fx.js。 */
-import * as F from "./brawl-fx.js?v=1798645741";
-import { WRATH_DEF } from "./yangu.js?v=1798645741";
-import { SCRIBE_DEF } from "./meimo.js?v=1798645741";
+import * as F from "./brawl-fx.js?v=1798647458";
+import { WRATH_DEF } from "./yangu.js?v=1798647458";
+import { SCRIBE_DEF } from "./meimo.js?v=1798647458";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, cos = Math.cos, sin = Math.sin, { ink, out } = F;
 const HAND = 27; /* 出手的地方离地多高 */
@@ -294,7 +294,7 @@ const speaking = (u) => u.k.sayT > 0;
 kit("huona", {
   hp: 4400, spd: 236, reload: 1.15, need: 6, dash: 8, reach: 146, range: 102, supT: [0.72, 0.16, 0.44],
   aim: { atk: { k: "arc", r: 142, a: 1.75 }, sup: { k: "ring", r: 185 } },
-  say: { atk: ["军刀", "斜劈一刀，平抹一刀，第三下弓步直刺，又远又痛"], dash: ["插旗", "往前一步，把背上的旗插到地上，6 秒里周围一圈是他的地盘；再按一次把旗拔回来，转着扫一圈"], sup: ["站出来", "往前一步，把身边的人全震开，刻痕直接刻满，5 秒里挨打也不掉；时间一到全部清空"], trait: ["刻木", "打中两下刻一道，最多五道，每道多打 5%、跑快 2%；挨打掉一道。站在旗子圈里不掉，打中一下就刻一道"] },
+  say: { atk: ["军刀", "斜劈一刀，平抹一刀，第三下弓步直刺，又远又痛"], dash: ["插旗", "往前一步，把背上的旗插到地上，自己多三成血的护盾，6 秒里周围一圈是他的地盘；再按一次把旗拔回来，把身边的人扫开，不掉血"], sup: ["站出来", "往前一步，把身边的人全震开，刻痕直接刻满，5 秒里挨打也不掉；时间一到全部清空"], trait: ["刻木", "打中两下刻一道，最多五道，每道多打 5%、跑快 2%；挨打掉一道。站在旗子圈里不掉，打中一下就刻一道"] },
   time: quick, againSay: "拔旗",
   fire(E, u, a, n, flash) {
     const c = speaking(u) ? SPEAK : (u.k.n || 0) >= 5 ? CARVE : SABER, r = 142; let H;
@@ -312,11 +312,11 @@ kit("huona", {
   go(E, u, a) { /* 插旗 */
     E.run(u, a, 90, 0.16, { trail: "#ff8a62" }); if (u.K !== KITS.huona) return; E.later(u, 0.16, () => {
       E.act(u, "flag", [0.46, 0.14, 0.26], a); E.later(u, 0.14, () => { const x = u.x + cos(a) * 30, y = u.y + sin(a) * 30; E.snd(u)?.notch("plant"); E.shake(u, 5); E.dust(x, y, 6); E.fx({ t: 0.6, draw: (g, k) => F.cracks(g, x, y, 60, k, 9, "#5a4636", "#ff7a3c") }); E.ring(x, y, 92, { u, dmg: 380, kb: 200, heavy: true });
-        const z = { u, x, y, r: 158, t: 6, kind: "flag", draw: (g, q) => { const e = Math.min(1, q.age * 6, q.t * 4); F.domain(g, q.x, q.y, 158, E.S.time, e, atFlag(E, u) && !u.dead, q.t / 6); F.ensign(g, q.x, q.y, a, u.k.n || 0, E.S.time, e, speaking(u)); } }; E.zone(z); u.k.flag = z; }); });
+        const z = { u, x, y, r: 158, t: 6, kind: "flag", draw: (g, q) => { const e = Math.min(1, q.age * 6, q.t * 4); F.domain(g, q.x, q.y, 158, E.S.time, e, atFlag(E, u) && !u.dead, q.t / 6); F.ensign(g, q.x, q.y, a, u.k.n || 0, E.S.time, e, speaking(u)); } }; E.zone(z); u.k.flag = z; E.shield(u, Math.max(0, u.max * 0.3 - u.shield), 6); }); });
   },
-  again(E, u) { /* 拔旗：转着扫一圈 */
+  again(E, u) { /* 拔旗：转着扫一圈，只把人推开 */
     const f = u.k.flag; if (!f || !(f.t > 0) || f.age < 0.3) return false; const x0 = f.x, y0 = f.y; f.t = 0.01; u.k.flag = null; E.snd(u)?.notch("pull"); E.fx({ t: 0.2, draw: (g, k) => F.streak(g, x0, y0, u.x, u.y, 50, 16, k, "#ff8a62") });
-    E.act(u, "pull", [0.56, 0.16, 0.36], u.ang); u.lock = Math.max(u.lock, 0.3); E.later(u, 0.14, () => { E.snd(u)?.swing(true, "huona"); E.shake(u, 5); E.fx({ t: 0.36, draw: (g, k) => { F.cut(g, u.x, u.y, HAND, 176, u.ang, 3.05, 1, k, 0.34, "#efe5cd", "#d8412c", 0.02); F.shock(g, u.x, u.y, 176, k, "#ff8a62", 6, 16); } }); const H = E.ring(u.x, u.y, 176, { u, dmg: 620, kb: 380, heavy: true }); if (H && H.length) carve(E, u); }); return true;
+    E.act(u, "pull", [0.56, 0.16, 0.36], u.ang); u.lock = Math.max(u.lock, 0.3); E.later(u, 0.14, () => { E.snd(u)?.swing(true, "huona"); E.shake(u, 5); E.fx({ t: 0.36, draw: (g, k) => { F.cut(g, u.x, u.y, HAND, 176, u.ang, 3.05, 1, k, 0.34, "#efe5cd", "#d8412c", 0.02); F.shock(g, u.x, u.y, 176, k, "#ff8a62", 6, 16); } }); for (const v of E.foes(u)) if (E.dist(u, v) < 192 && !(v.inv > 0 || v.safeT > 0 || v.dive || v.rockT > 0 || v.armorT > 0 || v.lockT > 0)) E.push(v, E.ang(u, v), 520); }); return true;
   },
   sup(E, u, a, v, pw) {
     const own = u.K === KITS.huona; E.run(u, a, 80, 0.15, { inv: false, armor: true, trail: "#ffd24a" }); E.later(u, 0.16, () => {
@@ -324,7 +324,7 @@ kit("huona", {
       E.ring(u.x, u.y, 188, { u, dmg: 640 * pw, kb: 520, heavy: true, stun: 0.35, charge: 0 }); if (own) { u.k.n = 5; u.k.h = 0; u.k.sayT = 5; } else { u.rageT = 3; u.rageK = 1.2; } });
   },
   wantSup: (E, u, t, d) => (d < 185 ? [E.ang(u, t)] : null), wantDash: "in",
-  wantAgain: (E, u, t, d) => { const f = u.k.flag; return d < 150 && f.age > 1.4 && (f.t < 1.2 || !atFlag(E, u) || E.foes(u).filter((v) => E.dist(u, v) < 150).length > 1); } /* 电脑：快到时间了、身边人多了、走出圈了，就拔旗扫一圈 */
+  wantAgain: (E, u, t, d) => { const f = u.k.flag; return d < 150 && f.age > 1.4 && (f.t < 0.8 || !atFlag(E, u) || u.hp < u.max * 0.35); } /* 电脑：快到时间了、血少了、走出圈了，就拔旗把人推开 */
 });
 
 /* 岩谷：没有护手的长刀。挨打攒怒气，满了接下来三刀是真伤；止戈回血、砍一刀、怒气满 5 秒（u.k.hotT）；戏刃打中给自己一层盾 */

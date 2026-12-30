@@ -10,9 +10,9 @@
      aim 瞄准时地上画什么：line 一条（r 多远、w 半宽）、arc 扇形（a 张多开）、ring 身边一圈、spot 落在一个地方（R 落点多大）、self 只对自己
      act 动作 [姿势, 多久, 打出去, 收手]，spd 飞多快（自动瞄准算提前量），go(E, u, a 朝哪, off 落点, lv 几级, W 取威力) 放出来
      ai 电脑什么时候用：k 是 hit 打人、in 冲上去、out 躲开、both 都行、buff 要打起来时、mend 给队友，wave 能不能拿来清兵 */
-import * as FX from "./brawl-fx.js?v=1798645741";
-import { WRATH_DEF } from "./yangu.js?v=1798645741";
-import { SCRIBE_DEF } from "./meimo.js?v=1798645741";
+import * as FX from "./brawl-fx.js?v=1798647458";
+import { WRATH_DEF } from "./yangu.js?v=1798647458";
+import { SCRIBE_DEF } from "./meimo.js?v=1798647458";
 /* 刀光、下劈、刺、鞭子：掉血的那一刻，刀已经挥到人身上了（2026-12-28）。原来是从头挥起，掉了血刀才到，所以打着没感觉。长夜乱斗还是从头挥起 */
 const on = (k, lead) => lead + (1 - lead) * k, F = { ...FX,
   cut: (g, x, y, z, r, a, half, dir, k, ...q) => FX.cut(g, x, y, z, r, a, half, dir, on(k, 0.27), ...q), chop: (g, x, y, z, r, a, k, ...q) => FX.chop(g, x, y, z, r, a, on(k, 0.34), ...q),
@@ -279,18 +279,18 @@ kit("huona", {
   tick(E, u, dt) {
     if (u.k.gate > 0) u.k.gate -= dt; const f = u.k.flag; if (f && !(f.t > 0)) u.k.flag = null;
     if (u.k.sayT > 0 && (u.k.sayT -= dt) <= 0) { u.k.sayT = 0; u.k.n = 0; u.k.h = 0; u.stale = true; E.tag(u, "话说完了", "#e6d7cd"); }
-    if (f && f.t > 0 && f.age > 1.6 && (!u.me || E.isAuto())) { const N = E.around(u.x, u.y, 170, u).filter((v) => v.kind === "hero"); if (N.length && (f.t < 1.4 || !atFlag(E, u) || N.length > 1)) KITS.huona.s[1].again(E, u); } /* 电脑：快到时间了、身边人多了、走出圈了，就拔旗扫一圈 */
+    if (f && f.t > 0 && f.age > 1.6 && (!u.me || E.isAuto())) { const N = E.around(u.x, u.y, 170, u).filter((v) => v.kind === "hero"); if (N.length && (f.t < 0.8 || !atFlag(E, u) || u.hp < u.max * 0.35)) KITS.huona.s[1].again(E, u); } /* 电脑：快到时间了、血少了、走出圈了，就拔旗把人推开 */
   },
   stat(u, s) { const n = (u.k.n || 0) * (speaking(u) ? 1.5 : 1); s.amp += 0.05 * n; s.as += 0.05 * n; },
   aura: (u) => (speaking(u) ? "#ffd24a" : (u.k.n || 0) >= 5 ? "#ff6a48" : null), bar: (u) => [(u.k.n || 0) / 5, speaking(u) ? "#ffd98a" : "#ff7a52"],
   s: [
     { n: "弓步直刺", t: "往前跨一大步，一刀直刺，路上的人掉 {d}，慢三成，1.2 秒；扎中英雄刻一道。", cd: [7, -0.45], d: [165, 52, 0.9, 0], aim: { k: "line", r: 255, w: 27, dash: 1 }, act: [2, 0.5, 0.14, 0.28], hold: 0, lock: 0.1, ai: { k: "hit", r: 235, wave: 1 },
       go(E, u, a, off, lv, W) { E.run(u, a, 95, 0.13, { trail: "#c9d6e6", inv: false }); E.later(u, 0.13, () => { const c = speaking(u) ? SPEAK : CARVE; E.act(u, 2, [0.4, 0.03, 0.2], a); E.fx({ t: 0.26, draw: (g, k) => { F.poke(g, u.x, u.y, HAND, a, 22, 190, 15, k, c[0], c[1]); if (k > 0.25) F.pop(g, u.x + cos(a) * 180, u.y + sin(a) * 180, HAND, (k - 0.25) / 0.75, c[1], 0.5); } }); const H = E.line(u, a, 188, 27, { dmg: W(), src: 1, heavy: true, blow: "stab", slow: [0.3, 1.2] }), q = H && H.find((v) => v.kind === "hero"); if (q) carve(E, u, q, 2); }); } },
-    { n: "插旗", t: "把旗插到前面的地上，身边的敌人掉 {d}；6 秒里那一圈是他的地盘：敌人在里面慢两成，自己在里面挨打不掉刻痕、少掉两成的血。再按一次把旗拔回来，转着扫一圈，掉 {x}，把人扫开。", cd: [12, -0.8], d: [80, 28, 0.4, 0], x: [130, 44, 0.7, 0], aim: { k: "spot", r: 210, R: 190 }, act: ["flag", 0.5, 0.16, 0.3], hold: 0.16, ai: { k: "hit", r: 190, wave: 0 }, againSay: "拔",
-      again(E, u) { const f = u.k.flag; if (!f || !(f.t > 0) || f.age < 0.35 || u.stunT > 0 || u.dead || u.dive || u.airT > 0) return false; const x0 = f.x, y0 = f.y, W = f.W2; f.t = 0.01; u.k.flag = null; E.snd(u)?.notch("pull"); E.fx({ t: 0.2, draw: (g, k) => F.streak(g, x0, y0, u.x, u.y, 50, 16, k, "#ff8a62") }); E.act(u, "pull", [0.56, 0.16, 0.36], u.ang); u.atkT = 0;
-        E.later(u, 0.14, () => { E.snd(u)?.swing(true, "huona"); E.shake(u, 5); E.fx({ t: 0.36, draw: (g, k) => { F.cut(g, u.x, u.y, HAND, 190, u.ang, 3.05, 1, k, 0.34, "#efe5cd", "#d8412c", 0.02); F.shock(g, u.x, u.y, 190, k, "#ff8a62", 6, 16); } }); const H = E.ring(u.x, u.y, 190, { u, dmg: W, src: 2, kb: 150, heavy: true }), q = H && H.find((v) => v.kind === "hero"); if (q) carve(E, u, q, 2); }); return true; },
-      go(E, u, a, off, lv, W) { const own = u.K === KITS.huona, x = u.x + off[0], y = u.y + off[1], W2 = W("x"); E.later(u, 0.16, () => { E.snd(u)?.notch("plant"); E.shake(u, 5); E.dust(x, y, 6); E.fx({ t: 0.6, draw: (g, k) => F.cracks(g, x, y, 60, k, 9, "#5a4636", "#ff7a3c") }); E.ring(x, y, 190, { u, dmg: W(), src: 2 });
-        const z = E.zone({ u, x, y, r: 190, t: 6, W2, kind: "flag", slow: 0.2, draw: (g, q) => { const e = Math.min(1, q.age * 6, q.t * 4); F.domain(g, q.x, q.y, 190, E.S.time, e, atFlag(E, u) && !u.dead, q.t / 6); F.ensign(g, q.x, q.y, a, u.k.n || 0, E.S.time, e, speaking(u)); } }); if (own) u.k.flag = z; }); } },
+    { n: "插旗", t: "把旗插到前面的地上，身边的敌人掉 {d}；6 秒里那一圈是他的地盘：敌人在里面慢两成，自己在里面挨打不掉刻痕、少掉两成的血；插下去的时候自己多三成血的护盾。再按一次把旗拔回来，把身边的人扫开，不掉血。", cd: [12, -0.8], d: [80, 28, 0.4, 0], aim: { k: "spot", r: 210, R: 190 }, act: ["flag", 0.5, 0.16, 0.3], hold: 0.16, ai: { k: "hit", r: 190, wave: 0 }, againSay: "拔",
+      again(E, u) { const f = u.k.flag; if (!f || !(f.t > 0) || f.age < 0.35 || u.stunT > 0 || u.dead || u.dive || u.airT > 0) return false; const x0 = f.x, y0 = f.y; f.t = 0.01; u.k.flag = null; E.snd(u)?.notch("pull"); E.fx({ t: 0.2, draw: (g, k) => F.streak(g, x0, y0, u.x, u.y, 50, 16, k, "#ff8a62") }); E.act(u, "pull", [0.56, 0.16, 0.36], u.ang); u.atkT = 0;
+        E.later(u, 0.14, () => { E.snd(u)?.swing(true, "huona"); E.shake(u, 5); E.fx({ t: 0.36, draw: (g, k) => { F.cut(g, u.x, u.y, HAND, 190, u.ang, 3.05, 1, k, 0.34, "#efe5cd", "#d8412c", 0.02); F.shock(g, u.x, u.y, 190, k, "#ff8a62", 6, 16); } }); for (const v of E.around(u.x, u.y, 190, u)) if (!v.still && !v.dive && !(v.inv > 0) && !(v.rockT > 0) && !(v.goldT > 0)) E.push(v, E.ang(u, v), 420); }); return true; },
+      go(E, u, a, off, lv, W) { const own = u.K === KITS.huona, x = u.x + off[0], y = u.y + off[1]; E.later(u, 0.16, () => { E.snd(u)?.notch("plant"); E.shake(u, 5); E.dust(x, y, 6); E.fx({ t: 0.6, draw: (g, k) => F.cracks(g, x, y, 60, k, 9, "#5a4636", "#ff7a3c") }); E.ring(x, y, 190, { u, dmg: W(), src: 2 });
+        const z = E.zone({ u, x, y, r: 190, t: 6, kind: "flag", slow: 0.2, draw: (g, q) => { const e = Math.min(1, q.age * 6, q.t * 4); F.domain(g, q.x, q.y, 190, E.S.time, e, atFlag(E, u) && !u.dead, q.t / 6); F.ensign(g, q.x, q.y, a, u.k.n || 0, E.S.time, e, speaking(u)); } }); if (own) { u.k.flag = z; E.shield(u, Math.max(0, u.max * 0.3 - u.shield), 6); } }); } },
     { n: "站出来", t: "往前一步站到最前面，把身边的人全震开，掉 {d}，晕 0.4 秒；刻痕直接刻满，6 秒里挨打不掉，每道比平时多管用一半。时间一到全部清空。", cd: [48, -7], d: [280, 130, 1, 0], aim: { k: "ring", r: 205 }, act: ["sup", 0.66, 0.16, 0.44], hold: 0, ai: { k: "hit", r: 185, wave: 0 },
       go(E, u, a, off, lv, W) { const own = u.K === KITS.huona; u.armorT = Math.max(u.armorT, 0.4); E.run(u, a, 85, 0.15, { inv: false, trail: "#ffd24a" }); E.later(u, 0.16, () => { E.act(u, "sup", [0.6, 0.04, 0.4], a); E.shake(u, 10); E.snd(u)?.notch("plant"); E.fx({ t: 0.6, draw: (g, k) => { F.shock(g, u.x, u.y, 205, k, "#ff6a48", 16, 44); F.shock(g, u.x, u.y, 165, Math.max(0, k - 0.12), "#ffe0b0", 9, 30); } }); E.dust(u.x, u.y, 8); E.ring(u.x, u.y, 205, { u, dmg: W(), src: 3, kb: 260, stun: 0.4, heavy: true }); if (own) { u.k.n = 5; u.k.h = 0; u.k.sayT = 6; u.stale = true; } else E.buff(u, "say", 4, { amp: 0.15 }); }); } }
   ]

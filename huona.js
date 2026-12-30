@@ -1,13 +1,13 @@
 /* 霍纳（站出来的人）：剑士。characters.js 里 notch: {...}。这里是竞技场（含忍斗、2 对 2）的写法，不死长夜的在 game-heroes.js 的 notchKit（数值共用 NOTCH_DEF）。
    被动「刻木」：连着打中两下、中间没挨打，就在老师给的木头上刻一道，最多五道；每道打得更疼、出手更快。挨打掉一道（一套连招只掉一道）。
-   重击「插旗」：把背上的旗插到地上，周围一圈是他的地盘：站在圈里挨打不掉刻痕，打中一下就刻一道。再按一次把旗拔回来，前后一起扫一圈。
+   重击「插旗」：把背上的旗插到地上，周围一圈是他的地盘：站在圈里挨打不掉刻痕，打中一下就刻一道。插下去的时候自己多一层最大生命三成的护盾，跟旗一样久；代价是再按一次把旗拔回来的时候，只把前后的人扫开，不掉血（2026-12-31，站长定的）。
    大招「站出来」：替老师说话的那一下。往前一步，震开身边的人，刻痕直接刻满，几秒内不掉、每道更管用；时间一到全部清空（说完话就被打发走了）。这几秒不攒大招。
    弱点：一道都没有的时候很普通；怕被远远地耗着打。
    刻痕只在自己这台设备上算，联机对面看快照（snap 里的 nt）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798645741";
-import { plantedFlag, drawPole, drawFlag } from "./huona-flag.js?v=1798645741";
-import { tune } from "./tune.js?v=1798645741";
+import { sfx } from "./sfx.js?v=1798647458";
+import { plantedFlag, drawPole, drawFlag } from "./huona-flag.js?v=1798647458";
+import { tune } from "./tune.js?v=1798647458";
 export const NOTCH_DEF = {
   max: 5,          /* 最多刻几道 */
   dmg: 0.06,       /* 每道多打几成 */
@@ -17,12 +17,13 @@ export const NOTCH_DEF = {
   gate: 1.2,       /* 掉过一道以后，几秒内不再掉 */
   flagT: 6,        /* 旗插多久 */
   flagR: 150,      /* 地盘多大（半径） */
+  shield: 0.3,     /* 插旗：护盾是最大生命的几成，留到旗到时间 */
   flagCd: 5,       /* 旗收回来以后，几秒才能再插 */
   ultT: 6,         /* 站出来：几秒 */
   ultK: 1.5,       /* 站出来的时候，每道顶几道用 */
   ultR: 150,       /* 站出来：震开多远的人 */
   copy: 0.3,       /* 尘洛复刻：没有刻痕，这几秒多打几成（再 ×0.7） */
-  mul: { l1: 0.8, l2: 0.8, l3: 0.96, air: 0.8, dash: 0.86, heavy: 1.1, pull: 1.4, stand: 1.3 } /* 每一下的倍数（攻击 × 倍数 × 2） */
+  mul: { l1: 0.8, l2: 0.8, l3: 0.96, air: 0.8, dash: 0.86, heavy: 1.1, stand: 1.3 } /* 每一下的倍数（攻击 × 倍数 × 2） */
 };
 tune("hero.huona.notch", NOTCH_DEF); /* 站长能在网页上改；角色表里也有的两边一起改 */
 export const notchOf = (f) => ({ ...NOTCH_DEF, ...((f.char && f.char.notch) || {}) });
@@ -38,7 +39,7 @@ const pace = (f) => 1 / (1 + notchOf(f).haste * eff(f));
 export function notchMv(f, name, R) {
   const D = notchOf(f), m = D.mul || {};
   if (name === "heavy") return { t: 0.54, a0: 0.21, a1: 0.32, rx: 100, ry: 100, dmg: m.heavy, kb: 230, up: 150, step: 20, cc: true, plant: true };
-  if (name === "pull") return { t: 0.6, a0: 0.2, a1: 0.36, rx: 132, ry: 100, dmg: m.pull, kb: 380, up: 240, step: 0, cc: true, both: true, pull: true };
+  if (name === "pull") return { t: 0.6, a0: 0.2, a1: 0.36, rx: 132, ry: 100, dmg: 0, kb: 380, up: 240, step: 0, cc: true, both: true, pull: true }; /* 只推人，不掉血 */
   if (name === "stand") return { t: 0.52, a0: 0.14, a1: 0.26, rx: D.ultR, ry: 120, dmg: m.stand, kb: 460, up: 240, step: 90, cc: true, both: true, big: true, stand: true };
   const k = pace(f); if (name === "l3") R = { ...R, t: 0.36, a0: 0.1, a1: 0.18, rx: R.rx * 1.18, kb: 190, up: 0 };
   return { ...R, t: R.t * k, a0: R.a0 * k, a1: R.a1 * k, ...(m[name] ? { dmg: m[name] } : null) };
@@ -86,6 +87,7 @@ export function notchSwing(f, M) {
   if (M.plant) {
     s.flag = { x: clamp(f.x + f.face * 40, 24, f.world.width - 24), y: f.y, z: f.belt ? f.z : null, t: 0, T: D.flagT, face: f.face, back: null };
     sfx.from(f).notch("plant"); f.fx.shake = Math.max(f.fx.shake || 0, 5); f.fx.parts.push({ ring: true, x: s.flag.x, y: f.y - 6, life: 0.4, col: f.C.glow, R: D.flagR });
+    if (!f.remote) f.gainBarrier(D.shield, D.flagT);
   } else if (M.pull) { home(f); f.fx.shake = Math.max(f.fx.shake || 0, 5); }
   else if (M.stand) {
     s.n = D.max; s.hits = 0; s.ultT = D.ultT; s.at = f.anim; f.fx.shake = Math.max(f.fx.shake || 0, 9);
@@ -156,10 +158,10 @@ export function notchTags(f, tags) {
 export function notchBar(g, f, x, y) { const s = f.notch; if (s) drawCuts(g, x, y, s.n, notchOf(f).max, { h: 7, gap: 10, at: f.anim - s.at, hot: s.ultT > 0, half: f.remote ? 0 : s.hits / notchOf(f).hits }); }
 
 /* ---------- 人机 ---------- */
-/* 该不该按重击：插旗要贴脸、手里有刻痕要护着；拔旗要扫得到人，或者旗快到时间、人已经离开了圈 */
+/* 该不该按重击：插旗要贴脸、手里有刻痕要护着；拔旗不掉血：血少了把人推开，或者旗快到时间、人已经离开了圈 */
 export function botFlag(me, opp, ad, open) {
   const s = me.notch, D = notchOf(me); if (!s || !me.ground) return false;
-  if (s.flag) { if (s.flag.back || ad > 122 || Math.abs(opp.y - me.y) > 90) return false; const left = D.flagT - s.flag.t; return left < 1.1 || (open && left < 4) || !onGround(me); }
+  if (s.flag) { if (s.flag.back || ad > 122 || Math.abs(opp.y - me.y) > 90) return false; const left = D.flagT - s.flag.t; return left < 0.9 || (me.hp < me.max * 0.35 && opp.threatening(130, me)) || !onGround(me); }
   if (s.cd > 0 || ad > 112) return false; return open || Math.random() < 0.6;
 }
 /* 站出来：人在身边才放。刻痕少的时候最划算；快倒了、对面要出招也放 */

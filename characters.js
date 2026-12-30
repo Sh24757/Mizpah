@@ -2,7 +2,7 @@
 // 每个角色有自己的数值、配色和技能名；price 是用源晶解锁的价格（0 = 初始就有）。
 // 新角色想要完全不同的招式，可以在 game.js 的 MOVES 里按 id 加一套。
 
-import { tune, byId } from "./tune.js?v=1798645741";
+import { tune, byId } from "./tune.js?v=1798647458";
 
 export const CURRENCY = { name: "源晶", icon: "◆" };
 /* 曙光：比源晶难拿的货币（2026-12-25，站长要的），记在玩家存档的 dawn 里。win：老街区打完整整十夜，哪个难度给几个，每打完一次都给，这是唯一的来路，源晶买不到（站长要它稀有）；rate：反过来 1 个能换多少源晶。
@@ -268,10 +268,10 @@ export const CHARACTERS = [
     colors: { cloak: "#3a5878", cloakDark: "#233a55", skin: "#ecc9a4", hair: "#8a3e28", blade: "#c3cad4", glow: "#ff7a52" },
     energy: { hit: 10, heavy: 10, max: 100 },
     resist: 0.1, noAutoHeavy: true, chain3: true, bladeLen: 44, moveMul: { rx: 1.12 },
-    notch: { max: 5, dmg: 0.06, haste: 0.04, hits: 2, ringHits: 1, gate: 1.2, flagT: 6, flagR: 150, flagCd: 5, ultT: 6, ultK: 1.5, mul: { l1: 0.8, l2: 0.8, l3: 0.96, air: 0.8, dash: 0.86, heavy: 1.1, pull: 1.4, stand: 1.3 } }, /* 数值说明见 huona.js 的 NOTCH_DEF */
+    notch: { max: 5, dmg: 0.06, haste: 0.04, hits: 2, ringHits: 1, gate: 1.2, flagT: 6, flagR: 150, shield: 0.3, flagCd: 5, ultT: 6, ultK: 1.5, mul: { l1: 0.8, l2: 0.8, l3: 0.96, air: 0.8, dash: 0.86, heavy: 1.1, stand: 1.3 } }, /* 数值说明见 huona.js 的 NOTCH_DEF */
     skill: { name: "站出来", desc: "往前一步，震开身边的人，刻痕直接刻满。6 秒里挨打也不掉，每道比平时更管用；时间一到全部清空。普攻打中 10 下攒满一次，这 6 秒不攒。" },
     passive: { name: "刻木", desc: "连着打中两下、中间没挨打，就刻一道，最多五道：每道伤害 +6%、出手快 4%。挨打掉一道。旗上红几道，就是刻了几道。" },
-    styleDesc: "剑士：越赢越强。普攻三下，斜劈、平抹、弓步直刺。重击「插旗」：把背上的旗插到地上 6 秒，周围一圈是他的地盘：站在圈里挨打不掉刻痕，打中一下就能刻一道；再按一次把旗拔回来，前后一起扫一圈，把人扫开。旗收回来 5 秒后才能再插。闪过去碰到人就有伤害，闪避途中按攻击会冲着砍一刀。受到伤害 -10%。弱点：一道刻痕都没有的时候很普通，怕被人远远地耗着打。"
+    styleDesc: "剑士：越赢越强。普攻三下，斜劈、平抹、弓步直刺。重击「插旗」：把背上的旗插到地上 6 秒，自己多一层最大生命 30% 的护盾，周围一圈是他的地盘：站在圈里挨打不掉刻痕，打中一下就能刻一道；再按一次把旗拔回来，前后的人都被扫开，但是不掉血。旗收回来 5 秒后才能再插。闪过去碰到人就有伤害，闪避途中按攻击会冲着砍一刀。受到伤害 -10%。弱点：一道刻痕都没有的时候很普通，怕被人远远地耗着打。"
   }
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
