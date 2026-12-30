@@ -1,10 +1,10 @@
-import { keybindPanel } from "./keybinds.js?v=1798604579";
+import { keybindPanel } from "./keybinds.js?v=1798606078";
 // 玩家设置：手感、画风、声音。存在这台设备上，登录了还跟着账号走（sync.js）
-import { h, toast } from "./util.js?v=1798604579";
-import { schemeToggle } from "./controls.js?v=1798604579";
-import { sfx } from "./sfx.js?v=1798604579";
-import { touchSet, onSynced } from "./sync.js?v=1798604579";
-import { pixelOn, setPixel } from "./pixel.js?v=1798604579";
+import { h, toast } from "./util.js?v=1798606078";
+import { schemeToggle } from "./controls.js?v=1798606078";
+import { sfx } from "./sfx.js?v=1798606078";
+import { touchSet, onSynced } from "./sync.js?v=1798606078";
+import { pixelOn, setPixel } from "./pixel.js?v=1798606078";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} touchSet(k); };
