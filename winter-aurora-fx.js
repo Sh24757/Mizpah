@@ -134,7 +134,7 @@ let seen = -1e9;
 /* 被破魔的人，封印要不要画成冰的：封的人穿没穿「极光」；录像里不知道是谁封的，就看场上有没有穿的 */
 export const sealOn = (t) => (t._sealBy ? !!t._sealBy._aur : performance.now() - seen < 400);
 /* 溅出来的小点什么颜色 */
-export const glowOf = (o, col) => (o._lamb ? ["#ffffff", "#fff5e2", "#ffd98a", "#e2564a"][Math.floor(Math.random() * 4) % 4] : o._deer ? ["#ffffff", "#fff0cf", "#ffd277", "#ee6a5c"][Math.floor(Math.random() * 4) % 4] : o._aur ? [PALE, AUR[0], AUR[1], AUR[2]][Math.floor(Math.random() * 4) % 4] : col);
+export const glowOf = (o, col) => (o._wick ? ["#fff3c4", "#ffc65a", "#ffa62e", "#ff6a26"][Math.floor(Math.random() * 4) % 4] : o._lamb ? ["#ffffff", "#fff5e2", "#ffd98a", "#e2564a"][Math.floor(Math.random() * 4) % 4] : o._deer ? ["#ffffff", "#fff0cf", "#ffd277", "#ee6a5c"][Math.floor(Math.random() * 4) % 4] : o._aur ? [PALE, AUR[0], AUR[1], AUR[2]][Math.floor(Math.random() * 4) % 4] : col);
 
 function tick(o, R) {
   let a = o.aurora; if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) a = o.aurora = { fx: [], veil: [], ice: [], n: 0, an: o.anim, st: o.st, ult: o.ultAt, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, walk: 0 }; /* 第一次、录像拖了进度条：从头记 */
