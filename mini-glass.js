@@ -1,6 +1,7 @@
 // 小游戏《彩窗工坊》：画铅条、选玻璃上色，看阳光透过彩窗照到地上。没有分数，做好的窗存在这台设备（localStorage msj_glass_*）。
 import { h, toast } from "./util.js?v=1798597040";
 import { LOOKS, lookOwned, buyLook, glassTypeOf, myRim, refreshLooks, equipLook } from "./looks.js?v=1798597040";
+import { touch, newId, onSynced } from "./sync.js?v=1798597040";
 import { gemSay } from "./characters.js?v=1798597040";
 
 export const meta = { id: "glass", name: "彩窗工坊", desc: "画出铅条，挑选玻璃，看阳光透过你的彩窗洒在地上。", icon: "❖" };
@@ -18,7 +19,7 @@ const HTML = `<div class="sg-stage"><canvas id="sg-gl"></canvas><canvas id="sg-o
 <label>窗形<select id="sg-shape"><option value="arch">尖拱窗</option><option value="rose">圆窗</option><option value="panel">横窗</option></select></label></div>
 <label class="sg-slide"><span>新铅条粗细 <output id="sg-leado"></output></span><input type="range" id="sg-lead" min="5" max="22" step="1"></label></section>
 <section><h3>图样</h3><div class="sg-shelf" id="sg-pats"></div></section>
-<section><h3>我的彩窗</h3><div class="sg-shelf" id="sg-mine"></div><p class="muted" id="sg-none">把做好的窗收在这里，以后还能打开。只存在这台设备的浏览器里。</p><div class="sg-row"><button id="sg-keep">收藏这扇窗</button></div></section>
+<section><h3>我的彩窗</h3><div class="sg-shelf" id="sg-mine"></div><p class="muted" id="sg-none">把做好的窗收在这里，以后还能打开。登录了会跟着账号走，没登录只存在这台设备。</p><div class="sg-row"><button id="sg-keep">收藏这扇窗</button></div></section>
 </div>`;
 
 export function create(root, { api } = {}) {
@@ -289,8 +290,8 @@ let playing=0;const stop=()=>{if(playing){cancelAnimationFrame(playing);playing=
 $('play').onclick=()=>{if(playing)return stop();$('play').textContent='停';$('play').setAttribute('aria-pressed',true);if(U.time>.97)U.time=0;let l=performance.now();const f=n=>{U.time+=Math.min(60,n-l)/16000;l=n;if(U.time>=1){U.time=1;light();draw();return stop()}light();draw();playing=requestAnimationFrame(f)};playing=requestAnimationFrame(f)};
 const card=(n,d,thumb,go,del)=>{const w=document.createElement('div'),b=document.createElement('button');b.className='pick';b.append(thumb,n);b.setAttribute('aria-label','打开 '+n);b.onclick=go;w.append(b);if(del){const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','删掉 '+n);x.onclick=del;w.append(x)}return w};
 const thumb=d=>{const b=build(d.shape,d.s);seedIn(b,d.seeds);return picture(b,148)};
-let mine=(get('mine')||[]).filter(m=>m&&ok(m.d));const shelf=()=>{$('mine').replaceChildren(...mine.map(m=>card(m.n,m.d,thumb(m.d),()=>load(m.d),()=>{mine=mine.filter(v=>v!==m);put('mine',mine);shelf()})));$('none').hidden=mine.length>0};
-$('keep').onclick=()=>{const n=1+Math.max(0,...mine.map(m=>+m.n.split(' ')[1]||0));mine.push({n:'彩窗 '+n,d:S});shelf();say(put('mine',mine)?'收好了。':'这个浏览器不让存东西，离开以后就没有了。')};
+const readMine=()=>(get('mine')||[]).filter(m=>m&&ok(m.d));let mine=readMine();const shelf=()=>{$('mine').replaceChildren(...mine.map(m=>card(m.n,m.d,thumb(m.d),()=>load(m.d),()=>{mine=mine.filter(v=>v!==m);put('mine',mine);if(m.i)touch('g:'+m.i);shelf()})));$('none').hidden=mine.length>0};
+$('keep').onclick=()=>{const n=1+Math.max(0,...mine.map(m=>+m.n.split(' ')[1]||0));const w={n:'彩窗 '+n,d:S,i:newId(),...(api.user?{u:api.user.uid}:{})};mine.push(w);shelf();const kept=put('mine',mine);if(kept)touch('g:'+w.i);say(kept?(api.user?'收好了，跟着账号走，换台设备也在。':'收好了。'):'这个浏览器不让存东西，离开以后就没有了。')};
 const onKey=e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!='range')return;const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&(k=='z'||k=='y')){e.preventDefault();k=='y'||e.shiftKey?redo():undo()}else if(e.key=='Escape'&&live?.p){live=null;over()}};
 
 /* ---------- 开始 / 收尾 ---------- */
@@ -303,5 +304,6 @@ let cardT;const names=Object.keys(PRE);const one=()=>{const k=names.shift();if(!
 const lost=e=>e.preventDefault(),back=()=>{initGL();upload(1);layout()};cv.addEventListener('webglcontextlost',lost);cv.addEventListener('webglcontextrestored',back);
 addEventListener('keydown',onKey);addEventListener('pagehide',flush);
 $('save').onclick=()=>{let c=cv;if(gl)render();else c=picture(B);c.toBlob(b=>{if(!b)return say('图片没存成，再试一次。');const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mizpah-glass.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)})};
-return{destroy(){flush();clearTimeout(hintT);clearTimeout(cardT);cancelAnimationFrame(playing);cancelAnimationFrame(dirty);ro.disconnect();removeEventListener('keydown',onKey);removeEventListener('pagehide',flush);cv.removeEventListener('webglcontextlost',lost);cv.removeEventListener('webglcontextrestored',back);gl?.getExtension('WEBGL_lose_context')?.loseContext()}};
+const offSync=onSynced(ks=>{if(ks.some(k=>k[0]=="g")){mine=readMine();shelf()}});
+return{destroy(){offSync();flush();clearTimeout(hintT);clearTimeout(cardT);cancelAnimationFrame(playing);cancelAnimationFrame(dirty);ro.disconnect();removeEventListener('keydown',onKey);removeEventListener('pagehide',flush);cv.removeEventListener('webglcontextlost',lost);cv.removeEventListener('webglcontextrestored',back);gl?.getExtension('WEBGL_lose_context')?.loseContext()}};
 }

@@ -1,5 +1,6 @@
 import { keysFor, keyName } from "./keybinds.js?v=1798597040";
 import { stickSens, cancelRange } from "./settings.js?v=1798597040";
+import { touchSet } from "./sync.js?v=1798597040";
 import { canDodgeAtk } from "./characters.js?v=1798597040";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
@@ -8,7 +9,7 @@ import { h } from "./util.js?v=1798597040";
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
 export function getScheme() { try { return localStorage.getItem("msj_ctrl") || "stick"; } catch (_) { return "stick"; } }
-export function setScheme(s) { try { localStorage.setItem("msj_ctrl", s); } catch (_) {} }
+export function setScheme(s) { try { localStorage.setItem("msj_ctrl", s); } catch (_) {} touchSet("msj_ctrl"); }
 // 切换按钮：onChange(新方案) 由页面负责换掉按键
 export function schemeToggle(onChange) {
   const seg = h("div", { class: "seg scheme-seg" });

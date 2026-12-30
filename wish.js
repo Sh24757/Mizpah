@@ -418,23 +418,17 @@ export function wishPage(api0, $view) {
     playPullFx(r.rows, () => { showResults(r.rows, r.refund, r.left); paint(); });
   }
 
+  function detail(item, own, on, [text, run]) {
+    const close = modal(h("div", { class: "wish-detail" + (own ? "" : " lock") }, wishIcon(item.id), h("h3", { text: item.name }),
+      h("small", { class: "muted", text: (item.rare ? RARE_NAME[item.rare] + " · " : "称号 · ") + (own ? "已经有了" : "还没拿到，祈愿有机会出") }), h("p", { text: item.desc })),
+      h("div", { class: "row", style: "justify-content:center" }, h("button", { class: "btn ghost", onclick: () => close() }, "关闭"), own && !guest ? h("button", { class: "btn solid", onclick: () => { close(); run(); } }, text) : null));
+  }
   function paintBook() {
-    const relics = h("div", { class: "wish-book" }, RELICS.map((item) => {
-      const own = ownsRelic(item.id), on = cab.includes(item.id);
-      return h("button", {
-        class: "wish-slot" + (own ? " own" : " lock") + (on ? " on" : "") + " rare-" + item.rare,
-        type: "button",
-        onclick: () => toggleCab(item)
-      }, wishIcon(item.id), h("b", { text: item.name }), h("small", { text: own ? (on ? "陈列中" : RARE_NAME[item.rare]) : "未获得" }), h("p", { text: item.desc }));
-    }));
-    const titles = h("div", { class: "wish-titles" }, TITLES.map((item) => {
-      const own = ownsTitle(item.id), on = titleSel === item.id;
-      return h("button", {
-        class: "wish-slot title" + (own ? " own" : " lock") + (on ? " on" : ""),
-        type: "button",
-        onclick: () => pickTitle(item)
-      }, wishIcon(item.id), h("b", { text: item.name }), h("small", { text: own ? (on ? "佩戴中" : "点击佩戴") : "未获得" }), h("p", { text: item.desc }));
-    }));
+    /* 格子里只有图标和名字，没拿到的是剪影；点开看说明，摆上、佩戴的按钮也在里面 */
+    const slot = (item, own, on, act) => h("button", { class: "wish-slot mini" + (own ? " own" : " lock") + (on ? " on" : "") + (item.rare ? " rare-" + item.rare : ""), type: "button", "aria-label": item.name + (own ? "" : "，还没拿到"), onclick: () => detail(item, own, on, act) },
+      wishIcon(item.id), h("b", { text: item.name }), on ? h("i", { class: "wish-dot", "aria-hidden": "true", text: "✓" }) : null);
+    const relics = h("div", { class: "wish-book" }, RELICS.map((item) => { const on = cab.includes(item.id); return slot(item, ownsRelic(item.id), on, [on ? "从陈列柜拿下" : "摆进陈列柜", () => toggleCab(item)]); }));
+    const titles = h("div", { class: "wish-titles" }, TITLES.map((item) => { const on = titleSel === item.id; return slot(item, ownsTitle(item.id), on, [on ? "卸下称号" : "佩戴称号", () => pickTitle(item)]); }));
     const show = h("div", { class: "wish-show" },
       h("div", { class: "muted", text: "名片预览" }),
       h("div", { class: "wish-show-title", text: titleSel ? titleOf(titleSel).name : "未佩戴称号" }),
@@ -445,7 +439,7 @@ export function wishPage(api0, $view) {
       h("h3", { class: "wish-h", text: "收藏图鉴" }), relics,
       h("h3", { class: "wish-h", text: "稀有称号" }), titles);
     hint.textContent = guest ? "登录并祈愿后，才能把称号和收藏摆上名片。"
-      : "点已拥有的称号佩戴，再点一次卸下。陈列柜最多 3 件收藏，点一下摆上，再点拿下。";
+      : "点一个看说明，有了的可以摆进陈列柜（最多 3 件）、佩戴称号。";
   }
 
   async function toggleCab(item) {

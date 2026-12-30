@@ -76,11 +76,11 @@ async function importAdditions(api, file, redraw) {
   try { data = JSON.parse(await file.text()); } catch (_) { data = null; }
   const list = data && data.format === "mizpah-lore-additions" && Array.isArray(data.items) ? data.items : null;
   if (!list) { toast("这不是百科补充文件"); return; }
-  let added = 0; const skipped = [];
+  let added = 0; const skipped = [], same = (it) => it.kind === "entry" && merged("entry").some((e) => (e.title || "").trim() === String(it.title || "").trim()); /* 自己已经写过同名的也跳过 */
   for (const it of list) {
     const { id, ...rest } = it || {};
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,60}$/.test(id) || !["entry", "event", "topic"].includes(rest.kind)) continue;
-    if (overrides[id]) { skipped.push(rest.title || rest.name || rest.t || id); continue; }
+    if (overrides[id] || same(rest)) { skipped.push(rest.title || rest.name || rest.t || id); continue; }
     try { await api.saveLore(id, rest); overrides[id] = rest; added++; }
     catch (e) { toast(api.errText ? api.errText(e) : String(e)); break; }
   }
@@ -88,7 +88,7 @@ async function importAdditions(api, file, redraw) {
   const close = modal(
     h("h3", { text: "导入完成" }),
     h("p", { text: `新加了 ${added} 条。` }),
-    skipped.length ? h("p", { class: "muted", text: `这 ${skipped.length} 条数据库里已经有了（你在线改过或导入过），没动：${skipped.slice(0, 20).join("、")}${skipped.length > 20 ? " 等" : ""}` }) : null,
+    skipped.length ? h("p", { class: "muted", text: `这 ${skipped.length} 条已经有了（你在线写过、改过或导入过），没动：${skipped.slice(0, 20).join("、")}${skipped.length > 20 ? " 等" : ""}` }) : null,
     h("div", { class: "row" }, h("button", { class: "btn solid", onclick: () => close() }, "好")));
 }
 

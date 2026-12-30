@@ -49,12 +49,21 @@ const LONG = [
   { id: "mini", k: "mini", ch: "玩", steps: [[10, 500], [50, 2000], [200, 6000]], say: (n) => `玩 ${n} 局小游戏`, to: "mini" },
   { id: "login", k: "login", ch: "来", steps: [[7, 1000], [30, 3000], [100, 10000], [365, 30000]], say: (n) => `上线 ${n} 天`, tip: "不用连着", to: "" }
 ];
+/* 每周：周一 0 点换新的。进度 = 一直累计的（quest.all）减去这周开头是多少（week.b），所以不用另外计数。daily 是领过的每日任务 */
+const WEEK = [
+  { k: "daily", n: 16, gem: 3000, ch: "勤", t: "做完 16 个每日任务", tip: "领了才算，一天最多四个", to: "" },
+  { k: "night", n: 12, gem: 3000, ch: "夜", t: "这周撑过 12 夜" },
+  { k: "kill", n: 1500, gem: 2000, ch: "斩", t: "这周打倒 1500 只怪" },
+  { k: "mini", n: 8, gem: 1000, ch: "玩", t: "这周玩 8 局小游戏", tip: "哪个都行，要有分数", to: "mini" }
+];
 /* 给多少源晶站长能在网页上改（要做到多少不能，跟任务的字、存档里的进度绑在一起） */
 tune("gem.quest", byId(SETS.flat(), "k"), { only: /\.gem$/ });
 tune("gem.quest.all", BONUS);
+tune("gem.week", byId(WEEK, "k"), { only: /\.gem$/ });
 tune("gem.goal", byId(LONG), { only: /\.steps\.\d+\.1$/ });
 /* 编辑页列清单用：[代号, 写成一句] / [代号, 第几档, 写成一句]，只给源晶的那些 */
 export const GEM_DAY = SETS.flat().map((t) => [t.k, t.t]);
+export const GEM_WEEK = WEEK.map((t) => [t.k, t.t]);
 export const GEM_GOAL = () => LONG.flatMap((q) => q.steps.map((s, i) => [q.id, i, q.say(s[0]), s[2]])).filter((x) => !x[3]);
 /* 直接看存档的，不另外记 */
 const VAL = { mas: (p) => Object.values(p.mastery || {}).filter((m) => m && m.lv >= 10).length, login: (p) => p.loginDays || 0 };
@@ -86,21 +95,30 @@ function roll(q) {
 function dayList(q) {
   const L = pickDay(q.day).map((t) => { const have = q.n[t.k], done = have >= t.n, got = q.got.includes(t.k); return { to: "game", ...t, id: "d:" + t.k, key: t.k, day: true, need: t.n, have, done, got, ready: done && !got }; });
   const have = L.filter((t) => t.done).length, got = q.got.includes("all"), done = have >= L.length;
-  return [...L, { id: "d:all", key: "all", day: true, all: true, ch: "齐", t: "今天的四个全做完", gem: BONUS.gem, need: L.length, have, done, got, ready: done && !got }];
+  return [...L, { id: "d:all", key: "all", day: true, all: true, to: "", ch: "齐", t: "今天的四个全做完", gem: BONUS.gem, need: L.length, have, done, got, ready: done && !got }];
+}
+/* 这周的存档 p.week = { id 周一是哪天, b 这周开头累计到多少, got 领过的 }。换周：照 q.all 重新记开头，上周做完没领的折成源晶（owe） */
+const pad = (n) => String(n).padStart(2, "0"), monday = (d = new Date()) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); return `${m.getFullYear()}-${pad(m.getMonth() + 1)}-${pad(m.getDate())}`; };
+const WK = WEEK.map((t) => t.k), weekRows = (w, q) => WEEK.map((t) => { const have = Math.max(0, q.all[t.k] - w.b[t.k]), done = have >= t.n, got = w.got.includes(t.k); return { to: "game", ...t, id: "w:" + t.k, key: t.k, week: true, need: t.n, have, done, got, ready: done && !got }; });
+function weekOf(p, q) {
+  const w = p && p.week, has = !!(w && /^\d{4}-\d\d-\d\d$/.test(w.id)), mine = monday(), old = has ? { id: w.id, b: blank(WK, w.b), got: Array.isArray(w.got) ? w.got : [] } : null;
+  if (has && (w.id === mine || dayNo(w.id) - dayNo(mine) === 7)) return { w: old, owe: 0, fresh: false }; /* 早一周：别的设备有时差，已经翻过去了，照存档的来 */
+  return { w: { id: mine, b: blank(WK, q.all), got: [] }, owe: old ? weekRows(old, q).filter((t) => t.ready).reduce((a, t) => a + t.gem, 0) : 0, fresh: true };
 }
 const longList = (p, q) => LONG.map((t) => {
   const have = VAL[t.k] ? VAL[t.k](p) : q.all[t.k], lv = Math.min(int(q.lv[t.id]), t.steps.length), got = lv >= t.steps.length, [need, gem, skin] = t.steps[got ? lv - 1 : lv], done = got || have >= need;
   return { to: "game", ...t, id: "l:" + t.id, key: t.id, lv, need, gem, skin, t: t.say(need), have, done, got, ready: done && !got };
 });
-const flat = (p) => { const q = roll(norm(p)).q; return [...nyList(p), ...dayList(q), ...longList(p, q)]; };
+const flat = (p) => { const q = roll(norm(p)).q; return [...nyList(p), ...dayList(q), ...weekRows(weekOf(p, q).w, q), ...longList(p, q)]; };
 
-/* 把一局的计数加进存档。at：什么时候打的（昨天打的今天才补上，就记在昨天那批里）。返回 { quest 新的任务存档, owe 昨天没领的 } */
+/* 把一局的计数加进存档。at：什么时候打的（昨天打的今天才补上，就记在昨天那批里）。返回 { quest 新的任务存档, week 这周的, owe 昨天、上周没领的 } */
 export function addTally(p, t, at = Date.now()) {
   let q = norm(p); const on = dayOf(at), when = on === today() ? nowDay(q.day) : on;
   const add = (o, keys) => { const r = { ...o }; for (const k of keys) if (t[k] > 0) r[k] = TOP.has(k) ? Math.max(r[k], t[k]) : r[k] + t[k]; return r; };
   const early = q.day === when; if (early) q = { ...q, n: add(q.n, DAY) };
   const r = roll(q); q = r.q; if (!early && q.day === when) q = { ...q, n: add(q.n, DAY) };
-  return { quest: { ...q, all: add(q.all, ALL) }, owe: r.owe };
+  const W = weekOf(p, q); /* 先换周再加这一局的，不然这一局会算进「这周开头」里 */
+  return { quest: { ...q, all: add(q.all, ALL) }, week: W.w, owe: r.owe + W.owe };
 }
 /* 一局打到现在的计数，减掉已经存过的那部分。没有新的返回 null */
 export function tallyLeft(q, paid) {
@@ -115,7 +133,7 @@ export const setQuests = (p) => { P = p || null; subs.forEach((f) => f()); };
 export const onQuests = (f) => { subs.add(f); return () => subs.delete(f); };
 export const questsReady = () => (P ? flat(P).filter((t) => t.ready).length : 0); /* 有几个能领：红点 */
 const rows = () => flat(P || {});
-export const lateSay = (n) => { if (n > 0) setTimeout(() => toast(`昨天做完没领的任务，◆ ${n} ${CURRENCY.name}已经存进账号`, 4000), 2800); };
+export const lateSay = (n) => { if (n > 0) setTimeout(() => toast(`之前做完没领的任务，◆ ${n} ${CURRENCY.name}已经存进账号`, 4000), 2800); };
 
 /* 登录、进任务页时读一遍 */
 export async function loadQuests(api) {
@@ -123,7 +141,8 @@ export async function loadQuests(api) {
   const uid = api.user.uid;
   try {
     await flush(api).catch(() => {}); let p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, owe = 0;
-    if (roll(norm(p)).owe || nyLogin(p)) { p = await api.editPlayer((c) => { const r = roll(norm(c)), ny = nyLogin(c); owe = r.owe; return owe || ny ? { ...(owe ? { crystals: (c.crystals || 0) + owe, quest: r.q } : {}), ...ny } : null; }); lateSay(owe); }
+    const due = (c) => { const r = roll(norm(c)), W = weekOf(c, r.q); return { r, W, owe: r.owe + W.owe, ny: nyLogin(c) }; }, d0 = due(p);
+    if (d0.owe || d0.ny || d0.W.fresh) { p = await api.editPlayer((c) => { const d = due(c); owe = d.owe; return owe || d.ny || d.W.fresh ? { ...(owe ? { crystals: (c.crystals || 0) + owe } : {}), ...(owe || d.W.fresh ? { quest: d.r.q, week: d.W.w } : {}), ...d.ny } : null; }); lateSay(owe); }
     if (api.user && api.user.uid === uid) setQuests(p);
   } catch (e) { console.warn("任务没读到", e); }
   return P;
@@ -135,15 +154,16 @@ export async function claim(api, id) {
   if (!api.user) throw Error("登录后才能领");
   let got = null, owe = 0;
   const p = await api.editPlayer((c) => {
-    const r = roll(norm(c)); let q = r.q; owe = r.owe; let ny = {}; got = { gem: 0, dawn: 0, skins: [], n: 0 };
-    const next = () => [...nyList({ ...c, ...ny }), ...dayList(q), ...longList(c, q)].find((t) => t.ready && (!id || t.id === id));
+    const r = roll(norm(c)); let q = r.q; const W = weekOf(c, q); let w = W.w; owe = r.owe + W.owe; let ny = {}; got = { gem: 0, dawn: 0, skins: [], n: 0 };
+    const next = () => [...nyList({ ...c, ...ny }), ...dayList(q), ...weekRows(w, q), ...longList(c, q)].find((t) => t.ready && (!id || t.id === id));
     for (let t = next(); t; t = id ? null : next()) {
       got.n++; got.gem += t.gem || 0; got.dawn += t.dawn || 0; if (t.skin) got.skins.push(t.skin);
       if (t.ev) { ny = nyTake({ ...c, ...ny }, t.key); continue; }
+      if (t.week) { w = { ...w, got: [...w.got, t.key] }; continue; }
       q = t.day ? { ...q, got: [...q.got, t.key], all: { ...q.all, daily: q.all.daily + (t.all ? 0 : 1) } } : { ...q, lv: { ...q.lv, [t.key]: t.lv + 1 } };
     }
     if (!got.n && !owe) return null;
-    return { crystals: (c.crystals || 0) + got.gem + owe, quest: q, ...(got.dawn ? { ...ny, dawn: (c.dawn || 0) + got.dawn } : {}), ...(got.skins.length ? { skins: [...new Set([...(Array.isArray(c.skins) ? c.skins : []), ...got.skins])] } : {}) };
+    return { crystals: (c.crystals || 0) + got.gem + owe, quest: q, week: w, ...(got.dawn ? { ...ny, dawn: (c.dawn || 0) + got.dawn } : {}), ...(got.skins.length ? { skins: [...new Set([...(Array.isArray(c.skins) ? c.skins : []), ...got.skins])] } : {}) };
   });
   got.skins.forEach(gotSkin); setQuests(p); lateSay(owe);
   return got.n ? got : null;
@@ -171,7 +191,7 @@ function flush(api) {
   const go = async () => {
     const L = waiting().filter((x) => api.user && x.u === api.user.uid); if (!L.length) return;
     let was = null, owe = 0;
-    const p = await api.editPlayer((c) => { was = c; owe = 0; let q = c; for (const x of L) { const r = addTally(q, x.q || {}, x.t); q = { ...q, quest: r.quest }; owe += r.owe; } return { crystals: (c.crystals || 0) + owe, quest: q.quest }; });
+    const p = await api.editPlayer((c) => { was = c; owe = 0; let q = c; for (const x of L) { const r = addTally(q, x.q || {}, x.t); q = { ...q, quest: r.quest, week: r.week }; owe += r.owe; } return { crystals: (c.crystals || 0) + owe, quest: q.quest, week: q.week }; });
     keep(waiting().filter((x) => !L.some((y) => y.id === x.id))); setQuests(p); lateSay(owe);
     const say = doneText(was, p); if (say) toast(say, 3600);
   };
@@ -183,12 +203,13 @@ export function doneText(was, now) {
   return L.length ? `任务做完了：${L.slice(0, 3).map((t) => t.t).join("、")}${L.length > 3 ? ` 等 ${L.length} 个` : ""}。去「任务」领` : "";
 }
 
+const withRun = (live) => { if (!live) return P; const { quest, week } = addTally(P, live); return { ...P, quest, week }; }; /* 算上这一局还没存的 */
 /* 打的时候看着：这一局加上去，哪几个刚做完。live：这一局还没存的计数（run-gems.js 的 peekRun） */
 export function questWatch() {
   let seen = null;
   return (live) => {
     if (!P) return [];
-    const L = flat(live ? { ...P, quest: addTally(P, live).quest } : P).filter((t) => t.ready), out = seen ? L.filter((t) => !seen.has(t.id)) : [];
+    const L = flat(withRun(live)).filter((t) => t.ready), out = seen ? L.filter((t) => !seen.has(t.id)) : [];
     seen ||= new Set(); L.forEach((t) => seen.add(t.id)); return out;
   };
 }
@@ -231,25 +252,29 @@ function bigCard(api, t, done) {
       suns(t), h("div", { class: "q-big-b" }, act, see)));
 }
 
+const weekText = () => { const n = 7 - ((new Date().getDay() + 6) % 7); return n > 1 ? `还剩 ${n} 天，周一换新的` : "最后一天，明天换新的"; };
 const leftText = () => { const d = new Date(), m = 1440 - d.getHours() * 60 - d.getMinutes(); return `${m >= 60 ? Math.floor(m / 60) + " 小时 " : ""}${m % 60} 分后换新的`; };
 
 /* 任务页（#quest）。返回收尾的函数 */
 export function questPage(api, $view) {
   const root = h("div", { class: "quest" }); $view.append(root);
+  let more = false; /* 领完的那一栏展开着没有 */
   const draw = () => {
     if (!root.isConnected) return;
-    const L = rows(), big = L.find((t) => t.big), day = L.filter((t) => t.day), ny = L.filter((t) => t.ev), rank = (t) => (t.ready ? 0 : t.got ? 2 : 1), long = L.filter((t) => !t.day && !t.big && !t.ev).sort((a, b) => rank(a) - rank(b)), can = L.filter((t) => t.ready);
+    const L = rows(), big = L.find((t) => t.big), day = L.filter((t) => t.day), week = L.filter((t) => t.week), ny = L.filter((t) => t.ev), rest = L.filter((t) => !t.day && !t.big && !t.ev && !t.week), long = rest.filter((t) => !t.got).sort((a, b) => (b.ready ? 1 : 0) - (a.ready ? 1 : 0)), over = rest.filter((t) => t.got), can = L.filter((t) => t.ready);
     const all = can.length > 1 ? h("button", { class: "btn solid small", onclick: () => take(api, null, all, draw) }, `一起领（${can.length}）`) : null;
     root.replaceChildren(
       h("div", { class: "page-head q-head" }, h("h2", { text: "任务" }), all, api.user ? h("span", { class: "q-purse", text: P ? `${CURRENCY.icon} ${P.crystals || 0} ${CURRENCY.name}` : "" }) : null),
       api.user ? "" : h("p", { class: "q-login" }, api.authSettled ? "登录以后才记进度。" : "正在连接账号…", api.authSettled ? h("a", { class: "btn small solid", href: "#login", onclick: () => { try { sessionStorage.setItem("afterLogin", "#quest"); } catch (_) {} } }, "去登录") : null),
       ...(ny.length ? [nyHead(), h("div", { class: "q-list" }, ny.map((t) => row(api, t, draw)))] : []),
       bigCard(api, big, draw),
-      h("div", { class: "q-sec" }, h("h3", { text: "每日任务" }), h("span", { class: "muted", text: leftText() })), h("div", { class: "q-list" }, day.map((t) => row(api, t, draw))),
-      h("div", { class: "q-sec" }, h("h3", { text: "长期任务" }), h("span", { class: "muted", text: "一直攒着，不会清掉" })), h("div", { class: "q-list" }, long.map((t) => row(api, t, draw))));
+      h("div", { class: "q-sec" }, h("h3", { text: "每日任务" }), h("span", { class: "muted q-left", text: leftText() })), h("div", { class: "q-list" }, day.map((t) => row(api, t, draw))),
+      h("div", { class: "q-sec" }, h("h3", { text: "每周任务" }), h("span", { class: "muted", text: weekText() })), h("div", { class: "q-list" }, week.map((t) => row(api, t, draw))),
+      h("div", { class: "q-sec" }, h("h3", { text: "长期任务" }), h("span", { class: "muted", text: "一直攒着，不会清掉" })), h("div", { class: "q-list" }, long.map((t) => row(api, t, draw))),
+      over.length ? h("details", { class: "q-over-all", open: more, ontoggle: (e) => { more = e.target.open; } }, h("summary", { text: `全部领完的 ${over.length} 个` }), h("div", { class: "q-list" }, over.map((t) => row(api, t, draw)))) : "");
   };
   draw(); const off = onQuests(draw); loadQuests(api).then(draw);
-  let day = today(); const clock = setInterval(() => { if (day !== today()) { day = today(); loadQuests(api); } else { const s = root.querySelector(".q-sec .muted"); if (s) s.textContent = leftText(); } }, 20000); /* 开着页面过了 0 点：换新的一批 */
+  let day = today(); const clock = setInterval(() => { if (day !== today()) { day = today(); loadQuests(api); } else { const s = root.querySelector(".q-left"); if (s) s.textContent = leftText(); } }, 20000); /* 开着页面过了 0 点：换新的一批 */
   return () => { off(); clearInterval(clock); };
 }
 
@@ -292,7 +317,7 @@ export function questOver(api, was, onGem) {
 /* 暂停：今天的四个打到哪了（算上这一局的） */
 export function questPause(live) {
   if (!P) return null;
-  const L = flat(live ? { ...P, quest: addTally(P, live).quest } : P).filter((t) => t.day && !t.all);
+  const L = flat(withRun(live)).filter((t) => t.day && !t.all);
   return h("div", { class: "q-over q-pause" }, h("b", { class: "q-over-h", text: "今天的任务" }), h("div", { class: "q-two" }, L.map((t) => h("div", { class: "q-mini" + (t.done ? " ready" : "") }, h("i", { class: "tal-ch", text: t.ch }), h("span", { class: "q-mini-t", text: t.t }), h("em", { text: t.got ? "✓ 已领" : t.done ? "✓ 做完了" : score(t) })))));
 }
 

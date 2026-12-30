@@ -253,7 +253,7 @@ const RULES=[
     c=>c.say(DAWN.name+"要在《不死长夜》熬完整整十夜才有："+dawnWins()+"，每打完一次都给。源晶买不到它。\n反过来可以，1 个能换"+gemSay(DAWN.rate)+"，点钱包里的 "+DAWN.icon+" 就行，换了就换不回来。\n只收它的有"+dawnShop()+"，别急着全换掉。",["怎么赚源晶？","归弃难不难？","皮肤多少钱？"],"game"),
     [DAWN.name+"是什么",DAWN.name+"怎么拿",DAWN.name+"有什么用"]),
   R("quest",c=>/任务|日常|(五|5)次天亮|天亮(五|5)次/.test(c.q)||/极光/.test(c.q)&&!/穹顶|渐变|名字|首页|氛围|烟花|庆祝/.test(c.q),
-    c=>{ const s=questSay(); return c.say("顶上的「任务」里，每天有"+["","一","两","三","四","五"][QUEST_INFO.perDay]+"个，0 点换一批，全做完一共给 "+QUEST_INFO.dayMost+" 源晶。长期的一直攒着，不会清掉。\n"+(s?s+"\n":"登录以后才记进度。\n")+questSkins()+"也在那儿，不卖：打完整整十夜 "+QUEST_INFO.dawns+" 次就给。可以分开打，一次一次攒……别一晚上硬撑。",["怎么赚源晶？","怎么跳过一夜？","归弃难不难？"],"quest"); },
+    c=>{ const s=questSay(); return c.say("顶上的「任务」里，每天有"+["","一","两","三","四","五"][QUEST_INFO.perDay]+"个，0 点换一批，全做完一共给 "+QUEST_INFO.dayMost+" 源晶。每周还有四个大一点的，周一换。长期的一直攒着，不会清掉。\n"+(s?s+"\n":"登录以后才记进度。\n")+questSkins()+"也在那儿，不卖：打完整整十夜 "+QUEST_INFO.dawns+" 次就给。可以分开打，一次一次攒……别一晚上硬撑。",["怎么赚源晶？","怎么跳过一夜？","归弃难不难？"],"quest"); },
     ["每天有什么任务","任务在哪","极光皮肤怎么拿"]),
   R("skin-one",c=>/皮肤|价格|解锁|怎么(拿|得|弄|买|获得)|哪里(拿|买)/.test(c.q)&&!!namedSkin(c.q),
     c=>{ const {who,k,name}=namedSkin(c.q), cost=skinCost(k), n=heroName(who); return c.say("「"+name+"」是"+n+"的皮肤，"+(cost.key==="quest"?"不卖，做任务拿":"要 "+cost.say)+"。\n进选角界面选中"+n+"，再点「皮肤」，能先看会动的样子，喜欢再解锁。",["怎么赚源晶？",DAWN.name+"是什么？","怎么换皮肤？"],"game"); },

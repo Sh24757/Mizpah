@@ -32,6 +32,7 @@ const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
 import { take, settle, onTune, unlockMatch } from "./tune.js?v=1798597040";
 import { installUiSounds } from "./sfx.js?v=1798597040";
+import { startSync } from "./sync.js?v=1798597040";
 import { STORY_OPEN } from "./switches.js?v=1798597040";
 
 const $view = document.getElementById("view");
@@ -150,7 +151,7 @@ function homeRank() {
 function homeBooks() {
   const row = h("div", { class: "bk-strip" }), sec = homeSec("书架", "全部", "#books", hscroll(row, "书架"));
   sec.hidden = true;
-  Promise.all([api.listBooks(10), loadPage("books")]).then(([list, m]) => { if (list.length) { row.replaceChildren(...list.map((b) => m.bookCard(b))); sec.hidden = false; } }).catch(() => {});
+  Promise.all([api.listBooks(10), loadPage("books").then((m) => m.loadFavs(api).then(() => m))]).then(([list, m]) => { if (list.length) { row.replaceChildren(...list.map((b) => m.bookCard(b))); sec.hidden = false; } }).catch(() => {});
   return sec;
 }
 function viewHome() {
@@ -322,7 +323,7 @@ function viewChat() {
 }
 
 // ---------- 路由 ----------
-const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), shop: () => shopPage(api, $view), social: () => socialPage(api, $view), wish: () => wishPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(true))), rank: () => rankPage(api, $view), quest: () => { cleanup = questPage(api, $view); } };
+const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), shop: () => shopPage(api, $view), social: () => socialPage(api, $view), wish: () => wishPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(api))), rank: () => rankPage(api, $view), quest: () => { cleanup = questPage(api, $view); } };
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
@@ -443,6 +444,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
     else loadQuests(api);
     watchFriends(api);
     mailbox.listen();
+    startSync(api); /* 设置、彩窗、草稿跟着账号走（sync.js） */
     updateSkinAccess(u, api);
     updateLookAccess(u, api);
     updateSocialAccess(u, api);

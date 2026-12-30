@@ -3,8 +3,10 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-let on = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } })();
-let vol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } })();
+import { touchSet } from "./sync.js?v=1798597040";
+const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
+const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
+let on = readOn(), vol = readVol();
 let scale = 1;        /* 这一下的音量倍数（对面角色的声音小一点），每次放完复位 */
 let hushUntil = 0;    /* 回放拖进度条时静一下，免得一堆声音同时响 */
 let voices = 0;       /* 同时在响的声音个数：太多就不再加（手机上省电，也不会糊成一片） */
@@ -268,9 +270,10 @@ const ui = (fn) => function (...a) { try { fn(...a); } finally { scale = 1; } };
 
 export const sfx = {
   get on() { return on; },
-  set(v) { on = v; try { localStorage.setItem("msj_sfx", v ? "on" : "off"); } catch (_) {} if (v) arm(); else if (ctx) ctx.suspend().catch(() => {}); },
+  set(v) { on = v; try { localStorage.setItem("msj_sfx", v ? "on" : "off"); } catch (_) {} touchSet("msj_sfx"); if (v) arm(); else if (ctx) ctx.suspend().catch(() => {}); },
   get vol() { return vol; },
-  setVol(v) { vol = Math.max(0, Math.min(1, v)); try { localStorage.setItem("msj_sfx_vol", String(vol)); } catch (_) {} if (master) master.gain.value = vol * 0.9; },
+  reload() { on = readOn(); vol = readVol(); if (master) master.gain.value = vol * 0.9; if (!on && ctx) ctx.suspend().catch(() => {}); }, /* 别的设备改了、恢复默认：照存的重读一遍 */
+  setVol(v) { vol = Math.max(0, Math.min(1, v)); try { localStorage.setItem("msj_sfx_vol", String(vol)); } catch (_) {} touchSet("msj_sfx_vol"); if (master) master.gain.value = vol * 0.9; },
   from(f) { scale = f && (f.isMe || f.me) ? 1 : 0.7; return sfx; }, /* 谁发出的声音：对面的角色小一点，例：sfx.from(this).swing(...) */
   gain(k) { scale = k; return sfx; },
   hush(sec) { hushUntil = performance.now() + sec * 1000; },

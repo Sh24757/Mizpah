@@ -44,7 +44,7 @@ export function payRun(api, id, change) {
       saw = r; was = p; owe = owed(r, api); light = owedDawn(r, api); late = 0;
       const q = owedTally(r, api), some = owe || light || q; if (!some && !change) return null;
       const got = q ? addTally(p, q, r.t) : null; if (got) late = got.owe;
-      return { crystals: (p.crystals || 0) + owe + late, dawn: (p.dawn || 0) + light, ...(some ? { run: { id, n: r.paid + owe, d: (r.dpaid || 0) + light, q: r.q || {} } } : {}), ...(got ? { quest: got.quest, ...nyTally(p, q, r.t) } : {}), ...(change || {}) };
+      return { crystals: (p.crystals || 0) + owe + late, dawn: (p.dawn || 0) + light, ...(some ? { run: { id, n: r.paid + owe, d: (r.dpaid || 0) + light, q: r.q || {} } } : {}), ...(got ? { quest: got.quest, week: got.week, ...nyTally(p, q, r.t) } : {}), ...(change || {}) };
     });
     const r = read(id); if (saw && r) write(id, { ...r, paid: saw.paid + owe, dpaid: (saw.dpaid || 0) + light, qp: saw.q || {}, t: Date.now() });
     if (player) setQuests(player); lateSay(late);
