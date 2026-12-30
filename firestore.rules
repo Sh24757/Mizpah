@@ -278,6 +278,33 @@ service cloud.firestore {
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crystals','tipId'])
           && creditTip(request.resource.data.tipId,resource.data.crystals)));
     }
+    // 站长送曙光：只有站长的账号能给别人加；玩家之间、小号之间一律送不了。
+    // 只能加不能减，一次 1～9999 个，跟信箱里那封信写的要一样多，存档里别的东西一个都不能碰
+    match /players/{uid} {
+      function dawnGift(id, before) {
+        let path = /databases/$(database)/documents/inboxes/$(uid)/letters/$(id);
+        let d = getAfter(path).data;
+        return !exists(path) && d.at == request.time
+          && d.dawn is int && d.dawn > 0 && d.dawn <= 9999
+          && request.resource.data.dawn == before + d.dawn;
+      }
+      allow create: if isAdmin() && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['dawn','dawnId'])
+        && dawnGift(request.resource.data.dawnId, 0);
+      allow update: if isAdmin() && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dawn','dawnId'])
+        && dawnGift(request.resource.data.dawnId, resource.data.get('dawn', 0));
+    }
+    // 那封信：写了几个，对方的存档就得在同一笔里正好加几个（上面那段会再核对一遍）
+    match /inboxes/{uid}/letters/{id} {
+      allow create: if isAdmin() && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['dawn','text','at'])
+        && request.resource.data.dawn is int && request.resource.data.dawn > 0 && request.resource.data.dawn <= 9999
+        && (!('text' in request.resource.data) || (request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 100))
+        && request.resource.data.at == request.time
+        && getAfter(/databases/$(database)/documents/players/$(uid)).data.dawnId == id;
+    }
     // 玩家存档仅本人可读取。好友只能按上方规则增加源晶。
     // 注意：网页端存档理论上能被懂技术的人改；以后要做抽卡/商城，建议改用 Cloud Functions 发货
     match /players/{uid} {

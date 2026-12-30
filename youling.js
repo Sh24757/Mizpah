@@ -1,12 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798599664";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798599664";
-import { questSay, QUEST_INFO } from "./quests.js?v=1798599664";
-import { SPELLS } from "./spells.js?v=1798599664";
-import { ownOf } from "./talents.js?v=1798599664";
-import { keysFor, keyName } from "./keybinds.js?v=1798599664";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798599664";
-import { STORY_OPEN } from "./switches.js?v=1798599664";
-import { h } from "./util.js?v=1798599664";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798601018";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798601018";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798601018";
+import { SPELLS } from "./spells.js?v=1798601018";
+import { ownOf } from "./talents.js?v=1798601018";
+import { keysFor, keyName } from "./keybinds.js?v=1798601018";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798601018";
+import { STORY_OPEN } from "./switches.js?v=1798601018";
+import { h } from "./util.js?v=1798601018";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -249,6 +249,9 @@ const RULES=[
   R("friends",c=>/好友|朋友.*(玩|对战|打|联机|一起)|房间|联机|匹配|开黑|一起玩/.test(c.q)&&!c.people.length,
     c=>c.say("在好友对战里开房，把六位房间号或链接发给朋友。让对方加入同一个房间，别两个人都开房……那就各等各的了。",play,"friends"),
     ["怎么和朋友一起玩","怎么跟同学对战","能双人吗"]),
+  R("dawn-give",c=>c.q.includes(DAWN.name)&&/(送|赠|借).{0,6}曙光|曙光.{0,6}(送|赠|借|交易|转给|给(别人|朋友|好友|他|她|小号|大号))|(转|给)(别人|朋友|好友|小号|大号).{0,6}曙光/.test(c.q)&&!/元旦|新年|活动|登录|1 ?月|源晶/.test(c.q),
+    c=>c.say(DAWN.name+"不能互相送，只有站长能发。\n想要的话，自己去《不死长夜》熬完整整十夜：普通给 "+DAWN.win.normal+" 个，困难 "+DAWN.win.hard+" 个，归弃 "+DAWN.win.abyss+" 个。",[DAWN.name+"是什么？","怎么赚源晶？","归弃难不难？"],"game"),
+    [DAWN.name+"能送人吗"]),
   R("dawn",c=>new RegExp(DAWN.name+"|(特殊|额外|第二种|另一种|新的?)货币").test(c.q),
     c=>c.say(DAWN.name+"要在《不死长夜》熬完整整十夜才有："+dawnWins()+"，每打完一次都给。源晶买不到它。\n反过来可以，1 个能换"+gemSay(DAWN.rate)+"，点钱包里的 "+DAWN.icon+" 就行，换了就换不回来。\n只收它的有"+dawnShop()+"，别急着全换掉。",["怎么赚源晶？","归弃难不难？","皮肤多少钱？"],"game"),
     [DAWN.name+"是什么",DAWN.name+"怎么拿",DAWN.name+"有什么用"]),

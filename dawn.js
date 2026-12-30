@@ -1,9 +1,9 @@
 /* 曙光的窗口：有几个、怎么拿、换成源晶（2026-12-25）。数字都在 characters.js 的 DAWN。
-   只有曙光换源晶这一个方向：站长要它稀有，曙光只能打通十夜拿，别加源晶买曙光。站长能直接改自己的（editMoney） */
-import { CURRENCY, DAWN, wan, gemSay } from "./characters.js?v=1798599664";
-import { dawnShop } from "./skins.js?v=1798599664";
-import { nyDawn } from "./newyear.js?v=1798599664";
-import { h, toast, modal } from "./util.js?v=1798599664";
+   只有曙光换源晶这一个方向：站长要它稀有，曙光只能打通十夜拿，别加源晶买曙光。站长能直接改自己的（editMoney），能送别人（giveDawn）；玩家之间不能送，免得拿小号来刷 */
+import { CURRENCY, DAWN, wan, gemSay } from "./characters.js?v=1798601018";
+import { dawnShop } from "./skins.js?v=1798601018";
+import { nyDawn } from "./newyear.js?v=1798601018";
+import { h, toast, modal } from "./util.js?v=1798601018";
 
 /* 拿 n 个曙光换源晶。返回 null = 换好了，否则返回一句为什么没换成 */
 export async function sellDawn(api, n) {
@@ -33,6 +33,32 @@ export async function editMoney(api, cur, onDone) {
     catch (e) { err.textContent = api.errText(e); ok.disabled = false; }
   });
   setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
+
+/* 站长专用：送别人曙光（退皮肤、补偿用）。不扣站长自己的，对方信箱收到一封信。
+   真正只认站长的是数据库规则（firestore.rules「站长送曙光」），这里不给别人看见按钮只是省得误会 */
+const GIFT_MAX = 9999; /* 一次最多几个，规则里也是这个数 */
+export function giveDawn(api, uid, name) {
+  const boss = () => !!(api.user && api.user.isAdmin && api.user.uid !== uid); if (!boss()) return;
+  const inp = h("input", { type: "number", inputmode: "numeric", min: "1", max: String(GIFT_MAX), step: "1", placeholder: "送几个", "aria-label": `送几个${DAWN.name}` });
+  const note = h("input", { maxlength: 100, placeholder: "附一句话（可以不写）", "aria-label": "附一句话" });
+  const err = h("p", { class: "auth-hint", style: "color:#ff8a9a" }), ok = h("button", { class: "btn solid" }, "送出"); let sure = 0;
+  const calm = () => { sure = 0; ok.textContent = "送出"; };
+  inp.addEventListener("input", () => { calm(); err.textContent = ""; }); /* 改了数就要重新确认 */
+  const close = modal(h("h3", { text: `送${DAWN.name}给 ${name}` }), h("p", { class: "auth-hint", text: "不扣你自己的。到账就收不回来，对方信箱会收到一封信。" }),
+    h("div", { class: "field" }, inp), h("div", { class: "field" }, note), err,
+    h("div", { class: "row" }, h("button", { class: "btn ghost", onclick: () => close() }, "取消"), ok));
+  ok.addEventListener("click", async () => {
+    const n = Number(inp.value);
+    if (!inp.value || !Number.isInteger(n) || n < 1 || n > GIFT_MAX) { calm(); err.textContent = `要填 1～${GIFT_MAX} 的整数`; return; }
+    if (!boss()) return close(); /* 开着窗口换了账号 */
+    if (!sure) { sure = performance.now(); ok.textContent = `确定送 ${DAWN.icon}${n}？再点一次`; return; }
+    if (performance.now() - sure < 350) return; /* 手快连点两下不算 */
+    const lock = (v) => { ok.disabled = inp.disabled = note.disabled = v; }; lock(true); err.textContent = ""; ok.textContent = "正在送…";
+    try { await api.sendDawn(uid, n, note.value.trim()); close(); toast(`送了 ${DAWN.icon} ${n} 个${DAWN.name}给 ${name}`); }
+    catch (e) { lock(false); calm(); err.textContent = e && e.code === "permission-denied" ? "没送成：数据库用的还是旧规则。先去 Firebase 控制台发布新的规则，再回来送。" : "没送成：" + api.errText(e); }
+  });
+  setTimeout(() => inp.focus(), 50);
 }
 
 /* onDone：换好了叫一声，外面刷新钱包用 */

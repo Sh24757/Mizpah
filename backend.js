@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798599664";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798599664";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798601018";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798601018";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -289,6 +289,17 @@ async function makeFirebase() {
     },
     async sendLetter(uid,text){
       await F.addDoc(F.collection(db,"inboxes",uid,"letters"),{text,at:F.serverTimestamp()});
+    },
+    /* 站长送曙光：对方存档加 n 个，同一笔里写一封信，少一样规则都不放行。只有站长能送是 firestore.rules 卡的，这里的检查只是早点说清楚。
+       不读对方的存档（规则只让本人读），也不扣站长自己的。信的编号先定好：网络抖一下重发时，这封信已经在了就会被拒，不会加两次 */
+    async sendDawn(uid,n,text=""){
+      if(!user?.isAdmin)throw Error("只有站长能送");
+      if(uid===user.uid||!Number.isSafeInteger(n)||n<1||n>9999)throw Error("送的数量不对");
+      const ref=F.doc(F.collection(db,"inboxes",uid,"letters"));
+      await F.runTransaction(db,async tx=>{
+        tx.set(F.doc(db,"players",uid),{dawn:F.increment(n),dawnId:ref.id},{merge:true});
+        tx.set(ref,{dawn:n,at:F.serverTimestamp(),...(text?{text}:{})});
+      });
     },
     async profile(uid){
       const account=(await F.getDoc(F.doc(db,"users",uid))).data();
@@ -791,6 +802,16 @@ function makeDemo() {
       if (!user || !user.isAdmin) throw new Error("仅站长可写信");
       const box = store.get("inbox_" + to, []);
       box.unshift({ id: uid(), text, at: Date.now() });
+      store.set("inbox_" + to, box.slice(0, 50));
+      mailSubs.forEach((f) => f.to === to && f.cb(store.get("inbox_" + to, [])));
+    },
+    async sendDawn(to, n, text = "") { /* 站长送曙光，跟正式版一样：不扣自己的，对方收到一封信 */
+      if (!user || !user.isAdmin) throw new Error("只有站长能送");
+      if (to === user.uid || !Number.isSafeInteger(n) || n < 1 || n > 9999) throw new Error("送的数量不对");
+      const p = store.get("player_" + to, { crystals: 0, owned: ["lenie"] });
+      store.set("player_" + to, { ...p, dawn: (p.dawn || 0) + n });
+      const box = store.get("inbox_" + to, []);
+      box.unshift({ id: uid(), dawn: n, ...(text ? { text } : {}), at: Date.now() });
       store.set("inbox_" + to, box.slice(0, 50));
       mailSubs.forEach((f) => f.to === to && f.cb(store.get("inbox_" + to, [])));
     },

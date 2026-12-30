@@ -1,7 +1,8 @@
-import {avatar} from "./profile.js?v=1798599664";
-import { newsUnread, newsLetters } from "./news.js?v=1798599664";
-import {h,toast} from "./util.js?v=1798599664";
-import {letterCard} from "./social.js?v=1798599664";
+import {avatar} from "./profile.js?v=1798601018";
+import { newsUnread, newsLetters } from "./news.js?v=1798601018";
+import {h,toast} from "./util.js?v=1798601018";
+import {DAWN} from "./characters.js?v=1798601018";
+import {letterCard} from "./social.js?v=1798601018";
 
 const labels={pending:"等待审批",approved:"已同意",denied:"已拒绝",revoked:"已撤销"};
 const day=86400000;
@@ -93,10 +94,12 @@ export function createMailbox(api,redraw){
       !unavailable&&!reply&&!direct.length&&!news&&(api.mode!=="firebase"||letters)?
         card("✉　暂无邮件","信箱里还没有来信。有新消息时，顶栏邮箱会亮起红点。"):null,
       direct.map(d=>{
-        const title=h("span",{},d.from?"好友来信":"站长来信");
+        const gift=!d.from&&d.dawn; /* 站长送的曙光（只有站长写得进来，规则卡着） */
+        const title=h("span",{},d.from?"好友来信":gift?"站长赠礼":"站长来信");
         if(d.from)api.identity(d.from).then(u=>title.replaceChildren(avatar(api,d.from,u.name)," "+u.name+" · "+(d.amount?"好友赠礼":"好友来信"))).catch(()=>{});
         return letterCard(d,title,h("small",{class:"muted"},new Date(stamp(d)).toLocaleString()),
-          h("p",{style:"white-space:pre-wrap;overflow-wrap:anywhere"},d.amount?"◆ "+d.amount+" 源晶已到账":d.text));
+          gift?h("p",{class:"mail-dawn"},DAWN.icon+" "+gift+" 个"+DAWN.name+"已到账"):null,
+          gift&&!d.text?null:h("p",{style:"white-space:pre-wrap;overflow-wrap:anywhere"},d.amount?"◆ "+d.amount+" 源晶已到账":d.text));
       }),
       api.mode==="firebase"?approval():null);
   }
@@ -137,7 +140,7 @@ export function createMailbox(api,redraw){
     /* 以前是一样一样排队：读完正文→下页面代码→读改动→读存档，每一步都要等一来一回。
        现在四样同时开始，等最慢的那一样就行 */
     const quiet=p=>(p.catch(()=>{}),p);
-    const lorePage=quiet(import("./view-lore.js?v=1798599664"));
+    const lorePage=quiet(import("./view-lore.js?v=1798601018"));
     const pre={overrides:quiet(api.loreOverrides()),me:api.getPlayer().catch(()=>null)};
     try{
       const book=await api.loreBook();

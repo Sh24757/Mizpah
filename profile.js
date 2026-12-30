@@ -1,12 +1,13 @@
-import {friendPanel} from "./friends.js?v=1798599664";
-import {openHeroCard} from "./hero-card.js?v=1798599664";
-import {masTitle} from "./progress.js?v=1798599664";
-import {h,modal,toast} from "./util.js?v=1798599664";
-import {CHARACTERS} from "./characters.js?v=1798599664";
-import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798599664";
-import {ADMIN_ID} from "./firebase-config.js?v=1798599664";
-import {applyCardLook,nameClass,publicLooks} from "./looks.js?v=1798599664";
-import {publicWish,titleOf,relicOf,wishIcon} from "./wish.js?v=1798599664";
+import {friendPanel} from "./friends.js?v=1798601018";
+import {openHeroCard} from "./hero-card.js?v=1798601018";
+import {masTitle} from "./progress.js?v=1798601018";
+import {h,modal,toast} from "./util.js?v=1798601018";
+import {giveDawn} from "./dawn.js?v=1798601018";
+import {CHARACTERS,DAWN} from "./characters.js?v=1798601018";
+import {SKIN_INFO,allSkinsFor,heroOwnedIn} from "./skins.js?v=1798601018";
+import {ADMIN_ID} from "./firebase-config.js?v=1798601018";
+import {applyCardLook,nameClass,publicLooks} from "./looks.js?v=1798601018";
+import {publicWish,titleOf,relicOf,wishIcon} from "./wish.js?v=1798601018";
 
 function seal(uid,name){
   const hue=Array.from(uid).reduce((n,c)=>(n*31+c.codePointAt(0))%360,0);
@@ -57,7 +58,8 @@ export async function openProfile(api,uid,name){
       viewer===uid?h("a",{class:"btn small",href:"#wish",onclick:()=>close()},"星愿与陈列柜"):null,
       viewer!==uid&&(api.mode==="firebase"||api.mode==="demo")&&api.invite?friendPanel(api,uid,name):null,
       api.user.isAdmin&&viewer!==uid&&(api.mode==="firebase"||api.mode==="demo")?
-        h("button",{class:"btn small",onclick:()=>compose(api,uid,name)},"✉ 以站长身份写信"):null].filter(Boolean));
+        h("div",{class:"row"},h("button",{class:"btn small",onclick:()=>compose(api,uid,name)},"✉ 以站长身份写信"),
+          h("button",{class:"btn small",onclick:()=>giveDawn(api,uid,name)},DAWN.icon+" 送"+DAWN.name)):null].filter(Boolean));
     if(!stats){body.append(h("p",{class:"muted"},"资料尚未同步，暂时看不到战绩和收藏。"));return}
     const admin=account.num===ADMIN_ID;
     const heroes=CHARACTERS.filter(c=>heroOwnedIn(stats,c,admin));
