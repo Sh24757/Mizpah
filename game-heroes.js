@@ -1,8 +1,8 @@
-/* 闯关（不死长夜，game.js）里十个后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵、岩谷、梅墨。
+/* 闯关（不死长夜，game.js）里后来加的角色的机制：岩心、潮琳、藤希、尘洛、凯里、高尔德、普利斯、喜灵、岩谷、梅墨、霍纳。
    竞技场（fighter.js）那套是打人的，这里是打怪的版本：数值尽量照竞技场，打怪用不上的地方做了简化。
    game.js 在固定的几个地方问这里（heroKit 返回的对象，没有的方法就跳过）：
    mv / start / next 招式；attack / heavy / heavyUp / skill / release / dodge 按键；tick / state 每帧；
-   hurt / armored / fatal 挨打；melee / dealt 打中；dmg / spd 倍率；rig / rigSt 画人；drawUnder / drawOver / hud 画别的。
+   hurt / armored / fatal 挨打；melee / dealt 打中；swing 挥出去的那一刻；kill 打倒一个；dmg / spd 倍率；rig / rigSt 画人；drawUnder / drawOver / hud 画别的。
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
@@ -18,6 +18,7 @@ import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798606393"; /* 普利
 import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798606393"; /* 藤希的「鹿铃」 */
 import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798606393";
 import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798606393"; /* 梅墨 */
+import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798606393"; /* 霍纳 */
 import { dashPose } from "./moves.js?v=1798606393";
 import { KEEP } from "./cloud.js?v=1798606393";
 import { sfx } from "./sfx.js?v=1798606393";
@@ -36,6 +37,7 @@ export function heroKit(char, A) {
   if (char.joy) return joyKit(char, A);
   if (char.wrath) return wrathKit(char, A);
   if (char.scribe) return scribeKit(char, A);
+  if (char.notch) return notchKit(char, A);
   return null;
 }
 
@@ -928,6 +930,68 @@ function wrathKit(char, A) {
 
 /* ---------------- 梅墨：普攻打中记一页；重击 落笔（书页换成 5 秒多打）；大招 凭记忆重写（最近几秒掉的血写成护盾） ----------------
    闯关里只有自己。掉的血每帧看一次血量记下来（被盾挡掉的不算）；护盾是叠层盾，怪没有真伤，也没有破魔。 */
+/* 霍纳（站出来的人）：数值、规矩都跟竞技场一样（huona.js 的 NOTCH_DEF）：打中两下刻一道，站在旗子圈里一下刻一道，挨打掉一道。打怪这边多一条：打倒一个也算一下，打倒精英、首领直接刻一道 */
+function notchKit(char, A) {
+  const D = notchOf({ char });
+  let n = 0, got = 0, gate = 0, cd = 0, ult = 0, at = -9, flag = null, act = -1, wins = 0, swung = -1;
+  const max = () => (A.m().h_more ? D.max + 2 : D.max), life = () => (A.m().h_land ? D.flagT * 2 : D.flagT), wide = () => (A.m().h_land ? D.flagR * 1.5 : D.flagR);
+  const eff = () => n * (ult > 0 ? D.ultK : 1), me = () => ({ char, notch: { n, ultT: ult } });
+  const inside = () => { const P = A.P(); return !!flag && !flag.back && Math.abs(P.x - flag.x) < wide() && Math.abs(P.y - flag.y) < 210; };
+  function cut(k = 1) { /* 刻一道（几道） */
+    const P = A.P(); if (n >= max() || P.hp <= 0) return; n = Math.min(max(), n + k); at = P.anim; sfx.notch("cut"); A.text(P.x, P.y - 118, n >= max() ? "刻满了" : `刻痕 ${n}`, n >= max() ? "#ffd98a" : "#ff8a62", n >= max());
+  }
+  const count = (k) => { if (n >= max()) return; got += k; if (got >= need()) { got = 0; cut(); } };
+  const need = () => (inside() ? D.ringHits : D.hits), home = () => { flag = null; cd = A.cd(D.flagCd); };
+  return {
+    mv: (name) => (name === "heavy" || name === "pull" || name === "stand" ? notchMv(me(), name) : null),
+    tune: (name, R) => { const M = notchMv(me(), name === "l4" ? "l1" : name, R); return name === "l4" ? { ...M, t: R.t, a0: R.a0, a1: R.a1, rx: R.rx, dmg: R.dmg * 0.8 } : M; },
+    dmg: () => (1 + D.dmg * eff()) * (1 + wins * 0.03),
+    noEn: () => ult > 0, /* 站出来的几秒不攒大招 */
+    start(name, M) { if (name === "pull" && flag && !flag.back) { flag.back = { t: 0, x: flag.x, y: flag.y }; sfx.notch("pull"); } return M; },
+    heavy() { /* 旗在背上就插，插着就拔；还没好就照常普攻 */
+      const P = A.P(); if (P.st === "attack" && ["heavy", "pull", "stand"].includes(P.move)) return true; if (!A.canAct() && P.st !== "attack") return true;
+      if (flag && !flag.back) { if (P.ground) A.startMove("pull"); else A.attack(); return true; }
+      if (cd > 0 || !P.ground) { if (cd > 0) A.text(P.x, P.y - 118, `插旗 ${cd.toFixed(1)}`, "#d8cdb8"); A.attack(); return true; }
+      A.startMove("heavy"); return true;
+    },
+    swing(M) { /* 挥出去的那一刻 */
+      const P = A.P(), S = A.S();
+      if (M.plant) { flag = { x: clamp(P.x + P.face * 40, 30, A.WORLD() - 30), y: P.y, t: 0, back: null }; sfx.notch("plant"); S.shake = Math.max(S.shake, 6); }
+      else if (M.pull) { home(); S.shake = Math.max(S.shake, 6); }
+      else if (M.stand) { if (n < max()) { n = max(); at = P.anim; } got = 0; ult = A.m().h_say ? D.ultT + 4 : D.ultT; S.shake = Math.max(S.shake, 10); A.text(P.x, P.y - 118, "刻满了", "#ffd98a", true); }
+      else if (A.m().h_iron && n >= max() && swung !== P.act) { swung = P.act; A.B().shoot({ k: "blade", x: P.x + P.face * 60, y: P.y - 46, dx: P.face, dy: 0, v: 820, dmg: A.ATK() * 1.1, r: 32, life: 0.5, pierce: 99, kb: 60, col: "#ff8a62", s: 1 }); } /* 天赋·铁与血 */
+    },
+    melee(f, M) { const P = A.P(); void f; if (P.act === act || M.plant || M.pull || M.stand) return; act = P.act; count(1); },
+    kill(f) { const P = A.P(); if (f.elite || f.type === "boss") { if (!(A.m().h_win && P.hp > 0)) return cut(); P.hp = Math.min(P.max, P.hp + Math.round(P.max * 0.08)); if (wins < 10) { wins++; A.text(P.x, P.y - 138, `好胜 攻击 +${wins * 3}%`, "#ffd98a", true); } cut(max()); } else count(1); }, /* 天赋·好胜：打赢硬的，一次刻满 */
+    hurt(dmg) {
+      const P = A.P(), own = inside(); if (own && A.m().h_hold) dmg *= 0.7; /* 天赋·一步不退 */
+      if (!own && !(ult > 0) && dmg > 0) { got = 0; if (n > 0 && !(gate > 0)) { gate = D.gate; n--; at = P.anim; A.text(P.x, P.y - 118, "刻痕 -1", "#e6d7cd"); } }
+      return Math.max(1, Math.round(dmg));
+    },
+    armored: () => { const P = A.P(); return P.st === "attack" && P.move === "stand" && P.t <= P.M.a1; }, /* 往前那一步打不断 */
+    skill() {
+      const P = A.P(), S = A.S(); if (S.over || P.en < 100 || ["hurt", "skill", "aim", "dodge", "plunge"].includes(P.st) || (P.st === "attack" && P.move === "stand")) return true;
+      P.en -= 100; P.ultAt = P.anim; S.flash = 0.12; sfx.skill(char.id); A.text(P.x, P.y - 138, char.skill.name, char.colors.glow, true); A.startMove("stand"); P.enDone = true; P.inv = Math.max(P.inv, 0.3); A.B().ult(); return true;
+    },
+    newMap() { flag = null; },
+    tick(dt) {
+      const P = A.P(); gate = Math.max(0, gate - dt); cd = Math.max(0, cd - dt);
+      if (flag) { flag.t += dt; if (flag.back) { flag.back.t += dt; if (flag.back.t > 0.24) home(); } else if (flag.t >= life()) { flag.back = { t: 0, x: flag.x, y: flag.y }; sfx.notch("pull"); } }
+      if (A.m().h_hold && P.hp > 0 && inside()) P.hp = Math.min(P.max, P.hp + P.max * 0.01 * dt);
+      if (ult > 0) { ult = Math.max(0, ult - dt); if (!(ult > 0)) { n = A.m().h_say ? Math.ceil(n / 2) : 0; got = 0; at = P.anim; A.text(P.x, P.y - 118, A.m().h_say ? "还没说完" : "话说完了", "#e6d7cd"); } } /* 天赋·话还没说完 */
+    },
+    rig: () => ({ win: Math.min(5, n), flag: flagAt({ st: A.P().st, move: A.P().move, t: A.P().t, M: A.P().M, notch: { flag } }) }),
+    drawUnder(ctx, cam) {
+      const P = A.P(); if (flag) { if (!flag.back) drawGround(ctx, flag.x - cam, flag.y, wide(), P.anim, { k: clamp(flag.t / 0.2, 0, 1), left: 1 - flag.t / life(), on: inside() }); drawPlanted(ctx, flag, P.anim, Math.min(5, n), [P.x, P.y - 50], cam); }
+      if (ult > 0 && P.hp > 0) drawStand(ctx, P.x - cam, P.y, P.anim, ult, char.colors.glow, false);
+    },
+    drawOver(ctx, cam) { const P = A.P(); if (ult > 0 && P.hp > 0) drawStand(ctx, P.x - cam, P.y, P.anim, ult, char.colors.glow, true); },
+    hud(ctx, x, y) { /* 左上角：几道刻痕、旗、站出来 */
+      const P = A.P(); ctx.save(); ctx.fillStyle = "rgba(12,10,26,0.72)"; ctx.fillRect(x, y, 11 * max() + 10, 18); drawCuts(ctx, x + 5 + 11 * max() / 2, y + 4.5, n, max(), { h: 9, gap: 11, at: P.anim - at, hot: ult > 0, half: got / need() });
+      const t = ult > 0 ? `站出来 ${ult.toFixed(1)}` : flag && !flag.back ? `${inside() ? "守着旗" : "旗"} ${Math.max(0, life() - flag.t).toFixed(1)}` : cd > 0 ? `插旗 ${cd.toFixed(1)}` : "旗在背上"; ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = ult > 0 ? "#ffd98a" : flag ? "#ffb08a" : "#cfc9e6"; ctx.fillText(t + (wins ? ` · 好胜 +${wins * 3}%` : ""), x + 11 * max() + 18, y + 13); ctx.restore();
+    }
+  };
+}
 function scribeKit(char, A) {
   const K = scribeOf({ char }), W = { char };
   let n = 0, act = -1, pageAt = -9, penT = 0, penK = 0, log = [], last = null, sh = null, shV = 0, sh0 = 5, soak = 0;

@@ -185,7 +185,7 @@ export function poseOf(s, rig) {
   // ---------- 出招 ----------
   const M = s.M;
   // 平滑、像素、优化版：每个角色照自己的武器出招（strikes.js）；手绘人偶在 illustrated-action.js 里用同一份，剧情里的人不走这里
-  const K = hasStrike(ch) && STRIKE_SKINS.has(skinOf(ch)) ? s.st === "attack" && M ? strikeOf(ch, s.move, M, t, { ground: s.ground, mem: rig, anim: an, shotA: s.shotA, bare: s.bare, pow: s.empowered || s.pow, chain: s.chain })
+  const K = hasStrike(ch) && STRIKE_SKINS.has(skinOf(ch)) ? s.st === "attack" && M ? strikeOf(ch, s.move, M, t, { ground: s.ground, mem: rig, anim: an, shotA: s.shotA, bare: s.bare, win: s.win, pow: s.empowered || s.pow, chain: s.chain })
     : s.st === "skill" && ch.autoWave ? strikeOf(ch, "skill", WAVE_M, t, { ground: s.ground, mem: rig, anim: an }) : null : null;
   if (K) strikePose(P, K);
   else if ((s.st === "attack" && M) || (s.st === "skill" && !bow)) {

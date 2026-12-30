@@ -29,6 +29,10 @@ export function drawPole(g, a, b, { px = false, w = 3, pal = FLAG } = {}) {
   g.lineCap = "round"; g.strokeStyle = "#5d4530"; g.lineWidth = w + 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.strokeStyle = pal.wood; g.lineWidth = w - 0.6; g.stroke();
   g.fillStyle = "#6b727d"; g.beginPath(); for (const [d, v] of [[-1, -3], [9.4, 0], [-1, 3]]) { const z = at(d, v); g.lineTo(z[0], z[1]); } g.closePath(); g.fill(); if (!px) { g.fillStyle = pal.iron; g.beginPath(); for (const [d, v] of [[-0.4, -2], [9, 0], [-0.4, 0.3]]) { const z = at(d, v); g.lineTo(z[0], z[1]); } g.closePath(); g.fill(); }
 }
+/* 拿在手里的旗：画在武器的坐标里（手在 (0,18)，杆往 +y 伸），插旗、横扫、举旗都用它。ang：布往哪飘（杆朝上的时候 +x 是身后） */
+export function heldFlag(g, { an = 0, n = 5, ang = -0.3, run = 0.7, flat = false } = {}) {
+  drawFlag(g, { p: [0, 70], q: [0, 45], ang, len: 38, an, run, n, flat }); drawPole(g, [0, -18], [0, 73]);
+}
 /* 插在地上的旗：(x, y) 是地面。grow 0~1 刚插下去时从歪到直，n 红几道 */
 export function plantedFlag(g, x, y, { an = 0, n = 5, grow = 1, face = 1, px = false, flat = false, h = 88 } = {}) {
   g.save(); g.translate(x, y); g.scale(face, 1); g.rotate((1 - grow) * -0.5 + Math.sin(an * 2.2) * 0.012); const top = [0, -h];

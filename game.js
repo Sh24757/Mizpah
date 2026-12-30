@@ -964,7 +964,7 @@ export function createGame(canvas, char, hooks = {}) {
     burst(f.x, f.y - f.h / 2, f.type === "boss" ? "#b59cff" : "#9fbfa8", f.type === "boss" ? 50 : 18, 300);
     if (f.type === "boss") { S.shake = 16; S.slow = 1; p().hp = Math.min(p().max, p().hp + 30); text(p().x, p().y - 140, "+30 生命", "#9ff0b0"); }
     else if (Math.random() < (S.mods.food ? 0.22 : 0.08) * (S.big ? NT.D.drop : 1)) S.orbs = (S.orbs || []).concat({ x: f.x, y: (S.street ? FO.floorAt(f.x, f.y) : GROUND) - 20, life: 9 }); /* 天赋·干粮：更容易掉。困难、归弃掉得少（night.js 的 drop） */
-    B.kill(f);
+    B.kill(f); if (K && K.kill) K.kill(f); /* 霍纳：打倒一个也算 */
     if (S.big) { NT.kill(f); FO.onDeath(f); } /* 天赋进度、连杀；会炸的、会裂的 */
   }
 
@@ -1049,17 +1049,18 @@ export function createGame(canvas, char, hooks = {}) {
       if (P.move === "heavy" && S.mods.w_pierce && !P.pgo && P.t >= M.a0) { P.pgo = true; P.lg = null; P.lungeT = 0.17; P.lungeV = P.face * 1030; } /* 天赋·穿心：刺出去的同时往前冲 */
       if (M.shoot && !P.shot && P.t >= M.a0) { P.shot = true; fireArrow(M); } // 西蒙：到点放箭
       if (active && !M.shoot) {
-        const back = SWIFT ? 10 : 40; // 身后的判定：塞连斯的剑能扫到自己身后一小段
+        const back = M.both ? M.rx : SWIFT ? 10 : 40; /* both：前后一起打（霍纳） */ // 身后的判定：塞连斯的剑能扫到自己身后一小段
         const x0 = P.face > 0 ? P.x - back : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + back;
         const y1 = P.y + (P.move === "air" ? 20 : 0), y0 = P.y - M.ry - (P.move === "air" ? 10 : 0);
         if (S.plats.props) propsBroke(hitProps(S.plats.props, GROUND, x0, x1, y0, y1, P.hitSet)); /* 木箱、水晶、易碎墙 */
+        if (!P.slashed && K && K.swing) K.swing(M); /* 霍纳：旗插进地里、扫出去、站出来 */
         if (S.street) SK.hit(x0, x1, y0, y1, P.hitSet); /* 大钟、弩炮、火盆、火药桶、木箱、墓碑 */
         const pure = !!(K && K.pure && K.pure(M)); /* 岩谷：这一刀是真伤 */
         for (const f of S.foes) {
           if (f.st === "dead" || f.under || P.hitSet.has(f)) continue;
           if (f.x + f.w / 2 > x0 && f.x - f.w / 2 < x1 && f.y > y0 && f.y - f.h < y1) {
             P.hitSet.add(f); if (P.segHits) P.segHits.add(M.multi ? P.hitIdx : 0);
-            hitFoe(f, M.fix != null ? Math.round(M.fix) : ATK() * M.dmg * 2, M.kb, M.up, P.face, P.move === "heavy" || P.move === "counter" || (K && K.pow && K.pow()) ? 2 : P.move === "l3" || P.move === "l4" || !!M.fix || !!M.big, M.cc === false, false, M.fix != null, true, pure); /* fix：固定伤害（高尔德还一矛），天赋照样算 */
+            hitFoe(f, M.fix != null ? Math.round(M.fix) : ATK() * M.dmg * 2, M.kb, M.up, M.both ? Math.sign(f.x - P.x) || P.face : P.face, P.move === "heavy" || P.move === "counter" || (K && K.pow && K.pow()) ? 2 : P.move === "l3" || P.move === "l4" || !!M.fix || !!M.big, M.cc === false, false, M.fix != null, true, pure); /* fix：固定伤害（高尔德还一矛），天赋照样算 */
             healOnHit();
             if (K && K.melee) K.melee(f, M); /* 打中之后：岩心刷新大招、藤希穿背、尘洛偷力、凯里攒人心 */
             if (S.mods.s_stun && P.move === "l3") B.stun(f, 1); /* 天赋·重锤 */
@@ -1674,8 +1675,9 @@ export function createGame(canvas, char, hooks = {}) {
     let fl = null; if (P.hitFlash > 0) { if (po) ctx.filter = "brightness(2.2)"; else { fl = flashOn(ctx, 2.2); ctx = fl.ctx; } } /* 挨打闪白：先画到小图上，整张只过一次滤镜（flash.js） */
     const ultAge = P.ultAt == null ? null : P.anim - P.ultAt;
     if (char.id === "selians" && skinOf(char) !== "art3d" && !P._bloom) drawOathImpact(ctx, ultAge);
+    const KR = char.notch && K && K.rig ? K.rig() : null; /* 霍纳：刻了几道、旗在背上还是手里 */
     const classic = skinOf(char) === "classic", SM = !classic || !hasStrike(char) ? null : P.st === "attack" ? P.M || (P.move && mv(P.move)) : P.st === "skill" && char.autoWave ? WAVE_M : null;
-    const hit = SM ? strikeOf(char, P.st === "skill" ? "skill" : P.move, SM, P.t, { ground: P.ground, classic: true, mem: P.rig || (P.rig = {}), anim: P.anim, shotA: P.shotA, bare: bareHand(P), pow: K && K.hot ? K.hot() : K && K.pow ? K.pow() : false, chain: chains(P) }) : null;
+    const hit = SM ? strikeOf(char, P.st === "skill" ? "skill" : P.move, SM, P.t, { ground: P.ground, classic: true, mem: P.rig || (P.rig = {}), anim: P.anim, shotA: P.shotA, bare: bareHand(P), pow: K && K.hot ? K.hot() : K && K.pow ? K.pow() : false, win: KR ? KR.win : undefined, chain: chains(P) }) : null;
     const G = classic && char.guard ? { C, st: P.st, move: P.move, wallT: K && K.rig && K.rig().guardUp ? 1 : 0, wallDir: 1, face: 1 } : null, front = G && classicShieldFront(G);
     const dash = classic && P.st === "dodge" ? P.dashPose || dashPose(P.face, 0, P.face) : null;
     const pose = hit || (classic ? holdOf(char, P.st === "chase" ? "run" : P.st, { anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, guard: front, bare: bareHand(P), cloud, mem: P.rig || (P.rig = {}), dash: dash && { lean: Math.max(dash.lean, dash.up ? -1 : 0.7), up: dash.up, leg: dash.legA }, cast: ultimatePose(char, P.st, ultAge, P.ground) }) : null);
@@ -1683,7 +1685,7 @@ export function createGame(canvas, char, hooks = {}) {
       if (dash && dash.sy !== 1) ctx.scale(1, dash.sy);
       if (P.st === "dead") { const k = clamp(P.t / 0.4, 0, 1), e = k * (2 - k); ctx.translate(26 * e, 0); ctx.rotate(-1.45 * e); ctx.translate(11 * e, 0); } /* 0.4 秒倒在地上（以前死了还站着） */
       if (hit) strikeFx(ctx, "back", hit, C);
-      classicStrike(ctx, char, C, pose, { vx: P.vx, anim: P.anim, bare: bareHand(P), ready: P.en >= 100, lookBack: !!hit && char.weapon === "bow" && Math.abs(P.shotA || 0) > Math.PI / 2, shieldFront: front, shield: G ? (g, sx, sy, fr) => classicShield(g, G, 0, fr, sx == null ? null : [sx, sy]) : null });
+      classicStrike(ctx, char, C, pose, { ...(KR ? { win: KR.win, flag: KR.flag } : null), vx: P.vx, anim: P.anim, bare: bareHand(P), ready: P.en >= 100, lookBack: !!hit && char.weapon === "bow" && Math.abs(P.shotA || 0) > Math.PI / 2, shieldFront: front, shield: G ? (g, sx, sy, fr) => classicShield(g, G, 0, fr, sx == null ? null : [sx, sy]) : null });
       if (hit) strikeFx(ctx, "front", hit, C);
     } else if (classic) { // 经典皮肤：旧版动作
     let lean = 0, bob = 0, legA = 0, armA = -0.4;
