@@ -1734,3 +1734,23 @@ body:has(.night-fs > .overlay:not([hidden])) .toast { bottom: auto; top: calc(10
 /* ===== 联机延迟（view-arena.js）===== */
 .net-ms { padding: 3px 9px; border-radius: 9px; background: rgba(10,8,22,.55); font-size: 12px; font-variant-numeric: tabular-nums; color: #9ff0b0; }
 .net-ms.mid { color: #ffd27a; } .net-ms.bad { color: #ff9aa8; }
+
+/* ===== 乱斗：奖杯送边框、竖屏结算（2026-12-30）===== */
+.look-card[data-frame=cupsilver] { background: linear-gradient(135deg, #f4f8ff, #7d8fb0 30%, #ffffff 52%, #8fa0c0 74%, #e6eefc); box-shadow: 0 0 0 1px #dbe6f7, 0 0 16px rgba(190,215,255,.45); }
+.look-card[data-frame=cupgold] { background: conic-gradient(from var(--cg, 0deg), #ffe88a, #b8741a, #fff6c8, #d8922a, #ffe88a, #a8620e, #ffe88a); box-shadow: 0 0 0 1px #ffd86a, 0 0 22px rgba(255,200,80,.5); animation: cup-gold 7s linear infinite; }
+@property --cg { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes cup-gold { to { --cg: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .look-card[data-frame=cupgold] { animation: none; } }
+.bl-me[role=button] { cursor: pointer; } .bl-next { font-size: 12px; font-weight: 700; color: #ffe27a; white-space: nowrap; line-height: 1.2; }
+.bl-giftrow { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 12px; align-items: center; margin: 12px 0; } .bl-giftrow .look-card { min-width: 0; margin: 0; } .bl-giftrow .look-card-in { padding: 12px 6px; min-height: 0; text-align: center; font-size: 14px; } .bl-giftrow > div:last-child { display: grid; gap: 3px; } .bl-giftrow b { font-size: 16px; } .bl-giftrow small { font-size: 13px; color: #d8d0ff; }
+.bl-giftbar { height: 8px; border-radius: 5px; background: rgba(23,17,58,.62); overflow: hidden; } .bl-giftbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd24a, #fff3b8); }
+@media (orientation: portrait) {
+  /* 人像拿走能给的全部高度；队友的数字、奖杯、成绩压成矮矮的几行 */
+  .bl-result:not(.mo-result), .bl-result.solo:not(.mo-result) { grid-template: "title" auto "spot" minmax(38vh, 1fr) "names" auto "sum" auto "foot" auto / minmax(0, 1fr); gap: 8px; }
+  .bl-result:not(.mo-result) .bl-title { padding-top: 0; } .bl-result:not(.mo-result) .bl-title h1 { font-size: 44px; line-height: 1.05; } .bl-result:not(.mo-result) .bl-title b { font-size: 16px; margin-top: 2px; }
+  .bl-result:not(.mo-result) .bl-names { gap: 6px; } .bl-result:not(.mo-result) .bl-names > div { padding: 7px 3px 4px; border-width: 2.5px; } .bl-result:not(.mo-result) .bl-names b { font-size: 14px; line-height: 1.2; } .bl-result:not(.mo-result) .bl-names small { flex-direction: row; justify-content: center; gap: 0 7px; font-size: 11px; line-height: 1.3; }
+  .bl-result:not(.mo-result) .bl-sum { gap: 7px; } .bl-result:not(.mo-result) .bl-gain { padding: 4px 6px; border-width: 2.5px; } .bl-result:not(.mo-result) .bl-gain b { font-size: 21px; } .bl-result:not(.mo-result) .bl-gain .bl-i { width: 28px; height: 28px; }
+  .bl-result:not(.mo-result) .bl-tiles { gap: 6px; } .bl-result:not(.mo-result) .bl-tiles > div { padding: 4px 2px; } .bl-result:not(.mo-result) .bl-tiles b { font-size: 17px; line-height: 1.2; } .bl-result:not(.mo-result) .bl-tiles small { font-size: 11px; }
+  .bl-result:not(.mo-result) .bl-foot { flex-wrap: nowrap; gap: 8px; } .bl-result:not(.mo-result) .bl-foot .bl-btn { min-height: 50px; font-size: 17px; padding: 0 4px; white-space: nowrap; } .bl-result:not(.mo-result) .bl-foot .bl-btn.go { min-height: 50px; font-size: 19px; }
+  .bl-result .bl-paid:empty { display: none; }
+}

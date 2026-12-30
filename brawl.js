@@ -60,7 +60,7 @@ export function createBrawl(canvas, o) {
     const ids = Object.keys(BRAWL_MAPS).filter((k) => BRAWL_MAPS[k].mode === mode), M = makeMap(ids.includes(o.map) ? o.map : ids[Math.floor(Math.random() * ids.length)], Math.random() < 0.5);
     S = { mode, team, rule: RULE, M, units: [], minions: [], shots: [], zones: [], fx: [], parts: [], texts: [], jobs: [], items: [], props: [], feed: [], broke: [], time: 0, left: RULE.time, wait: 3, beat: 9, halt: 0, shake: 0, red: 0, over: null, aim: null, banner: null, eye: null, score: [0, 0], hold: null, mineT: 1, ball: null, extra: false, fog: null };
     const mine = KITS[(o.char || {}).id] ? o.char : CHARACTERS[0], others = o.foes ? o.foes.map((id) => CHARACTERS.find((c) => c.id === id)) : shuffle(CHARACTERS.filter((c) => KITS[c.id] && c.id !== mine.id));
-    if (team) { const up = M.spawns.slice(0, 3), low = shuffle(M.spawns.slice(3)); low.forEach((at, i) => S.units.push(unit(i, i ? others[i - 1] : mine, at, 0, i === 0, BRAWL_LEVELS.normal))); up.forEach((at, i) => S.units.push(unit(3 + i, others[(2 + i) % others.length], at, 1, false, L))); }
+    if (team) { const up = M.spawns.slice(0, 3), low = shuffle(M.spawns.slice(3)); low.forEach((at, i) => S.units.push(unit(i, i ? others[i - 1] : mine, at, 0, i === 0, i ? L : BRAWL_LEVELS.normal))); up.forEach((at, i) => S.units.push(unit(3 + i, others[(2 + i) % others.length], at, 1, false, L))); }
     else shuffle(M.spawns).forEach((at, i) => S.units.push(unit(i, i ? others[(i - 1) % others.length] : mine, at, i, i === 0, L)));
     if (!o.sim) for (const u of S.units) watchHp(u, 40);
     for (const c of M.crates) S.props.push({ kind: "crate", team: -1, x: c.x, y: c.y, X: c.X, Y: c.Y, r: 27, hp: 3000, max: 3000, shakeT: 0 }); for (const s of M.safes) S.props.push({ kind: "safe", team: s.team, x: s.x, y: s.y, X: s.X, Y: s.Y, r: 34, hp: LAMP, max: LAMP, lag: LAMP, shakeT: 0, warn: -9 });
@@ -213,6 +213,14 @@ export function createBrawl(canvas, o) {
     const u = me(), i = team ? 1 - win : place - 1, pay = Math.round((team ? PAY.team : PAY.solo)[i] * L.pay), cup = (team ? CUPS.team : CUPS.solo)[i], side = S.units.filter((q) => !team || q.team === (win < 0 ? 1 - u.team : u.team)), star = side.slice().sort((p, q) => worth(q) - worth(p))[0];
     return { mode, map: S.M.name, win, rank: place, total: S.units.length, reward: pay, cups: cup > 0 ? Math.max(1, Math.round(cup * L.cup)) : cup, kills: u.kills, deaths: u.deaths, dealt: Math.round(u.dealt), healed: Math.round(u.healed), lights: u.lights, goals: u.goals, time: Math.round(S.time), score: mode === "lamp" ? lampLeft().map((v) => (v > 0 ? Math.max(1, Math.round(100 * v)) : 0)) : S.score.slice(), star: team ? star.id : -1, winner: "", by: "", fog: false,
       units: S.units.map((q) => ({ id: q.id, char: q.char.id, skin: q.skin, name: q.name, me: q.me, team: q.team, kills: q.kills, deaths: q.deaths, dealt: Math.round(q.dealt), healed: Math.round(q.healed), goals: q.goals })) };
+  }
+  /* 打到一半走人（退出、重开、回大厅）：奖杯照走的那一刻算，不然快输了退出就不扣。求生：现在还剩几个人，就算第几名；3 对 3：领先算平，不然算输。源晶不给。
+     开打不到 5 秒、测试用的不算 */
+  function leftNow() {
+    if (!S || S.over || o.sim || S.wait > 0 || S.time < 5) return null; const u = me(); let r;
+    if (!team) { const place = S.units.filter((q) => !q.dead).length; r = result(place === 1 ? 1 : place <= 4 ? 0 : -1, place); r.by = ""; r.winner = ""; }
+    else { const [a, b] = mode === "lamp" ? lampLeft() : S.score; r = result((u.team ? b - a : a - b) > 0 ? 0 : -1, 0); }
+    return { ...r, reward: 0, quit: true };
   }
   function endSolo(place, by) {
     if (S.over || !place) return; const u = me(), left = S.units.filter((q) => !q.dead), d = result(place === 1 ? 1 : place <= 4 ? 0 : -1, place); d.by = by && by !== u ? by.name : ""; d.fog = place > 1 && !by; d.winner = place > 1 && left.length === 1 ? left[0].name : ""; S.over = { win: place === 1 ? 1 : -1, t: 0, sent: false, data: d };
@@ -418,12 +426,13 @@ export function createBrawl(canvas, o) {
     dash: dashTo,
     preview(kind, vec) { if (!S) return; const q = kind && me().K.aim[kind === "sup" ? "sup" : "atk"]; S.aim = kind && !S.over ? { kind, vec: vec && Math.hypot(vec[0], vec[1]) > 0.2 ? [vec[0] * q.r, vec[1] * q.r] : null } : null; },
     setPaused(v) { paused = v; letGo(); input.mx = input.my = 0; }, setSpeed(k) { speed = k; }, setQuiet(v) { quiet = v; }, onOver(fn) { overFn = fn; }, /* onOver：我倒下以后，剩下的人打完了，告诉页面谁站到最后 */
+    leaving() { const r = leftNow(); return r && { cups: r.cups, rank: r.rank }; }, /* 现在退出，奖杯会怎么算（暂停菜单写给人看）；还不算的返回 null */
     lineup: () => (S ? S.units.map((u) => ({ id: u.char.id, skin: u.skin, name: u.name, team: u.team, me: u.me })) : []), info: () => (S ? { mode, map: S.M.name } : null), /* 进场画面用：都有谁、哪张场地 */
     setHidden(v) { hidden = v; if (!v && V) V.jump(); }, /* 不画，只算：结算页开着的时候 */
     get supReady() { return !!S && me().charge >= me().K.need; },
     /* 手机按键用：每个招好了几成 */
     status() { if (!S) return null; const u = me(), again = !!(u.cane && !u.cane.used && u.K.again); return { over: !!S.over, atk: u.ammo >= 1 ? 1 : u.reloadT / u.K.reload, ammo: u.ammo, max: u.K.ammo, dash: again ? 1 : clamp(1 - u.dashCd / u.dashMax, 0, 1), cd: again ? 0 : u.dashCd, again, ball: !!(S.ball && S.ball.by === u), sup: u.sealT > 0 ? 0 : clamp(u.charge / u.K.need, 0, 1) }; },
-    destroy() { if (!alive) return; alive = false; if (S && S.over && !S.over.sent) { S.over.sent = true; o.hooks && o.hooks.onEnd && o.hooks.onEnd(S.over.data, true); } /* 结算还没出来就走了：奖励照发 */ cancelAnimationFrame(raf); if (o.sim) return; removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", letGo); document.removeEventListener("visibilitychange", onVis); canvas.removeEventListener("pointerdown", md); removeEventListener("pointermove", mm); removeEventListener("pointerup", mu); canvas.removeEventListener("contextmenu", cm); V.destroy(); },
+    destroy() { if (!alive) return; alive = false; if (S && S.over && !S.over.sent) { S.over.sent = true; o.hooks && o.hooks.onEnd && o.hooks.onEnd(S.over.data, true); } /* 结算还没出来就走了：奖励照发 */ else { const r = leftNow(); if (r && o.hooks && o.hooks.onEnd) o.hooks.onEnd(r, true); } cancelAnimationFrame(raf); if (o.sim) return; removeEventListener("keydown", kd); removeEventListener("keyup", ku); removeEventListener("blur", letGo); document.removeEventListener("visibilitychange", onVis); canvas.removeEventListener("pointerdown", md); removeEventListener("pointermove", mm); removeEventListener("pointerup", mu); canvas.removeEventListener("contextmenu", cm); V.destroy(); },
     _: { E, tick: (dt) => update(dt), draw: (dt = 1 / 60) => V && V.draw(S, dt, dt), get V() { return V; } } /* 测试用 */
   };
   if (!o.sim) { last = performance.now(); raf = requestAnimationFrame(loop); } return api;

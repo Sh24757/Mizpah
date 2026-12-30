@@ -16,7 +16,7 @@ export function publicStats(p={},full=true){ /* full：带上账号等级和熟�
   const look=(v,ok,fb)=>typeof v==="string"&&ok.includes(v)?v:fb;
   const out={...base,lv:Number.isSafeInteger(p.lv)?Math.max(1,Math.min(50,p.lv)):1,mas,ld:n(p.loginDays,100000),ls:n(p.loginStreak,100000)};
   /* 默认装扮不写进公开名片：线上规则还没加上 cf/cb/nc 时，没换装的人名片同步不会被拒 */
-  const cf=look(p.cf||(p.lookSel&&p.lookSel.frame),["plain","silver","laurel","glass","abyss"],"plain");
+  const cf=look(p.cf||(p.lookSel&&p.lookSel.frame),["plain","silver","laurel","glass","abyss","cupsilver","cupgold"],"plain");
   const cb=look(p.cb||(p.lookSel&&p.lookSel.bg),["night","mist","lake","ember","galaxy"],"night");
   const nc=look(p.nc||(p.lookSel&&p.lookSel.name),["plain","stardust","amber","crimson","jade","aurora"],"plain");
   if(cf!=="plain")out.cf=cf; if(cb!=="night")out.cb=cb; if(nc!=="plain")out.nc=nc;

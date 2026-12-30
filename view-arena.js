@@ -265,7 +265,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
         if (!fs.isConnected || L.page !== "enter") return; const me = L.char; let page = null;
         const G = arena = createBrawl(canvas, { char: me, myName, ...q, touch: touch(), hooks: {
           onEnd: (r, gone) => { /* gone：结算还没出来人就走了，源晶和奖杯照存 */
-            const paid = brawlPay(api, r, me.id); paid.then(() => grantXP(api, { chars: [me.id], mode: "brawl", won: r.mode === "solo" ? r.rank <= 3 : r.win > 0 })); if (gone) return;
+            const paid = brawlPay(api, r, me.id); if (r.quit) { paid.then((t) => { if (api.user) toast(t || (r.cups ? `中途退出，奖杯 ${r.cups > 0 ? "+" : ""}${r.cups}` : "中途退出，奖杯不变")); if (L.page === "home") L.home(); }); return; } /* 打到一半走人：按当时名次算奖杯，没有源晶和经验 */ paid.then(() => grantXP(api, { chars: [me.id], mode: "brawl", won: r.mode === "solo" ? r.rank <= 3 : r.win > 0 })); if (gone) return;
             const open = () => { fs.classList.remove("watching"); G.setQuiet(true); G.setHidden(true); page = L.result(r, { paid, again: () => go(last), watch: () => { fs.classList.add("watching"); G.setHidden(false); G.setQuiet(false); } }); }; open();
             G.onOver((name) => { if (arena !== G) return; page.done(name); if (fs.classList.contains("watching")) open(); }); /* 看完了：结算页再出来，写上谁赢了 */
           } } });
@@ -274,7 +274,7 @@ export async function viewArena({ api, $view, setCleanup }, sub) {
     };
     try { L = brawlLobby(fs, canvas, { api, char: ownOr(char.id), name: myName, touch: touch(), onChar: (c) => { char = padChar = c; saveMyChar(c.id); }, play: go, setting, leave: stop, quit: () => { location.hash = "#arena"; } }); }
     catch (e) { console.warn("开不了 3D", e); show("这个浏览器开不了 3D", ["长夜乱斗是 3D 的。换新一点的 Chrome、Edge 或者 Safari 打开就行。", "本来用的就是它们的话，看看浏览器设置里的「硬件加速」是不是关了。"], [exit()]); return; }
-    bye = () => { L.close(); closeStage(); }; moreMenu = () => [h("button", { class: "btn", onclick: () => go(last) }, "重开"), h("button", { class: "btn", onclick: () => { stop(); L.home(); } }, "回大厅")];
+    bye = () => { L.close(); closeStage(); }; moreMenu = () => [(() => { const q = arena && arena.leaving && arena.leaving(); return q ? h("p", { class: "muted", style: "flex-basis:100%;margin:0;font-size:14px", text: `现在重开或退出：${q.rank ? `算第 ${q.rank} 名，` : ""}奖杯 ${q.cups >= 0 ? "+" : ""}${q.cups}，没有源晶` }) : null; })(), h("button", { class: "btn", onclick: () => go(last) }, "重开"), h("button", { class: "btn", onclick: () => { stop(); L.home(); } }, "回大厅")];
     L.home(); return;
   }
 
