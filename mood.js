@@ -114,7 +114,7 @@ export async function buyMood(id) {
     if (moodOwned(id) || (Array.isArray(w.player.moods) && w.player.moods.includes(moodKey(id)))) {
       loadMoodSave(w.player); return null;
     }
-    const r = await spendGems(api, item.price, (p) => ({
+    const r = await spendGems(api, item.price, (p) => (Array.isArray(p.moods) && p.moods.includes(moodKey(id)) ? null : {
       moods: cleanOwned([...(p.moods || []), moodKey(id)]),
       moodSel: id
     }));

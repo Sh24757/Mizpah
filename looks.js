@@ -186,6 +186,7 @@ export async function buyLook(kind, id) {
       loadLookSave(w.player); return null;
     }
     const r = await spendGems(api, item.price, (p) => {
+      if (Array.isArray(p.looks) && p.looks.includes(lookKey(kind, id))) return null;
       const looks = cleanOwned([...(p.looks || []), lookKey(kind, id)]);
       const lookSel = cleanSel(p.lookSel);
       if (kind !== "glass") lookSel[kind] = id;

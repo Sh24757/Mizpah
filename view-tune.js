@@ -1,7 +1,8 @@
 /* 站长编辑（#tune，2026-12-29，站长：「给我站长权限我可以自己修改价格。反正只要是数字我就能修改，当然还有简介，角色简介之类的」）。
    改好点保存，存进数据库（backend.js 的 saveTune），玩家那边读到就换上（tune.js）。每一项叫什么、能填多少在 tune-map.js。
-   没保存的改动放在 draft 里，在几页之间来回看不会丢。 */
-import { h, toast } from "./util.js?v=1798579963";
+   没保存的改动放在 draft 里，在几页之间来回看不会丢；这台设备上也记一份（KEEP），刷新、关掉网页再回来还在。
+   没存就离开：站内换到别的页会弹窗问，关网页时浏览器自己会问。 */
+import { h, toast, modal } from "./util.js?v=1798579963";
 import { CHARACTERS, CLASS_OF, CURRENCY, DAWN, costOf } from "./characters.js?v=1798579963";
 import { defaultOf, saved, take, okValue } from "./tune.js?v=1798579963";
 import { SKIN_INFO, SKIN_PRICE, allSkinsFor, skinTexts } from "./skins.js?v=1798579963";
@@ -54,12 +55,29 @@ body:has(.tn-page) .yl{display:none}
 .tn-old{background:#3a2d12;border-radius:10px;padding:9px 11px;margin-top:8px;font-size:13px;line-height:1.6}
 .tn-old b{color:var(--gold)}
 .tn-old .btn{margin-top:7px;display:block}
+.tn-find{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px;margin:0 0 8px}
+.tn-find input{width:100%}
+.tn-hit{margin:0 0 14px}
+.tn-hit>a{display:inline-block;padding:4px 0;font-size:14px}
+.tn-hit .tn-box{margin:4px 0 0}
+.tn-hit .tn-row:first-child{border-top:0}
 .tn-bar{position:fixed;z-index:38;left:0;right:0;bottom:0;background:var(--bg2);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center}
 .tn-bar span{flex:0 1 300px;font-size:14px;line-height:1.4}
 .tn-bar .btn{white-space:nowrap;min-height:42px}
 `;
 
-let draft = {}; /* { 全名: 新值，null = 恢复默认 } */
+const KEEP = "msj_tune_draft";
+let draft = (() => { try { const m = JSON.parse(localStorage.getItem(KEEP) || "{}"); return m && typeof m === "object" && !Array.isArray(m) ? m : {}; } catch (_) { return {}; } })(); /* { 全名: 新值，null = 恢复默认 } */
+const keepDraft = () => { try { Object.keys(draft).length ? localStorage.setItem(KEEP, JSON.stringify(draft)) : localStorage.removeItem(KEEP); } catch (_) {} };
+const unsaved = () => Object.keys(draft).length + bad.size;
+/* 关网页、刷新：还有没存的，让浏览器问一句（手机上有的浏览器不问，所以上面还记了一份） */
+addEventListener("beforeunload", (e) => { if (unsaved()) { e.preventDefault(); e.returnValue = ""; } });
+/* 换到站内别的页：弹窗问一句。编辑页自己的几页之间不问 */
+function askLeave(back) {
+  if (!unsaved() || /^#\/?tune/.test(location.hash)) return;
+  const close = modal(h("h3", { text: `还有 ${unsaved()} 处改了没存` }), h("p", { class: "muted", text: "现在玩家看到的还是旧的。先放着的话，这台设备上会记着，下次打开站长编辑还在。" }),
+    h("div", { class: "row" }, twice("btn ghost", "不要了", "再点一次，不要了", () => { draft = {}; bad.clear(); keepDraft(); close(); }), h("button", { class: "btn", onclick: () => close() }, "先放着"), h("button", { class: "btn solid", onclick: () => { close(); location.hash = back; } }, "回去保存")));
+}
 const bad = new Map(); /* 填错了还没改好的：全名 → { why, text }，有就不让存 */
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const base = () => saved(); /* 已经存好的 */
@@ -71,16 +89,18 @@ function put(key, v) {
 }
 const heroName = (c) => c.name.replace("最初的", "");
 /* 点两次才算的按钮，跟网站别处买东西一样 */
-const twice = (cls, t, sure, go, off) => { const b = h("button", { class: cls, type: "button", disabled: !!off, onclick: () => { if (b.dataset.sure) return go(); b.dataset.sure = "1"; b.textContent = sure; } }, t); return b; };
+function twice(cls, t, sure, go, off) { const b = h("button", { class: cls, type: "button", disabled: !!off, onclick: () => { if (b.dataset.sure) return go(); b.dataset.sure = "1"; b.textContent = sure; } }, t); return b; }
 const priceSay = (v) => costOf(v).say;
 
+let find = ""; /* 搜的字：点进结果那一页再回来还在 */
 export async function viewTune({ api, $view, setCleanup }, r) {
   skinTexts();
+  for (const k in draft) { const d = defaultOf(k), v = draft[k] === null ? d : draft[k]; if (d === undefined || !okValue(k, v, d) || same(v, lived(k))) delete draft[k]; } /* 上次记下的：那一项后来被删了、或者已经是这个数了，就不留 */
   const where = r.replace(/^tune-?/, "");
   const c = CHARACTERS.find((x) => "h-" + x.id === where);
   const page = h("div", { class: "tn-page" }), bar = h("div", { class: "tn-bar", hidden: true });
   $view.append(h("style", { text: CSS }), page, bar);
-  setCleanup(() => {});
+  { const back = "#" + r; setCleanup(() => setTimeout(() => askLeave(back), 0)); } /* 换页时会先收掉旧弹窗，等它收完再弹 */
   const rows = []; /* 这一页上每一行：重看一遍自己的提醒 */
 
   /* ---------- 底下的保存条 ---------- */
@@ -89,7 +109,7 @@ export async function viewTune({ api, $view, setCleanup }, r) {
     const n = Object.keys(draft).length; bar.hidden = !n && !bad.size;
     const go = h("button", { class: "btn solid", disabled: saving || !!bad.size || !n, onclick: save }, saving ? "正在存…" : "保存，让玩家看到");
     bar.replaceChildren(h("span", { text: bad.size ? `有 ${bad.size} 处填得不对，改好才能存` : `改了 ${n} 处，还没存` }),
-      twice("btn ghost", "不要了", "再点一次，不要了", () => { draft = {}; bad.clear(); draw(); }, saving), go);
+      twice("btn ghost", "不要了", "再点一次，不要了", () => { draft = {}; bad.clear(); keepDraft(); draw(); }, saving), go);
   }
   async function save() {
     if (saving || bad.size) return;
@@ -101,7 +121,7 @@ export async function viewTune({ api, $view, setCleanup }, r) {
       toast(api.mode === "demo" ? "存在这台设备上了（没连上服务器，玩家看不到）" : "存好了。玩家没在打的马上换上，正在打的下一局换");
     } catch (e) { saving = false; paintBar(); toast("没存上：" + (api.errText ? api.errText(e) : e.message)); }
   }
-  const touched = () => { paintBar(); for (const f of rows) f(); };
+  const touched = () => { keepDraft(); paintBar(); for (const f of rows) f(); };
 
   /* ---------- 一行 ---------- */
   function shell(key, label, tip, input, was, extra) {
@@ -119,6 +139,7 @@ export async function viewTune({ api, $view, setCleanup }, r) {
   /* 数字。about：说明里要是还写着旧的数，在下面提醒：[[全名, 叫什么], …] */
   function numRow(key, label, kind, min, max, tip, about) {
     const d = defaultOf(key); if (typeof d !== "number") return null;
+    if (listing) return { key, label, make: () => numRow(key, label, kind, min, max, tip, about) };
     const inp = h("input", { inputmode: "decimal", autocomplete: "off", "aria-label": label, class: max >= 10000 ? "wide" : null }), old = h("div", {});
     const row = shell(key, label, [tip, kind === "hits" || kind === "full" ? "" : `${min}～${max}`].filter(Boolean).join("，"), h("div", { class: "tn-in" }, inp, h("span", { text: UNIT[kind] || "" })), () => `默认 ${show(kind, d)}${UNIT[kind] ? " " + UNIT[kind] : ""}`, old);
     row._fill = () => { const b = bad.get(key); inp.value = b ? b.text : show(kind, val(key)); };
@@ -144,6 +165,7 @@ export async function viewTune({ api, $view, setCleanup }, r) {
   /* 能选源晶、曙光的价格 */
   function costRow(key, label, tip) {
     const d = defaultOf(key); if (d === undefined) return null;
+    if (listing) return d && d.quest ? null : { key, label, make: () => costRow(key, label, tip) };
     if (d && d.quest) return h("div", { class: "tn-row" }, h("div", { class: "tn-line" }, h("label", {}, label), h("span", { class: "muted", text: "做任务拿，不卖" })));
     const inp = h("input", { inputmode: "numeric", autocomplete: "off", "aria-label": label + "的价格", class: "wide" });
     const sel = h("select", { "aria-label": label + "收什么" }, h("option", { value: "gem" }, CURRENCY.name), h("option", { value: "dawn" }, DAWN.name));
@@ -160,6 +182,7 @@ export async function viewTune({ api, $view, setCleanup }, r) {
   /* 字 */
   function textRow(key, label) {
     const d = defaultOf(key); if (typeof d !== "string") return null;
+    if (listing) return { key, label, text: true, make: () => textRow(key, label) };
     const long = d.length > 14, inp = long ? h("textarea", { class: "long", rows: String(Math.min(12, Math.max(3, Math.ceil(val(key).length / 19)))), "aria-label": label }) : h("input", { class: "long txt", "aria-label": label });
     const row = shell(key, label, "", inp, () => (long ? "跟默认的不一样" : "默认「" + d + "」"));
     row._fill = () => { const b = bad.get(key); inp.value = b ? b.text : val(key); };
@@ -170,12 +193,13 @@ export async function viewTune({ api, $view, setCleanup }, r) {
     });
     row._fill(); fills.set(key, row._fill); return row;
   }
-  const box = (title, open, ...kids) => { const k = kids.flat(9).filter(Boolean); return k.length ? h("details", { class: "tn-box", open }, h("summary", { text: title }), k) : null; };
+  let listing = false; /* 搜索用：真的时候，下面各页不画，只交出「有哪些项」 */
+  const box = (title, open, ...kids) => { const k = kids.flat(9).filter(Boolean); if (listing) return k.filter((x) => x.make).map((x) => ({ ...x, box: title })); return k.length ? h("details", { class: "tn-box", open }, h("summary", { text: title }), k) : null; };
   const has = (at) => [...new Set([...Object.keys(base()), ...Object.keys(draft)])].some((k) => at.some((a) => k.startsWith(a)) && !same(val(k), defaultOf(k)));
 
   /* ---------- 各页 ---------- */
   const onlyOne = (k) => CHARACTERS.filter((x) => allSkinsFor(x, true).includes(k)).length === 1; /* 一个角色专属的皮肤 */
-  function heroPage() {
+  function heroPage(c) {
     const at = `hero.${c.id}.`, about = HERO_TEXT.filter(([p]) => /desc$/i.test(p)).map(([p, n]) => [at + p, n]);
     const nums = (list) => (list || []).map(([p, n, k, a, z, tip]) => numRow(at + p, n, k, a, z, tip, about));
     const free = !costOf(defaultOf("price.hero." + c.id)).n;
@@ -229,20 +253,47 @@ export async function viewTune({ api, $view, setCleanup }, r) {
     return ["别的", "#tune"];
   };
 
+  /* ---------- 搜索 ---------- 角色、皮肤、数值的名字都能搜，几个词用空格隔开；也搜得到说明里的字 */
+  let index = null;
+  const allRows = () => {
+    if (index) return index; listing = true;
+    try {
+      index = [...CHARACTERS.map((x) => ["#tune-h-" + x.id, heroName(x), () => heroPage(x)]), ...Object.entries(PAGES).map(([k, [n, , make]]) => ["#tune-" + k, n, make])]
+        .flatMap(([href, page, make]) => [make()].flat(9).filter((x) => x && x.make).map((x) => ({ ...x, href, page, name: `${page} ${x.box || ""} ${x.label}`.toLowerCase() })));
+    } finally { listing = false; }
+    return index;
+  };
+  function hits(q) {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean), all = allRows(), by = all.filter((x) => words.every((w) => x.name.includes(w)));
+    const more = all.filter((x) => x.text && !by.includes(x) && words.every((w) => x.name.includes(w) || String(val(x.key)).toLowerCase().includes(w)));
+    const L = [...by, ...more], seen = new Set(), one = L.filter((x) => !seen.has(x.key) && seen.add(x.key)); /* 同一项在两页都有的只列一次 */
+    if (!one.length) return [h("p", { class: "muted", text: "没搜到。换个词试试，比如角色名、皮肤名、「冷却」「价格」。" })];
+    const of = new Map(); for (const x of one.slice(0, 40)) { const k = x.href + "|" + (x.box || ""); (of.get(k) || of.set(k, []).get(k)).push(x); }
+    return [...[...of.values()].map((g) => h("div", { class: "tn-hit" }, h("a", { href: g[0].href }, `${g[0].page}${g[0].box ? " · " + g[0].box : ""} ›`), h("div", { class: "tn-box" }, g.map((x) => x.make())))),
+      one.length > 40 ? h("p", { class: "muted", text: `一共 ${one.length} 项，这里只列前 40 项。再加一个词会更准。` }) : null].filter(Boolean);
+  }
+  function findBox(rest) {
+    const out = h("div", {}), inp = h("input", { type: "search", placeholder: "搜：角色、皮肤、价格、冷却…", "aria-label": "搜索要改的项", value: find, autocomplete: "off" });
+    const go = () => { find = inp.value.trim(); rest.hidden = !!find; rows.length = 0; fills.clear(); out.replaceChildren(...(find ? hits(find) : [])); touched(); };
+    let t = null; inp.addEventListener("input", (e) => { clearTimeout(t); if (!e.isComposing) t = setTimeout(go, 160); }); inp.addEventListener("compositionend", () => { clearTimeout(t); t = setTimeout(go, 60); });
+    if (find) go(); return [h("div", { class: "tn-find" }, inp), out];
+  }
+
   function draw() {
     rows.length = 0; fills.clear();
     const openNow = new Set([...page.querySelectorAll("details[open]")].map((d) => d.firstChild.textContent)), first = !page.firstChild;
-    const P = PAGES[where], kids = c ? heroPage() : P ? P[2]() : [
+    const P = PAGES[where], kids = c ? heroPage(c) : P ? P[2]() : home([
       h("p", { class: "muted", text: "改好点保存，玩家那边就换上新的，不用改代码。只有站长账号能存。" }),
       changedList(), h("h3", { text: "角色", style: "margin-top:22px" }),
       h("div", { class: "tn-nav" }, CHARACTERS.map((x) => h("a", { href: "#tune-h-" + x.id, class: has([`hero.${x.id}.`, `price.hero.${x.id}`, `skinText.${x.id}:`]) ? "has" : null }, heroName(x), h("small", { text: CLASS_OF[x.id] || "" })))),
       h("h3", { text: "别的" }), h("div", { class: "tn-nav" }, Object.entries(PAGES).map(([k, [n, at]]) => h("a", { href: "#tune-" + k, class: has(at) ? "has" : null }, n))),
-      h("p", { class: "muted", text: "在这里改不了：角色的名字和职业、招式动作的快慢、长夜乱斗和长夜争锋里的数值、剧情。这些跟画面和规则连在一起，要改代码。" })];
+      h("p", { class: "muted", text: "在这里改不了：角色的名字和职业、招式动作的快慢、长夜乱斗和长夜争锋里的数值、剧情。这些跟画面和规则连在一起，要改代码。" })]);
     page.replaceChildren(...[c || P ? h("a", { class: "linkish", href: "#tune", style: "display:inline-block;padding:6px 0 10px" }, "← 站长编辑") : null,
       h("div", { class: "page-head" }, h("h2", { text: c ? heroName(c) : P ? P[0] : "站长编辑" })),
       api.mode === "demo" ? h("p", { class: "tn-err", text: "现在没连上服务器，改的只存在这台设备上。" }) : null, ...kids].flat(9).filter(Boolean));
     if (!first) for (const d of page.querySelectorAll("details")) d.open = openNow.has(d.firstChild.textContent);
     touched();
   }
+  function home(kids) { const rest = h("div", {}, kids.flat(9).filter(Boolean)); return [...findBox(rest), rest]; }
   draw();
 }

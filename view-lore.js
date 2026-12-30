@@ -23,8 +23,11 @@ function buyBtn(api, id, redraw, label = "解锁") {
     const b = ev.currentTarget, p = (await loadMe(api)) || { crystals: 0, owned: ["lenie"] }, have = p.crystals || 0;
     if (have < COST.one) { toast(`源晶不够，还差 ${COST.one - have}`); return; }
     if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = `再点一次，花 ${COST.one} 源晶（现有 ${have}）`; return; }
-    const np = { ...p, crystals: have - COST.one, lore: [...new Set([...(p.lore || []), id])] };
-    try { await api.savePlayer(np); me = np; toast("解锁了"); redraw(); } catch (e) { toast(api.errText ? api.errText(e) : String(e)); }
+    let poor = false; b.disabled = true;
+    try {
+      const np = await api.editPlayer((q) => { const L = q.lore || [], n = q.crystals || 0; poor = false; if (L.includes(id)) return null; if (n < COST.one) { poor = true; return null; } return { crystals: n - COST.one, lore: [...L, id] }; });
+      if (poor) { b.disabled = false; toast("源晶不够了"); return; } me = np; toast("解锁了"); redraw();
+    } catch (e) { b.disabled = false; toast(api.errText ? api.errText(e) : String(e)); }
   } }, `◆ ${COST.one} ${label}`);
 }
 

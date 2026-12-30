@@ -9,10 +9,9 @@ import { h, toast, modal } from "./util.js?v=1798579963";
 export async function sellDawn(api, n) {
   if (!api.user) return "登录后才能换";
   if (!Number.isSafeInteger(n) || n < 1) return "至少换 1 个";
-  const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, have = p.dawn || 0;
-  if (have < n) return `${DAWN.name}不够，现在只有 ${have} 个`;
-  await api.savePlayer({ ...p, crystals: (p.crystals || 0) + n * DAWN.rate, dawn: have - n });
-  return null;
+  let why = null;
+  await api.editPlayer((p) => { const have = p.dawn || 0; why = have < n ? `${DAWN.name}不够，现在只有 ${have} 个` : null; return why ? null : { crystals: (p.crystals || 0) + n * DAWN.rate, dawn: have - n }; });
+  return why;
 }
 
 /* 站长专用：直接改自己的源晶、曙光。cur：CURRENCY 或 DAWN；onDone(新的数) */

@@ -145,9 +145,7 @@ function remember(key, val) {
     saveT = setTimeout(async () => {
       const add = pendingSel; pendingSel = {};
       try {
-        const p = await api.getPlayer(); if (!p) return;
-        const sel = { ...(p.skinSel || {}), ...add };
-        await api.savePlayer({ ...p, skinSel: sel });
+        await api.editPlayer((p) => ({ skinSel: { ...(p.skinSel || {}), ...add } }));
       } catch (_) {}
     }, 500);
   }
@@ -167,12 +165,18 @@ function pay(p, cost) {
   const have = Number.isInteger(p[cost.key]) ? p[cost.key] : 0;
   return have < cost.n ? { why: `${cost.name}不够，还差 ${cost.n - have}${cost.key === "dawn" ? " 个" : ""}` } : { ...p, [cost.key]: have - cost.n };
 }
+/* 买角色、买皮肤、换皮肤都走 editPlayer（跟领任务奖励一样）：照最新的存档扣钱、加东西，在同一笔里。
+   别的设备已经买过的不会再扣一次；同时在领源晶、同时买两样，也不会互相盖掉 */
 export async function buyHero(c) {
   if (!api || !api.user) return "登录后才能解锁英雄";
   if (heroOwned(c)) return null;
-  const p = pay((await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, heroCost(c)); if (p.why) return p.why;
-  const np = { ...p, owned: [...new Set([...(Array.isArray(p.owned) ? p.owned : ["lenie"]), c.id])] };
-  await api.savePlayer(np);
+  let why = null; const cost = heroCost(c);
+  const np = await api.editPlayer((p) => {
+    const owned = Array.isArray(p.owned) ? p.owned : ["lenie"]; why = null; if (owned.includes(c.id)) return null;
+    const got = pay(p, cost); if (got.why) { why = got.why; return null; }
+    return { [cost.key]: got[cost.key], owned: [...owned, c.id] };
+  });
+  if (why) return why;
   ownedHeroes = new Set(np.owned);
   return null;
 }
@@ -183,10 +187,13 @@ export async function buySkin(c, k) {
   if (skinOwned(c, k)) return null;
   if (k === "anim" || !allSkinsFor(c).includes(k)) return "这款不能买";
   if (skinCost(k).key === "quest") return "这款不卖，做任务拿";
-  const p = pay((await api.getPlayer()) || { crystals: 0, owned: ["lenie"] }, skinCost(k)); if (p.why) return p.why;
-  const key = c.id + ":" + k;
-  const np = { ...p, skins: [...new Set([...(Array.isArray(p.skins) ? p.skins : []), key])] };
-  await api.savePlayer(np);
+  let why = null; const cost = skinCost(k), key = c.id + ":" + k;
+  await api.editPlayer((p) => {
+    const skins = Array.isArray(p.skins) ? p.skins : []; why = null; if (skins.includes(key)) return null;
+    const got = pay(p, cost); if (got.why) { why = got.why; return null; }
+    return { [cost.key]: got[cost.key], skins: [...skins, key] };
+  });
+  if (why) return why;
   ownedSkins.add(key);
   return null;
 }

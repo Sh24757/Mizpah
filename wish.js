@@ -377,12 +377,12 @@ export function wishPage(api0, $view) {
     const oneLack = !guest && have < PULL.one, tenLack = !guest && have < PULL.ten;
     const one = h("button", { class: "btn solid" + (oneLack ? " lack" : ""), type: "button", disabled: busy || guest, onclick: () => goPull(1) },
       guest ? "登录后祈愿" : oneLack ? `单抽 · 还差 ${PULL.one - have}` : `单抽 · ${PULL.one} 源晶`);
-    const ten = h("button", { class: "btn" + (tenLack ? " lack" : ""), type: "button", disabled: busy || guest, onclick: () => goPull(10) },
+    const ten = h("button", { class: "btn" + (tenLack ? " lack" : ""), type: "button", disabled: busy || guest, onclick: askTen },
       guest ? "登录后十连" : tenLack ? `十连 · 还差 ${PULL.ten - have}` : `十连 · ${PULL.ten} 源晶`);
     body.replaceChildren(
       h("div", { class: "wish-altar" },
         h("div", { class: "wish-altar-star", text: "✧" }),
-        h("p", { text: "向夜空许一个小愿望。单抽 1000 源晶，十连 9000 源晶。" }),
+        h("p", { text: `向夜空许一个小愿望。单抽 ${PULL.one} 源晶，十连 ${PULL.ten} 源晶。` }),
         h("div", { class: "wish-btns" }, one, ten),
         skip),
       h("div", { class: "wish-info" },
@@ -390,7 +390,19 @@ export function wishPage(api0, $view) {
         rates,
         h("p", { class: "muted", text: `每 ${PITY} 抽至少必出 1 件稀有或以上。当前已连续 ${pity} 抽未出稀有，再 ${Math.max(1, PITY - pity)} 抽内必出。累计祈愿 ${pulls} 次。` }),
         h("p", { class: "muted", text: "重复抽到已拥有的收藏或称号，会自动返还源晶：普通 300、稀有 / 称号 800、典藏 2000。结果页会标出「新获得」或「重复返还」。" })));
-    hint.textContent = "祈愿会先核对余额，不够不会扣成负数。点按钮即扣费，请确认源晶足够。";
+    hint.textContent = "祈愿会先核对余额，不够不会扣成负数。单抽点一下就扣，十连会先问一句。";
+  }
+
+  /* 十连一下就是 9000，先问一句（站长要的） */
+  function askTen() {
+    if (busy) return;
+    if (guest) return toast("登录后才能祈愿");
+    if (have < PULL.ten) return toast(`源晶不够，还差 ${PULL.ten - have}`);
+    const cost = PULL.ten;
+    const ok = h("button", { class: "btn solid", type: "button", onclick: () => { ok.disabled = true; close(); if (cost !== PULL.ten) return toast("价格刚改过，再看一眼"); goPull(10); } }, "祈愿十次");
+    const close = modal(h("h3", { text: `花 ${CURRENCY.icon} ${cost} 祈愿十次？` }),
+      h("p", { class: "muted", text: `现在有 ${CURRENCY.icon} ${have}，祈愿后剩 ${CURRENCY.icon} ${have - cost}。重复的会退回一部分源晶。` }),
+      h("div", { class: "row" }, h("button", { class: "btn ghost", type: "button", onclick: () => close() }, "再想想"), ok));
   }
 
   async function goPull(n) {

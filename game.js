@@ -705,7 +705,7 @@ export function createGame(canvas, char, hooks = {}) {
   function aimVec() {
     const P = p();
     let v = S.aimVec;
-    if ((!v || Math.hypot(v[0], v[1]) < 0.3) && char.bowSkill) { const T = nearFoe(1400); if (T) { const vx = T.x - P.x, vy = (T.y - T.h / 2) - (P.y - 52), l = Math.hypot(vx, vy) || 1; return [vx / l, vy / l]; } } // 西蒙大招：没拖就自动瞄最近的敌人
+    if ((!v || Math.hypot(v[0], v[1]) < 0.3) && char.bowSkill) { const T = nearFoe(1400, true); if (T) { const vx = T.x - P.x, vy = (T.y - T.h / 2) - (P.y - 52), l = Math.hypot(vx, vy) || 1; return [vx / l, vy / l]; } } // 西蒙大招：没拖就自动瞄最近的怪（只瞄怪，不瞄箱子、钟）
     if (!v || Math.hypot(v[0], v[1]) < 0.3) v = Math.hypot(input.ax, input.ay) >= 0.3 ? [input.ax, input.ay] : null;
     if (!v) { const kx = (input.right ? 1 : 0) - (input.left ? 1 : 0), ky = (input.down ? 1 : 0) - (input.up ? 1 : 0); if (kx || ky) v = [kx, ky]; }
     if (!v) v = [P.face, 0];
@@ -1120,7 +1120,7 @@ export function createGame(canvas, char, hooks = {}) {
       if (P.t > 0.1 && !P.skillFired) {
         P.skillFired = true; const [dx, dy] = P.aimDir || [P.face, 0], c = P.bowCharge || 0, dir = dx >= 0 ? 1 : -1; P.shotA = Math.atan2(dy, dx * P.face);
         const usedDrag = S.aimVecUsed;
-        S.arrows.push({ big: true, pierce: true, x: P.x + dx * 30, y: P.y - 52 + dy * 30, dx, dy, spd: 1000 + 900 * c, dist: 0, range: W * 1.4, r: 40, home: usedDrag ? null : nearFoe(1400),
+        S.arrows.push({ big: true, pierce: true, x: P.x + dx * 30, y: P.y - 52 + dy * 30, dx, dy, spd: 1000 + 900 * c, dist: 0, range: W * 1.4, r: 40, home: usedDrag ? null : nearFoe(1400, true),
           dmg: ATK() * (2.5 + 2 * c) * (S.mods.x_pin ? 2 : 1), kb: 680, up: 300, cc: true, heavy: true, hit: new Set(), noEn: true, pin: !!S.mods.x_pin });
         if (S.mods.x_swarm) for (let i = 0; i < 6; i++) B.shoot({ k: "arrow", x: P.x + dx * 20, y: P.y - 52 + dy * 20, dx: dx + rand(-0.35, 0.35), dy: dy + rand(-0.55, 0.35), v: 820, turn: 9, dmg: ATK() * 0.8, r: 14, life: 1.5, wait: 0.12 + i * 0.07, col: C.glow }); /* 天赋·放不下：后面追出 6 支小箭 */
         if (skinOf(char)==="king") arrowBurst(P,S.arrows.at(-1),P.x,P.y-52,true);
@@ -1235,6 +1235,7 @@ export function createGame(canvas, char, hooks = {}) {
     S.waves = S.waves.filter((w) => w.dist < W * 1.1 && w.y > (S.street ? CEIL() - 200 : -200) && w.y < H + 200);
     // 西蒙的箭：自动瞄的会追踪，自己拖的会往下掉；普通箭打中一个就没了，大招重箭贯穿
     for (const a of S.arrows) {
+      if (a.home && a.home.prop && Math.hypot(a.home.x - a.x, a.home.y - a.home.h / 2 - a.y) < Math.max(24, a.spd * dt)) { a.home = null; a.flat = true; } /* 瞄的是箱子、钟这些：到了就接着直着飞。它们碎了也不会变成「死了」，以前箭会绕着原地转圈 */
       if (a.home && a.home.st !== "dead") { const tx = a.home.x - a.x, ty = (a.home.y - a.home.h / 2) - a.y, l = Math.hypot(tx, ty) || 1, k = Math.min(1, dt * 14); a.dx += (tx / l - a.dx) * k; a.dy += (ty / l - a.dy) * k; const m = Math.hypot(a.dx, a.dy) || 1; a.dx /= m; a.dy /= m; }
       else if (!a.big && !a.flat) a.dy += (620 / a.spd) * dt;
       a.x += a.dx * a.spd * dt; a.y += a.dy * a.spd * dt; a.dist += a.spd * dt;

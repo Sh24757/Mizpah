@@ -37,6 +37,8 @@ export function weekKey(ms = Date.now()) {
   return "w" + t.toISOString().slice(0, 10).replace(/-/g, "");
 }
 const originBalance=Symbol("balance");
+/* 读存档时每一格长什么样：存的时候拿来比，没改过的格子不写回去。不然拿着几秒前的旧存档一存，会把这几秒里别处刚买的皮肤、刚升的熟练度盖回旧的 */
+const shotOf=p=>{const m={};for(const k of Object.keys(p))m[k]=JSON.stringify(p[k]);return m};
 const FB_VER = "10.12.2"; /* 改版本时 index.html 里预先下载 Firebase 的那三行（modulepreload）也要一起改 */
 const FB = (m) => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`;
 
@@ -378,7 +380,7 @@ async function makeFirebase() {
       if(user?.uid!==uid)throw Error("账号已切换");
       const p=snap.exists()?snap.data():{crystals:0,owned:["lenie"]};
       delete p.sentGift;delete p.giftId;delete p.sentTip;delete p.tipId;
-      return {...p,[originBalance]:{uid:user.uid,value:p.crystals,dawn:p.dawn||0}};
+      return {...p,[originBalance]:{uid:user.uid,value:p.crystals,dawn:p.dawn||0,was:snap.exists()?shotOf(p):null}};
     },
     async savePlayer(data) { // 合并存档；键位只有键位设置自己能改（别的地方拿着旧存档保存，不会把新键位盖掉）
       if (!user) return;
@@ -389,6 +391,7 @@ async function makeFirebase() {
       delete d[originBalance];delete d.giftId;delete d.sentGift;delete d.tipId;delete d.sentTip;
       if(base&&base.uid!==user.uid)throw Error("账号已切换，请刷新");
       /* 源晶、曙光都只存「加了多少、减了多少」：别处同时在存、好友刚送了源晶，都不会互相盖掉 */
+      const was=base&&base.was;if(was)for(const k of Object.keys(d))if(k!=="crystals"&&k!=="dawn"&&was[k]===JSON.stringify(d[k]))delete d[k]; /* 没改过的不写 */
       const delta=base?d.crystals-base.value:0,light=base?(d.dawn||0)-base.dawn:0;
       const now=await F.runTransaction(db,async tx=>{
         const cur=(await tx.get(ref)).data()||{};
@@ -397,7 +400,7 @@ async function makeFirebase() {
         tx.set(ref,{...d,crystals,dawn},{merge:true});
         return {crystals,dawn};
       });
-      data[originBalance]={uid:ref.id,value:now.crystals,dawn:now.dawn};Object.assign(data,now);
+      data[originBalance]={uid:ref.id,value:now.crystals,dawn:now.dawn,was:was?{...was,...shotOf(d)}:null};Object.assign(data,now);
       this.syncProfile().catch(()=>{});
     },
     /* 拿最新的存档改一笔，读和写在同一笔事务里：两台设备、两个标签页同时做，也不会多发、漏记（发源晶、记任务、领奖励都走这里）。
@@ -416,7 +419,7 @@ async function makeFirebase() {
       });
       this.syncProfile().catch(() => {});
       const p = { ...now }; delete p.sentGift; delete p.giftId; delete p.sentTip; delete p.tipId;
-      return { ...p, [originBalance]: { uid, value: p.crystals, dawn: p.dawn || 0 } };
+      return { ...p, [originBalance]: { uid, value: p.crystals, dawn: p.dawn || 0, was: shotOf(p) } };
     },
     /* 给公开书的作者打赏：扣自己、加对方、写下打赏记录，同一笔事务 */
     async tipBook(bookId, amount, note) {

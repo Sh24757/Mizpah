@@ -34,7 +34,8 @@ export async function readWallet(api) {
 }
 
 /* 扣 n 源晶。成功 { ok, left }；失败 { ok:false, why, short }。不会扣成负数，也不会连点扣两遍。
-   extra(player) 可带回要一起存上的字段（比如刚买的装扮），和扣费写在同一笔里。 */
+   extra(player) 可带回要一起存上的字段（比如刚买的装扮），和扣费写在同一笔里；返回 null = 已经有了，不扣。
+   走 editPlayer：照最新的存档扣，有人抢着存会重来一遍，所以 extra 可能被叫好几次，以最后一次为准。 */
 export async function spendGems(api, n, extra) {
   n = Math.round(n);
   if (!Number.isSafeInteger(n) || n <= 0) return { ok: false, why: "价格不对" };
@@ -44,20 +45,17 @@ export async function spendGems(api, n, extra) {
   if (busy.has(key)) return { ok: false, why: "正在扣费，请稍等" };
   busy.add(key);
   try {
-    const w = await readWallet(api);
-    if (!w.ok) return w;
-    if (w.have < n) return { ok: false, have: w.have, short: n - w.have, why: `源晶不够，还差 ${n - w.have}` };
-    let more = typeof extra === "function" ? extra(w.player) || {} : extra || {};
-    const back = Number.isSafeInteger(more.backGems) ? Math.max(0, more.backGems) : 0;
-    if (more.backGems != null) { more = { ...more }; delete more.backGems; }
-    const leftWanted = w.have - n + back;
-    if (!Number.isSafeInteger(leftWanted) || leftWanted < 0) return { ok: false, why: "余额有变化，请刷新再试" };
-    const np = { ...w.player, ...more, crystals: leftWanted };
-    await api.savePlayer(np);
-    const after = await readWallet(api);
-    const left = after.ok ? after.have : leftWanted;
+    let bad = null;
+    const np = await api.editPlayer((p) => {
+      const have = Number.isInteger(p.crystals) ? p.crystals : Math.max(0, Math.round(p.crystals || 0)); bad = null;
+      const more = typeof extra === "function" ? extra(p) : extra || {}; if (more === null) return null;
+      if (have < n) { bad = { ok: false, have, short: n - have, why: `源晶不够，还差 ${n - have}` }; return null; }
+      const { backGems, ...rest } = more || {}, back = Number.isSafeInteger(backGems) ? Math.max(0, backGems) : 0;
+      return { ...rest, crystals: have - n + back };
+    });
+    if (bad) return bad;
     sfx.coin();
-    return { ok: true, left, demo: api.mode === "demo" };
+    return { ok: true, left: (np && np.crystals) || 0, demo: api.mode === "demo" };
   } catch (e) {
     return { ok: false, why: ((api.errText && api.errText(e)) || "现在存不上") + "。源晶没有扣，可以再试一次" };
   } finally {

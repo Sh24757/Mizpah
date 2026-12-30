@@ -76,16 +76,17 @@ export function masteryRow(c, lvOrM, api = typeof lvOrM === "number" ? null : AP
 export async function grantXP(api, { chars, mode, won, mul = 1, xp: baseXp }) { /* xp：直接给定这局的基础经验（不死长夜按撑了几夜算） */
   if (!api.user || !XP[mode]) return null;
   try {
-    const p = (await api.getPlayer()) || { crystals: 0, owned: ["lenie"] };
+    let gain, dbl, accUp, masUp, mastery;
+    await api.editPlayer((p) => { /* 照最新的存档加，跟买东西、领奖励不会互相盖掉；可能会被叫好几遍，所以全在里面从头算 */
     const day = today(); let dayN = p.dayKey === day ? p.dayN || 0 : 0;
-    const dbl = dayN < DAILY_DOUBLE; dayN++;
-    const gain = Math.round((baseXp != null ? baseXp : XP[mode][won ? 0 : 1]) * mul * (dbl ? 2 : 1));
+    dbl = dayN < DAILY_DOUBLE; dayN++;
+    gain = Math.round((baseXp != null ? baseXp : XP[mode][won ? 0 : 1]) * mul * (dbl ? 2 : 1));
     // 账号
-    let lv = p.lv || 1, xp = (p.xp || 0) + gain, reward = 0; const accUp = [];
+    let lv = p.lv || 1, xp = (p.xp || 0) + gain, reward = 0; accUp = [];
     while (lv < ACC_MAX && xp >= accNeed(lv)) { xp -= accNeed(lv); lv++; const r = accReward(lv); reward += r; accUp.push([lv, r]); }
     if (lv >= ACC_MAX) xp = 0;
     // 角色熟练度
-    const mastery = { ...(p.mastery || {}) }; const masUp = [];
+    mastery = { ...(p.mastery || {}) }; masUp = [];
     for (const id of [...new Set([].concat(chars || []).filter(Boolean))]) {
       if (!CHARACTERS.some((c) => c.id === id)) continue;
       const m = { lv: 1, xp: 0, n: 0, ...(mastery[id] || {}) }; m.xp += gain; m.n++;
@@ -93,7 +94,8 @@ export async function grantXP(api, { chars, mode, won, mul = 1, xp: baseXp }) { 
       /* 满 10 级以后经验继续攒，算「熟练分」上排行榜 */
       mastery[id] = m;
     }
-    await api.savePlayer({ ...p, lv, xp, mastery, dayKey: day, dayN, crystals: (p.crystals || 0) + reward });
+    return { lv, xp, mastery, dayKey: day, dayN, crystals: (p.crystals || 0) + reward };
+    });
     MY_MAS = mastery;
     submitBoard(api, mastery);
     const msg = [`${MODE_NAME[mode]} · 经验 +${gain}${dbl ? "（今日前 3 局双倍）" : ""}`];
@@ -168,9 +170,8 @@ export function dailyCard(api, onClaim) {
     const btn = h("button", { class: "btn solid daily-btn", disabled: got, onclick: async () => {
       btn.disabled = true;
       try {
-        const q = (await api.getPlayer()) || p; if (q.claimDay === today()) { draw(q); return; }
-        const r = LOGIN_REWARD[slot(q.loginStreak || 1)], nq = { ...q, claimDay: today(), crystals: (q.crystals || 0) + r };
-        await api.savePlayer(nq); toast(`签到成功 ${CURRENCY.icon} +${r} ${CURRENCY.name}`); onClaim && onClaim(nq.crystals); draw(nq);
+        let r = 0; const nq = await api.editPlayer((q) => { r = 0; if (q.claimDay === today()) return null; r = LOGIN_REWARD[slot(q.loginStreak || 1)]; return { claimDay: today(), crystals: (q.crystals || 0) + r }; }); /* 两台设备同时点也只给一次 */
+        if (!r) { draw(nq); return; } toast(`签到成功 ${CURRENCY.icon} +${r} ${CURRENCY.name}`); onClaim && onClaim(nq.crystals); draw(nq);
       } catch (e) { btn.disabled = false; toast("没领上：" + (api.errText ? api.errText(e) : e)); }
     } }, got ? "今天已领，明天再来" : `领取今天的 ${CURRENCY.icon}${LOGIN_REWARD[cur]}`);
     box.replaceChildren(

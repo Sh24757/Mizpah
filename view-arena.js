@@ -54,7 +54,7 @@ let arenaApi = null;
 /* 记住我的角色：本机 + 账号存档（以前只存本机，登录的人下次进来会被账号里旧的角色盖回去） */
 const saveMyChar = (id) => {
   try { localStorage.setItem("msj_char", id); } catch (_) {}
-  const api = arenaApi; if (api && api.user) api.getPlayer().then((p) => p && p.selected !== id && api.savePlayer({ ...p, selected: id })).catch(() => {});
+  const api = arenaApi; if (api && api.user) api.editPlayer((p) => (p.selected === id ? null : { selected: id })).catch(() => {});
 };
 /* 站长：三人组人机的电脑阵容（存在这台设备上） */
 const loadBotTeam = () => { try { const t = JSON.parse(localStorage.getItem("msj_botteam") || "null"); if (Array.isArray(t) && t.length === 3 && t.every((x) => x && CHARACTERS.some((c) => c.id === x.id))) return t; } catch (_) {} return [{ id: "selians", spell: "jing" }, { id: "ximeng", spell: "xi" }, { id: "lenie", spell: "ai" }]; };

@@ -118,7 +118,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     const c = char();
     const charRow = h("div", { style: "margin-bottom:14px" }, K.charButton("出战角色", c, async (nc) => {
         state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
-        if (player) { try { const q = (await api.getPlayer()) || player; player = { ...q, selected: nc.id }; await api.savePlayer(player); } catch (_) {} } /* 先重新读存档：别把在选角色 / 皮肤界面刚买的东西盖掉 */
+        if (player) { player = { ...player, selected: nc.id }; try { player = await api.editPlayer(() => ({ selected: nc.id })); } catch (_) {} } /* 只改这一格，别把在选角色 / 皮肤界面刚买的东西盖掉 */
         draw();
       }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer }));
     const talBtn = isAdmin() ? h("button", { class: "btn small", style: "margin:-6px 0 14px", onclick: () => pickTalents(c) }, `站长 · 开局带天赋（${adminTal(c).length} 个）›`) : "";
@@ -178,7 +178,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
     if (!K) return withHeavy(pickChar);
     K.openCharSelect({ title: "选择出战角色", current: char().id, owned: ownedList(), blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer, onPick: async (nc) => {
       state.selected = nc.id; try { localStorage.setItem("msj_char", nc.id); } catch (_) {}
-      if (player) { try { const q = (await api.getPlayer()) || player; player = { ...q, selected: nc.id }; await api.savePlayer(player); } catch (_) {} } /* 先重新读存档：别把在选角色 / 皮肤界面刚买的东西盖掉 */
+      if (player) { player = { ...player, selected: nc.id }; try { player = await api.editPlayer(() => ({ selected: nc.id })); } catch (_) {} } /* 只改这一格，别把在选角色 / 皮肤界面刚买的东西盖掉 */
       toast(`${nc.name} 出战`); draw();
     } });
   }

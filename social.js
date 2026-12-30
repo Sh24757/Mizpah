@@ -155,6 +155,7 @@ export async function buySocial(kind, id) {
       loadSocialSave(w.player); return null;
     }
     const r = await spendGems(api, item.price, (p) => {
+      if (Array.isArray(p.social) && p.social.includes(socialKey(kind, id))) return null;
       const social = cleanOwned([...(p.social || []), socialKey(kind, id)]);
       const mailSel = cleanSel(p.mailSel);
       if (kind === "paper" || kind === "wax") mailSel[kind] = id;
