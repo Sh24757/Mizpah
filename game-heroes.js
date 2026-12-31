@@ -7,25 +7,26 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798667446"; /* 高尔德的「守岁」 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798667446";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798667446";
-import { mendOf } from "./pulis.js?v=1798667446";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798667446";
-import { skinOf } from "./skins.js?v=1798667446";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798667446";
-import { sledPose } from "./winter-sled.js?v=1798667446";
-import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798667446"; /* 普利斯的「暖绒」 */
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798667446"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798667446";
-import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798667446"; /* 梅墨 */
-import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798667446"; /* 霍纳 */
-import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798667446"; /* 洛因 */
-import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798667446"; /* 费尔 */
-import { infoOf } from "./foes.js?v=1798667446";
-import { dashPose } from "./moves.js?v=1798667446";
-import { KEEP } from "./cloud.js?v=1798667446";
-import { sfx } from "./sfx.js?v=1798667446";
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798694560"; /* 高尔德的「守岁」 */
+import { guardMv, drawWall } from "./gaoerde.js?v=1798694560";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798694560";
+import { mendOf } from "./pulis.js?v=1798694560";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798694560";
+import { skinOf } from "./skins.js?v=1798694560";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798694560";
+import { sledPose } from "./winter-sled.js?v=1798694560";
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798694560"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798694560"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798694560";
+import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798694560"; /* 梅墨 */
+import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798694560"; /* 霍纳 */
+import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798694560"; /* 洛因 */
+import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798694560"; /* 费尔 */
+import { infoOf } from "./foes.js?v=1798694560";
+import { dashPose } from "./moves.js?v=1798694560";
+import { KEEP } from "./cloud.js?v=1798694560";
+import { sfx } from "./sfx.js?v=1798694560";
+import { koiAim } from "./koi-chaolin-fx.js?v=1798694560"; /* 潮琳的「锦鲤」：瞄准的那条线 */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -162,6 +163,7 @@ function tideKit(char, A) {
   const en = char.energy;
   const lives = () => (A.m().t_life ? 2 : 1) - used; /* 归潮还能用几次（天赋·归潮：两次） */
   const blast = () => (A.m().t_tide ? 1.3 : 1); /* 天赋·急潮：炸开的范围大三成 */
+  const splash = (...a) => { if (!A.P()._koi) A.burst(...a); }, wave = (q) => { if (!A.P()._koi) A.S().parts.push(q); }; /* 穿「锦鲤」时水花自己画（koi-chaolin-fx.js） */
   const nearest = (list, P) => list.filter((p) => p.life > 0).reduce((best, p) => (!best || Math.hypot(p.x - P.x, p.y - P.y) < Math.hypot(best.x - P.x, best.y - P.y) ? p : best), null);
   function rewind() {
     const P = A.P();
@@ -172,10 +174,10 @@ function tideKit(char, A) {
   }
   function moveTo(pool) {
     const P = A.P();
-    A.burst(P.x, P.y - 14, char.colors.glow, 12, 140);
+    splash(P.x, P.y - 14, char.colors.glow, 12, 140);
     Object.assign(P, { x: pool.x, y: pool.y, vx: 0, vy: 0, ground: true, st: "idle", t: 0, move: null, M: null, jumps: 0, airDash: false, airLeap: false, lungeT: 0, queued: false, buf: null });
     shift = 0.36; gate = 1; cursor = null;
-    A.burst(P.x, P.y - 14, char.colors.glow, 18, 195);
+    splash(P.x, P.y - 14, char.colors.glow, 18, 195);
   }
   function strike(from, to) {
     const S = A.S(); line = { from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, life: 0.32 };
@@ -298,7 +300,7 @@ function tideKit(char, A) {
         }
         if (s.t < s.dur) return true;
         pools.push({ x: s.x, y: s.y, life: T.life }); if (pools.length > 2) pools.shift();
-        S.parts.push({ ring: true, x: s.x, y: s.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#98f7e7" }); A.burst(s.x, s.y - 13, char.colors.glow, 22, 230);
+        wave({ ring: true, x: s.x, y: s.y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#98f7e7" }); splash(s.x, s.y - 13, char.colors.glow, 22, 230);
         for (const f of alive(S)) if (Math.abs(f.x - s.x) <= 86 * blast() + f.w / 2 && Math.abs(f.y - s.y) <= 96 * blast()) hit(f, s.dmg, { dir: s.dir, cc: false, heavy: 2, en: en.heavy }); /* heavy 写 2：重击键打出来的，数字是黄的 */
         A.B().heavy({ x: s.x, y: s.y, dir: s.dir, force: true });
         if (A.props) A.props(s.x - 86, s.x + 86, s.y - 96, s.y + 20, null); /* 大水弹落地炸开：附近的道具也算打到 */
@@ -315,7 +317,9 @@ function tideKit(char, A) {
       return true;
     },
     rig() { return { tideShift: shift }; },
+    koi: () => ({ pools, shots: shots.map((s) => { const p = shotPt(s, s.t), n = shotPt(s, s.t + 0.012); return { x: p.x, y: p.y, a: n.x === p.x && n.y === p.y ? (s.dir > 0 ? 0 : Math.PI) : Math.atan2(n.y - p.y, n.x - p.x), heavy: s.heavy, big: s.big ? 1.75 : 1, t: s.t, tx: s.x }; }), flow, shift, line, cd: warpCd, lives: lives(), dim: !!cursor, deep: !!A.m().t_deep }), /* 皮肤「锦鲤」要知道的 */
     drawUnder(ctx, cam) {
+      if (A.P()._koi) return; /* 「锦鲤」是荷花池，在怪后面画（game.js 叫 koiPools） */
       ctx.save(); ctx.translate(-cam, 0);
       pools.forEach((p, i) => {
         ctx.globalAlpha = Math.min(0.88, p.life) * (cursor && i === 0 && pools.length > 1 ? 0.35 : 1); /* 已经有两个还在瞄准：最早那个变淡，新的落地就换掉它 */ ctx.fillStyle = "#2e9e9d"; ctx.strokeStyle = "#b4f9e6"; ctx.lineWidth = 2;
@@ -328,6 +332,7 @@ function tideKit(char, A) {
     drawOver(ctx, cam) {
       const P = A.P();
       ctx.save(); ctx.translate(-cam, 0);
+      if (P._koi) { if (cursor) { const x = clamp(cursor.x, P.x - T.poolRange, P.x + T.poolRange), y = surfaceAt(A, x, cursor.y), from = pools[0] || { x: P.x, y: P.y }; koiAim(ctx, char.colors, { x: from.x, y: from.y - 19 }, { x, y: y - 1 }, T.radius, 10, P.anim); } ctx.restore(); return; }
       for (const s of shots) {
         const { x, y } = shotPt(s, s.t);
         ctx.globalAlpha = 0.85; ctx.fillStyle = "#3cd4c6"; ctx.shadowColor = "#44e5d6"; ctx.shadowBlur = 14;
@@ -361,11 +366,11 @@ function tideKit(char, A) {
   };
   return K;
   function placeUlt() {
-    const S = A.S(); flow.pooled = true;
+    flow.pooled = true;
     const x = clamp(flow.x + flow.dir * T.ultRange, 30, A.WORLD() - 30), y = surfaceAt(A, x, flow.y);
     const pool = { x, y, life: T.life }; pools.push(pool); if (pools.length > 2) pools.shift();
     ultPool = { pool, until: A.P().anim + T.ultDash };
-    S.parts.push({ ring: true, x, y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#98f7e7" }); A.burst(x, y - 13, char.colors.glow, 18, 200);
+    wave({ ring: true, x, y, vx: 0, vy: 0, g: 0, life: 0.35, col: "#98f7e7" }); splash(x, y - 13, char.colors.glow, 18, 200);
   }
 }
 
