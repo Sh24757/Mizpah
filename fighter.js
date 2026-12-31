@@ -1,20 +1,20 @@
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798698407";
-import { bookHp, clearHp, paid, kindOf } from "./nums.js?v=1798698407"; /* 伤害数字 */
-import { lungeOn } from "./settings.js?v=1798698407";
-import { sfx } from "./sfx.js?v=1798698407";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep, rushMv, rushStep, comboMv, segOf, slamArmor, twinMv, beatOf, beatWait, beatDue } from "./moves.js?v=1798698407";
-import { ride, mount, foam, KEEP } from "./cloud.js?v=1798698407";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798698407";
-import { skinOf, tintOf } from "./skins.js?v=1798698407";
-import { drawFx } from "./fx.js?v=1798698407";
-import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798698407";
-import { spellById } from "./spells.js?v=1798698407";
-import { canDodgeAtk, CHARACTERS } from "./characters.js?v=1798698407";
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798698407";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798698407";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798698407";
-import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798698407";
-import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798698407";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798736618";
+import { bookHp, clearHp, paid, kindOf } from "./nums.js?v=1798736618"; /* 伤害数字 */
+import { lungeOn } from "./settings.js?v=1798736618";
+import { sfx } from "./sfx.js?v=1798736618";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep, rushMv, rushStep, comboMv, segOf, slamArmor, twinMv, beatOf, beatWait, beatDue } from "./moves.js?v=1798736618";
+import { ride, mount, foam, KEEP } from "./cloud.js?v=1798736618";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798736618";
+import { skinOf, tintOf } from "./skins.js?v=1798736618";
+import { drawFx } from "./fx.js?v=1798736618";
+import { pixBegin, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798736618";
+import { spellById } from "./spells.js?v=1798736618";
+import { canDodgeAtk, CHARACTERS } from "./characters.js?v=1798736618";
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798736618";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798736618";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798736618";
+import { guardMv, guardHeavy, guardBlockStep, guardReceive, guardTick, guardUlt, copyWall, drawWall, snapGuard, loadGuard, guardOf, wallCover, classicShield, classicShieldFront } from "./gaoerde.js?v=1798736618";
+import { gainHeart, command as kingCommand, crown as kingCrown, copyCrown, kingTick, snapMinions, loadMinions, drawMinions, loyal as kingLoyal, KING_DEF } from "./kairi.js?v=1798736618";
 // 竞技场用的格斗角色：玩家、人机、木桩、联机对手都是它。
 // 招式和《不死长夜》里一样：三连斩、重击、空中斩、闪避（含完美闪避）、技能波。
 
@@ -31,7 +31,7 @@ export const MOVES = {
 const TIDE = { basicCd: .5, /* 普攻多久能放一发（从上一发起手算）：1 秒 → 0.5 秒（2026-12-25） */ heavyCd: 1.5, warpCd: 2, rewindWindow: 3, ultDashWindow: 1.5, lineDamage: 20, poolRange: 420, range: 520, basicRange: 390, /* 普攻水弹射多远：520 → 390（2026-12-19） */ radius: 60, beltRadius: 80, beltDepth: 45, beltLine: 50, beltWarpCd: 1, beltShotMul: 1.15, beltShotZ: 72, beltEnMul: 1.3, life: 8, reviveHp: 0.2, ultRange: 275 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const FLINCH = 0.2, FLINCH_MAX = 3; /* 灵动普攻的小控制：0.2 秒；连着吃 3 下以后护住 */
-import { duelOf, duelStats } from "./duel-tank.js?v=1798698407"; /* 三个重装在对决里单独的数 */
+import { duelOf, duelStats } from "./duel-tank.js?v=1798736618"; /* 三个重装在对决里单独的数 */
 const TANK_HIT = { en: 5, t: 3 }; /* 坦克挨打：每下回 5 能量；之后 3 秒伤害乘多少看 duel-tank.js 的 hit */
 const TIDE_HIT = { cd: 3, r: 110, kb: 900, t: 0.1 }; /* 潮琳挨打出水潭：3 秒一次；身边 110 内的人被推开，挨打 0.1 秒 */
 const ARROW_RANGE = 570; /* 西蒙普通箭射多远：760 → 570（2026-12-19） */
@@ -70,30 +70,30 @@ function drawWindTrail(ctx, pts, anim) {
   }
   ctx.restore();
 }
-import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798698407";
-import { purseReset, purseMv, purseOf, emptyPurse, purseDry, purseShoot, purseLand, purseHeavy, purseSwing, purseUlt, openClass, purseTick, takeGift, snapPurse, loadPurse, purseUnder, purseOver, coinWave, purseBar, purseTags, botCall, botClass, botHush } from "./luoyin.js?v=1798698407"; /* 洛因 */
-import { leanTools, leanReset, leanMv, leanOf, leanSpd, leanHeavy, leanSwing, leanUlt, openTurn, leanTick, leanTaken, leanCover, takeInner, snapLean, loadLean, leanUnder, leanOver, leanBar, leanTags, drawBrave, botLean, botTurn } from "./feier.js?v=1798698407"; /* 费尔 */
-import { bareHand, joyPop, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh, sackOff, joyLate } from "./xiling.js?v=1798698407";
-import { hareUnder, hareOver, hareHit, hareMound, lampRow, lampOn, soilOf } from "./winter-hare-fx.js?v=1798698407"; /* 闲材的「雪兔」 */
-import { flashOn, flashOff } from "./flash.js?v=1798698407"; /* 挨打闪白 */
-import { sledUnder, sledOver, sledPose } from "./winter-sled.js?v=1798698407"; /* 喜灵「糖霜」的闪避：雪橇 */
-import { lambBack, lambUnder, lambOver, lambPose, lambHit } from "./winter-lamb-fx.js?v=1798698407"; /* 普利斯的「暖绒」 */
-import { deerBack, deerUnder, deerOver, deerPose, deerHit, deerTrail, skis } from "./winter-deer-fx.js?v=1798698407"; /* 藤希的「鹿铃」：牵着的驯鹿 */
-import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, sealOn, glowOf } from "./winter-aurora-fx.js?v=1798698407"; /* 乐尼的「极光」 */
-import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798698407"; /* 岩谷的「丰年」 */
-import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798698407"; /* 高尔德的「守岁」 */
-import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798698407"; /* 未结的「烟花」 */
-import { wickBack, wickUnder, wickOver, wickHit } from "./lantern-fx.js?v=1798698407"; /* 未结的「灯芯」 */
-import { bloomBack, bloomUnder, bloomOver, bloomHit } from "./bloom-selians-fx.js?v=1798698407"; /* 塞连斯的「花开」 */
-import { thiefBack, thiefUnder, thiefOver, thiefBed, thiefHit, thiefStep, thiefPose } from "./thief-chenluo-fx.js?v=1798698407"; /* 尘洛的「怪盗」 */
-import { koiPools, koiWater, koiBack, koiUnder, koiBed, koiOver, koiHit, koiSink, koiAim } from "./koi-chaolin-fx.js?v=1798698407"; /* 潮琳的「锦鲤」 */
-import { starBack, starUnder, starShots, starOver, starHit, starAim } from "./star-ximeng-fx.js?v=1798698407"; /* 西蒙的「追星」 */
-import { lavaBack, lavaUnder, lavaOver, lavaShell, lavaHit } from "./lava-yanxin-fx.js?v=1798698407"; /* 岩心的「熔岩」 */
-import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798698407"; /* 凯里的「拜年队」 */
-import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798698407";
-import { wrathMv, wrathTaken, wrathInfo, wrathLanded, wrathUlt, judgeSwing, wrathTick, wrathReset, wrathStart, hotCut, tankMul, snapWrath, loadWrath, wrathTags, wrathBar, wrathAura, botPlay, botJudge, WRATH_DEF, isHot, isTank, wrathFree, wrathDash, botBreak } from "./yangu.js?v=1798698407";
-import { notchMul, notchMv, notchLanded, notchTaken, notchHeavy, notchStart, notchSwing, notchUlt, standing, notchTick, notchReset, snapNotch, loadNotch, notchUnder, notchOver, notchTags, notchBar, flagAt, botFlag, botStand, NOTCH_DEF } from "./huona.js?v=1798698407"; /* 霍纳 */
-import { scribeMv, noteLoss, scribeLanded, scribeHeavy, penMul, scribeUlt, copyRewrite, dropRewrite, scribeTick, scribeReset, snapScribe, loadScribe, scribeTags, scribeDraw, botPen, botRewrite, botCopyRewrite } from "./meimo.js?v=1798698407"; /* 梅墨 */
+import { mendDealt, mendTakeMul, mendShare, mendHeavy, mendUlt, copyRobe, mendTick, mendReset, snapMend, loadMend, mendTags, botMend, botRobe } from "./pulis.js?v=1798736618";
+import { purseReset, purseMv, purseOf, emptyPurse, purseDry, purseShoot, purseLand, purseHeavy, purseSwing, purseUlt, openClass, purseTick, takeGift, snapPurse, loadPurse, purseUnder, purseOver, coinWave, purseBar, purseTags, botCall, botClass, botHush } from "./luoyin.js?v=1798736618"; /* 洛因 */
+import { leanTools, leanReset, leanMv, leanOf, leanSpd, leanHeavy, leanSwing, leanUlt, openTurn, leanTick, leanTaken, leanCover, takeInner, snapLean, loadLean, leanUnder, leanOver, leanBar, leanTags, drawBrave, botLean, botTurn } from "./feier.js?v=1798736618"; /* 费尔 */
+import { bareHand, joyPop, joyReset, joyHeavy, joyShoot, joyHop, joyLead, joyUlt, copyLaugh, joyRobe, joyTick, snapJoy, loadJoy, joyTags, joyUnder, joyOver, joyBall, orbKind, joyPlace, botJoy, botLaugh, sackOff, joyLate } from "./xiling.js?v=1798736618";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, lampOn, soilOf } from "./winter-hare-fx.js?v=1798736618"; /* 闲材的「雪兔」 */
+import { flashOn, flashOff } from "./flash.js?v=1798736618"; /* 挨打闪白 */
+import { sledUnder, sledOver, sledPose } from "./winter-sled.js?v=1798736618"; /* 喜灵「糖霜」的闪避：雪橇 */
+import { lambBack, lambUnder, lambOver, lambPose, lambHit } from "./winter-lamb-fx.js?v=1798736618"; /* 普利斯的「暖绒」 */
+import { deerBack, deerUnder, deerOver, deerPose, deerHit, deerTrail, skis } from "./winter-deer-fx.js?v=1798736618"; /* 藤希的「鹿铃」：牵着的驯鹿 */
+import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, sealOn, glowOf } from "./winter-aurora-fx.js?v=1798736618"; /* 乐尼的「极光」 */
+import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798736618"; /* 岩谷的「丰年」 */
+import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798736618"; /* 高尔德的「守岁」 */
+import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798736618"; /* 未结的「烟花」 */
+import { wickBack, wickUnder, wickOver, wickHit } from "./lantern-fx.js?v=1798736618"; /* 未结的「灯芯」 */
+import { bloomBack, bloomUnder, bloomOver, bloomHit } from "./bloom-selians-fx.js?v=1798736618"; /* 塞连斯的「花开」 */
+import { thiefBack, thiefUnder, thiefOver, thiefBed, thiefHit, thiefStep, thiefPose } from "./thief-chenluo-fx.js?v=1798736618"; /* 尘洛的「怪盗」 */
+import { koiPools, koiWater, koiBack, koiUnder, koiBed, koiOver, koiHit, koiSink, koiAim } from "./koi-chaolin-fx.js?v=1798736618"; /* 潮琳的「锦鲤」 */
+import { starBack, starUnder, starShots, starOver, starHit, starAim } from "./star-ximeng-fx.js?v=1798736618"; /* 西蒙的「追星」 */
+import { lavaBack, lavaUnder, lavaOver, lavaShell, lavaHit } from "./lava-yanxin-fx.js?v=1798736618"; /* 岩心的「熔岩」 */
+import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798736618"; /* 凯里的「拜年队」 */
+import { addLayer, setBase, tickShield, absorb, layerCount } from "./shield.js?v=1798736618";
+import { wrathMv, wrathTaken, wrathInfo, wrathLanded, wrathUlt, judgeSwing, wrathTick, wrathReset, wrathStart, hotCut, tankMul, snapWrath, loadWrath, wrathTags, wrathBar, wrathAura, botPlay, botJudge, WRATH_DEF, isHot, isTank, wrathFree, wrathDash, botBreak } from "./yangu.js?v=1798736618";
+import { notchMul, notchMv, notchLanded, notchTaken, notchHeavy, notchStart, notchSwing, notchUlt, standing, notchTick, notchReset, snapNotch, loadNotch, notchUnder, notchOver, notchTags, notchBar, flagAt, botFlag, botStand, NOTCH_DEF } from "./huona.js?v=1798736618"; /* 霍纳 */
+import { scribeMv, noteLoss, scribeLanded, scribeHeavy, penMul, scribeUlt, copyRewrite, dropRewrite, scribeTick, scribeReset, snapScribe, loadScribe, scribeTags, scribeDraw, botPen, botRewrite, botCopyRewrite } from "./meimo.js?v=1798736618"; /* 梅墨 */
 export const BURROW_SPD = 1.4, BURROW_MAX = 2; // 闲材遁地：地下移速 = 跑速 × 1.4；最多在地下待 2 秒（含钻下去的 0.18 秒）
 export const TANK = { lowAt: 0.2 }; // 坦克：血到两成算「残血」到底。加伤、后摇的数都在 duel-tank.js
 export const TANK_Z = 96, TANK_NUDGE = 150; // 忍斗坦克：前后判定、出招时往对手那条线挪的速度
