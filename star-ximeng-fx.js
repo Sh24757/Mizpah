@@ -218,7 +218,7 @@ export function starCharge(g, o, cam) { const a = o.starfx; if (a && a.aim) shif
 export function starUnder(g, o, cam) {
   const a = o.starfx; if (!a) return; each(g, a, ["dash", "land", "kick"], cam); shift(g, cam, () => {
     stepsFx(g, a); if (a.pup > 0) { const x = a.px, y = a.gy; if (a.pv) drawWolf(g, a.pal, x + a.pf * 24, y - 13, 0.46, a.pf > 0 ? 0 : PI, a.an, a.pup, 15); else pup(g, a.pal, x, y + 1, a.pf, 0.95 * pop(a.pup), a.pup); }
-    if (a.red > 0) { const c = Math.ceil(a.red), y = o.y - 46, f = o.face || 1, B = a.P.red; glow(g, B.glow, o.x, o.y - 50, 50, 0.42 + 0.1 * sin(a.an * 9)); for (let i = 0; i < min(8, c); i++) { const b = -0.42 + i * (c > 5 ? 0.23 : 0.36), last = i === min(8, c) - 1 ? min(1, (a.red - c + 1) * 2.2) : 1, k = 0.35 + 0.65 * last; star(g, B, o.x - f * cos(b) * 60, y - sin(b) * 58, 10.5 * k * (1 + 0.08 * sin(a.an * 10 + i)), 1, 0, true); } }
+    if (a.red > 0) { const c = Math.ceil(a.red), y = o.y - 46, f = o.face || 1, B = a.P.red; glow(g, B.glow, o.x, o.y - 50, 50, 0.42 + 0.1 * sin(a.an * 9)); for (let i = 0; i < min(8, c); i++) { const b = -0.1 + i * (c > 5 ? 0.17 : 0.34), last = i === min(8, c) - 1 ? min(1, (a.red - c + 1) * 2.2) : 1, k = 0.35 + 0.65 * last; star(g, B, o.x - f * cos(b) * 60, y - sin(b) * 58, 10.5 * k * (1 + 0.08 * sin(a.an * 10 + i)), 1, 0, true); } }
   });
 }
 /* 箭和狼 */
