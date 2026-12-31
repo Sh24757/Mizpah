@@ -2,9 +2,9 @@
    她牵着一头驯鹿（站长：「还有驯鹿，这个给藤希怎么样？」「我觉得还是牵着不错」），所以这身是北边放鹿的小孩：
    麂皮短大衣、毛领毛边、织花腰带，松绿围巾，红手套，两条麻花辫，发箍上一对小鹿角，红毛球护耳。从头到脚一整套，原来的叶子裙一样都不留。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；鹿在 winter-reindeer.js，跟在哪、特效在 winter-deer-fx.js。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, cap, eye } from "./rig-looks.js?v=1798694560";
-import { jingle, sprig, aura, FURS } from "./winter-reindeer.js?v=1798694560";
-import { leadRope } from "./winter-deer-fx.js?v=1798694560";
+import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, cap, eye } from "./rig-looks.js?v=1798695105";
+import { jingle, sprig, aura, FURS } from "./winter-reindeer.js?v=1798695105";
+import { leadRope } from "./winter-deer-fx.js?v=1798695105";
 
 const TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* coat 麂皮：面、亮、暗、缝线；fur 毛边：面、影子；hair 头发：面、亮、暗；scarf 围巾：面、暗、条纹 */
