@@ -24,6 +24,7 @@ import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798759693";
 import { finTrail, tipSplash } from "./koi-chaolin-fx.js?v=1798759693";
 import { looseFx } from "./star-ximeng-fx.js?v=1798759693";
 import { palOf as lavaPal, dripArc } from "./lava-yanxin-fx.js?v=1798759693";
+import { surfPal } from "./voyage-huona-fx.js?v=1798759693";
 import { castLight } from "./shadow-meimo-fx.js?v=1798759693";
 import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798759693";
 import { restHold } from "./holds.js?v=1798759693";
@@ -333,7 +334,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -793,8 +794,18 @@ const MAGMA = {
 const STAGE = {
   back(g, f, C) { const R = track(f, 20, f.m.cut, false, f.m.slam ? 0.22 : 0.15); if (!R) return; const L = castLight(C), m = f.m.slam ? 14 : 5; g.globalCompositeOperation = "lighter"; sheet(g, R, 0.8, m, L[0], 0.22); sheet(g, R, 0.5, m, L[0], 0.26); const { O } = sheet(g, R, 0.24, m, L[1], 0.4); g.globalCompositeOperation = "source-over"; edge(g, O, 0.35, L[2], 1.7, R.k * 0.9); }
 };
+/* 霍纳的「远航」：刀带起来一片水，外沿一道白沫，沿路甩水珠；横扫是一整面船帆抡过去。浪头、船头冲出去的那一下在 voyage-huona-fx.js 的 castFx */
+const SURF = {
+  back(g, f, C) {
+    if (f.m.big) return; const P = surfPal(C), R = track(f, 22, f.m.cut, false, f.m.long ? 0.2 : 0.15); if (!R) return; if (f.m.long) { sheet(g, R, 0.6, 58, P.sea[0], 0.6); sheet(g, R, 0.44, 52, P.sail[0], 0.9); const { O } = sheet(g, R, 0.13, 60, P.sea[1], 0.9); edge(g, O, 0.2, P.foam, 3.4, R.k); return; }
+    sheet(g, R, 0.5, 17, P.sea[2], 0.5); sheet(g, R, 0.36, 17, P.sea[0], 0.85); const { O } = sheet(g, R, 0.2, 17, P.sea[1], 0.95), n = O.length - 1; edge(g, O, 0.12, P.foam, 3, R.k); g.fillStyle = P.foam; for (let i = 0; i < 9; i++) { const j = Math.floor(n * (0.25 + 0.75 * i / 8)), p = O[j]; see(g, R.k * 0.95); g.beginPath(); g.arc(p[0] + (rnd(i) - 0.3) * 6, p[1] + (rnd(i + 4) - 0.5) * 7, (1.2 + 2.6 * rnd(i + 9)) * (0.4 + 0.6 * i / 8), 0, 7); g.fill(); }
+  },
+  front(g, f, C) {
+    const m = f.m, P = surfPal(C); if (!m.big) return; const a = f.abs - f.time(m.cut[0]) - 0.008, life = 0.18; if (a < 0 || a > life) return; const k = 1 - a / life, q = f.at(f.abs), h = handOf(q), w = q.w + q.rot, tip = f.L + 16; lance(g, go(h, w, 16), w, tip + 12, 15 * k, P.sea[0], 0.6 * k, 0.8); lance(g, go(h, w, tip - 26), w, 46, 7 * k, P.foam, 0.95 * k);
+  }
+};
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : C.th === "voyage" && f.kind === "saber" ? SURF : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }

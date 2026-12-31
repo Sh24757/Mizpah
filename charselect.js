@@ -32,6 +32,7 @@ export function makePreview(canvas, size) {
   let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0;
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
+    if (f.notch && skinOf(c) === "voyage") f.notch.n = 5; /* 「远航」：预览里升满帆，不然看不到船帆 */
     f.name = ""; f.inv = 0; step = 0; t = 0; zoom = (SKIN_INFO[skinOf(c)].zoom || 1) * (c.notch ? 0.9 : 1); side = SKIN_INFO[skinOf(c)].side || (c.notch ? 6 : 0); /* 霍纳背上插着旗：缩一点，别顶到边 */ /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
     showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c));
   };
@@ -90,7 +91,7 @@ export function portrait(c, cls = "cs-face") {
 export function skinPic(c, k, W = 132, H = 116) {
   const cv = h("canvas", { class: "shop-pic" }), ctx = cv.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2), world = { ground: H - 24, width: W, plats: [] };
   cv.width = W * dpr; cv.height = H * dpr; const { zoom = c.notch ? 0.92 : 1, side = c.notch ? 6 : 0 } = SKIN_INFO[k];
-  const f = new Fighter({ char: { ...c, _skin: k }, name: " ", x: W / 2, face: 1, world, fx: { parts: [], burst() {}, text() {}, slash() {} } }); f.name = ""; f.inv = 0;
+  const f = new Fighter({ char: { ...c, _skin: k }, name: " ", x: W / 2, face: 1, world, fx: { parts: [], burst() {}, text() {}, slash() {} } }); f.name = ""; f.inv = 0; if (f.notch && k === "voyage") f.notch.n = 5;
   const draw = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.translate(W / 2, world.ground); ctx.scale(0.92 * zoom, 0.92 * zoom); ctx.translate(-W / 2 + side, -world.ground); f.draw(ctx); };
   draw(); for (const ms of [400, 1500, 4000]) setTimeout(() => cv.isConnected && draw(), ms);
   return cv;

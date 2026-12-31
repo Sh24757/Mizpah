@@ -123,6 +123,7 @@ VOICE["chaolin-koi"] = { sw: 1150, q: 0.6, ring: 0, tint: "triangle", pitch: 587
 VOICE["ximeng-star"] = { sw: 2500, q: 1.2, ring: 0, tint: "triangle", pitch: 659, el: "star", motif: [1, 1.33, 2] }; /* 西蒙的「追星」：星星划过去的一声细哨、小玻璃珠 */
 VOICE["yanxin-lava"] = { sw: 360, q: 0.6, ring: 0, tint: "triangle", pitch: 98, el: "lava", motif: [1, 1, 1.5], heavy: true }; /* 岩心的「熔岩」：石头磨着石头，底下咕噜一声 */
 VOICE["meimo-shadow"] = { sw: 1500, q: 0.6, ring: 0, tint: "triangle", pitch: 440, el: "shadow", motif: [1, 1.12, 1.5] }; /* 梅墨的「皮影戏」：薄皮子抖一下、一声小梆子 */
+VOICE["huona-voyage"] = { sw: 1250, q: 0.6, ring: 1180, rv: 0.02, tint: "triangle", pitch: 349, el: "sail", motif: [1, 1.5, 2] }; /* 霍纳的「远航」：刀带着水声、一点铁响 */
 VOICE["kairi-parade"] = { sw: 1500, q: 0.6, ring: 1320, rv: 0.02, tint: "triangle", pitch: 587, el: "festa", motif: [1, 1.19, 1.5] }; /* 凯里的「拜年队」：绸子甩开、小镲 */
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
@@ -134,6 +135,7 @@ function tail(el, k = 1) {
   else if (el === "star") { nz({ dur: 0.16, f: 5200, type: "highpass", q: 0.4, vol: 0.03 * k, a: 0.04 }); tn({ at: 0.02, dur: 0.16, f: rnd(2050, 2150), vol: 0.012 * k, a: 0.002 }); }
   else if (el === "lava") { tn({ at: 0.01, dur: 0.1, f: 70, f1: 130, vol: 0.07 * k, a: 0.01 }); nz({ dur: 0.12, f: 700, f1: 300, type: "lowpass", vol: 0.07 * k, a: 0.02 }); }
   else if (el === "shadow") { for (let i = 0; i < 3; i++) nz({ at: i * 0.028, dur: 0.02, f: 2100 + i * 260, q: 1.4, vol: 0.055 * k, a: 0.001 }); tn({ at: 0.02, dur: 0.04, f: 980, f1: 900, type: "triangle", vol: 0.026 * k, a: 0.001 }); }
+  else if (el === "sail") { nz({ at: 0.01, dur: 0.16, f: 1500, f1: 480, q: 0.6, vol: 0.085 * k, a: 0.02 }); tn({ at: 0.03, dur: 0.05, f: 420, f1: 820, vol: 0.024 * k, a: 0.002 }); }
   else if (el === "wind") nz({ dur: 0.22, f: 3600, type: "highpass", q: 0.4, vol: 0.05 * k, a: 0.04 });
   else if (el === "burn") nz({ dur: 0.035, f: 5200, type: "highpass", vol: 0.06 * k });
   else if (el === "dust") for (let i = 0; i < 3; i++) tn({ at: rnd(0, 0.08), dur: 0.012, f: rnd(2200, 3600), type: "square", vol: 0.012 * k });
@@ -274,6 +276,29 @@ function pond(k) {
   else if (k === "life") { wash(0, 0.8, 0.16, 400, 2600); blip(220, 900, 0.09, 0.02, 0.12); [440, 587, 659, 740, 880, 1175, 1319].forEach((f, i) => pluck(f, 0.044, 0.08 + i * 0.075, 0.9 - i * 0.05)); for (const at of [0.2, 0.35, 0.5]) slap(at + 0.4, 0.09, 1700, 0.1); }
   else { [587, 494, 440, 294].forEach((f, i) => pluck(f, 0.034, 0.08 + i * 0.2, 0.8)); wash(0.2, 0.9, 0.07, 900, 380); }
 }
+/* 「远航」：hit 浪拍上去，ram 船头撞上（木头闷响），hoist1–4 升一格帆（绞盘咔嗒，越来越高），full 满帆：布「嘭」地撑开、敲两下船钟，drop 掉一格，plant 桅杆立起来、甲板一块块落好，pull 收起来，sweep 抡一圈水，ship 一声船号加破浪，dark 灯灭了，crack 船舷裂一块，break 船舷碎了，ready 舵轮咔咔转、一声钟，wet 溅水，dash 踩板滑过去，step 踩水，slam 船锚砸地，out 浪退了、远处一声钟 */
+function seaway(k) {
+  const surf = (at, d, v, f = 700, f1 = 2400) => nz({ at, dur: d, f, f1, q: 0.5, vol: v, a: d * 0.28 }), plop = (at, v, f = 360) => tn({ at, dur: 0.07, f, f1: f * 2.1, vol: v, a: 0.003 }), knock = (at, v, f = 260) => { tn({ at, dur: 0.09, f, f1: f * 0.7, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.03, f: f * 5, q: 1.4, vol: v * 0.8, a: 0.001 }); }, click = (at, v, f = 1500) => { nz({ at, dur: 0.016, f, q: 2, vol: v, a: 0.001 }); tn({ at, dur: 0.02, f: f * 0.6, type: "triangle", vol: v * 0.5, a: 0.001 }); };
+  const bell = (at, v, f = 1046, d = 0.9) => { tn({ at, dur: d, f, vol: v, a: 0.002 }); tn({ at, dur: d * 0.6, f: f * 2.4, vol: v * 0.4, a: 0.002 }); tn({ at, dur: d * 0.35, f: f * 3.9, vol: v * 0.2, a: 0.001 }); }, horn = (at, d, f, v) => { tn({ at, dur: d, f, type: "sawtooth", lp: 620, vol: v, a: 0.07, vib: [5, f * 0.008] }); tn({ at, dur: d, f: f * 1.5, type: "sawtooth", lp: 700, vol: v * 0.5, a: 0.09 }); }, flap = (at, v) => { nz({ at, dur: 0.07, f: 520, f1: 1500, q: 0.6, vol: v, a: 0.012 }); };
+  if (k === "hit") { nz({ dur: 0.1, f: 1900, f1: 700, q: 0.6, vol: 0.13, a: 0.002 }); plop(0.01, 0.05, rnd(320, 420)); }
+  else if (k === "ram") { knock(0, 0.17, 170); nz({ dur: 0.2, f: 1600, f1: 420, q: 0.5, vol: 0.18, a: 0.003 }); plop(0.05, 0.05, 280); }
+  else if (/^hoist/.test(k)) { const n = +k[5] || 1; for (let i = 0; i < 3; i++) click(i * 0.034, 0.08, 1300 + n * 160 + i * 90); flap(0.08, 0.07); tn({ at: 0.09, dur: 0.12, f: [392, 440, 523, 587][n - 1] || 587, type: "triangle", vol: 0.05, a: 0.004 }); }
+  else if (k === "full") { for (let i = 0; i < 3; i++) click(i * 0.03, 0.08, 1900 + i * 100); nz({ at: 0.09, dur: 0.16, f: 260, f1: 900, type: "lowpass", vol: 0.26, a: 0.008 }); flap(0.12, 0.13); bell(0.12, 0.045); bell(0.32, 0.05); }
+  else if (k === "drop") { nz({ dur: 0.13, f: 2300, f1: 800, q: 0.8, vol: 0.11, a: 0.004 }); tn({ at: 0.02, dur: 0.12, f: 440, f1: 262, type: "triangle", vol: 0.05, a: 0.003 }); click(0.1, 0.07, 900); }
+  else if (k === "plant") { knock(0, 0.26, 110); surf(0.02, 0.36, 0.17, 500, 1900); for (let i = 0; i < 5; i++) knock(0.07 + i * 0.045, 0.07, 240 + i * 34); flap(0.18, 0.1); }
+  else if (k === "pull") { flap(0, 0.13); for (let i = 0; i < 4; i++) knock(0.04 + i * 0.05, 0.05, 330 - i * 34); surf(0.06, 0.24, 0.09, 1700, 500); }
+  else if (k === "sweep") { surf(0, 0.4, 0.24, 420, 2100); flap(0.05, 0.12); plop(0.22, 0.05); plop(0.27, 0.04, 460); }
+  else if (k === "ship") { horn(0, 0.62, 147, 0.085); nz({ dur: 0.85, f: 260, f1: 1700, q: 0.4, vol: 0.32, a: 0.12 }); tn({ dur: 0.36, f: 92, f1: 46, vol: 0.24, a: 0.01 }); knock(0.12, 0.13, 130); knock(0.24, 0.09, 180); for (let i = 0; i < 5; i++) plop(0.26 + i * 0.07, 0.03, rnd(260, 480)); bell(0.5, 0.04); }
+  else if (k === "dark") { tn({ dur: 0.34, f: 523, f1: 196, type: "triangle", vol: 0.06, a: 0.006 }); nz({ dur: 0.12, f: 3600, f1: 900, q: 0.6, vol: 0.06, a: 0.004 }); }
+  else if (k === "crack") { knock(0, 0.1, 380); click(0.02, 0.09, 1700); }
+  else if (k === "break") { for (const [at, f] of [[0, 300], [0.03, 420], [0.07, 240], [0.11, 360]]) knock(at, 0.11, f); nz({ dur: 0.16, f: 2100, f1: 700, q: 0.7, vol: 0.13, a: 0.002 }); }
+  else if (k === "ready") { for (let i = 0; i < 5; i++) click(i * 0.05, 0.05 + i * 0.006, 1100 + i * 90); bell(0.26, 0.05, 1175); }
+  else if (k === "wet") { nz({ dur: 0.09, f: 1500, f1: 600, q: 0.6, vol: 0.09, a: 0.002 }); plop(0.02, 0.03, 460); }
+  else if (k === "dash") { surf(0, 0.24, 0.17, 600, 2600); knock(0, 0.05, 420); }
+  else if (k === "step") { plop(0, 0.08, 300); nz({ dur: 0.12, f: 1300, f1: 2600, q: 0.6, vol: 0.09, a: 0.004 }); }
+  else if (k === "slam") { tn({ dur: 0.3, f: 104, f1: 40, vol: 0.28, a: 0.002 }); for (const f of [233, 392, 610]) tn({ at: 0.004, dur: 0.5, f, vol: 0.034, a: 0.002 }); surf(0.02, 0.42, 0.2, 480, 1800); knock(0.05, 0.08, 200); }
+  else { surf(0, 1.1, 0.13, 1500, 320); bell(0.35, 0.035, 784, 1.5); bell(1.05, 0.028, 784, 1.5); }
+}
 /* 「皮影戏」的锣鼓家伙：hit 小梆子（小兵），hoof 马蹄（战马），gong 小锣带鼓（大将），boom 落笔打中，page1–5 每记一页一下木鱼（越来越高），full 凑齐了，press 一串急梆子，curtain 拉幕：锣鼓点加一声往回倒的胡琴，bow 空台：一下小锣，ready 灯亮了，tear 幕布撕了，rip 崩掉皮子，dash 一叠纸片，step 踩云，slam 大锣，out 散场 */
 function opera(k) {
   const bang = (at, v, f = 1080) => { tn({ at, dur: 0.055, f, f1: f * 0.94, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.018, f: f * 2.1, q: 2, vol: v * 0.8, a: 0.001 }); }, drum = (at, v, f = 150) => { tn({ at, dur: 0.15, f, f1: f * 0.5, vol: v, a: 0.002 }); nz({ at, dur: 0.05, f: 900, f1: 300, type: "lowpass", vol: v * 0.7, a: 0.001 }); };
@@ -379,6 +404,7 @@ function ult(el, id) {
   else if (el === "bells") { /* 「鹿铃」乘风：鹿抬起前腿一跺，铃铛响成一片，鹿群从身后跑过去 */
     nz({ dur: 1.1, f: 420, f1: 2600, q: 0.5, vol: 0.17, a: 0.32 }); [587, 880, 1175].forEach((f, i) => tn({ at: 0.02 + i * 0.07, dur: 0.6, f, type: "triangle", vol: 0.034, a: 0.02 })); for (let i = 0; i < 16; i++) { const f = (i % 2 ? 2637 : 2093) * rnd(0.985, 1.015), v = 0.02 * Math.sin(Math.PI * (i + 1) / 17) + 0.004; tn({ at: 0.03 + i * 0.066, dur: 0.12, f, vol: v, a: 0.002 }); tn({ at: 0.03 + i * 0.066, dur: 0.07, f: f * 2.76, vol: v * 0.35, a: 0.002 }); }
     for (let i = 0; i < 22; i++) { const at = 0.16 + i * 0.045 + rnd(0, 0.02), v = 0.085 * Math.sin(Math.PI * (i + 1) / 23); tn({ at, dur: 0.06, f: rnd(170, 270), f1: 110, type: "triangle", vol: v, a: 0.001 }); if (i % 2) nz({ at, dur: 0.03, f: 900, q: 1, vol: v * 0.8, a: 0.001 }); } }
+  else if (el === "sail") {} /* 「远航」：破浪、船号自己放（voyage 的 ship） */
   else if (el === "shadow") {} /* 「皮影戏」：拉幕的锣鼓自己放（opera 的 curtain / bow） */
   else if (el === "lava") {} /* 「熔岩」：石壳合上的声音自己放（magma 的 shell） */
   else if (el === "star") {} /* 「追星」：松手那一声狼嚎自己放（starry 的 howl） */
@@ -473,6 +499,7 @@ export const sfx = {
   firework: ev((k, n) => { if (!throttle("fw-" + k, k === "pop" ? 34 : 90)) crackers(k, n); }), /* 未结的「烟花」 */
   wick: ev((k) => { if (!throttle("wick-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) candle(k); }), /* 未结的「灯芯」 */
   thief: ev((k) => { if (!throttle("thief-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) heist(k); }), /* 尘洛的「怪盗」 */
+  voyage: ev((k) => { if (!throttle("voyage-" + k, k === "hit" ? 45 : k === "ram" ? 60 : 90)) seaway(k); }), /* 霍纳的「远航」 */
   shadow: ev((k) => { if (!throttle("shadow-" + k, k === "hit" ? 45 : k === "hoof" || k === "gong" || k === "boom" ? 55 : 90)) opera(k); }), /* 梅墨的「皮影戏」 */
   lava: ev((k) => { if (!throttle("lava-" + k, k === "hit" ? 45 : k === "thump" || k === "boom" ? 55 : 90)) magma(k); }), /* 岩心的「熔岩」 */
   star: ev((k) => { if (!throttle("star-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 80)) starry(k); }), /* 西蒙的「追星」 */
@@ -502,7 +529,7 @@ export const sfx = {
     else { nz({ dur: 0.05, f: 2600, q: 1.6, vol: 0.2, a: 0.001 }); tn({ dur: 0.05, f: 1400, f1: 700, type: "square", lp: 2400, vol: 0.05, a: 0.001 }); nz({ at: 0.04, dur: 0.14, f: 5200, type: "highpass", vol: 0.04 }); }
   }),
   notch: ev((k) => { /* 霍纳：cut 在木头上刻一道、plant 旗插进地里、pull 旗拔出来 */
-    if (throttle("notch-" + k, 70)) return;
+    if (worn.huona === "huona-voyage" || throttle("notch-" + k, 70)) return; /* 「远航」：升帆、立桅杆的声音自己放（voyage） */
     if (k === "cut") { tn({ dur: 0.05, f: 1180, f1: 820, type: "triangle", vol: 0.13, a: 0.001 }); tn({ dur: 0.09, f: 560, f1: 500, vol: 0.08, a: 0.001 }); nz({ dur: 0.05, f: 3400, q: 1.4, vol: 0.06, a: 0.001 }); }
     else if (k === "plant") { tn({ dur: 0.26, f: 150, f1: 48, vol: 0.32, a: 0.002 }); nz({ dur: 0.12, f: 700, type: "lowpass", vol: 0.32, a: 0.002 }); tn({ dur: 0.1, f: 420, f1: 300, type: "triangle", vol: 0.1, a: 0.001 }); for (let i = 0; i < 3; i++) nz({ at: 0.09 + i * 0.08, dur: 0.07, f: 900 + i * 260, q: 0.6, vol: 0.09, a: 0.02 }); } /* 闷响，然后布抖三下 */
     else { nz({ dur: 0.2, f: 700, f1: 2600, q: 0.7, vol: 0.18, a: 0.05 }); tn({ dur: 0.12, f: 210, f1: 420, type: "triangle", vol: 0.08 }); }

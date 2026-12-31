@@ -989,11 +989,12 @@ function notchKit(char, A) {
       if (ult > 0) { ult = Math.max(0, ult - dt); if (!(ult > 0)) { n = A.m().h_say ? Math.ceil(n / 2) : 0; got = 0; at = P.anim; A.text(P.x, P.y - 118, A.m().h_say ? "还没说完" : "话说完了", "#e6d7cd"); } } /* 天赋·话还没说完 */
     },
     rig: () => ({ win: Math.min(5, n), flag: flagAt({ st: A.P().st, move: A.P().move, t: A.P().t, M: A.P().M, notch: { flag } }) }),
+    voyage: () => ({ n: Math.min(5, n), ultT: ult, flag, left: flag ? clamp(1 - flag.t / life(), 0, 1) : 0, R: wide(), ry: 0.13, on: inside(), foe: false }), /* 皮肤「远航」要看的 */
     drawUnder(ctx, cam) {
-      const P = A.P(); if (flag) { if (!flag.back) drawGround(ctx, flag.x - cam, flag.y, wide(), P.anim, { k: clamp(flag.t / 0.2, 0, 1), left: 1 - flag.t / life(), on: inside() }); drawPlanted(ctx, flag, P.anim, Math.min(5, n), [P.x, P.y - 50], cam); }
+      const P = A.P(); if (P._voyage) return; /* 「远航」自己画船和甲板 */ if (flag) { if (!flag.back) drawGround(ctx, flag.x - cam, flag.y, wide(), P.anim, { k: clamp(flag.t / 0.2, 0, 1), left: 1 - flag.t / life(), on: inside() }); drawPlanted(ctx, flag, P.anim, Math.min(5, n), [P.x, P.y - 50], cam); }
       if (ult > 0 && P.hp > 0) drawStand(ctx, P.x - cam, P.y, P.anim, ult, char.colors.glow, false);
     },
-    drawOver(ctx, cam) { const P = A.P(); if (ult > 0 && P.hp > 0) drawStand(ctx, P.x - cam, P.y, P.anim, ult, char.colors.glow, true); },
+    drawOver(ctx, cam) { const P = A.P(); if (ult > 0 && P.hp > 0 && !P._voyage) drawStand(ctx, P.x - cam, P.y, P.anim, ult, char.colors.glow, true); },
     hud(ctx, x, y) { /* 左上角：几道刻痕、旗、站出来 */
       const P = A.P(); ctx.save(); ctx.fillStyle = "rgba(12,10,26,0.72)"; ctx.fillRect(x, y, 11 * max() + 10, 18); drawCuts(ctx, x + 5 + 11 * max() / 2, y + 4.5, n, max(), { h: 9, gap: 11, at: P.anim - at, hot: ult > 0, half: got / need() });
       const t = ult > 0 ? `站出来 ${ult.toFixed(1)}` : flag && !flag.back ? `${inside() ? "守着旗" : "旗"} ${Math.max(0, life() - flag.t).toFixed(1)}` : cd > 0 ? `插旗 ${cd.toFixed(1)}` : "旗在背上"; ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = ult > 0 ? "#ffd98a" : flag ? "#ffb08a" : "#cfc9e6"; ctx.fillText(t + (wins ? ` · 好胜 +${wins * 3}%` : ""), x + 11 * max() + 18, y + 13); ctx.restore();

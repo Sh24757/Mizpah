@@ -86,12 +86,12 @@ export function notchSwing(f, M) {
   const s = N(f), D = notchOf(f);
   if (M.plant) {
     s.flag = { x: clamp(f.x + f.face * 40, 24, f.world.width - 24), y: f.y, z: f.belt ? f.z : null, t: 0, T: D.flagT, face: f.face, back: null };
-    sfx.from(f).notch("plant"); f.fx.shake = Math.max(f.fx.shake || 0, 5); f.fx.parts.push({ ring: true, x: s.flag.x, y: f.y - 6, life: 0.4, col: f.C.glow, R: D.flagR });
+    sfx.from(f).notch("plant"); f.fx.shake = Math.max(f.fx.shake || 0, 5); if (!f._voyage) f.fx.parts.push({ ring: true, x: s.flag.x, y: f.y - 6, life: 0.4, col: f.C.glow, R: D.flagR });
     if (!f.remote) f.gainBarrier(D.shield, D.flagT);
   } else if (M.pull) { home(f); f.fx.shake = Math.max(f.fx.shake || 0, 5); }
   else if (M.stand) {
     s.n = D.max; s.hits = 0; s.ultT = D.ultT; s.at = f.anim; f.fx.shake = Math.max(f.fx.shake || 0, 9);
-    f.fx.text(f.x, f.y - UP, "刻满了", "#ffd98a", true); f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.45, col: f.C.glow, R: D.ultR });
+    f.fx.text(f.x, f.y - UP, "刻满了", "#ffd98a", true); if (!f._voyage) f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.45, col: f.C.glow, R: D.ultR });
   }
 }
 function home(f) { const s = N(f); if (!s.flag) return; s.flag = null; s.cd = notchOf(f).flagCd; } /* 旗回到背上（手里） */
@@ -145,11 +145,11 @@ export function drawCuts(g, x, y, n, max, { h = 8, gap = 9, at = 9, hot = false,
   g.restore();
 }
 export function notchUnder(g, f) {
-  const s = f.notch; if (!s) return; const q = s.flag, D = notchOf(f), foe = !(f.isMe || f.isAlly) && !!f.overhead;
+  const s = f.notch; if (!s || f._voyage) return; /* 皮肤「远航」自己画甲板、桅杆和灯 */ const q = s.flag, D = notchOf(f), foe = !(f.isMe || f.isAlly) && !!f.overhead;
   if (q) { if (!q.back) drawGround(g, q.x, q.y, D.flagR, f.anim, { k: clamp(q.t / 0.2, 0, 1), left: 1 - q.t / D.flagT, foe, ry: f.belt ? 0.45 : 0.13, on: onGround(f) }); drawPlanted(g, q, f.anim, s.n, [f.x, f.y - 50]); }
   if (s.ultT > 0 && !f.ko) drawStand(g, f.x, f.y, f.anim, s.ultT, f.C.glow, false);
 }
-export function notchOver(g, f) { const s = f.notch; if (s && s.ultT > 0 && !f.ko) drawStand(g, f.x, f.y, f.anim, s.ultT, f.C.glow, true); }
+export function notchOver(g, f) { const s = f.notch; if (s && !f._voyage && s.ultT > 0 && !f.ko) drawStand(g, f.x, f.y, f.anim, s.ultT, f.C.glow, true); }
 /* 头顶：五道刻痕、旗还插多久 / 还要等多久、站出来还剩几秒 */
 export function notchTags(f, tags) {
   const s = f.notch; if (!s) return; if (s.ultT > 0) tags.push([`站出来 ${s.ultT.toFixed(1)}`, "#ffd98a"]);

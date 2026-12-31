@@ -202,6 +202,7 @@ export function locks(g, who, hair, layer, { flat = false, px = false, lite = "#
 }
 /* 皮肤「熔岩」用同一个发型、同一把胡子，只换颜色 */
 export const YANXIN_LOCKS = LOCKS.yanxin, YANXIN_BEARD = ["M-6 -68.4Q-6.4 -59.4 -1 -55Q4.4 -50.4 9.8 -51.6Q14 -53.8 13.8 -59.8Q12.8 -62.4 9.6 -61.8Q6 -61.6 3.6 -62.8Q0.2 -64.4 -1.6 -70.6Z", "M-6 -68.4Q-6.4 -59.4 -1 -55Q4.4 -50.4 9.8 -51.6Q3.6 -53.8 0.4 -58Q-3 -62.4 -3.4 -69.6Z"];
+export const HUONA_LOCKS = LOCKS.huona; /* 皮肤「远航」用同一个发型 */
 /* 岩心的胡子：从鬓角一路连到下巴，修得短短的，上唇一撇 */
 export function beard(g, hair, { flat = false, px = false } = {}) {
   if (px) { fill(g, hair, "M-6 -68L-5 -58L2 -53L9 -51L14 -55L14 -60L8 -62L2 -62L-2 -70Z"); return; }
