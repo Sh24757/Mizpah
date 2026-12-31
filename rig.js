@@ -20,6 +20,7 @@ import "./thief-chenluo.js?v=1798736618"; /* 尘洛的「怪盗」 */
 import "./koi-chaolin.js?v=1798736618"; /* 潮琳的「锦鲤」 */
 import "./star-ximeng.js?v=1798736618"; /* 西蒙的「追星」 */
 import "./lava-yanxin.js?v=1798736618"; /* 岩心的「熔岩」 */
+import "./shadow-meimo.js?v=1798736618"; /* 梅墨的「皮影戏」 */
 import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798736618";
 import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798736618";
 // 角色骨架动画：竞技场和闯关共用。

@@ -1022,7 +1022,7 @@ function scribeKit(char, A) {
       const v = Math.min(Math.round(P.max * cap()), Math.round(lost() * K.turn));
       P.en -= 100; P.ultAt = P.anim; S.flash = 0.1; S.shake = Math.max(S.shake, 5); sfx.skill(char.id); A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true);
       if (v < 1) A.text(P.x, P.y - 108, "没掉过血，写不出盾", "#d8dcf0"); else { A.addLayer(P, v, K.shieldT); sh = P.layers[P.layers.length - 1]; shV = v; sh0 = K.shieldT; soak = 0; log = []; A.text(P.x, P.y - 108, `护盾 +${v}`, "#c8d2ff", true); }
-      A.burst(P.x, P.y - 45, char.colors.glow, 18, 200); A.B().ult(); return true;
+      if (!P._shadow) A.burst(P.x, P.y - 45, char.colors.glow, 18, 200); A.B().ult(); return true;
     },
     tick(dt) {
       const P = A.P(); if (last != null && P.hp < last) log.push([P.anim, last - P.hp]); last = P.hp; while (log.length && P.anim - log[0][0] > 8) log.shift();
@@ -1031,7 +1031,8 @@ function scribeKit(char, A) {
       if (sh) { if ((P.layers || []).includes(sh)) { soak += Math.max(0, shV - sh.v); shV = sh.v; } else { sh = null; if (A.m().s_ash && P.hp > 0) { A.B().boom(P.x, P.y - 45, 190, A.ATK() * 3 + soak * 2, { col: "#ff9a5c", kb: 300 }); A.text(P.x, P.y - 132, "烧不掉的书", "#ffc79a", true); } } } /* 天赋·烧不掉的书 */
     },
     rig: () => ({ pow: A.P().st === "attack" && A.P().move === "heavy" && penT > 0 }), hot: () => A.P().st === "attack" && A.P().move === "heavy" && penT > 0,
-    look: () => { const P = A.P(); return { x: P.x, y: P.y, anim: P.anim, pages: n, max: max(), pageAt, penT, penK, rewriteT: sh ? sh.t : 0, rewriteT0: sh0 }; },
+    shadow: () => ({ pages: n, max: max(), penT, penK, wrapT: sh ? sh.t : 0, back: back() }), /* 皮肤「皮影戏」要看的 */
+    look: () => { const P = A.P(); return { x: P.x, y: P.y, face: P.face, C: char.colors, troupe: P._shadow, rush: P._shadow && P.shadowfx ? P.shadowfx.rush : null, per: K.per, buffT: K.buffT, anim: P.anim, pages: n, max: max(), pageAt, penT, penK, rewriteT: sh ? sh.t : 0, rewriteT0: sh0 }; },
     drawUnder(ctx, cam) { if (A.P().hp > 0) { const s = this.look(); drawScribe(ctx, { ...s, x: s.x - cam }, false); } },
     drawOver(ctx, cam) { if (A.P().hp > 0) { const s = this.look(); drawScribe(ctx, { ...s, x: s.x - cam }, true); } },
     hud(ctx, x, y) { const v = Math.min(Math.round(A.P().max * cap()), Math.round(lost() * K.turn)); bar(ctx, x, y, 110, n / max(), char.colors.glow, `书页 ${n}/${max()}${penT > 0 ? ` · 落笔 ${penT.toFixed(1)}` : ""}${sh ? ` · 重写 ${sh.t.toFixed(1)}` : v > 0 ? ` · 能写盾 ${v}` : ""}`); }

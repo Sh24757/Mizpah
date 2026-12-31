@@ -7,6 +7,7 @@
    说明一律用块注释，不在一行中间写双斜杠注释。 */
 import { sfx } from "./sfx.js?v=1798736618";
 import { dropBase } from "./shield.js?v=1798736618";
+import { drawTroupe } from "./shadow-meimo-fx.js?v=1798736618"; /* 皮肤「皮影戏」 */
 
 import { tune } from "./tune.js?v=1798736618";
 export const SCRIBE_DEF = {
@@ -55,7 +56,7 @@ export function scribeHeavy(f) {
   for (const t of team) {
     t.penK = t.penT > 0 ? Math.max(t.penK || 0, k) : k; t.penT = S.buffT;
     f.fx.text(t.x, t.y - 118, `落笔 伤害 +${Math.round(k * 100)}%`, f.C.glow, true);
-    if (t !== f) f.fx.parts.push({ ring: true, x: t.x, y: t.y - 45, life: 0.35, col: f.C.glow, R: 60 });
+    if (t !== f && !f._shadow) f.fx.parts.push({ ring: true, x: t.x, y: t.y - 45, life: 0.35, col: f.C.glow, R: 60 });
   }
   f.pages = 0;
 }
@@ -75,7 +76,7 @@ export function copyRewrite(f, p) { if (!rewrite(f, SCRIBE_DEF, p)) f.fx.text(f.
 function rewrite(t, S, p) {
   const v = rewriteOf(t, S, p); t.lossLog = []; if (v < 1) return 0; /* 写过的就翻篇了 */
   t.gainBarrier(v / t.max, S.shieldT * p); t.rewriteT = t.rewriteT0 = S.shieldT * p;
-  t.fx.parts.push({ ring: true, x: t.x, y: t.y - 45, life: 0.4, col: PLUM, R: 80 }); sfx.from(t).heal();
+  if (!troupeOf(t)) t.fx.parts.push({ ring: true, x: t.x, y: t.y - 45, life: 0.4, col: PLUM, R: 80 }); /* 「皮影戏」是幕布卷过来 */ sfx.from(t).heal();
   return v;
 }
 /* 被破魔：梅墨写的这层盾没了（别的盾照旧，塞连斯叠的那几层也还在） */
@@ -113,6 +114,7 @@ export function drawPage(g, x, y, a, s, sx = 1, seal = false) {
 }
 /* s：{x, y, face, anim, pages, max, pageAt, penT, penK, rewriteT, rewriteT0, own}；front = 人前面的那一半 */
 export function drawScribe(g, s, front) {
+  if (s.troupe) { drawTroupe(g, s, front); return; } /* 穿着「皮影戏」：书页、落笔、重写都是皮影 */
   const { x, y, anim } = s, n = s.pages || 0; g.save();
   for (let i = 0; i < n; i++) { /* 书页绕着人慢慢转，前半圈画在人前面 */
     const a = anim * 0.9 + (i / Math.max(n, 1)) * Math.PI * 2, d = Math.sin(a); if ((d > 0) !== front) continue;
@@ -132,9 +134,11 @@ export function drawScribe(g, s, front) {
   }
   g.restore();
 }
+/* 这个人身上的落笔、重写是不是穿「皮影戏」的梅墨给的：自己，或者 2 对 2 的队友。返回那个梅墨的配色 */
+export const troupeOf = (f) => { if (f.char.scribe) return f._shadow ? f.C : null; const m = (f._side || []).find((q) => q !== f && q.char.scribe); return m && m._shadow ? m.C : null; };
 export function scribeDraw(g, f, front) {
   if (f.ko || (!(f.char.scribe && f.pages > 0) && !(f.penT > 0) && !(f.rewriteT > 0))) return;
-  drawScribe(g, { x: f.x, y: f.y, anim: f.anim, pages: f.char.scribe ? f.pages : 0, max: scribeOf(f).pageMax, pageAt: f.pageAt, penT: f.penT, penK: f.penK, rewriteT: f.rewriteT, rewriteT0: f.rewriteT0 }, front);
+  const C = troupeOf(f); drawScribe(g, { troupe: !!C, C, own: !!f.char.scribe, face: f.face, per: scribeOf(f).per, buffT: scribeOf(f).buffT, rush: f.shadowfx && f.char.scribe ? f.shadowfx.rush : null, x: f.x, y: f.y, anim: f.anim, pages: f.char.scribe ? f.pages : 0, max: scribeOf(f).pageMax, pageAt: f.pageAt, penT: f.penT, penK: f.penK, rewriteT: f.rewriteT, rewriteT0: f.rewriteT0 }, front);
 }
 
 /* ---------- 人机 ---------- */

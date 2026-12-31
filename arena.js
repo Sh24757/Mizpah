@@ -701,6 +701,7 @@ export function createArena(canvas, o) {
     if (Math.abs(shiftY) > 0.5) ctx.translate(0, shiftY); else shiftY = 0;
     drawBG(); // 里面已经 translate(-cam)，下面的角色、特效都按场地坐标画
     for (const f of ALL) if (f.char.tide) f.drawTide(ctx);
+    if (DUO) for (const f of ALL) f._side = sideOf(f); /* 画的时候要知道谁跟谁一边（录像里没有 _mates）：「皮影戏」落笔、大招，队友身上也是皮影 */
     for (const f of ALL) f.drawBack(ctx);
     const D0 = dc.f && dc.k > 0.001 ? dc.f : null, dr = (f) => { if (f !== D0) { f.late = true; f.draw(ctx); } }; // 死亡特写：倒下的人最后单独画在压暗层上面
     if (DUO) ALL.slice().sort((a, b) => a.z - b.z).forEach(dr); /* 2 对 2：按前后排，靠后的先画 */

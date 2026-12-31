@@ -24,6 +24,7 @@ import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798736618";
 import { finTrail, tipSplash } from "./koi-chaolin-fx.js?v=1798736618";
 import { looseFx } from "./star-ximeng-fx.js?v=1798736618";
 import { palOf as lavaPal, dripArc } from "./lava-yanxin-fx.js?v=1798736618";
+import { castLight } from "./shadow-meimo-fx.js?v=1798736618";
 import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798736618";
 import { restHold } from "./holds.js?v=1798736618";
 import { skinOf } from "./skins.js?v=1798736618";
@@ -332,7 +333,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -788,8 +789,12 @@ const MAGMA = {
     if (m.dig) { const a = f.abs - f.time(m.dig), x = 20 + f.at(f.time(m.dig)).x; dust(g, x, a, 0.28, d, 0.8 * pw); rocks(g, x + 8, -3, a, 8, P.rock[0], P.lava[1], 1.05 * pw); }
   }
 };
+/* 梅墨的「皮影戏」：竹竿扫过的地方是一片灯光，影子从里头扑出去（小兵、战马、大将，画在 shadow-meimo-fx.js 的 castFx，收招了还留一会儿） */
+const STAGE = {
+  back(g, f, C) { const R = track(f, 20, f.m.cut, false, f.m.slam ? 0.22 : 0.15); if (!R) return; const L = castLight(C), m = f.m.slam ? 14 : 5; g.globalCompositeOperation = "lighter"; sheet(g, R, 0.8, m, L[0], 0.22); sheet(g, R, 0.5, m, L[0], 0.26); const { O } = sheet(g, R, 0.24, m, L[1], 0.4); g.globalCompositeOperation = "source-over"; edge(g, O, 0.35, L[2], 1.7, R.k * 0.9); }
+};
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }
