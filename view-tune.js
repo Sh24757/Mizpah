@@ -2,32 +2,32 @@
    改好点保存，存进数据库（backend.js 的 saveTune），玩家那边读到就换上（tune.js）。每一项叫什么、能填多少在 tune-map.js。
    没保存的改动放在 draft 里，在几页之间来回看不会丢；这台设备上也记一份（KEEP），刷新、关掉网页再回来还在。
    没存就离开：站内换到别的页会弹窗问，关网页时浏览器自己会问。 */
-import { h, toast, modal } from "./util.js?v=1798695389";
-import { CHARACTERS, CLASS_OF, CURRENCY, DAWN, costOf } from "./characters.js?v=1798695389";
-import { defaultOf, saved, take, okValue } from "./tune.js?v=1798695389";
-import { SKIN_INFO, SKIN_PRICE, allSkinsFor, skinTexts, shelved } from "./skins.js?v=1798695389";
-import { SPELLS } from "./spells.js?v=1798695389";
-import { LOOKS, LOOK_KIND } from "./looks.js?v=1798695389";
-import { MOODS } from "./mood.js?v=1798695389";
-import { SOCIAL, CHEERS } from "./social.js?v=1798695389";
-import { SPECIES, OLD } from "./foes.js?v=1798695389";
-import { STATS, ENERGY, OWN, HERO_TEXT, FOE, DIFFS, DIFF_ROWS, UNIT, show, back, wrong, findOld } from "./tune-map.js?v=1798695389";
-import { GEM_DAY, GEM_WEEK, GEM_GOAL } from "./quests.js?v=1798695389";
+import { h, toast, modal } from "./util.js?v=1798698324";
+import { CHARACTERS, CLASS_OF, CURRENCY, DAWN, costOf } from "./characters.js?v=1798698324";
+import { defaultOf, saved, take, okValue } from "./tune.js?v=1798698324";
+import { SKIN_INFO, SKIN_PRICE, allSkinsFor, skinTexts, shelved } from "./skins.js?v=1798698324";
+import { SPELLS } from "./spells.js?v=1798698324";
+import { LOOKS, LOOK_KIND } from "./looks.js?v=1798698324";
+import { MOODS } from "./mood.js?v=1798698324";
+import { SOCIAL, CHEERS } from "./social.js?v=1798698324";
+import { SPECIES, OLD } from "./foes.js?v=1798698324";
+import { STATS, ENERGY, OWN, HERO_TEXT, FOE, DIFFS, DIFF_ROWS, UNIT, show, back, wrong, findOld } from "./tune-map.js?v=1798698324";
+import { GEM_DAY, GEM_WEEK, GEM_GOAL } from "./quests.js?v=1798698324";
 /* 这几个只为了让它们把自己的表登记上 */
-import {} from "./gaoerde.js?v=1798695389";
-import {} from "./kairi.js?v=1798695389";
-import {} from "./pulis.js?v=1798695389";
-import {} from "./meimo.js?v=1798695389";
-import {} from "./yangu.js?v=1798695389";
-import {} from "./duel-tank.js?v=1798695389";
-import {} from "./huona.js?v=1798695389";
-import {} from "./luoyin.js?v=1798695389";
-import {} from "./xiling.js?v=1798695389";
-import {} from "./night.js?v=1798695389";
-import {} from "./gem-aid.js?v=1798695389";
-import {} from "./wish.js?v=1798695389";
-import {} from "./view-lore.js?v=1798695389";
-import {} from "./progress.js?v=1798695389";
+import {} from "./gaoerde.js?v=1798698324";
+import {} from "./kairi.js?v=1798698324";
+import {} from "./pulis.js?v=1798698324";
+import {} from "./meimo.js?v=1798698324";
+import {} from "./yangu.js?v=1798698324";
+import {} from "./duel-tank.js?v=1798698324";
+import {} from "./huona.js?v=1798698324";
+import {} from "./luoyin.js?v=1798698324";
+import {} from "./xiling.js?v=1798698324";
+import {} from "./night.js?v=1798698324";
+import {} from "./gem-aid.js?v=1798698324";
+import {} from "./wish.js?v=1798698324";
+import {} from "./view-lore.js?v=1798698324";
+import {} from "./progress.js?v=1798698324";
 
 const CSS = `
 .tn-page{max-width:760px;margin:0 auto;padding-bottom:120px}
