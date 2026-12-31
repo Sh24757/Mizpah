@@ -23,6 +23,7 @@ import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798698407";
 import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798698407";
 import { finTrail, tipSplash } from "./koi-chaolin-fx.js?v=1798698407";
 import { looseFx } from "./star-ximeng-fx.js?v=1798698407";
+import { palOf as lavaPal, dripArc } from "./lava-yanxin-fx.js?v=1798698407";
 import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798698407";
 import { restHold } from "./holds.js?v=1798698407";
 import { skinOf } from "./skins.js?v=1798698407";
@@ -331,7 +332,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -773,8 +774,22 @@ const FINS = {
 const COMET = {
   front(g, f, C) { const age = f.t - f.a0; if (age < 0 || age > 0.18) return; const q = f.at(f.abs), h = handOf(q); see(g, 1); looseFx(g, C, h[0], h[1], q.w, age / 0.18, f.move === "l3" || f.move === "heavy", C.hot); }
 };
+/* 岩心的「熔岩」：平时是一块黑石头划过去，外沿烧着一道边（不动如岩越满越粗）；强化那一刀整片都是岩浆，挂着往下坠。地上炸开的那一道在 lava-yanxin-fx.js（lineFx） */
+const MAGMA = {
+  back(g, f, C) {
+    const P = lavaPal(C), R = track(f, 5, f.m.cut, false, f.pow ? 0.2 : 0.15), h = C.heat || 0; if (!R) return; if (f.pow) { sheet(g, R, 0.86, 4, P.line, 0.6, true); sheet(g, R, 0.74, 4, P.lava[0], 0.9, true); sheet(g, R, 0.46, 3, P.lava[1], 0.95, true); const { O } = sheet(g, R, 0.2, 2, P.lava[2], 1, true); see(g, 1); dripArc(g, C, O, R.k, f.abs, 6); return; }
+    sheet(g, R, 0.7, 4, P.line, 0.55, true); const { O, I } = sheet(g, R, 0.44, 4, P.rock[0], 0.85, true); g.lineJoin = "miter"; see(g, R.k * 0.55); g.strokeStyle = P.rock[1]; g.lineWidth = 1.4; g.beginPath(); for (let i = 2; i < O.length; i++) { g.moveTo(O[i][0], O[i][1]); g.lineTo(I[i][0], I[i][1]); } g.stroke();
+    for (const [c, w] of [[P.lava[0], 4.4 + 2.4 * h], [P.lava[1], 2.4 + 1.6 * h], [P.lava[2], 0.8 + 0.8 * h]]) { see(g, R.k * 0.95); g.strokeStyle = c; g.lineWidth = w; poly(g, O.slice(1)); g.stroke(); } g.lineJoin = "round"; if (f.m.big) { see(g, 1); dripArc(g, C, O, R.k, f.abs, 3); }
+  },
+  front(g, f, C) {
+    if (!f.ground) return; const m = f.m, P = lavaPal(C), pw = (m.big ? 1.3 : 1) * (f.pow ? 1.2 : 1), d = P.id === "a" ? "#a08a88" : "#8a9ca8";
+    if (m.slam) { const a = f.abs - f.time(m.slam), x = tipOf(f.at(f.time(m.slam)), f.L)[0] - 3; if (!f.pow) crack(g, x, a, 0.5, 26 * pw, P.lava[0]); dust(g, x, a, 0.32, d, pw); rocks(g, x, -3, a, m.big || f.pow ? 11 : 7, P.rock[0], P.lava[1], pw);
+      if (m.big && !f.pow && a >= 0 && a < 0.4) { const h = out(clamp(a / 0.07, 0, 1)) * (1 - smooth(clamp((a - 0.2) / 0.2, 0, 1))); for (const [dx, H, w] of [[16, 26, 8], [30, 17, 7], [-13, 14, 6]]) { see(g, 1); g.fillStyle = P.rock[2]; g.beginPath(); g.moveTo(x + dx - w, 1); g.lineTo(x + dx + 2, -H * h * pw); g.lineTo(x + dx + w, 1); g.fill(); g.fillStyle = P.rock[1]; g.beginPath(); g.moveTo(x + dx - w, 1); g.lineTo(x + dx + 2, -H * h * pw); g.lineTo(x + dx - 1, 1); g.fill(); } } }
+    if (m.dig) { const a = f.abs - f.time(m.dig), x = 20 + f.at(f.time(m.dig)).x; dust(g, x, a, 0.28, d, 0.8 * pw); rocks(g, x + 8, -3, a, 8, P.rock[0], P.lava[1], 1.05 * pw); }
+  }
+};
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }

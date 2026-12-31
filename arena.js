@@ -705,6 +705,7 @@ export function createArena(canvas, o) {
     const D0 = dc.f && dc.k > 0.001 ? dc.f : null, dr = (f) => { if (f !== D0) { f.late = true; f.draw(ctx); } }; // 死亡特写：倒下的人最后单独画在压暗层上面
     if (DUO) ALL.slice().sort((a, b) => a.z - b.z).forEach(dr); /* 2 对 2：按前后排，靠后的先画 */
     else if (BELT && opp.z < me.z) { dr(opp); dr(me); } else if (BELT) { dr(me); dr(opp); } // 靠后的先画
+    else if (me._lava && me.constT > 0 && !(opp.constT > 0)) { dr(me); dr(opp); } /* 「熔岩」的石壳很大：先画它，别把对面挡住 */
     else { dr(opp); dr(me); }
     for (const f of ALL) if (f !== D0) f.drawLate(ctx);
     for (const q of fx.parts) {

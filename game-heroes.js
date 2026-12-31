@@ -89,14 +89,14 @@ function stoneKit(char, A) {
   }
   return {
     ready() { empCd = 0; },
-    pow: () => empOn, rig: () => ({ pow: empOn }), /* 这一刀是强化过的：石头崩得更大（strikes.js） */
+    pow: () => empOn, rig: () => ({ pow: empOn }), lava: () => ({ bar: b / 100, emp: empT, on: empOn && A.P().st === "attack", con: constT }), /* lava：皮肤「熔岩」要看的 */ /* 这一刀是强化过的：石头崩得更大（strikes.js） */
     heavy(down) {
       const P = A.P();
       if (!down || constT > 0) return true;
       if (empCd > 0) { if (tip <= 0) { tip = 0.6; A.text(P.x, P.y - 118, `强化 ${empCd.toFixed(1)}`, "#d8c79a"); } return true; }
       if (empT > 0) return true;
       if (!(freeSt(P) || P.st === "attack")) return true;
-      empCd = A.cd(K.empCd); empT = K.emp; A.text(P.x, P.y - 120, "强化", char.colors.glow); A.burst(P.x, P.y - 45, char.colors.glow, 10, 160);
+      empCd = A.cd(K.empCd); empT = K.emp; A.text(P.x, P.y - 120, "强化", char.colors.glow); if (!P._lava) A.burst(P.x, P.y - 45, char.colors.glow, 10, 160);
       return true;
     },
     start(name, M) {
@@ -116,7 +116,7 @@ function stoneKit(char, A) {
       if (S.over || P.en < 100 || constT > 0 || ["hurt", "skill", "aim", "dodge"].includes(P.st)) return true;
       P.en -= 100; P.ultAt = P.anim; constT = K.ult; P.vx = 0; S.flash = 0.15; S.shake = 6; sfx.skill(char.id); A.B().ult();
       if (P.st === "attack") { P.st = "idle"; P.move = null; }
-      A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true); A.burst(P.x, P.y - 40, char.colors.glow, 24, 240, 0);
+      A.text(P.x, P.y - 130, char.skill.name, char.colors.glow, true); if (!P._lava) A.burst(P.x, P.y - 40, char.colors.glow, 24, 240, 0);
       return true;
     },
     locked: () => constT > 0,
@@ -142,11 +142,11 @@ function stoneKit(char, A) {
     drawOver(ctx, cam) {
       const P = A.P(), x = P.x - cam;
       if (constT > 0) {
-        ctx.save(); ctx.globalAlpha = 0.35 + 0.15 * Math.sin(P.anim * 8); ctx.fillStyle = "#d8c79a"; ctx.strokeStyle = "#fff3cf"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(x, P.y - 46, 36, 58, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 0.8; ctx.stroke(); ctx.restore();
+        if (!P._lava) { ctx.save(); ctx.globalAlpha = 0.35 + 0.15 * Math.sin(P.anim * 8); ctx.fillStyle = "#d8c79a"; ctx.strokeStyle = "#fff3cf"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(x, P.y - 46, 36, 58, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 0.8; ctx.stroke(); ctx.restore(); } /* 「熔岩」有自己的石壳 */
         ctx.fillStyle = "#e8d8a8"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center"; ctx.fillText(`恒定 ${constT.toFixed(1)}`, x, P.y - 116);
       }
-      if (empT > 0) {
+      if (empT > 0 && !P._lava) {
         ctx.save(); ctx.strokeStyle = `rgba(232,216,168,${0.55 + 0.3 * Math.sin(P.anim * 12)})`; ctx.lineWidth = 3; ctx.shadowColor = "#e8d8a8"; ctx.shadowBlur = 12;
         ctx.beginPath(); ctx.ellipse(x, P.y + 2, 30, 8, 0, 0, 7); ctx.stroke(); ctx.restore();
       }

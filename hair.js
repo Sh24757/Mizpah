@@ -200,11 +200,13 @@ export function locks(g, who, hair, layer, { flat = false, px = false, lite = "#
   fill(g, hair, H.top); fill(g, shade(hair, "#120c1e", 0.22), H.dark); fill(g, shade(hair, lite, (flat ? 0.2 : 0.28) * k), H.lite);
   if (!flat) wisps(g, dk, 1, H.lines);
 }
+/* 皮肤「熔岩」用同一个发型、同一把胡子，只换颜色 */
+export const YANXIN_LOCKS = LOCKS.yanxin, YANXIN_BEARD = ["M-6 -68.4Q-6.4 -59.4 -1 -55Q4.4 -50.4 9.8 -51.6Q14 -53.8 13.8 -59.8Q12.8 -62.4 9.6 -61.8Q6 -61.6 3.6 -62.8Q0.2 -64.4 -1.6 -70.6Z", "M-6 -68.4Q-6.4 -59.4 -1 -55Q4.4 -50.4 9.8 -51.6Q3.6 -53.8 0.4 -58Q-3 -62.4 -3.4 -69.6Z"];
 /* 岩心的胡子：从鬓角一路连到下巴，修得短短的，上唇一撇 */
 export function beard(g, hair, { flat = false, px = false } = {}) {
   if (px) { fill(g, hair, "M-6 -68L-5 -58L2 -53L9 -51L14 -55L14 -60L8 -62L2 -62L-2 -70Z"); return; }
-  fill(g, hair, "M-6 -68.4Q-6.4 -59.4 -1 -55Q4.4 -50.4 9.8 -51.6Q14 -53.8 13.8 -59.8Q12.8 -62.4 9.6 -61.8Q6 -61.6 3.6 -62.8Q0.2 -64.4 -1.6 -70.6Z");
-  fill(g, shade(hair, "#120c1e", 0.24), "M-6 -68.4Q-6.4 -59.4 -1 -55Q4.4 -50.4 9.8 -51.6Q3.6 -53.8 0.4 -58Q-3 -62.4 -3.4 -69.6Z");
+  fill(g, hair, YANXIN_BEARD[0]);
+  fill(g, shade(hair, "#120c1e", 0.24), YANXIN_BEARD[1]);
   line(g, "#e0a184", 1.2, "M7.8 -57.8Q10 -56.8 12.4 -58"); if (!flat) wisps(g, shade(hair, "#e0a45c", 0.34), 0.9, "M4.6 -61Q3.4 -57 5.4 -53.4M9 -55.4Q8.6 -53.8 9.4 -52.4M0.6 -62Q1 -58.4 3 -56");
 }
 /* 潮琳的尖耳朵：从两绺头发中间伸出来 */
