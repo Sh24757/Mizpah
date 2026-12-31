@@ -120,6 +120,7 @@ VOICE["weijie-wick"] = { sw: 1250, q: 0.55, ring: 0, tint: "triangle", pitch: 49
 VOICE["selians-bloom"] = { sw: 560, q: 0.6, ring: 392, rv: 0.026, tint: "triangle", pitch: 196, el: "petal", motif: [1, 1.5, 2], heavy: true }; /* 塞连斯的「花开」：还是沉重的剑，带一阵花叶声 */
 VOICE["chenluo-thief"] = { sw: 2700, q: 0.9, ring: 0, tint: "triangle", pitch: 622, el: "cards", motif: [1, 1.19, 1.41] }; /* 尘洛的「怪盗」：一张纸牌弹出去的「唰」 */
 VOICE["chaolin-koi"] = { sw: 1150, q: 0.6, ring: 0, tint: "triangle", pitch: 587, el: "koi", motif: [1, 1.12, 1.5] }; /* 潮琳的「锦鲤」：鱼尾巴拍水、一小串拨弦 */
+VOICE["ximeng-star"] = { sw: 2500, q: 1.2, ring: 0, tint: "triangle", pitch: 659, el: "star", motif: [1, 1.33, 2] }; /* 西蒙的「追星」：星星划过去的一声细哨、小玻璃珠 */
 VOICE["kairi-parade"] = { sw: 1500, q: 0.6, ring: 1320, rv: 0.02, tint: "triangle", pitch: 587, el: "festa", motif: [1, 1.19, 1.5] }; /* 凯里的「拜年队」：绸子甩开、小镲 */
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
@@ -128,6 +129,7 @@ const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
 function tail(el, k = 1) {
   if (el === "tide") tn({ dur: 0.08, f: 380, f1: 900, vol: 0.04 * k });
   else if (el === "koi") { tn({ dur: 0.07, f: 340, f1: 860, vol: 0.036 * k }); nz({ at: 0.02, dur: 0.06, f: 2200, f1: 1100, q: 0.7, vol: 0.05 * k, a: 0.002 }); }
+  else if (el === "star") { nz({ dur: 0.16, f: 5200, type: "highpass", q: 0.4, vol: 0.03 * k, a: 0.04 }); tn({ at: 0.02, dur: 0.16, f: rnd(2050, 2150), vol: 0.012 * k, a: 0.002 }); }
   else if (el === "wind") nz({ dur: 0.22, f: 3600, type: "highpass", q: 0.4, vol: 0.05 * k, a: 0.04 });
   else if (el === "burn") nz({ dur: 0.035, f: 5200, type: "highpass", vol: 0.06 * k });
   else if (el === "dust") for (let i = 0; i < 3; i++) tn({ at: rnd(0, 0.08), dur: 0.012, f: rnd(2200, 3600), type: "square", vol: 0.012 * k });
@@ -268,6 +270,26 @@ function pond(k) {
   else if (k === "life") { wash(0, 0.8, 0.16, 400, 2600); blip(220, 900, 0.09, 0.02, 0.12); [440, 587, 659, 740, 880, 1175, 1319].forEach((f, i) => pluck(f, 0.044, 0.08 + i * 0.075, 0.9 - i * 0.05)); for (const at of [0.2, 0.35, 0.5]) slap(at + 0.4, 0.09, 1700, 0.1); }
   else { [587, 494, 440, 294].forEach((f, i) => pluck(f, 0.034, 0.08 + i * 0.2, 0.8)); wash(0.2, 0.9, 0.07, 900, 380); }
 }
+/* 「追星」：hit 星星敲一下、thump 第三箭、one / two 点亮第一、第二颗、sign 星座连上、step1–3 踩星星（越踩越高）、dash 闪避、slam 落地、lit1–6 蓄力的星星一颗颗亮、full 蓄满、howl 松手狼嚎、bite 狼咬中、hot 记仇变红、out 倒下 */
+function starry(k) {
+  const bell = (f, v, at = 0, d = 0.5) => { tn({ at, dur: d, f, vol: v, a: 0.002 }); tn({ at, dur: d * 0.5, f: f * 2.76, vol: v * 0.3, a: 0.001 }); tn({ at, dur: d * 0.3, f: f * 5.4, vol: v * 0.12, a: 0.001 }); }, air = (at, d, v, f = 3000, f1 = 6500) => nz({ at, dur: d, f, f1, q: 0.8, vol: v, a: d * 0.3 }), S = [659, 784, 988, 1175, 1319, 1568, 1976];
+  if (k === "hit") { nz({ dur: 0.05, f: 2600, f1: 900, q: 0.8, vol: 0.13, a: 0.001 }); bell(1319 * rnd(0.98, 1.02), 0.036, 0.004, 0.24); }
+  else if (k === "one" || k === "two") { nz({ dur: 0.05, f: 2600, f1: 900, q: 0.8, vol: 0.13, a: 0.001 }); bell(k === "one" ? S[0] : S[2], 0.048, 0.004, 0.42); }
+  else if (k === "thump") { tn({ dur: 0.13, f: 150, f1: 66, vol: 0.16, a: 0.002 }); nz({ dur: 0.09, f: 1900, f1: 500, q: 0.7, vol: 0.18, a: 0.001 }); bell(988, 0.044, 0.01, 0.34); }
+  else if (k === "sign") { tn({ dur: 0.16, f: 140, f1: 58, vol: 0.18, a: 0.002 }); nz({ dur: 0.1, f: 2100, f1: 500, q: 0.7, vol: 0.18, a: 0.001 }); [S[0], S[2], S[4], S[6]].forEach((f, i) => bell(f, 0.044, i * 0.045, 0.62)); air(0.06, 0.4, 0.05); }
+  else if (/^step/.test(k)) { const i = +k[4]; bell(S[i] , 0.05, 0, 0.36); bell(S[i + 2], 0.026, 0.05, 0.3); air(0, 0.16, 0.05, 1800, 4800); }
+  else if (k === "dash") { air(0, 0.24, 0.12, 1500, 5200); bell(1568, 0.022, 0.05, 0.3); }
+  else if (k === "slam") { tn({ dur: 0.22, f: 112, f1: 46, vol: 0.19, a: 0.002 }); nz({ dur: 0.22, f: 1600, f1: 300, type: "lowpass", vol: 0.2, a: 0.002 }); for (let i = 0; i < 6; i++) bell(S[(i * 3) % 7], 0.024, 0.03 + i * 0.03, 0.3); }
+  else if (/^lit/.test(k)) bell(S[Math.min(6, +k[3])], 0.034, 0, 0.5);
+  else if (k === "full") { [S[2], S[4], S[6]].forEach((f, i) => bell(f, 0.036, i * 0.03, 0.7)); air(0, 0.3, 0.05); }
+  else if (k === "howl") { /* 狼嚎：从低滑上去、稳住、落下来，两只一高一低；底下一声弓弦和风 */
+    tn({ dur: 0.2, f: 120, f1: 60, vol: 0.2, a: 0.002 }); air(0, 0.7, 0.16, 600, 2600);
+    for (const [at, m, v] of [[0, 1, 0.062], [0.09, 1.5, 0.026]]) { tn({ at, dur: 0.22, f: 260 * m, f1: 520 * m, type: "triangle", vol: v, a: 0.05 }); tn({ at: at + 0.16, dur: 0.46, f: 520 * m, f1: 500 * m, type: "triangle", vol: v * 1.1, a: 0.05, vib: [6, 9] }); tn({ at: at + 0.52, dur: 0.34, f: 500 * m, f1: 300 * m, type: "triangle", vol: v * 0.7, a: 0.05 }); }
+    [S[2], S[4], S[6]].forEach((f, i) => bell(f, 0.026, 0.05 + i * 0.05, 0.6)); }
+  else if (k === "bite") { tn({ dur: 0.24, f: 132, f1: 44, vol: 0.28, a: 0.002 }); nz({ dur: 0.07, f: 2400, f1: 700, q: 0.8, vol: 0.26, a: 0.001 }); nz({ at: 0.07, dur: 0.12, f: 1300, f1: 260, type: "lowpass", vol: 0.26, a: 0.001 }); for (let i = 0; i < 7; i++) bell(S[(i * 2) % 7] * 2, 0.02, 0.09 + i * 0.034, 0.34); }
+  else if (k === "hot") { tn({ dur: 0.34, f: 196, f1: 294, type: "sawtooth", lp: 900, vol: 0.075, a: 0.03 }); [494, 587].forEach((f, i) => bell(f, 0.04, 0.05 + i * 0.07, 0.42)); nz({ dur: 0.2, f: 700, f1: 2400, q: 0.6, vol: 0.09, a: 0.05 }); }
+  else [S[4], S[2], S[1], S[0]].forEach((f, i) => bell(f * 0.5, 0.036, 0.06 + i * 0.18, 0.8));
+}
 /* 「守岁」：hit 门环「当」一下、thump 羊角顶上去、clank 举着门挡一下、bong 城门挡一下、plant 门往地上一杵、shut 关门、open 开门、rock 蹄子踩石头、full 门钉全亮、charge 城门打开大公羊冲出去 */
 function gateway(k) {
   const brass = (f, v, at = 0, d = 0.3) => { tn({ at, dur: d, f, vol: v, a: 0.002 }); tn({ at, dur: d * 0.7, f: f * 1.51, vol: v * 0.5, a: 0.002 }); tn({ at, dur: d * 0.4, f: f * 2.76, vol: v * 0.34, a: 0.001 }); }, wood = (v, at = 0, f = 130, d = 0.16) => { tn({ at, dur: d, f, f1: f * 0.55, vol: v, a: 0.002 }); nz({ at, dur: d * 0.5, f: f * 5, type: "lowpass", vol: v * 0.8, a: 0.002 }); }, hoof = (v, at) => { tn({ at, dur: 0.05, f: rnd(190, 230), f1: 110, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.03, f: 1200, q: 1.1, vol: v * 0.8, a: 0.001 }); };
@@ -315,6 +337,7 @@ function ult(el, id) {
   else if (el === "bells") { /* 「鹿铃」乘风：鹿抬起前腿一跺，铃铛响成一片，鹿群从身后跑过去 */
     nz({ dur: 1.1, f: 420, f1: 2600, q: 0.5, vol: 0.17, a: 0.32 }); [587, 880, 1175].forEach((f, i) => tn({ at: 0.02 + i * 0.07, dur: 0.6, f, type: "triangle", vol: 0.034, a: 0.02 })); for (let i = 0; i < 16; i++) { const f = (i % 2 ? 2637 : 2093) * rnd(0.985, 1.015), v = 0.02 * Math.sin(Math.PI * (i + 1) / 17) + 0.004; tn({ at: 0.03 + i * 0.066, dur: 0.12, f, vol: v, a: 0.002 }); tn({ at: 0.03 + i * 0.066, dur: 0.07, f: f * 2.76, vol: v * 0.35, a: 0.002 }); }
     for (let i = 0; i < 22; i++) { const at = 0.16 + i * 0.045 + rnd(0, 0.02), v = 0.085 * Math.sin(Math.PI * (i + 1) / 23); tn({ at, dur: 0.06, f: rnd(170, 270), f1: 110, type: "triangle", vol: v, a: 0.001 }); if (i % 2) nz({ at, dur: 0.03, f: 900, q: 1, vol: v * 0.8, a: 0.001 }); } }
+  else if (el === "star") {} /* 「追星」：松手那一声狼嚎自己放（starry 的 howl） */
   else if (el === "koi") {} /* 「锦鲤」：开渠的声音自己放（pond 的 wave） */
   else if (el === "festa") {} /* 「拜年队」：称王的锣鼓自己放（festa 的 crown） */
   else if (el === "petal") {} /* 「花开」：大招的声音自己放（petal 的 open） */
@@ -406,6 +429,7 @@ export const sfx = {
   firework: ev((k, n) => { if (!throttle("fw-" + k, k === "pop" ? 34 : 90)) crackers(k, n); }), /* 未结的「烟花」 */
   wick: ev((k) => { if (!throttle("wick-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) candle(k); }), /* 未结的「灯芯」 */
   thief: ev((k) => { if (!throttle("thief-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) heist(k); }), /* 尘洛的「怪盗」 */
+  star: ev((k) => { if (!throttle("star-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 80)) starry(k); }), /* 西蒙的「追星」 */
   koi: ev((k) => { if (!throttle("koi-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) pond(k); }), /* 潮琳的「锦鲤」 */
   bloom: ev((k) => { if (!throttle("bloom-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) petal(k); }), /* 塞连斯的「花开」 */
   gate: ev((k) => { if (!throttle("gate-" + k, k === "hit" || k === "thump" ? 55 : 90)) gateway(k); }), /* 高尔德的「守岁」 */
@@ -455,7 +479,7 @@ export const sfx = {
   }),
   // 飞出去的东西：arrow 箭、big 西蒙大招的箭、blade 恐·备的飞刃、wave 乐尼的新月斩、water 潮琳的水弹、pool 潮琳的水潭
   shoot: ev((id, kind) => {
-    if (kind === "arrow") { if (throttle("arrow", 50)) return; tn({ dur: 0.12, f: 330, f1: 170, type: "triangle", vol: 0.09 }); tn({ dur: 0.07, f: 700, f1: 300, vol: 0.03 }); nz({ dur: 0.16, f: 3000, f1: 1500, q: 1, vol: 0.06, a: 0.01 }); }
+    if (kind === "arrow") { if (throttle("arrow", 50)) return; tn({ dur: 0.12, f: 330, f1: 170, type: "triangle", vol: 0.09 }); tn({ dur: 0.07, f: 700, f1: 300, vol: 0.03 }); nz({ dur: 0.16, f: 3000, f1: 1500, q: 1, vol: 0.06, a: 0.01 }); if (vo(id).el === "star") tn({ at: 0.01, dur: 0.24, f: 2637, f1: 1760, vol: 0.02, a: 0.002 }); } /* 「追星」多一声流星划过去 */
     else if (kind === "big") { tn({ dur: 0.3, f: 220, f1: 100, type: "triangle", vol: 0.16 }); nz({ dur: 0.45, f: 800, f1: 260, vol: 0.22, a: 0.005 }); tn({ dur: 0.35, f: 90, f1: 42, vol: 0.22 }); nz({ dur: 0.5, f: 4000, f1: 1500, q: 0.8, vol: 0.07, a: 0.03 }); }
     else if (kind === "orb") { if (throttle("orb", 50)) return; tn({ dur: 0.13, f: 620, f1: 1240, type: "triangle", vol: 0.075 }); tn({ at: 0.03, dur: 0.12, f: 1240, f1: 1560, vol: 0.03 }); nz({ dur: 0.09, f: 2600, q: 0.9, vol: 0.05, a: 0.008 }); } /* 喜灵的光球；orb2 是拐杖自己丢的，轻一点 */
     else if (kind === "orb2") { if (throttle("orb2", 90)) return; tn({ dur: 0.1, f: 780, f1: 1320, type: "triangle", vol: 0.032 }); }

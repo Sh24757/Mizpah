@@ -379,7 +379,7 @@ function shield(g, h, lean, C, front) {
 LOOKS["xiancai-opt"].weapon = LOOKS.xiancai.weapon; LOOKS["xiancai-opt"].off = LOOKS.xiancai.off;
 
 /* fig：剧情里的人（story-looks.js）长相另外指定，动作还是按 id 来 */
-export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || (["winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi"].includes(sk) && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
+export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || (["winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star"].includes(sk) && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
 /* 剧情里的人的样子写在 story-looks.js，用这里的画法，画好了登记进来 */
 export const addLooks = (o) => Object.assign(LOOKS, o);
 export const lookById = (id) => LOOKS[id];
@@ -419,7 +419,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
   if (L.under) arm(g, sho, fe, fh, sleeve, false, null, "up"); /* 上臂藏在披肩下面 */
   inT(L.over); inH(L.chin); /* chin：垂在披肩外面的长胡子 */ if (front && L.door) L.door(g, bh, lean, true); /* 大门比披肩还靠前 */
   if (smear) smear(g);
-  if (P.bow) bow(g, fh, P.bow, lean, C, s.glow, !!px);
+  if (P.bow) (L.bow || bow)(g, fh, P.bow, lean, C, s.glow, !!px); /* bow：弓换一种画法（「追星」的月牙弓） */
   arm(g, sho, fe, fh, sleeve, false, P.bow || P.stow || s.bare || none ? hand : null, L.under ? "low" : null); /* 武器不在手上（背着、搭在肩后）：手掌自己画 */
   if (px && s.glow) { /* 大招攒满：像素版没有光晕，改成武器上一闪一闪的亮点 */
     const a = P.bow ? P.bow.a + lean + D : P.wpn + lean;

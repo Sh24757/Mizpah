@@ -36,6 +36,7 @@ export const SKIN_INFO = {
   bloom: { name: "花开", tag: "野花", zoom: 0.88, desc: () => "一副在长夜里站了太久的盔甲，铁上生了青苔，缝里长出藤和野花。血越少，身上的花开得越多。重剑划过是一道花瓣，打中盖一朵花；重击三下三种花，三下全中，花串成一圈护在身边，盾剩多少花剩几朵。静默之誓时身后开一朵大花，花瓣一片片落完，誓言就到时候了；劈下去的地方，地里长出一排花。站着不动，脚边会慢慢长出花草。" },
   thief: { name: "怪盗", tag: "夜行", zoom: 0.84, desc: () => "夜里出来偷东西的尘洛，胆子还是那么小：礼帽大了一号，压不住一头乱发，紫黑披风翻过来是梅红的里子，短杖换成手杖，普攻甩出一张张解析卡。看透时原地只剩一顶帽子，被打飞的是帽子；帽子飞回头上，就是又能躲了。拆解伸出一只白手套，偷来的宝石绕着尘洛转。复刻先丢一张预告信，再从大礼帽里变出对手的大招。快没血时帽檐压低、披风裹紧，边冒汗边跑。" },
   koi: { name: "锦鲤", tag: "荷塘", zoom: 0.88, desc: () => "夜里也开着荷花的潮琳：象牙白的长发高高扎起，头顶一块红，像丹顶锦鲤；耳朵是两片鱼鳍，眼尾挑着红，颧骨上落了几片鳞。白裙洒着红斑，身后两条长长的尾鳍，短杖换成一枝荷花。普攻甩出一片鳍，水弹是裹着水的小锦鲤。水潭变成荷花池：亮边就是踩得进去的地方，花开着能走，收成花苞是在冷却。在池子之间走，是化成一条大锦鲤游过去。开渠时一群锦鲤跟着浪冲出去，大招攒了几格，身边就游着几条。发间那朵荷花开着，归潮就还在。" },
+  star: { name: "追星", tag: "星夜", zoom: 0.88, desc: () => "把夜空穿在身上的西蒙：深蓝长发越到发梢越像星空，眼睛里有一点星芒，眼底下点着一串小星座；月白长衣，披风是一整片夜空，弓是一弯月牙。箭是流星，三箭连成一个小星座，第三箭最亮。跳步、二段跳都踩着星星，连着跳就踩出一串。大招好了，脚边蹲着一头星星连成的小狼；蓄力时大狼在身后一颗星一颗星亮起来，松手就追着人跑。记仇的时候，身上的星全变红，背后几颗红星就是还剩几秒。" },
   parade: { name: "拜年队", nick: "领队", tag: "元旦", zoom: 0.8, desc: () => "过年的精灵王领着队伍去拜年：大红王袍滚金边，绒球冠上两根长翎子，弯刀拖一条红绸。叫来的分灵各有差事，一个打灯笼，一个敲锣，一个舞狮。打中贴一张斗方：福、春、吉、喜。号令是一声大鼓，队伍立刻到齐。称王时一条金龙绕着凯里转，两边垂下春联。闪避铺开一卷红毯，二段跳踩一面小鼓。" },
   ram: { name: "守岁", nick: "大公羊", tag: "羊年", zoom: 0.84, side: 6, desc: () => "除夕夜还守着门的高尔德：一对卷起来的大羊角，铜打的羊脸遮着半张脸，肩上一大领长羊毛。盾是一扇朱红大门，硬化几层就亮几排门钉；举盾存下的伤害，让羊角从根往尖亮起来。短矛挂一盏红灯笼。大招从地里立起一座城门，六秒到了门一开，一头大公羊冲出去撞人。闪避从这扇门进、那扇门出。" },
   tideIllustrated: { name: "引潮者", tag: "平涂手绘", desc: () => "沿用概念图的低马尾、浪边披风和玉头短杖。" },
@@ -47,9 +48,9 @@ export const SKIN_INFO = {
   classic: { name: "经典", tag: "默认", desc: (c) => `${c.name}的默认造型，照人设画的简笔小人。` }
 };
 
-/* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」「灯芯」、凯里的「拜年队」、塞连斯的「花开」、尘洛的「怪盗」、潮琳的「锦鲤」20 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
+/* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」「灯芯」、凯里的「拜年队」、塞连斯的「花开」、尘洛的「怪盗」、潮琳的「锦鲤」、西蒙的「追星」20 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 }, wick: { dawn: 20 }, bloom: { dawn: 20 }, thief: { dawn: 20 }, koi: { dawn: 20 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 }, wick: { dawn: 20 }, bloom: { dawn: 20 }, thief: { dawn: 20 }, koi: { dawn: 20 }, star: { dawn: 20 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -82,7 +83,7 @@ export function allSkinsFor(c, all) {
   if (c?.id === "tengxi") choices.push("forestChild", "deer"); /* deer：冬天的皮肤「鹿铃」，样子在 winter-deer.js，鹿在 winter-reindeer.js，特效在 winter-deer-fx.js */
   if (c?.id === "pulis") choices.push("lamb"); /* 羊年第一款「暖绒」，样子在 winter-lamb.js，小羊、毛线在 winter-flock.js，特效在 winter-lamb-fx.js */
   if (c?.id === "yanxin") choices.push("sourceKing");
-  if (c?.id === "ximeng") choices.push("king");
+  if (c?.id === "ximeng") choices.push("king", "star"); /* star：「追星」，样子在 star-ximeng.js，特效在 star-ximeng-fx.js */
   if (c?.id === "xiling") choices.push("winter"); /* 冬天的皮肤，样子在 winter-looks.js */
   if (c?.id === "xiancai") choices.push("hare"); /* 样子和特效在 winter-hare.js */
   if (c?.id === "lenie") choices.push("aurora"); /* 样子在 winter-aurora.js，特效在 winter-aurora-fx.js */

@@ -22,6 +22,7 @@ import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798695389";
 import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798695389";
 import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798695389";
 import { finTrail, tipSplash } from "./koi-chaolin-fx.js?v=1798695389";
+import { looseFx } from "./star-ximeng-fx.js?v=1798695389";
 import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798695389";
 import { restHold } from "./holds.js?v=1798695389";
 import { skinOf } from "./skins.js?v=1798695389";
@@ -330,7 +331,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -768,8 +769,12 @@ const FINS = {
   back(g, f, C) { const R = track(f, 24, f.m.cut, false, 0.2); if (!R) return; see(g, 1); finTrail(g, C, R.P.map((p) => p[1]), R.k, f.abs); },
   front(g, f, C) { const age = f.t - f.a0; if (age < 0 || age > 0.26) return; const p = tipOf(f.at(f.t0 + f.a0 + 0.02), f.L); see(g, 1); tipSplash(g, C, p[0], p[1], age, f.move === "l2"); }
 };
+/* 西蒙的「追星」：弓前面张开一圈星芒 */
+const COMET = {
+  front(g, f, C) { const age = f.t - f.a0; if (age < 0 || age > 0.18) return; const q = f.at(f.abs), h = handOf(q); see(g, 1); looseFx(g, C, h[0], h[1], q.w, age / 0.18, f.move === "l3" || f.move === "heavy", C.hot); }
+};
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }

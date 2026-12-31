@@ -46,6 +46,7 @@ import { wickBack, wickUnder, wickOver, wickHit } from "./lantern-fx.js?v=179869
 import { bloomBack, bloomUnder, bloomOver, bloomHit, bloomWave } from "./bloom-selians-fx.js?v=1798695389"; /* 塞连斯的「花开」 */
 import { thiefBack, thiefUnder, thiefOver, thiefBed, thiefHit, thiefStep, thiefPose } from "./thief-chenluo-fx.js?v=1798695389"; /* 尘洛的「怪盗」 */
 import { koiPools, koiWater, koiBack, koiUnder, koiBed, koiOver, koiHit, koiSink } from "./koi-chaolin-fx.js?v=1798695389"; /* 潮琳的「锦鲤」 */
+import { starBack, starUnder, starShots, starOver, starHit, starAim, starCharge } from "./star-ximeng-fx.js?v=1798695389"; /* 西蒙的「追星」 */
 import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798695389"; /* 凯里的「拜年队」 */
 import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798695389"; /* 天赋：有哪些 */
 import { boonKit } from "./boons.js?v=1798695389"; /* 天赋：拿到以后真正干活的 */
@@ -589,7 +590,7 @@ export function createGame(canvas, char, hooks = {}) {
       const seen = new Set([home]); for (let i = 1; i < Q.n; i++) { const T = home ? B.near(P.x, P.y - 52, 800, seen) || home : null, w = T ? toward(T) : v, o = i % 2 ? 15 : -15; if (T) seen.add(T); one(w, T, 1, { ...X, ice: false, x: P.x + w[0] * 24 - w[1] * o, y: P.y - 52 + w[1] * 24 + w[0] * o }); }
     }
     one(v, home, X && X.strong ? 1.8 : 1, X); if (M.backstep) B.heavy(); else B.swing();
-    if (skinOf(char)==="king") arrowBurst(P,S.arrows.at(-1),P.x+v[0]*24,P.y-52+v[1]*24,true);
+    if (skinOf(char)==="king") arrowBurst(P,S.arrows.at(-1),P.x+v[0]*24,P.y-52+v[1]*24,true); else if (P.grudgeT > 0) for (const a of S.arrows) if (!a.dist) a.grudge = true; /* 记仇时射出去的：「追星」画成红的 */
     sfx.shoot(char.id, Q ? (Q.x.coin ? "coin" : "orb") : "arrow");
   }
   /* 箭射中以后（天赋）：冰箭冻住、第三箭炸开、王的箭钉住。返回 true = 接着飞（穿透，或者弹到旁边的敌人身上） */
@@ -747,8 +748,8 @@ export function createGame(canvas, char, hooks = {}) {
   function plungeLand() {
     const P = p();
     P.st = "land"; P.t = 0; P.vx = 0; S.shake = 10; sfx.land(true); S.stop = SWIFT ? 0 : 0.06; // 落地顿帧：灵动型不顿，免得手感发黏
-    burst(P.x, P.y, P._aur ? "#d9f3ff" : P._wick ? "#ffb347" : P._bloom ? "#ff9fae" : P._thief ? "#e2b2ff" : P._koi ? "#a9f6e6" : "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
-    S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: P._aur ? "#7fdcff" : P._wick ? "#ffb347" : P._bloom ? "#ff9fae" : P._thief ? "#e2b2ff" : P._koi ? "#a9f6e6" : "#ffe08a" });
+    burst(P.x, P.y, P._aur ? "#d9f3ff" : P._wick ? "#ffb347" : P._bloom ? "#ff9fae" : P._thief ? "#e2b2ff" : P._koi ? "#a9f6e6" : P._star ? "#d3ecff" : "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
+    S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: P._aur ? "#7fdcff" : P._wick ? "#ffb347" : P._bloom ? "#ff9fae" : P._thief ? "#e2b2ff" : P._koi ? "#a9f6e6" : P._star ? "#d3ecff" : "#ffe08a" });
     const radius=S.mods.echo?180:120;
     let hit=false;
     if (S.street) SK.hit(P.x - radius, P.x + radius, P.y - 60, P.y + 12, new Set());
@@ -933,7 +934,7 @@ export function createGame(canvas, char, hooks = {}) {
       dmg = v < 0.5 ? 0 : Math.max(1, Math.round(v));
     }
     f.hp -= dmg; if (K && K.dealt) K.dealt(f, dmg); f.hitT = 0.12;
-    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._deer && main && dmg > 0) deerHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._lamb && main && dmg > 0) lambHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._par && dmg > 0) parHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, kit || !main); if (P._thief && main && dmg > 0) thiefHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._koi && main && dmg > 0) koiHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._bloom && main && dmg > 0) bloomHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._wick && main && dmg > 0) wickHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._fw && main && dmg > 0) fwHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); if (P._ram && main && dmg > 0) ramHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._har && main && dmg > 0) harvestHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir, !!pure);
+    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._deer && main && dmg > 0) deerHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._lamb && main && dmg > 0) lambHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._par && dmg > 0) parHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, kit || !main); if (P._thief && main && dmg > 0) thiefHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._koi && main && dmg > 0) koiHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._star && main && dmg > 0) starHit(P, f, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._bloom && main && dmg > 0) bloomHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._wick && main && dmg > 0) wickHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._fw && main && dmg > 0) fwHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); if (P._ram && main && dmg > 0) ramHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._har && main && dmg > 0) harvestHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir, !!pure);
     if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; if (P._hare) hareHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); } // 闲材：灼烧
     addPts(dmg); S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
     if (!p().enDone) { p().enDone = true; gainEn(enFor(p().move === "heavy" || p().st === "land") * S.mods.energy); } // 一次出招只算一次
@@ -1142,9 +1143,9 @@ export function createGame(canvas, char, hooks = {}) {
         S.arrows.push({ big: true, pierce: true, x: P.x + dx * 30, y: P.y - 52 + dy * 30, dx, dy, spd: 1000 + 900 * c, dist: 0, range: W * 1.4, r: 40, home: usedDrag ? null : nearFoe(1400, true),
           dmg: ATK() * (2.5 + 2 * c) * (S.mods.x_pin ? 2 : 1), kb: 680, up: 300, cc: true, heavy: true, hit: new Set(), noEn: true, pin: !!S.mods.x_pin });
         if (S.mods.x_swarm) for (let i = 0; i < 6; i++) B.shoot({ k: "arrow", x: P.x + dx * 20, y: P.y - 52 + dy * 20, dx: dx + rand(-0.35, 0.35), dy: dy + rand(-0.55, 0.35), v: 820, turn: 9, dmg: ATK() * 0.8, r: 14, life: 1.5, wait: 0.12 + i * 0.07, col: C.glow }); /* 天赋·放不下：后面追出 6 支小箭 */
-        if (skinOf(char)==="king") arrowBurst(P,S.arrows.at(-1),P.x,P.y-52,true);
+        if (skinOf(char)==="king") arrowBurst(P,S.arrows.at(-1),P.x,P.y-52,true); else if (P.grudgeT > 0) for (const a of S.arrows) if (!a.dist) a.grudge = true;
         for (const f of S.foes) if (f.st !== "dead" && !f.under && Math.abs(f.x - P.x) < 140 && Math.abs(f.y - P.y) < 110) { const e = P.enDone; P.enDone = true; hitFoe(f, ATK(), 620, 260, Math.sign(f.x - P.x) || dir, true); P.enDone = e; }
-        S.parts.push({ ring: true, x: P.x, y: P.y - 40, vx: 0, vy: 0, g: 0, life: 0.35, col: C.glow });
+        if (!P._star) S.parts.push({ ring: true, x: P.x, y: P.y - 40, vx: 0, vy: 0, g: 0, life: 0.35, col: C.glow }); /* 「追星」自己画一圈星 */
         P.vx = -dir * (620 + 320 * c); if (P.ground) { P.vy = -240; P.ground = false; } S.shake = 6 + 6 * c; sfx.hit(true);
       }
       P.vx *= Math.pow(0.15, dt);
@@ -1219,7 +1220,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
     if (!P.ground && !P.climb && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover" && !P.swim) { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
-      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
+      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8 && !P._sled) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: glowOf(P, C.glow), r: 3 });
     }
     const oldX=P.x;
@@ -1615,6 +1616,7 @@ export function createGame(canvas, char, hooks = {}) {
   const BLOOM_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y) }; /* 「花开」：下砸打得到多远，花就长到哪 */
   const THIEF_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.thief ? K.thief() : { sight: 0, steal: 0, copyT: 0, kind: null, fear: false, cv: null }) }; /* 「怪盗」 */
   const KOI_NO = { pools: [], shots: [], flow: null, shift: 0, line: null, cd: 0, lives: 0 }, KOI_OPT = { rx: 60, ry: 10, get slam() { return S.mods.echo ? 180 : 120; }, get blast() { return S.mods.t_tide ? 112 : 86; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.koi ? K.koi() : KOI_NO) }; /* 「锦鲤」：水潭、水弹、浪都在 tideKit 里 */
+  const STAR_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => ({ arrows: S.arrows, red: p().grudgeT || 0, aim: p().st === "aim" ? aimVec() : null, charge: S.aiming ? (performance.now() - S.aiming) / 1000 : 0, far: false }) }; /* 「追星」：飞着的箭、记仇还剩几秒、瞄哪 */
   const HAR_OPT = { ult: 230, rage: () => (K && K.har ? K.har.rage() : 0), cuts: () => (K && K.har ? K.har.cuts() : 0), quiet: () => !!(K && K.har && K.har.quiet()), floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND) }; /* 「丰年」：止戈在这里砍 230 远（game-heroes.js 的 wrathKit） */
   function drawPlayer() {
     const P = p(); if (char.burrow) { P._hare = skinOf(char) === "hare" && tintOf(char); /* 穿的哪个颜色，没穿这款 = false */ if (P._hare) hareUnder(ctx, P, S.cam, S.foes, { pop: S.mods.c_burst ? 110 : 70, ult: 210 }); } /* 「雪兔」的特效：人前人后各画一次 */
@@ -1628,8 +1630,9 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.id === "selians") { P._bloom = skinOf(char) === "bloom"; sfx.dress(char.id, P._bloom && "selians-bloom"); if (P._bloom) bloomUnder(ctx, P, S.cam); } /* 「花开」的特效 */
     if (char.analyze) { P._thief = skinOf(char) === "thief"; sfx.dress(char.id, P._thief && "chenluo-thief"); if (P._thief) thiefUnder(ctx, P, S.cam); } /* 「怪盗」的特效 */
     if (char.tide) { P._koi = skinOf(char) === "koi"; sfx.dress(char.id, P._koi && "chaolin-koi"); if (P._koi) koiUnder(ctx, P, S.cam); } /* 「锦鲤」的特效 */
+    if (char.bowSkill) { P._star = skinOf(char) === "star"; sfx.dress(char.id, P._star && "ximeng-star"); if (P._star) starUnder(ctx, P, S.cam); } /* 「追星」的特效 */
     if (char.guard) { P._ram = skinOf(char) === "ram"; sfx.dress(char.id, P._ram && "gaoerde-ram"); if (P._ram) ramUnder(ctx, P, S.cam); } /* 「守岁」的特效 */
-    drawBody(); if (P._koi) { koiBed(ctx, P, S.cam); koiOver(ctx, P, S.cam); } if (P._thief) { thiefBed(ctx, P, S.cam); thiefOver(ctx, P, S.cam); } if (P._par) parOver(ctx, P, S.cam); if (P._fw) fwOver(ctx, P, S.cam); if (P._wick) wickOver(ctx, P, S.cam); if (P._bloom) bloomOver(ctx, P, S.cam); if (P._ram) ramOver(ctx, P, S.cam); if (P._har) harvestOver(ctx, P, S.cam); if (P._sled) sledOver(ctx, P, S.cam); if (P._lamb) lambOver(ctx, P, S.cam, LAMB_OPT); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
+    drawBody(); if (P._star) starOver(ctx, P, S.cam); if (P._koi) { koiBed(ctx, P, S.cam); koiOver(ctx, P, S.cam); } if (P._thief) { thiefBed(ctx, P, S.cam); thiefOver(ctx, P, S.cam); } if (P._par) parOver(ctx, P, S.cam); if (P._fw) fwOver(ctx, P, S.cam); if (P._wick) wickOver(ctx, P, S.cam); if (P._bloom) bloomOver(ctx, P, S.cam); if (P._ram) ramOver(ctx, P, S.cam); if (P._har) harvestOver(ctx, P, S.cam); if (P._sled) sledOver(ctx, P, S.cam); if (P._lamb) lambOver(ctx, P, S.cam, LAMB_OPT); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
   }
   function drawBody() {
     const P = p(), at = K && K.place ? K.place() : null, x = (at ? at.x : P.x) - S.cam, y = at ? at.y : P.y, f = P.face; /* place：喜灵被百衲衣裹走的那一下，人还画在原来的地方 */
@@ -1760,7 +1763,7 @@ export function createGame(canvas, char, hooks = {}) {
     drawRig(ctx, { ...(K && K.rig ? K.rig() : null), cloud, face: f, st: K && K.rigSt ? K.rigSt(P.st) : P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, chain: chains(P), M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
       waveAge:P.waveVisual ? P.anim-P.waveVisual.at : -1, waveBack:P.waveVisual?.dx*f<0,
       waveAngle:P.waveVisual ? Math.atan2(P.waveVisual.dy,Math.abs(P.waveVisual.dx))*180/Math.PI : 0,
-      char, jumps: P.jumps, quick: P.st === "skill" && !!P.quickWave, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, dodgeBack: P.dodgeBack, dodgeVertical: P.dodgeVertical, glow: P.en >= 100, ult: ultAge, bloom: P._bloom ? P.bloomfx : null, koi: P._koi ? P.koifx : null, ...(P._thief ? { thief: P.thieffx, pose: thiefPose(P) } : null),
+      char, jumps: P.jumps, quick: P.st === "skill" && !!P.quickWave, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, dodgeBack: P.dodgeBack, dodgeVertical: P.dodgeVertical, glow: P.en >= 100, ult: ultAge, bloom: P._bloom ? P.bloomfx : null, koi: P._koi ? P.koifx : null, star: P._star ? P.starfx : null, ...(P._thief ? { thief: P.thieffx, pose: thiefPose(P) } : null),
       lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2, ...(LV && P.pose ? { pose: P.pose } : null) /* 剧情关卡：抓着绳子滑过去这种固定姿势 */ }, C, P.rig || (P.rig = {}));
     }
     if (onCloud && !P._deer) foam(ctx, cloud);
@@ -1777,6 +1780,7 @@ export function createGame(canvas, char, hooks = {}) {
     drawArrows();
   }
   function drawArrows() { /* 西蒙的箭、喜灵的光球 */
+    if (p()._star) { starShots(ctx, p(), S.cam); return; } /* 「追星」：流星、星狼 */
     for (const a of S.arrows) {
       if (a.coin) { const X = a.x - S.cam; if (X > -80 && X < W + 80) drawFlying(ctx, X, a.y, a.dx, a.dy, a.strong || a.heavy ? 11.5 : 9, S.time); continue; } /* 洛因的铜钱 */
       if (a.orb) { const X = a.x - S.cam; if (X > -80 && X < W + 80) drawBall(ctx, X, a.y, a.dx, a.dy, (a.size || 11) * (a.strong ? 1.45 : 1), S.time, a.ice, skinOf(char)); continue; }
@@ -1968,12 +1972,14 @@ export function createGame(canvas, char, hooks = {}) {
     if (K && K.drawAim) K.drawAim(ctx, S.cam); /* 喜灵：落在哪、圈里有几个会笑 */
     else {
     ctx.fillStyle = "rgba(8,6,20,0.45)"; ctx.fillRect(-20, -20, W + 40, H + 40);
+    if (P._star) starCharge(ctx, P, S.cam);
+    if (P._star) starAim(ctx, C, [[x + dx * 40, y - 2 + dy * 40], [x + dx * 236, y - 2 + dy * 236]], P.anim, 1.4); else {
     ctx.save(); ctx.strokeStyle = C.glow; ctx.lineWidth = 4; ctx.setLineDash([12, 10]); ctx.shadowColor = C.glow; ctx.shadowBlur = 12;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx * 220, y + dy * 220); ctx.stroke(); ctx.setLineDash([]);
     const a = Math.atan2(dy, dx), ex = x + dx * 230, ey = y + dy * 230;
     ctx.fillStyle = C.glow; ctx.beginPath(); ctx.moveTo(ex + Math.cos(a) * 16, ey + Math.sin(a) * 16);
     ctx.lineTo(ex + Math.cos(a + 2.4) * 16, ey + Math.sin(a + 2.4) * 16); ctx.lineTo(ex + Math.cos(a - 2.4) * 16, ey + Math.sin(a - 2.4) * 16); ctx.fill();
-    ctx.restore(); }
+    ctx.restore(); } }
     const left = Math.max(0, 3 - (performance.now() - S.aiming) / 1000);
     ctx.textAlign = "center"; ctx.font = "bold 16px system-ui"; ctx.fillStyle = "#e6f3ff";
     ctx.fillText(`瞄准${(char.pveSkillName || char.skill.name)} · 松手放出 ${left.toFixed(1)}`, W / 2, H * 0.2);
@@ -2147,6 +2153,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (p()._bloom) part(() => bloomBack(ctx, p(), S.cam, BLOOM_OPT)); /* 「花开」：身后的大花，在怪后面 */
     if (char.analyze) { p()._thief = skinOf(char) === "thief"; if (p()._thief) part(() => thiefBack(ctx, p(), S.cam, THIEF_OPT)); } /* 「怪盗」：放复刻时的大礼帽，在怪后面 */
     if (char.tide) { p()._koi = skinOf(char) === "koi"; if (p()._koi) { part(() => koiPools(ctx, p(), S.cam, KOI_OPT)); part(() => koiBack(ctx, p(), S.cam, KOI_OPT)); } } /* 「锦鲤」：荷花池、归潮的大荷花，在怪后面 */
+    if (char.bowSkill) { p()._star = skinOf(char) === "star"; if (p()._star) part(() => starBack(ctx, p(), S.cam, STAR_OPT)); } /* 「追星」：蓄力的大狼，在怪后面 */
     if (p()._ram) part(() => ramBack(ctx, p(), S.cam, RAM_OPT)); /* 「守岁」：城门、闪避的门，在怪后面 */
     if (p()._har) part(() => harvestBack(ctx, p(), S.cam, HAR_OPT)); /* 「丰年」：落日和后面那排麦子，在怪后面 */
     if (p()._deer && K && K.ram) part(() => deerBack(ctx, p(), S.cam, DEER_OPT)); /* 「鹿铃」的驯鹿：在怪后面，不挡人 */

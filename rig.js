@@ -18,6 +18,7 @@ import "./lantern-looks.js?v=1798695389"; /* 未结的「灯芯」 */
 import "./bloom-selians.js?v=1798695389"; /* 塞连斯的「花开」 */
 import "./thief-chenluo.js?v=1798695389"; /* 尘洛的「怪盗」 */
 import "./koi-chaolin.js?v=1798695389"; /* 潮琳的「锦鲤」 */
+import "./star-ximeng.js?v=1798695389"; /* 西蒙的「追星」 */
 import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798695389";
 import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798695389";
 // 角色骨架动画：竞技场和闯关共用。
@@ -351,7 +352,7 @@ export function drawRig(ctx, s, C, rig) {
   if (sk === "anim" && drawAnim(ctx, s, P, ch, rig, C)) return; // 逐帧动画：有这个动作的帧就画帧
   const art = sk === "art" ? artOf(ch.id) : sk === "art3d" || sk === "anim" ? artOf(ch.id + "3d") || artOf(ch.id) : null; if (art) return drawArt(ctx, s, C, P, art, knight); // 有立绘就用立绘拼
   const dagger = !!ch.burrow, bladeLen = (knight ? 62 : ch.bladeLen || 40) * (P.ws ?? 1), look = rigLook(ch, sk);
-  const Q = P.strike, fx = (layer) => { if (!Q) return; ctx.save(); ctx.translate((P.x || 0) - Q.x, P.y - Q.y - Q.drop); strikeFx(ctx, layer, Q, look && look.th ? { ...C, th: look.th } : C); ctx.restore(); }; /* 刀光画在人后面，火花、碎石、线画在人前面 */
+  const Q = P.strike, fx = (layer) => { if (!Q) return; ctx.save(); ctx.translate((P.x || 0) - Q.x, P.y - Q.y - Q.drop); strikeFx(ctx, layer, Q, look && look.th ? { ...C, th: look.th, hot: !!s.star && s.star.red > 0 } : C); ctx.restore(); }; /* 刀光画在人后面，火花、碎石、线画在人前面 */
   const place = (g) => { /* 整个人的压扁、位移、翻身 */
     if (P.sx !== 1 || P.sy !== 1) g.scale(P.sx, P.sy);
     g.translate(P.x || 0, P.y);
