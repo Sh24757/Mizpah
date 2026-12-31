@@ -3,9 +3,9 @@
    玉头潮杖换成一枝荷花：平时是花苞，大招能放了就开。头发和脸都是重画的（HAIR、visage），没用 hair.js 里潮琳原来那份。
    头上那朵荷花看 a.lives（归潮还能不能用）：开着 = 还能用，花苞 = 用掉了。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 koi-chaolin-fx.js，拿法在 holds.js 的 "chaolin-koi"。 */
-import { addLooks, fill, line, dot, shaded, cloth, strand, skirt, SHADE } from "./rig-looks.js?v=1798695105";
-import { wisps, shade } from "./hair.js?v=1798695105";
-import { palOf, lotus, glow, pic } from "./koi-chaolin-fx.js?v=1798695105";
+import { addLooks, fill, line, dot, shaded, cloth, strand, skirt, SHADE } from "./rig-looks.js?v=1798695389";
+import { wisps, shade } from "./hair.js?v=1798695389";
+import { palOf, lotus, glow, pic } from "./koi-chaolin-fx.js?v=1798695389";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v));
 let S = { P: palOf(null), an: 0, ready: false, lives: 1, lie: 0 }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */
@@ -34,16 +34,16 @@ const HAIR = {
   lines: "M6 -80Q0.4 -78 -3 -71.4M-7.6 -74.6Q-9.8 -68.4 -7.4 -60.8M9.2 -78.8Q13.4 -76 14.6 -69.6",
   lock: "M1.2 -73.6Q-4 -69.4 -4.6 -61Q-5 -56 -4.2 -52Q-3.4 -45.6 -5.2 -40Q0.4 -44 0.4 -51.4Q-0.6 -58 -0.2 -64Q0 -69 1.2 -73.6Z", lockL: "M-2.4 -69.6Q-4.4 -66 -4.6 -61Q-5 -56 -4.2 -52Q-3.4 -45.6 -5.2 -40Q0.4 -44 0.4 -51.4Q-0.6 -58 -0.2 -64Q0 -67.4 0.4 -70.4",
 };
-const RED = { hair: "#fff4ea", dim: "#e3c6bf", thin: "#c08f8c", line: "#6b2830", iris: ["#0f4f5c", "#23a7a3", "#a6f2df"], brow: "#8a3a34", lip: "#d63a34", lash: "#2a1420", liner: "#d8342a", shadow: "rgba(236,104,84,0.42)", cheek: "rgba(240,112,100,0.42)" };
-const INK = { hair: "#34334a", dim: "#211f31", thin: "#7a6a58", line: "#14121e", iris: ["#7a3a10", "#e0932a", "#ffe49a"], brow: "#2a2534", lip: "#9c2f45", lash: "#17131f", liner: "#9e2440", shadow: "rgba(150,40,70,0.4)", cheek: "rgba(196,80,96,0.34)" };
+const RED = { hair: "#fff4ea", dim: "#e3c6bf", thin: "#c08f8c", line: "#6b2830", iris: ["#0f4f5c", "#23a7a3", "#a6f2df"], brow: "#8a3a34", lip: "#b95a50", lash: "#2a1420", liner: "#d8342a", shadow: "rgba(236,104,84,0.42)", cheek: "rgba(240,112,100,0.42)" };
+const INK = { hair: "#34334a", dim: "#211f31", thin: "#7a6a58", line: "#14121e", iris: ["#7a3a10", "#e0932a", "#ffe49a"], brow: "#2a2534", lip: "#96505a", lash: "#17131f", liner: "#9e2440", shadow: "rgba(150,40,70,0.4)", cheek: "rgba(196,80,96,0.34)" };
 
 /* ---------- 脸 ----------
-   脸形收出下巴；眼睛有眼白、瞳仁、睫毛，眼尾一道红往上挑；额头一朵小荷花钿；颧骨上三片鳞；嘴唇有颜色。
+   脸形收出下巴；眼睛有眼白、瞳仁、睫毛，眼尾一道红往上挑；额头一朵小荷花钿；颧骨上三片鳞；嘴只有淡淡一小道。
    表情看这个人在干什么：平时会眨眼，出手皱眉、眯起来，挨打闭紧，倒下合上，大招好了瞳仁发亮、嘴角带笑 */
 const EYE = {
   white: "M-3.7 0.8Q-2.9 -3.7 0.6 -4Q3.5 -3.7 4 -0.4Q3.4 2.8 0.7 3.1Q-2.4 3.1 -3.7 0.8Z",
   lash: "M4.5 -0.7Q3.7 -4.8 0.4 -5Q-2.9 -4.6 -4 -0.8L-7.2 -2.9Q-6.2 0.5 -3.8 1.2Q-2.8 -2.7 0.4 -3.3Q3 -3.3 4.5 -0.7Z",
-  liner: "M-3.8 1.4Q-6 1.2 -8.8 -2.2Q-8 2.2 -4.2 3.3Q-1.4 4.6 1.8 3.7Q-1.6 3.8 -3.8 1.4Z",
+  liner: "M-3.8 1.5Q-6 1.3 -8.6 -2Q-7.6 1.8 -4.4 2.6Q-2.6 3.3 -0.6 3.2Q-2.6 2.6 -3.8 1.5Z",
   shadow: "M4.4 -3.4Q1 -7.4 -3.4 -5.6Q-6.8 -4.4 -8.6 -2.8Q-5.4 -2.6 -4 -1.6Q-2.4 -4.8 0.4 -4.8Q3 -4.6 4.4 -3.4Z",
   shut: "M4 0.8Q0.4 3.6 -3.6 1.2L-7 -0.4Q-5.8 2.6 -3.6 3Q0.6 5 4 0.8Z",
   tight: "M4.2 -3.6L-4.6 0.2L4 2.6Q0.6 0.4 -1.2 0Q1.2 -1 4.2 -3.6Z",
@@ -51,12 +51,12 @@ const EYE = {
 function visage(g, C, A, P, W) {
   const s = A.s, st = s.st, down = st === "ko" || st === "dead", ouch = st === "hurt" || st === "stun", act = st === "attack" || st === "skill" || st === "aim" || st === "plunge" || !!s.skillPending, hot = !!s.glow && !down && !ouch, bl = (S.an + 1.3) % 3.7, blink = !act && bl < 0.13;
   const open = down || blink ? 0 : s.eyes != null ? s.eyes : 1, x = 8.7, y = -66;
-  fill(g, C.skin, "M-8 -73Q-9.4 -61.6 -2 -57.8Q3.6 -55.2 8 -55.6Q11.6 -56.8 12.6 -61Q14 -63.4 13.4 -65.2Q13.4 -70 12.4 -73Q9.6 -79 2 -79Q-6 -79 -8 -73Z"); fill(g, shade(C.skin, "#7a3a24", 0.2), "M-8 -66Q-6.8 -60 -2 -57.8Q3.6 -55.2 8 -55.6Q2.4 -57.8 -0.4 -61.4Q-3 -64.6 -8 -66Z");
+  fill(g, C.skin, "M-8 -73Q-9.4 -61.6 -2 -57.8Q3.4 -55 7.4 -55.5Q10.8 -56.2 11.9 -59.2Q12.3 -60.6 12.6 -62Q14 -62.8 13.6 -63.9Q13 -65.6 13 -67.4Q13.2 -70.6 12.4 -73Q9.6 -79 2 -79Q-6 -79 -8 -73Z"); fill(g, shade(C.skin, "#7a3a24", 0.2), "M-8 -66Q-6.8 -60 -2 -57.8Q3.4 -55 7.4 -55.5Q2.4 -57.8 -0.4 -61.4Q-3 -64.6 -8 -66Z");
   g.fillStyle = W.cheek; g.beginPath(); g.ellipse(6.6, -61.2, 3, 1.7, -0.1, 0, 7); g.fill();
   /* 颧骨上的三片鳞 */ for (const [a, b, c] of [[2.4, -62.2, P.spot[0]], [4.5, -61.2, P.gold[0]], [3, -59.8, P.spot[0]]]) { g.fillStyle = c; g.beginPath(); g.arc(a, b, 1.15, -0.2, PI + 0.2); g.lineTo(a, b - 1.3); g.closePath(); g.fill(); }
   /* 花钿 */ fill(g, P.spot[0], "M9.4 -75.6Q10.9 -73.6 9.6 -71.7Q8.1 -73.4 9.4 -75.6ZM7.7 -74.5Q8.3 -73 8.9 -71.9Q7 -72.4 7.7 -74.5ZM11.5 -74.1Q11.5 -72.8 10.4 -71.8Q10.6 -73.4 11.5 -74.1Z");
   g.save(); g.translate(x, y);
-  if (ouch) { fill(g, W.liner, "M-4.8 0.8Q-7 0.6 -8.6 -1.6Q-7.8 2 -4 2.8Q-1.6 3 0 2.6Z"); fill(g, W.lash, EYE.tight); }
+  if (ouch) { fill(g, W.liner, "M-4.8 0.8Q-6.8 0.5 -8.4 -1.4Q-7.4 1.5 -4.4 2Q-2.4 2.1 -1 1.8Z"); fill(g, W.lash, EYE.tight); }
   else if (open < 0.35) { fill(g, W.shadow, "M3.8 0.4Q0.6 -3.6 -3.6 -1.6Q-6 -0.8 -7.6 -0.4Q-3 1.6 3.8 0.4Z"); fill(g, W.liner, "M-3.6 2.6Q-6.4 2 -8.6 -0.8Q-7.4 3.4 -3.4 4.2Q-0.6 4.4 1 3.6Z"); fill(g, W.lash, EYE.shut); }
   else {
     const k = act ? 0.78 : min(1, open); fill(g, W.shadow, EYE.shadow); fill(g, W.liner, EYE.liner); if (hot) glow(g, W.iris[2], 1, 0, 9, 0.5); g.save(); g.scale(1, k); fill(g, "#fffaf4", EYE.white);
@@ -65,9 +65,11 @@ function visage(g, C, A, P, W) {
   }
   g.restore();
   /* 眉毛：平时弯弯的，出手往下压，挨打往上皱 */ wisps(g, W.brow, 1.1, act ? "M4.2 -73.2Q8.4 -73 12.4 -69.4" : ouch || down ? "M4.6 -70.6Q8.2 -73.2 12.2 -73" : hot ? "M4.4 -72Q8.4 -75 12.6 -71.4" : "M4.4 -71.6Q8.4 -74.2 12.5 -70.9");
-  wisps(g, shade(C.skin, "#7a3a24", 0.45), 0.6, "M12.8 -64.6Q13.7 -63.4 12.4 -63");
-  /* 嘴 */ if (ouch || (act && st !== "aim")) { fill(g, "#5a1822", ouch ? "M8.9 -59.8Q10.4 -61.2 12 -59.8Q12 -57.2 10.4 -57.2Q8.9 -57.4 8.9 -59.8Z" : "M8.8 -60Q10.6 -60.6 12.2 -60.2Q11.8 -57.8 10.2 -58Q9 -58.4 8.8 -60Z"); line(g, W.lip, 0.8, ouch ? "M8.9 -59.8Q10.4 -61.2 12 -59.8Q12 -57.2 10.4 -57.2Q8.9 -57.4 8.9 -59.8Z" : "M8.8 -60Q10.6 -60.6 12.2 -60.2Q11.8 -57.8 10.2 -58Q9 -58.4 8.8 -60Z"); }
-  else { fill(g, W.lip, hot ? "M8.4 -60.3Q9.8 -59.9 10.6 -60.2Q11.4 -60 12.4 -60.8Q11.6 -58 10 -58.2Q9 -58.6 8.4 -60.3Z" : "M8.8 -59.8Q10 -60.7 10.7 -60.2Q11.4 -60.7 12.3 -59.9Q11.4 -58.2 10.4 -58.2Q9.5 -58.4 8.8 -59.8Z"); g.fillStyle = "rgba(255,255,255,0.6)"; g.beginPath(); g.ellipse(10.6, -59, 0.6, 0.28, 0, 0, 7); g.fill(); }
+  wisps(g, shade(C.skin, "#7a3a24", 0.45), 0.6, "M13 -63.2Q12.6 -62.5 11.9 -62.7");
+  /* 嘴：就一小道，颜色比皮肤深一点。画厚了、画红了就成香肠嘴（站长笑过），张嘴也只张一点点 */
+  if (ouch) fill(g, W.lip, "M9.7 -59.3Q10.4 -60.2 11.2 -59.5Q11.4 -58.3 10.5 -58.1Q9.6 -58.2 9.7 -59.3Z");
+  else if (act && st !== "aim") fill(g, W.lip, "M9.3 -59.6Q10.4 -59.7 11.4 -60Q11.1 -58.5 10.3 -58.5Q9.6 -58.6 9.3 -59.6Z");
+  else wisps(g, W.lip, 0.75, hot ? "M8.7 -60.2Q10 -58.2 11.7 -59.8" : down ? "M9.2 -59Q10.3 -59.4 11.5 -59" : "M9.2 -59.6Q10.3 -58.7 11.6 -59.5");
 }
 /* 衣摆上的红斑：t0～t1 左右，k0～k1 上下 */
 function spot(g, K, c, t0, t1, k0, k1) { const N = 10; g.fillStyle = c; g.beginPath(); for (let i = 0; i < N; i++) { const b = i / N * PI * 2, q = 1 + 0.16 * sin(i * 2.7 + t0 * 9), p = K.at((t0 + t1) / 2 + cos(b) * (t1 - t0) / 2 * q, (k0 + k1) / 2 + sin(b) * (k1 - k0) / 2 * q); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.closePath(); g.fill(); }

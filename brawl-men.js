@@ -1,7 +1,7 @@
 /* 长夜乱斗的 16 个 3D 小人（2026-12-26）：样子、拿武器的姿势、走路、每一下攻击的动作。照各人的经典造型做，不用外部模型。
    坐标：X 往右、Y 往上、Z 朝前，人面朝 +Z，所以右手在 -X。站着连头发大约 70 高（一格地是 60）。
    一个人是一整块模型，每个点跟着一两根骨头走；Figure 每一帧算出 22 根骨头的位置，交给 brawl-gl.js 画。 */
-import { Mesh, Aff, BONES, rgb, tone, mix } from "./brawl-gl.js?v=1798695105";
+import { Mesh, Aff, BONES, rgb, tone, mix } from "./brawl-gl.js?v=1798695389";
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 /* 骨头：胯、胸、头，右 / 左的上臂和前臂，右 / 左的腿和脚，右 / 左手的武器，披风上下，头发上下，裙摆，头顶的小东西，另外三根随便用 */
