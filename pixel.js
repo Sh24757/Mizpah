@@ -1,6 +1,6 @@
 // 像素风（马赛克）：角色先画到一张很小的画布上，再放大贴回去，放大时不做平滑，就变成一格一格的像素。
 // 所有动作都照常用，只是画风变了。以后做 3D / 高质量美术再换掉。
-import { touchSet } from "./sync.js?v=1798736618";
+import { touchSet } from "./sync.js?v=1798759693";
 export const PX = 3; // 一个像素 = 3 个游戏单位（怪物、木桩）
 export const PX_HERO = 2; // 像素皮肤的角色细一档：头发、面具、眼镜看得清
 export function pixelOn() { try { return localStorage.getItem("msj_pixel") !== "0"; } catch (_) { return true; } }
