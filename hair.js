@@ -49,7 +49,7 @@ const XM = {
     lines: "M-1.6 -78.8Q-6.6 -76.4 -7.6 -69.4M5.4 -79Q1 -78 -0.2 -73.2M3 -85Q-2 -84.6 -6 -81.8M-9 -81Q-12.8 -78.6 -14 -73",
   },
 };
-XM.teen = XM.man; XM.old = XM.king;
+XM.teen = XM.man; XM.old = XM.king; export const XIMENG_LOCKS = XM.man; /* 皮肤「追星」用同一个发型，只换颜色 */
 /* 像素：一格两个单位，尖角太细会被描边吃掉，看着又成了锅盖，所以撮数少、每一撮大，额头露出来 */
 const XM_PX = {
   back: "M-2 -78L-13 -78L-23 -72L-15 -70L-21 -62L-13 -63L-14 -55L-5 -60Z",
