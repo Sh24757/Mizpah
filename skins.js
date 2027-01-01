@@ -57,6 +57,20 @@ export const SKIN_INFO = {
 /* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」「灯芯」、凯里的「拜年队」、塞连斯的「花开」、尘洛的「怪盗」、潮琳的「锦鲤」、西蒙的「追星」、岩心的「熔岩」、梅墨的「皮影戏」、霍纳的「远航」、费尔的「元宵」、洛因的「货郎」20 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
 export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 }, wick: { dawn: 20 }, bloom: { dawn: 20 }, thief: { dawn: 20 }, koi: { dawn: 20 }, star: { dawn: 20 }, lava: { dawn: 20 }, shadow: { dawn: 20 }, yuanxiao: { dawn: 20 }, peddler: { dawn: 20 }, voyage: { dawn: 20 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+/* 品质（2027-01-01，站长：「把皮肤排一下品质……这样子不需要全做」「典藏改成藏品」「往上面再加一个，叫限定，包含这些所有细节」）。
+   一档比一档多：精良 = 整套衣服、特效、声音；稀有 = 再加残血变样；藏品 = 再加小动作、打光动作；限定 = 再加首领反应、大招按键，全都有。
+   转身、灯光这种写一份大家共用的不算在品质里。品质只看做得怎么样，不看价钱。做新皮肤先定品质，再照着做；没写的（收起来的、站长专用的）不显示。详见 开发说明.md「皮肤品质」 */
+export const TIERS = { limited: { name: "限定", col: "#ff8d7a" }, prized: { name: "藏品", col: "#f3d27a" }, rare: { name: "稀有", col: "#8fb8f2" }, fine: { name: "精良", col: "#8fd6a8" }, plain: { name: "普通", col: "#b9b3d0" } };
+const SKIN_TIER = {
+  yuanxiao: "limited",
+  peddler: "prized", koi: "prized", star: "prized", lava: "prized",
+  bloom: "rare", thief: "rare", harvest: "rare", shadow: "rare", voyage: "rare", deer: "rare", parade: "rare", ram: "rare", lamb: "rare", winter: "rare", aurora: "rare", firework: "rare",
+  wick: "fine", hare: "fine",
+  pixel: "plain", smooth: "plain", classic: "plain"
+};
+export const tierOf = (k) => TIERS[SKIN_TIER[k]] || null;
+/* 品质的小牌子，皮肤页和商店都用；没定品质的返回 null */
+export const tierChip = (h, k) => { const t = tierOf(k); return t && h("i", { class: "tier", style: `--t:${t.col}`, text: t.name }); };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;

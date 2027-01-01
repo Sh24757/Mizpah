@@ -11,7 +11,7 @@ import { duelStats } from "./duel-tank.js?v=1798840097";
 import { skinQuest, claimNow, gotText } from "./quests.js?v=1798840097";
 import { classRow } from "./hero-card.js?v=1798840097";
 import { heroNews } from "./news.js?v=1798840097";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798840097";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798840097";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -193,7 +193,7 @@ function openSkins(c, onDone, first) {
     const cv = h("canvas", { class: "sk-cv" });
     const own = skinOwned(c, k);
     const card = h("button", { class: "sk-card" + (k === cur ? " on" : "") + (own ? "" : " locked"), onclick: () => pop(k) },
-      cv, h("div", { class: "sk-name" }, h("b", { text: SKIN_INFO[k].name }), h("span", { class: "sk-tag" + (own ? "" : " " + skinCost(k).key), text: own ? skinTag(k) : skinCost(k).key === "quest" && !isGuest() ? questTag(c, k) : skinCost(k).tag })),
+      cv, tierChip(h, k), h("div", { class: "sk-name" }, h("b", { text: SKIN_INFO[k].name }), h("span", { class: "sk-tag" + (own ? "" : " " + skinCost(k).key), text: own ? skinTag(k) : skinCost(k).key === "quest" && !isGuest() ? questTag(c, k) : skinCost(k).tag })),
       k === cur ? h("span", { class: "sk-using", text: "使用中" }) : !own ? h("span", { class: "sk-using sk-lock", text: "未解锁" }) : null);
     grid.append(card);
     const pv = makePreview(cv, { w: 150, h: 130 }); pv.set({ ...c, _skin: k }); pvs.push(pv); cards[k] = pv;
@@ -228,7 +228,7 @@ function openSkins(c, onDone, first) {
     const box = h("div", { class: "sk-pop" },
       h("div", { class: "sk-pop-card" },
         cv,
-        h("h3", { text: `${SKIN_INFO[k].name} · ${c.name}` }),
+        h("h3", {}, `${SKIN_INFO[k].name} · ${c.name}`, tierChip(h, k)),
         dots, h("p", { text: SKIN_INFO[k].desc(c) + (T ? `买一次，${T.length} 个颜色都能换。` : "") }),
         shelved(k) ? h("p", { class: "muted", style: "font-size:13px", text: "这款收起来了，玩家看不到，现在只有站长能穿。" }) : null,
         !own ? h("p", { class: "muted", style: "font-size:13px", text: isGuest() ? "游客只能用经典皮肤。登录后可以解锁其他皮肤。" : quest ? quest.say : `解锁要 ${cost.say}${cost.key === "dawn" ? `（《不死长夜》打完十夜才有）` : ""}，解锁后永久能用，换设备也在。` }) : null,

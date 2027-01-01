@@ -770,6 +770,9 @@ img.cs-face { object-fit: contain; }
 .sk-cv { display: block; border-radius: 12px; background: rgba(255,255,255,.03); }
 .sk-name { display: flex; gap: 6px; align-items: baseline; } .sk-name b { font-size: 16px; color: var(--gold); }
 .sk-tag { font-size: 11px; color: var(--violet); }
+/* 品质的小牌子（skins.js 的 TIERS，颜色从 --t 来）：皮肤页在卡片左上角，弹窗跟着标题，商店在名字下面 */
+.tier { display: inline-block; font: 600 12px/1.5 system-ui, sans-serif; letter-spacing: 0; padding: 0 7px; border-radius: 6px; color: var(--t); border: 1px solid var(--t); background: rgba(16,13,32,.8); }
+.sk-card .tier { position: absolute; top: 8px; left: 8px; } .sk-pop-card h3 .tier { margin-left: 8px; vertical-align: 2px; } .shop-item small .tier { margin-right: 6px; }
 .sk-kept { width: 100%; max-width: 900px; margin: 14px auto 4px; font-size: 13px; text-align: center; }
 .mail-sheet .mail-dawn { color: #ffb45e; font-weight: 700; } .mail-sheet > span + small { margin-left: 8px; }
 .sk-using { position: absolute; top: 8px; right: 8px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #1a1530; font-weight: 700; }

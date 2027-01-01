@@ -1,7 +1,7 @@
 // 皮肤商店：把全部可买的皮肤放在一个页面里。点进去可以预览、解锁、装备（复用角色皮肤那套逻辑）。
 import { h, toast } from "./util.js?v=1798840097";
 import { CHARACTERS, CURRENCY, DAWN, heroCost } from "./characters.js?v=1798840097";
-import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, skinOf, heroOwned, skinTag } from "./skins.js?v=1798840097";
+import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, skinOf, heroOwned, skinTag, tierChip } from "./skins.js?v=1798840097";
 
 /* 小图和预览都在 charselect.js（连着整个打斗核心，1 MB 多）：进了商店才下，别改回开头的 import，不然首屏又要带上它 */
 let heavy = null;
@@ -59,7 +59,7 @@ export function shopPage(api, $view) {
           const info = SKIN_INFO[k], own = skinOwned(c, k), cost = skinCost(k), using = own && skinOf(c) === k;
           return h("button", { class: "shop-item" + (using ? " using" : own ? " own" : "") + (cost.key === "quest" ? " todo" : ""), type: "button", onclick: () => open(c, k) },
             picOf(c, k), mine ? null : h("i", { class: "shop-flag", text: "没有角色" }), using ? h("i", { class: "shop-flag on", text: "使用中" }) : null,
-            h("b", { text: info.name }), h("small", { text: skinTag(k) || "" }),
+            h("b", { text: info.name }), h("small", {}, tierChip(h, k), skinTag(k) || ""),
             h("span", { class: "shop-tag", text: own ? "✓ 已拥有" : cost.key === "quest" ? "做任务拿" : cost.tag }));
         }))));
     }
