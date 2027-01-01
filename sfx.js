@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798785270";
+import { touchSet } from "./sync.js?v=1798786134";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();
@@ -278,6 +278,17 @@ function pond(k) {
   else if (k === "wave") { nz({ dur: 0.62, f: 320, f1: 1900, q: 0.5, vol: 0.27, a: 0.14 }); tn({ dur: 0.4, f: 74, f1: 130, vol: 0.16, a: 0.08 }); for (let i = 0; i < 9; i++) { slap(0.05 + i * 0.034, 0.05 + 0.03 * (i % 2), rnd(1500, 2600), 0.05); if (i % 2) blip(rnd(280, 420), rnd(800, 1300), 0.03, 0.05 + i * 0.034); } [440, 587, 740, 880].forEach((f, i) => pluck(f, 0.032, 0.04 + i * 0.05, 0.5)); }
   else if (k === "dive") { for (let i = 0; i < 6; i++) blip(rnd(520, 760), rnd(200, 280), 0.045, i * 0.034, 0.07); wash(0, 0.28, 0.12, 1800, 500); }
   else if (k === "life") { wash(0, 0.8, 0.16, 400, 2600); blip(220, 900, 0.09, 0.02, 0.12); [440, 587, 659, 740, 880, 1175, 1319].forEach((f, i) => pluck(f, 0.044, 0.08 + i * 0.075, 0.9 - i * 0.05)); for (const at of [0.2, 0.35, 0.5]) slap(at + 0.4, 0.09, 1700, 0.1); }
+  /* 小动作，都很轻 */
+  else if (/^bead/.test(k)) { blip(380 + 60 * k[4], 760 + 90 * k[4], 0.022, 0, 0.06); pluck([587, 659, 740, 880, 988, 1175][k[4]] || 880, 0.012, 0.02, 0.3); }
+  else if (k === "pop") { slap(0, 0.06, 2400, 0.07); for (let i = 0; i < 4; i++) blip(rnd(520, 760), rnd(1100, 1500), 0.018, 0.02 + i * 0.04, 0.05); pluck(1175, 0.018, 0.01, 0.4); }
+  else if (k === "petal") nz({ dur: 0.07, f: 3200, f1: 4600, q: 0.8, vol: 0.03, a: 0.02 });
+  else if (k === "gleam") { pluck(1480, 0.014, 0, 0.3); pluck(1976, 0.01, 0.06, 0.35); }
+  else if (k === "wing") tn({ dur: 0.5, f: 168, f1: 196, type: "sawtooth", lp: 900, vol: 0.014, a: 0.12, vib: [34, 26] });
+  else if (k === "puff") nz({ dur: 0.26, f: 1500, f1: 900, q: 0.6, vol: 0.06, a: 0.05 });
+  else if (k === "sit") { wash(0, 0.24, 0.05, 700, 1800); blip(260, 560, 0.05, 0.05, 0.1); pluck(440, 0.02, 0.1, 0.4); }
+  else if (/^tap/.test(k)) { blip(430, 900, 0.03, 0, 0.05); slap(0, 0.03, 2600, 0.04); pluck([587, 659, 740, 880, 988, 1175][k[3]] || 587, 0.022, 0.01, 0.55); }
+  else if (k === "foot") { blip(rnd(330, 400), rnd(640, 760), 0.018, 0, 0.05); slap(0, 0.014, 2600, 0.03); }
+  else if (k === "glide") wash(0, 0.26, 0.036, 900, 2300);
   else { [587, 494, 440, 294].forEach((f, i) => pluck(f, 0.034, 0.08 + i * 0.2, 0.8)); wash(0.2, 0.9, 0.07, 900, 380); }
 }
 /* 「远航」：hit 浪拍上去，ram 船头撞上（木头闷响），hoist1–4 升一格帆（绞盘咔嗒，越来越高），full 满帆：布「嘭」地撑开、敲两下船钟，drop 掉一格，plant 桅杆立起来、甲板一块块落好，pull 收起来，sweep 抡一圈水，ship 一声船号加破浪，dark 灯灭了，crack 船舷裂一块，break 船舷碎了，ready 舵轮咔咔转、一声钟，wet 溅水，dash 踩板滑过去，step 踩水，slam 船锚砸地，out 浪退了、远处一声钟 */
