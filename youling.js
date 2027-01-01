@@ -91,7 +91,7 @@ function styleLines(c,key){
 }
 
 /* 招式名 → 是谁的：大招、被动、招式说明里「」括起来的名字从角色表里取，再加几个玩家常叫的。问「追云是什么」「留杖怎么用」，不用先说是哪个角色 */
-const MORE_MOVES = { xiling:["拐杖","光球","换位","换位置"], ximeng:["跳射","跳步射击"], xiancai:["遁地","蜡烛"], tengxi:["风势"], pulis:["补丁"], lenie:["新月斩"], gaoerde:["盾墙","硬化"], yangu:["戏刃","真伤","怒气"], meimo:["落笔","书页","重写"], huona:["刻痕","旗子","拔旗"], luoyin:["铜钱","收账","欠账","粉笔头","戒尺","钱袋","学堂"], feier:["靠山","影子","那几夜"] };
+const MORE_MOVES = { xiling:["拐杖","光球","换位","换位置"], ximeng:["跳射","跳步射击"], xiancai:["遁地","蜡烛"], tengxi:["风势"], pulis:["补丁"], lenie:["新月斩"], gaoerde:["盾墙","硬化"], yangu:["戏刃","真伤","怒气"], meimo:["落笔","书页","重写"], huona:["刻痕","旗子","拔旗"], beike:["枪尖","长枪","清路"], luoyin:["铜钱","收账","欠账","粉笔头","戒尺","钱袋","学堂"], feier:["靠山","影子","那几夜"] };
 const MOVES = CHARACTERS.flatMap(c=>[["大招",c.skill.name],["被动",c.passive.name],...[...(c.styleDesc||"").matchAll(/「([^」]+)」/g)].map(m=>["",m[1]]),...(MORE_MOVES[c.id]||[]).map(n=>["",n])].map(([kind,name])=>({kind,name,c})).filter((m,i,L)=>L.findIndex(o=>o.name===m.name)===i)); /* 「」里的名字跟上面那几个撞了，只留一个，免得同一段话说两遍 */
 const MOVE_ASK = /^怎么|是什么|什么是|是啥|啥是|怎么(用|放|按|打|玩|弄)|有(什么|啥)用|什么意思|(什么|啥)效果|是?谁的|多久(一次)?|冷却(多久|时间)?|(这个|这一?)?(招|技能|大招|被动)|[呢啊吗的]$/g;
 const movesOf = q => { const w=q.replace(MOVE_ASK,"").replace(/的$/,""); return w.length>1?MOVES.filter(m=>m.name===w):[]; };

@@ -1,4 +1,4 @@
-/* 长夜争锋里 16 个角色的普攻、被动、三个技能（2026-12-27）。站长要的：每个人都不一样，照手里的武器来。特点跟别的模式一样，画特效的小函数在 brawl-fx.js。
+/* 长夜争锋里 17 个角色的普攻、被动、三个技能（2026-12-27）。站长要的：每个人都不一样，照手里的武器来。特点跟别的模式一样，画特效的小函数在 brawl-fx.js。
    一个角色：
      ty 主要吃什么（ad 攻击、ap 法强、tank 血厚），base 底子 [1 级, 每级多多少]（hp 血、atk 攻击、def 护甲、res 魔抗、spd 移速、as 每级多几成攻速），
      reach 普攻打多远，int 几秒打一下，far 是不是远程，beat(第几下) 普攻的动作 [多久, 打出去, 收手]：前面那段是抬手，抬够了打出去才有分量，hit 打出去的那一刻
@@ -293,6 +293,31 @@ kit("huona", {
         const z = E.zone({ u, x, y, r: 190, t: 6, kind: "flag", slow: 0.2, draw: (g, q) => { const e = Math.min(1, q.age * 6, q.t * 4); F.domain(g, q.x, q.y, 190, E.S.time, e, atFlag(E, u) && !u.dead, q.t / 6); F.ensign(g, q.x, q.y, a, u.k.n || 0, E.S.time, e, speaking(u)); } }); if (own) { u.k.flag = z; E.shield(u, Math.max(0, u.max * 0.3 - u.shield), 6); } }); } },
     { n: "站出来", t: "往前一步站到最前面，把身边的人全震开，掉 {d}，晕 0.4 秒；刻痕直接刻满，6 秒里挨打不掉，每道比平时多管用一半。时间一到全部清空。", cd: [48, -7], d: [280, 130, 1, 0], aim: { k: "ring", r: 205 }, act: ["sup", 0.66, 0.16, 0.44], hold: 0, ai: { k: "hit", r: 185, wave: 0 },
       go(E, u, a, off, lv, W) { const own = u.K === KITS.huona; u.armorT = Math.max(u.armorT, 0.4); E.run(u, a, 85, 0.15, { inv: false, trail: "#ffd24a" }); E.later(u, 0.16, () => { E.act(u, "sup", [0.6, 0.04, 0.4], a); E.shake(u, 10); E.snd(u)?.notch("plant"); E.fx({ t: 0.6, draw: (g, k) => { F.shock(g, u.x, u.y, 205, k, "#ff6a48", 16, 44); F.shock(g, u.x, u.y, 165, Math.max(0, k - 0.12), "#ffe0b0", 9, 30); } }); E.dust(u.x, u.y, 8); E.ring(u.x, u.y, 205, { u, dmg: W(), src: 3, kb: 260, stun: 0.4, heavy: true }); if (own) { u.k.n = 5; u.k.h = 0; u.k.sayT = 6; u.stale = true; } else E.buff(u, "say", 4, { amp: 0.15 }); }); } }
+  ]
+});
+
+/* 贝克：长枪。离得刚刚好，枪尖打中最疼；大招 5 秒更疼、够得更远（buffs.city） */
+const POLE = ["#fff6e2", "#d9a860"], LIT = ["#fffbe8", "#ff9a3c"], city = (u) => !!(u.buffs && u.buffs.city), TIPK = 1.3, farU = (u) => (city(u) ? 1.3 : 1);
+const gleam = (E, u, v) => { E.snd(u)?.lance("tip"); const x = v.x, y = v.y; E.fx({ t: 0.3, draw: (g, k) => F.gleam(g, x, y, 40, k) }); };
+kit("beike", {
+  base: { hp: [3740, 294], atk: [181, 14.1], def: [105, 21], res: [54, 9], spd: 286, as: 0.02 }, reach: 140,
+  say: { atk: "长枪第一下扫一整圈，第二下往前横扫，第三下往前捅，旁边的敌人也会扫到一点。", trait: ["守桥", "站得远一点，用枪尖打中，伤害多三成，英雄还会被推开一点；贴着身子打中没有。"] },
+  hit(E, u, v, a, n) {
+    const c = city(u) ? LIT : POLE, f = farU(u), tip = E.dist(u, v) > 96 + (v.r || 20) * 0.3, k = tip ? TIPK : 1;
+    if (n === 2) { E.fx({ t: 0.24, draw: (g, q) => F.poke(g, u.x, u.y, HAND, a, 22, 172 * f, 13, q, c[0], c[1]) }); if (strike(E, u, v, a, 1.05 * k, { heavy: true, blow: "stab", tipped: tip })) cleave(E, u, v, a, 150 * f, 0.5, 0.4); return; }
+    swipe(E, u, a, (n ? 156 : 142) * f, n ? 1 : 3.05, n ? -1 : 1, 0.25, c[0], c[1], n ? 0.26 : 0.3, 0.03); if (!strike(E, u, v, a, k, { tipped: tip })) return; cleave(E, u, v, a, (n ? 150 : 136) * f, n ? 1.9 : 6.3, n ? 0.4 : 0.3);
+  },
+  deal(E, u, v, h) { if (!h.tipped) return; gleam(E, u, v); if (v.kind === "hero" && !(v._lanceAt > E.S.time)) { v._lanceAt = E.S.time + 1.2; E.push(v, E.ang(u, v), 120); } },
+  tick(E, u) { u.rangeUp = city(u) ? 42 : 0; },
+  aura: (u) => (city(u) ? "#ffb454" : null),
+  s: [
+    { n: "清路", t: "先扫一圈，再往前一记大横扫，每下掉 {d}，第二下把人扫开，慢三成，1.2 秒。用枪尖打中多疼三成。", cd: [7.5, -0.45], d: [88, 30, 0.5, 0], aim: { k: "arc", r: 215, a: 2.2 }, act: ["clear", 0.78, 0.14, 0.56], hold: 0.3, ai: { k: "hit", r: 195, wave: 1 },
+      go(E, u, a, off, lv, W) { const c = city(u) ? LIT : POLE, f = farU(u); E.later(u, 0.14, () => { E.snd(u)?.swing(true, "beike"); swipe(E, u, a, 172 * f, 3.05, 1, 0.3, c[0], c[1], 0.34, 0.02); E.arc(u, a, 170 * f, 6.3, { dmg: W(), src: 1, type: "ad", tip: 110, tipK: TIPK }); });
+        E.later(u, 0.42, () => { E.snd(u)?.swing(true, "beike"); E.shake(u, 4); E.fx({ t: 0.34, draw: (g, k) => F.cut(g, u.x, u.y, HAND, 217 * f, a, 1.15, -1, k, 0.42, c[0], c[1], 0.05) }); E.arc(u, a, 215 * f, 2.2, { dmg: W(), src: 1, type: "ad", heavy: true, kb: 130, slow: [0.3, 1.2], tip: 138, tipK: TIPK }); }); } },
+    { n: "冲枪", t: "端平了枪往前冲一段，捅穿前面一排人，掉 {d}；枪尖打中多疼三成。只往前，不能拐弯。", cd: [10, -0.7], d: [125, 44, 0.65, 0], aim: { k: "line", r: 300, w: 28, dash: 1 }, hold: 0, lock: 0.1, ai: { k: "both", r: 290 },
+      go(E, u, a, off, lv, W) { E.run(u, a, 140, 0.17, { trail: "#ffb454", inv: false }); E.later(u, 0.16, () => { const c = city(u) ? LIT : POLE, f = farU(u); E.act(u, 2, [0.4, 0.03, 0.22], a); E.snd(u)?.swing(true, "beike"); E.fx({ t: 0.26, draw: (g, k) => { F.poke(g, u.x, u.y, HAND, a, 22, 190 * f, 16, k, c[0], c[1]); if (k > 0.25) F.pop(g, u.x + cos(a) * 180 * f, u.y + sin(a) * 180 * f, HAND, (k - 0.25) / 0.75, c[1], 0.5); } }); E.line(u, a, 188 * f, 28, { dmg: W(), src: 2, type: "ad", heavy: true, blow: "stab", kb: 90, tip: 120, tipK: TIPK }); }); } },
+    { n: "城还在", t: "灯全亮了：5 秒里伤害 1.5 倍，枪长出一截，普攻、技能都够得更远。", cd: [72, -9], aim: { k: "self", r: 60 }, act: ["sup", 0.6, 0.12, 0.42], hold: 0, ai: { k: "buff", r: 300, hp: 0.9 }, cry: () => "城还在",
+      go(E, u) { const own = u.K === KITS.beike; E.buff(u, own ? "city" : "cityCopy", own ? 5 : 4, { amp: own ? 0.5 : 0.2 }); E.shake(u, 6); E.fx({ t: 0.6, draw: (g, k) => { F.beam(g, u.x, u.y, 40, k, "#ffc46a"); F.shock(g, u.x, u.y, 180, k, "#ffb454", 12, 36); } }); if (own) E.fx({ t: 5, draw: (g, k) => { if (!u.dead && city(u)) F.lamps(g, u.x, u.y, 150, E.S.time, Math.min(1, k * 16, (1 - k) * 9)); } }); } }
   ]
 });
 

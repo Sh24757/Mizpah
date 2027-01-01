@@ -29,6 +29,7 @@ import { skinOf, tintOf } from "./skins.js?v=1798785270";
 import { drawFx } from "./fx.js?v=1798785270";
 import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798785270";
 import { weiyuanBoss } from "./boss-weiyuan.js?v=1798785270";
+import { tipStar } from "./beike.js?v=1798785270";
 import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep, rushMv, rushStep, comboMv, segOf, slamArmor, twinMv, beatOf, beatWait, beatDue } from "./moves.js?v=1798785270";
 import { ride, mount, foam } from "./cloud.js?v=1798785270";
 import { heroKit } from "./game-heroes.js?v=1798785270"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
@@ -457,6 +458,7 @@ export function createGame(canvas, char, hooks = {}) {
     S: () => S, P: () => S.p, GROUND: () => GROUND, WORLD: () => WORLD, input, ATK, mv: (n) => mv(n),
     hitFoe: (...a) => hitFoe(...a), hurt: (d, x) => hurtPlayer(d, x), gainEn: (v) => gainEn(v), nearFoe: (r, only) => nearFoe(r, only),
     text: (...a) => text(...a), burst: (...a) => burst(...a), slash: (...a) => slash(...a), addLayer: (...a) => addLayer(...a), setBase: (...a) => setBase(...a),
+    knock: (...a) => knock(...a), /* 贝克的枪尖：把怪推开 */
     canAct: () => canAct(), startMove: (n) => startMove(n), attack: () => doAttack(),
     hop: (dx, dy, dist, thru) => hop(dx, dy, dist, thru), aimed: () => manualAim(), /* 喜灵的瞬移；拖着攻击键瞄的方向 */
     /* 费尔的靠山：真的怪，不在 S.foes 里，由 leanKit 自己走、自己画。step：S.p 换成假人 T 走一步，这一步里打出去的弹记上是谁的 */
@@ -1715,7 +1717,7 @@ export function createGame(canvas, char, hooks = {}) {
     let fl = null; if (P.hitFlash > 0) { if (po) ctx.filter = "brightness(2.2)"; else { fl = flashOn(ctx, 2.2); ctx = fl.ctx; } } /* 挨打闪白：先画到小图上，整张只过一次滤镜（flash.js） */
     const ultAge = P.ultAt == null ? null : P.anim - P.ultAt;
     if (char.id === "selians" && skinOf(char) !== "art3d" && !P._bloom) drawOathImpact(ctx, ultAge);
-    const KR = char.notch && K && K.rig ? K.rig() : null; /* 霍纳：刻了几道、旗在背上还是手里 */
+    const KR = (char.notch || char.lance) && K && K.rig ? K.rig() : null; /* 霍纳：刻了几道、旗在背上还是手里 */
     const classic = skinOf(char) === "classic", SM = !classic || !hasStrike(char) ? null : P.st === "attack" ? P.M || (P.move && mv(P.move)) : P.st === "skill" && char.autoWave ? WAVE_M : null;
     const hit = SM ? strikeOf(char, P.st === "skill" ? "skill" : P.move, SM, P.t, { ground: P.ground, classic: true, mem: P.rig || (P.rig = {}), anim: P.anim, shotA: P.shotA, bare: bareHand(P), pow: K && K.hot ? K.hot() : K && K.pow ? K.pow() : false, win: KR ? KR.win : undefined, chain: chains(P) }) : null;
     const G = classic && char.guard ? { C, st: P.st, move: P.move, wallT: K && K.rig && K.rig().guardUp ? 1 : 0, wallDir: 1, face: 1 } : null, front = G && classicShieldFront(G);
@@ -1927,6 +1929,7 @@ export function createGame(canvas, char, hooks = {}) {
         const k = 1 - q.life / 0.34, r = q.r * (0.35 + 0.65 * Math.sqrt(Math.max(0, k))); ctx.globalAlpha = 0.32 * (1 - k); ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(x, q.y, r, 0, 7); ctx.fill();
         ctx.globalAlpha = Math.max(0, 1 - k); ctx.strokeStyle = q.col; ctx.lineWidth = 6 * (1 - k) + 1; ctx.beginPath(); ctx.arc(x, q.y, r, 0, 7); ctx.stroke();
       } else if (q.ghost) { drawGhost(ctx, x, q.y, q.face, q.pose, q.col, Math.max(0, q.life / 0.2) * 0.4); }
+      else if (q.tip) tipStar(ctx, { ...q, x }); /* 贝克：枪尖打中的金星 */
       else if (q.ring) {
         ctx.globalAlpha = q.life / 0.35; ctx.strokeStyle = q.col; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.ellipse(x, q.y, 130 * (1 - q.life / 0.35) + 20, 26 * (1 - q.life / 0.35) + 6, 0, 0, 7); ctx.stroke();

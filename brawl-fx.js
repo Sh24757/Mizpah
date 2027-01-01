@@ -141,6 +141,13 @@ export function ensign(g, x, y, a, n, t, k = 1, hot = false) {
   for (let i = 0; i < n; i++) { const p = at(0.14 + i * 0.16, 0.26), q = at(0.1 + i * 0.16, 0.74); g.ribbon([[p[0], p[1] + 1.5, p[2], 2, 1], [q[0], q[1] + 1.5, q[2], 1.6, 1]], R, g.over); }
 }
 /* 他的地盘：地上一圈 */
+/* 贝克·城还在：脚下一圈城墙的影子，垛口上一盏一盏灯，跟着他走。k 0~1 亮到几成 */
+export function lamps(g, x, y, r, t, k) {
+  const R = r * (0.6 + 0.4 * k); g.disc(x, y, R, ink("#ffb454", 0.16 * k), 0.9); g.hoop(x, y, R, 5, ink("#ffd88a", 0.75 * k)); g.hoop(x, y, R - 12, 2, ink("#fff1c8", 0.5 * k));
+  for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + t * 0.25, X = x + cos(a) * R, Y = y + sin(a) * R, h = 15 * k; g.ribbon([[X, Y, 0, 4.6, 0.85 * k], [X, Y, h, 4.2, 0.85 * k]], ink("#4c5a68"), g.over); g.puff(X, Y, h + 7, 15 + 2 * sin(t * 9 + i), ink("#ffb454", 0.8 * k), 0.2, g.glow); g.puff(X, Y, h + 6, 6, ink("#fff6d8", 0.95 * k), 0.3, g.over); }
+}
+/* 贝克的枪尖打中：一颗金星，外面一圈光 */
+export function gleam(g, x, y, z, k) { const e = 1 - k, s = 34 * (0.5 + 0.9 * k); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4 + 0.3 * k, l = s * (i % 2 ? 0.55 : 1.1), dx = cos(a) * l, dz = sin(a) * l; g.ribbon([[x - dx, y, z - dz, 0.3, 0], [x, y, z, 5 * e + 0.5, e], [x + dx, y, z + dz, 0.3, 0]], ink(i % 2 ? "#ffc46a" : "#fffbe8"), g.glow); } g.hoop(x, y, 14 + 30 * k, 4 * e, ink("#ffc46a", e), z, g.over); }
 export function domain(g, x, y, r, t, k, on = true, left = 1) { const e = Math.min(1, k); g.disc(x, y, r * out(e), ink("#c2402c", on ? 0.2 : 0.12), 0.9); g.hoop(x, y, r * out(e), 5, ink(on ? "#ffb08a" : "#d8a890", 0.85)); g.dash(x, y, r * out(e) - 9, 3, 14, ink("#ffe3cf", 0.6 * Math.max(0.25, left))); }
 /* 闪开时的一道影子 */
 export const streak = (g, x0, y0, x1, y1, z, w, k, c) => { const e = 1 - k; g.ribbon([[x0, y0, z, w * 0.2 * e, 0.2 * e], [lerp(x0, x1, 0.5), lerp(y0, y1, 0.5), z + 6, w * 0.7 * e, 0.7 * e], [x1, y1, z, w * e, e]], ink(c)); };

@@ -24,7 +24,7 @@ const swipe = (E, u, a, r, half, dir, thick, c0, c1, t = 0.28, lean = 0.14) => E
 const addPool = (E, u, x, y, t = 5) => { const mine = E.S.zones.filter((z) => z.u === u && z.kind === "pool"); if (mine.length >= 3) mine[0].t = Math.min(mine[0].t, 0.3); E.zone({ u, x, y, r: 66, t, kind: "pool", slow: 0.35, dps: 170, heal: 220, draw: (g, z) => F.pool(g, z.x, z.y, z.r, z.age, Math.min(1, (z.T - z.t) * 5, z.t * 2)) }); E.snd(u)?.shoot(null, "pool"); };
 const pools = (E, u) => E.S.zones.filter((z) => z.u === u && z.kind === "pool" && z.t > 0.25);
 
-/* ================= 十六个人 ================= */
+/* ================= 十七个人 ================= */
 export const KITS = {};
 const kit = (id, o) => { KITS[id] = { id, ammo: 3, reload: 1.3, dash: 6, need: 5, slow: 0.92, reach: 130, range: 95, kite: 0, sound: "swing", supT: [0.6, 0.12, 0.34], go(E, u, a) { E.run(u, a, 175, 0.22); }, ...o }; }; /* go 不写就是往前冲一段 */
 const quick = (u, n) => (n === 2 ? { t: 0.4, a0: 0.12, a1: 0.22, lock: 0.32 } : { t: 0.3, a0: 0.07, a1: 0.16, lock: 0.22 });
@@ -358,6 +358,34 @@ kit("yangu", {
     });
   },
   wantSup: (E, u, t, d) => (d < 215 && (u.hp < u.max * 0.75 || t.hp < 1000 + 9 * (u.k.wrath || 0)) ? [E.ang(u, t)] : null), wantDash: "in"
+});
+
+/* 贝克：长枪。扫一圈、往前横扫、冲过去捅；离得刚刚好，枪尖打中最疼。大招 5 秒更疼、够得更远（u.k.cityT） */
+const POLE = ["#fff6e2", "#d9a860"], LIT = ["#fffbe8", "#ff9a3c"], city = (u) => u.k.cityT > 0, far = (u) => (city(u) ? 1.3 : 1), TIPK = 1.3;
+kit("beike", {
+  hp: 4400, spd: 234, reload: 1.15, need: 7, dash: 6.5, reach: 166, range: 134, supT: [0.6, 0.12, 0.42],
+  aim: { atk: { k: "arc", r: 178, a: 1.9 }, sup: { k: "self", r: 60 } },
+  say: { atk: ["长枪", "第一下扫一整圈，第二下往前横扫，第三下冲过去捅一枪，只往出手的方向冲"], dash: ["清路", "往前一步，先扫一圈，接着往前一记大横扫，把人扫飞"], sup: ["城还在", "5 秒里伤害 1.5 倍，枪长出三成：普攻、清路都够得更远。这几秒不攒大招"], trait: ["守桥", "枪尖打中人，伤害多三成，还把他推开一点；贴着身子打中没有"] },
+  time: (u, n) => (n === 2 ? { t: 0.46, a0: 0.08, a1: 0.28, lock: 0.38 } : { t: 0.36, a0: 0.09, a1: 0.2, lock: 0.27 }),
+  fire(E, u, a, n, flash) {
+    const c = city(u) ? LIT : POLE, f = far(u), q = { tipK: TIPK, ...(city(u) ? { charge: 0 } : null) }, m = flash ? 1.2 : 1;
+    if (n === 2) { E.run(u, a, 70, 0.1, { inv: false, trail: c[1] }); E.later(u, 0.09, () => { E.act(u, 2, [0.36, 0.03, 0.2], a); const R = 184 * f; E.fx({ t: 0.26, draw: (g, k) => { F.poke(g, u.x, u.y, HAND, a, 22, R + 6, 14 * f, k, c[0], c[1]); if (k > 0.25) F.pop(g, u.x + cos(a) * R, u.y + sin(a) * R, HAND, (k - 0.25) / 0.75, c[1], 0.45); } }); E.line(u, a, R, 25 * f, { ...q, dmg: 620 * m, kb: 220, heavy: true, tip: 125 }); }); return; }
+    const R = (n ? 188 : 168) * f, half = n ? 1.0 : 3.05; swipe(E, u, a, R, half, n ? -1 : 1, 0.24, c[0], c[1], n ? 0.28 : 0.32, n ? 0.05 : 0.02);
+    E.arc(u, a, R, n ? 1.95 : 6.3, { ...q, dmg: (n ? 530 : 470) * m, kb: 80, tip: n ? 122 : 106 });
+  },
+  deal(E, u, v, h) { if (!h.tipped || h.dot) return; E.push(v, h.ang ?? E.ang(u, v), 110); E.snd(u)?.lance("tip"); const x = v.x, y = v.y; E.fx({ t: 0.3, draw: (g, k) => F.gleam(g, x, y, 40, k) }); },
+  tick(E, u, dt) { if (u.k.cityT > 0 && (u.k.cityT -= dt) <= 0) { u.k.cityT = 0; E.tag(u, "灯暗了", "#ebdec8"); } },
+  mul: (E, u) => (city(u) ? 1.5 : 1), aura: (u) => (city(u) ? "#ffb454" : null), bar: (u) => (city(u) ? [u.k.cityT / 5, "#ffc46a"] : null),
+  go(E, u, a) { /* 清路 */
+    const c = city(u) ? LIT : POLE, f = far(u), q = { tipK: TIPK, ...(city(u) ? { charge: 0 } : null) }, dk = u.K === KITS.beike ? 1 : 0.8; E.run(u, a, 95, 0.14, { trail: c[1] }); u.lock = Math.max(u.lock, 0.66); E.later(u, 0.14, () => E.act(u, "clear", [0.72, 0.1, 0.5], a));
+    E.later(u, 0.24, () => { E.snd(u)?.swing(true, "beike"); swipe(E, u, a, 158 * f, 3.05, 1, 0.28, c[0], c[1], 0.34, 0.02); E.arc(u, a, 158 * f, 6.3, { ...q, dmg: 420 * dk, kb: 40, tip: 106 }); });
+    E.later(u, 0.5, () => { E.snd(u)?.swing(true, "beike"); E.shake(u, 5); E.push(u, a, 220, true); E.fx({ t: 0.36, draw: (g, k) => { F.cut(g, u.x, u.y, HAND, 200 * f, a, 1.15, -1, k, 0.4, c[0], c[1], 0.05); } }); for (let i = -2; i <= 2; i++) E.dust(u.x + cos(a + i * 0.4) * 150, u.y + sin(a + i * 0.4) * 150, 1); E.arc(u, a, 200 * f, 2.2, { ...q, dmg: 560 * dk, kb: 380, heavy: true, tip: 132 }); });
+  },
+  sup(E, u, a, v, pw) {
+    if (u.K !== KITS.beike) { u.rageT = 4; u.rageK = 1 + 0.3 * pw; E.fx({ t: 0.6, draw: (g, k) => F.shock(g, u.x, u.y, 120, k, "#ffb454", 10, 30) }); return; } /* 尘洛复刻：没有长枪，只多打一点 */
+    u.k.cityT = 5; E.shake(u, 6); E.fx({ t: 0.6, draw: (g, k) => { F.beam(g, u.x, u.y, 40, k, "#ffc46a"); F.shock(g, u.x, u.y, 170, k, "#ffb454", 12, 36); } }); E.fx({ t: 5, draw: (g, k) => { if (!u.dead && city(u)) F.lamps(g, u.x, u.y, 150, E.S.time, Math.min(1, k * 16, (1 - k) * 9)); } });
+  },
+  wantSup: (E, u, t, d) => (!city(u) && d < 260 ? [E.ang(u, t)] : null), wantDash: "in"
 });
 
 /* 梅墨：一支大笔。写出去的墨打中人就记一页；落笔把书页换成多打；大招把刚掉的血写成护盾，自己和身边的队友都有 */
