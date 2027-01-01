@@ -6,8 +6,8 @@
    弱点：怕被人抱住打，不会回血，没有护盾。
    枪尖算不算，出手的人那边说了算（info.tip），联机对面照着放效果；大招还剩几秒在快照里（snap 的 lan）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798787500";
-import { tune } from "./tune.js?v=1798787500";
+import { sfx } from "./sfx.js?v=1798788109";
+import { tune } from "./tune.js?v=1798788109";
 export const LANCE_DEF = {
   tip: 0.3,        /* 枪尖：多疼几成 */
   tipAt: 0.7,      /* 从这一招够得着的几成开始算枪尖（大招够得更远，但是从哪里开始算不变） */

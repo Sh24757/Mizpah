@@ -3,9 +3,9 @@
    只会从没有变成有、不会变回去：别的标签页拿着旧存档保存，也盖不掉「领过了」。
    几点算 1 月 1 日：跟每日任务一样，看玩家自己的时间。那天做到了、忘了领的，1 月 3 日以前都还能领。
    这里做成跟任务一样的几行，quests.js 把它们排在任务里：红点、一起领、打完一局当场领都是现成的。 */
-import { tune } from "./tune.js?v=1798787500";
-import { DAWN } from "./characters.js?v=1798787500";
-import { h } from "./util.js?v=1798787500";
+import { tune } from "./tune.js?v=1798788109";
+import { DAWN } from "./characters.js?v=1798788109";
+import { h } from "./util.js?v=1798788109";
 
 export const NY_KEY = "ny27", NY_KILL = 50; /* 打倒几只算打了一局 */
 const DAY = "2027-1-1", SHOW = Date.UTC(2026, 11, 30), END = Date.UTC(2027, 0, 3); /* 12 月 30 日开始预告，1 月 3 日是最后一天 */
