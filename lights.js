@@ -5,7 +5,7 @@
    ③ 地上的影子：落在石板路上，往灯的反方向倒，离灯越远拖得越长。
    只管画面：不碰血、不碰怪怎么走，也不用 Math.random，开着关着打出来的结果一样。
    只在老街区用（S.big）。剧情关卡、地宫、新分城有自己的光，不动。 */
-const KEY = "msj_light", Q = 6, EDGE = 24, TAU = Math.PI * 2;
+const KEY = "msj_light", Q = 6, QS = 3, EDGE = 24, /* 光图一格 6 个单位；墙上的影子要看得出人形，一格 3 个 */ TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let on = true;
 const read = () => { try { on = localStorage.getItem(KEY) !== "off"; } catch (_) { on = true; } };
@@ -83,10 +83,10 @@ export function lightKit(A, R) {
     ctx.restore();
   }
 
-  function size() { const w = Math.ceil((W + EDGE * 2) / Q), h = Math.ceil((H + EDGE * 2) / Q); if (lm && lm.width === w && lm.height === h) return; LM.ok = SM.ok = false; lm = canvas(w, h); sm = canvas(w, h); mm = canvas(w, h); lg = lm.getContext("2d"); sg = sm.getContext("2d"); mg = mm.getContext("2d"); }
+  function size() { const w = Math.ceil((W + EDGE * 2) / Q), h = Math.ceil((H + EDGE * 2) / Q); if (lm && lm.width === w && lm.height === h) return; LM.ok = SM.ok = false; lm = canvas(w, h); sm = canvas(w * 2, h * 2); mm = canvas(w * 2, h * 2); lg = lm.getContext("2d"); sg = sm.getContext("2d"); mg = mm.getContext("2d"); }
   /* 一个人的黑影：头、身子、两条腿。很小很糊，够看了 */
   function shape(g, b) { const w = b.w * 0.5, h = b.h, s = b.step * w * 0.5; g.beginPath(); g.arc(b.x + b.face * 2, b.y - h * 0.87, Math.max(8, w * 0.52), 0, TAU); g.fill(); g.beginPath(); g.moveTo(b.x - w * 0.62, b.y - h * 0.78); g.lineTo(b.x + w * 0.62, b.y - h * 0.78); g.lineTo(b.x + w * 0.8, b.y - h * 0.26); g.lineTo(b.x + w * 0.5 + s, b.y); g.lineTo(b.x + w * 0.1 + s, b.y); g.lineTo(b.x, b.y - h * 0.24); g.lineTo(b.x - w * 0.1 - s, b.y); g.lineTo(b.x - w * 0.5 - s, b.y); g.lineTo(b.x - w * 0.8, b.y - h * 0.26); g.closePath(); g.fill(); }
-  const world = (g) => g.setTransform(1 / Q, 0, 0, 1 / Q, (EDGE - cam) / Q, (EDGE - up) / Q);
+  const world = (g, q = Q) => g.setTransform(1 / q, 0, 0, 1 / q, (EDGE - cam) / q, (EDGE - up) / q);
 
   /* ② 墙上的影子：从灯的位置往外放大，只落在房子上。画完背景、还没画人的时候贴，不会把人自己盖黑 */
   function wallShadows(ctx) {
@@ -94,11 +94,11 @@ export function lightKit(A, R) {
     if (stale(SM) || turn % 2) {
       const t = S().time, w = sm.width, h = sm.height; let n = 0, x0 = w, x1 = 0, y0 = h, y1 = 0; SM.cam = cam; SM.up = up; SM.ok = true;
       sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = "source-over"; sg.globalAlpha = 1; if (SM.n) sg.clearRect(0, 0, w, h); sg.fillStyle = "#05040f";
-      for (const q of cast) { if (n > 22) break; for (const b of who) { const dx = b.x - q.x, far = q.r * 0.8, d = Math.hypot(dx, b.y - b.h * 0.5 - q.y); if (d > far || n > 22) continue; const a = clamp(q.throws * q.a * (1 - d / far) * 1.2, 0, 0.6); if (a < 0.05) continue; n++; const k = 1.5 + 0.035 * Math.sin(t * 11 + q.x) + Math.max(0, 0.5 - Math.abs(dx) / 160), X = (q.x + dx * k - cam + EDGE) / Q, Y = (q.y + (b.y - q.y) * k - up + EDGE) / Q, rw = b.w * k / Q + 3; x0 = Math.min(x0, X - rw); x1 = Math.max(x1, X + rw); y0 = Math.min(y0, Y - b.h * k / Q - 4); y1 = Math.max(y1, Y + 2); sg.globalAlpha = a; world(sg); sg.translate(q.x, q.y); sg.scale(k, k); sg.translate(-q.x, -q.y); shape(sg, b); } }
-      SM.n = n; if (n) { x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(w, Math.ceil(x1)); y1 = Math.min(h, Math.ceil(y1), Math.ceil((ground - up + EDGE) / Q)); SM.box = x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : null; /* 只贴有影子的那一小块 */
-        mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, w, h); world(mg); R.walls(mg); sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalAlpha = 1; sg.globalCompositeOperation = "destination-in"; sg.drawImage(mm, 0, 0); }
+      for (const q of cast) { if (n > 22) break; for (const b of who) { const dx = b.x - q.x, far = q.r * 0.8, d = Math.hypot(dx, b.y - b.h * 0.5 - q.y); if (d > far || n > 22) continue; const a = clamp(q.throws * q.a * (1 - d / far) * 1.05, 0, 0.44); if (a < 0.05) continue; n++; const k = 1.42 + 0.035 * Math.sin(t * 11 + q.x) + Math.max(0, 0.5 - Math.abs(dx) / 160), X = (q.x + dx * k - cam + EDGE) / QS, Y = (q.y + (b.y - q.y) * k - up + EDGE) / QS, rw = b.w * k / QS + 3; x0 = Math.min(x0, X - rw); x1 = Math.max(x1, X + rw); y0 = Math.min(y0, Y - b.h * k / QS - 4); y1 = Math.max(y1, Y + 2); sg.globalAlpha = a; world(sg, QS); sg.translate(q.x, q.y); sg.scale(k, k); sg.translate(-q.x, -q.y); shape(sg, b); } }
+      SM.n = n; if (n) { x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(w, Math.ceil(x1)); y1 = Math.min(h, Math.ceil(y1), Math.ceil((ground - up + EDGE) / QS)); SM.box = x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : null; /* 只贴有影子的那一小块 */
+        mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, w, h); world(mg, QS); R.walls(mg); sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalAlpha = 1; sg.globalCompositeOperation = "destination-in"; sg.drawImage(mm, 0, 0); }
     }
-    if (!SM.n || !SM.box) return; const [x, y, w, h] = SM.box; ctx.save(); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(sm, x, y, w, h, x * Q - EDGE + SM.cam - cam, y * Q - EDGE + SM.up, w * Q, h * Q); ctx.restore();
+    if (!SM.n || !SM.box) return; const [x, y, w, h] = SM.box; ctx.save(); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.drawImage(sm, x, y, w, h, x * QS - EDGE + SM.cam - cam, y * QS - EDGE + SM.up, w * QS, h * QS); ctx.restore();
   }
 
   /* ① 盖上去。在人、怪都画完以后，特效、数字之前：特效自己就是亮的 */

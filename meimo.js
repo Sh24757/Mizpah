@@ -5,11 +5,11 @@
    弱点：不回血。护盾走的是大家共用的底盾（shield.js），所以真伤直接穿过去；乐尼的破魔会把这层盾清掉（dropRewrite，只清梅墨写的）。
    掉的血由 Fighter.num 记（每次跳伤害数字的时候），被盾挡掉的不算。增伤在 Fighter.hit 里乘。联机对面只看快照（snap 里的 pg）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798839838";
-import { dropBase } from "./shield.js?v=1798839838";
-import { drawTroupe } from "./shadow-meimo-fx.js?v=1798839838"; /* 皮肤「皮影戏」 */
+import { sfx } from "./sfx.js?v=1798840097";
+import { dropBase } from "./shield.js?v=1798840097";
+import { drawTroupe } from "./shadow-meimo-fx.js?v=1798840097"; /* 皮肤「皮影戏」 */
 
-import { tune } from "./tune.js?v=1798839838";
+import { tune } from "./tune.js?v=1798840097";
 export const SCRIBE_DEF = {
   pageMax: 5,      /* 最多几页 */
   per: 0.05,       /* 落笔：每页多打几成 */

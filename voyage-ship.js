@@ -2,7 +2,7 @@
    人的样子在 voyage-huona.js，特效在 voyage-huona-fx.js，两边都从这里拿。
    船帆是一格一格的硬帆：一道刻痕升一格，五格满帆。lift 是升到第几格（可以是小数，正在升、正在落）。背上、手里、插在地上都用 drawSail 一份。
    说明一律用块注释。 */
-import { shade } from "./hair.js?v=1798839838";
+import { shade } from "./hair.js?v=1798840097";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => max(a, min(b, v));
 
 /* 两套颜色。[面, 亮, 暗] */

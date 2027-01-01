@@ -3,10 +3,10 @@
    加的：鼻尖和耳朵尖冻红了，眼角多两道细纹，眼睛里映着灯火，后脑勺那把头发扎一根红绳。深蓝长衣换成暗红棉袍：绗了线，毛领子、毛袖口，金边绣一排小灯笼；腰上那串钥匙换成一串灯谜。拐杖换成挑灯的竹竿，油灯换成羊花灯。
    表情：平时缩着脖子左右偷看；越怕眉毛挑得越高、眼睛睁得越圆、冒冷汗；那几夜眉毛全竖起来；翻脸那一下眼神变冷；烤手、摸羊头的时候眯眼笑。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；羊花灯在 yuanxiao-lamps.js，小动作、特效在 yuanxiao-feier-fx.js（A.s.yx 就是那边的 a）。 */
-import { addLooks, tone, fill, line, dot, seg, shaded, strand, cape, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798839838";
-import { shade, locks, longEar } from "./hair.js?v=1798839838";
-import { palOf, glow, drawSheep } from "./yuanxiao-lamps.js?v=1798839838";
-import { slipShape } from "./yuanxiao-feier-fx.js?v=1798839838";
+import { addLooks, tone, fill, line, dot, seg, shaded, strand, cape, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798840097";
+import { shade, locks, longEar } from "./hair.js?v=1798840097";
+import { palOf, glow, drawSheep } from "./yuanxiao-lamps.js?v=1798840097";
+import { slipShape } from "./yuanxiao-feier-fx.js?v=1798840097";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, lerp = (a, b, k) => a + (b - a) * k;
 const ZERO = { fear: 0, hot: 0, sw: 0, slip: 0, turn: 1, look: 0, peek: 0, face: 1, cold: 0, joy: 0, shine: 0, step: 0, run: 0, mv: 0, act: null };
