@@ -1072,7 +1072,7 @@ export function createGame(canvas, char, hooks = {}) {
       if (M.shoot && !P.shot && P.t >= M.a0) { P.shot = true; fireArrow(M); } // 西蒙：到点放箭
       if (active && M.dmgs) M = segOf(M, P.hitIdx); /* 塞连斯：这一下多疼、砸多远 */
       if (active && !M.shoot) {
-        const back = M.both ? M.rx : SWIFT ? 10 : 40; /* both：前后一起打（霍纳） */ // 身后的判定：塞连斯的剑能扫到自己身后一小段
+        const back = M.both ? M.bx || M.rx : SWIFT ? 10 : 40; /* both：前后一起打（霍纳） */ // 身后的判定：塞连斯的剑能扫到自己身后一小段
         const x0 = P.face > 0 ? P.x - back : P.x - M.rx, x1 = P.face > 0 ? P.x + M.rx : P.x + back;
         const y1 = P.y + (P.move === "air" ? 20 : 0), y0 = P.y - M.ry - (P.move === "air" ? 10 : 0);
         if (S.plats.props) propsBroke(hitProps(S.plats.props, GROUND, x0, x1, y0, y1, P.hitSet)); /* 木箱、水晶、易碎墙 */

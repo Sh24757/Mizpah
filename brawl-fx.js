@@ -22,6 +22,12 @@ export function chop(g, x, y, z, r, a, k, thick, c0, c1) {
   const N = 12, C = cos(a), S = sin(a), P = []; for (let i = 0; i <= N; i++) { const q = lerp(2.2, -0.32, lerp(tail, head, i / N)); P.push([cos(q), sin(q)]); }
   sweep(g, P, N, fade, thick, r, c0, c1, (p, R) => [x + C * p[0] * R, y + S * p[0] * R, Math.max(2, z + p[1] * R * 0.62)]);
 }
+/* 竖着转一整圈的刀光（贝克的第二下）：从身后过头顶、劈到身前、贴着地回到身后。朝镜头歪一点，从哪边看都看得出是一个圈 */
+export function wheel(g, x, y, z, r, a, k, thick, c0, c1) {
+  const head = clamp(k * 1.9, 0, 1), tail = clamp(k * 1.8 - 0.85, 0, 1), fade = 1 - clamp((k - 0.55) / 0.45, 0, 1); if (head - tail < 0.02 || fade <= 0) return;
+  const N = 30, C = cos(a), S = sin(a), up = r * 0.7, mid = Math.max(z, up * 0.92), P = []; for (let i = 0; i <= N; i++) { const q = lerp(2.9, 2.9 - TAU, lerp(tail, head, i / N)); P.push([cos(q), sin(q)]); }
+  sweep(g, P, N, fade, thick, r, c0, c1, (p, R) => { const l = p[1] * R * 0.32; return [x + C * p[0] * R - S * l, y + S * p[0] * R + C * l, Math.max(2, mid + p[1] * R * 0.7)]; });
+}
 function sweep(g, P, N, fade, thick, r, c0, c1, at) {
   for (const [c, th, R, al, to] of [[rgb(c1), thick, r, 0.92, g.over], [rgb(c0), thick * 0.42, r * 0.985, 1, g.over], [rgb(c1), thick * 0.9, r * 1.03, 0.42, g.glow]]) {
     const w = (t) => R * (1 - th * Math.sin(Math.PI * Math.pow(t, 0.7))), e = (t) => [c[0], c[1], c[2], al * fade * clamp(t * 2.4, 0, 1)]; let a0 = null, a1 = null, k0 = null;

@@ -301,19 +301,20 @@ const POLE = ["#fff6e2", "#d9a860"], LIT = ["#fffbe8", "#ff9a3c"], city = (u) =>
 const gleam = (E, u, v) => { E.snd(u)?.lance("tip"); const x = v.x, y = v.y; E.fx({ t: 0.3, draw: (g, k) => F.gleam(g, x, y, 40, k) }); };
 kit("beike", {
   base: { hp: [3740, 294], atk: [181, 14.1], def: [105, 21], res: [54, 9], spd: 286, as: 0.02 }, reach: 140,
-  say: { atk: "长枪第一下扫一整圈，第二下往前横扫，第三下往前捅，旁边的敌人也会扫到一点。", trait: ["守桥", "站得远一点，用枪尖打中，伤害多三成，英雄还会被推开一点；贴着身子打中没有。"] },
+  say: { atk: "长枪第一下横着扫一整圈，第二下竖着转一整圈，第三下往前捅，旁边的敌人也会扫到一点。", trait: ["守桥", "站得远一点，用枪尖打中，伤害多三成，英雄还会被推开一点；贴着身子打中没有。"] },
   hit(E, u, v, a, n) {
     const c = city(u) ? LIT : POLE, f = farU(u), tip = E.dist(u, v) > 96 + (v.r || 20) * 0.3, k = tip ? TIPK : 1;
     if (n === 2) { E.fx({ t: 0.24, draw: (g, q) => F.poke(g, u.x, u.y, HAND, a, 22, 172 * f, 13, q, c[0], c[1]) }); if (strike(E, u, v, a, 1.05 * k, { heavy: true, blow: "stab", tipped: tip })) cleave(E, u, v, a, 150 * f, 0.5, 0.4); return; }
-    swipe(E, u, a, (n ? 156 : 142) * f, n ? 1 : 3.05, n ? -1 : 1, 0.25, c[0], c[1], n ? 0.26 : 0.3, 0.03); if (!strike(E, u, v, a, k, { tipped: tip })) return; cleave(E, u, v, a, (n ? 150 : 136) * f, n ? 1.9 : 6.3, n ? 0.4 : 0.3);
+    if (n) E.fx({ t: 0.34, draw: (g, q) => F.wheel(g, u.x, u.y, HAND + u.z, 150 * f, a, q, 0.26, c[0], c[1]) }); else swipe(E, u, a, 142 * f, 3.05, 1, 0.25, c[0], c[1], 0.3, 0.03);
+    if (!strike(E, u, v, a, k, { tipped: tip })) return; if (n) { cleave(E, u, v, a, 150 * f, 1.5, 0.45); cleave(E, u, v, a + Math.PI, 130 * f, 1.5, 0.45); } else cleave(E, u, v, a, 136 * f, 6.3, 0.3); /* 第二下竖着转：身前身后 */
   },
   deal(E, u, v, h) { if (!h.tipped) return; gleam(E, u, v); if (v.kind === "hero" && !(v._lanceAt > E.S.time)) { v._lanceAt = E.S.time + 1.2; E.push(v, E.ang(u, v), 120); } },
   tick(E, u) { u.rangeUp = city(u) ? 42 : 0; },
   aura: (u) => (city(u) ? "#ffb454" : null),
   s: [
-    { n: "清路", t: "先扫一圈，再往前一记大横扫，每下掉 {d}，第二下把人扫开，慢三成，1.2 秒。用枪尖打中多疼三成。", cd: [7.5, -0.45], d: [88, 30, 0.5, 0], aim: { k: "arc", r: 215, a: 2.2 }, act: ["clear", 0.78, 0.14, 0.56], hold: 0.3, ai: { k: "hit", r: 195, wave: 1 },
+    { n: "清路", t: "先横着扫一圈，再竖着转一圈，每下掉 {d}，第二下把人打开，慢三成，1.2 秒。用枪尖打中多疼三成。", cd: [7.5, -0.45], d: [88, 30, 0.5, 0], aim: { k: "line", r: 215, w: 82 }, act: ["clear", 0.78, 0.14, 0.56], hold: 0.3, ai: { k: "hit", r: 195, wave: 1 },
       go(E, u, a, off, lv, W) { const c = city(u) ? LIT : POLE, f = farU(u); E.later(u, 0.14, () => { E.snd(u)?.swing(true, "beike"); swipe(E, u, a, 172 * f, 3.05, 1, 0.3, c[0], c[1], 0.34, 0.02); E.arc(u, a, 170 * f, 6.3, { dmg: W(), src: 1, type: "ad", tip: 110, tipK: TIPK }); });
-        E.later(u, 0.42, () => { E.snd(u)?.swing(true, "beike"); E.shake(u, 4); E.fx({ t: 0.34, draw: (g, k) => F.cut(g, u.x, u.y, HAND, 217 * f, a, 1.15, -1, k, 0.42, c[0], c[1], 0.05) }); E.arc(u, a, 215 * f, 2.2, { dmg: W(), src: 1, type: "ad", heavy: true, kb: 130, slow: [0.3, 1.2], tip: 138, tipK: TIPK }); }); } },
+        E.later(u, 0.42, () => { E.snd(u)?.swing(true, "beike"); E.shake(u, 4); E.fx({ t: 0.42, draw: (g, k) => F.wheel(g, u.x, u.y, HAND + 14, 206 * f, a, k, 0.34, c[0], c[1]) }); E.line(u, a, 215 * f, 82, { dmg: W(), src: 1, type: "ad", heavy: true, kb: 130, slow: [0.3, 1.2], tip: 138, tipK: TIPK, back: 180 * f }); }); } },
     { n: "冲枪", t: "端平了枪往前冲一段，捅穿前面一排人，掉 {d}；枪尖打中多疼三成。只往前，不能拐弯。", cd: [10, -0.7], d: [125, 44, 0.65, 0], aim: { k: "line", r: 300, w: 28, dash: 1 }, hold: 0, lock: 0.1, ai: { k: "both", r: 290 },
       go(E, u, a, off, lv, W) { E.run(u, a, 140, 0.17, { trail: "#ffb454", inv: false }); E.later(u, 0.16, () => { const c = city(u) ? LIT : POLE, f = farU(u); E.act(u, 2, [0.4, 0.03, 0.22], a); E.snd(u)?.swing(true, "beike"); E.fx({ t: 0.26, draw: (g, k) => { F.poke(g, u.x, u.y, HAND, a, 22, 190 * f, 16, k, c[0], c[1]); if (k > 0.25) F.pop(g, u.x + cos(a) * 180 * f, u.y + sin(a) * 180 * f, HAND, (k - 0.25) / 0.75, c[1], 0.5); } }); E.line(u, a, 188 * f, 28, { dmg: W(), src: 2, type: "ad", heavy: true, blow: "stab", kb: 90, tip: 120, tipK: TIPK }); }); } },
     { n: "城还在", t: "灯全亮了：5 秒里伤害 1.5 倍，枪长出一截，普攻、技能都够得更远。", cd: [72, -9], aim: { k: "self", r: 60 }, act: ["sup", 0.6, 0.12, 0.42], hold: 0, ai: { k: "buff", r: 300, hp: 0.9 }, cry: () => "城还在",

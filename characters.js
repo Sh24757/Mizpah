@@ -311,10 +311,10 @@ export const CHARACTERS = [
     colors: { cloak: "#e2d3b0", cloakDark: "#4c6670", skin: "#eec9a2", hair: "#c99a55", blade: "#d5dde2", glow: "#ffb454" },
     energy: { hit: 10, heavy: 10, max: 100 },
     noAutoHeavy: true, chain3: true, bladeLen: 78,
-    lance: { tip: 0.3, tipAt: 0.7, push: 90, rush: 125, ultT: 5, ultK: 1.5, ultR: 1.3, reach: { l1: 100, l2: 120, l3: 104, air: 104, dash: 110, h1: 106, h2: 128 }, mul: { l1: 0.72, l2: 0.76, l3: 0.9, air: 0.76, dash: 0.84, h1: 0.56, h2: 0.9 } }, /* 数值说明见 beike.js 的 LANCE_DEF */
+    lance: { tip: 0.3, tipAt: 0.7, push: 90, rush: 125, ultT: 5, ultK: 1.5, ultR: 1.3, reach: { l1: 100, l2: 108, l3: 104, air: 104, dash: 110, h1: 106, h2: 118 }, mul: { l1: 0.72, l2: 0.8, l3: 0.9, air: 0.76, dash: 0.84, h1: 0.56, h2: 0.9 } }, /* 数值说明见 beike.js 的 LANCE_DEF */
     skill: { name: "城还在", desc: "灯全亮了：5 秒里伤害 1.5 倍，枪长出一截，普攻和重击都够得更远三成。普攻打中 10 下攒满一次，这 5 秒不攒。" },
     passive: { name: "守桥", desc: "用枪尖打中人，伤害 +30%，还把他往外推一点。贴着身子打中的没有这份好处，所以别让人近身。" },
-    styleDesc: "剑士：手最长，拿枪尖说话。普攻三下：拧身往四周扫一圈，往前横扫，再往前冲着捅一枪（只朝出手的方向冲，枪尖碰到人就停住）。重击「清路」：先扫一圈，接着往前横扫，把人扫飞。离得刚刚好，枪尖打中最疼。闪过去碰到人就有伤害，闪避途中按攻击会冲着捅一枪。弱点：被人贴住了就使不开，不会回血，也没有护盾。"
+    styleDesc: "剑士：手最长，拿枪尖说话。普攻三下：把枪横过来左右转一圈，再竖起来上下转一圈，最后往前冲着捅一枪（只朝出手的方向冲，枪尖碰到人就停住）。上下那一圈连头顶上的人也打得到。重击「清路」：先横着转一圈，接着跳起来竖着转一圈，把人打飞。离得刚刚好，枪尖打中最疼。闪过去碰到人就有伤害，闪避途中按攻击会冲着捅一枪。弱点：被人贴住了就使不开，不会回血，也没有护盾。"
   }
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];

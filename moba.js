@@ -136,7 +136,7 @@ export function createMoba(canvas, o) {
     /* 挥一片：半径 r、张开 w */
     arc(u, a, r, w, h) { const G = []; for (const v of E.foes(u)) { if (v.dead) continue; const d = dist(u, v), s = d > v.r ? Math.asin(Math.min(1, v.r / d)) : 3; if (d > r + v.r * 0.8 || (Math.abs(diff(ang(u, v), a)) > w / 2 + s && d > v.r * 1.6)) continue; const tip = h.tip && d > h.tip; if (hurt(v, h.dmg * (tip ? h.tipK || 1.3 : 1), u, { ...h, ang: ang(u, v), tipped: tip })) G.push(v); } return G; },
     /* 刺一条：长 l、半宽 w */
-    line(u, a, l, w, h) { const G = [], c = cos(a), s = sin(a); for (const v of E.foes(u)) { if (v.dead) continue; const x = v.x - u.x, y = v.y - u.y, p = x * c + y * s; if (!(p > -8 && p < l + v.r * 0.7 && Math.abs(-x * s + y * c) < w + v.r * 0.8)) continue; const tip = !!h.tip && Math.hypot(x, y) > h.tip; if (hurt(v, h.dmg * (tip ? h.tipK || 1.3 : 1), u, { ...h, ang: a, tipped: tip })) G.push(v); } return G; },
+    line(u, a, l, w, h) { const G = [], c = cos(a), s = sin(a); for (const v of E.foes(u)) { if (v.dead) continue; const x = v.x - u.x, y = v.y - u.y, p = x * c + y * s; if (!(p > (h.back ? -h.back - v.r * 0.7 : -8) && p < l + v.r * 0.7 && Math.abs(-x * s + y * c) < w + v.r * 0.8)) continue; const tip = !!h.tip && Math.hypot(x, y) > h.tip; if (hurt(v, h.dmg * (tip ? h.tipK || 1.3 : 1), u, { ...h, ang: h.back ? ang(u, v) : a, tipped: tip })) G.push(v); } return G; }, /* back：身后也打得到多远 */
     /* 一圈。once：同一招里打过的不再打 */
     ring(x, y, r, { u, once, ...h }) { const G = [], c = { x, y }; for (const v of E.foes(u)) { if (v.dead || dist(c, v) > r + v.r * 0.8 || (once && once.has(v))) continue; if (hurt(v, h.dmg, u, { ...h, ang: h.ang ?? ang(c, v) })) G.push(v); if (once) once.add(v); } return G; },
     /* 直着飞的（能躲开） */

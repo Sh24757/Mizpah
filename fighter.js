@@ -509,7 +509,7 @@ export class Fighter {
       cc: true, flinch: (sw || duelOf(this.char).flinch) && name !== "heavy" ? FLINCH : 0 }; // 灵动型普攻：小控制（2026-12-19 加回来）：挨打的人往后仰一下、滑一点，0.2 秒后恢复
     if (this.char.wrath) return wrathMv(this, name, R); /* 岩谷：三刀差不多重，戏刃抬手 0.4 秒 */
     if (this.char.notch) return notchMv(this, name, R); /* 霍纳：刻痕越多出手越快，第三刀直刺 */
-    if (this.char.lance) return lanceMv(this, name, R); /* 贝克：扫一圈、横扫、往前冲着捅；清路 */
+    if (this.char.lance) return lanceMv(this, name, R); /* 贝克：横着一圈、竖着一圈、往前冲着捅；清路 */
     if (this.char.scribe) return scribeMv(this, name, R); /* 梅墨：三笔都贴着写 */
     if (this.char.rush && name === "heavy") return rushMv(this.char, R); /* 未结：突刺 */
     if (this.char.twin) return twinMv(this.char, R, name); /* 尘洛：一次打两下 */
@@ -1713,7 +1713,7 @@ export class Fighter {
       }
       if (active && M.dmgs) M = segOf(M, this.hitIdx); /* 塞连斯：这一下多疼、砸多远 */
       if (active && !M.shoot && !M.cmd) {
-        const back = M.both ? M.rx : this.swift ? 30 : 40; /* both：前后一起打（霍纳的横扫、站出来） */ /* 身后的判定：自己身体也算（2026-12-19，以前灵动只有 10，两个人叠在一起、对面稍微靠后就打不到）；塞连斯的剑能扫到自己身后一小段 */
+        const back = M.both ? M.bx || M.rx : this.swift ? 30 : 40; /* both：前后一起打（霍纳的横扫、站出来） */ /* 身后的判定：自己身体也算（2026-12-19，以前灵动只有 10，两个人叠在一起、对面稍微靠后就打不到）；塞连斯的剑能扫到自己身后一小段 */
         const pass = this.passing && this.move === "l3"; // 藤希穿身而过的第三下：身前身后都算
         const x0 = pass ? this.x - 50 : this.face > 0 ? this.x - back : this.x - M.rx, x1 = pass ? this.x + 50 : this.face > 0 ? this.x + M.rx : this.x + back;
         const y0 = this.y - M.ry - 10, y1 = this.y + (this.move === "air" ? 24 : 4);

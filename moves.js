@@ -109,7 +109,7 @@ export function comboMv(char, L, m) {
   return { t: 1.12, hits: [0.18, 0.42, 0.72], win: 0.1, a0: 0.18, a1: 0.82, rx: L.rx * (m.rx || 1), ry: L.ry * (m.ry || 1), dmg: c.hits[0] * k, dmgs: c.hits.map((v) => v * k),
     kb: 160, up: 0, step: 70, energy: 8, multi: true, cc: true, slam: 2, slamRx: c.reach, slamKb: c.kb, slamUp: c.up };
 }
-/* 一招里每一下不一样的：第 i 下用哪些数（segs：贝克的清路，第一下扫一圈、第二下往前） */
+/* 一招里每一下不一样的：第 i 下用哪些数（segs：贝克的清路，第一下横着一圈、第二下竖着一圈） */
 export const segOf = (M, i) => (!M.dmgs || i < 0 ? M : { ...M, dmg: M.dmgs[i], ...(M.segs && M.segs[i]), ...(i === M.slam ? { rx: M.slamRx, kb: M.slamKb, up: M.slamUp, big: true } : null) });
 /* 砸地那一下打不断：从第二下砍完举剑，到砸完 */
 export const slamArmor = (e, M) => !!(M && M.slam && M.hits) && e.t > M.hits[M.slam - 1] + M.win && e.t <= M.a1;

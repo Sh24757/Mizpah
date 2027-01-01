@@ -1,6 +1,6 @@
 /* 贝克（守城的人）：剑士，使一杆长枪。characters.js 里 lance: {...}。这里是竞技场（含忍斗、2 对 2）的写法，不死长夜的在 game-heroes.js 的 lanceKit（数值共用 LANCE_DEF）。
-   普攻：第一下拧身往四周扫一圈（前后都打得到）；第二下往前横扫，够得最远；第三下是闪攻：朝出手的方向冲过去捅一枪，只能往前，不能拐弯，枪尖碰到人就停住。
-   重击「清路」：第一下和第二下连在一起，先扫一圈、再往前横扫。
+   普攻：第一下拧身往四周扫一圈（前后都打得到）；第二下把枪竖起来，上下转一整圈，像风车（身前、头顶、身后都打得到，2027-01-01 站长：「普攻一左右转一圈，普攻二上下转一圈」）；第三下是闪攻：朝出手的方向冲过去捅一枪，只能往前，不能拐弯，枪尖碰到人就停住。
+   重击「清路」：第一下和第二下连在一起，先横着转一圈、再竖着转一圈。
    被动「守桥」：用枪尖那一段打中，多疼三成，还把人往外推一点；贴着身子打中的没有这份好处。
    大招「城还在」：5 秒伤害 1.5 倍，普攻和重击都够得更远。这几秒不攒大招。
    弱点：怕被人抱住打，不会回血，没有护盾。
@@ -17,8 +17,8 @@ export const LANCE_DEF = {
   ultK: 1.5,       /* 城还在：伤害几倍 */
   ultR: 1.3,       /* 城还在：够得多远（倍数） */
   copy: 0.5,       /* 尘洛复刻：这几秒多打几成（再 ×0.7），够不远 */
-  reach: { l1: 100, l2: 120, l3: 104, air: 104, dash: 110, h1: 106, h2: 128 }, /* 每一下够多远 */
-  mul: { l1: 0.72, l2: 0.76, l3: 0.9, air: 0.76, dash: 0.84, h1: 0.56, h2: 0.9 } /* 每一下的倍数（攻击 × 倍数 × 2） */
+  reach: { l1: 100, l2: 108, l3: 104, air: 104, dash: 110, h1: 106, h2: 118 }, /* 每一下够多远 */
+  mul: { l1: 0.72, l2: 0.8, l3: 0.9, air: 0.76, dash: 0.84, h1: 0.56, h2: 0.9 } /* 每一下的倍数（攻击 × 倍数 × 2） */
 };
 tune("hero.beike.lance", LANCE_DEF); /* 站长能在网页上改；角色表里也有的两边一起改 */
 export const lanceOf = (f) => { const c = (f.char && f.char.lance) || {}; return { ...LANCE_DEF, ...c, reach: { ...LANCE_DEF.reach, ...c.reach }, mul: { ...LANCE_DEF.mul, ...c.mul } }; };
@@ -36,13 +36,13 @@ export const lanceGrow = (f) => (f.lance ? growK(f.lance.ult, f.anim - f.lance.a
 export function lanceTable(name, R, D, k = 1, T = 1) {
   const r = D.reach, m = D.mul, mv = (o) => ({ ...R, ...o, t: o.t * T, a0: o.a0 * T, a1: o.a1 * T, cc: R.cc !== false });
   if (name === "l1") return mv({ t: 0.34, a0: 0.1, a1: 0.2, rx: r.l1 * k, ry: 72, dmg: m.l1, kb: 110, up: 0, step: 0, both: true });
-  if (name === "l2") return mv({ t: 0.35, a0: 0.1, a1: 0.2, rx: r.l2 * k, ry: 70, dmg: m.l2, kb: 120, up: 0, step: 0 });
+  if (name === "l2") return mv({ t: 0.42, a0: 0.12, a1: 0.27, rx: r.l2 * k, ry: 130 * k, dmg: m.l2, kb: 120, up: 0, step: 0, both: true, bx: r.l2 * k * 0.86 }); /* 竖着一圈：身前、头顶、身后都打得到 */
   if (name === "l3") return mv({ t: 0.48, a0: 0.11, a1: 0.28, rx: r.l3 * k, ry: 70, dmg: m.l3, kb: 240, up: 0, step: 0, rush: D.rush, halt: true });
   if (name === "air") return { ...R, rx: r.air * k, ry: 84, dmg: m.air };
   if (name === "dash") return { ...R, rx: r.dash * k, dmg: m.dash };
-  const win = 0.1 * T, h = [0.2 * T, 0.47 * T];
-  return { ...R, t: 0.76 * T, a0: h[0], a1: h[1] + win, hits: h, win, multi: true, rx: r.h2 * k, ry: 78, dmg: m.h2, dmgs: [m.h1, m.h2], step: 0, kb: 420, up: 230, cc: true,
-    segs: [{ both: true, rx: r.h1 * k, kb: 50, up: 0 }, { rx: r.h2 * k, kb: 420, up: 230, big: true }] };
+  const win = 0.13 * T, h = [0.2 * T, 0.5 * T];
+  return { ...R, t: 0.84 * T, a0: h[0], a1: h[1] + win, hits: h, win, multi: true, both: true, rx: r.h2 * k, ry: 142 * k, dmg: m.h2, dmgs: [m.h1, m.h2], step: 0, kb: 420, up: 230, cc: true,
+    segs: [{ rx: r.h1 * k, ry: 78, kb: 50, up: 0 }, { rx: r.h2 * k, ry: 142 * k, bx: r.h2 * k * 0.86, kb: 420, up: 230, big: true }] };
 }
 export const lanceMv = (f, name, R) => { const D = lanceOf(f); return lanceTable(name, R, D, guarding(f) ? D.ultR : 1); };
 /* 枪尖：离得够远才算。far 是两个人中间隔多远，rx 是这一下够得着多远，k 是大招放大了几倍 */

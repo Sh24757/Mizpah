@@ -460,11 +460,11 @@ const ACTS = {
     pull: [{ R: [-14, 24, -4], a: [-2.2, 0.1, 1.4], L: [6, 22, 14], tw: -0.7, sp: -0.5, hy: -2 }, { R: [-4, 26, 19], a: [0, 0.05, 1.4], tw: 0.3, sp: 3.1, ln: 0.12, st: 0.5 }, { R: [-14, 26, 10], a: [-1.2, 0.2, 1.4], tw: -0.2, sp: 6.28 }],
     sup: [{ R: [-13, 18, 4], a: [-0.2, 0.7, 0], L: [4, 24, 12], hy: -3, ln: 0.2, st: -0.6, hd: [0, 0.16] }, { R: [-15, 43, 6], a: [-0.2, 1.5, 0], L: [4, 25, 11], ln: -0.12, hy: 0, st: 1.1, up: 3, hd: [0, -0.16] }, { R: [-15, 42, 6], a: [-0.2, 1.45, 0], st: 1, up: 0 }]
   },
-  beike: { /* 扫一整圈、反手往前抹、端平了捅出去；clear 清路：先转一圈，再迈一步大横扫 */
+  beike: { /* 横着扫一整圈、枪竖起来上下转一整圈、端平了捅出去；clear 清路：先横一圈，跳起来再竖一圈 */
     0: [{ R: [-15, 23, -5], a: [-2.3, 0.02, 0], th: 1, tw: -0.8, sp: -0.4, hy: -1.5 }, { R: [-3, 23, 16], a: [-0.1, 0, 0], tw: 0.1, sp: 2.6, ln: 0.12, st: 0.6 }, { R: [-8, 20, 13], a: [0.1, -0.1, 0], tw: -0.2, sp: 6.28, ln: 0.08 }],
-    1: [{ R: [10, 24, 5], a: [2.2, 0.1, 0], th: 1, tw: 0.8, sp: 0.2, hy: -1.4 }, { R: [0, 23, 18], a: [0.2, 0, 0], tw: 0, sp: 0, st: 0.9, ln: 0.2 }, { R: [-16, 20, 9], a: [-1.5, -0.08, 0], tw: -0.65, sp: -0.15, ln: 0.18, st: 1 }],
+    1: [{ R: [-9, 35, -2], a: [0, 2.7, 0], th: 1, tw: -0.25, ln: -0.08, up: 2 }, { R: [-4, 33, 16], a: [0, 0, 0], tw: 0.2, ln: 0.16, st: 0.8, up: 7 }, { R: [-8, 31, 5], a: [0, -5.7, 0], tw: 0, ln: 0.08, st: 0.6, up: 0 }],
     2: [{ R: [-13, 21, -6], a: [0, 0, 0], th: 1, tw: -0.7, hy: -2, st: 0.4 }, { R: [-5, 23, 20], a: [0, 0, 0], th: 0.9, tw: 0.45, st: 1.25, ln: 0.34, hy: -3, hz: 5 }, { R: [-6, 22, 18], a: [0, 0, 0], tw: 0.35, st: 1.2, ln: 0.3, hy: -3 }],
-    clear: [{ R: [-15, 22, -5], a: [-2.3, 0.02, 0], th: 1, tw: -0.85, sp: -0.5, hy: -2.4 }, { R: [4, 24, 14], a: [1.1, 0.05, 0], tw: 0.5, sp: 5.6, hy: -1, ln: 0.06 }, { R: [-16, 19, 8], a: [-1.6, -0.1, 0], tw: -0.7, sp: 6.28, ln: 0.26, st: 1.15, hy: -2.4 }],
+    clear: { when: [0.07, 0.16, 0.34, 0.52, 0.8], poses: [{ R: [-15, 22, -5], a: [-2.3, 0.02, 0], th: 1, tw: -0.85, sp: -0.5, hy: -2.4 }, { R: [-3, 23, 16], a: [-0.1, 0, 0], tw: 0.1, sp: 2.8, hy: -1, ln: 0.1 }, { R: [-9, 36, -2], a: [0, 2.7, 0], tw: -0.25, sp: 6.28, ln: -0.1, hy: 0, up: 8 }, { R: [-4, 34, 17], a: [0, 0, 0], tw: 0.2, ln: 0.2, up: 13 }, { R: [-6, 27, 10], a: [0, -5.9, 0], tw: 0.1, ln: 0.24, st: 1.1, hy: -3, up: 0 }] },
     sup: [{ R: [-8, 17, 11], a: [0, 1.1, 0], th: 1, hy: -3, ln: 0.2, hd: [0, 0.16] }, { R: [-11, 40, 7], a: [-0.1, 1.45, 0], th: 0, L: [14, 24, 8], up: 3, ln: -0.14, hy: 0, st: 0.6, hd: [0, -0.16] }, { R: [-12, 30, 9], a: [-0.1, 1.5, 0], up: 0, st: 0.7 }]
   },
   yangu: {
@@ -545,10 +545,11 @@ export class Figure {
     const L = blend(this.live, P.idle, P.run, r), br = sin(t * 2.1) * (1 - r); L[1] += br * 0.7; L[4] += br * 0.7; L[7] += br * 0.04; const sw = cos(ph) * r * (G.arm ?? 1); L[2] -= sw * 3.4; L[5] += sw * 5; L[4] += abs(sw) * 1.2; L[AT.tw] -= cos(ph) * r * (G.twist ?? 0.16); L[AT.rl] += sin(ph) * r * (G.sway || 0); if (lz < -0.2) L[AT.ln] *= 0.2;
     if (s.hold && P.holds[s.hold]) { this.held = P.holds[s.hold]; this.hw = Math.min(1, this.hw + dt * 9); } else this.hw = Math.max(0, this.hw - dt * 6); if (this.hw > 0 && this.held) blend(L, L, this.held, easeIO(this.hw));
     /* 出招：先往后收（wind），打出去（hit），甩过头（thru），再回到平时 */
-    const a = s.act, Q = a && P.acts[a.n]; if (a !== this.act) { this.act = a; p[15] -= TAU * Math.round(p[15] / TAU); this.from.set(p); }
+    const a = s.act, Q = a && P.acts[a.n]; if (a !== this.act) { this.act = a; p[15] -= TAU * Math.round(p[15] / TAU); p[7] -= TAU * Math.round(p[7] / TAU); this.from.set(p); }
+    if (Q && a.k < 1) { const z = Q[Q.length - 1]; L[7] += TAU * Math.round(z[7] / TAU); if (abs(z[7]) > 4) L[15] += Q.when ? TAU * Math.round(z[15] / TAU) : 0; } /* 武器竖着转了一整圈（贝克）：接着往前转回来，别倒着转 */
     if (Q && Q.when && a.k < 1) { const T = Q.when; let i = 0; while (i < T.length && a.k > T[i]) i++; if (i === 0) blend(p, this.from, Q[0], easeOut(a.k / T[0])); else if (i < T.length) blend(p, Q[i - 1], Q[i], easeIO((a.k - T[i - 1]) / (T[i] - T[i - 1]))); else blend(p, Q[i - 1], L, easeIO((a.k - T[i - 1]) / (1 - T[i - 1]))); }
     else if (Q && a.k < 1) { L[15] += TAU * Math.round(Q[Q.length - 1][15] / TAU); const k = clamp(a.k, 0, 1), A = Math.max(0.02, a.A ?? 0.3), E = Math.max(A + 0.02, a.B ?? 0.55), w = A * 0.5; if (k < w) blend(p, this.from, Q[0], easeOut(k / w)); else if (k < A) blend(p, Q[0], Q[1], easeIn((k - w) / (A - w))); else if (k < E || Q.length < 3) blend(p, Q[1], Q[2] || Q[1], easeOut(clamp((k - A) / (E - A), 0, 1))); else blend(p, Q[2], L, easeIO((k - E) / (1 - E))); if (Q.length < 3 && k > E) blend(p, Q[1], L, easeIO((k - E) / (1 - E))); }
-    else { p[15] -= TAU * Math.round(p[15] / TAU); if (dt > 0) blend(p, p, L, Math.min(1, dt * 16)); else p.set(L); }
+    else { p[15] -= TAU * Math.round(p[15] / TAU); p[7] -= TAU * Math.round(p[7] / TAU); if (dt > 0) blend(p, p, L, Math.min(1, dt * 16)); else p.set(L); }
     const hu = s.hurt || 0, st = s.stun ? 1 : 0, bob = abs(sin(ph)) * r * (G.up || 5) * 0.42 - r * 1 - (G.stomp || 0) * abs(cos(ph)) * r + (G.hop || 0) * abs(sin(ph)) * r, hy = HIPY + p[16] + bob + br * 0.25, ln = p[13] - 0.35 * hu + st * 0.1, rl = p[14] + st * 0.12 * sin(t * 5) - clamp(lx, -1, 1) * 0.1 * r, tw = p[12];
     /* 根：站的地方、朝向、放大；倒下时往后仰 */
     const ko = s.ko || 0, k0 = (s.scale || 1) * (M.size || 1) * (ko > 0.55 ? Math.max(0.01, 1 - (ko - 0.55) / 0.45) : 1), root = Aff.make(s.x, (s.z || 0) + p[21] * k0 + (ko ? 14 * sin(Math.min(1, ko * 1.6) * Math.PI) : 0), s.y, ko ? -1.35 * easeOut(Math.min(1, ko * 1.8)) : 0, Math.PI / 2 - fa + p[15], 0, k0, k0 * (s.squash || 1), k0, J);
