@@ -40,6 +40,7 @@ export const SKIN_INFO = {
   lava: { name: "熔岩", tag: "火山", zoom: 0.88, desc: () => "把一座火山穿在身上的岩心：头发、胡子是冷掉的黑石，梢上烧着红，眼里一点火光；肩甲还是那块回纹，纹路里淌着岩浆，石剑也是火山里凿出来的。越打越烫：不动如岩涨到哪，身上的裂缝就从脚往上亮到哪，满了整个人发红。强化时石剑烧成熔岩，亮的那一段就是还剩多久，砍下去地上炸开一道岩浆；砍完剑冷成黑的、冒着白汽，汽停了才能再动。恒定时岩浆冷成一层石壳，裂缝从地面往上亮，亮到顶就碎开，碎石绕着人转，那就是护盾。" },
   shadow: { name: "皮影戏", tag: "灯影", zoom: 0.8, desc: () => "把那段历史演成一台戏的梅墨：书烧得掉，戏烧不掉。蓝布长衫换成一身红绿黑的彩色皮影，镂着梅花，关节有铆钉，背后连着竹签子；头发边上透着灯光，眼尾一笔红。大笔换成挑皮影的竹竿，三笔甩出三个影子：小兵、战马、大将，大将最重。记下一页，身边就多一个小皮影人，凯里、洛因、喜灵、霍纳、费尔，凑齐就是当年的起义队伍。落笔时小皮影人一起扑出去，再回来贴在背后，灯一盏盏灭，就是增伤还剩多久。大招在身后拉开一块亮幕，刚才挨的打倒着演一遍，幕布卷过来裹住人，变成护盾。" },
   voyage: { name: "远航", tag: "出海", zoom: 0.88, desc: () => "被赶到最远的海边以后，霍纳没认输，自己造了一条船出海。旧军大衣改成船长服，深蓝底、白翻领，木头扣子一颗不少；肩上扣着一截船头木，老师给的刻木挂在胸口当护身符。背上的旗变成船帆，刻一道就升一格，五道满帆，挨打掉一道就落一格。军刀带出浪：斜劈一个浪头，平抹一排浪，直刺冲出一个船头，最重。插旗是把桅杆插进地里，脚下铺开一圈甲板，那一圈就是他的地盘，护盾是裹在身边的船舷。大招时一条大船从身后破浪开出来，把身边的人冲开；然后灯塔的光跟着他，脚边六盏灯一盏盏灭，全灭就是时间到。" },
+  peddler: { name: "货郎", tag: "货担", zoom: 0.84, desc: () => "洛因的爹是跑买卖的。被赶走以后，洛因挑起爹的货担走街串巷，一边卖小玩意儿，一边攒钱办学堂。歪扣一顶破草帽，鼻梁上架一副小圆眼镜，靛蓝短褂缝着补丁，戒尺换成秤杆；扁担一颤一颤，两头的货箱叮当响，后头蹲着一只八哥，替洛因吆喝，也替洛因记账。站久了，洛因会摇摇拨浪鼓、掰着手指算账、擦擦眼镜，再坐到货箱上教八哥认字，八哥老念错，脑袋上就挨一下；跑起来洛因按着帽子，八哥在后面追。普攻弹出去的是竹蜻蜓、铃铛和陀螺，陀螺最重，货箱上亮着几个小抽屉就是还剩几成货。谁捡了洛因的货，头上就挂一张赊账条；收账时八哥喊一嗓子，连条子带人一起扯过来。大招时两只货箱撑开，变成一间街边小学堂，谁在里面动手，八哥就叼着粉笔头砸谁。" },
   yuanxiao: { name: "元宵", tag: "花灯", zoom: 0.86, desc: () => "怕了一辈子的费尔，正月十五提着灯出门给自己壮胆。暗红棉袍镶着毛边，金线绣一圈小灯笼，腰上的钥匙圈换成一串灯谜；拐杖变成挑灯的长竿，手里那盏竹骨纸糊的羊花灯是他的伴：他怕，羊耳朵就耷拉下来直哆嗦；他跑，羊就被拽得四脚离地；站久了，羊会歪头看他，他伸手摸摸它。怕满了就是「那几夜」，羊角烧得通红，竿子一扫甩出一圈火龙。投靠时羊灯一照，对手的影子变成一盏人形大花灯，信任越高越亮；翻脸就一竿捅穿灯纸，火灭了，铁花在本人身上炸开。大招时身后亮起一座灯山，倒戈的时间过去多少，灯就灭几排，全灭就是翻脸的时候。" },
   parade: { name: "拜年队", nick: "领队", tag: "元旦", zoom: 0.8, desc: () => "过年的精灵王领着队伍去拜年：大红王袍滚金边，绒球冠上两根长翎子，弯刀拖一条红绸。叫来的分灵各有差事，一个打灯笼，一个敲锣，一个舞狮。打中贴一张斗方：福、春、吉、喜。号令是一声大鼓，队伍立刻到齐。称王时一条金龙绕着凯里转，两边垂下春联。闪避铺开一卷红毯，二段跳踩一面小鼓。" },
   ram: { name: "守岁", nick: "大公羊", tag: "羊年", zoom: 0.84, side: 6, desc: () => "除夕夜还守着门的高尔德：一对卷起来的大羊角，铜打的羊脸遮着半张脸，肩上一大领长羊毛。盾是一扇朱红大门，硬化几层就亮几排门钉；举盾存下的伤害，让羊角从根往尖亮起来。短矛挂一盏红灯笼。大招从地里立起一座城门，六秒到了门一开，一头大公羊冲出去撞人。闪避从这扇门进、那扇门出。" },
@@ -52,9 +53,9 @@ export const SKIN_INFO = {
   classic: { name: "经典", tag: "默认", desc: (c) => `${c.name}的默认造型，照人设画的简笔小人。` }
 };
 
-/* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」「灯芯」、凯里的「拜年队」、塞连斯的「花开」、尘洛的「怪盗」、潮琳的「锦鲤」、西蒙的「追星」、岩心的「熔岩」、梅墨的「皮影戏」、霍纳的「远航」、费尔的「元宵」20 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
+/* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」「灯芯」、凯里的「拜年队」、塞连斯的「花开」、尘洛的「怪盗」、潮琳的「锦鲤」、西蒙的「追星」、岩心的「熔岩」、梅墨的「皮影戏」、霍纳的「远航」、费尔的「元宵」、洛因的「货郎」20 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 }, wick: { dawn: 20 }, bloom: { dawn: 20 }, thief: { dawn: 20 }, koi: { dawn: 20 }, star: { dawn: 20 }, lava: { dawn: 20 }, shadow: { dawn: 20 }, yuanxiao: { dawn: 20 }, voyage: { dawn: 20 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
+export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 }, wick: { dawn: 20 }, bloom: { dawn: 20 }, thief: { dawn: 20 }, koi: { dawn: 20 }, star: { dawn: 20 }, lava: { dawn: 20 }, shadow: { dawn: 20 }, yuanxiao: { dawn: 20 }, peddler: { dawn: 20 }, voyage: { dawn: 20 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -88,6 +89,7 @@ export function allSkinsFor(c, all) {
   if (c?.id === "pulis") choices.push("lamb"); /* 羊年第一款「暖绒」，样子在 winter-lamb.js，小羊、毛线在 winter-flock.js，特效在 winter-lamb-fx.js */
   if (c?.id === "yanxin") choices.push("sourceKing", "lava"); /* lava：「熔岩」，样子在 lava-yanxin.js，特效在 lava-yanxin-fx.js */
   if (c?.id === "feier") choices.push("yuanxiao"); /* 「元宵」：样子在 yuanxiao-feier.js，羊花灯、灯山在 yuanxiao-lamps.js，小动作和特效在 yuanxiao-feier-fx.js */
+  if (c?.id === "luoyin") choices.push("peddler"); /* 「货郎」：样子在 peddler-luoyin.js，货箱、货、八哥、学堂在 peddler-wares.js，小动作和特效在 peddler-luoyin-fx.js */
   if (c?.id === "huona") choices.push("voyage"); /* 「远航」：样子在 voyage-huona.js，船帆、大船在 voyage-ship.js，特效在 voyage-huona-fx.js */
   if (c?.id === "meimo") choices.push("shadow"); /* 「皮影戏」：样子在 shadow-meimo.js，皮影人在 shadow-puppets.js，特效在 shadow-meimo-fx.js */
   if (c?.id === "ximeng") choices.push("king", "star"); /* star：「追星」，样子在 star-ximeng.js，特效在 star-ximeng-fx.js */

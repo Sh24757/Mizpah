@@ -21,6 +21,7 @@ import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, draw
 import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798783040"; /* 梅墨 */
 import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798783040"; /* 霍纳 */
 import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798783040"; /* 洛因 */
+import { laid, homing, tab, chalks, drawers, warePal, kindOf } from "./peddler-luoyin-fx.js?v=1798783040"; /* 他的皮肤「货郎」 */
 import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798783040"; /* 费尔 */
 import { palLamp, drawCord, drawShine, drawPierce, drawRush, sheepAt, emberPal } from "./yuanxiao-feier-fx.js?v=1798783040"; /* 他的皮肤「元宵」 */
 import { infoOf } from "./foes.js?v=1798783040";
@@ -1182,12 +1183,12 @@ function purseKit(char, A) {
   const max = () => D.max + (A.m().l_rich ? 8 : 0); let cap = D.max;
   const owed = () => { let k = 0; for (const f of A.S().foes) if (f.st !== "dead" && f.owe > 0) k += f.owe; return k; };
   const get = () => { const P = A.P(); n = Math.min(max(), n + 1); at = P.anim; sfx.purse("pick"); if (A.m().l_save && P.hp > 0) P.hp = Math.min(P.max, P.hp + P.max * 0.004); }; /* 天赋·一枚也不能少 */
-  const drop = (x, y, vx = 0, vy = -170) => land.push({ x: clamp(x, 26, A.WORLD() - 26), y: Math.min(y, A.GROUND() - 4), vx, vy, t: 0, on: false });
+  const drop = (x, y, vx = 0, vy = -170, kind = undefined) => land.push({ x: clamp(x, 26, A.WORLD() - 26), y: Math.min(y, A.GROUND() - 4), vx, vy, t: 0, on: false, kind });
   const toll = (f, k, c, dir) => { /* 一枚打在怪身上：同一次收账里越往后越轻 */
     const i = c.hurt.get(f) || 0; c.hurt.set(f, i + 1); return hit(f, A.ATK() * k * 2 * Math.pow(D.fade, i) * (c.rich ? 2 : 1), { kb: c.rip === f && !i ? 180 : 0, up: 0, dir, cc: c.rip === f && !i, heavy: 2 }); };
   function call() {
     const S = A.S(), hurt = new Map(); cd = A.cd(D.callCd); sfx.purse("call"); S.shake = Math.max(S.shake, 4);
-    for (const c of land) back.push({ x: c.x, y: c.y - 6, v: 280 + rand(0, 120), t: 0, hit: new Set(), hurt, rich: A.m().l_long && c.t > RICH }); land = [];
+    for (const c of land) back.push({ x: c.x, y: c.y - 6, kind: c.kind, v: 280 + rand(0, 120), t: 0, hit: new Set(), hurt, rich: A.m().l_long && c.t > RICH }); land = [];
     for (const f of S.foes) if (f.owe > 0 && f.st !== "dead") { for (let i = 0; i < f.owe; i++) back.push({ x: f.x, y: f.y - f.h * 0.5 + (i - (f.owe - 1) / 2) * 11, v: 240, t: -i * 0.06, hit: new Set([f]), hurt, rip: f }); f.owe = 0; }
     if (A.m().retreat) A.P().dblShot = true; A.B().heavy({ force: true });
   }
@@ -1204,8 +1205,8 @@ function purseKit(char, A) {
     dry: () => n <= 0 && cd <= 0 && land.length + owed() > 0 && !alive(A.S()).some((f) => Math.abs(f.x - A.P().x) < f.w / 2 + 70 && Math.abs(f.y - A.P().y) < 90), /* 袋子空了、戒尺又够不着谁：点普攻就是收账 */
     low: () => n <= 1 && cd <= 0 && land.length + owed() > 0,
     mv: (name) => (name === "heavy" ? purseMv(D, name) : n <= 0 && /^(l[1-3]|air|dash)$/.test(name) ? purseMv(D, name, null, true) : null),
-    arrow() { n--; out++; at = A.P().anim; return { n: 1, x: { coin: true, flat: true, spd: 920, r: 18, range: 640 } }; },
-    land(a) { if (out <= 0 || a.dropped) return; a.dropped = true; out--; const h = a.hit.size > 0; drop(a.x + (h ? Math.sign(a.dx) * rand(10, 60) : 0), a.y, Math.sign(a.dx) * (h ? 50 : 90)); }, /* 双箭多出来的那一枚不算数，落地就没了 */
+    arrow() { n--; out++; at = A.P().anim; return { n: 1, x: { coin: true, kind: kindOf(A.P().move), flat: true, spd: 920, r: 18, range: 640 } }; },
+    land(a) { if (out <= 0 || a.dropped) return; a.dropped = true; out--; const h = a.hit.size > 0; drop(a.x + (h ? Math.sign(a.dx) * rand(10, 60) : 0), a.y, Math.sign(a.dx) * (h ? 50 : 90), -170, a.kind); }, /* 双箭多出来的那一枚不算数，落地就没了 */
     boost: (f) => (f.owe > 0 && A.m().l_debt ? 1.3 : 1), /* 天赋·连本带利 */
     heavy(down) {
       const P = A.P(), S = A.S(); if (!down || S.over) return true; if (P.st === "attack" && P.move === "heavy") return true; if (!A.canAct() && P.st !== "attack") return true;
@@ -1238,10 +1239,11 @@ function purseKit(char, A) {
         return true;
       });
     },
-    drawUnder(ctx, cam) { const an = A.P().anim; if (klass) drawClass(ctx, { ...klass, x: klass.x - cam }, an); land.forEach((c, i) => drawLying(ctx, { ...c, x: c.x - cam }, an, i, A.m().l_long && c.t > RICH)); },
-    drawOver(ctx, cam) { const S = A.S(), an = A.P().anim; if (klass) drawChalk(ctx, klass, cam); for (const c of back) if (c.t >= 0) drawFlying(ctx, c.x - cam, c.y, c.dx || 0, c.dy || 0, c.rich ? 11.5 : 9, an, true); for (const f of S.foes) if (f.owe > 0 && f.st !== "dead" && !f.under) drawOwe(ctx, f.x - cam, f.y - f.h - 22, f.owe, an + f.x * 0.01); },
+    pd: () => { const P = A.P(), L = alive(A.S()); return { n: Math.max(0, n), max: max(), klass, owe: L.filter((f) => f.owe > 0).map((f) => ({ x: f.x, y: f.y, top: f.y - f.h - 22, n: f.owe })), near: L.reduce((m, f) => Math.min(m, Math.abs(f.x - P.x)), 9999), won: false }; }, /* 皮肤「货郎」要看的 */
+    drawUnder(ctx, cam) { const an = A.P().anim; if (A.P()._pd) { laid(ctx, warePal(char.colors), land.map((c) => ({ ...c, x: c.x - cam })), an, (c) => A.m().l_long && c.t > RICH); return; } if (klass) drawClass(ctx, { ...klass, x: klass.x - cam }, an); land.forEach((c, i) => drawLying(ctx, { ...c, x: c.x - cam }, an, i, A.m().l_long && c.t > RICH)); },
+    drawOver(ctx, cam) { const S = A.S(), an = A.P().anim; if (A.P()._pd) { const P = A.P(); if (klass) chalks(ctx, P, klass, cam); homing(ctx, warePal(char.colors), back, an, cam); for (const f of S.foes) if (f.st !== "dead" && !f.under) tab(ctx, P, f, f.x - cam, f.y - f.h - 22, f.owe || 0); return; } if (klass) drawChalk(ctx, klass, cam); for (const c of back) if (c.t >= 0) drawFlying(ctx, c.x - cam, c.y, c.dx || 0, c.dy || 0, c.rich ? 11.5 : 9, an, true); for (const f of S.foes) if (f.owe > 0 && f.st !== "dead" && !f.under) drawOwe(ctx, f.x - cam, f.y - f.h - 22, f.owe, an + f.x * 0.01); },
     hud(ctx, x, y) { /* 左上角：钱袋、收账、开课 */
-      const P = A.P(), m = max(), gap = m > 12 ? 5.6 : 7.4, w = gap * (m - 1) + 14; drawPurse(ctx, x + w / 2, y + 7, Math.max(0, n), m, P.anim - at, gap, m > 12 ? 2.9 : 3.8); const k = land.length + owed();
+      const P = A.P(), m = max(), gap = m > 12 ? 5.6 : 7.4, w = gap * (m - 1) + 14; (P._pd ? drawers.bind(null, ctx, P) : drawPurse.bind(null, ctx))(x + w / 2, y + 7, Math.max(0, n), m, P.anim - at, gap, m > 12 ? 2.9 : 3.8); const k = land.length + owed();
       ctx.save(); ctx.font = "12px system-ui,sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = klass ? "#f6e7c4" : cd > 0 ? "#cfc9e6" : k ? "#ffcf8a" : "#cfc9e6"; ctx.fillText(klass && klass.t < klass.T ? `开课 ${(klass.T - klass.t).toFixed(1)}` : cd > 0 ? `收账 ${cd.toFixed(1)}` : k ? `能收 ${k} 枚` : "钱都在袋子里", x + w + 8, y + 11); ctx.restore();
     }
   };

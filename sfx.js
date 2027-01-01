@@ -124,6 +124,7 @@ VOICE["ximeng-star"] = { sw: 2500, q: 1.2, ring: 0, tint: "triangle", pitch: 659
 VOICE["yanxin-lava"] = { sw: 360, q: 0.6, ring: 0, tint: "triangle", pitch: 98, el: "lava", motif: [1, 1, 1.5], heavy: true }; /* 岩心的「熔岩」：石头磨着石头，底下咕噜一声 */
 VOICE["meimo-shadow"] = { sw: 1500, q: 0.6, ring: 0, tint: "triangle", pitch: 440, el: "shadow", motif: [1, 1.12, 1.5] }; /* 梅墨的「皮影戏」：薄皮子抖一下、一声小梆子 */
 VOICE["huona-voyage"] = { sw: 1250, q: 0.6, ring: 1180, rv: 0.02, tint: "triangle", pitch: 349, el: "sail", motif: [1, 1.5, 2] }; /* 霍纳的「远航」：刀带着水声、一点铁响 */
+VOICE["luoyin-peddler"] = { sw: 1500, q: 0.9, ring: 2093, rv: 0.022, tint: "triangle", pitch: 440, el: "stall", motif: [1, 1.26, 1.5] }; /* 洛因的「货郎」：秤杆轻，带一点铜响 */
 VOICE["feier-yuanxiao"] = { sw: 980, q: 0.7, ring: 0, tint: "triangle", pitch: 294, el: "fair", motif: [1, 1.12, 1.5] }; /* 费尔的「元宵」：竹竿带着风，火星噼啪两下 */
 VOICE["kairi-parade"] = { sw: 1500, q: 0.6, ring: 1320, rv: 0.02, tint: "triangle", pitch: 587, el: "festa", motif: [1, 1.19, 1.5] }; /* 凯里的「拜年队」：绸子甩开、小镲 */
 const worn = {};
@@ -137,6 +138,7 @@ function tail(el, k = 1) {
   else if (el === "lava") { tn({ at: 0.01, dur: 0.1, f: 70, f1: 130, vol: 0.07 * k, a: 0.01 }); nz({ dur: 0.12, f: 700, f1: 300, type: "lowpass", vol: 0.07 * k, a: 0.02 }); }
   else if (el === "shadow") { for (let i = 0; i < 3; i++) nz({ at: i * 0.028, dur: 0.02, f: 2100 + i * 260, q: 1.4, vol: 0.055 * k, a: 0.001 }); tn({ at: 0.02, dur: 0.04, f: 980, f1: 900, type: "triangle", vol: 0.026 * k, a: 0.001 }); }
   else if (el === "sail") { nz({ at: 0.01, dur: 0.16, f: 1500, f1: 480, q: 0.6, vol: 0.085 * k, a: 0.02 }); tn({ at: 0.03, dur: 0.05, f: 420, f1: 820, vol: 0.024 * k, a: 0.002 }); }
+  else if (el === "stall") { ring(rnd(1900, 2200), 0.1, 0.02 * k, 0.01); tn({ at: 0.005, dur: 0.05, f: 820, f1: 640, type: "triangle", vol: 0.03 * k, a: 0.001 }); } /* 秤钩、秤砣碰一下 */
   else if (el === "fair") { for (let i = 0; i < 3; i++) nz({ at: 0.02 + i * rnd(0.03, 0.045), dur: 0.016, f: rnd(3000, 4800), q: 1.2, vol: 0.05 * k, a: 0.001 }); tn({ at: 0.01, dur: 0.05, f: 620, f1: 540, type: "triangle", vol: 0.024 * k, a: 0.001 }); }
   else if (el === "wind") nz({ dur: 0.22, f: 3600, type: "highpass", q: 0.4, vol: 0.05 * k, a: 0.04 });
   else if (el === "burn") nz({ dur: 0.035, f: 5200, type: "highpass", vol: 0.06 * k });
@@ -301,6 +303,37 @@ function seaway(k) {
   else if (k === "slam") { tn({ dur: 0.3, f: 104, f1: 40, vol: 0.28, a: 0.002 }); for (const f of [233, 392, 610]) tn({ at: 0.004, dur: 0.5, f, vol: 0.034, a: 0.002 }); surf(0.02, 0.42, 0.2, 480, 1800); knock(0.05, 0.08, 200); }
   else { surf(0, 1.1, 0.13, 1500, 320); bell(0.35, 0.035, 784, 1.5); bell(1.05, 0.028, 784, 1.5); }
 }
+/* 「货郎」的货担：hit 小木头磕一下，bang 陀螺砸上去，drum 拨浪鼓，bell 走路时箱角的铃，tap 拿小棍敲一下，peck 八哥啄草帽，squawk 八哥「嘎」一声，gleam 眼镜擦亮了，joy 赢了，school 棚子撑开、摇上课铃，flip 木牌翻一块，ready 该上课了，ouch 挨打、箱子里一阵响，dash 彩带呼一下、一路铃响，step 竹蜻蜓转起来，slam 一箱子东西砸在地上，land 落地箱子一颠，out 货担翻了。
+   p- 开头的是货：shoot-0 竹蜻蜓、1 铃铛、2 陀螺弹出去，pick 抽屉推回去，owe 撕一张条子，call 拉绳子，chalk 粉笔头 */
+function stall(k) {
+  const wood = (at, v, f = 620) => { tn({ at, dur: 0.05, f, f1: f * 0.8, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.02, f: f * 3.4, q: 1.6, vol: v * 0.8, a: 0.001 }); }, ding = (at, v, f = 2093, d = 0.3) => { tn({ at, dur: d, f, vol: v, a: 0.001 }); tn({ at, dur: d * 0.5, f: f * 2.71, vol: v * 0.32, a: 0.001 }); }, puff = (at, d, v, f = 420, f1 = 1700) => nz({ at, dur: d, f, f1, q: 0.5, vol: v, a: d * 0.25 }), clatter = (at, n, v, d = 0.3) => { for (let i = 0; i < n; i++) wood(at + d * (i + rnd(0, 0.8)) / n, v * rnd(0.5, 1), rnd(420, 980)); };
+  const rattle = (at, v) => { for (const [d, f] of [[0, 520], [0.075, 470], [0.15, 520], [0.225, 470]]) { tn({ at: at + d, dur: 0.045, f, f1: f * 0.7, type: "triangle", vol: v, a: 0.001 }); nz({ at: at + d, dur: 0.025, f: 1500, q: 1.1, vol: v * 0.9, a: 0.001 }); } }, caw = (at, v, f = 980, d = 0.16) => { tn({ at, dur: d, f, f1: f * 0.66, type: "sawtooth", lp: 2600, vol: v, a: 0.008, vib: [34, f * 0.12] }); nz({ at, dur: d * 0.8, f: f * 2.2, q: 2.2, vol: v * 0.7, a: 0.006 }); }, chime = (at, v) => { for (let i = 0; i < 3; i++) ding(at + i * rnd(0.05, 0.08), v * (1 - i * 0.2), rnd(1900, 2500), 0.22); };
+  if (k === "hit") { wood(0, 0.12, rnd(560, 760)); ding(0.005, 0.02, rnd(2200, 2700), 0.12); }
+  else if (k === "bang") { wood(0, 0.16, 320); tn({ dur: 0.14, f: 170, f1: 80, vol: 0.18, a: 0.001 }); ding(0.01, 0.03, 1760, 0.2); clatter(0.02, 3, 0.05, 0.12); }
+  else if (k === "drum") rattle(0, 0.1);
+  else if (k === "bell") ding(0, 0.012, rnd(2100, 2350), 0.18);
+  else if (k === "tap") wood(0, 0.07, 1100);
+  else if (k === "peck") { wood(0, 0.04, 1500); nz({ at: 0.01, dur: 0.05, f: 4200, q: 0.9, vol: 0.03, a: 0.002 }); }
+  else if (k === "squawk") { caw(0, 0.075, 1040, 0.13); caw(0.15, 0.08, 880, 0.2); }
+  else if (k === "gleam") { ding(0, 0.02, 3136, 0.35); ding(0.05, 0.016, 4186, 0.3); }
+  else if (k === "joy") { rattle(0, 0.11); rattle(0.42, 0.11); [523, 659, 784, 1047].forEach((f, i) => tn({ at: 0.05 + i * 0.11, dur: 0.24, f, type: "triangle", vol: 0.05, a: 0.004 })); caw(0.62, 0.05, 1100, 0.12); chime(0.7, 0.03); }
+  else if (k === "school") { puff(0, 0.3, 0.16, 300, 1500); clatter(0.05, 5, 0.09, 0.26); nz({ at: 0.24, dur: 0.09, f: 900, f1: 500, q: 0.7, vol: 0.16, a: 0.002 }); for (let i = 0; i < 7; i++) ding(0.34 + i * 0.085, 0.045 * (1 - i * 0.07), i % 2 ? 1568 : 1760, 0.3); }
+  else if (k === "flip") { wood(0, 0.045, 900); wood(0.05, 0.03, 760); }
+  else if (k === "ready") { for (let i = 0; i < 5; i++) ding(i * 0.08, 0.03, i % 2 ? 1568 : 1760, 0.26); caw(0.3, 0.03, 1100, 0.1); }
+  else if (k === "ouch") { clatter(0, 3, 0.07, 0.1); ding(0.02, 0.016, 2000, 0.14); caw(0.04, 0.03, 1250, 0.08); }
+  else if (k === "dash") { puff(0, 0.22, 0.13, 500, 2400); chime(0.02, 0.018); }
+  else if (k === "step") { for (let i = 0; i < 5; i++) nz({ at: i * 0.036, dur: 0.034, f: 900 + i * 260, q: 0.9, vol: 0.09 * (1 - i * 0.12), a: 0.004 }); wood(0, 0.06, 700); }
+  else if (k === "slam") { tn({ dur: 0.3, f: 110, f1: 48, vol: 0.3, a: 0.002 }); nz({ dur: 0.2, f: 700, f1: 260, type: "lowpass", vol: 0.24, a: 0.002 }); clatter(0.02, 8, 0.1, 0.34); chime(0.08, 0.04); }
+  else if (k === "land") { clatter(0, 2, 0.035, 0.07); ding(0.01, 0.012, 2000, 0.14); }
+  else if (k === "out") { clatter(0.05, 9, 0.1, 0.6); chime(0.2, 0.035); ding(0.9, 0.02, 1319, 0.9); caw(0.75, 0.035, 760, 0.3); }
+  else if (k === "p-0") { for (let i = 0; i < 4; i++) nz({ at: i * 0.026, dur: 0.026, f: 1300 + i * 300, q: 1, vol: 0.08, a: 0.003 }); wood(0, 0.06, 980); }
+  else if (k === "p-1") { ding(0, 0.06, rnd(2000, 2150), 0.22); wood(0, 0.045, 860); }
+  else if (k === "p-2") { wood(0, 0.11, 480); tn({ at: 0.01, dur: 0.16, f: 240, f1: 420, type: "triangle", vol: 0.07, a: 0.01 }); puff(0, 0.14, 0.07, 700, 1900); }
+  else if (k === "p-pick") { wood(0, 0.035, 1250); nz({ at: 0.006, dur: 0.03, f: 900, q: 0.8, vol: 0.035, a: 0.002 }); }
+  else if (k === "p-owe") { nz({ dur: 0.05, f: 3400, q: 0.8, vol: 0.1, a: 0.001 }); nz({ at: 0.04, dur: 0.08, f: 4600, f1: 2200, q: 0.9, vol: 0.07, a: 0.003 }); tn({ at: 0.05, dur: 0.14, f: 520, f1: 330, type: "triangle", vol: 0.045 }); }
+  else if (k === "p-call") { puff(0, 0.3, 0.13, 700, 2800); clatter(0.04, 7, 0.07, 0.3); chime(0.06, 0.028); tn({ dur: 0.12, f: 230, f1: 420, type: "triangle", vol: 0.09, a: 0.003 }); }
+  else if (k === "p-chalk") { nz({ dur: 0.05, f: 2600, q: 1.6, vol: 0.2, a: 0.001 }); tn({ dur: 0.05, f: 1400, f1: 700, type: "square", lp: 2400, vol: 0.05, a: 0.001 }); nz({ at: 0.03, dur: 0.16, f: 5200, type: "highpass", vol: 0.045 }); caw(0.02, 0.035, 1200, 0.07); }
+}
 /* 「元宵」的花灯会：hit 竹竿敲上去、火星一蹦，bang 大一点带一下小鼓，dragon 舞龙的锣鼓点，baa 羊灯「咩」一声（那几夜），eep 怕得「咩」了一小声，bell 走路时灯底下的小铃，joy 赢了：锣鼓加两声咩，mount 灯山一排排亮起来，snuff 灭一排，ready 孔明灯升起来，ouch 挨打：灯纸一抖，dash 灯呼地拽过去，step 踩孔明灯，slam 打铁花，out 散场：灯灭了、远处一声锣。
    l- 开头的是靠山：lamp 照一下，take 一盏大花灯点亮了，full 满了，stab / stab2 捅穿灯纸、火星在那人身上炸开，gone 灯灭了，mad 发疯，brave 鼓点，dead 装死 */
 function fair(k) {
@@ -436,6 +469,7 @@ function ult(el, id) {
   else if (el === "bells") { /* 「鹿铃」乘风：鹿抬起前腿一跺，铃铛响成一片，鹿群从身后跑过去 */
     nz({ dur: 1.1, f: 420, f1: 2600, q: 0.5, vol: 0.17, a: 0.32 }); [587, 880, 1175].forEach((f, i) => tn({ at: 0.02 + i * 0.07, dur: 0.6, f, type: "triangle", vol: 0.034, a: 0.02 })); for (let i = 0; i < 16; i++) { const f = (i % 2 ? 2637 : 2093) * rnd(0.985, 1.015), v = 0.02 * Math.sin(Math.PI * (i + 1) / 17) + 0.004; tn({ at: 0.03 + i * 0.066, dur: 0.12, f, vol: v, a: 0.002 }); tn({ at: 0.03 + i * 0.066, dur: 0.07, f: f * 2.76, vol: v * 0.35, a: 0.002 }); }
     for (let i = 0; i < 22; i++) { const at = 0.16 + i * 0.045 + rnd(0, 0.02), v = 0.085 * Math.sin(Math.PI * (i + 1) / 23); tn({ at, dur: 0.06, f: rnd(170, 270), f1: 110, type: "triangle", vol: v, a: 0.001 }); if (i % 2) nz({ at, dur: 0.03, f: 900, q: 1, vol: v * 0.8, a: 0.001 }); } }
+  else if (el === "stall") {} /* 「货郎」：棚子撑起来的声音自己放（stall 的 school） */
   else if (el === "fair") {} /* 「元宵」：灯山亮起来的锣鼓自己放（fair 的 mount） */
   else if (el === "sail") {} /* 「远航」：破浪、船号自己放（voyage 的 ship） */
   else if (el === "shadow") {} /* 「皮影戏」：拉幕的锣鼓自己放（opera 的 curtain / bow） */
@@ -532,6 +566,7 @@ export const sfx = {
   firework: ev((k, n) => { if (!throttle("fw-" + k, k === "pop" ? 34 : 90)) crackers(k, n); }), /* 未结的「烟花」 */
   wick: ev((k) => { if (!throttle("wick-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) candle(k); }), /* 未结的「灯芯」 */
   thief: ev((k) => { if (!throttle("thief-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) heist(k); }), /* 尘洛的「怪盗」 */
+  peddle: ev((k) => { if (!throttle("stall-" + k, k === "hit" ? 45 : k === "bang" ? 60 : 90)) stall(k); }), /* 洛因的「货郎」 */
   fair: ev((k) => { if (!throttle("fair-" + k, k === "hit" ? 45 : k === "bang" ? 60 : 90)) fair(k); }), /* 费尔的「元宵」 */
   voyage: ev((k) => { if (!throttle("voyage-" + k, k === "hit" ? 45 : k === "ram" ? 60 : 90)) seaway(k); }), /* 霍纳的「远航」 */
   shadow: ev((k) => { if (!throttle("shadow-" + k, k === "hit" ? 45 : k === "hoof" || k === "gong" || k === "boom" ? 55 : 90)) opera(k); }), /* 梅墨的「皮影戏」 */
@@ -555,7 +590,7 @@ export const sfx = {
     else { tn({ dur: 0.5, f: 131, f1: 98, vol: 0.16, a: 0.03 }); ring(1244, 0.4, 0.04, 0.04); nz({ dur: 0.5, f: 600, f1: 2200, q: 0.6, vol: 0.1, a: 0.1 }); }
   }),
   purse: ev((k) => { /* 洛因：pick 捡起一枚、owe 被人捡走、call 收账、bell 上课钟、chalk 粉笔头 */
-    if (throttle("purse-" + k, k === "pick" ? 42 : 60)) return;
+    if (throttle("purse-" + k, k === "pick" ? 42 : 60)) return; if (worn.luoyin === "luoyin-peddler") { if (k !== "bell") stall("p-" + k); return; } /* 「货郎」有自己的一套；上课铃是棚子撑开那边放的 */
     if (k === "pick") { ring(rnd(2900, 3300), 0.12, 0.026); tn({ dur: 0.03, f: 1500, f1: 1100, type: "triangle", vol: 0.035, a: 0.001 }); }
     else if (k === "owe") { ring(2300, 0.16, 0.03); tn({ at: 0.04, dur: 0.14, f: 520, f1: 330, type: "triangle", vol: 0.05 }); }
     else if (k === "call") { nz({ dur: 0.34, f: 900, f1: 3200, q: 0.7, vol: 0.12, a: 0.08 }); for (let i = 0; i < 8; i++) ring(2300 + i * 190, 0.12, 0.024, i * 0.038); tn({ dur: 0.1, f: 260, f1: 180, type: "triangle", vol: 0.12, a: 0.002 }); }
@@ -585,12 +620,12 @@ export const sfx = {
     else haha(3, 620, 0.045);
   }),
   // 飞出去的东西：arrow 箭、big 西蒙大招的箭、blade 恐·备的飞刃、wave 乐尼的新月斩、water 潮琳的水弹、pool 潮琳的水潭
-  shoot: ev((id, kind) => {
+  shoot: ev((id, kind, sub) => { /* sub：「货郎」弹的是哪样货 */
     if (kind === "arrow") { if (throttle("arrow", 50)) return; tn({ dur: 0.12, f: 330, f1: 170, type: "triangle", vol: 0.09 }); tn({ dur: 0.07, f: 700, f1: 300, vol: 0.03 }); nz({ dur: 0.16, f: 3000, f1: 1500, q: 1, vol: 0.06, a: 0.01 }); if (vo(id).el === "star") tn({ at: 0.01, dur: 0.24, f: 2637, f1: 1760, vol: 0.02, a: 0.002 }); } /* 「追星」多一声流星划过去 */
     else if (kind === "big") { tn({ dur: 0.3, f: 220, f1: 100, type: "triangle", vol: 0.16 }); nz({ dur: 0.45, f: 800, f1: 260, vol: 0.22, a: 0.005 }); tn({ dur: 0.35, f: 90, f1: 42, vol: 0.22 }); nz({ dur: 0.5, f: 4000, f1: 1500, q: 0.8, vol: 0.07, a: 0.03 }); }
     else if (kind === "orb") { if (throttle("orb", 50)) return; tn({ dur: 0.13, f: 620, f1: 1240, type: "triangle", vol: 0.075 }); tn({ at: 0.03, dur: 0.12, f: 1240, f1: 1560, vol: 0.03 }); nz({ dur: 0.09, f: 2600, q: 0.9, vol: 0.05, a: 0.008 }); } /* 喜灵的光球；orb2 是拐杖自己丢的，轻一点 */
     else if (kind === "orb2") { if (throttle("orb2", 90)) return; tn({ dur: 0.1, f: 780, f1: 1320, type: "triangle", vol: 0.032 }); }
-    else if (kind === "coin") { if (throttle("fcoin", 45)) return; ring(rnd(2500, 2800), 0.16, 0.05); ring(3900, 0.08, 0.022, 0.01); nz({ dur: 0.07, f: 3600, f1: 2200, q: 1.2, vol: 0.06, a: 0.004 }); tn({ dur: 0.04, f: 900, f1: 500, type: "triangle", vol: 0.06, a: 0.001 }); } /* 洛因弹铜钱 */
+    else if (kind === "coin") { if (throttle("fcoin", 45)) return; if (worn[id] === "luoyin-peddler") { stall("p-" + (sub | 0)); return; } ring(rnd(2500, 2800), 0.16, 0.05); ring(3900, 0.08, 0.022, 0.01); nz({ dur: 0.07, f: 3600, f1: 2200, q: 1.2, vol: 0.06, a: 0.004 }); tn({ dur: 0.04, f: 900, f1: 500, type: "triangle", vol: 0.06, a: 0.001 }); } /* 洛因弹铜钱 */
     else if (kind === "blade") { nz({ dur: 0.28, f: 2200, f1: 1400, q: 2, vol: 0.1, a: 0.02 }); ring(1800, 0.15, 0.025); }
     else if (kind === "water") { if (throttle("water", 50)) return; tn({ dur: 0.09, f: 260, f1: 900, vol: 0.09 }); nz({ dur: 0.1, f: 1400, q: 1.2, vol: 0.07 }); }
     else if (kind === "pool") { nz({ dur: 0.35, f: 2000, f1: 380, type: "lowpass", vol: 0.22 }); tn({ dur: 0.14, f: 180, f1: 600, vol: 0.09 }); tn({ at: 0.12, dur: 0.1, f: 300, f1: 1000, vol: 0.05 }); }
@@ -664,7 +699,7 @@ export function watchFighter(f, mode = "local") {
   };
   const p = MEM.get(f); MEM.set(f, now);
   if (!R) { /* 本机：新飞出去的东西各响一次（做个记号，不会重复） */
-    for (const w of f.waves || []) if (!w._s) { w._s = 1; if (p && p.id === id) sfx.from(f).shoot(id, shotKind(w)); }
+    for (const w of f.waves || []) if (!w._s) { w._s = 1; if (p && p.id === id) sfx.from(f).shoot(id, shotKind(w), w.kind); }
     for (const q of f.tideShots || []) if (!q._s) { q._s = 1; if (p && p.id === id) sfx.from(f).shoot(id, q.heavy ? "pool" : "water"); }
   }
   if (!p || p.id !== id || hushed()) return; /* 第一帧、换了角色（三人组）、刚拖过进度条：只记下来不出声 */

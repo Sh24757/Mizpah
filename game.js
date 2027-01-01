@@ -50,6 +50,7 @@ import { lavaBack, lavaUnder, lavaOver, lavaShell, lavaHit } from "./lava-yanxin
 import { shadowBack, shadowUnder, shadowOver, shadowHit } from "./shadow-meimo-fx.js?v=1798783040"; /* 梅墨的「皮影戏」 */
 import { voyageBack, voyageUnder, voyageOver, voyageHit } from "./voyage-huona-fx.js?v=1798783040"; /* 霍纳的「远航」 */
 import { yxBack, yxUnder, yxOver, yxHit, yxPose } from "./yuanxiao-feier-fx.js?v=1798783040"; /* 费尔的「元宵」 */
+import { pdBack, pdUnder, pdOver, pdHit, pdPose, thrown, warePal } from "./peddler-luoyin-fx.js?v=1798783040"; /* 洛因的「货郎」 */
 import { starBack, starUnder, starShots, starOver, starHit, starAim, starCharge } from "./star-ximeng-fx.js?v=1798783040"; /* 西蒙的「追星」 */
 import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798783040"; /* 凯里的「拜年队」 */
 import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798783040"; /* 天赋：有哪些 */
@@ -595,7 +596,7 @@ export function createGame(canvas, char, hooks = {}) {
     }
     one(v, home, X && X.strong ? 1.8 : 1, X); if (M.backstep) B.heavy(); else B.swing();
     if (skinOf(char)==="king") arrowBurst(P,S.arrows.at(-1),P.x+v[0]*24,P.y-52+v[1]*24,true); else if (P.grudgeT > 0) for (const a of S.arrows) if (!a.dist) a.grudge = true; /* 记仇时射出去的：「追星」画成红的 */
-    sfx.shoot(char.id, Q ? (Q.x.coin ? "coin" : "orb") : "arrow");
+    sfx.shoot(char.id, Q ? (Q.x.coin ? "coin" : "orb") : "arrow", Q ? Q.x.kind : 0);
   }
   /* 箭射中以后（天赋）：冰箭冻住、第三箭炸开、王的箭钉住。返回 true = 接着飞（穿透，或者弹到旁边的敌人身上） */
   function flyOn(a, f) {
@@ -752,8 +753,8 @@ export function createGame(canvas, char, hooks = {}) {
   function plungeLand() {
     const P = p();
     P.st = "land"; P.t = 0; P.vx = 0; S.shake = 10; sfx.land(true); S.stop = SWIFT ? 0 : 0.06; // 落地顿帧：灵动型不顿，免得手感发黏
-    burst(P.x, P.y, P._yx ? "#ffc24a" : P._voyage ? "#9fe4ff" : P._shadow ? "#ffc860" : P._aur ? "#d9f3ff" : P._wick ? "#ffb347" : P._bloom ? "#ff9fae" : P._lava ? "#ff9a2e" : P._thief ? "#e2b2ff" : P._koi ? "#a9f6e6" : P._star ? "#d3ecff" : "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
-    S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: P._yx ? "#ffc24a" : P._voyage ? "#9fe4ff" : P._shadow ? "#ffc860" : P._aur ? "#7fdcff" : P._wick ? "#ffb347" : P._bloom ? "#ff9fae" : P._lava ? "#ff9a2e" : P._thief ? "#e2b2ff" : P._koi ? "#a9f6e6" : P._star ? "#d3ecff" : "#ffe08a" });
+    burst(P.x, P.y, P._pd ? "#ffd27a" : P._yx ? "#ffc24a" : P._voyage ? "#9fe4ff" : P._shadow ? "#ffc860" : P._aur ? "#d9f3ff" : P._wick ? "#ffb347" : P._bloom ? "#ff9fae" : P._lava ? "#ff9a2e" : P._thief ? "#e2b2ff" : P._koi ? "#a9f6e6" : P._star ? "#d3ecff" : "#ffe08a", 26, 320); burst(P.x, P.y, "#8c85a8", 14, 200);
+    S.parts.push({ ring: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, life: 0.35, col: P._pd ? "#ffd27a" : P._yx ? "#ffc24a" : P._voyage ? "#9fe4ff" : P._shadow ? "#ffc860" : P._aur ? "#7fdcff" : P._wick ? "#ffb347" : P._bloom ? "#ff9fae" : P._lava ? "#ff9a2e" : P._thief ? "#e2b2ff" : P._koi ? "#a9f6e6" : P._star ? "#d3ecff" : "#ffe08a" });
     const radius=S.mods.echo?180:120;
     let hit=false;
     if (S.street) SK.hit(P.x - radius, P.x + radius, P.y - 60, P.y + 12, new Set());
@@ -938,7 +939,7 @@ export function createGame(canvas, char, hooks = {}) {
       dmg = v < 0.5 ? 0 : Math.max(1, Math.round(v));
     }
     f.hp -= dmg; if (K && K.dealt) K.dealt(f, dmg); f.hitT = 0.12;
-    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._yx && dmg > 0) yxHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._deer && main && dmg > 0) deerHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._lamb && main && dmg > 0) lambHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._par && dmg > 0) parHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, kit || !main); if (P._thief && main && dmg > 0) thiefHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._koi && main && dmg > 0) koiHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._star && main && dmg > 0) starHit(P, f, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._voyage && main && dmg > 0) voyageHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._shadow && main && dmg > 0) shadowHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._lava && main && dmg > 0) lavaHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._bloom && main && dmg > 0) bloomHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._wick && main && dmg > 0) wickHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._fw && main && dmg > 0) fwHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); if (P._ram && main && dmg > 0) ramHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._har && main && dmg > 0) harvestHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir, !!pure);
+    f.flinch = 0.12; f.flinchDir = dir; sfx.hit(heavy); if (P._pd && dmg > 0) pdHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._yx && dmg > 0) yxHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._aur && main && dmg > 0) auroraHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._deer && main && dmg > 0) deerHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._lamb && main && dmg > 0) lambHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._par && dmg > 0) parHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, kit || !main); if (P._thief && main && dmg > 0) thiefHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._koi && main && dmg > 0) koiHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._star && main && dmg > 0) starHit(P, f, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._voyage && main && dmg > 0) voyageHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._shadow && main && dmg > 0) shadowHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._lava && main && dmg > 0) lavaHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._bloom && main && dmg > 0) bloomHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._wick && main && dmg > 0) wickHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._fw && main && dmg > 0) fwHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); if (P._ram && main && dmg > 0) ramHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir); if (P._har && main && dmg > 0) harvestHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1, dir, !!pure);
     if (char.recorder && dmg > 0 && !noRec) { f.burnT = Math.max(f.burnT || 0, 2.5); f.burnDps = Math.max(f.burnT > 2.5 ? f.burnDps || 0 : 0, ATK() * 0.3); f.burnTick = f.burnTick || 0.5; if (P._hare) hareHit(P, f.x, f.y - f.h * 0.55, heavy ? 1.3 : 1); } // 闲材：灼烧
     addPts(dmg); S.combo++; S.comboT = 2.4; S.best = Math.max(S.best, S.combo);
     if (!p().enDone) { p().enDone = true; gainEn(enFor(p().move === "heavy" || p().st === "land") * S.mods.energy); } // 一次出招只算一次
@@ -1224,7 +1225,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground && P.y < GROUND - 1 && (!platUnder(P, P.y) || P.dropT > 0)) P.ground = false; // 走出平台边缘 / 往下跳
     if (!P.ground && !P.climb && P.st !== "dodge" && P.st !== "aim" && P.st !== "plunge" && P.st !== "hover" && !P.swim) { P.vy += 1500 * dt; } // 冲刺、瞄准时不往下掉
     if (P.st === "dodge") { // 残影 + 沿冲刺方向的光点
-      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
+      P.ghostT -= dt; if (P.ghostT <= 0) { P.ghostT = 0.035; if (!["anim", "illustrated", "hare", "aurora", "winter", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao", "peddler"].includes(skinOf(char))) /* 逐帧皮肤不留代码小人残影；冬天的皮肤各有各的 */ S.parts.push({ ghost: true, x: P.x, y: P.y, vx: 0, vy: 0, g: 0, face: P.face, pose: P.dashPose, life: 0.2, col: C.glow }); }
       if (Math.random() < 0.8 && !P._sled) S.parts.push({ x: P.x + rand(-8, 8), y: P.y - rand(10, 70), vx: -P.vx * 0.2, vy: -P.vy * 0.2, g: 0, life: 0.22, col: glowOf(P, C.glow), r: 3 });
     }
     const oldX=P.x;
@@ -1623,6 +1624,7 @@ export function createGame(canvas, char, hooks = {}) {
   const STAR_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => ({ arrows: S.arrows, red: p().grudgeT || 0, aim: p().st === "aim" ? aimVec() : null, charge: S.aiming ? (performance.now() - S.aiming) / 1000 : 0, far: false }) }; /* 「追星」：飞着的箭、记仇还剩几秒、瞄哪 */
   const LAVA_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.lava ? K.lava() : { bar: 0, emp: 0, on: false, con: 0 }) }; /* 「熔岩」：都在 stoneKit 里 */
   const VOYAGE_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.voyage ? { ...K.voyage(), barrier: p().barrier || 0 } : { n: 0, ultT: 0, flag: null, left: 0, R: 150, ry: 0.13, on: false, foe: false, barrier: 0 }) }; /* 「远航」：都在 notchKit 里 */
+  const PD_NO = { n: 12, max: 12, klass: null, owe: [], near: 9999, won: false }, PD_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.pd ? K.pd() : PD_NO) }; /* 「货郎」：还剩几枚、谁欠着、学堂都在 purseKit 里 */
   const YX_NO = { dread: 0, brave: 0, brave0: 1, turn: 0, turn0: 1, mid: null, won: false }, YX_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.yx ? K.yx() : YX_NO) }; /* 「元宵」：怕、那几夜、倒戈都在 leanKit 里 */
   const SHADOW_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.shadow ? K.shadow() : { pages: 0, max: 5, penT: 0, penK: 0, wrapT: 0, back: 4 }) }; /* 「皮影戏」：都在 scribeKit 里 */
   const HAR_OPT = { ult: 230, rage: () => (K && K.har ? K.har.rage() : 0), cuts: () => (K && K.har ? K.har.cuts() : 0), quiet: () => !!(K && K.har && K.har.quiet()), floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND) }; /* 「丰年」：止戈在这里砍 230 远（game-heroes.js 的 wrathKit） */
@@ -1641,10 +1643,11 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.bowSkill) { P._star = skinOf(char) === "star"; sfx.dress(char.id, P._star && "ximeng-star"); if (P._star) starUnder(ctx, P, S.cam); } /* 「追星」的特效 */
     if (char.stone) { P._lava = skinOf(char) === "lava"; sfx.dress(char.id, P._lava && "yanxin-lava"); if (P._lava) lavaUnder(ctx, P, S.cam); } /* 「熔岩」的特效 */
     if (char.notch) { P._voyage = skinOf(char) === "voyage"; sfx.dress(char.id, P._voyage && "huona-voyage"); if (P._voyage) voyageUnder(ctx, P, S.cam); } /* 「远航」的特效 */
+    if (char.purse) { P._pd = skinOf(char) === "peddler"; sfx.dress(char.id, P._pd && "luoyin-peddler"); if (P._pd) pdUnder(ctx, P, S.cam); } /* 「货郎」的特效 */
     if (char.lean) { P._yx = skinOf(char) === "yuanxiao"; sfx.dress(char.id, P._yx && "feier-yuanxiao"); if (P._yx) yxUnder(ctx, P, S.cam); } /* 「元宵」的特效 */
     if (char.scribe) { P._shadow = skinOf(char) === "shadow"; sfx.dress(char.id, P._shadow && "meimo-shadow"); if (P._shadow) shadowUnder(ctx, P, S.cam); } /* 「皮影戏」的特效 */
     if (char.guard) { P._ram = skinOf(char) === "ram"; sfx.dress(char.id, P._ram && "gaoerde-ram"); if (P._ram) ramUnder(ctx, P, S.cam); } /* 「守岁」的特效 */
-    drawBody(); if (P._yx) yxOver(ctx, P, S.cam); if (P._voyage) voyageOver(ctx, P, S.cam); if (P._shadow) shadowOver(ctx, P, S.cam); if (P._lava) { lavaShell(ctx, P, S.cam); lavaOver(ctx, P, S.cam); } if (P._star) starOver(ctx, P, S.cam); if (P._koi) { koiBed(ctx, P, S.cam); koiOver(ctx, P, S.cam); } if (P._thief) { thiefBed(ctx, P, S.cam); thiefOver(ctx, P, S.cam); } if (P._par) parOver(ctx, P, S.cam); if (P._fw) fwOver(ctx, P, S.cam); if (P._wick) wickOver(ctx, P, S.cam); if (P._bloom) bloomOver(ctx, P, S.cam); if (P._ram) ramOver(ctx, P, S.cam); if (P._har) harvestOver(ctx, P, S.cam); if (P._sled) sledOver(ctx, P, S.cam); if (P._lamb) lambOver(ctx, P, S.cam, LAMB_OPT); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
+    drawBody(); if (P._pd) pdOver(ctx, P, S.cam); if (P._yx) yxOver(ctx, P, S.cam); if (P._voyage) voyageOver(ctx, P, S.cam); if (P._shadow) shadowOver(ctx, P, S.cam); if (P._lava) { lavaShell(ctx, P, S.cam); lavaOver(ctx, P, S.cam); } if (P._star) starOver(ctx, P, S.cam); if (P._koi) { koiBed(ctx, P, S.cam); koiOver(ctx, P, S.cam); } if (P._thief) { thiefBed(ctx, P, S.cam); thiefOver(ctx, P, S.cam); } if (P._par) parOver(ctx, P, S.cam); if (P._fw) fwOver(ctx, P, S.cam); if (P._wick) wickOver(ctx, P, S.cam); if (P._bloom) bloomOver(ctx, P, S.cam); if (P._ram) ramOver(ctx, P, S.cam); if (P._har) harvestOver(ctx, P, S.cam); if (P._sled) sledOver(ctx, P, S.cam); if (P._lamb) lambOver(ctx, P, S.cam, LAMB_OPT); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
   }
   function drawBody() {
     const P = p(), at = K && K.place ? K.place() : null, x = (at ? at.x : P.x) - S.cam, y = at ? at.y : P.y, f = P.face; /* place：喜灵被百衲衣裹走的那一下，人还画在原来的地方 */
@@ -1775,7 +1778,7 @@ export function createGame(canvas, char, hooks = {}) {
     drawRig(ctx, { ...(K && K.rig ? K.rig() : null), cloud, face: f, st: K && K.rigSt ? K.rigSt(P.st) : P.st === "hover" ? "aim" : P.st, t: P.st === "hover" ? Math.min(1, P.t) : P.t, anim: P.anim, vx: P.vx * f, vy: P.vy, ground: P.ground, move: P.move, chain: chains(P), M: P.st === "attack" && (P.M || P.move) ? (P.M || mv(P.move)) : null,
       waveAge:P.waveVisual ? P.anim-P.waveVisual.at : -1, waveBack:P.waveVisual?.dx*f<0,
       waveAngle:P.waveVisual ? Math.atan2(P.waveVisual.dy,Math.abs(P.waveVisual.dx))*180/Math.PI : 0,
-      char, jumps: P.jumps, quick: P.st === "skill" && !!P.quickWave, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, dodgeBack: P.dodgeBack, dodgeVertical: P.dodgeVertical, glow: P.en >= 100, ult: ultAge, bloom: P._bloom ? P.bloomfx : null, koi: P._koi ? P.koifx : null, star: P._star ? P.starfx : null, lava: P._lava ? P.lavafx : null, shadow: P._shadow ? P.shadowfx : null, voyage: P._voyage ? P.voyagefx : null, ...(P._yx ? { yx: P.yxfx, pose: yxPose(P) } : null), ...(P._thief ? { thief: P.thieffx, pose: thiefPose(P) } : null),
+      char, jumps: P.jumps, quick: P.st === "skill" && !!P.quickWave, belt: false, shotA: P.shotA, aimA, dashPose: P.dashPose, dodgeBack: P.dodgeBack, dodgeVertical: P.dodgeVertical, glow: P.en >= 100, ult: ultAge, bloom: P._bloom ? P.bloomfx : null, koi: P._koi ? P.koifx : null, star: P._star ? P.starfx : null, lava: P._lava ? P.lavafx : null, shadow: P._shadow ? P.shadowfx : null, voyage: P._voyage ? P.voyagefx : null, ...(P._pd ? { pd: P.pdfx, pose: pdPose(P) } : null), ...(P._yx ? { yx: P.yxfx, pose: yxPose(P) } : null), ...(P._thief ? { thief: P.thieffx, pose: thiefPose(P) } : null),
       lookBack: BOW && (P.st === "attack" || P.st === "skill") && P.shotA != null && Math.abs(P.shotA) > Math.PI / 2, ...(LV && P.pose ? { pose: P.pose } : null) /* 剧情关卡：抓着绳子滑过去这种固定姿势 */ }, C, P.rig || (P.rig = {}));
     }
     if (onCloud && !P._deer) foam(ctx, cloud);
@@ -1794,7 +1797,7 @@ export function createGame(canvas, char, hooks = {}) {
   function drawArrows() { /* 西蒙的箭、喜灵的光球 */
     if (p()._star) { starShots(ctx, p(), S.cam); return; } /* 「追星」：流星、星狼 */
     for (const a of S.arrows) {
-      if (a.coin) { const X = a.x - S.cam; if (X > -80 && X < W + 80) drawFlying(ctx, X, a.y, a.dx, a.dy, a.strong || a.heavy ? 11.5 : 9, S.time); continue; } /* 洛因的铜钱 */
+      if (a.coin) { const X = a.x - S.cam; if (X > -80 && X < W + 80) p()._pd ? thrown(ctx, warePal(char.colors), { ...a, x: X, heavy: a.strong || a.heavy }, S.time) : drawFlying(ctx, X, a.y, a.dx, a.dy, a.strong || a.heavy ? 11.5 : 9, S.time); continue; } /* 洛因的铜钱 */
       if (a.orb) { const X = a.x - S.cam; if (X > -80 && X < W + 80) drawBall(ctx, X, a.y, a.dx, a.dy, (a.size || 11) * (a.strong ? 1.45 : 1), S.time, a.ice, skinOf(char)); continue; }
       const L = a.big ? 64 : 34; ctx.save(); ctx.translate(a.x - S.cam, a.y); ctx.rotate(Math.atan2(a.dy, a.dx)); ctx.lineCap = "round";
       if (a.big) { ctx.shadowColor = C.glow; ctx.shadowBlur = 22; }
@@ -2168,6 +2171,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.bowSkill) { p()._star = skinOf(char) === "star"; if (p()._star) part(() => starBack(ctx, p(), S.cam, STAR_OPT)); } /* 「追星」：蓄力的大狼，在怪后面 */
     if (char.stone) { p()._lava = skinOf(char) === "lava"; if (p()._lava) part(() => lavaBack(ctx, p(), S.cam, LAVA_OPT)); } /* 「熔岩」：地上的裂缝，在怪后面 */
     if (char.notch) { p()._voyage = skinOf(char) === "voyage"; if (p()._voyage) part(() => voyageBack(ctx, p(), S.cam, VOYAGE_OPT)); } /* 「远航」：大船、甲板、插着的桅杆，在怪后面 */
+    if (char.purse) { p()._pd = skinOf(char) === "peddler"; if (p()._pd) part(() => pdBack(ctx, p(), S.cam, PD_OPT)); } /* 「货郎」：大招的学堂，在怪后面 */
     if (char.lean) { p()._yx = skinOf(char) === "yuanxiao"; if (p()._yx) part(() => yxBack(ctx, p(), S.cam, YX_OPT)); } /* 「元宵」：大招的灯山，在怪后面 */
     if (char.scribe) { p()._shadow = skinOf(char) === "shadow"; if (p()._shadow) part(() => shadowBack(ctx, p(), S.cam, SHADOW_OPT)); } /* 「皮影戏」：大招的白幕，在怪后面 */
     if (p()._ram) part(() => ramBack(ctx, p(), S.cam, RAM_OPT)); /* 「守岁」：城门、闪避的门，在怪后面 */

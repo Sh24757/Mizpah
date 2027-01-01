@@ -7,6 +7,7 @@
             「法术」= 这里的 zap，不暴击、不攒能量、不算连击，也不会再触发别的天赋（不会没完没了）。
    一个天赋都没拿时，每个方法都直接回去，也不用随机数：和没有这套东西时一模一样。剧情关卡也不会用到。 */
 import { drawCoin } from "./luoyin.js?v=1798783040";
+import { drawWare, palOf as warePal } from "./peddler-wares.js?v=1798783040"; /* 洛因的「货郎」：天赋里弹出来的也是货 */
 import { numSize } from "./nums.js?v=1798783040";
 import { sfx } from "./sfx.js?v=1798783040";
 import { addLayer, setBase } from "./shield.js?v=1798783040";
@@ -451,7 +452,7 @@ export function boonKit(char, A) {
   function shotLook(c, q) {
     const g = Math.atan2(q.dy, q.dx); c.save(); c.translate(q.x, q.y); c.globalAlpha = Math.min(1, q.life * 6);
     if (q.k === "dagger") { c.rotate(g); c.fillStyle = "#fff6dc"; c.beginPath(); c.moveTo(15, 0); c.lineTo(-3, -3.6); c.lineTo(-3, 3.6); c.closePath(); c.fill(); c.fillStyle = "#c9a35a"; c.fillRect(-5, -5, 3, 10); c.fillStyle = "#7a5a34"; c.fillRect(-12, -1.7, 8, 3.4); }
-    else if (q.k === "arrow" && char.purse) drawCoin(c, 0, 0, 8, 0, q.age * 16 || 0);
+    else if (q.k === "arrow" && char.purse) skinOf(char) === "peddler" ? drawWare(c, warePal(char.colors), Math.abs(Math.round(q.s || 0)) % 3, 0, 0, { s: 0.72, rot: q.age * 9 || 0, an: q.age || 0, spin: 20 }) : drawCoin(c, 0, 0, 8, 0, q.age * 16 || 0);
     else if (q.k === "arrow" && char.joy) drawOrb(c, 0, 0, 8, 0, skinOf(char));
     else if (q.k === "arrow") { c.rotate(g); c.strokeStyle = q.col; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-22, 0); c.lineTo(2, 0); c.stroke(); c.fillStyle = "#fff"; c.beginPath(); c.moveTo(8, 0); c.lineTo(-3, -4.4); c.lineTo(-3, 4.4); c.closePath(); c.fill(); }
     else if (q.k === "ball") { c.fillStyle = "rgba(255,227,160,0.4)"; c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.fill(); c.fillStyle = "#b59cff"; c.beginPath(); c.arc(0, 0, 8, 0, TAU); c.fill(); c.strokeStyle = "#fff3cf"; c.lineWidth = 2; c.stroke(); }
@@ -490,7 +491,7 @@ export function boonKit(char, A) {
       if (q.t < 0) continue; const k = q.t / q.dur;
       if (q.k === "meteor") { const x = q.x - (1 - k) * 190, y = q.y - (1 - k) * 430; for (const [col, al, w, L] of [["#ff8a3c", 0.35, 13, 170], ["#ffb06a", 0.6, 10, 112], ["#ffe9b8", 0.85, 6, 62]]) { c.globalAlpha = al; c.fillStyle = col; c.beginPath(); c.moveTo(x - 0.404 * L, y - 0.915 * L); c.lineTo(x + 0.915 * w, y - 0.404 * w); c.lineTo(x - 0.915 * w, y + 0.404 * w); c.closePath(); c.fill(); } /* 尾焰：三层火舌，越往后越细 */ c.globalAlpha = 1; c.fillStyle = "#ffd9a0"; c.beginPath(); c.arc(x, y, 13, 0, TAU); c.fill(); c.fillStyle = "#a8683a"; c.beginPath(); c.arc(x + 2, y + 2, 8.5, 0, TAU); c.fill(); }
       else if (q.k === "oil") { const x = q.x0 + (q.x - q.x0) * k, y = q.y0 + (q.y - q.y0) * k - Math.sin(k * Math.PI) * 70; c.save(); c.translate(x, y); c.rotate(k * 9); c.globalAlpha = 1; c.fillStyle = "#c9793a"; c.beginPath(); c.ellipse(0, 2, 6, 7, 0, 0, TAU); c.fill(); c.fillStyle = "#f3e2b0"; c.fillRect(-2, -10, 4, 6); c.fillStyle = "#ffb347"; c.beginPath(); c.arc(0, -12, 3.4, 0, TAU); c.fill(); c.restore(); }
-      else if (q.k === "rain" && char.purse) { c.globalAlpha = 0.95; for (let i = 0; i < 6; i++) drawCoin(c, q.x - q.r + ((i * 37 + q.s) % (q.r * 2)), q.y - 6 - (1 - k) * 260 - (i % 3) * 22, 7, 0, k * 14 + i); } /* 洛因：落下来的是铜钱 */
+      else if (q.k === "rain" && char.purse) { c.globalAlpha = 0.95; for (let i = 0; i < 6; i++) { const X = q.x - q.r + ((i * 37 + q.s) % (q.r * 2)), Y = q.y - 6 - (1 - k) * 260 - (i % 3) * 22; if (skinOf(char) === "peddler") drawWare(c, warePal(char.colors), i % 3, X, Y, { s: 0.62, rot: k * 8 + i, an: k, spin: 20 }); else drawCoin(c, X, Y, 7, 0, k * 14 + i); } } /* 洛因：落下来的是铜钱 */
       else if (q.k === "rain" && char.joy) { c.globalAlpha = 0.95; for (let i = 0; i < 6; i++) drawOrb(c, q.x - q.r + ((i * 37 + q.s) % (q.r * 2)), q.y - 6 - (1 - k) * 260 - (i % 3) * 22, 6.5, i, skinOf(char)); } /* 喜灵：落下来的是光球 */
       else if (q.k === "rain") { c.globalAlpha = 0.95; c.strokeStyle = "#e6f7c8"; c.lineWidth = 2.4; c.beginPath(); for (let i = 0; i < 7; i++) { const x = q.x - q.r + ((i * 37 + q.s) % (q.r * 2)), y = q.y - (1 - k) * 260 - (i % 3) * 22; c.moveTo(x - 6, y - 34); c.lineTo(x, y); } c.stroke(); }
       else if (q.k === "sword") { const y = q.y - (1 - k) * 260; c.save(); c.translate(q.x, y); c.globalAlpha = Math.min(1, k * 3); c.fillStyle = "#f4f8ff"; c.beginPath(); c.moveTo(0, 16); c.lineTo(-5, -26); c.lineTo(0, -34); c.lineTo(5, -26); c.closePath(); c.fill(); c.strokeStyle = "#8fa8e6"; c.lineWidth = 1.2; c.stroke(); c.fillStyle = "#c9a35a"; c.fillRect(-9, -37, 18, 3.4); c.fillRect(-1.6, -48, 3.2, 12); c.restore(); }

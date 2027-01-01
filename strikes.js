@@ -26,6 +26,7 @@ import { looseFx } from "./star-ximeng-fx.js?v=1798783040";
 import { palOf as lavaPal, dripArc } from "./lava-yanxin-fx.js?v=1798783040";
 import { surfPal } from "./voyage-huona-fx.js?v=1798783040";
 import { emberPal } from "./yuanxiao-feier-fx.js?v=1798783040";
+import { steelPal } from "./peddler-luoyin-fx.js?v=1798783040";
 import { castLight } from "./shadow-meimo-fx.js?v=1798783040";
 import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798783040";
 import { restHold } from "./holds.js?v=1798783040";
@@ -335,7 +336,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao", "peddler"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -815,8 +816,16 @@ const EMBER = {
     const m = f.m; if (!m.poke) return; const P = emberPal(C), age = f.abs - f.time(1), life = m.big ? 0.22 : 0.13; if (age < 0 || age > life) return; const k = 1 - age / life, q = f.at(f.abs), h = handOf(q), a = q.w + q.rot, l = f.L + (m.big ? 36 : 12), e = Math.min(1, age / 0.03); lance(g, go(h, a, 6), a, l * e, (m.big ? 17 : 8) * k, P.ember[0], 0.7 * k, 0.8); lance(g, go(h, a, 10), a, (l - 6) * e, (m.big ? 7 : 3.6) * k, P.ember[2], 0.95 * k); star(g, go(h, a, l + 2), (m.big ? 18 : 9) * (0.5 + 0.5 * k), 0.2, P.ember[2], k);
   }
 };
+/* 洛因的「货郎」：秤杆一挑，一道铜光，光里夹着一点一点的秤星；磕在货上迸一颗星。收账：一圈圈红绳往手心里收 */
+const STEEL = {
+  back(g, f, C) { if (f.M.call) return; const P = steelPal(C), R = track(f, 18, f.m.cut, false, f.m.big ? 0.16 : 0.13); if (!R || f.L < 18) return; sheet(g, R, 0.44, 6, P.coat[1], 0.5); sheet(g, R, 0.28, 6, P.brass[0], 0.8); const { O } = sheet(g, R, 0.12, 6, P.glow[1], 0.95), n = O.length - 1; edge(g, O, 0.3, "#ffffff", 1.6, R.k); g.fillStyle = P.glow[2]; for (let i = 0; i < 7; i++) { const p = O[Math.floor(n * (0.2 + 0.8 * i / 6))]; see(g, R.k); g.beginPath(); g.arc(p[0] + (rnd(i) - 0.5) * 3, p[1] + 9 * (1 - R.k), 1.7, 0, 7); g.fill(); } },
+  front(g, f, C) {
+    const P = steelPal(C); if (f.M.call) { const k = f.t / f.T, h = handB(f.at(f.abs)); if (k > 0.85) return; for (let i = 0; i < 3; i++) { const u = (k * 2.4 + i / 3) % 1, r = 5 + 32 * (1 - u); see(g, u * 0.95 * (1 - k)); for (const [c, w] of [[P.line, 3.6 + u], [i % 2 ? P.brass[1] : P.red[0], 1.4 + u * 1.4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(h[0], h[1], r, r * 0.8, u, 0, 5.4); g.stroke(); } } return; }
+    const age = f.abs - f.time(1), life = f.move === "l3" ? 0.22 : 0.16; if (age < 0 || age > life) return; const k = age / life, q0 = f.at(f.time(1.02)), a = q0.w, p = tipOf(q0, Math.max(10, f.L * 0.9)), big = f.move === "l3" ? 1.5 : 1; star(g, p, (15 * (1 - k) + 2) * big, 0.3 + k, P.line, 1 - k); star(g, p, (12 * (1 - k) + 1.4) * big, 0.3 + k, P.glow[1], 1 - k); for (let i = 0; i < 6; i++) { const b = a + (rnd(i) - 0.5) * 1.6, d = (9 + rnd(i + 3) * 15) * out(k) * big; see(g, 1 - k); g.fillStyle = [P.red[0], P.brass[0], P.patch[2]][i % 3]; g.save(); g.translate(p[0] + Math.cos(b) * d, p[1] + Math.sin(b) * d); g.rotate(b + k * 5); g.fillRect(-2.4, -1.5, 4.8, 3); g.restore(); }
+  }
+};
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : C.th === "voyage" && f.kind === "saber" ? SURF : C.th === "yuanxiao" && f.kind === "cane" ? EMBER : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : C.th === "voyage" && f.kind === "saber" ? SURF : C.th === "yuanxiao" && f.kind === "cane" ? EMBER : C.th === "peddler" && f.kind === "ruler" ? STEEL : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }

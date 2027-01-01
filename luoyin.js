@@ -8,6 +8,7 @@
    说明一律用块注释，不在一行中间写双斜杠注释。 */
 import { sfx } from "./sfx.js?v=1798783040";
 import { tune } from "./tune.js?v=1798783040";
+import { laid, homing, thrown, tab, chalks, drawers, warePal, kindOf } from "./peddler-luoyin-fx.js?v=1798783040"; /* 皮肤「货郎」：铜钱换成竹蜻蜓、铃铛、陀螺，欠账是一张条子，学堂是货箱撑开的 */
 export const PURSE_DEF = {
   max: 12,         /* 一共几枚 */
   range: 520,      /* 铜钱飞多远 */
@@ -46,13 +47,13 @@ export function purseMv(D, name, R, empty) {
 export function purseShoot(f, M, dx, dy) {
   const D = purseOf(f), s = S(f); if (s.n <= 0) return; s.n--; s.at = f.anim;
   f.waves.push({ arrow: true, coin: true, x: f.x + dx * 26, y: f.y - 52 + dy * 26, dx, dy, dir: dx >= 0 ? 1 : -1, dist: 0, hit: new Set(), z: f.belt ? f.z + dy * 24 : null, spd: 900, range: D.range, r: 38,
-    dmg: Math.round(f.atkV * D.pvpAtk * M.dmg * 2), kb: M.kb, up: 0, cc: M.kb > 0, heavy: f.move === "l3", g: 0, gy: f.world.ground, home: f.autoTarget || null });
+    dmg: Math.round(f.atkV * D.pvpAtk * M.dmg * 2), kb: M.kb, up: 0, cc: M.kb > 0, heavy: f.move === "l3", kind: kindOf(f.move), g: 0, gy: f.world.ground, home: f.autoTarget || null });
 }
 /* 每帧在清掉飞完的东西之前叫一次：飞完的铜钱掉到地上（打中人的，落在那人身后不远） */
 export function purseLand(f) {
   if (!f.pouch) return; const s = f.pouch, W = f.world.width;
   for (const w of f.waves) if (w.coin && !w.down && w.dist >= w.range) { w.down = true; const hit = w.hit.size > 0;
-    s.land.push({ x: clamp(w.x + (hit ? w.dir * (30 + Math.random() * 50) : 0), 30, W - 30), y: Math.min(w.y, f.world.ground - 4), z: f.belt ? clamp(w.z ?? f.z, 0, f.belt.D) : null, vx: hit ? w.dir * 40 : w.dir * 90, vy: -150, t: 0, on: false }); }
+    s.land.push({ x: clamp(w.x + (hit ? w.dir * (30 + Math.random() * 50) : 0), 30, W - 30), y: Math.min(w.y, f.world.ground - 4), z: f.belt ? clamp(w.z ?? f.z, 0, f.belt.D) : null, vx: hit ? w.dir * 40 : w.dir * 90, vy: -150, t: 0, on: false, kind: w.kind }); }
 }
 const floorAt = (f, c) => { let y = f.belt ? f.belt.base.ground + c.z - f.belt.D / 2 : f.world.ground; if (!f.belt) for (const p of f.world.plats || []) { const py = p.y ?? f.world.ground - p.h; if (c.x > p.x && c.x < p.x + p.w && c.y0 <= py + 2 && py < y) y = py; } return y; };
 const near = (f, c, r) => Math.abs(f.x - c.x) < r && (c.z != null && f.z != null ? Math.abs(f.z - c.z) < 30 : f.y > c.y - 14 && f.y - 84 < c.y);
@@ -68,7 +69,7 @@ export const purseDry = (f) => { const s = S(f); return s.n <= 0 && s.cd <= 0 &&
 /* 手伸出去的那一刻：地上的、欠着的，全往回飞 */
 export function purseSwing(f, M) {
   if (!M.call) return; const s = S(f), D = purseOf(f), hurt = new Map(); s.cd = D.callCd; sfx.from(f).purse("call"); f.fx.shake = Math.max(f.fx.shake || 0, 3);
-  for (const c of s.land) s.back.push({ x: c.x, y: c.y - 6, z: c.z, v: 260 + Math.random() * 120, t: 0, hit: new Set(), hurt });
+  for (const c of s.land) s.back.push({ x: c.x, y: c.y - 6, z: c.z, kind: c.kind, v: 260 + Math.random() * 120, t: 0, hit: new Set(), hurt });
   s.land = [];
   for (const [T, n] of s.owe) { const b = T.hurtbox(), x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2;
     for (let i = 0; i < n; i++) { const q = { x, y: y + (i - (n - 1) / 2) * 12, z: T.z ?? null, v: 240, t: -i * 0.07, hit: new Set([T]), hurt, rip: T }; s.back.push(q); } }
@@ -124,11 +125,11 @@ export function takeGift(f, info) { const v = Math.min(info.gift, f.max - f.hp);
 /* 录像、联机对面：高低记成和自己差多少。欠账按 targets 的顺序 */
 export function snapPurse(f) {
   const s = f.pouch, q = f.klass, r = Math.round; if (!s && !q) return null; const o = s ? (f._targets || []).map((T) => s.owe.get(T) || 0) : [];
-  return [s ? [s.n, +s.cd.toFixed(1), s.land.map((c) => [r(c.x), r(c.y - f.y)]), s.back.filter((c) => c.t >= 0).map((c) => [r(c.x), r(c.y - f.y), +(c.dx || 0).toFixed(2), +(c.dy || 0).toFixed(2)]), o] : 0, q ? [r(q.x), r(q.y - f.y), q.z == null ? null : r(q.z), +q.t.toFixed(2), +q.T.toFixed(1), q.R, q.chalk.map((c) => [r(c.x), r(c.y - f.y), +c.t.toFixed(2)])] : 0];
+  return [s ? [s.n, +s.cd.toFixed(1), s.land.map((c, i) => [r(c.x), r(c.y - f.y), c.kind ?? i % 3]), s.back.filter((c) => c.t >= 0).map((c) => [r(c.x), r(c.y - f.y), +(c.dx || 0).toFixed(2), +(c.dy || 0).toFixed(2), c.kind ?? 0]), o] : 0, q ? [r(q.x), r(q.y - f.y), q.z == null ? null : r(q.z), +q.t.toFixed(2), +q.T.toFixed(1), q.R, q.chalk.map((c) => [r(c.x), r(c.y - f.y), +c.t.toFixed(2)])] : 0];
 }
 export function loadPurse(f, v, y) {
   if (!v) { f.pouch = null; f.klass = null; return; } const [a, q] = v;
-  if (a) { const s = S(f); if (a[0] !== s.n) s.at = f.anim; s.n = a[0]; s.cd = a[1]; s.land = a[2].map(([x, dy]) => ({ x, y: y + dy, t: 1, on: true })); s.back = a[3].map(([x, dy, dx, d2]) => ({ x, y: y + dy, dx, dy: d2, t: 0 })); s.shows = a[4]; } else f.pouch = null;
+  if (a) { const s = S(f); if (a[0] !== s.n) s.at = f.anim; s.n = a[0]; s.cd = a[1]; s.land = a[2].map(([x, dy, kind]) => ({ x, y: y + dy, t: 1, on: true, kind })); s.back = a[3].map(([x, dy, dx, d2, kind]) => ({ x, y: y + dy, dx, dy: d2, t: 0, kind })); s.shows = a[4]; } else f.pouch = null;
   f.klass = q ? { x: q[0], y: y + q[1], z: q[2], t: q[3], T: q[4], R: q[5], chalk: q[6].map(([x, dy, t]) => ({ x, y: y + dy, t })), acts: new Map(), p: 1 } : null;
 }
 
@@ -190,14 +191,16 @@ export function drawPurse(g, x, y, n, max, at = 9, gap = 6.4, r = 3.5) {
   for (let i = 0; i < max; i++) { const X = x - w / 2 + i * gap; g.beginPath(); g.arc(X, y, r + (i === n - 1 ? hot * 1.6 : 0), 0, TAU); if (i < n) { g.fillStyle = i === n - 1 && hot > 0 ? "#fff0c8" : n <= 2 ? "#ff8f5e" : COIN; g.fill(); } else { g.strokeStyle = "rgba(240,190,120,0.35)"; g.lineWidth = 1; g.stroke(); } } g.restore();
 }
 export function purseUnder(g, f) {
+  if (f._pd) { if (f.pouch) laid(g, warePal(f.C), f.pouch.land, f.anim); return; } /* 「货郎」的学堂在所有人后面，先画好了（pdBack） */
   if (f.klass) drawClass(g, f.klass, f.anim, !(f.isMe || f.isAlly) && !!f.overhead, !!f.belt); const s = f.pouch; if (s) s.land.forEach((c, i) => drawLying(g, c, f.anim, i));
 }
 export function purseOver(g, f) {
+  if (f._pd) { const s = f.pouch; if (f.klass) chalks(g, f, f.klass); if (!s) return; homing(g, warePal(f.C), s.back, f.anim); (f._targets || []).forEach((T, i) => { const n = f.remote ? (s.shows && s.shows[i]) || 0 : s.owe.get(T) || 0; if (!T.ko) tab(g, f, T, T.x, T.y - 186, n); }); return; }
   if (f.klass) drawChalk(g, f.klass); const s = f.pouch; if (!s) return; for (const c of s.back) if (c.t >= 0) drawFlying(g, c.x, c.y, c.dx || 0, c.dy || 0, 9, f.anim, true);
   (f._targets || []).forEach((T, i) => { const n = f.remote ? (s.shows && s.shows[i]) || 0 : s.owe.get(T) || 0; if (n && !T.ko) drawOwe(g, T.x, T.y - 186, n, f.anim); });
 }
-export const coinWave = (g, f, w) => drawFlying(g, w.x, w.y, w.dx, w.dy || 0, w.heavy ? 11.5 : 9, f.anim);
-export function purseBar(g, f, x, y) { const s = f.pouch; if (s) { const m = purseOf(f).max; drawPurse(g, x, y, s.n, m, f.anim - s.at, Math.min(6.4, 76 / m)); } }
+export const coinWave = (g, f, w) => f._pd ? thrown(g, warePal(f.C), w, f.anim) : drawFlying(g, w.x, w.y, w.dx, w.dy || 0, w.heavy ? 11.5 : 9, f.anim);
+export function purseBar(g, f, x, y) { const s = f.pouch; if (s) { const m = purseOf(f).max; (f._pd ? drawers.bind(null, g, f) : drawPurse.bind(null, g))(x, y, s.n, m, f.anim - s.at, Math.min(6.4, 76 / m)); } }
 export function purseTags(f, tags) {
   if (f.klass && f.klass.t < f.klass.T) tags.push([`开课 ${(f.klass.T - f.klass.t).toFixed(1)}`, "#f6e7c4"]); const s = f.pouch; if (!s) return;
   if (s.cd > 0) tags.push([`收账 ${s.cd.toFixed(1)}`, "rgba(235,215,185,0.7)"]); else if (s.land.length || total(s)) tags.push([`收账 ${s.land.length + total(s)} 枚`, COIN]);
