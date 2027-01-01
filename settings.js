@@ -1,10 +1,11 @@
-import { keybindPanel } from "./keybinds.js?v=1798829619";
+import { keybindPanel } from "./keybinds.js?v=1798835444";
 // 玩家设置：手感、画风、声音。存在这台设备上，登录了还跟着账号走（sync.js）
-import { h, toast } from "./util.js?v=1798829619";
-import { schemeToggle } from "./controls.js?v=1798829619";
-import { sfx } from "./sfx.js?v=1798829619";
-import { touchSet, onSynced } from "./sync.js?v=1798829619";
-import { pixelOn, setPixel } from "./pixel.js?v=1798829619";
+import { h, toast } from "./util.js?v=1798835444";
+import { schemeToggle } from "./controls.js?v=1798835444";
+import { sfx } from "./sfx.js?v=1798835444";
+import { music } from "./night-music.js?v=1798835444";
+import { touchSet, onSynced } from "./sync.js?v=1798835444";
+import { pixelOn, setPixel } from "./pixel.js?v=1798835444";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} touchSet(k); };
@@ -33,13 +34,14 @@ const seg = (label, opts, cur, onPick, tip) => {
   const draw = (c) => box.replaceChildren(...opts.map(([id, n]) => h("button", { class: c === id ? "on" : "", onclick: () => { onPick(id); draw(id); } }, n)));
   draw(cur); return h("div", { class: "set-row" }, h("span", { class: "set-name", text: label }), box, tipOf(tip));
 };
-/* 声音只有一条：拉到最左边就是关。暂停菜单里的「音效：开 / 关」还是同一个开关，关掉时记得原来多大声 */
+/* 音效、音乐各一条：拉到最左边就是关。暂停菜单里的「音效：开 / 关」「音乐：开 / 关」是同一个开关，关掉时记得原来多大声 */
 const soundVol = () => (sfx.on ? sfx.vol : 0);
 const setSound = (v) => { if (v <= 0) { sfx.set(false); return; } sfx.setVol(v); if (!sfx.on) sfx.set(true); sfx.tap(); };
+const setMusic = (v) => { if (v <= 0) { music.set(false); return; } music.setVol(v); if (!music.on) music.set(true); };
 
-const ALL_KEYS = ["msj_ctrl", "msj_sens", "msj_btn", "msj_cancelzone", "msj_shake", "msj_lunge", "msj_pixel", "msj_sfx", "msj_sfx_vol"];
-function resetAll() { for (const k of ALL_KEYS) { try { localStorage.removeItem(k); } catch (_) {} touchSet(k); } sfx.reload(); applyBtnScale(); }
-onSynced((L) => { if (L.some((k) => k[0] === "s")) { sfx.reload(); applyBtnScale(); } }); /* 别的设备改过的到了：马上生效 */
+const ALL_KEYS = ["msj_ctrl", "msj_sens", "msj_btn", "msj_cancelzone", "msj_shake", "msj_lunge", "msj_pixel", "msj_sfx", "msj_sfx_vol", "msj_mus", "msj_mus_vol"];
+function resetAll() { for (const k of ALL_KEYS) { try { localStorage.removeItem(k); } catch (_) {} touchSet(k); } sfx.reload(); music.reload(); applyBtnScale(); }
+onSynced((L) => { if (L.some((k) => k[0] === "s")) { sfx.reload(); music.reload(); applyBtnScale(); } }); /* 别的设备改过的到了：马上生效 */
 
 // 设置页
 export function settingsCard(api) {
@@ -55,7 +57,8 @@ export function settingsCard(api) {
       slider("震屏", "msj_shake", 0, 1.5, 0.1, shakeMul(), (v) => (v === 0 ? "关" : Math.round(v * 100) + "%")),
       seg("自动索敌突进", [["1", "开"], ["0", "关"]], lungeOn() ? "1" : "0", (id) => put("msj_lunge", id), "近战点攻击时自己转向最近的敌人冲过去。关掉就朝面对的方向原地打。"),
       seg("怪物画风", [["px", "像素"], ["smooth", "平滑"]], pixelOn() ? "px" : "smooth", (id) => setPixel(id === "px"), "角色的样子在选角色里的「皮肤」换。"),
-      slider("声音", null, 0, 1, 0.05, soundVol(), (v) => (v === 0 ? "关" : Math.round(v * 100) + "%"), setSound, "打斗和网站按钮的声音，拉到最左边就是关。"),
+      slider("音效", null, 0, 1, 0.05, soundVol(), (v) => (v === 0 ? "关" : Math.round(v * 100) + "%"), setSound, "打斗和网站按钮的声音，拉到最左边就是关。"),
+      slider("音乐", null, 0, 1, 0.05, music.on ? music.vol : 0, (v) => (v === 0 ? "关" : Math.round(v * 100) + "%"), setMusic, "不死长夜里的配乐，怪越多越热闹。拉到最左边就是关，音效不受影响。"),
       h("div", { class: "set-row set-col" }, kb, keys),
       h("div", { class: "set-row set-foot" }, h("small", { class: "muted", text: api && api.user ? "这些设置跟着账号走，换台设备登录也一样。手机上自己拖过的按键位置只留在这台设备。" : "现在只存在这台设备。登录以后会跟着账号走。" }), reset));
   };

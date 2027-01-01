@@ -1,9 +1,9 @@
 /* 曙光的窗口：有几个、怎么拿、换成源晶（2026-12-25）。数字都在 characters.js 的 DAWN。
    只有曙光换源晶这一个方向：站长要它稀有，曙光只能打通十夜拿，别加源晶买曙光。站长能直接改自己的（editMoney），能送别人（giveDawn）；玩家之间不能送，免得拿小号来刷 */
-import { CURRENCY, DAWN, wan, gemSay } from "./characters.js?v=1798829619";
-import { dawnShop } from "./skins.js?v=1798829619";
-import { nyDawn } from "./newyear.js?v=1798829619";
-import { h, toast, modal } from "./util.js?v=1798829619";
+import { CURRENCY, DAWN, wan, gemSay } from "./characters.js?v=1798835444";
+import { dawnShop } from "./skins.js?v=1798835444";
+import { nyDawn } from "./newyear.js?v=1798835444";
+import { h, toast, modal } from "./util.js?v=1798835444";
 
 /* 拿 n 个曙光换源晶。返回 null = 换好了，否则返回一句为什么没换成 */
 export async function sellDawn(api, n) {

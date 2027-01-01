@@ -1,12 +1,12 @@
-import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798829619";
-import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798829619";
-import { questSay, QUEST_INFO } from "./quests.js?v=1798829619";
-import { SPELLS } from "./spells.js?v=1798829619";
-import { ownOf } from "./talents.js?v=1798829619";
-import { keysFor, keyName } from "./keybinds.js?v=1798829619";
-import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798829619";
-import { STORY_OPEN } from "./switches.js?v=1798829619";
-import { h } from "./util.js?v=1798829619";
+import { CHARACTERS, CLASS_OF, CLASS_INFO, DAWN, DODGE_ATK, canDodgeAtk, heroCost, wan, gemSay } from "./characters.js?v=1798835444";
+import { SKIN_PRICE, SKIN_INFO, allSkinsFor, skinCost, dawnShop, questSkins, shelved } from "./skins.js?v=1798835444";
+import { questSay, QUEST_INFO } from "./quests.js?v=1798835444";
+import { SPELLS } from "./spells.js?v=1798835444";
+import { ownOf } from "./talents.js?v=1798835444";
+import { keysFor, keyName } from "./keybinds.js?v=1798835444";
+import { ACTS, PEOPLE, LINKS, TOPICS, storyProgress, findPeople, findTopic, findLink, gate, dunnoAt } from "./youling-kb.js?v=1798835444";
+import { STORY_OPEN } from "./switches.js?v=1798835444";
+import { h } from "./util.js?v=1798835444";
 
 /* 忧灵：站内向导。先问后台的 AI（智谱 GLM-4-Flash，经 Cloudflare Worker 转发，见下面「接 AI」一节）；
    接不上、超时、出错时，用下面这一套规则回答。规则是这样的：先把问题洗一遍（同义词、错别字），再按 RULES 的顺序找第一条对得上的；
@@ -16,7 +16,7 @@ import { h } from "./util.js?v=1798829619";
 const paths = {
   train:["去2D训练场","arena-train"], bot:["试试2D人机对决","arena-bot"], friends:["好友对战","arena-pvp"],
   game:["不死长夜","game"], lore:["翻开百科","lore"], story:["看西蒙的故事","story"],
-  records:["查看战绩","arena-records"], mini:["挑个小游戏","mini"], login:["登录 / 注册","login"], chat:["进入聊天","chat"],
+  records:["查看战绩","arena-records"], mini:["挑个小游戏","mini"], login:["登录 / 注册","login"], chat:["进入聊天","chat"], settings:["打开设置","settings"],
   arena:["去竞技场","arena"], ninja:["试试2.5D人机对决","arena-ninja"],
   quest:["看今天的任务","quest"]
 };
@@ -327,9 +327,9 @@ const RULES=[
   R("chatroom",c=>/聊天室|酒馆|找人聊|聊天频道|和别人聊|其他玩家/.test(c.q),
     c=>c.say("想找其他玩家？登录以后去聊天频道。这里的话只有本页的我会回应。",home,"chat"),
     ["聊天室在哪","怎么跟别的玩家说话"]),
-  R("settings",c=>/按键|设置|灵敏度|摇杆|音效|音量|声音|静音|震屏|画风|按钮太小|按钮太大/.test(c.q)&&!/人机|难度/.test(c.q),
-    c=>c.say("竞技场页面下面有个「设置」卡片：摇杆灵敏度、按键大小、震屏、音效、音量都在那儿。\n电脑上点「改电脑键位」就能改键，改完直接生效，登录了换设备也是同一套。",play,"arena"),
-    ["怎么设置按键","怎么改键","在哪调声音","按键太小了"]),
+  R("settings",c=>/按键|设置|灵敏度|摇杆|音效|音乐|配乐|bgm|音量|声音|静音|震屏|画风|按钮太小|按钮太大/i.test(c.q)&&!/人机|难度/.test(c.q),
+    c=>c.say(/音乐|配乐|bgm/i.test(c.q)?"音乐在「更多 → 设置」里单独有一条，拉到最左边就是关，跟音效互不影响。正在打的时候，点暂停也能开关。\n现在只有不死长夜有。怪越多，进来的乐器越多；首领一到就换一首。我一般是靠它判断该不该躲起来的。":"「更多 → 设置」里都有：摇杆灵敏度、按键大小、震屏、音效、音乐。正在打的时候，点暂停也能开关音效和音乐。\n电脑上点「改电脑键位」就能改键，改完直接生效，登录了换设备也是同一套。",play,"settings"),
+    ["怎么设置按键","怎么改键","在哪调声音","按键太小了","怎么关音乐"]),
   R("night5",c=>/第五夜|长夜之影/.test(c.q),
     c=>c.say((/打不过|过不去|好难|太难|死/.test(c.q)?"卡在第五夜很正常，它本来就是道坎。\n":"")+"第五夜怪全部出来以后，长夜之影马上就到，不等你打光：会放弹、瞬移、召地刺。弹跳过去，地刺冒头前就闪开；它冒「!」的时候闪，是完美闪避。\n前四夜挑天赋时，多拿保命的，饮夜（吸血）、月之盾都行。",["怎么过第十夜？","怎么练招？","讲个笑话"],"game"),
     ["怎么过第五夜","长夜之影怎么打","第五夜打不过"]),

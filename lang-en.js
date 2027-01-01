@@ -92,6 +92,8 @@ window.MZ_EN = {
     "动作：{0}": "Motion: {0}",
     "音效：开": "Sound: on",
     "音效：关": "Sound: off",
+    "音乐：开": "Music: on",
+    "音乐：关": "Music: off",
     "」": "\"",
     "「": "\"",
     "「{0}」": "\"{0}\"",
@@ -1904,6 +1906,9 @@ window.MZ_EN = {
     "角色的样子在选角色里的「皮肤」换。": "Hero looks are changed under \"Skin\" when choosing a hero.",
     "声音": "Sound",
     "打斗和网站按钮的声音，拉到最左边就是关。": "Combat and button sounds. All the way left is off.",
+    "音效": "Sound effects",
+    "音乐": "Music",
+    "不死长夜里的配乐，怪越多越热闹。拉到最左边就是关，音效不受影响。": "The music in Endless Night: more monsters, more instruments. All the way left is off; sound effects stay as they are.",
     "这些设置跟着账号走，换台设备登录也一样。手机上自己拖过的按键位置只留在这台设备。": "These settings follow your account to any device. Button positions you moved on a phone stay on that phone.",
     "现在只存在这台设备。登录以后会跟着账号走。": "Kept on this device only. Log in and they'll follow your account.",
     /* ===== controls.js ===== */

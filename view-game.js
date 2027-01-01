@@ -1,23 +1,24 @@
-import {avatar} from "./profile.js?v=1798829619";
-import { keyAction } from "./keybinds.js?v=1798829619";
+import {avatar} from "./profile.js?v=1798835444";
+import { keyAction } from "./keybinds.js?v=1798835444";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798829619";
-import { h, toast } from "./util.js?v=1798829619";
-import { touchControls, schemeToggle } from "./controls.js?v=1798829619";
-import { poolOf, allOf } from "./talents.js?v=1798829619";
-import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798829619";
-import { newRun, endRun, noteRun, payRun, peekRun, claimRuns, lootText } from "./run-gems.js?v=1798829619";
-import { questWatch, questOver, questPause, questsReady, onQuests, doneText } from "./quests.js?v=1798829619";
-import { skinToggle, speedToggle } from "./skins.js?v=1798829619";
-import { openDawn } from "./dawn.js?v=1798829619";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798829619";
-import { lungeToggle } from "./settings.js?v=1798829619";
-import { sfxToggle } from "./sfx.js?v=1798829619";
-import { AID, aidShop, reviveBar, rankHint } from "./gem-aid.js?v=1798829619";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798835444";
+import { h, toast } from "./util.js?v=1798835444";
+import { touchControls, schemeToggle } from "./controls.js?v=1798835444";
+import { poolOf, allOf } from "./talents.js?v=1798835444";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798835444";
+import { newRun, endRun, noteRun, payRun, peekRun, claimRuns, lootText } from "./run-gems.js?v=1798835444";
+import { questWatch, questOver, questPause, questsReady, onQuests, doneText } from "./quests.js?v=1798835444";
+import { skinToggle, speedToggle } from "./skins.js?v=1798835444";
+import { openDawn } from "./dawn.js?v=1798835444";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798835444";
+import { lungeToggle } from "./settings.js?v=1798835444";
+import { sfxToggle } from "./sfx.js?v=1798835444";
+import { music, musicToggle } from "./night-music.js?v=1798835444";
+import { AID, aidShop, reviveBar, rankHint } from "./gem-aid.js?v=1798835444";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798829619"), import("./charselect.js?v=1798829619")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798835444"), import("./charselect.js?v=1798835444")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -221,10 +222,10 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
         .catch((e) => toast(`没存上：${api.errText(e)}。拿到的先记在这台设备上，下次打开网站自动补`, 5000));
     }
     let shopping = false; /* 正在开打前的商店里：上一局晚到的结算别盖上来（网慢的时候） */
-    const begin = () => { shopping = false; runId = newRun(); overlay.hidden = true; live = true; keep = false; now = mode.id; paid = { night: 0, kills: 0 }; watch = questWatch(); watch(null); tells.length = 0; game.setPaused(false); game.start(); };
+    const begin = () => { shopping = false; runId = newRun(); overlay.hidden = true; live = true; keep = false; now = mode.id; paid = { night: 0, kills: 0 }; watch = questWatch(); watch(null); tells.length = 0; game.setPaused(false); game.start(); music.start(() => (game ? game.mood() : null)); };
     let reviveHold = null; /* 倒下后正在问要不要复活：暂停 / 返回不能把死人局接着打 */
     const prep = () => { /* 开打前：可选花源晶买护盾 / 额外生命 */
-      reviveHold = null; hooks.startShield = false; hooks.extraLife = false; shopping = true;
+      reviveHold = null; hooks.startShield = false; hooks.extraLife = false; shopping = true; music.warm(); /* 看商店的工夫先把乐器算好 */
       const shop = aidShop({ api, kind: "night", rankNote: rankHint("night", mode.id === "endless") });
       const startBtn = h("button", { class: "btn solid", onclick: async () => {
         startBtn.disabled = true;
@@ -264,7 +265,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       const I = game.info();
       show("暂停", [`${(I && I.name) || mode.name} · ${c.name}`], [
         schemeToggle(swapPad),
-        sfxToggle(h),
+        sfxToggle(h), musicToggle(h),
         skinToggle(h, () => c),
         c.style !== "ranged" && !c.tide ? lungeToggle() : null, /* 近战才有 */
         isAdmin() ? speedToggle(h, () => gameSpeed, (k) => { gameSpeed = k; game && game.setSpeed && game.setSpeed(k); }) : null,
@@ -348,7 +349,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
   }
   function closeFs() {
     if (fs && fs._cash) fs._cash(); /* 不管从哪条路出去，没存的源晶都先存 */
-    game && game.destroy(); game = null;
+    music.stop(); game && game.destroy(); game = null;
     if (fs) { fs.remove(); fs = null; free(); }
     document.body.classList.remove("no-scroll");
   }

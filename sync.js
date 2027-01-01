@@ -3,7 +3,7 @@
    代号：s:<localStorage 的名字> 一项设置；g:<编号> 一扇窗；d:<书id>_<章id|new> 一份草稿。
    两边都有的，一样一样比，谁改得晚听谁的，所以两台设备各改各的不会互相盖。本机每样什么时候改的记在 msj_sync_<uid>；没登录时改的不传。
    手机按键的位置（msj_padlayout）不同步：是照这台手机的屏幕调的像素。这个文件别 import 别的，谁都能用它。 */
-const SETS = ["msj_ctrl", "msj_sens", "msj_btn", "msj_cancelzone", "msj_shake", "msj_lunge", "msj_pixel", "msj_sfx", "msj_sfx_vol"];
+const SETS = ["msj_ctrl", "msj_sens", "msj_btn", "msj_cancelzone", "msj_shake", "msj_lunge", "msj_pixel", "msj_sfx", "msj_sfx_vol", "msj_mus", "msj_mus_vol"];
 const ROOM = { g: 200e3, d: 200e3 }, KEEP = 60 * 864e5, GAP = 15e3; /* 窗、草稿各最多占多少字节（一份文档最多 1 MB），放不下的只留在本机；删掉的记号留 60 天；最快 15 秒存一次 */
 const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (_) { return false; } };

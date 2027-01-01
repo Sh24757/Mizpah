@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798829619";
+import { touchSet } from "./sync.js?v=1798835444";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();
@@ -12,8 +12,11 @@ let hushUntil = 0;    /* 回放拖进度条时静一下，免得一堆声音同�
 let voices = 0;       /* 同时在响的声音个数：太多就不再加（手机上省电，也不会糊成一片） */
 const MAX_VOICES = 32, last = {};
 
-function ac() {
-  if (!on || !armed) return null;
+const wants = new Set(); /* 除了音效还有谁要出声（配乐）：关了音效、开着音乐，通道也得开着 */
+const need = () => on || [...wants].some((f) => f());
+const ac = () => (on ? open() : null); /* 音效用：关了就没有 */
+function open() {
+  if (!armed) return null;
   if (!ctx) {
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return null; }
     const comp = ctx.createDynamicsCompressor(); /* 压一下峰值：同时很多声音也不会炸耳朵 */
@@ -21,20 +24,20 @@ function ac() {
     master = ctx.createGain(); master.gain.value = vol * 0.9;
     master.connect(comp); comp.connect(ctx.destination);
   }
-  if (ctx.state === "suspended" && !document.hidden) ctx.resume().catch(() => {});
+  if (ctx.state !== "running" && ctx.state !== "closed" && !document.hidden) ctx.resume().catch(() => {}); /* iPhone 接完电话是 interrupted，也要叫醒 */
   return ctx.state === "closed" ? null : ctx;
 }
 // 手机要先碰一下屏幕才能出声：碰的那一下里建好声音通道，再放一个听不见的空声音（iPhone 要这样才算解锁）
 function arm() {
-  armed = true; const a = ac(); if (!a) return;
+  armed = true; const a = open(); if (!a) return;
   try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); } catch (_) {}
 }
 if (typeof addEventListener === "function") {
-  for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, () => { if (on) arm(); }, { passive: true, capture: true });
+  for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, () => { if (need()) arm(); else armed = true; }, { passive: true, capture: true });
 }
 if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => {
   if (!ctx) return;
-  if (document.hidden) ctx.suspend().catch(() => {}); else if (on) ctx.resume().catch(() => {});
+  if (document.hidden) ctx.suspend().catch(() => {}); else if (need()) ctx.resume().catch(() => {});
 });
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -554,9 +557,9 @@ const ui = (fn) => function (...a) { try { fn(...a); } finally { scale = 1; } };
 
 export const sfx = {
   get on() { return on; },
-  set(v) { on = v; try { localStorage.setItem("msj_sfx", v ? "on" : "off"); } catch (_) {} touchSet("msj_sfx"); if (v) arm(); else if (ctx) ctx.suspend().catch(() => {}); },
+  set(v) { on = v; try { localStorage.setItem("msj_sfx", v ? "on" : "off"); } catch (_) {} touchSet("msj_sfx"); if (v) arm(); else audioCheck(); },
   get vol() { return vol; },
-  reload() { on = readOn(); vol = readVol(); if (master) master.gain.value = vol * 0.9; if (!on && ctx) ctx.suspend().catch(() => {}); }, /* 别的设备改了、恢复默认：照存的重读一遍 */
+  reload() { on = readOn(); vol = readVol(); if (master) master.gain.value = vol * 0.9; audioCheck(); }, /* 别的设备改了、恢复默认：照存的重读一遍 */
   setVol(v) { vol = Math.max(0, Math.min(1, v)); try { localStorage.setItem("msj_sfx_vol", String(vol)); } catch (_) {} touchSet("msj_sfx_vol"); if (master) master.gain.value = vol * 0.9; },
   from(f) { scale = f && (f.isMe || f.me) ? 1 : 0.7; return sfx; }, /* 谁发出的声音：对面的角色小一点，例：sfx.from(this).swing(...) */
   gain(k) { scale = k; return sfx; },
@@ -779,6 +782,9 @@ export function watchFighter(f, mode = "local") {
 }
 
 /* 给别的文件用：现在能出声的话，给出声音通道和总音量那个口子（长夜争锋自己合成好的声音从这里放，开关、音量、手机解锁都跟着这边走） */
+/* 配乐用（night-music.js）：通道跟音效是同一个，但是开关、音量各管各的，也不经过音效的总音量。
+   audioWanted(f)：f() 说要，通道就开着；audioCheck()：都不要了就停下来，手机省电 */
+export const audioOpen = () => open(), audioWanted = (f) => wants.add(f), audioCheck = () => { if (ctx && !need()) ctx.suspend().catch(() => {}); };
 export const audioOut = () => { const a = ac(); return a && master ? { ctx: a, out: master } : null; };
 
 // ---------- 网站按钮 ----------
