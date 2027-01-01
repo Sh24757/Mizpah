@@ -3,8 +3,8 @@
    「戏刃」也改了行：刀身打弯，装上长柄，成了一把割麦子的镰刀，刀口还留着那一线暗红。从头到脚一整套，原来的短褐、斗笠、酒葫芦、石肩甲一样都不留（斗笠给稻草人戴了）。
    蓑衣的颜色跟着怒气走：平时是浅黄，越忍越熟，满了草尖烧起来。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 harvest-yangu-fx.js，拿法在 holds.js 的 "yangu-harvest"。 */
-import { addLooks, tone, fill, line, dot, shaded, cape, strand, skirt, face, eye } from "./rig-looks.js?v=1798759693";
-import { straw, ear, shine, CLOTH, INK, WOOD } from "./harvest-yangu-fx.js?v=1798759693";
+import { addLooks, tone, fill, line, dot, shaded, cape, strand, skirt, face, eye } from "./rig-looks.js?v=1798764573";
+import { straw, ear, shine, CLOTH, INK, WOOD } from "./harvest-yangu-fx.js?v=1798764573";
 
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => k * k * (3 - 2 * k);
 /* blue 蓝印花布：面、亮、暗；cream 白花、领口；hair 头发：面、亮、暗；legs 裤子；wrap 绑腿；shoe 草鞋 */
