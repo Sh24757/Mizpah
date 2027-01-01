@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798835444";
+import { touchSet } from "./sync.js?v=1798839838";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();
@@ -711,6 +711,8 @@ export const sfx = {
   coin: ev(() => { if (throttle("coin", 80)) return; tn({ dur: 0.06, f: 1568, vol: 0.03 }); tn({ at: 0.05, dur: 0.12, f: 2093, vol: 0.03 }); }),
   night: ev(() => { ring(147, 1.6, 0.1); nz({ dur: 1.4, f: 300, f1: 900, q: 0.5, vol: 0.06, a: 0.5 }); }),
   rumble: ev((d) => { const dur = Math.min(4, +d || 1); nz({ dur, f: 120, type: "lowpass", vol: 0.28, a: 0.08 }); tn({ dur, f: 48, vol: 0.14, a: 0.1 }); }),
+  /* 碎片落地（debris.js）：木头「嗒」、石头「咯」、铁「叮」，v 多重 0～1。不用 rnd：碎片不动 Math.random */
+  tock: ev((k, v = 0.5) => { const f = (k === "stone" ? 260 : k === "iron" ? 1480 : 520) * (0.86 + v * 0.3); tn({ dur: k === "iron" ? 0.16 : 0.05, f, f1: k === "iron" ? f : f * 0.72, type: k === "iron" ? "sine" : "triangle", vol: (k === "iron" ? 0.03 : 0.07) * v, a: 0.001 }); nz({ dur: 0.025, f: f * (k === "iron" ? 2 : 3.2), q: 1.4, vol: 0.06 * v, a: 0.001 }); }),
   crack: ev(() => { nz({ dur: 0.07, f: 2200, q: 2, vol: 0.2 }); nz({ at: 0.03, dur: 0.3, f: 500, type: "lowpass", vol: 0.25 }); }),
   flash: ev(() => { nz({ dur: 0.5, f: 2000, f1: 6000, type: "highpass", vol: 0.07, a: 0.05 }); ring(1047, 0.6, 0.03); }),
 

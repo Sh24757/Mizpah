@@ -4,7 +4,7 @@
      走：石剑扛在肩上，又沉又慢，一步一个暗红的脚印，慢慢冷成黑的。跑：石剑拖在身后，划出一溜火星，碎石跟着蹦。
    出手、闪避、挨打、强化、恒定的时候马上停；安稳 0.7 秒再开始。旁边 260 以内有对手就不坐下。
    别弄混的（这些有别的意思，小动作一概不碰）：身上裂缝亮多高 = 不动如岩；剑上亮的那段 = 强化还剩几秒；脚边的小石子往上浮 = 大招好了；绕身碎石 = 护盾；白汽从剑上冒 = 后摇。所以这里的碎石是冷的、贴着地蹦一下就落；脚印、地缝又小又暗，地缝只有十几步宽，强化炸开的那道是一整片亮的。 */
-import { glow, rock, palOf } from "./lava-yanxin-fx.js?v=1798835444";
+import { glow, rock, palOf } from "./lava-yanxin-fx.js?v=1798839838";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const fade = (g, a, f) => { if (a <= 0.01) return; const A = g.globalAlpha; g.globalAlpha = A * min(1, a); f(); g.globalAlpha = A; };
 const rnd = (i, s = 0) => { const v = sin(i * 91.7 + s * 47.3 + 2.1) * 43758.5; return v - Math.floor(v); };

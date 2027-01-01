@@ -1,6 +1,6 @@
 // 后端：填了 Firebase 配置就用 Firebase，没填就用浏览器本地的演示模式。
-import { firebaseBooks, demoBooks } from "./books-api.js?v=1798835444";
-import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798835444";
+import { firebaseBooks, demoBooks } from "./books-api.js?v=1798839838";
+import { firebaseConfig, ADMIN_ID } from "./firebase-config.js?v=1798839838";
 
 export function publicStats(p={},full=true){ /* full：带上账号等级和熟练度（Firebase 规则发布了新版才收得下，见 syncProfile） */
   const ids=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"):[];
@@ -558,12 +558,12 @@ async function makeFirebase() {
     async topScores() {
       const q = F.query(F.collection(db, "scores"), F.orderBy("score", "desc"), F.limit(10));
       const snap = await F.getDocs(q);
-      return snap.docs.map((d) => ({...d.data(),tune:undefined,uid:d.id})).filter((r) => r.score > 0); /* 只玩过星夜滑翔的人 score 是 0，不算上榜 */
+      return snap.docs.map((d) => ({...d.data(),tune:undefined,maps:undefined,uid:d.id})).filter((r) => r.score > 0); /* 只玩过星夜滑翔的人 score 是 0，不算上榜 */
     },
     /* 站长改过的价格、数值、文字（tune.js）：存在站长自己那条 scores/{uid} 里，多一格 tune = { v 第几次改, j 全部改动的 JSON }。
        现有规则正好是「谁都能看，每人只能写自己那条」，所以玩家改不了，也不用去控制台发布新规则。
        站长是哪一条：users 里数字账号 = ADMIN_ID 的那个（规则保证别人注册不出这个号），查到以后记在本机，下次少查一回 */
-    async watchTune(cb) {
+    async watchTune(cb, onMaps) { /* onMaps：站长自己摆的地图（own-map.js），存在同一条里的 maps = { v, j }，顺手一起读到 */
       let id = user && user.isAdmin ? user.uid : null;
       if (!id) try { id = localStorage.getItem("msj_boss"); } catch (_) {}
       if (!id) {
@@ -571,7 +571,7 @@ async function makeFirebase() {
         if (s.empty) return; id = s.docs[0].id;
         try { localStorage.setItem("msj_boss", id); } catch (_) {}
       }
-      F.onSnapshot(F.doc(db, "scores", id), (s) => { if (s.exists()) cb(tuneOf(s.data())); }, () => {}); /* 读不到就用默认的（或者上次记在本机的） */
+      F.onSnapshot(F.doc(db, "scores", id), (s) => { if (!s.exists()) return; cb(tuneOf(s.data())); if (onMaps) onMaps((s.data().maps || {}).j); }, () => {}); /* 读不到就用默认的（或者上次记在本机的） */
     },
     /* changes：{ 全名: 新值，null = 恢复默认 }。只动这几项，别的设备刚改的别的项不会被盖掉。返回改完以后的全部 */
     async saveTune(changes) {
@@ -582,6 +582,12 @@ async function makeFirebase() {
         tx.set(ref, { name, score: Number.isSafeInteger(old.score) ? old.score : 0, tune: { v: ((old.tune && old.tune.v) || 0) + 1, j: JSON.stringify(map) } }, { mergeFields: ["name", "score", "tune"] });
         return map;
       });
+    },
+    /* 站长的地图：整份一起存（最多十来张，几万个字）。规则同上：只能写自己那条 */
+    async saveMaps(list) {
+      if (!user || !user.isAdmin) throw new Error("只有站长能改");
+      const ref = F.doc(db, "scores", user.uid), name = user.name, j = JSON.stringify(list);
+      return F.runTransaction(db, async (tx) => { const old = (await tx.get(ref)).data() || {}; tx.set(ref, { name, score: Number.isSafeInteger(old.score) ? old.score : 0, maps: { v: ((old.maps && old.maps.v) || 0) + 1, j } }, { mergeFields: ["name", "score", "maps"] }); return j; });
     },
     /* 星夜滑翔本周最高分：和不死长夜共用 scores/{uid}，多一个 glide = { w20261221: 分数 }，只留这一周的。
        现有规则只要求 score 是整数，所以不用去控制台改规则；没打过不死长夜的人 score 先记 0 */
@@ -877,10 +883,11 @@ function makeDemo() {
     async topScores() {
       return Object.entries(store.get("scores", {})).map(([uid,d])=>({...d,uid})).sort((a, b) => b.score - a.score).slice(0, 10);
     },
-    async watchTune(cb) {
-      const send = () => { const t = store.get("tune", null); if (t) cb(tuneOf({ tune: t })); };
-      send(); addEventListener("storage", (e) => { if (e.key === "msj_tune") send(); });
+    async watchTune(cb, onMaps) {
+      const send = () => { const t = store.get("tune", null); if (t) cb(tuneOf({ tune: t })); }, maps = () => { const t = store.get("maps", null); if (t && onMaps) onMaps(t.j); };
+      send(); maps(); addEventListener("storage", (e) => { if (e.key === "msj_tune") send(); if (e.key === "msj_maps") maps(); });
     },
+    async saveMaps(list) { if (!user || !user.isAdmin) throw new Error("只有站长能改"); const t = store.get("maps", null), j = JSON.stringify(list); store.set("maps", { v: ((t && t.v) || 0) + 1, j }); return j; },
     async saveTune(changes) {
       if (!user || !user.isAdmin) throw new Error("只有站长能改");
       const t = store.get("tune", null), map = mergeTune(tuneOf({ tune: t }), changes);

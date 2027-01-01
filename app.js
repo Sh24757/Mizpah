@@ -1,39 +1,40 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798835444";
-import { settingsCard } from "./settings.js?v=1798835444";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798835444";
-import {avatar} from "./profile.js?v=1798835444";
-import { homeArt, openHeroCard } from "./hero-card.js?v=1798835444";
-import { updateSkinAccess } from "./skins.js?v=1798835444";
-import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798835444";
-import { shopPage } from "./shop.js?v=1798835444";
-import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798835444";
-import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798835444";
-import { updateWishAccess, wishPage } from "./wish.js?v=1798835444";
-import { claimRuns } from "./run-gems.js?v=1798835444";
-import { loadQuests, questPage, questCard, newYearCard, onQuests, questsReady } from "./quests.js?v=1798835444";
-import { openDawn, editMoney } from "./dawn.js?v=1798835444";
-import { initKeybinds } from "./keybinds.js?v=1798835444";
-import { startBackend, ROOMS } from "./backend.js?v=1798835444";
-import { SITE_NAME } from "./firebase-config.js?v=1798835444";
-import { h, toast, fmtTime, modal, hscroll } from "./util.js?v=1798835444";
-import { NEWS, newsRow, newsStrip } from "./news.js?v=1798835444";
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798835444";
-import { createMailbox } from "./lore-mail.js?v=1798835444";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798839838";
+import { settingsCard } from "./settings.js?v=1798839838";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798839838";
+import {avatar} from "./profile.js?v=1798839838";
+import { homeArt, openHeroCard } from "./hero-card.js?v=1798839838";
+import { updateSkinAccess } from "./skins.js?v=1798839838";
+import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798839838";
+import { shopPage } from "./shop.js?v=1798839838";
+import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798839838";
+import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798839838";
+import { updateWishAccess, wishPage } from "./wish.js?v=1798839838";
+import { claimRuns } from "./run-gems.js?v=1798839838";
+import { loadQuests, questPage, questCard, newYearCard, onQuests, questsReady } from "./quests.js?v=1798839838";
+import { openDawn, editMoney } from "./dawn.js?v=1798839838";
+import { initKeybinds } from "./keybinds.js?v=1798839838";
+import { startBackend, ROOMS } from "./backend.js?v=1798839838";
+import { SITE_NAME } from "./firebase-config.js?v=1798839838";
+import { h, toast, fmtTime, modal, hscroll } from "./util.js?v=1798839838";
+import { NEWS, newsRow, newsStrip } from "./news.js?v=1798839838";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798839838";
+import { createMailbox } from "./lore-mail.js?v=1798839838";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1798835444"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1798839838"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1798835444"),
-  arena: () => import("./view-arena.js?v=1798835444"),
-  books: () => import("./view-books.js?v=1798835444"),
-  mini: () => import("./view-minis.js?v=1798835444")
+  game: () => import("./view-game.js?v=1798839838"),
+  arena: () => import("./view-arena.js?v=1798839838"),
+  books: () => import("./view-books.js?v=1798839838"),
+  mini: () => import("./view-minis.js?v=1798839838")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { take, settle, onTune, unlockMatch } from "./tune.js?v=1798835444";
-import { installUiSounds } from "./sfx.js?v=1798835444";
-import { startSync } from "./sync.js?v=1798835444";
-import { STORY_OPEN } from "./switches.js?v=1798835444";
+import { take, settle, onTune, unlockMatch } from "./tune.js?v=1798839838";
+import { takeMaps } from "./own-map.js?v=1798839838";
+import { installUiSounds } from "./sfx.js?v=1798839838";
+import { startSync } from "./sync.js?v=1798839838";
+import { STORY_OPEN } from "./switches.js?v=1798839838";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -49,7 +50,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1798835444");
+    const { mountYouling } = await import("./youling.js?v=1798839838");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -344,21 +345,21 @@ async function route() {
     if (!adminAccess()) { toast("竞技场暂时关闭，先来玩单机吧"); location.replace("#home"); return; }
     $view.replaceChildren();
   }
-  if (top === "tune") { /* 站长编辑（view-tune.js）：只有站长能进；数据库也只收站长写的 */
+  if (top === "tune" || top === "mymap") { /* 站长编辑（view-tune.js）、自己摆地图（view-map.js）：只有站长能进；数据库也只收站长写的 */
     $view.append(h("div", { class: "boot-wait" }, h("span", { class: "boot-dot" }), "加载中…"));
     await Promise.race([api.authKnown, new Promise((ok) => setTimeout(ok, 15000))]);
     if (version !== routeVersion) return;
     if (!api.user?.isAdmin) { toast("这一页只有站长能看"); location.replace("#home"); return; }
-    const { viewTune } = await import("./view-tune.js?v=1798835444");
+    const go = top === "mymap" ? (await import("./view-map.js?v=1798839838")).viewMap : (await import("./view-tune.js?v=1798839838")).viewTune;
     if (version !== routeVersion) return;
     $view.replaceChildren();
-    await viewTune(ctx(), r);
+    await go(ctx(), r);
   }
   else if (isLore(r) && !api.user) $view.append(needLogin("#" + r, "看百科")); // 百科要登录才能看
   else if (top === "story") {
     if (!storyAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1798835444");
+      const { viewStory } = await import("./view-story.js?v=1798839838");
       if (version !== routeVersion || !storyAccess()) return;
       viewStory(ctx());
     }
@@ -426,7 +427,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   document.title = `${SITE_NAME} · 弥斯迦`;
   /* 先画页面，后端（Firebase）在后台连：以前是 await 后端连好才画，第一次打开要等 Firebase 下完，手机上会一直空白 */
   api = startBackend();
-  api.watchTune(take).catch(() => {}); /* 站长改过的价格、数值、文字：读到就换上，读不到照默认的（或者上次的） */
+  api.watchTune(take, takeMaps).catch(() => {}); /* 站长改过的价格、数值、文字：读到就换上，读不到照默认的（或者上次的） */
   onTune(() => { if (/^#?\/?(game|arena|shop|looks|social|wish|quest|lore(-.*)?|era-.*)$/.test(location.hash)) route(); }); /* 正看着价格的页面重画一遍 */
   initKeybinds(api); // 电脑键位：登录后从账号读回来
   api.ready.then((r) => { document.getElementById("demo-bar").hidden = r.mode !== "demo"; });

@@ -1,24 +1,25 @@
-import {avatar} from "./profile.js?v=1798835444";
-import { keyAction } from "./keybinds.js?v=1798835444";
+import {avatar} from "./profile.js?v=1798839838";
+import { keyAction } from "./keybinds.js?v=1798839838";
 // 《不死长夜》页面：介绍 → 选模式 → 全屏战斗（可暂停、退出）
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798835444";
-import { h, toast } from "./util.js?v=1798835444";
-import { touchControls, schemeToggle } from "./controls.js?v=1798835444";
-import { poolOf, allOf } from "./talents.js?v=1798835444";
-import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798835444";
-import { newRun, endRun, noteRun, payRun, peekRun, claimRuns, lootText } from "./run-gems.js?v=1798835444";
-import { questWatch, questOver, questPause, questsReady, onQuests, doneText } from "./quests.js?v=1798835444";
-import { skinToggle, speedToggle } from "./skins.js?v=1798835444";
-import { openDawn } from "./dawn.js?v=1798835444";
-import { pixelToggle, animToggle } from "./pixel.js?v=1798835444";
-import { lungeToggle } from "./settings.js?v=1798835444";
-import { sfxToggle } from "./sfx.js?v=1798835444";
-import { music, musicToggle } from "./night-music.js?v=1798835444";
-import { AID, aidShop, reviveBar, rankHint } from "./gem-aid.js?v=1798835444";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798839838";
+import { h, toast } from "./util.js?v=1798839838";
+import { touchControls, schemeToggle } from "./controls.js?v=1798839838";
+import { poolOf, allOf } from "./talents.js?v=1798839838";
+import { grantXP, talRow, talIcon, KIND_CLASS } from "./progress.js?v=1798839838";
+import { newRun, endRun, noteRun, payRun, peekRun, claimRuns, lootText } from "./run-gems.js?v=1798839838";
+import { questWatch, questOver, questPause, questsReady, onQuests, doneText } from "./quests.js?v=1798839838";
+import { skinToggle, speedToggle } from "./skins.js?v=1798839838";
+import { openDawn } from "./dawn.js?v=1798839838";
+import { pixelToggle, animToggle } from "./pixel.js?v=1798839838";
+import { lungeToggle } from "./settings.js?v=1798839838";
+import { sfxToggle } from "./sfx.js?v=1798839838";
+import { music, musicToggle } from "./night-music.js?v=1798839838";
+import { AID, aidShop, reviveBar, rankHint } from "./gem-aid.js?v=1798839838";
+import { mapFor } from "./own-map.js?v=1798839838";
 /* 打怪引擎 game.js 和选角色界面 charselect.js（连带竞技场的 fighter.js）很大，介绍页用不到：
    进页面先把介绍画出来，同时在后台下它们；点「开始」「角色」时一般已经下好了 */
 let heavy = null;
-const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798835444"), import("./charselect.js?v=1798835444")])
+const loadHeavy = () => (heavy ||= Promise.all([import("./game.js?v=1798839838"), import("./charselect.js?v=1798839838")])
   .then(([g, cs]) => ({ createGame: g.createGame, charButton: cs.charButton, openCharSelect: cs.openCharSelect }))
   .catch((e) => { heavy = null; throw e; }));
 
@@ -124,7 +125,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       }, { owned: ownedList(), title: "选择出战角色", blocked: storyBlocked, note: STORY_NOTE, onBought: loadPlayer }));
     const talBtn = isAdmin() ? h("button", { class: "btn small", style: "margin:-6px 0 14px", onclick: () => pickTalents(c) }, `站长 · 开局带天赋（${adminTal(c).length} 个）›`) : "";
     const curReg = (() => { try { return localStorage.getItem("msj_admin_region") || "old"; } catch (_) { return "old"; } })();
-    const mapSeg = isAdmin() ? h("div", { style: "margin:0 0 14px" }, h("div", { class: "muted", style: "font-size:12px;margin-bottom:4px", text: "站长 · 选地图（玩家只有「原来的街区」）" }),
+    const mapSeg = isAdmin() ? h("div", { style: "margin:0 0 14px" }, h("div", { class: "muted", style: "font-size:12px;margin-bottom:4px", text: "站长 · 选地图（玩家只有「原来的街区」）" }, h("a", { class: "linkish", style: "margin-left:10px", href: "#mymap" }, "自己摆地图 ›")),
       h("div", { class: "seg" }, [["old", "原来的街区"], ["random", "随机"], ["city", "新分城"], ["crypt", "大神殿地宫"], ["castle", "城堡地宫"]].map(([k, n]) =>
         h("button", { class: curReg === k || (k === "castle" && curReg.startsWith("castle")) ? "on" : "", onclick: () => { try { k ? localStorage.setItem("msj_admin_region", k) : localStorage.removeItem("msj_admin_region"); } catch (_) {} draw(); } }, n))),
       curReg.startsWith("castle") ? h("div", { class: "seg", style: "margin-top:6px" }, [["castle", "随机房间"], ["castleT", "主题·新分城"], ["castleC", "主题·地宫"], ...[1, 2, 3, 4, 5, 6].map((i) => ["castle" + i, "第" + i + "关"]), ["castle7", "第7关 遗落王城"]].map(([k, n]) => /* 城堡地宫的六关：指定只玩哪一关 */
@@ -286,7 +287,7 @@ export async function viewGame({ api, $view, setCleanup }, sub) {
       region: (() => { try { return isAdmin() ? new URLSearchParams(location.search).get("region") || localStorage.getItem("msj_admin_region") || "old" : "old"; } catch (_) { return "old"; } })(), /* 玩家只有原来的街区（左右有边界、清完怪过夜）；别的地图只有站长能在选模式页选，或者网址加 ?region=city / crypt / castle */
       extraBless: poolOf(c.id, isAdmin() ? { [c.id]: { lv: 10 } } : player && player.mastery, c.name), /* 天赋：熟练度解锁了的职业、角色天赋，和通用的一起随机出；站长全都有 */
       talents: isAdmin() ? adminTal(c) : undefined, /* 站长开局直接带的天赋 */
-      mode: mode.id,
+      mode: mode.id, mapFor, /* 站长摆的地图：轮到哪一夜就用哪张 */
       bottomSpace: touch() ? 170 : 0,
       startShield: false, extraLife: false,
       onNight: ({ on, fast, skip, boss }) => { /* 右上角两个按钮：什么时候出来、亮不亮 */

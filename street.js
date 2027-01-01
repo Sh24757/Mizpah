@@ -5,7 +5,8 @@
    平台 kind：deck 从下面能跳上去；wall 从旁边挡人；awn 雨棚，跳上去会弹起来。会动的带 move。高度 h 都从地面往上算。
    东西 k：打一下有反应的——bell 大钟、gun 弩炮、fire 火盆、keg 火药桶、crate 木箱、cask 酒桶、grave 墓碑；
            站住一会儿有反应的——shrine 月祠、well 许愿井、idol 守夜石像、mirror 月镜；自己起作用的——spring 月泉、vent 蒸汽口、chest 宝箱、zip 滑索。 */
-import { sfx } from "./sfx.js?v=1798835444";
+import { sfx } from "./sfx.js?v=1798839838";
+import { dot } from "./lights.js?v=1798839838";
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 const F = 100; /* 一层楼 */
@@ -20,7 +21,8 @@ const rect = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 const poly = (g, c, ...p) => { g.fillStyle = c; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
 const disk = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 const line = (g, c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
-const glow = (g, x, y, r, c, a = 0.5) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.slice(0, 7) + "00"); g.save(); g.globalAlpha *= a; g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); };
+let tap = null; /* 房子画在图上之前空跑一遍，顺手记下每盏灯在哪（lights.js 要用） */
+const glow = (g, x, y, r, c, a = 0.5) => { if (tap) tap(x, y, r, c, a); const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.slice(0, 7) + "00"); g.save(); g.globalAlpha *= a; g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); };
 /* 能站的地方：统一一条青色亮边，一眼看得出来 */
 const slab = (g, x, h, w, c = "#59566f", top = "#a0e4e5") => { rect(g, c, x - 2, -h, w + 4, 8); rect(g, "#2d2a44", x, -h + 8, w, 3); rect(g, top, x - 2, -h, w + 4, 2.5); };
 function win(g, T, x, y, w, h, lit) { /* 窗：亮的、黑的 */
@@ -147,33 +149,55 @@ const SETS = [ /* 左半边、右半边各抽几个；打 * 的一定有 */
   { must: ["tree", "windmill", "graves", "shrine", "bridge"], some: ["cottage", "cottage", "ruin", "lift", "market", "gate", "tavern"] }
 ];
 
+/* 摆一个地段：自带的平台、东西放进 plats、items。r 用种子算；N.n 平台编号数到几了 */
+function lotAt(id, x, r, T, plats, items, N) {
+  const b = { r, T, w: 200, x, seed: Math.floor(r() * 1e9), id, arts: [],
+    plat: (px, h, w, kind = "deck", o = {}) => { const pl = { x: x + px, w, h, kind, pid: "p" + N.n++, ...o }; if (o.prize) pl.prize0 = pl.prize = r() < 0.62 ? "heal" : "energy"; plats.push(pl); return pl; },
+    item: (k, px, h, o = {}) => items.push({ k, x: x + px, h, ...o }),
+    art: (fn) => b.arts.push(fn),
+    sail: (cx, h, R, w) => { for (let i = 0; i < 4; i++) plats.push({ x: x + cx, w, h, kind: "deck", pid: "s" + N.n++, move: { k: "sail", cx: x + cx, h, R, a: i * TAU / 4 } }); items.push({ k: "hub", x: x + cx, h, R }); },
+    elev: (px, w, h0, h1) => plats.push({ x: x + px, w, h: h0, kind: "deck", pid: "e" + N.n++, move: { k: "lift", h0, h1, a: r() * 9 } }) };
+  LOTS[id](b); return b;
+}
 /* 拼一条街。r 用种子算，同一夜每次拼出来都一样 */
 export function makeStreet(seed, district) {
   let v = seed >>> 0; const r = () => ((v = Math.imul(v, 1664525) + 1013904223 >>> 0) / 4294967296);
-  const T = THEME[district], set = SETS[district], plats = [], items = [], lots = []; let pid = 0;
+  const T = THEME[district], set = SETS[district], plats = [], items = [], lots = [], N = { n: 0 };
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const list = shuffle([...set.must, ...shuffle([...set.some]).slice(0, 5)]); for (let i = 1; i < list.length; i++) if (list[i] === list[i - 1]) { const j = (i + 3) % list.length; [list[i], list[j]] = [list[j], list[i]]; }
   list.splice(Math.floor(list.length / 2), 0, "plaza");
   let x = 150; const gaps = [];
   for (const id of list) {
-    const b = { r, T, w: 200, x, seed: Math.floor(r() * 1e9), id, arts: [],
-      plat: (px, h, w, kind = "deck", o = {}) => { const pl = { x: x + px, w, h, kind, pid: "p" + pid++, ...o }; if (o.prize) pl.prize0 = pl.prize = r() < 0.62 ? "heal" : "energy"; plats.push(pl); return pl; },
-      item: (k, px, h, o = {}) => items.push({ k, x: x + px, h, ...o }),
-      art: (fn) => b.arts.push(fn),
-      sail: (cx, h, R, w) => { for (let i = 0; i < 4; i++) plats.push({ x: x + cx, w, h, kind: "deck", pid: "s" + pid++, move: { k: "sail", cx: x + cx, h, R, a: i * TAU / 4 } }); items.push({ k: "hub", x: x + cx, h, R }); },
-      elev: (px, w, h0, h1) => plats.push({ x: x + px, w, h: h0, kind: "deck", pid: "e" + pid++, move: { k: "lift", h0, h1, a: r() * 9 } }) };
-    LOTS[id](b); lots.push(b); if (id === "plaza") lots.home = x + b.w / 2;
+    const b = lotAt(id, x, r, T, plats, items, N); lots.push(b); if (id === "plaza") lots.home = x + b.w / 2;
     x += b.w; const gap = 90 + r() * 60; gaps.push(x + gap / 2); x += gap;
   }
   const W = Math.max(5200, Math.round(x + 60));
   /* 地段之间的空当：火盆、断墙、火药桶、木箱、许愿井、石像、月镜 */
-  const small = shuffle(["well", "idol", "fire", "fire", "fire", "keg", "wall", "wall", "wall", "keg"]); gaps.forEach((gx, i) => { const k = small[i % small.length]; if (k === "wall") plats.push({ x: gx - 24, w: 48, h: 58, kind: "wall", pid: "w" + pid++ }); else items.push({ k, x: gx, h: 0 }); });
+  const small = shuffle(["well", "idol", "fire", "fire", "fire", "keg", "wall", "wall", "wall", "keg"]); gaps.forEach((gx, i) => { const k = small[i % small.length]; if (k === "wall") plats.push({ x: gx - 24, w: 48, h: 58, kind: "wall", pid: "w" + N.n++ }); else items.push({ k, x: gx, h: 0 }); });
   items.push({ k: "mirror", x: 84, h: 0, to: W - 84 }, { k: "mirror", x: W - 84, h: 0, to: 84 });
   for (const q of items) { if (q.k === "zip") { const x1 = clamp(q.x + (q.from || 0) + q.dx, 120, W - 120); if (q.from) q.x += q.from; if (Math.abs(x1 - q.x) < 240) q.off = true; q.x1 = x1; } }
   /* 火盆至少三盏、最多六盏，不够的摆到屋顶上 */
   { const roofs = shuffle(plats.filter((p) => p.kind === "deck" && !p.move && !p.crumb && p.h >= 90 && p.w >= 90 && !items.some((q) => q.h === p.h && q.x > p.x && q.x < p.x + p.w))); while (items.filter((q) => q.k === "fire").length < 6 && roofs.length) { const p = roofs.pop(); items.push({ k: "fire", x: p.x + 20 + r() * (p.w - 40), h: p.h }); } }
   plats.sort((a, b) => b.h - a.h);
   return { W, district, seed, T, plats, items: items.filter((q) => !q.off), lots, home: lots.home || W / 2, yards: lots.filter((b) => b.yard).map((b) => [b.x + b.yard[0], b.x + b.yard[1]]) };
+}
+
+/* 站长自己摆的街（own-map.js 的一张图，已经 clean 过）→ 跟 makeStreet 一样的东西，能直接打。
+   keep：编辑页来回拖的时候，房子的画接着用上一次的，不用每动一下重画 */
+const LOOSE = { crate: 1, cask: 1, keg: 1, chest: 1, vent: 1, zip: 1 }; /* 「自带的东西」关掉时拿走的 */
+export function ownStreet(m, keep) {
+  const T = THEME[m.d], plats = [], items = [], lots = [], N = { n: 0 }, W = m.W;
+  for (const q of m.L) {
+    let v = q.s >>> 0; const r = () => ((v = Math.imul(v, 1664525) + 1013904223 >>> 0) / 4294967296), at = items.length, b = lotAt(q.k, q.x, r, T, plats, items, N); b.key = q.k + "|" + q.s + "|" + m.d; b.own = q;
+    if (q.bare) items.splice(at, Infinity, ...items.slice(at).filter((k) => !LOOSE[k.k])); const old = keep && keep.get(b.key); if (old) Object.assign(b, old); lots.push(b);
+  }
+  for (const q of items) if (q.k === "zip") { const x1 = clamp(q.x + (q.from || 0) + q.dx, 60, W - 60); if (q.from) q.x += q.from; if (Math.abs(x1 - q.x) < 200) q.off = true; q.x1 = x1; }
+  for (const q of m.P) { const pl = { x: q.x, w: q.w, h: q.h, kind: q.k === "awn" || q.k === "wall" ? q.k : "deck", pid: "o" + N.n++, own: q }; if (q.k === "crumb") pl.crumb = 1; if (q.k === "lift") { pl.h = 14; pl.move = { k: "lift", h0: 14, h1: q.h, a: q.x % 13, top: q.h + 90 }; } if (q.k === "deck") pl.legs = !q.bare; if (q.prize) pl.prize0 = pl.prize = q.prize; plats.push(pl); }
+  /* 放在半空的东西：落到正下方最近的一层 */
+  const still = plats.filter((p) => !p.move && !p.crumb), base = (x, h) => still.reduce((a, p) => (p.h <= h + 8 && p.h > a && x > p.x - 4 && x < p.x + p.w + 4 ? p.h : a), 0);
+  for (const q of m.I) items.push({ ...q, h: base(q.x, q.h), lit: q.on ? true : undefined, own: q }); const M = items.filter((q) => q.k === "mirror"); if (M.length === 2) { M[0].to = M[1].x; M[1].to = M[0].x; }
+  plats.sort((a, b) => b.h - a.h);
+  return { W, district: m.d, seed: 1, T, plats, items: items.filter((q) => !q.off), lots, home: m.home, name: m.name, yards: lots.filter((b) => b.yard).map((b) => [b.x + b.yard[0], b.x + b.yard[1]]) };
 }
 
 /* ==================== 会动、能互动的部分 ==================== */
@@ -184,6 +208,7 @@ export function streetKit(A) {
   const buff = { atk: 0, spd: 0, regen: 0 };
   const STAND = { shrine: 1, well: 1.1, idol: 1, mirror: 0.75 };
   const HIT = { bell: [40, 58], gun: [48, 60], fire: [22, 60], keg: [20, 44], crate: [18, 34], cask: [18, 40], grave: [18, 46] };
+  const SMASH = { crate: 1, cask: 1, grave: 1, keg: 1 };
   const NAME = { shrine: "月祠", well: "许愿井", idol: "守夜石像", mirror: "月镜", bell: "大钟", gun: "弩炮" };
 
   function begin() { bolts = []; waves = []; ally = null; was = null; buff.atk = buff.spd = buff.regen = 0; P().zip = null; }
@@ -198,7 +223,7 @@ export function streetKit(A) {
 
   /* ---------- 打到东西 ---------- */
   function hit(x0, x1, y0, y1, seen) {
-    if (!me()) return 0; let n = 0;
+    if (!me()) return 0; let n = 0; if (A.bits) A.bits.push(x0, x1, y0, y1, P().face, 0.5);
     for (const q of me().items) {
       const box = HIT[q.k]; if (!box || q.gone > 0 || q.cd > 0 || (seen && seen.has(q))) continue;
       const bot = G() - q.h + (q.k === "bell" ? 34 : 0), top = bot - box[1]; if (q.x + box[0] < x0 || q.x - box[0] > x1 || bot < y0 || top > y1) continue;
@@ -206,13 +231,15 @@ export function streetKit(A) {
     }
     return n;
   }
-  function struck(q) {
+  /* 怪被打飞撞上箱子、酒桶、墓碑：撞碎；撞上火药桶：点着 */
+  function bumped() { for (const f of S().foes) { if (!(f.st === "hurt" || (f.st === "dead" && f.t < 0.5)) || Math.abs(f.vx) < 190 || f.under) continue; for (const q of me().items) { if (!SMASH[q.k] || q.gone > 0 || q.fuse > 0) continue; const y = G() - q.h; if (Math.abs(f.x - q.x) < f.w * 0.5 + 15 && f.y > y - 46 && f.y - f.h < y) { q.hp = 1; q.shake = 0.18; struck(q, Math.sign(f.vx), 1.15); } } } }
+  function struck(q, dir = P().face, pow = 1) {
     const p = P(), y = G() - q.h;
     if (q.k === "bell") { q.cd = 45; q.ring = 1.6; sfx.round(); A.shake(10); waves.push({ x: q.x, y: y - 10, t: 0 }); A.text(q.x, y - 96, "钟响了 · 怪都晕住了", "#ffe08a", true); for (const f of alive()) if (Math.abs(f.x - q.x) < 1300) A.stun(f, 2.8); }
     else if (q.k === "gun") { q.cd = 9; q.kick = 0.4; const d = p.face; bolts.push({ x: q.x + d * 40, y: y - 40, d, seen: new Set() }); sfx.shoot("ximeng", "big"); A.shake(8); A.burst(q.x + d * 50, y - 40, "#ffe0b0", 14, 260); }
     else if (q.k === "fire") { if (q.lit) return; q.lit = true; A.burst(q.x, y - 46, "#ffb35c", 22, 240); sfx.spell("nu"); const all = me().items.filter((o) => o.k === "fire"), n = all.filter((o) => o.lit).length; if (n < all.length) A.text(q.x, y - 78, `火盆 ${n}/${all.length}`, "#ffcf8a"); else { const g = A.GEM(20 + 6 * S().night); A.gem(g); A.points(18); p.hp = Math.min(p.max, p.hp + p.max * 0.3); A.text(p.x, p.y - 140, "火盆全亮了", "#ffe08a", true); A.text(p.x, p.y - 112, `+${g}◆  天赋进度 +18`, "#ffcf8a"); sfx.bless(); } }
     else if (q.k === "keg") { if (!(q.fuse > 0)) { q.fuse = 0.65; sfx.gain(0.5).aim(); } }
-    else { q.hp = (q.hp ?? (q.k === "grave" ? 2 : 1)) - 1; A.burst(q.x, y - 18, q.k === "grave" ? "#8d97ad" : "#a07850", 8, 170); if (q.hp > 0) return; q.gone = 150; q.hp = undefined; A.burst(q.x, y - 18, q.k === "grave" ? "#8d97ad" : "#a07850", 16, 240); sfx.gain(0.6).crack();
+    else { q.hp = (q.hp ?? (q.k === "grave" ? 2 : 1)) - 1; A.burst(q.x, y - 18, q.k === "grave" ? "#8d97ad" : "#a07850", 8, 170); if (q.hp > 0) return; q.gone = 150; q.hp = undefined; A.burst(q.x, y - 18, q.k === "grave" ? "#8d97ad" : "#a07850", 16, 240); if (A.bits) A.bits.smash(q.k, q.x, y, dir, pow); sfx.gain(0.6).crack();
       if (q.k === "grave" && Math.random() < 0.3) { const f = A.spawn(Math.random() < 0.5 ? "walker" : "wisp", q.x); f.y = f.fly ? G() - 60 : G(); f.free = true; if (!f.fly) A.rise(f); A.text(q.x, y - 60, "惊动了什么", "#c8b4ff"); } else loot(q, q.k === "grave" ? 3 : 1); }
   }
   /* 射手自动瞄：附近没怪的时候，瞄看得见的钟、火盆、箱子 */
@@ -237,7 +264,7 @@ export function streetKit(A) {
     for (const pl of M.plats) {
       if (pl.move) { const m = pl.move; let nx = pl.x, nh = pl.h; if (m.k === "sail") { const a = t * 0.42 + m.a; nx = m.cx + Math.cos(a) * m.R - pl.w / 2; nh = m.h + Math.sin(a) * m.R; } else { const u = ((t + m.a) % 13) / 13, e = u < 0.36 ? u / 0.36 : u < 0.5 ? 1 : u < 0.86 ? 1 - (u - 0.5) / 0.36 : 0, k = e * e * (3 - 2 * e); nh = m.h0 + (m.h1 - m.h0) * k; }
         const dx = nx - pl.x, dh = nh - pl.h; for (const e of riders) if (e.ground && Math.abs(G() - pl.h - e.y) < 2.5 && e.x > pl.x - 6 && e.x < pl.x + pl.w + 6) { e.x += dx; e.y = Math.min(G(), e.y - dh); } pl.x = nx; pl.h = nh; }
-      if (pl.crumb) { if (pl.h < -999) { pl.back -= dt; if (pl.back <= 0) { pl.h = pl.h0; pl.crT = 0; } } else { const on = p.ground && Math.abs(G() - pl.h - p.y) < 2 && p.x > pl.x - 6 && p.x < pl.x + pl.w + 6; if (on || pl.crT > 0) { pl.crT = (pl.crT || 0) + dt; if (pl.crT > 0.9) { pl.h0 = pl.h; pl.h = -9999; pl.back = 5; A.burst(pl.x + pl.w / 2, G() - pl.h0, "#8a6a44", 18, 200); sfx.gain(0.4).crack(); } } } }
+      if (pl.crumb) { if (pl.h < -999) { pl.back -= dt; if (pl.back <= 0) { pl.h = pl.h0; pl.crT = 0; } } else { const on = p.ground && Math.abs(G() - pl.h - p.y) < 2 && p.x > pl.x - 6 && p.x < pl.x + pl.w + 6; if (on || pl.crT > 0) { pl.crT = (pl.crT || 0) + dt; if (pl.crT > 0.9) { pl.h0 = pl.h; pl.h = -9999; pl.back = 5; A.burst(pl.x + pl.w / 2, G() - pl.h0, "#8a6a44", 18, 200); if (A.bits) A.bits.boards(pl.x, G() - pl.h0, pl.w); sfx.gain(0.4).crack(); } } } }
       if (pl.prize0 && !pl.prize) { pl.backT = (pl.backT ?? 80) - dt; if (pl.backT <= 0) { pl.backT = 80; pl.prize = pl.prize0; s.collected.delete(pl.pid); } }
       if (pl.squash > 0) pl.squash -= dt;
     }
@@ -256,12 +283,13 @@ export function streetKit(A) {
       if (STAND[q.k]) { if (near && calm && !(q.cd > 0) && !(q.awake > 0)) { q.hold = (q.hold || 0) + dt; if (q.hold >= STAND[q.k]) use(q); } else q.hold = Math.max(0, (q.hold || 0) - dt * 2); if (q.awake > 0) q.awake -= dt; }
       else if (q.k === "spring") { q.full = Math.min(1, (q.full ?? 1) + dt / 110); if (dx < 62 && Math.abs(p.y - y) < 30 && p.hp < p.max && q.full > 0 && p.hp > 0 && !s.over) { const v = Math.min(p.max * 0.07 * dt, p.max - p.hp); p.hp += v; q.full = Math.max(0, q.full - v / (p.max * 0.4)); if (Math.random() < 0.3) A.burst(p.x + rnd(-14, 14), p.y - rnd(10, 60), "#9ff0d0", 1, 60); } }
       else if (q.k === "vent") { q.t = (q.t ?? rnd(0, 4)) + dt; const k = q.t % 5.2; q.blow = k > 4; if (q.blow) { if (Math.random() < 0.8) s.parts.push({ x: q.x + rnd(-16, 16), y: y - 4, vx: rnd(-20, 20), vy: -rnd(320, 620), g: 0, life: 0.45, col: Math.random() < 0.5 ? "#e8e2ee" : "#c9c0d6", r: 5 }); if (dx < 30 && p.y > y - 120 && p.vy > -500 && p.st !== "dodge" && p.hp > 0) { p.vy = -900; p.ground = false; p.jumps = 1; if (p.st === "idle" || p.st === "run") p.st = "jump"; } for (const f of alive()) if (Math.abs(f.x - q.x) < 34 && !f.fly && f.y > y - 60 && f.ground && f.type !== "boss") { f.vy = -760; f.ground = false; A.zap(f, Math.max(6, f.maxHp * (f.elite ? 0.05 : 0.16)), { col: "#ffe0c0" }); } } }
-      else if (q.k === "keg" && q.fuse > 0) { q.fuse -= dt; if (Math.random() < 0.7) A.burst(q.x, y - 40, "#ffd27a", 1, 120); if (q.fuse <= 0) { q.gone = 55; A.foes().blast(q.x, y - 24, 158, 0, { col: "#ffb35c", foe: 0.45 }); for (const f of alive()) if (Math.abs(f.x - q.x) < 158 && Math.abs(f.y - f.h / 2 - y + 24) < 180) A.zap(f, A.ATK() * 5, { col: "#ffd27a" }); if (Math.abs(p.x - q.x) < 110 && Math.abs(p.y - y) < 120) A.hurt(A.dmg(11), q.x); for (const o of M.items) if (o !== q && o.k === "keg" && !(o.gone > 0) && !(o.fuse > 0) && Math.abs(o.x - q.x) < 190 && Math.abs(o.h - q.h) < 130) o.fuse = 0.22; } }
+      else if (q.k === "keg" && q.fuse > 0) { q.fuse -= dt; if (Math.random() < 0.7) A.burst(q.x, y - 40, "#ffd27a", 1, 120); if (q.fuse <= 0) { q.gone = 55; A.foes().blast(q.x, y - 24, 158, 0, { col: "#ffb35c", foe: 0.45 }); if (A.bits) A.bits.smash("keg", q.x, y, q.x > p.x ? 1 : -1); for (const f of alive()) if (Math.abs(f.x - q.x) < 158 && Math.abs(f.y - f.h / 2 - y + 24) < 180) A.zap(f, A.ATK() * 5, { col: "#ffd27a" }); if (Math.abs(p.x - q.x) < 110 && Math.abs(p.y - y) < 120) A.hurt(A.dmg(11), q.x); for (const o of M.items) if (o !== q && o.k === "keg" && !(o.gone > 0) && !(o.fuse > 0) && Math.abs(o.x - q.x) < 190 && Math.abs(o.h - q.h) < 130) o.fuse = 0.22; } }
       else if (q.k === "chest" && !q.open && dx < 34 && Math.abs(p.y - y) < 6 && p.ground) { q.open = true; const g = A.GEM(10 + 3 * s.night); A.gem(g); A.points(9); p.hp = Math.min(p.max, p.hp + 15); A.gainEn(20); A.burst(q.x, y - 20, "#ffe08a", 24, 260); A.text(p.x, p.y - 120, `宝箱 · +${g}◆  天赋进度 +9`, "#ffe08a", true); sfx.bless(); }
       else if (q.k === "zip" && !p.zip && !(q.cd > 0) && p.hp > 0 && dx < 30 && Math.abs(p.y - y) < 60 && p.st !== "dodge" && Math.sign(q.x1 - q.x) === (p.vx > 40 ? 1 : p.vx < -40 ? -1 : 0)) { const y1 = G() - q.h1; p.zip = { q, k: 0, x0: q.x, y0: y - 92, x1: q.x1, y1: y1 - 92, d: Math.sign(q.x1 - q.x), L: Math.hypot(q.x1 - q.x, q.h1 - q.h) }; p.vy = 0; p.ground = false; if (p.st === "idle" || p.st === "run") p.st = "jump"; sfx.dash(A.id); }
       else if (q.k === "sparks" && Math.random() < dt * 9) s.parts.push({ x: q.x + rnd(-12, 12), y: y - 10, vx: rnd(-50, 70), vy: -rnd(60, 190), g: 120, life: rnd(0.4, 0.9), col: Math.random() < 0.5 ? "#ffb35c" : "#ff7a3c", r: 3 });
       if (q.k === "fire" && q.lit) for (const f of s.foes) if (f.st !== "dead" && Math.abs(f.x - q.x) < 130 && Math.abs(f.y - y) < 130) f.slowT = Math.max(f.slowT || 0, 0.12);
     }
+    bumped();
     for (const b of bolts) { b.x += b.d * 1150 * dt; for (const f of alive()) if (!b.seen.has(f) && Math.abs(f.x - b.x) < f.w / 2 + 40 && f.y > b.y - 34 && f.y - f.h < b.y + 34) { b.seen.add(f); A.zap(f, A.ATK() * 7 + f.maxHp * (f.elite || f.type === "boss" ? 0.04 : 0.2), { col: "#ffe0b0", kb: 420, up: 170, dir: b.d }); } if (Math.random() < 0.8) A.burst(b.x - b.d * 40, b.y, "#ffe0b0", 1, 90); }
     bolts = bolts.filter((b) => b.x > -80 && b.x < A.WORLD() + 80);
     for (const w of waves) w.t += dt; waves = waves.filter((w) => w.t < 1.3);
@@ -283,12 +311,31 @@ export function streetKit(A) {
       moveTo: hit, lineTo: hit, arc: hit, arcTo: (a, b2, c, d) => { hit(a, b2); hit(c, d); }, ellipse: (x, y, a, c) => hit(x, y, Math.max(a, c)), quadraticCurveTo: (a, b2, c, d) => { hit(a, b2); hit(c, d); }, bezierCurveTo: (...p) => { for (let i = 0; i < 6; i += 2) hit(p[i], p[i + 1]); },
       fillRect: (x, y, w, h) => { hit(x, y); hit(x + w, y); hit(x, y + h); hit(x + w, y + h); }, fillText: (s, x, y) => hit(x, y, 46), createLinearGradient: () => ({ addColorStop: noop }), createRadialGradient: () => ({ addColorStop: noop }), measureText: () => ({ width: 20 }),
     }; on.rect = on.strokeRect = on.roundRect = on.fillRect; on.strokeText = on.fillText;
-    paint(b, new Proxy(on, { get: (t, k) => t[k] || noop, set: () => true })); return Math.min(660, Math.ceil(-top) + 10);
+    b.lamps = []; tap = (x, y, r, c, a) => b.lamps.push([m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f, r, c, a]);
+    try { paint(b, new Proxy(on, { get: (t, k) => t[k] || noop, set: () => true })); } finally { tap = null; } return Math.min(660, Math.ceil(-top) + 10);
   }
   function paint(b, g) { let v = b.seed >>> 0; const r = () => ((v = Math.imul(v, 1664525) + 1013904223 >>> 0) / 4294967296); for (const fn of b.arts) fn(g, r); }
   function sprite(b) { /* 一个地段的画，第一次看到时画好存着 */
     if (b.cv) return b; const top = tall(b), sc = Math.min(window.devicePixelRatio || 1, 1.5), cv = document.createElement("canvas"); cv.width = Math.ceil((b.w + PAD * 2) * sc); cv.height = Math.ceil(top * sc); const g = cv.getContext("2d"); g.scale(sc, sc); g.translate(PAD, cv.height / sc); g.lineCap = "round"; g.lineJoin = "round";
     paint(b, g); b.cv = cv; b.top = cv.height / sc; return b;
+  }
+  /* ---------- 灯光（lights.js）---------- 房子自己的灯（窗、灯笼）不会动：先合成一张小光图（一格 = LQ 个单位），每帧贴一次就行 */
+  const LQ = 6, LPAD = 210;
+  function halo(b) {
+    if (b.lit) return b.lit; sprite(b); const cv = document.createElement("canvas"); cv.width = Math.ceil((b.w + LPAD * 2) / LQ); cv.height = Math.ceil((b.top + LPAD * 2) / LQ); const g = cv.getContext("2d"); g.scale(1 / LQ, 1 / LQ); g.translate(LPAD, LPAD + b.top); g.globalCompositeOperation = "screen";
+    for (const [x, y, r, c, a] of b.lamps) { const R = Math.min(210, r * 3.2); g.globalAlpha = Math.min(0.5, a * 0.72); g.drawImage(dot(c.slice(0, 7)), x - R, y - R, R * 2, R * 2); } return b.lit = cv;
+  }
+  const inView = (cam, W, pad) => (me() ? me().lots.filter((b) => b.x + b.w > cam - pad && b.x < cam + W + pad) : []);
+  const lamps = (g, cam, W) => { g.globalAlpha = 1; for (const b of inView(cam, W, LPAD + 20)) { const c = halo(b); g.drawImage(c, b.x - LPAD, G() - b.top - LPAD, c.width * LQ, c.height * LQ); } };
+  const walls = (g, cam, W) => { for (const b of inView(cam, W, 60)) { sprite(b); g.drawImage(b.cv, b.x - PAD, G() - b.top, b.w + PAD * 2, b.top); } };
+  function lights(add, time, wob) { /* 街上会亮的东西 */
+    if (!me()) return; for (const q of me().items) { const y = G() - q.h, off = q.cd > 0;
+      if (q.k === "fire") { if (q.lit) add(q.x, y - 62, 400, "#ffa858", 0.68 * wob(q.x, time), 1.25); }
+      else if (q.k === "lamp" || q.k === "lantern") add(q.x, y - (q.k === "lamp" ? 104 : 46), q.k === "lamp" ? 300 : 210, q.c || me().T.glow, 0.6 + 0.02 * Math.sin(time * 3 + q.x), 1.2);
+      else if (q.k === "clock") add(q.x, y, 210, "#ffe6b0", 0.36); else if (q.k === "shrine") { if (!off) add(q.x, y - 66, 210, "#fff0c4", 0.42, 0.8); } else if (q.k === "well") { if (!off) add(q.x, y - 36, 130, "#9fe7ff", 0.32); }
+      else if (q.k === "mirror") add(q.x, y - 52, 200, "#bcd2ff", off ? 0.15 : 0.4); else if (q.k === "spring") add(q.x, y - 40, 260, "#8ff0d0", 0.4 * (q.full ?? 1)); else if (q.k === "chest") { if (!q.open) add(q.x, y - 20, 130, "#ffe08a", 0.28); }
+      else if (q.k === "keg") { if (q.fuse > 0 && !(q.gone > 0)) add(q.x, y - 44, 170, "#ffd27a", 0.5 + 0.4 * Math.sin(time * 50), 0.5); } else if (q.k === "sparks") add(q.x, y - 10, 230, "#ff8a4a", 0.46 * wob(q.x, time), 0.8); }
+    if (ally) add(ally.x, ally.y - 50, 190, "#bfe0ff", 0.45); for (const b of bolts) add(b.x, b.y, 220, "#ffe0b0", 0.8); for (const w of waves) add(w.x, w.y, 420, "#ffe9b0", 0.9 * (1 - w.t / 1.3));
   }
   let backCv = null, backKey = "";
   function backRow(T, district) { /* 后面那一排黑乎乎的房子，跟着镜头慢慢移 */
@@ -308,8 +355,9 @@ export function streetKit(A) {
       if (!see(pl.x, pl.w) || pl.h < -999) continue;
       if (pl.kind === "awn") { const [a, c] = pl.c || T.cloth, sq = pl.squash > 0 ? Math.sin(pl.squash / 0.3 * Math.PI) * 9 : 0, n = Math.round(pl.w / 18), k = pl.w / n; for (let i = 0; i < n; i++) { const x = pl.x + i * k; poly(g, i % 2 ? c : a, x + 5, -pl.h + sq, x + k + 5 * (i < n - 1 ? 1 : -1), -pl.h + sq, x + k, -pl.h + 20 + sq * 0.5, x, -pl.h + 20 + sq * 0.5); g.beginPath(); g.arc(x + k / 2, -pl.h + 20 + sq * 0.5, k / 2, 0, Math.PI); g.fill(); } rect(g, "#ffd9ec", pl.x, -pl.h + sq - 2, pl.w, 3); }
       else if (pl.kind === "wall") { rect(g, T.stone, pl.x, -pl.h, pl.w, pl.h); for (let b = 8; b < pl.h; b += 12) { rect(g, T.wall, pl.x, -pl.h + b, pl.w, 2); rect(g, T.wall, pl.x + (b % 24 < 12 ? 13 : 32), -pl.h + b, 2, 11); } rect(g, "#b47855", pl.x + 2, -pl.h, 4, pl.h); rect(g, "#b47855", pl.x + pl.w - 6, -pl.h, 4, pl.h); rect(g, "#59566f", pl.x - 2, -pl.h, pl.w + 4, 7); rect(g, "#ffca7b", pl.x - 2, -pl.h, pl.w + 4, 2.5); }
-      else if (pl.move) { if (pl.move.k === "lift") { line(g, "#6b5f8a", 2, pl.x + 6, -pl.h, pl.x + pl.w / 2, -388); line(g, "#6b5f8a", 2, pl.x + pl.w - 6, -pl.h, pl.x + pl.w / 2, -388); } slab(g, pl.x, pl.h, pl.w, "#7a5f3c", "#ffe08a"); }
+      else if (pl.move) { if (pl.move.k === "lift") { const top = pl.move.top || 388; if (pl.own) { const cx = pl.x + pl.w / 2; rect(g, "#1f1c38", cx - 3, -top, 6, top); rect(g, "#4b4468", cx - 20, -top - 6, 40, 7); disk(g, cx, -top, 6, "#8a83a0"); } line(g, "#6b5f8a", 2, pl.x + 6, -pl.h, pl.x + pl.w / 2, -top); line(g, "#6b5f8a", 2, pl.x + pl.w - 6, -pl.h, pl.x + pl.w / 2, -top); } slab(g, pl.x, pl.h, pl.w, "#7a5f3c", "#ffe08a"); }
       else if (pl.crumb) { const j = pl.crT > 0 ? Math.sin(time * 70) * 2 : 0; rect(g, "#6b5238", pl.x + j, -pl.h, pl.w, 9); for (let a = pl.x + 8; a < pl.x + pl.w - 4; a += 17) rect(g, "#3b2c1e", a + j, -pl.h + 2, 2, 7); rect(g, "#e0b080", pl.x + j, -pl.h, pl.w, 2.5); }
+      else if (pl.own) { if (pl.legs) scaffold(g, pl.x, pl.w, pl.h); else for (const s of [14, pl.w - 20]) poly(g, "#4b4468", pl.x + s, -pl.h + 8, pl.x + s + 6, -pl.h + 8, pl.x + s + 3, -pl.h + 20); slab(g, pl.x, pl.h, pl.w); } /* 自己摆的木板：有架子、没架子 */
       if (pl.prize) { g.save(); g.translate(pl.x + pl.w / 2, -pl.h); icon(g, pl.prize, time); g.restore(); }
     }
     for (const q of M.items) if (see(q.x - 90, 180) || q.k === "zip") { g.save(); g.translate(q.x + (q.shake > 0 ? Math.sin(time * 90) * 2.5 : 0), -q.h); thing(g, q, T, time); g.restore(); }
@@ -325,6 +373,7 @@ export function streetKit(A) {
     else if (q.k === "clock") { glow(g, 0, 0, 70, "#ffe6b0", 0.35); disk(g, 0, 0, 40, "#3a3350"); disk(g, 0, 0, 35, "#f6e7c4"); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; line(g, "#5a4a3a", i % 3 ? 1.6 : 3.4, Math.cos(a) * 28, Math.sin(a) * 28, Math.cos(a) * 33, Math.sin(a) * 33); } const u = A.clock(), a = u * TAU - Math.PI / 2, b = u * 12 * TAU - Math.PI / 2; line(g, "#2a2030", 5, 0, 0, Math.cos(a) * 18, Math.sin(a) * 18); line(g, "#2a2030", 3, 0, 0, Math.cos(b) * 27, Math.sin(b) * 27); disk(g, 0, 0, 3.6, "#a33b3b"); }
     else if (q.k === "gun") { const d = P().x < q.x + 200 && P().x > q.x - 200 ? P().face : 1, k = q.kick > 0 ? q.kick * 26 : 0; rect(g, "#4a3828", -18, -20, 36, 20); rect(g, "#6b5238", -22, -24, 44, 6); g.save(); g.translate(0, -38); g.scale(d, 1); g.translate(-k, 0); rect(g, "#6b5238", -34, -5, 78, 10); g.strokeStyle = "#9aa7bd"; g.lineWidth = 6; g.beginPath(); g.moveTo(16, -32); g.quadraticCurveTo(46, 0, 16, 32); g.stroke(); line(g, "#efe3c4", 2, 16, -32, off ? 20 : -22, 0, 16, 32); if (!off) { line(g, "#d9c9a3", 5, -22, 0, 52, 0); poly(g, "#f2f6ff", 68, 0, 48, -9, 48, 9); } g.restore(); }
     else if (q.k === "fire") { if (q.lit) glow(g, 0, -56, 105 + Math.sin(time * 9 + q.x) * 6, "#ffb35c", 0.55); line(g, "#4a4458", 5, -13, 0, -5, -34); line(g, "#4a4458", 5, 13, 0, 5, -34); poly(g, "#6c6680", -20, -46, 20, -46, 12, -30, -12, -30); rect(g, "#8a83a0", -22, -49, 44, 5); if (q.lit) { flame(g, -7, -48, 24, time, 1); flame(g, 8, -48, 22, time, 4); flame(g, 0, -48, 36, time, 2); } else for (let i = 0; i < 3; i++) rect(g, "#5a4430", -12 + i * 9, -53, 7, 5); }
+    else if (q.k === "lamp" || q.k === "lantern") { const c = q.c || T.glow, up = q.k === "lamp" ? 104 : 46; q.up = up; rect(g, "#2a2844", -2.5, -up + 8, 5, up - 8); rect(g, "#3a3658", -9, -5, 18, 5); if (q.k === "lamp") rect(g, "#2a2844", -11, -up + 7, 22, 4); glow(g, 0, -up, 46, c, 0.5); poly(g, "#4a3b34", -10, -up - 13, 0, -up - 20, 10, -up - 13); g.fillStyle = c; g.beginPath(); g.ellipse(0, -up, 9, 12, 0, 0, 7); g.fill(); g.fillStyle = "#fff8e0"; g.beginPath(); g.ellipse(-1, -up + 1, 4, 7, 0, 0, 7); g.fill(); rect(g, "#4a3b34", -7, -up + 10, 14, 3); }
     else if (q.k === "keg") { if (q.gone > 0) return; const hot = q.fuse > 0 && Math.sin(time * 50) > 0; g.fillStyle = hot ? "#ff8a5c" : "#8a3a30"; g.beginPath(); g.ellipse(0, -20, 17, 21, 0, 0, 7); g.fill(); rect(g, "#4a4458", -17, -31, 34, 4); rect(g, "#4a4458", -17, -13, 34, 4); poly(g, "#ffd27a", 0, -28, 6, -17, -6, -17); line(g, "#d9c9a3", 2.4, 0, -40, 5, -47); if (q.fuse > 0) disk(g, 5, -48, 4, "#fff0b0"); }
     else if (q.k === "crate") { if (q.gone > 0) return; rect(g, "#6e5640", -16, -32, 32, 32); g.strokeStyle = "#3e2e20"; g.lineWidth = 3; g.strokeRect(-15, -31, 30, 30); line(g, "#3e2e20", 3, -13, -29, 13, -3); line(g, "#8a6e52", 2, -14, -30, 14, -30); }
     else if (q.k === "cask") { if (q.gone > 0) return; g.fillStyle = "#7a5a3a"; g.beginPath(); g.ellipse(0, -18, 15, 19, 0, 0, 7); g.fill(); rect(g, "#3e2e20", -15, -28, 30, 3.4); rect(g, "#3e2e20", -15, -12, 30, 3.4); disk(g, 0, -20, 3.4, "#3e2e20"); }
@@ -352,6 +401,6 @@ export function streetKit(A) {
     g.restore();
   }
   function hud() { const L = []; if (buff.atk > 0) L.push(["怒", "月怒", buff.atk, "#ffb36b"]); if (buff.spd > 0) L.push(["步", "月步", buff.spd, "#9fe7ff"]); if (buff.regen > 0) L.push(["愈", "月愈", buff.regen, "#9ff0b0"]); return L; }
-  const drop = (st) => { if (st) for (const b of st.lots) if (b.cv) { b.cv.width = b.cv.height = 0; b.cv = null; } }; /* 换一夜：旧图的内存马上还回去（手机上要紧） */
-  return { begin, pre, post, hit, aim, draw, drawBack, drawOver, hud, drop, atk: () => (buff.atk > 0 ? 1.4 : 1), spd: () => (buff.spd > 0 ? 1.3 : 1), quick: () => buff.spd > 0 };
+  const drop = (st) => { if (st) for (const b of st.lots) { if (b.cv) { b.cv.width = b.cv.height = 0; b.cv = null; } if (b.lit) { b.lit.width = b.lit.height = 0; b.lit = null; } } }; /* 换一夜：旧图的内存马上还回去（手机上要紧） */
+  return { begin, pre, post, hit, aim, draw, drawBack, drawOver, hud, drop, lights, lamps, walls, sprite, thing, atk: () => (buff.atk > 0 ? 1.4 : 1), spd: () => (buff.spd > 0 ? 1.3 : 1), quick: () => buff.spd > 0 };
 }
