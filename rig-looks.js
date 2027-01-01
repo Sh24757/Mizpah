@@ -415,7 +415,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
     g.rotate(P.wpn + lean - D); if (P.ws != null && P.ws !== 1) g.scale(1, P.ws); g.translate(0, -18 - ((pose && pose.slide) || 0));
     if (px && L.thin) line(g, C.blade, 2.3, `M0 20L0 ${17 + (ch.bladeLen || 40)}`); /* 细剑在像素里先垫粗一点，不然剑尖会被切没 */
     if (s.flag !== undefined && pose) { pose.pole = s.flag === "hand" ? poleAng(pose) : 0; pose.win = s.win; } /* 霍纳：手里拿的是旗还是刀 */ else if (s.win != null && pose) pose.win = s.win; /* 贝克：枪长了几成 */
-    if (L.weapon) { g.shadowColor = C.glow; g.shadowBlur = s.glow ? 14 : 4; L.weapon(g, C, 18 + (ch.bladeLen || 40), pose, A.an); g.shadowBlur = 0; dot(g, hand, 0, 15.5, 3); } else classicWeapon(g, ch, C, !!s.glow, A.an, P.tail, !!P.stow, pose); g.restore();
+    if (L.weapon) { g.shadowColor = C.glow; g.shadowBlur = s.glow ? 14 : 4; L.weapon(g, C, 18 + (ch.bladeLen || 40), pose, A.an); g.shadowBlur = 0; if (!pose || !pose.plant) dot(g, hand, 0, 15.5, 3); } else classicWeapon(g, ch, C, !!s.glow, A.an, P.tail, !!P.stow, pose); g.restore();
   };
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (L.whole && L.whole(g, C, A)) { g.restore(); return; } /* 整个人换一种画法（「暖绒」闪避时团成羊毛球） */
   L.back(g, C, A); inT(L.backT); if (P.behind && !P.bow) weapon();

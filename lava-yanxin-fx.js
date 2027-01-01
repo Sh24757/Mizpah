@@ -10,7 +10,7 @@
    自己是橙红的，对手是冷的蓝绿火（isFoe：看配色认，改岩心的 colors.cloak 时这里要一起改）。
    接法：lavaBack（怪和对手后面）/ lavaUnder（人后面）/ lavaOver（人前面），看状态自己认；要叫一声的只有「打中」lavaHit。
    东西记在 o.lavafx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798788109";
+import { sfx } from "./sfx.js?v=1798788109"; import { lavaMoves, moves0, dragFx, MOVE_FX } from "./lava-yanxin-moves.js?v=1798788109"; /* 站着、走路、跑步的小动作 */
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, hyp = Math.hypot, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
@@ -131,7 +131,7 @@ export function lavaHit(o, x, y, big = 1, dir = 0) { const a = o.lavafx; if (!a 
 const EMP = 2, CON = 2;
 function tick(o, R) {
   const P = palOf(o.C), s = R.st(); let a = o.lavafx;
-  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.lavafx = { fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, gy: o.y, hp: o.hp, heat: s.bar, full: s.bar >= 0.995, emp: 0, empT: 9, on: false, cut: false, cool: 0, con: 0, conT: 0, conK: 0, conMax: CON, conF: 1, bar: 0, barT: 0, spin: 0, trail: [], walk: 0, still: 0, lost: 0, tip: null, P }; warmUp(P); } /* 第一次、录像拖了进度条：从头记 */
+  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.lavafx = { ...moves0(o.anim), fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, gy: o.y, hp: o.hp, heat: s.bar, full: s.bar >= 0.995, emp: 0, empT: 9, on: false, cut: false, cool: 0, con: 0, conT: 0, conK: 0, conMax: CON, conF: 1, bar: 0, barT: 0, spin: 0, trail: [], walk: 0, still: 0, lost: 0, tip: null, P }; warmUp(P); } /* 第一次、录像拖了进度条：从头记 */
   a.P = P; const dt = clamp(o.anim - a.an, 0, 0.1); a.an = o.anim; if (dt <= 0) return a; for (const q of a.fx) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T);
   const say = (k) => voice(o).lava(k), f = o.face || 1, dx = o.x - a.x, jump = abs(dx) > 60, down = o.st === "ko" || o.st === "dead" || o.hp <= 0, gy = R.floor ? R.floor(o.x, o.y) : o.y, add = (k, T, q) => { const e = { k, T, t: 0, x: o.x, y: o.y, gy, f, s: a.n++ % 9, ...q }; a.fx.push(e); return e; }; a.gy = gy;
   /* 不动如岩 */
@@ -156,22 +156,24 @@ function tick(o, R) {
   if (a.dash) { const q = a.dash; q.cx = o.x; q.cy = o.y - 38; q.gd = q.gd && o.ground; }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("step", 0.5); say("step"); } else if (o.ground && !a.ground && o.st !== "dodge" && a.st !== "plunge") add("land", 0.45); a.jumps = j;
   /* 跑：剑尖拖出来的印子、脚印 */
-  for (const p of a.trail) p.t += dt; a.trail = a.trail.filter((p) => p.t < 0.8); const run = o.ground && !jump && o.st === "run" && abs(dx) > 0.2; if (run) { if (a.tip && a.tip[1] > gy - 12) { const l = a.trail[a.trail.length - 1]; if (!l || abs(a.tip[0] - l.x) > 7) a.trail.push({ x: a.tip[0], y: gy + 2 + (rnd(a.n++, 1) - 0.5) * 2, t: 0, cut: !l || l.run !== a.runN || abs(a.tip[0] - l.x) > 40, run: a.runN }); } a.walk += abs(dx); if (a.walk > 46) { a.walk = 0; add("print", 0.7, { x: o.x + 4 * f }); } } else a.runN = (a.runN | 0) + (a.wasRun ? 1 : 0); a.wasRun = run;
+  for (const p of a.trail) p.t += dt; a.trail = a.trail.filter((p) => p.t < 0.8); const run = o.ground && !jump && o.st === "run" && abs(dx) > 0.2; if (run) { if (a.tip && a.tip[1] > gy - 12) { const l = a.trail[a.trail.length - 1]; if (!l || abs(a.tip[0] - l.x) > 7) a.trail.push({ x: a.tip[0], y: gy + 2 + (rnd(a.n++, 1) - 0.5) * 2, t: 0, cut: !l || l.run !== a.runN || abs(a.tip[0] - l.x) > 40, run: a.runN }); } a.walk += abs(dx); if (a.walk > 46) { a.walk = 0; if (a.run > 0.5) add("print", 0.7, { x: o.x + 4 * f }); } } else a.runN = (a.runN | 0) + (a.wasRun ? 1 : 0); a.wasRun = run;
   /* 站久了，剑尖底下化开一小摊 */
-  if (o.st === "idle" && o.ground && abs(dx) < 1.5 && !jump && !(con > 0)) { a.still += dt; if (a.tip && a.tip[1] > gy - 10) a.pool = [a.tip[0], gy + 2]; } else a.still = max(0, min(a.still, 1.6) - dt * 5);
+  if (o.st === "idle" && o.ground && abs(o.vz || 0) < 12 && abs(dx) < 1.5 && !jump && !(con > 0) && !(a.act && a.act.plant === "back")) { a.still += dt; if (a.tip && a.tip[1] > gy - 10) { if (a.pool && abs(a.pool[0] - a.tip[0]) > 5) a.still = min(a.still, 0.4); a.pool = [a.tip[0], gy + 2]; } } /* 剑挪了地方：重新烫 */ else a.still = max(0, min(a.still, 1.6) - dt * 5);
+  lavaMoves(o, a, s, dt, down, add, say); if (o.rig) o.rig.lava = a;
   a.ground = o.ground; a.x = o.x; a.y = o.y; if (a.fx.length > 50) a.fx.splice(0, a.fx.length - 50); a.st = o.st; return a;
 }
 
-const show = (g, a, q, cam, front) => { g.save(); if (cam) g.translate(-cam, 0); DRAW[q.k](g, q, clamp(q.t / q.T, 0, 1), a.P, a, front); g.restore(); };
+const show = (g, a, q, cam, front) => { g.save(); if (cam) g.translate(-cam, 0); (DRAW[q.k] || MOVE_FX[q.k])(g, q, clamp(q.t / q.T, 0, 1), a.P, a, front); g.restore(); };
 const each = (g, a, L, cam, front) => { for (const k of L) for (const q of a.fx) if (q.k === k) show(g, a, q, cam, front); };
 
 /* 怪和对手都没画的时候先画 */
 export function lavaBack(g, o, cam, R) { const a = tick(o, R); each(g, a, ["slam", "line"], cam, false); if (a.bed) { g.save(); if (cam) g.translate(-cam, 0); bedFx(g, a.bed, a.P, a.an, false); g.restore(); } }
 /* 人画之前 */
 export function lavaUnder(g, o, cam) {
-  const a = o.lavafx; if (!a) return; const x = o.x - cam, y = o.y, P = a.P; a.view = { g, m: g.getTransform(), cam }; each(g, a, ["print", "dash", "husk", "step", "land"], cam);
+  const a = o.lavafx; if (!a) return; const x = o.x - cam, y = o.y, P = a.P; a.view = { g, m: g.getTransform(), cam }; each(g, a, ["foot", "fire", "thud", "print", "dash", "husk", "step", "land"], cam);
   if (a.trail.length > 1) { g.save(); if (cam) g.translate(-cam, 0); for (const [c, w] of [[P.line, 5.2], [P.lava[3], 3.4], [P.lava[0], 3], [P.lava[1], 1.7]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; for (let i = 1; i < a.trail.length; i++) { const p = a.trail[i - 1], q = a.trail[i]; if (q.cut) continue; g.globalAlpha = (1 - seg(p.t, 0.5, 0.8)) * (c === P.lava[0] || c === P.lava[1] ? 1 - seg(p.t, 0.08, 0.55) : 1); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); } } g.restore(); }
   if (a.still > 0.5 && a.pool) { const u = out(seg(a.still, 0.5, 1.6)), X = a.pool[0] - cam, w = 15 * u; fade(g, u, () => { for (const [c, k] of [[P.line, 1.2], [P.lava[3], 1], [P.lava[0], 0.8], [P.lava[1], 0.5]]) { g.fillStyle = c; g.beginPath(); g.ellipse(X, a.pool[1], w * k, w * 0.24 * k, 0, 0, TAU); g.fill(); } }); }
+  if (o.hp > 0) { g.save(); if (cam) g.translate(-cam, 0); dragFx(g, a, o, P); g.restore(); } each(g, a, ["hop"], cam);
   if (o.hp > 0) { if (a.heat > 0.05) glow(g, P.glow, x, y - 40, 46 + 16 * a.heat, a.full ? 0.62 + 0.1 * sin(a.an * 5) : 0.3 * a.heat); if (a.emp > 0 || a.on) glow(g, P.lava[1], a.tip ? a.tip[0] - cam : x, a.tip ? a.tip[1] : y - 20, 34, 0.7); }
   if (o.en >= 100 && o.hp > 0 && !(a.con > 0)) for (let i = 0; i < 5; i++) { const u = (a.an * 0.42 + i / 5) % 1, X = x + [-34, 27, -17, 38, 8][i], b = i % 2 ? 1 : -1; rock(g, P, X + 2 * sin(a.an * 2 + i), o.y - 34 * u, 4.6 + (i % 3) * 0.9, a.an * b + i, min(1, u * 5) * (1 - seg(u, 0.7, 1)), i); } /* 大招好了：小石子浮起来 */
   if (a.bar > 0) shards(g, a, x, y, false);
@@ -183,7 +185,7 @@ export function lavaOver(g, o, cam) {
   const a = o.lavafx; if (!a) return; const x = o.x - cam, y = o.y, P = a.P; if (a.bar > 0) shards(g, a, x, y, true);
   if (a.emp > 0 && a.tip) for (let i = 0; i < 2; i++) { const u = (a.an * 1.5 + i / 2) % 1, h = max(0, a.gy - a.tip[1]); if (h > 6) blob(g, P, a.tip[0] - cam + (i ? 3 : -2), min(a.gy - 1, a.tip[1] + h * u * u), 3.2, 1 - u ** 4, D, 2); }
   if (a.cool > 0 && a.tip) for (let i = 0; i < 6; i++) { const u = (a.an * 0.9 + i / 6) % 1; puff(g, P, lerp(x, a.tip[0] - cam, 0.55 + 0.45 * (i % 2)) + 7 * sin(u * 5 + i * 2), a.tip[1] - 10 - 52 * u, 7 + 12 * u, 0.72 * sin(PI * u) * min(1, a.cool * 4)); } /* 后摇：剑在冒汽，汽停了就能动 */
-  if (a.bed) { g.save(); if (cam) g.translate(-cam, 0); bedFx(g, a.bed, P, a.an, true); g.restore(); } each(g, a, ["slam", "line"], cam, true); each(g, a, ["heat", "full", "chip", "drop", "burst", "hit"], cam);
+  if (a.bed) { g.save(); if (cam) g.translate(-cam, 0); bedFx(g, a.bed, P, a.an, true); g.restore(); } each(g, a, ["slam", "line"], cam, true); each(g, a, ["crumb", "ember", "breath", "heat", "full", "chip", "drop", "burst", "hit"], cam);
 }
 /* 剑尖在世界里的哪（lava-yanxin.js 画剑的时候叫）：挨打闪白时人画在另一张小图上，那一帧不记 */
 export function noteTip(a, g, ty) { const v = a && a.view; if (!v || v.g !== g) return; const m = v.m, n = g.getTransform(), X = n.c * ty + n.e, Y = n.d * ty + n.f, det = m.a * m.d - m.b * m.c; if (!det) return; const dx = X - m.e, dy = Y - m.f; a.tip = [(dx * m.d - dy * m.c) / det + v.cam, (dy * m.a - dx * m.b) / det]; }

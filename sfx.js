@@ -412,6 +412,23 @@ function magma(k) {
   else if (k === "dash") { rub(0, 0.24, 300, 1000, 0.18); for (let i = 0; i < 4; i++) clack(0.05 + i * 0.05, 0.07, 1000); }
   else if (k === "step") { clack(0, 0.13, 900); low(0, 0.11, 150, 70, 0.12); bub(0.04, 0.05); }
   else if (k === "slam") { low(0, 0.36, 100, 34, 0.26); rub(0, 0.36, 1200, 160, 0.28); for (let i = 0; i < 6; i++) clack(0.05 + i * 0.03, 0.08); hiss(0.2, 0.5, 0.05); }
+  /* 小动作，都很轻（lava-yanxin-moves.js） */
+  else if (k === "yawn") { tn({ dur: 0.95, f: 118, f1: 82, type: "sawtooth", lp: 420, vol: 0.05, a: 0.3, vib: [4, 3] }); nz({ dur: 0.9, f: 500, f1: 900, type: "lowpass", vol: 0.035, a: 0.45 }); }
+  else if (k === "breath") { nz({ dur: 0.7, f: 1500, f1: 420, type: "lowpass", vol: 0.06, a: 0.1 }); tn({ dur: 0.4, f: 96, f1: 70, vol: 0.03, a: 0.06 }); }
+  else if (k === "plant") { low(0, 0.16, 120, 52, 0.1); clack(0, 0.07, 800); rub(0.02, 0.12, 600, 200, 0.07); }
+  else if (k === "pat") { rub(0, 0.06, 900, 300, 0.1); for (let i = 0; i < 3; i++) clack(0.12 + i * 0.07, 0.03, 1900 - i * 200); }
+  else if (k === "scratch") { nz({ dur: 0.07, f: 1500, f1: 1000, q: 1.2, vol: 0.035, a: 0.02 }); nz({ at: 0.1, dur: 0.06, f: 1100, f1: 1500, q: 1.2, vol: 0.03, a: 0.02 }); }
+  else if (k === "ember") { nz({ dur: 0.04, f: 3800, q: 1.6, vol: 0.03, a: 0.001 }); hiss(0.5, 0.18, 0.018); }
+  else if (k === "stomp") { low(0, 0.22, 110, 42, 0.16); rub(0, 0.16, 800, 200, 0.12); for (let i = 0; i < 4; i++) clack(0.05 + i * 0.04, 0.045, 1000); hiss(0.14, 0.3, 0.025); }
+  else if (k === "sit") { low(0, 0.13, 96, 50, 0.08); rub(0, 0.14, 500, 200, 0.07); }
+  else if (k === "fire") { for (let i = 0; i < 3; i++) nz({ at: rnd(0, 0.6), dur: 0.02, f: rnd(2200, 4200), q: 2, vol: 0.018, a: 0.001 }); rub(0, 0.5, 260, 360, 0.018); }
+  else if (k === "snap") { nz({ dur: 0.05, f: 1700, f1: 700, q: 1, vol: 0.07, a: 0.001 }); hiss(0.03, 0.35, 0.03); }
+  else if (/^toss/.test(k)) { tn({ dur: 0.05, f: k[4] === "1" ? 210 : 250, f1: 150, type: "triangle", vol: 0.035, a: 0.002 }); nz({ dur: 0.03, f: 900, q: 0.8, vol: 0.025, a: 0.002 }); }
+  else if (k === "blow") nz({ dur: 0.3, f: 1900, f1: 1100, q: 0.5, vol: 0.04, a: 0.06 });
+  else if (k === "bite") { nz({ dur: 0.07, f: 800, f1: 400, type: "lowpass", vol: 0.09, a: 0.004 }); tn({ dur: 0.06, f: 160, f1: 110, vol: 0.04, a: 0.003 }); }
+  else if (k === "chew") nz({ dur: 0.05, f: 480, f1: 700, type: "lowpass", vol: 0.045, a: 0.012 });
+  else if (/^foot/.test(k)) { low(0, 0.13, k[4] === "1" ? 92 : 84, 44, 0.09); rub(0, 0.08, 500, 200, 0.05); hiss(0.05, 0.2, 0.01); }
+  else if (k === "drag") { nz({ dur: 0.2, f: rnd(1700, 2300), f1: 1300, q: 1.8, vol: 0.04, a: 0.03 }); low(0, 0.09, 100, 50, 0.07); clack(0.07, 0.03, 1500); }
   else { low(0.05, 0.8, 90, 40, 0.14); hiss(0.2, 1.4, 0.08); for (let i = 0; i < 6; i++) clack(0.45 + i * 0.11, 0.05, 1100 - i * 60); }
 }
 /* 「追星」：hit 星星敲一下、thump 第三箭、one / two 点亮第一、第二颗、sign 星座连上、step1–3 踩星星（越踩越高）、dash 闪避、slam 落地、lit1–6 蓄力的星星一颗颗亮、full 蓄满、howl 松手狼嚎、bite 狼咬中、hot 记仇变红、out 倒下 */
