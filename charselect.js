@@ -1,17 +1,17 @@
-import { loadIllustrated } from "./illustrated.js?v=1798788109";
+import { loadIllustrated } from "./illustrated.js?v=1798829619";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798788109";
-import { h, toast } from "./util.js?v=1798788109";
-import { sfx } from "./sfx.js?v=1798788109";
-import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798788109";
-import { Fighter } from "./fighter.js?v=1798788109";
-import { duelStats } from "./duel-tank.js?v=1798788109";
-import { skinQuest, claimNow, gotText } from "./quests.js?v=1798788109";
-import { classRow } from "./hero-card.js?v=1798788109";
-import { heroNews } from "./news.js?v=1798788109";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798788109";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798829619";
+import { h, toast } from "./util.js?v=1798829619";
+import { sfx } from "./sfx.js?v=1798829619";
+import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798829619";
+import { Fighter } from "./fighter.js?v=1798829619";
+import { duelStats } from "./duel-tank.js?v=1798829619";
+import { skinQuest, claimNow, gotText } from "./quests.js?v=1798829619";
+import { classRow } from "./hero-card.js?v=1798829619";
+import { heroNews } from "./news.js?v=1798829619";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag } from "./skins.js?v=1798829619";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -34,7 +34,7 @@ export function makePreview(canvas, size) {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
     if (f.notch && skinOf(c) === "voyage") f.notch.n = 5; /* 「远航」：预览里升满帆，不然看不到船帆 */
     f.name = ""; f.inv = 0; step = 0; t = 0; zoom = (SKIN_INFO[skinOf(c)].zoom || 1) * (c.notch ? 0.9 : c.lance ? 0.86 : 1); side = SKIN_INFO[skinOf(c)].side || (c.notch ? 6 : c.lance ? -18 : 0); /* 霍纳背上插着旗、贝克的枪长：缩一点，别顶到边 */ /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
-    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); stroll = ["yuanxiao", "peddler", "koi", "star"].includes(skinOf(c)); /* 「元宵」「货郎」「锦鲤」「追星」：站着、走路、跑步都有小动作，先演一遍再出招 */
+    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); stroll = ["yuanxiao", "peddler", "koi", "star", "lava"].includes(skinOf(c)); /* 「元宵」「货郎」「锦鲤」「追星」「熔岩」：站着、走路、跑步都有小动作，先演一遍再出招 */
   };
   const scale = size.k || Math.min(1.8, H / 120);
   function loop(ts) {
@@ -45,7 +45,7 @@ export function makePreview(canvas, size) {
     if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招 */
       const go = t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = t < 6.4 ? 0.45 : 1;
       if (t > 8.5 && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > 10.8) { t = 0; step = 0; f.x = W / 2; }
-      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.yxfx) for (const q of f.yxfx.fx) q.x -= d; if (f.pdfx) for (const q of f.pdfx.fx) q.x -= d; if (f.koifx) for (const q of f.koifx.fx) q.x -= d; if (f.starfx) for (const q of f.starfx.fx) q.x -= d; } else if (t < 8.4) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
+      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.yxfx) for (const q of f.yxfx.fx) q.x -= d; if (f.pdfx) for (const q of f.pdfx.fx) q.x -= d; if (f.koifx) for (const q of f.koifx.fx) q.x -= d; if (f.starfx) for (const q of f.starfx.fx) q.x -= d; if (f.lavafx) for (const q of [...f.lavafx.fx, ...f.lavafx.trail]) q.x -= d; } else if (t < 8.4) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
     } else {
     // 手绘皮肤先示范跑步，再接各角色原有的出招展示。
     if (t > 1.2 && step === 0) { f.press("attack", true); step = 1; }

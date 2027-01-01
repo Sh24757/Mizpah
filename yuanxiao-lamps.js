@@ -2,8 +2,8 @@
    人的样子在 yuanxiao-feier.js，特效和小动作在 yuanxiao-feier-fx.js，两边都从这里拿。画图的小工具跟「远航」共用（voyage-ship.js）。
    羊花灯是竹骨糊纸的老式花灯：看得见竹骨，里头透着火。跟「暖绒」的小绵羊、「守岁」的铜羊脸不是一种东西，别改成毛茸茸的。
    说明一律用块注释。 */
-import { shade } from "./hair.js?v=1798788109";
-import { pic, glow, fill, line, dot, seg } from "./voyage-ship.js?v=1798788109";
+import { shade } from "./hair.js?v=1798829619";
+import { pic, glow, fill, line, dot, seg } from "./voyage-ship.js?v=1798829619";
 export { pic, glow, fill, line, dot, seg };
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, abs = Math.abs, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };

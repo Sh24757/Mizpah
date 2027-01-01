@@ -2,12 +2,12 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb, sabreHip, poleAng, lantern } from "./classic.js?v=1798788109";
-import { drawHelmet } from "./moves.js?v=1798788109";
-import { holdFx } from "./holds.js?v=1798788109";
-import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade, locks, beard, longEar, hat, spiral, ximengBrow, oldBrow } from "./hair.js?v=1798788109";
-import { drawFlag, drawPole } from "./huona-flag.js?v=1798788109";
-import { drawSpear, bridgeMark } from "./beike-spear.js?v=1798788109";
+import { classicWeapon, palmOrb, sabreHip, poleAng, lantern } from "./classic.js?v=1798829619";
+import { drawHelmet } from "./moves.js?v=1798829619";
+import { holdFx } from "./holds.js?v=1798829619";
+import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade, locks, beard, longEar, hat, spiral, ximengBrow, oldBrow } from "./hair.js?v=1798829619";
+import { drawFlag, drawPole } from "./huona-flag.js?v=1798829619";
+import { drawSpear, bridgeMark } from "./beike-spear.js?v=1798829619";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -415,7 +415,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
     g.rotate(P.wpn + lean - D); if (P.ws != null && P.ws !== 1) g.scale(1, P.ws); g.translate(0, -18 - ((pose && pose.slide) || 0));
     if (px && L.thin) line(g, C.blade, 2.3, `M0 20L0 ${17 + (ch.bladeLen || 40)}`); /* 细剑在像素里先垫粗一点，不然剑尖会被切没 */
     if (s.flag !== undefined && pose) { pose.pole = s.flag === "hand" ? poleAng(pose) : 0; pose.win = s.win; } /* 霍纳：手里拿的是旗还是刀 */ else if (s.win != null && pose) pose.win = s.win; /* 贝克：枪长了几成 */
-    if (L.weapon) { g.shadowColor = C.glow; g.shadowBlur = s.glow ? 14 : 4; L.weapon(g, C, 18 + (ch.bladeLen || 40), pose, A.an); g.shadowBlur = 0; dot(g, hand, 0, 15.5, 3); } else classicWeapon(g, ch, C, !!s.glow, A.an, P.tail, !!P.stow, pose); g.restore();
+    if (L.weapon) { g.shadowColor = C.glow; g.shadowBlur = s.glow ? 14 : 4; L.weapon(g, C, 18 + (ch.bladeLen || 40), pose, A.an); g.shadowBlur = 0; if (!pose || !pose.plant) dot(g, hand, 0, 15.5, 3); } else classicWeapon(g, ch, C, !!s.glow, A.an, P.tail, !!P.stow, pose); g.restore();
   };
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (L.whole && L.whole(g, C, A)) { g.restore(); return; } /* 整个人换一种画法（「暖绒」闪避时团成羊毛球） */
   L.back(g, C, A); inT(L.backT); if (P.behind && !P.bow) weapon();

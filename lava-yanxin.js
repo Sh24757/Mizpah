@@ -4,9 +4,9 @@
    裂缝从脚往上亮：at(g, 哪条, 粗细, th)，不动如岩到 th 就亮（腿 0.1、腰 0.3、肩 0.55、头 0.8），满了整个人的石头都透红。
    表情都收着：平时会眨眼；出手眉头压下来、咬牙；条满了眼里的火大一点、更倔；挨打咬牙眯眼；倒下闭眼。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 lava-yanxin-fx.js。 */
-import { addLooks, fill, line, dot, shaded, cloth, seg, skirt, cape, face, SHADE } from "./rig-looks.js?v=1798788109";
-import { wisps, shade, ear, spiral, YANXIN_LOCKS as LOCKS, YANXIN_BEARD as BEARD } from "./hair.js?v=1798788109";
-import { palOf, glow, pic, noteTip } from "./lava-yanxin-fx.js?v=1798788109";
+import { addLooks, fill, line, dot, shaded, cloth, seg, skirt, cape, face, SHADE } from "./rig-looks.js?v=1798829619";
+import { wisps, shade, ear, spiral, YANXIN_LOCKS as LOCKS, YANXIN_BEARD as BEARD } from "./hair.js?v=1798829619";
+import { palOf, glow, pic, noteTip } from "./lava-yanxin-fx.js?v=1798829619"; import { lavaHold } from "./lava-yanxin-moves.js?v=1798829619"; /* 小动作 */
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v));
 let S = { P: palOf(null), an: 0, h: 0, full: 0, emp: 0, on: false, cool: 0, ready: false, a: null, R: null }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */
@@ -28,19 +28,23 @@ const hairPic = (P, part, hot) => pic("yhair" + part + P.id + hot, 48, 46, 5, (g
 /* ---------- 脸 ----------
    眼睛、眉毛的位置和粗细跟他平滑版那张一样（STERN 眼皮、一道粗直眉）。只加：眼里一点火、颧骨上一道裂纹、下巴映着一点火光 */
 function visage(g, C, A, P) {
-  const s = A.s, st = s.st, down = st === "ko" || st === "dead", ouch = st === "hurt" || st === "stun", act = st === "attack" || st === "plunge" || S.emp > 0, mad = S.full > 0.5 && !down && !ouch, bl = (S.an + 1.1) % 4.4, blink = !act && bl < 0.13, open = down || ouch || blink ? 0 : s.eyes != null ? s.eyes : 1, x = 8.6, y = -67, ink = "#1b1520", brow = shade(P.hair[2], "#0c0709", 0.35);
+  const s = A.s, st = s.st, down = st === "ko" || st === "dead", ouch = st === "hurt" || st === "stun", act = st === "attack" || st === "plunge" || S.emp > 0, mad = S.full > 0.5 && !down && !ouch, bl = (S.an + 1.1) % 4.4, blink = !act && bl < 0.13, calm = S.a && st === "idle", mood = calm ? S.a.mood : null, wince = ouch || mood === "hot", open = down || wince || blink || mood === "yawn" || mood === "rest" || mood === "chew" ? 0 : s.eyes != null ? s.eyes : 1, x = 8.6 + (calm ? S.a.look * 0.8 : 0), y = -67 + (calm ? S.a.lookY * 0.7 : 0), ink = "#1b1520", brow = shade(P.hair[2], "#0c0709", 0.35);
   g.save(); g.beginPath(); g.arc(2, -67, 11, 0, 7); g.clip(); fill(g, shade(C.skin, "#5a2a26", 0.24), "M-10 -74Q2 -70.6 14 -73.2L14 -82L-10 -82Z"); g.globalAlpha *= 0.16 + 0.2 * S.h; fill(g, P.lava[0], "M-2 -66Q6 -61.4 14 -63.6L14 -52L-4 -52Z"); g.restore();
   const crack = "M1.6 -69.6L3.4 -67.4L2.6 -65.6L4.6 -63.6"; line(g, shade(C.skin, "#5a1e18", 0.62), 1.7, crack); line(g, down ? P.lava[3] : P.lava[0], 0.95, crack); if (!down) line(g, P.lava[2], 0.4 + 0.25 * S.h, crack);
-  if (open < 0.35) line(g, ink, 1.4, ouch ? `M${x - 2.6} ${y - 0.7}L${x + 0.4} ${y + 0.5}L${x - 2} ${y + 1.5}` : `M${x - 2.4} ${y + 0.6}Q${x} ${y + 1.8} ${x + 2.2} ${y + 0.5}`);
+  if (open < 0.35) line(g, ink, 1.4, mood === "chew" ? `M${x - 2.4} ${y + 1}Q${x} ${y - 1.3} ${x + 2.3} ${y + 0.9}` : wince ? `M${x - 2.6} ${y - 0.7}L${x + 0.4} ${y + 0.5}L${x - 2} ${y + 1.5}` : `M${x - 2.4} ${y + 0.6}Q${x} ${y + 1.8} ${x + 2.2} ${y + 0.5}`);
   else {
     const w = 1.8, h = 2.4 * min(1, open), b = act || mad ? 0.3 : 0.5, f = act || mad ? -0.06 : 0.06, ab = Math.asin(b), af = Math.asin(f), p = [x - w * cos(ab), y - h * b], q = [x + w * cos(af), y - h * f]; /* 眼皮：往鼻子那边斜，跟平滑版一样 */
     if (mad) glow(g, P.lava[0], x, y + 0.4, 6, 0.55); g.save(); g.beginPath(); g.ellipse(x, y, w, h, 0, -af, PI + ab); g.closePath(); g.fillStyle = ink; g.fill(); g.clip(); g.fillStyle = P.lava[0]; g.beginPath(); g.ellipse(x + 0.1, y + h * 0.66, w * 0.86, h * (mad ? 0.72 : 0.5), 0, 0, 7); g.fill(); dot(g, P.lava[1], x + 0.3, y + h * 0.62, mad ? 1.15 : 0.8); g.restore(); dot(g, mad ? P.lava[2] : "#ffffff", x + 0.55, y + 0.35, 0.62);
     g.strokeStyle = ink; g.lineWidth = 1.05; g.beginPath(); g.moveTo(p[0] - 0.5, p[1] - 0.1); g.lineTo(q[0] + 0.3, q[1]); g.stroke();
   }
-  const by = ouch ? -0.3 : act ? 0.95 : mad ? 0.7 : down ? -0.5 : 0, bt = ouch ? -0.9 : act || mad ? 0.55 : down ? -0.7 : 0; line(g, brow, 2.3, `M4.6 ${-71.4 + by - bt}L12.2 ${-70 + by + bt * 0.5}`);
+  const by = mood === "yawn" ? -1.3 : mood === "hot" ? 0.2 : mood === "smile" || mood === "chew" ? -0.5 : ouch ? -0.3 : act ? 0.95 : mad ? 0.7 : down ? -0.5 : 0, bt = mood === "yawn" || mood === "hot" ? -0.8 : mood === "smile" || mood === "chew" ? -0.3 : ouch ? -0.9 : act || mad ? 0.55 : down ? -0.7 : 0; line(g, brow, 2.3, `M4.6 ${-71.4 + by - bt}L12.2 ${-70 + by + bt * 0.5}`);
 }
 const beardPic = (P, hot) => pic("ybeard" + P.id + hot, 26, 26, 5, (g) => { g.translate(9, 73); const H = P.hair, G = g.createLinearGradient(2, -64, 9, -50.6), e = [0.62, 0.45, 0.25][hot]; line(g, P.line, 1.6, BEARD[0]); G.addColorStop(0, H[0]); G.addColorStop(e, H[0]); G.addColorStop(e + (1 - e) * 0.6, shade(H[0], P.lava[0], 0.75)); G.addColorStop(1, P.lava[1]); g.fillStyle = G; g.fill(new Path2D(BEARD[0])); g.globalAlpha = 0.45; fill(g, H[2], BEARD[1]); g.globalAlpha = 1; wisps(g, H[1], 0.9, "M4.6 -61Q3.4 -57 5.4 -53.4M0.6 -62Q1 -58.4 3 -56"); line(g, P.lava[0], 0.9, "M9 -55.4Q8.6 -53.8 9.4 -52.4M5.4 -55.6L6.4 -53"); });
-function mouth(g, s, P) { const st = s.st, grit = st === "attack" || st === "plunge" || st === "hurt" || st === "stun"; if (grit) { fill(g, "#2a1114", "M7.4 -59.2L12.6 -59.6L12.9 -57.2L8 -56.7Z"); fill(g, "#f2e6d6", "M8 -58.7L12.3 -59L12.5 -57.6L8.4 -57.2Z"); line(g, "#8a6a60", 0.5, "M9.6 -58.8L9.8 -57.4M11.1 -58.9L11.2 -57.5"); } else line(g, shade("#e0a184", P.lava[0], 0.12), 1.2, st === "ko" || st === "dead" ? "M8 -57.4Q10 -57.8 12.2 -57.5" : S.full > 0.5 ? "M7.8 -57.3Q10 -58 12.6 -57.2" : "M7.8 -57.8Q10 -56.8 12.4 -58"); }
+function mouth(g, s, P) { const st = s.st, mood = S.a && st === "idle" ? S.a.mood : null, c = mood && S.a.act, lip = shade("#e0a184", P.lava[0], 0.12); /* 小动作的嘴：打哈欠、烫着了、吹、咬、嚼、笑 */
+  if (mood === "yawn" || mood === "bite" || mood === "blow") { const k = mood === "yawn" ? 0.25 + 0.75 * (c ? c.open || 0 : 0) : mood === "bite" ? 0.7 : 0.16, w = mood === "blow" ? 1.2 : 2.5; fill(g, "#2a1114", `M${10.8 - w} -57.4Q${10.8 - w} ${-58.4 - 1.4 * k} 11 ${-58.6 - 1.4 * k}Q${10.8 + w} ${-58.4 - 1.4 * k} ${10.8 + w} -57.2Q${10.8 + w} ${-56 + 3.6 * k} 10.8 ${-56 + 4 * k}Q${10.8 - w} ${-56 + 3.6 * k} ${10.8 - w} -57.4Z`); if (mood === "yawn" && k > 0.5) { dot(g, P.lava[0], 10.9, -55 + 2 * k, 1.5); line(g, "#f2e6d6", 0.9, `M9.3 ${-58.6 - 0.9 * k}L12.4 ${-58.7 - 0.9 * k}`); } return; }
+  if (mood === "chew") { const u = sin(S.an * 13); line(g, lip, 1.4, `M8.2 ${-57.2 + 0.5 * u}Q10.4 ${-56.4 - 0.5 * u} 12.6 ${-57.6 + 0.3 * u}`); dot(g, shade("#e6b388", "#c0604a", 0.35), 6.2, -60.6, 1.5); return; } if (mood === "smile" || mood === "rest") return void line(g, lip, 1.3, "M7.6 -58.2Q10 -55.9 12.7 -58.5");
+  if (mood === "hot") { fill(g, "#2a1114", "M7.6 -58.6L12.6 -59L12.4 -56.6Q10 -55.6 8 -56.4Z"); line(g, "#f2e6d6", 0.9, "M8.2 -58.2L12.2 -58.5"); return; }
+  const grit = st === "attack" || st === "plunge" || st === "hurt" || st === "stun"; if (grit) { fill(g, "#2a1114", "M7.4 -59.2L12.6 -59.6L12.9 -57.2L8 -56.7Z"); fill(g, "#f2e6d6", "M8 -58.7L12.3 -59L12.5 -57.6L8.4 -57.2Z"); line(g, "#8a6a60", 0.5, "M9.6 -58.8L9.8 -57.4M11.1 -58.9L11.2 -57.5"); } else line(g, shade("#e0a184", P.lava[0], 0.12), 1.2, st === "ko" || st === "dead" ? "M8 -57.4Q10 -57.8 12.2 -57.5" : S.full > 0.5 ? "M7.8 -57.3Q10 -58 12.6 -57.2" : "M7.8 -57.8Q10 -56.8 12.4 -58"); }
 
 /* 石披肩：一块块火山石，块跟块之间是缝 */
 const SHAWL = "M-16.6 -44.8L-17.6 -54L-12 -60.6L-6 -56.4L1 -52.6L8 -53.6L14.6 -58L18 -52.4L16.6 -45.6L10.4 -41.2L3.4 -45.4L-4.6 -40.8L-11.4 -45.6Z", BACK = "M-17 -45L-18 -55L-13 -62L-4 -64.4L4 -60L4 -46Z", PLATE = "M-11 5L-12 -3L-6.6 -9L4.2 -8L8.4 -1.2L6.4 5.8L-2.2 7.8Z";
@@ -54,9 +58,9 @@ addLooks({
     },
     backT(g) { line(g, S.P.line, 2.6, BACK); fill(g, S.R[2], BACK); fill(g, SHADE, "M-17 -45L-18 -55L-13 -62L-9 -62.8L-11 -46Z"); at(g, "M-13 -61.6L-11 -54L-13.4 -49M-3.6 -63.6L-5.6 -57", 1.4, 0.6); },
     skirt(g, C, A) {
-      const P = S.P, R = S.R; skirt(g, A, P.line, { len: 15.4, out: 4, x0: -15.4, x1: 17, shade: false }); const K = skirt(g, A, P.cloth, { len: 14, out: 3, x0: -14.5, x1: 16, trim: [S.h > 0.1 ? P.lava[0] : P.lava[3], 2.2], folds: [0.3] }), q = (t, k) => K.at(t, k), pt = (L) => "M" + L.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L");
+      const P = S.P, R = S.R; const sit = S.a && A.s.st === "idle" ? S.a.sit : 0, sh = 1 - 0.62 * sit; /* 坐下的时候下摆堆在腿上，不拖到地底下 */ skirt(g, A, P.line, { len: 15.4 * sh, out: 4, x0: -15.4, x1: 17, shade: false }); const K = skirt(g, A, P.cloth, { len: 14 * sh, out: 3, x0: -14.5, x1: 16, trim: [S.h > 0.1 ? P.lava[0] : P.lava[3], 2.2], folds: [0.3] }), q = (t, k) => K.at(t, k), pt = (L) => "M" + L.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L");
       g.fillStyle = R[2]; for (const [t0, t1] of [[0.02, 0.2], [0.22, 0.4]]) { const L = [q(t0, 0.05), q(t1, 0.05), q(t1, 0.62), q((t0 + t1) / 2, 0.8), q(t0, 0.6)]; g.beginPath(); L.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.fill(); } /* 腰后面两片石板 */ const z = pt([q(0.21, 0.08), q(0.19, 0.4), q(0.23, 0.66), q(0.2, 0.95)]); { const A0 = g.globalAlpha, k = clamp((S.h - 0.1) / 0.16, 0, 1); g.strokeStyle = P.line; g.lineWidth = 2.6; const p2 = new Path2D(z); g.stroke(p2); for (const [c, w, o] of [[P.lava[3], 1.4, 1], [P.lava[0], 1.7, k], [P.lava[1], 0.9, k]]) if (o > 0.02) { g.globalAlpha = A0 * o; g.strokeStyle = c; g.lineWidth = w; g.stroke(p2); } g.globalAlpha = A0; }
-      const mid = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], tail = (t0, t1, k, c, c2) => { const a = q(t0, 0), b = q(t1, 0), d = q(t1 + 0.03, k), e = q(t0 - 0.02, k * 0.94); g.beginPath(); for (const p of [a, b, d, [(d[0] + e[0]) / 2, (d[1] + e[1]) / 2 - 2.6], e]) p === a ? g.moveTo(...p) : g.lineTo(...p); g.closePath(); g.strokeStyle = P.line; g.lineWidth = 1.6; g.stroke(); g.fillStyle = c; g.fill(); seg(g, c2, 1.2, mid(a, b, 0.6), mid(e, d, 0.62)); };
+      const mid = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], tail = (t0, t1, k, c, c2) => { k *= 1 - 0.1 * sit; const a = q(t0, 0), b = q(t1, 0), d = q(t1 + 0.03, k), e = q(t0 - 0.02, k * 0.94); g.beginPath(); for (const p of [a, b, d, [(d[0] + e[0]) / 2, (d[1] + e[1]) / 2 - 2.6], e]) p === a ? g.moveTo(...p) : g.lineTo(...p); g.closePath(); g.strokeStyle = P.line; g.lineWidth = 1.6; g.stroke(); g.fillStyle = c; g.fill(); seg(g, c2, 1.2, mid(a, b, 0.6), mid(e, d, 0.62)); };
       tail(0.46, 0.62, 1.12, S.sash[0], S.sash[2]); tail(0.6, 0.8, 1.3, S.sash[1], S.sash[0]);
     },
     torso(g) {
@@ -73,6 +77,7 @@ addLooks({
       const P = S.P, R = S.R; g.translate(-2.6, 1.8); g.scale(0.92, 0.92); if (S.ready) glow(g, P.lava[1], -1.6, -0.6, 19, 0.75 + 0.15 * sin(S.an * 6)); fill(g, P.line, "M-13.6 7.6L-14.8 -3.8L-7.8 -11.8L5.4 -10.6L11.2 -1.8L8.6 8.4L-2.4 11.2Z"); fill(g, P.gold[0], "M-12.4 6.6L-13.6 -3.4L-7.4 -10.6L4.8 -9.4L10 -1.6L7.6 7.6L-2.4 10Z"); fill(g, P.gold[1], "M-13.6 -3.4L-7.4 -10.6L4.8 -9.4L10 -1.6L8.4 -1.2L4.2 -8L-6.6 -9L-12 -3Z"); fill(g, R[2], PLATE); fill(g, R[0], "M-12 -3L-6.6 -9L4.2 -8L8.4 -1.2L6.6 -1.6L-2 0L-10.4 -2Z");
       spiral(g, P.line, 3); spiral(g, P.lava[3], 1.8); const k = S.down ? 0.1 : S.ready ? 1 : 0.35 + 0.65 * clamp((S.h - 0.3) / 0.4, 0, 1), A0 = g.globalAlpha; g.globalAlpha = A0 * k; spiral(g, P.lava[0], 2); spiral(g, P.lava[1], 1.2); if (S.ready) spiral(g, P.lava[2], 0.8); g.globalAlpha = A0;
     },
+    hold(g, C, A, fh, bh) { lavaHold(g, A.s.lava, S.P, fh, bh, A.P.y); }, /* 手里的红薯 */
     /* 石剑：形状跟他那把一样。平时是黑石头，中间一道缝；强化时烧成熔岩，还剩几秒看亮的那一段（从剑格往剑尖缩）；砍完冷成全黑的 */
     weapon(g, C, L) {
       const P = S.P, R = S.R, B = `M-7.4 25L-7.8 ${L - 13}L-2.4 ${L}L6.8 ${L - 9}L7.6 25Z`, hot = S.on ? 1 : S.emp, cold = !hot && S.cool > 0; g.shadowBlur = 0; g.shadowColor = "transparent"; noteTip(S.a, g, L);
