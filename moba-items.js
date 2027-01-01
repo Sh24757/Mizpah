@@ -12,7 +12,7 @@
        use(E, u)          主动：按一下按键，返回 true 才进冷却；cd 几秒
      u.it 是装备自己记东西的地方（冷却、层数）
    属性：atk 攻击、ap 法强、hp 生命、def 护甲、res 魔抗、as 攻速、crit 暴击、critD 暴击伤害、ls 吸血、sv 法术吸血、cdr 冷却、spd 移速、spdP 移速几成、pen / penP 穿甲、mpen / mpenP 穿魔、reg 每 5 秒回血、ten 韧性（被控制的时间短几成） */
-import * as F from "./brawl-fx.js?v=1798786134";
+import * as F from "./brawl-fx.js?v=1798786356";
 const { ink } = F;
 
 /* 特效在冷却就返回 false；好了就开始算冷却 */

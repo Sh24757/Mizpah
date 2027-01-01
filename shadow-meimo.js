@@ -3,9 +3,9 @@
    加的：眼尾一笔红、鬓角两道镂空的花纹、头发边上透出来的灯光、眼里一点灯火。衣服是一块块皮子拼的（红、绿、黑），镂着梅花，关节有铆钉，背后连着竹签子。手里是挑皮影的竹竿，竿头吊着下一个要上场的影子。
    表情都收着：平时压着眼皮，会眨眼；出手抬眼；挨打闭眼，整个人像纸片一样抖一下（whole）；大招好了眼里的灯亮一点、嘴角动一点；倒下闭眼。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；皮影人在 shadow-puppets.js，特效在 shadow-meimo-fx.js。 */
-import { addLooks, fill, line, dot, seg, strand, skirt, face } from "./rig-looks.js?v=1798786134";
-import { shade, wisps } from "./hair.js?v=1798786134";
-import { palOf, pic, plum, glow, puppet } from "./shadow-puppets.js?v=1798786134";
+import { addLooks, fill, line, dot, seg, strand, skirt, face } from "./rig-looks.js?v=1798786356";
+import { shade, wisps } from "./hair.js?v=1798786356";
+import { palOf, pic, plum, glow, puppet } from "./shadow-puppets.js?v=1798786356";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min;
 const go = (p, a, l) => [p[0] + cos(a) * l, p[1] + sin(a) * l], mix = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];

@@ -3,9 +3,9 @@
    加的：鼻梁上一副小圆眼镜，脸上蹭的粉笔灰，眼角细纹，晒红的脸；头上歪扣一顶破草帽。砖红马甲换成靛蓝短褂，缝着补丁，裤脚卷起来，腰上别一把小算盘；戒尺换成秤杆，挂着秤砣。
    表情：平时抿嘴笑；货卖得只剩一两件就皱眉头、冒汗（心疼）；出手时眯起眼瞄；收账时张嘴喊；教八哥认字时眯眼笑；挨打眼镜都歪了。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；货箱、八哥、草帽在 peddler-wares.js，小动作、特效在 peddler-luoyin-fx.js（A.s.pd 就是那边的 a）。 */
-import { addLooks, tone, fill, line, dot, seg, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798786134";
-import { shade, locks, ear } from "./hair.js?v=1798786134";
-import { palOf, glow, drawBox, drawBird, drawHat, drawDrum, BOX } from "./peddler-wares.js?v=1798786134";
+import { addLooks, tone, fill, line, dot, seg, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798786356";
+import { shade, locks, ear } from "./hair.js?v=1798786356";
+import { palOf, glow, drawBox, drawBird, drawHat, drawDrum, BOX } from "./peddler-wares.js?v=1798786356";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => max(a, min(b, v));
 /* 还没开始记的时候（头像、商店的小图） */

@@ -6,14 +6,14 @@
    两种伤害：「打中」= 普攻、重击、大招、手下，走 game.js 的 hitFoe，能暴击、能触发天赋；
             「法术」= 这里的 zap，不暴击、不攒能量、不算连击，也不会再触发别的天赋（不会没完没了）。
    一个天赋都没拿时，每个方法都直接回去，也不用随机数：和没有这套东西时一模一样。剧情关卡也不会用到。 */
-import { drawCoin } from "./luoyin.js?v=1798786134";
-import { drawWare, palOf as warePal } from "./peddler-wares.js?v=1798786134"; /* 洛因的「货郎」：天赋里弹出来的也是货 */
-import { numSize } from "./nums.js?v=1798786134";
-import { sfx } from "./sfx.js?v=1798786134";
-import { addLayer, setBase } from "./shield.js?v=1798786134";
-import { drawGhost } from "./moves.js?v=1798786134";
-import { skinOf } from "./skins.js?v=1798786134";
-import { drawOrb } from "./xiling.js?v=1798786134";
+import { drawCoin } from "./luoyin.js?v=1798786356";
+import { drawWare, palOf as warePal } from "./peddler-wares.js?v=1798786356"; /* 洛因的「货郎」：天赋里弹出来的也是货 */
+import { numSize } from "./nums.js?v=1798786356";
+import { sfx } from "./sfx.js?v=1798786356";
+import { addLayer, setBase } from "./shield.js?v=1798786356";
+import { drawGhost } from "./moves.js?v=1798786356";
+import { skinOf } from "./skins.js?v=1798786356";
+import { drawOrb } from "./xiling.js?v=1798786356";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 const STAND = { lean: 0.08, legA: 0.35, armA: 0.9, sy: 1 };
