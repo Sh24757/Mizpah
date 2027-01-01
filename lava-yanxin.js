@@ -4,9 +4,9 @@
    裂缝从脚往上亮：at(g, 哪条, 粗细, th)，不动如岩到 th 就亮（腿 0.1、腰 0.3、肩 0.55、头 0.8），满了整个人的石头都透红。
    表情都收着：平时会眨眼；出手眉头压下来、咬牙；条满了眼里的火大一点、更倔；挨打咬牙眯眼；倒下闭眼。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 lava-yanxin-fx.js。 */
-import { addLooks, fill, line, dot, shaded, cloth, seg, skirt, cape, face, SHADE } from "./rig-looks.js?v=1798783040";
-import { wisps, shade, ear, spiral, YANXIN_LOCKS as LOCKS, YANXIN_BEARD as BEARD } from "./hair.js?v=1798783040";
-import { palOf, glow, pic, noteTip } from "./lava-yanxin-fx.js?v=1798783040";
+import { addLooks, fill, line, dot, shaded, cloth, seg, skirt, cape, face, SHADE } from "./rig-looks.js?v=1798785270";
+import { wisps, shade, ear, spiral, YANXIN_LOCKS as LOCKS, YANXIN_BEARD as BEARD } from "./hair.js?v=1798785270";
+import { palOf, glow, pic, noteTip } from "./lava-yanxin-fx.js?v=1798785270";
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v));
 let S = { P: palOf(null), an: 0, h: 0, full: 0, emp: 0, on: false, cool: 0, ready: false, a: null, R: null }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */

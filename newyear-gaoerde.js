@@ -3,8 +3,8 @@
    盾是一扇朱红大门，门钉、羊头门环都有；短矛是守夜人的灯杆，矛尖底下挂一盏小红灯笼。原来的叠片甲、旧面具、铁边木盾一样都不留。
    硬化几层，门上就亮几排门钉；举盾存下多少伤害，头上的羊角就从根往尖亮多长。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 newyear-gaoerde-fx.js，拿法在 holds.js 的 "gaoerde-ram"。 */
-import { addLooks, tone, fill, line, dot, shaded, cape, strand, skirt, face } from "./rig-looks.js?v=1798783040";
-import { RM, locks, horn, leaf, lamp, knocker, glow } from "./newyear-gaoerde-fx.js?v=1798783040";
+import { addLooks, tone, fill, line, dot, shaded, cape, strand, skirt, face } from "./rig-looks.js?v=1798785270";
+import { RM, locks, horn, leaf, lamp, knocker, glow } from "./newyear-gaoerde-fx.js?v=1798785270";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const W = RM.wool, R = RM.red, G = RM.gold, V = RM.navy, HAIR = ["#d9d0cc", "#f6f1ec", "#a3959c"];

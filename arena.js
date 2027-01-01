@@ -1,20 +1,20 @@
-import { settle } from "./tune.js?v=1798783040";
-import { toast } from "./util.js?v=1798783040";
-import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798783040"; /* 伤害数字 */
-import { vista, paving } from "./vistas.js?v=1798783040";
-import { keyAction } from "./keybinds.js?v=1798783040";
-import { shakeMul } from "./settings.js?v=1798783040";
+import { settle } from "./tune.js?v=1798785270";
+import { toast } from "./util.js?v=1798785270";
+import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798785270"; /* 伤害数字 */
+import { vista, paving } from "./vistas.js?v=1798785270";
+import { keyAction } from "./keybinds.js?v=1798785270";
+import { shakeMul } from "./settings.js?v=1798785270";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798783040";
-import { foesFor } from "./kairi.js?v=1798783040";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798783040";
-import { drawFx } from "./fx.js?v=1798783040";
-import { drawGhost } from "./moves.js?v=1798783040";
-import { CHARACTERS } from "./characters.js?v=1798783040";
-import { skinOf, tintOf } from "./skins.js?v=1798783040";
-import { spellById, randomSpell } from "./spells.js?v=1798783040";
-import { holdAttack } from "./controls.js?v=1798783040";
-import { sfx, watchFighter } from "./sfx.js?v=1798783040";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798785270";
+import { foesFor } from "./kairi.js?v=1798785270";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798785270";
+import { drawFx } from "./fx.js?v=1798785270";
+import { drawGhost } from "./moves.js?v=1798785270";
+import { CHARACTERS } from "./characters.js?v=1798785270";
+import { skinOf, tintOf } from "./skins.js?v=1798785270";
+import { spellById, randomSpell } from "./spells.js?v=1798785270";
+import { holdAttack } from "./controls.js?v=1798785270";
+import { sfx, watchFighter } from "./sfx.js?v=1798785270";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };

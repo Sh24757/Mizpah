@@ -1,8 +1,8 @@
 /* 百科里只有站长用的东西（2026-12-31）：编辑设定和记事、导入补充条目、导出备份。点了才下载，玩家不会下到这个文件。
    S 是 view-lore.js 开的那一本：S.ov 是数据库里的改动，改完 S.rebuild() 重建索引、S.draw() 重画。
    没碰到的字段一律原样留着（以前编辑一次会把别的字段丢掉）。 */
-import { h, toast, modal } from "./util.js?v=1798783040";
-import { pair, printOf } from "./lore-core.js?v=1798783040";
+import { h, toast, modal } from "./util.js?v=1798785270";
+import { pair, printOf } from "./lore-core.js?v=1798785270";
 
 const err = (S, e) => toast(S.api.errText ? S.api.errText(e) : String(e));
 /* 数据库不收 undefined */
