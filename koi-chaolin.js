@@ -3,12 +3,13 @@
    玉头潮杖换成一枝荷花：平时是花苞，大招能放了就开。头发是重画的（HAIR），脸照平滑版那张来（visage）。
    头上那朵荷花看 a.lives（归潮还能不能用）：开着 = 还能用，花苞 = 用掉了。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 koi-chaolin-fx.js，拿法在 holds.js 的 "chaolin-koi"。 */
-import { addLooks, fill, line, dot, shaded, cloth, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798785270";
-import { wisps, shade, longEar, blush, lips } from "./hair.js?v=1798785270";
-import { palOf, lotus, glow, pic } from "./koi-chaolin-fx.js?v=1798785270";
+import { addLooks, fill, line, dot, shaded, cloth, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798786356";
+import { wisps, shade, longEar, blush, lips } from "./hair.js?v=1798786356";
+import { palOf, lotus, glow, pic } from "./koi-chaolin-fx.js?v=1798786356";
+import { koiHold, koiSway } from "./koi-chaolin-moves.js?v=1798786356"; /* 小动作 */
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v));
-let S = { P: palOf(null), an: 0, ready: false, lives: 1, lie: 0 }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */
+let S = { P: palOf(null), an: 0, ready: false, lives: 1, lie: 0, a: null }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */
 /* 鱼鳞披肩：一排排半圆，从上往下红变白 */
 const CAPE = "M-13.6 -41.4Q-15.4 -56.4 -4 -57Q3 -55.6 10 -56.2Q14 -54 14.2 -47.4Q10.6 -44.4 6.8 -47Q3.6 -41.4 -0.8 -43.6Q-4.2 -38.6 -7.6 -41.6Q-10.4 -38.4 -13.6 -41.4Z", CLIP = new Path2D(CAPE);
 /* 披肩和领口：鳞片一片片画太费，存成一张图（中心在 18, 63） */
@@ -44,13 +45,13 @@ const INK = { hair: "#34334a", dim: "#211f31", thin: "#7a6a58", line: "#14121e",
 const SOFT = { w: 1.8, h: 2.4, shine: 0.64, lid: [0.56, 0.8, 1], lash: true }, KEEN = { ...SOFT, lid: [0.42, 0.42, 0.4] };
 const scaleAt = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, -0.2, PI + 0.2); g.lineTo(x, y - r * 1.2); g.closePath(); g.fill(); };
 function visage(g, C, A, P, W) {
-  const s = A.s, st = s.st, down = st === "ko" || st === "dead", ouch = st === "hurt" || st === "stun", act = st === "attack" || st === "skill" || st === "aim" || st === "plunge" || !!s.skillPending, hot = !!s.glow && !down && !ouch && !act, bl = (S.an + 1.3) % 3.7, blink = !act && bl < 0.13;
-  const open = down || ouch || blink ? 0 : s.eyes != null ? s.eyes : 1, x = 9, y = -66.6;
+  const s = A.s, st = s.st, down = st === "ko" || st === "dead", ouch = st === "hurt" || st === "stun", act = st === "attack" || st === "skill" || st === "aim" || st === "plunge" || !!s.skillPending, hot = !!s.glow && !down && !ouch && !act, bl = (S.an + 1.3) % 3.7, a = S.a, mood = !act && !ouch && !down && a ? a.mood : null, blink = !act && mood !== "hold" && bl < 0.13;
+  const open = down || ouch || blink || mood === "rest" ? 0 : s.eyes != null ? s.eyes : 1, x = 9 + (a && !act ? a.look : 0) * 0.9, y = -66.6 + (a && !act ? a.lookY : 0) * 0.7; /* 小动作时眼睛跟着水珠、蜻蜓看；mood：rest 闭眼笑、smile 笑、hold 屏住气、blow 吹气 */
   face(g, C); blush(g, 6, -61.6, 0.3); scaleAt(g, P.spot[0], 2.9, -63.4, 0.95); scaleAt(g, P.gold[0], 4.5, -62.3, 0.8);
   if (open < 0.35) { wisps(g, W.liner, 0.8, "M7 -65.7Q5.2 -65.6 4.2 -66.9"); line(g, "#1b1830", 1.4, ouch ? `M${x - 2.6} ${y - 0.2}Q${x} ${y + 1.6} ${x + 2.4} ${y}` : `M${x - 2.4} ${y + 0.4}Q${x} ${y + 1.8} ${x + 2.2} ${y + 0.3}`); }
   else { wisps(g, W.liner, 0.85, "M7.4 -66.3Q5.3 -66.1 4 -67.7"); if (hot) glow(g, W.iris, x, y, 6, 0.4); eye(g, A, { ...(act ? KEEN : SOFT), x, y }); g.fillStyle = W.iris; g.beginPath(); g.ellipse(x + 0.05, y + 1.35, 1.12, 0.62, 0, 0, 7); g.fill(); if (hot) dot(g, "#ffffff", x - 0.5, y + 0.9, 0.38); }
   wisps(g, shade(C.hair, "#120c1e", 0.2), 1.1, act ? "M5.2 -71.8Q8.4 -72.4 11.8 -70.3" : ouch ? "M5.2 -70.6Q8.2 -72.6 11.4 -72.2" : "M5.4 -71.4Q8.4 -73 11.6 -71.6");
-  if (ouch) wisps(g, LIP, 0.9, "M9.7 -59.3Q10.7 -60.3 11.7 -59.6"); else if (hot) wisps(g, LIP, 0.9, "M9.2 -60.4Q10.6 -58.9 12 -60.3"); else if (act) wisps(g, LIP, 0.9, "M9.7 -59.8Q10.7 -59.7 11.8 -60.1"); else lips(g);
+  if (ouch) wisps(g, LIP, 0.9, "M9.7 -59.3Q10.7 -60.3 11.7 -59.6"); else if (mood === "blow") { dot(g, LIP, 11.4, -60, 1.15); } else if (mood === "hold") wisps(g, LIP, 0.9, "M10 -60Q10.8 -60.5 11.6 -60"); else if (hot || mood) wisps(g, LIP, 0.9, "M9.2 -60.4Q10.6 -58.9 12 -60.3"); else if (act) wisps(g, LIP, 0.9, "M9.7 -59.8Q10.7 -59.7 11.8 -60.1"); else lips(g);
 }
 const LIP = "rgba(150,56,54,0.85)";
 /* 衣摆上的红斑：t0～t1 左右，k0～k1 上下 */
@@ -60,10 +61,10 @@ addLooks({
   "chaolin-koi": { under: true, th: "koi",
     leg: ["#f3e6de", 5.4, "#b8372a", "#f2bd4c"], arm: (C) => { const P = palOf(C); return { col: P.cloth[0], w: 6, wide: 8.4, trim: P.spot[0], cool: P.id === "a" ? "#8a5a6e" : null }; },
     back(g, C, A) {
-      const a = A.s.koi || null, P = palOf(C); S = { P, an: A.an, ready: !!A.s.glow, lives: a ? a.lives : 1, lie: a && a.bed && a.bed.end == null ? min(1, a.bed.t * 2.2) : 0 }; this.leg = P.id === "a" ? ["#f3e6de", 5.4, "#b8372a", "#f2bd4c"] : ["#2a2939", 5.4, "#8f5f1c", "#e9a93c"];
-      const w = A.P.cloak * 0.6 + D * 0.4 + 0.24 + A.P.lean * 0.5, lie = S.lie, to = (v, d) => v + (D + d - v) * lie; /* 倒下时尾巴顺着腿铺平 */ tail(g, A, P, A.T(-8.4, -34), to(w + 0.42, 0.06), 43, 15, 0.4); tail(g, A, P, A.T(-6, -32), to(w - 0.02, -0.16), 39, 14, 1.7);
+      const a = A.s.koi || null, P = palOf(C); S = { P, an: A.an, ready: !!A.s.glow, lives: a ? a.lives : 1, lie: a && a.bed && a.bed.end == null ? min(1, a.bed.t * 2.2) : 0, a }; this.leg = P.id === "a" ? ["#f3e6de", 5.4, "#b8372a", "#f2bd4c"] : ["#2a2939", 5.4, "#8f5f1c", "#e9a93c"];
+      const w = A.P.cloak * 0.6 + D * 0.4 + 0.24 + A.P.lean * 0.5, lie = S.lie, to = (v, d) => v + (D + d - v) * lie; /* 倒下时尾巴顺着腿铺平 */ tail(g, A, P, A.T(-8.4, -34), to(w + 0.42 + koiSway(a, 0), 0.06), 43, 15, 0.4); tail(g, A, P, A.T(-6, -32), to(w - 0.02 + koiSway(a, 1), -0.16), 39, 14, 1.7);
       /* 高高扎起来的长发：一大一小两片，跟鲤鱼尾巴一样越往下越宽、末尾分叉，跑起来、瞬移时往后飘 */
-      const h = A.P.hairA, q = A.H(-9.6 + 5 * S.lie, -82), up = (v, d) => v + (D * 3 + d - v) * S.lie; /* 倒下时头发顺着地面散在头顶那边 */ plait(g, A, P, q, up(h - 0.1, 0.04), 42, 12, 0.3, 0.6); plait(g, A, P, q, up(h + 0.42, -0.14), 52, 15, 1.9, 0.56);
+      const h = A.P.hairA, q = A.H(-9.6 + 5 * S.lie, -82), up = (v, d) => v + (D * 3 + d - v) * S.lie; /* 倒下时头发顺着地面散在头顶那边 */ plait(g, A, P, q, up(h - 0.1 + 0.3 * koiSway(a, 1), 0.04), 42, 12, 0.3, 0.6); plait(g, A, P, q, up(h + 0.42 + 0.3 * koiSway(a, 0), -0.14), 52, 15, 1.9, 0.56);
     },
     skirt(g, C, A) { const P = S.P; skirt(g, A, P.spot[2], { len: 17.6, out: 4.6, x0: -9.8, x1: 10.8, hem: "wave", n: 5 }); const K = skirt(g, A, P.cloth[0], { len: 15, out: 4, x0: -9.6, x1: 10.6, hem: "wave", n: 5, trim: [P.gold[0], 1.3], folds: [0.34, 0.6] }); spot(g, K, P.spot[0], 0.44, 0.86, 0.16, 0.72); spot(g, K, P.spot[0], 0.06, 0.3, 0.52, 0.9); spot(g, K, P.spot[1], 0.54, 0.7, 0.26, 0.42); K.fold(0.6, P.spot[2], 1.1, 0.3, 0.95); },
     torso(g, C) { const P = S.P; shaded(g, P.cloth[0], "M-9.4 -27.6Q-7.4 -38 -8.4 -56L9.4 -56Q8.6 -38 10.6 -27.6Z"); fill(g, P.spot[0], "M-8 -47Q-3.4 -50 0.4 -45Q2.4 -41 -1.4 -38.4L-8.6 -38Z"); fill(g, C.skin, "M2.2 -56.4L9.4 -56.4L6.4 -49Z"); line(g, P.gold[0], 1.4, "M2 -56.2L6.4 -48.2L9.4 -55M6.4 -48.2L6.6 -38"); fill(g, P.spot[2], "M-9.6 -37.8h20.4v6.4h-20.4z"); fill(g, P.spot[0], "M-9.6 -37.8h20.4v4.6h-20.4z"); line(g, P.gold[0], 1, "M-9.4 -37.4h20M-9.6 -31.8h20.4"); dot(g, P.gold[2], 5.2, -34.6, 3.9); dot(g, P.gold[0], 5.2, -34.8, 3.1); dot(g, P.water[0], 5.2, -34.8, 1.8); dot(g, "#ffffff", 4.6, -35.4, 0.6); },
@@ -74,10 +75,13 @@ addLooks({
       g.save(); g.translate(-1.8, 0.2); fill(g, W.line, "M-2.4 -61.2Q-1.4 -65.4 -2.8 -69.2Q-8.6 -72.6 -17.6 -73.2L-14.6 -69.8L-15.6 -66.8L-11.8 -65.4L-11 -62Q-6 -60.8 -2.4 -61.2Z"); fill(g, P.spot[0], "M-2.8 -62Q-2 -65.4 -3.2 -68.6Q-8.4 -71.6 -15.8 -72.4L-13.4 -69.6L-14.2 -67.4L-10.8 -66L-10 -62.7Q-6 -61.7 -2.8 -62Z"); longEar(g, C.skin); g.restore();
       dot(g, P.gold[0], -7, -60.4, 1.5); line(g, P.spot[0], 1.4, "M-7 -59.2L-7.6 -55.4");
       /* 荷花别在扎头发的地方：下面垫一片小荷叶 */
-      const l = S.lie; if (live) glow(g, P.lotus[0], -10, -84, 13, 0.4 + 0.1 * sin(S.an * 3)); fill(g, P.leaf[2], "M-17.4 -80.4Q-15 -87.8 -7 -87.2Q-1.4 -85 -3.4 -79.4Q-10.4 -76 -17.4 -80.4Z"); fill(g, P.leaf[0], "M-16.4 -80.6Q-14 -86.8 -7.2 -86.2Q-2.6 -84.2 -4.2 -79.8Q-10.4 -77 -16.4 -80.6Z"); line(g, P.leaf[1], 0.8, "M-9.6 -81L-14.4 -81.4M-9.6 -81L-11 -85.2M-9.6 -81L-5.6 -84"); lotus(g, P, -9.6 + 3 * l, -79.4 - 2 * l, live ? 0.42 : 0.36, live ? 1 : 0, -0.36 + 0.5 * l);
+      const l = S.lie; if (live) glow(g, P.lotus[0], -10, -84, 13, 0.4 + 0.1 * sin(S.an * 3)); fill(g, P.leaf[2], "M-17.4 -80.4Q-15 -87.8 -7 -87.2Q-1.4 -85 -3.4 -79.4Q-10.4 -76 -17.4 -80.4Z"); fill(g, P.leaf[0], "M-16.4 -80.6Q-14 -86.8 -7.2 -86.2Q-2.6 -84.2 -4.2 -79.8Q-10.4 -77 -16.4 -80.6Z"); line(g, P.leaf[1], 0.8, "M-9.6 -81L-14.4 -81.4M-9.6 -81L-11 -85.2M-9.6 -81L-5.6 -84"); lotus(g, P, -9.6 + 3 * l, -79.4 - 2 * l, live ? 0.42 : 0.36, live ? 1 : 0, -0.36 + 0.5 * l + (S.a && S.a.wig ? 0.3 * S.a.wig * sin(S.an * 15) : 0));
     },
     chin(g, C, A) { const P = S.P, W = P.id === "a" ? RED : INK, k = clamp(-0.12 * A.run + 0.03 * sin(S.an * 2.2) - A.P.lean * 0.6, -0.4, 0.4); g.save(); g.translate(-1.4, -70); g.rotate(k); g.translate(1.4, 70); line(g, W.line, 1.7, HAIR.lockL); fill(g, W.hair, HAIR.lock); fill(g, W.dim, "M-1.4 -71.4Q-4.2 -68 -4.6 -61Q-5 -56 -4.2 -52Q-3.4 -45.6 -5.2 -40Q-2.4 -46 -2.6 -52Q-3.6 -62 -1.4 -71.4Z"); fill(g, P.spot[0], "M-4.8 -57.4Q-2.6 -58.4 -0.5 -57L0.4 -51.4Q0.4 -44 -5.2 -40Q-3.4 -45.6 -4.2 -52Q-4.8 -55 -4.8 -57.4Z"); fill(g, P.spot[1], "M-1.4 -55.6Q-0.4 -51.4 -1.6 -46.6Q-2.4 -51 -1.4 -55.6Z"); fill(g, W.line, "M-5.6 -60.8L0.4 -60L0.6 -56.4L-5.4 -57Z"); fill(g, P.gold[0], "M-5 -60L-0.1 -59.3L0 -57.3L-4.8 -57.9Z"); wisps(g, P.gold[1] || "#fff3c0", 0.5, "M-4.6 -59.4Q-2.4 -59.2 -0.4 -58.8"); g.restore(); },
     over(g) { g.drawImage(capePic(S.P), -18, -63, 36, 28); },
+    hold(g, C, A, fh, bh) { /* 小动作手边的东西；理头发时后手要盖在头发前面，再画一遍 */
+      const a = S.a; if (!a || A.s.st !== "idle") return; const q = A.P.wpn + A.P.lean, c = a.act; if (c && c.id === "preen") { const k = clamp((c.w - 0.5) * 2, 0, 1), P = S.P, E = A.T(-14.6, -53.5), l = Math.hypot(bh[0] - E[0], bh[1] - E[1]) || 1, u = [(bh[0] - E[0]) / l, (bh[1] - E[1]) / l], at = (d, n) => [bh[0] - u[0] * d + u[1] * n, bh[1] - u[1] * d - u[0] * n], lo = at(3.4, -7), up = at(2.6, 3), d = `M${E[0] - u[1] * 3} ${E[1] + u[0] * 3}L${up[0]} ${up[1]}L${lo[0]} ${lo[1]}Q${E[0] - 5} ${E[1] - 4} ${E[0] - 3} ${E[1] + 2}Z`; if (k > 0) { g.save(); g.globalAlpha *= k; line(g, P.cloth[2], 1.8, d); fill(g, P.cloth[0], d); line(g, P.spot[0], 2, `M${up[0]} ${up[1]}L${lo[0]} ${lo[1]}`); dot(g, C.skin, bh[0], bh[1], 2.9); g.restore(); } }
+      koiHold(g, a, fh, [fh[0] + cos(q) * 37, fh[1] + sin(q) * 37]); },
     weapon(g, C, tip, pose) { /* 一枝荷花：杆子有点弯，半腰一片卷着的小荷叶。手在 18 */
       const P = S.P, e = 18 - (pose && pose.tail != null ? pose.tail : 13), o = S.ready ? 1 : 0, L = P.leaf; g.shadowBlur = 0; g.shadowColor = "transparent";
       for (const [c, w, x, y] of [[L[2], 5, 0, 0], [L[0], 3.2, 0, 0], [L[1], 1, 0.7, 2], [P.gold[0], 5.4, 0, -99]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, e + max(0, y)); if (y < 0) g.lineTo(0, e + 1.4); else g.quadraticCurveTo(x - 2.4, (e + tip) / 2, x, tip - 5 - y); g.stroke(); }

@@ -6,13 +6,14 @@
 //   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
-import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798785270";
-import { skinOf } from "./skins.js?v=1798785270";
+import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798786356";
+import { skinOf } from "./skins.js?v=1798786356";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
 
 const YX0 = { fear: 0, hot: 0, run: 0, step: 0, act: null }; /* 「元宵」：还没开始记的时候 */
+const KOI0 = { run: 1, step: 0, sit: 0, hush: 0, act: null }; /* 「锦鲤」：还没开始记的时候 */
 const ez = (k) => k * k * (3 - 2 * k), PD0 = { carry: 0, run: 1, step: 0, sit: 0, bend: 0, act: null }; /* 「货郎」：还没开始记的时候、出招起手收手的时候（拿着秤杆的架势） */
 const HOLD = {
   /* 乐尼：跟塞连斯学的中段架势，两只手握着；剑有点沉，剑尖一直晃。跑起来扛在肩上，跳起来举过头顶准备劈 */
@@ -93,11 +94,16 @@ const HOLD = {
     run: (m) => ({ hand: [-13, -41 + m.sn], w: 199 + m.sn * 3, off: [19 + m.sn * 3, -44 - m.sn * 2], tail: 15, behind: true, lean: 17 }),
     jump: (m) => ({ hand: [19, -63], w: -72 - m.up * 10, off: [-22, -54 + m.up * 5], tail: 18, lean: 3, tuck: 0.6 })
   },
-  /* 潮琳的「锦鲤」：荷花枝竖着拈在身前，另一只手往后舒开，像鱼鳍。跑起来身子往前一送，花枝拖在身后；跳起来两只袖子都张开 */
+  /* 潮琳的「锦鲤」：荷花枝竖着拈在身前，另一只手往后舒开，像鱼鳍。走路花枝还在身前，后手一摆一摆；跑起来身子往前一送，花枝拖在身后，贴着水面滑；跳起来两只袖子都张开。
+     m.koi 是 koi-chaolin-fx.js 每帧记的：走还是跑、坐下多少、正在做哪个小动作（koi-chaolin-moves.js） */
   "chaolin-koi": {
-    idle: (m) => ({ hand: [21, -41 + m.b * 0.6], w: -64 + wob(m, 2, 1.5), off: [-17, -40 + m.b * 1.4], tail: 27, lean: -1, leg: 0.34 }),
-    run: (m) => ({ hand: [-16, -46 + m.sn * 0.6], w: -157 + wob(m, 5, 5), off: [19, -48 + m.sn * 2], tail: 16, lean: 17 }),
-    jump: (m) => ({ hand: [20, -61], w: -54 - m.up * 12, off: [-24, -57 + m.up * 4], tail: 18, lean: 3, tuck: 0.45 })
+    idle: (m) => { const y = m.koi || KOI0, c = y.act, k = c ? ez(c.w) : 0, n = 1 - y.hush, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], hand = [21, -41 + m.b * 0.6 * n], w = -64 + wob(m, 2, 1.5) * n, off = [-17, -40 + m.b * 1.4 * n], lean = -1 + (c ? c.lean * k : 0), L = lean * RAD, leg = 0.34 * (1 - y.sit); if (m.koi) y.lean = L;
+      if (!c || !c.pass) return { hand, w: w + (c ? (c.tilt || 0) * k : 0), off: c && c.off ? mix(off, c.off, k) : off, tail: 27, lean, leg, y: -1.2 * y.hush + 3.2 * ez(y.sit) };
+      /* 花枝换到后手：前手送到腰前，后手接过去，背在身后（stow），前手就空出来了 */
+      const MID = [1, -36], t = k < 0.5 ? k * 2 : k * 2 - 1, back = k < 0.5 ? null : mix(MID, [-18, -39], t); if (!back) return { hand: mix(hand, MID, t), w: w + (-98 - w) * t, off: mix(off, [-4, -36], t), tail: 27, lean, leg, y: 3.2 * ez(y.sit) };
+      const dy = back[1] + 26; return { hand: mix(MID, c.hand, t), w: -98 - 14 * t, stow: [back[0] * Math.cos(L) + dy * Math.sin(L), -26 - back[0] * Math.sin(L) + dy * Math.cos(L)], behind: true, off: back, tail: 27, lean, leg, y: 3.2 * ez(y.sit) }; },
+    run: (m) => { const y = m.koi || KOI0, r = y.run, s = Math.sin(y.step), mix = (a, b) => a + (b - a) * r, lean = mix(3, 27 + 2.5 * s * r); if (m.koi) y.lean = lean * RAD; return { hand: [mix(19 + s * 1.6, -16), mix(-41 + Math.abs(s) * 0.8, -46 + s * 0.8)], w: mix(-67 + s * 3, -157 + wob(m, 5, 5)), off: [mix(-12 - s * 7, 19), mix(-36 - Math.abs(s) * 1.6, -48 + s * 2)], tail: mix(27, 16), lean }; },
+    jump: (m) => { if (m.koi) m.koi.lean = 3 * RAD; return { hand: [20, -61], w: -54 - m.up * 12, off: [-24, -57 + m.up * 4], tail: 18, lean: 3, tuck: 0.45 }; }
   },
   /* 西蒙的「追星」：月牙弓立在身前，另一只手背在身后。跑起来弓端平了压在前面；跳起来已经搭上箭 */
   "ximeng-star": {
@@ -303,7 +309,7 @@ export function holdOf(ch, st, o) {
   const air = o.ground === false && !cl, d = st === "dodge" ? o.dash : null, name0 = cl ? "cloud" : d ? d.up ? "jump" : "run" : H[st] ? air ? "jump" : st : ALSO[st]; if (!name0) return null; /* 从台子边上走下去、挂在梯子上：脚下没东西，拄着的、拖着的都收起来 */
   const an = o.anim || 0, mem = o.mem, run = !d && name0 === "run", back = run && (o.vx || 0) < -20, ph = d ? 0 : o.phase ?? an * 14, name = back ? "idle" : name0; /* 倒着走：武器还是端在身前 */
   const m = { b: Math.sin(an * 3), an, ph, sn: Math.sin(ph), guard: !!o.guard, bare: !!o.bare, up: d ? 0 : Math.max(-1, Math.min(1, -(o.vy || 0) / 500)) };
-  if (cl) m.c = cl; if (mem && mem.yx) m.yx = mem.yx; /* 「元宵」的小动作 */ if (mem && mem.pd) m.pd = mem.pd; /* 「货郎」的 */
+  if (cl) m.c = cl; if (mem && mem.yx) m.yx = mem.yx; /* 「元宵」的小动作 */ if (mem && mem.pd) m.pd = mem.pd; /* 「货郎」的 */ if (mem && mem.koi) m.koi = mem.koi; /* 「锦鲤」的 */
   let q = make(ch, name, m, !air, o.bodyY, back ? -5 : st === "hurt" ? -19 : st === "stun" ? Math.sin(an * 6) * 8 : 0, d); /* 挨打身子往后一仰，晕了左右晃 */
   if (st === "hurt" && !q.two) { q.oa = -160 * RAD; q.or = 19; } /* 空着的手甩出去 */
   if (run) { q.step = ph; if (back) { q.leg = m.sn * 0.65; settle(q, o.bodyY == null); } }

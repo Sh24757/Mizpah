@@ -7,10 +7,11 @@
      水弹是一条裹在水里的小锦鲤；重击丢出去一个花苞，落地炸开就是池子。
      归潮：身后开一朵大荷花，三条锦鲤跃过去。没用过的时候头上那朵荷花开着，用掉就剩个花苞。
      大招攒了几格，身边就游着几条小锦鲤。
-     闪避一道水、二段跳踩荷叶、下砸一圈水花、跑起来脚下一圈圈水纹、挨打掉鳞片、倒下以后脚边一汪水，两条鱼围着转。
+     闪避一道水、二段跳踩荷叶、下砸一圈水花、走路跑步脚下一圈圈淡水纹（koi-chaolin-moves.js）、挨打掉鳞片、倒下以后脚边一汪水，两条鱼围着转。
    大的画在怪和对手后面，不挡人。接法：koiPools（池子，最底下）/ koiWater（水弹、浪）/ koiBack / koiUnder / koiBed / koiOver，看状态自己认；要叫一声的只有「打中」koiHit。
    东西记在 o.koifx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798785270";
+import { sfx } from "./sfx.js?v=1798786356";
+import { koiMoves, moves0, koiSeat, koiWake, warmMoves, MOVE_FX } from "./koi-chaolin-moves.js?v=1798786356"; /* 站着、走路、跑步的小动作 */
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), pop = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
@@ -201,16 +202,16 @@ export function koiHit(o, x, y, big = 1, dir = 0) {
   a.fx.push({ k: "hit", x: x + (rnd(a.n, 1) - 0.5) * 18, y: y + (rnd(a.n, 2) - 0.5) * 22, t: 0, T: big > 1 ? 0.48 : 0.36, big, dir, n: a.n % 3, s: a.n++ % 7, few: c > 4 }); if (c > 11) a.fx.splice(a.fx.findIndex((q) => q.k === "hit"), 1); voice(o).koi(big > 1 ? "thump" : "hit");
 }
 const voice = (o) => (o.fx && o.fx.parts ? sfx.from(o) : sfx);
-const warm = {}; function warmUp(P) { if (warm[P.id]) return; warm[P.id] = true; for (let n = 0; n < 3; n++) for (let f = 0; f < FR; f++) koiPic(P, n, f); for (let q = 0; q < 9; q++) lotusPic(P, q, 3); lotusPic(P, 8, 9); padPic(P); petalPic(P); scalePic(P, 0); scalePic(P, 1); }
+const warm = {}; function warmUp(P) { if (warm[P.id]) return; warm[P.id] = true; for (let n = 0; n < 3; n++) for (let f = 0; f < FR; f++) koiPic(P, n, f); for (let q = 0; q < 9; q++) lotusPic(P, q, 3); lotusPic(P, 8, 9); padPic(P); petalPic(P); scalePic(P, 0); scalePic(P, 1); warmMoves(P); }
 
 /* ---------- 每帧看一眼在干什么 ----------
-   R.st() = { pools [{ x, y, life }], shots [{ x, y, a, heavy, big, t }], flow 正在冲的浪, shift 刚瞬移（从大往小数）, line 瞬移的连线, cd 传送还要冷却几秒（null = 不知道，自己记）, lives 归潮还能用几次（null = 同上）, belt } */
+   R.st() = { pools [{ x, y, life }], shots [{ x, y, a, heavy, big, t }], flow 正在冲的浪, shift 刚瞬移（从大往小数）, line 瞬移的连线, cd 传送还要冷却几秒（null = 不知道，自己记）, lives 归潮还能用几次（null = 同上）, belt, near 最近的对手多远, aim 正在瞄水潭放哪 } */
 const RISE = 0.2, WIN = 1.5;
 function tick(o, R) {
   const P = palOf(o.C); let a = o.koifx; if (a && o.anim === a.an && a.P === P) return a; const n = R.st();
-  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.koifx = { fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, walk: 0, hp: o.hp, shift: n.shift, line: n.line, cd: n.cd || 0, lives: n.lives ?? 1, open: 0.45, known: n.pools.map((p) => ({ x: p.x, y: p.y, life: p.life })), heavy: [], flowT: n.flow ? n.flow.t : 9, rise: 9, hurtT: 9, win: null, P }; warmUp(P); } /* 第一次、录像拖了进度条：从头记 */
+  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.koifx = { ...moves0(o.anim), fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, hp: o.hp, shift: n.shift, line: n.line, cd: n.cd || 0, lives: n.lives ?? 1, open: 0.45, known: n.pools.map((p) => ({ x: p.x, y: p.y, life: p.life })), heavy: [], flowT: n.flow ? n.flow.t : 9, rise: 9, hurtT: 9, win: null, P }; warmUp(P); } /* 第一次、录像拖了进度条：从头记 */
   a.P = P; a.now = n; const dt = clamp(o.anim - a.an, 0, 0.1); a.an = o.anim; if (dt <= 0) return a; for (const q of a.fx) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T);
-  const say = (k) => voice(o).koi(k), f = o.face || 1, dx = o.x - a.x, down = o.st === "ko" || o.st === "dead" || o.hp <= 0, gy = R.floor ? R.floor(o.x, o.y) : o.y, add = (k, T, q) => { const e = { k, T, t: 0, x: o.x, y: o.y, gy, f, s: a.n++ % 9, ...q }; a.fx.push(e); return e; };
+  const say = (k) => voice(o).koi(k), f = o.face || 1, down = o.st === "ko" || o.st === "dead" || o.hp <= 0, gy = R.floor ? R.floor(o.x, o.y) : o.y, add = (k, T, q) => { const e = { k, T, t: 0, x: o.x, y: o.y, gy, f, s: a.n++ % 9, ...q }; a.fx.push(e); return e; };
   a.rise += dt; a.hurtT += dt; a.cd = n.cd != null ? n.cd : max(0, a.cd - dt); if (n.lives != null) a.lives = n.lives;
   if (o.hp < a.hp - 0.5) a.hurtT = 0;
   /* 瞬移：shift 一下子跳上去。有连线 = 穿水潭，没有 = 归潮 */
@@ -236,12 +237,12 @@ function tick(o, R) {
   if (a.bed) { a.bed.t += dt; if (down) { a.bed.x = o.x; a.bed.gy = gy; } else if (a.bed.end == null) a.bed.end = a.bed.t; else if (a.bed.t > a.bed.end + 0.25) a.bed = null; }
   if (a.dash) { const q = a.dash; if (abs(o.x - q.cx) > 90) { q.end = q.t; a.dash = null; } else { q.cx = o.x; q.cy = o.y - 38; } }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("step", 0.5); say("step"); } else if (o.ground && !a.ground && o.st !== "dodge" && a.st !== "plunge" && a.rise > 0.3) add("ripple", 0.42, { R: 40, n: 5 }); a.jumps = j; a.ground = o.ground;
-  if (o.ground && abs(dx) < 60 && o.st === "run") { a.walk += abs(dx); if (a.walk > 48) { a.walk = 0; add("ripple", 0.5, { x: o.x - 6 * f, y: gy, R: 26, n: 3 }); } } a.x = o.x;
+  koiMoves(o, a, n, dt, down, add, say); a.x = o.x;
   for (const q of a.fx) if (q.hold) { q.x = o.x; q.y = o.y; } a.st = o.st; const rg = o.rig; if (rg) rg.koi = a; return a;
 }
 /* 刚瞬移：人还有多少在水里（0 = 全出来了，1 = 全在水里） */
 export const koiSink = (o) => { const a = o.koifx; return !a || a.rise >= RISE ? 0 : 0.66 * (1 - out(a.rise / RISE)); };
-const show = (g, q, cam, P, x) => { g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (cam) g.translate(-cam, 0); DRAW[q.k](g, q, clamp(q.t / q.T, 0, 1), P, x); g.restore(); };
+const show = (g, q, cam, P, x) => { g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (cam) g.translate(-cam, 0); (DRAW[q.k] || MOVE_FX[q.k])(g, q, clamp(q.t / q.T, 0, 1), P, x); g.restore(); };
 const each = (g, a, L, cam, x) => { for (const k of L) for (const q of a.fx) if (q.k === k) show(g, q, cam, a.P, x); };
 /* 攒了几格大招就游几条小鱼，绕着转：转到后面的在人后面画，前面的在人前面画 */
 function escort(g, a, o, x, y, front) { const m = min(3, Math.floor(o.en / 100 + 0.001)); if (!m || !(o.hp > 0) || a.rise < 0.1) return; for (let i = 0; i < m; i++) { const b = a.an * 1.9 + i * TAU / 3, d = sin(b); if (d > 0 !== front) continue; const X = x + cos(b) * 37, Y = y - 34 + d * 10 + 5 * sin(a.an * 2.3 + i * 2); glow(g, a.P.water[1], X, Y, 15, 0.5); drawKoi(g, a.P, i, X, Y, 28 + 3 * d, Math.atan2(cos(b) * 10, -sin(b) * 37), a.an + i * 0.3, 1, 12); } }
@@ -256,8 +257,8 @@ export function koiWater(g, o, cam, R) { const a = tick(o, R); each(g, a, ["wave
 /* 怪和对手都没画的时候先画：归潮的大荷花 */
 export function koiBack(g, o, cam, R) { const a = tick(o, R); each(g, a, ["life"], cam); }
 /* 人画之前 */
-export function koiUnder(g, o, cam) { const a = o.koifx; if (!a) return; const x = o.x - cam, y = o.y; if (a.bed) { g.save(); if (cam) g.translate(-cam, 0); bedFx(g, a.bed, a.P, a.an, false); g.restore(); } if (o.en >= 100 && o.hp > 0) glow(g, a.P.glow, x, y - 50, 46, 0.26 + 0.07 * sin(a.an * 5)); each(g, a, ["slam", "ripple", "step", "dash"], cam, false); escort(g, a, o, x, y, false); }
+export function koiUnder(g, o, cam) { const a = o.koifx; if (!a) return; const x = o.x - cam, y = o.y; if (a.bed) { g.save(); if (cam) g.translate(-cam, 0); bedFx(g, a.bed, a.P, a.an, false); g.restore(); } if (o.en >= 100 && o.hp > 0) glow(g, a.P.glow, x, y - 50, 46, 0.26 + 0.07 * sin(a.an * 5)); if (o.hp > 0) { g.save(); if (cam) g.translate(-cam, 0); koiSeat(g, a, o); koiWake(g, a, o); g.restore(); } each(g, a, ["bud", "wade", "slam", "ripple", "step", "dash"], cam, false); escort(g, a, o, x, y, false); }
 /* 倒下以后那一汪水在 koiUnder 里（垫在身子下面），这里是漂在身前的荷叶和荷花 */
 export function koiBed(g, o, cam) { const a = o.koifx; if (!a || !a.bed) return; g.save(); if (cam) g.translate(-cam, 0); bedFx(g, a.bed, a.P, a.an, true); g.restore(); }
 /* 人画完以后 */
-export function koiOver(g, o, cam) { const a = o.koifx; if (!a) return; each(g, a, ["slam", "wave"], cam, true); each(g, a, ["leap", "heal", "scale", "petals", "hit"], cam); escort(g, a, o, o.x - cam, o.y, true); }
+export function koiOver(g, o, cam) { const a = o.koifx; if (!a) return; each(g, a, ["slam", "wave"], cam, true); each(g, a, ["leap", "heal", "scale", "petals", "burst", "twinkle", "flee", "hit"], cam); escort(g, a, o, o.x - cam, o.y, true); }

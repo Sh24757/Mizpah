@@ -7,29 +7,29 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798785270"; /* 高尔德的「守岁」 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798785270";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798785270";
-import { mendOf } from "./pulis.js?v=1798785270";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798785270";
-import { skinOf } from "./skins.js?v=1798785270";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798785270";
-import { sledPose } from "./winter-sled.js?v=1798785270";
-import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798785270"; /* 普利斯的「暖绒」 */
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798785270"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798785270";
-import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798785270"; /* 梅墨 */
-import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798785270"; /* 霍纳 */
-import { lanceOf, lanceTable, atTip, growK, drawCity, drawReach } from "./beike.js?v=1798785270"; /* 贝克 */
-import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798785270"; /* 洛因 */
-import { laid, homing, tab, chalks, drawers, warePal, kindOf } from "./peddler-luoyin-fx.js?v=1798785270"; /* 他的皮肤「货郎」 */
-import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798785270"; /* 费尔 */
-import { palLamp, drawCord, drawShine, drawPierce, drawRush, sheepAt, emberPal } from "./yuanxiao-feier-fx.js?v=1798785270"; /* 他的皮肤「元宵」 */
-import { infoOf } from "./foes.js?v=1798785270";
-import { dashPose, segOf } from "./moves.js?v=1798785270";
-import { KEEP } from "./cloud.js?v=1798785270";
-import { sfx } from "./sfx.js?v=1798785270";
-import { koiAim } from "./koi-chaolin-fx.js?v=1798785270"; /* 潮琳的「锦鲤」：瞄准的那条线 */
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798786356"; /* 高尔德的「守岁」 */
+import { guardMv, drawWall } from "./gaoerde.js?v=1798786356";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798786356";
+import { mendOf } from "./pulis.js?v=1798786356";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798786356";
+import { skinOf } from "./skins.js?v=1798786356";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798786356";
+import { sledPose } from "./winter-sled.js?v=1798786356";
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798786356"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798786356"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798786356";
+import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798786356"; /* 梅墨 */
+import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798786356"; /* 霍纳 */
+import { lanceOf, lanceTable, atTip, growK, drawCity, drawReach } from "./beike.js?v=1798786356"; /* 贝克 */
+import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798786356"; /* 洛因 */
+import { laid, homing, tab, chalks, drawers, warePal, kindOf } from "./peddler-luoyin-fx.js?v=1798786356"; /* 他的皮肤「货郎」 */
+import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798786356"; /* 费尔 */
+import { palLamp, drawCord, drawShine, drawPierce, drawRush, sheepAt, emberPal } from "./yuanxiao-feier-fx.js?v=1798786356"; /* 他的皮肤「元宵」 */
+import { infoOf } from "./foes.js?v=1798786356";
+import { dashPose, segOf } from "./moves.js?v=1798786356";
+import { KEEP } from "./cloud.js?v=1798786356";
+import { sfx } from "./sfx.js?v=1798786356";
+import { koiAim } from "./koi-chaolin-fx.js?v=1798786356"; /* 潮琳的「锦鲤」：瞄准的那条线 */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -321,7 +321,7 @@ function tideKit(char, A) {
       return true;
     },
     rig() { return { tideShift: shift }; },
-    koi: () => ({ pools, shots: shots.map((s) => { const p = shotPt(s, s.t), n = shotPt(s, s.t + 0.012); return { x: p.x, y: p.y, a: n.x === p.x && n.y === p.y ? (s.dir > 0 ? 0 : Math.PI) : Math.atan2(n.y - p.y, n.x - p.x), heavy: s.heavy, big: s.big ? 1.75 : 1, t: s.t, tx: s.x }; }), flow, shift, line, cd: warpCd, lives: lives(), dim: !!cursor, deep: !!A.m().t_deep }), /* 皮肤「锦鲤」要知道的 */
+    koi: () => ({ pools, shots: shots.map((s) => { const p = shotPt(s, s.t), n = shotPt(s, s.t + 0.012); return { x: p.x, y: p.y, a: n.x === p.x && n.y === p.y ? (s.dir > 0 ? 0 : Math.PI) : Math.atan2(n.y - p.y, n.x - p.x), heavy: s.heavy, big: s.big ? 1.75 : 1, t: s.t, tx: s.x }; }), flow, shift, line, cd: warpCd, lives: lives(), dim: !!cursor, aim: !!cursor, near: alive(A.S()).reduce((m, f) => Math.min(m, Math.abs(f.x - A.P().x)), 9999), deep: !!A.m().t_deep }), /* 皮肤「锦鲤」要知道的 */
     drawUnder(ctx, cam) {
       if (A.P()._koi) return; /* 「锦鲤」是荷花池，在怪后面画（game.js 叫 koiPools） */
       ctx.save(); ctx.translate(-cam, 0);
