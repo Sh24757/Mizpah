@@ -12,6 +12,7 @@ import { skinOf } from "./skins.js?v=1798764573";
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
 
+const YX0 = { fear: 0, hot: 0, run: 0, step: 0, act: null }; /* 「元宵」：还没开始记的时候 */
 const HOLD = {
   /* 乐尼：跟塞连斯学的中段架势，两只手握着；剑有点沉，剑尖一直晃。跑起来扛在肩上，跳起来举过头顶准备劈 */
   lenie: {
@@ -160,6 +161,14 @@ const HOLD = {
     jump: (m) => ({ hand: [17, -62], w: -62 - m.up * 8, off: [3, -29], lean: -2, tuck: 0.7 })
   },
   /* 费尔：驼着背，拐杖拄在身前，另一只手提着灯，灯一直在抖。跑起来把灯举在前面照路，拐杖夹在胳膊底下往后拖；跳起来两只手都扬起来 */
+  /* 费尔的「元宵」：竿子竖在身后，羊灯提在身前当盾牌。站着有一串小动作（前手腾出来的时候竿子靠在肩上，stow）；走路灯在前面照着，跑起来羊灯被拽在身后，竿子往前伸；那几夜腰挺直，羊灯走在前头。
+     m.yx 是 yuanxiao-feier-fx.js 每帧记的：怕多少、那几夜、走还是跑、正在做哪个小动作 */
+  "feier-yuanxiao": {
+    idle: (m) => { const y = m.yx || YX0, c = y.act, f = y.fear, h = y.hot, k = c ? smooth(c.w) : 0, mix = (a, b) => (b ? [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] : a), grip = [-12, -40 - 3 * h], sh = Math.sin(m.an * 41) * 0.8 * f, lean = 7 + 6 * f - 9 * h + (c ? c.lean * k : 0), off = mix([19 + sh, -49 - 5 * f + m.b * 0.6], c && c.off), yy = 1 + 2 * f - h, L = lean * RAD, dx = grip[0], dy = grip[1] - yy - 1.2 + 26;
+      if (m.yx) m.yx.lean = L; const away = !!(c && c.hand && k > 0.05); return { hand: mix(grip, c && c.hand), w: -95 + 3 * h, stow: away ? [dx * Math.cos(L) + dy * Math.sin(L), -26 - dx * Math.sin(L) + dy * Math.cos(L)] : undefined, off, tail: 38 - 1 * h, behind: true, pin: true, lean, leg: 0.3 + 0.2 * h, y: yy }; },
+    run: (m) => { const y = m.yx || YX0, r = y.run, h = y.hot, f = y.fear, s = Math.sin(y.step), mix = (a, b, k) => a + (b - a) * k, lean = mix(mix(9 + 4 * f, 21, r), 3, h); if (m.yx) m.yx.lean = lean * RAD; return { hand: [mix(mix(-12, 14, r), -11, h), mix(mix(-41, -43, r), -44, h) + s], w: mix(mix(-98, -34, r), -128, h) + s * 3, off: [mix(mix(19, -19, r), 21, h), mix(mix(-50, -49, r), -52, h) - 4 * f * (1 - r) + Math.cos(y.step * 2) * 0.8], tail: mix(mix(30, 18, r), 22, h), behind: r < 0.5 || h > 0.5, lean, dash: -14 }; },
+    jump: (m) => { if (m.yx) m.yx.lean = 0.05; return { hand: [18, -52], w: -38 - m.up * 12, off: [-20, -57 + m.up * 5], tail: 18, lean: 3, tuck: 0.7 }; }
+  },
   feier: {
     idle: (m) => ({ hand: [20, -42], w: 91, off: [-15 + Math.sin(m.an * 19) * 0.5, -37 + m.b * 0.5], pin: true, lean: 7, leg: 0.3, y: 1 }),
     run: (m) => ({ hand: [-9, -37 + m.sn], w: 166 + m.sn * 4, off: [21 + m.sn * 2, -49 + Math.sin(m.an * 21) * 0.5], lean: 20, y: 1 }),
@@ -212,7 +221,7 @@ for (const id in HOLD) { const h = HOLD[id].idle({ b: 0, an: 0, ph: 0, sn: 0, up
 const SHAFT = { chaolin: [13, "#6b4e34", 3.5], tengxi: [13, "#7a5a34", 3.5], chenluo: [12, "#4a3a2c", 3.5], gaoerde: [20, "#7a5a38", 3.5], meimo: [15, "#8a6a48", 3.6] };
 export const shaftOf = (ch) => SHAFT[ch.id] || null;
 
-const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : ch.id === "gaoerde" && skinOf(ch) === "ram" ? HOLD["gaoerde-ram"] : ch.id === "weijie" && skinOf(ch) === "firework" ? HOLD["weijie-firework"] : ch.id === "weijie" && skinOf(ch) === "wick" ? HOLD["weijie-wick"] : ch.id === "kairi" && skinOf(ch) === "parade" ? HOLD["kairi-parade"] : ch.id === "selians" && skinOf(ch) === "bloom" ? HOLD["selians-bloom"] : ch.id === "chenluo" && skinOf(ch) === "thief" ? HOLD["chenluo-thief"] : ch.id === "chaolin" && skinOf(ch) === "koi" ? HOLD["chaolin-koi"] : ch.id === "ximeng" && skinOf(ch) === "star" ? HOLD["ximeng-star"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
+const setOf = (ch) => (ch.id === "tengxi" && skinOf(ch) === "deer" ? HOLD["tengxi-deer"] : ch.id === "pulis" && skinOf(ch) === "lamb" ? HOLD["pulis-lamb"] : ch.id === "yangu" && skinOf(ch) === "harvest" ? HOLD["yangu-harvest"] : ch.id === "gaoerde" && skinOf(ch) === "ram" ? HOLD["gaoerde-ram"] : ch.id === "weijie" && skinOf(ch) === "firework" ? HOLD["weijie-firework"] : ch.id === "weijie" && skinOf(ch) === "wick" ? HOLD["weijie-wick"] : ch.id === "kairi" && skinOf(ch) === "parade" ? HOLD["kairi-parade"] : ch.id === "selians" && skinOf(ch) === "bloom" ? HOLD["selians-bloom"] : ch.id === "chenluo" && skinOf(ch) === "thief" ? HOLD["chenluo-thief"] : ch.id === "chaolin" && skinOf(ch) === "koi" ? HOLD["chaolin-koi"] : ch.id === "ximeng" && skinOf(ch) === "star" ? HOLD["ximeng-star"] : ch.id === "feier" && skinOf(ch) === "yuanxiao" ? HOLD["feier-yuanxiao"] : HOLD[ch.id]); /* 这个人（穿着这款皮肤）用哪一套拿法 */
 export const holdsAim = (ch) => !!(ch && HOLD[ch.id] && HOLD[ch.id].aim); /* 瞄准时也有自己的姿势（喜灵） */
 export const hasHold = (ch) => !!(ch && HOLD[ch.id] && !ch.unarmed);
 const angle = (p, h) => { const dx = h[0] - p[0], dy = h[1] - p[1]; return [Math.atan2(dy, dx), Math.max(3, Math.min(22, Math.hypot(dx, dy)))]; };
@@ -279,7 +288,7 @@ export function holdOf(ch, st, o) {
   const air = o.ground === false && !cl, d = st === "dodge" ? o.dash : null, name0 = cl ? "cloud" : d ? d.up ? "jump" : "run" : H[st] ? air ? "jump" : st : ALSO[st]; if (!name0) return null; /* 从台子边上走下去、挂在梯子上：脚下没东西，拄着的、拖着的都收起来 */
   const an = o.anim || 0, mem = o.mem, run = !d && name0 === "run", back = run && (o.vx || 0) < -20, ph = d ? 0 : o.phase ?? an * 14, name = back ? "idle" : name0; /* 倒着走：武器还是端在身前 */
   const m = { b: Math.sin(an * 3), an, ph, sn: Math.sin(ph), guard: !!o.guard, bare: !!o.bare, up: d ? 0 : Math.max(-1, Math.min(1, -(o.vy || 0) / 500)) };
-  if (cl) m.c = cl;
+  if (cl) m.c = cl; if (mem && mem.yx) m.yx = mem.yx; /* 「元宵」的小动作 */
   let q = make(ch, name, m, !air, o.bodyY, back ? -5 : st === "hurt" ? -19 : st === "stun" ? Math.sin(an * 6) * 8 : 0, d); /* 挨打身子往后一仰，晕了左右晃 */
   if (st === "hurt" && !q.two) { q.oa = -160 * RAD; q.or = 19; } /* 空着的手甩出去 */
   if (run) { q.step = ph; if (back) { q.leg = m.sn * 0.65; settle(q, o.bodyY == null); } }

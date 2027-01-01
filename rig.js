@@ -21,6 +21,7 @@ import "./koi-chaolin.js?v=1798764573"; /* 潮琳的「锦鲤」 */
 import "./star-ximeng.js?v=1798764573"; /* 西蒙的「追星」 */
 import "./lava-yanxin.js?v=1798764573"; /* 岩心的「熔岩」 */
 import "./voyage-huona.js?v=1798764573"; /* 霍纳的「远航」 */
+import "./yuanxiao-feier.js?v=1798764573"; /* 费尔的「元宵」 */
 import "./shadow-meimo.js?v=1798764573"; /* 梅墨的「皮影戏」 */
 import { hasStrike, strikeOf, strikeFx, STRIKE_SKINS, borrowed } from "./strikes.js?v=1798764573";
 import { hasHold, holdsAim, holdOf, holdFx, leftAt, near } from "./holds.js?v=1798764573";

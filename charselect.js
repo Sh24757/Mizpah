@@ -29,12 +29,12 @@ export function makePreview(canvas, size) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const world = { ground: H - (size.k ? 34 : 24), width: W, plats: [] }; /* 脚下多留一点，乐尼脚下那排小记号才露得全 */
   const fx = { parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0, burst() {}, text() {}, slash(x, y, face, col) { this.parts.push({ x, y, face, col, life: 0.16 }); } };
-  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0;
+  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0, stroll = false;
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
     if (f.notch && skinOf(c) === "voyage") f.notch.n = 5; /* 「远航」：预览里升满帆，不然看不到船帆 */
     f.name = ""; f.inv = 0; step = 0; t = 0; zoom = (SKIN_INFO[skinOf(c)].zoom || 1) * (c.notch ? 0.9 : 1); side = SKIN_INFO[skinOf(c)].side || (c.notch ? 6 : 0); /* 霍纳背上插着旗：缩一点，别顶到边 */ /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
-    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c));
+    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); stroll = skinOf(c) === "yuanxiao"; /* 「元宵」：站着、走路、跑步都有小动作，先演一遍再出招 */
   };
   const scale = size.k || Math.min(1.8, H / 120);
   function loop(ts) {
@@ -42,6 +42,11 @@ export function makePreview(canvas, size) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; t += dt;
     if (!f) return;
+    if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招 */
+      const go = t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = t < 6.4 ? 0.45 : 1;
+      if (t > 8.5 && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > 10.8) { t = 0; step = 0; f.x = W / 2; }
+      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.yxfx) for (const q of f.yxfx.fx) q.x -= d; } else if (t < 8.4) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
+    } else {
     // 手绘皮肤先示范跑步，再接各角色原有的出招展示。
     if (t > 1.2 && step === 0) { f.press("attack", true); step = 1; }
     if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; }
@@ -54,6 +59,7 @@ export function makePreview(canvas, size) {
     }
     f.update(dt, []);
     if (showRun && f.st === "run") f.x = W / 2;
+    }
     f.x = Math.max(W * 0.3, Math.min(W * 0.7, f.x));
     for (const q of fx.parts) q.life -= dt; fx.parts = fx.parts.filter((q) => q.life > 0);
     ctx.clearRect(0, 0, W, H);

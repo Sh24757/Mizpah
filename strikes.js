@@ -25,6 +25,7 @@ import { finTrail, tipSplash } from "./koi-chaolin-fx.js?v=1798764573";
 import { looseFx } from "./star-ximeng-fx.js?v=1798764573";
 import { palOf as lavaPal, dripArc } from "./lava-yanxin-fx.js?v=1798764573";
 import { surfPal } from "./voyage-huona-fx.js?v=1798764573";
+import { emberPal } from "./yuanxiao-feier-fx.js?v=1798764573";
 import { castLight } from "./shadow-meimo-fx.js?v=1798764573";
 import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798764573";
 import { restHold } from "./holds.js?v=1798764573";
@@ -334,7 +335,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -804,8 +805,18 @@ const SURF = {
     const m = f.m, P = surfPal(C); if (!m.big) return; const a = f.abs - f.time(m.cut[0]) - 0.008, life = 0.18; if (a < 0 || a > life) return; const k = 1 - a / life, q = f.at(f.abs), h = handOf(q), w = q.w + q.rot, tip = f.L + 16; lance(g, go(h, w, 16), w, tip + 12, 15 * k, P.sea[0], 0.6 * k, 0.8); lance(g, go(h, w, tip - 26), w, 46, 7 * k, P.foam, 0.95 * k);
   }
 };
+/* 费尔的「元宵」：竿子带起来一片灯火，外沿一道亮，沿路撒火星；翻脸是一条烧着的直线捅过去。火龙、喷出去的火星在 yuanxiao-feier-fx.js（dragonFx、castFx） */
+const EMBER = {
+  back(g, f, C) {
+    const m = f.m; if (m.poke || !m.cut || m.cut[0] > 5) return; const P = emberPal(C), R = track(f, 20, m.cut, false, m.big ? 0.16 : 0.14); if (!R) return; sheet(g, R, 0.46, 7, P.ember[0], m.big ? 0.34 : 0.45); sheet(g, R, 0.28, 7, P.ember[1], 0.7); const { O } = sheet(g, R, 0.11, 7, P.ember[2], 0.95), n = O.length - 1; edge(g, O, 0.3, "#ffffff", 1.6, R.k);
+    for (let i = 0; i < 9; i++) { const p = O[Math.floor(n * (0.15 + 0.85 * i / 8))]; see(g, R.k * 0.95); g.fillStyle = i % 2 ? P.ember[2] : P.ember[1]; g.beginPath(); g.arc(p[0] + (rnd(i) - 0.3) * 9, p[1] + (rnd(i + 4) - 0.5) * 9 + 16 * (1 - R.k), (1 + 1.6 * rnd(i + 9)) * (0.4 + 0.6 * i / 8), 0, 7); g.fill(); }
+  },
+  front(g, f, C) {
+    const m = f.m; if (!m.poke) return; const P = emberPal(C), age = f.abs - f.time(1), life = m.big ? 0.22 : 0.13; if (age < 0 || age > life) return; const k = 1 - age / life, q = f.at(f.abs), h = handOf(q), a = q.w + q.rot, l = f.L + (m.big ? 36 : 12), e = Math.min(1, age / 0.03); lance(g, go(h, a, 6), a, l * e, (m.big ? 17 : 8) * k, P.ember[0], 0.7 * k, 0.8); lance(g, go(h, a, 10), a, (l - 6) * e, (m.big ? 7 : 3.6) * k, P.ember[2], 0.95 * k); star(g, go(h, a, l + 2), (m.big ? 18 : 9) * (0.5 + 0.5 * k), 0.2, P.ember[2], k);
+  }
+};
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : C.th === "voyage" && f.kind === "saber" ? SURF : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : C.th === "voyage" && f.kind === "saber" ? SURF : C.th === "yuanxiao" && f.kind === "cane" ? EMBER : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }

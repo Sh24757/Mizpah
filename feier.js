@@ -14,6 +14,8 @@ import { tune } from "./tune.js?v=1798764573";
 import { absorb } from "./shield.js?v=1798764573";
 import { mendTakeMul } from "./pulis.js?v=1798764573";
 import { kindOf } from "./nums.js?v=1798764573";
+import { lampSkin, lampBase, drawCord, drawShine, drawPierce, drawAsh, sheepAt } from "./yuanxiao-feier-fx.js?v=1798764573"; /* 皮肤「元宵」：影子是一盏人形大花灯 */
+import { palOf as lampPal } from "./yuanxiao-lamps.js?v=1798764573";
 export const LEAN_DEF = {
   cd: 6,            /* 影子没了以后，几秒才能再借 */
   lampR: 440,       /* 灯照多远 */
@@ -61,7 +63,7 @@ export const PAL_DEF = {
 tune("hero.feier.night", PAL_DEF);
 export const leanOf = (f) => ({ ...LEAN_DEF, ...((f.char && f.char.lean) || {}) });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, UP = 118;
-export const GOLD = "#ffd98a", INK = "#c79bff";
+export const GOLD = "#ffd98a", INK = "#c79bff"; const inkOf = (f) => (f._yx ? lampPal(f.C).ember[1] : INK); /* 「元宵」：影子是灯，冒出来的是火星 */
 
 /* ---------- 招式表（竞技场、不死长夜共用） ---------- */
 const BASIC = /^(l[1-3]|air|dash)$/;
@@ -123,12 +125,12 @@ function make(f, char, x, T) {
 function open(f, T, p = 1) {
   const D = leanOf(f), dir = Math.sign(T.x - f.x) || f.face, s = make(f, T.char.id === "dummy" ? f.char : T.char, clamp(f.x + dir * Math.min(64, Math.max(24, Math.abs(T.x - f.x) * 0.5)), 26, f.world.width - 26), T);
   s.max = Math.max(1, Math.round(T.max * D.shadeHp)); s.hp = s.max; s.face = dir; s.left = D.shadeT * p; s.brain = new KIT.Bot("normal"); s.brain.base = s.brain.L = { ...KIT.LV.normal, skill: 0, spell: 0, sub: 0, dodge: 0.12 };
-  f.shade = s; f.trust = 0; f.beam = { x: T.x, y: T.y - 44, t: 0 }; f.fx.burst(s.x, s.y - 40, INK, 18, 220); sfx.from(f).lean("take"); f.fx.text(s.x, s.y - UP, "靠山", GOLD); return s;
+  f.shade = s; f.trust = 0; f.beam = { x: T.x, y: T.y - 44, t: 0 }; f.fx.burst(s.x, s.y - 40, inkOf(f), 18, 220); sfx.from(f).lean("take"); f.fx.text(s.x, s.y - UP, "靠山", GOLD); return s;
 }
 /* 影子没了。how：gone 站满时间 / 跑出灯光 / 人倒了，broke 被打散 */
 function close(f, how) {
   const s = f.shade; if (!s) return; f.shade = null; f.turnT = 0; f.leanCd = Math.max(f.leanCd || 0, leanOf(f).cd); f.ghost = { x: s.x, y: s.y, face: s.face, t: 0, how };
-  f.fx.burst(s.x, s.y - 40, INK, how === "broke" ? 26 : 12, how === "broke" ? 280 : 160); if (how === "broke") f.fx.text(s.x, s.y - UP, "影子散了", INK, true); sfx.from(f).lean("gone"); f.trust = 0;
+  f.fx.burst(s.x, s.y - 40, inkOf(f), how === "broke" ? 26 : 12, how === "broke" ? 280 : 160); if (how === "broke") f.fx.text(s.x, s.y - UP, "影子散了", INK, true); sfx.from(f).lean("gone"); f.trust = 0;
 }
 export function leanReset(f) { f.shade = null; f.trust = 0; f.leanCd = 0; f.dread = 0; f.braveT = 0; f.turnT = 0; f.turnP = 1; f.beam = null; f.ghost = null; f.stabFx = null; }
 export const brave = (f) => f.braveT > 0;
@@ -156,7 +158,7 @@ export function leanSwing(f, M) {
 /* 翻脸：捅影子，疼的是本人 */
 function betray(f, p) {
   const s = f.shade; if (!s || s.ko) return; const D = leanOf(f), T = s.of, k = clamp((f.trust || 0) / 100, 0, 1), m = lerp(D.stab[0], D.stab[1], k) * p, dir = T ? Math.sign(T.x - f.x) || f.face : f.face;
-  f.stabFx = { x: s.x, y: s.y, x1: T ? T.x : s.x, y1: T ? T.y : s.y, k, t: 0 }; f.fx.shake = Math.max(f.fx.shake || 0, 5 + 7 * k); sfx.from(f).lean(k > 0.6 ? "stab2" : "stab"); f.fx.burst(s.x, s.y - 45, INK, 20, 260); f.turnT = 0;
+  f.stabFx = { x: s.x, y: s.y, x1: T ? T.x : s.x, y1: T ? T.y : s.y, k, t: 0 }; f.fx.shake = Math.max(f.fx.shake || 0, 5 + 7 * k); sfx.from(f).lean(k > 0.6 ? "stab2" : "stab"); f.fx.burst(s.x, s.y - 45, inkOf(f), 20, 260); f.turnT = 0;
   if (T && !T.ko) { real(f, T, { dmg: f.atkV * m * 2, kb: 90 + 260 * k, up: 50 + 170 * k, dir, heavy: k > 0.5, hv: 1, cc: true, stun: k >= 1 ? D.stun : 0 }); f.fx.text(T.x, T.y - UP - 44, `翻脸 ×${(m / D.stab[0]).toFixed(1).replace(/\.0$/, "")}`, "#ffe08a", true); f.gainEn(f.enFor(true)); }
   f.shade = null; f.trust = 0; f.leanCd = Math.max(f.leanCd || 0, D.cd); f.ghost = { x: s.x, y: s.y, face: s.face, t: 0, how: "stab" };
 }
@@ -215,15 +217,16 @@ export function loadLean(f, v, y) {
 
 /* ---------- 画（竞技场和不死长夜共用） ---------- */
 /* 染成影子：先把人画到一张小画布上，整张染成深紫，再垫一圈亮边。不用滤镜（手机上一笔一笔过滤镜会很卡） */
-let cv = null, pen = null;
-export function shadowed(ctx, box, paint, { a = 1, deep = "#1a0f38", top = "#3d2874", rim = INK, k = 1 } = {}) { /* box：[左, 上, 右, 下]，和 ctx 现在的坐标一样。k 染多浓 */
+let cv = null, pen = null, cv2 = null, pen2 = null;
+export function shadowed(ctx, box, paint, { a = 1, deep = "#1a0f38", top = "#3d2874", rim = INK, k = 1, deco = null, see = false } = {}) { /* box：[左, 上, 右, 下]，和 ctx 现在的坐标一样。k 染多浓；deco 染完再往上画点什么（只画在人身上）；see 透出一点人原来的颜色 */
   const m = ctx.getTransform(), C = ctx.canvas; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]]]) { const X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
   x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); const w = Math.min(C.width, Math.ceil(x1)) - x0, h = Math.min(C.height, Math.ceil(y1)) - y0; if (w < 2 || h < 2) return;
   if (!cv) { cv = document.createElement("canvas"); cv.width = cv.height = 1; pen = cv.getContext("2d"); } if (cv.width < w) cv.width = w; if (cv.height < h) cv.height = h;
   pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1; pen.globalCompositeOperation = "source-over"; pen.shadowBlur = 0; pen.filter = "none"; pen.setLineDash([]); pen.clearRect(0, 0, w + 1, h + 1); pen.save(); pen.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0); pen.flashAt = [x0, y0]; paint(pen); pen.restore(); pen.flashAt = null;
   const tint = (c, v) => { pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = v; pen.globalCompositeOperation = "source-atop"; pen.shadowBlur = 0; pen.fillStyle = c; pen.fillRect(0, 0, w, h); pen.globalAlpha = 1; pen.globalCompositeOperation = "source-over"; }, s = Math.hypot(m.a, m.b) * 1.5;
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.shadowBlur = 0; ctx.filter = "none"; tint(rim, 1); ctx.globalAlpha = 0.5 * a; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(cv, 0, 0, w, h, x0 + dx * s, y0 + dy * s, w, h);
-  const g = pen.createLinearGradient(0, h * 0.25, 0, h); g.addColorStop(0, top); g.addColorStop(1, deep); tint(g, k); ctx.globalAlpha = a; ctx.drawImage(cv, 0, 0, w, h, x0, y0, w, h); ctx.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.shadowBlur = 0; ctx.filter = "none"; let edge = cv; if (see) { if (!cv2) { cv2 = document.createElement("canvas"); cv2.width = cv2.height = 1; pen2 = cv2.getContext("2d"); } if (cv2.width < w) cv2.width = w; if (cv2.height < h) cv2.height = h; pen2.setTransform(1, 0, 0, 1, 0, 0); pen2.globalCompositeOperation = "source-over"; pen2.clearRect(0, 0, w + 1, h + 1); pen2.drawImage(cv, 0, 0, w, h, 0, 0, w, h); pen2.globalCompositeOperation = "source-in"; pen2.fillStyle = rim; pen2.fillRect(0, 0, w, h); edge = cv2; } else tint(rim, 1);
+  ctx.globalAlpha = 0.5 * a; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(edge, 0, 0, w, h, x0 + dx * s, y0 + dy * s, w, h);
+  const g = pen.createLinearGradient(0, h * 0.25, 0, h); g.addColorStop(0, top); g.addColorStop(1, deep); tint(g, k); if (deco) { pen.save(); pen.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0); deco(pen); pen.restore(); } ctx.globalAlpha = a; ctx.drawImage(cv, 0, 0, w, h, x0, y0, w, h); ctx.restore();
 }
 /* 地上连着的一道黑：从本人脚下拖到影子脚下。k 0~1 深浅，快跑出灯光时变细 */
 export function drawTie(g, x0, y0, x1, y1, k, thin = 0) {
@@ -256,15 +259,15 @@ export function drawBrave(g, x, y, an, left) { const k = Math.min(1, left * 2), 
 export const lampAt = (f) => (f.move === "turn" ? [f.x + f.face * 10, f.y - 88] : [f.x + f.face * 27, f.y - 40]);
 
 export function leanUnder(g, f) { /* 画在人后面：地上那道黑、影子本人 */
-  const s = f.shade; if (f.ghost) drawGone(g, f.ghost); if (!s) return; const T = s.of || (f._targets || []).find((t) => !t.minion), D = leanOf(f), thin = T ? clamp((Math.abs(T.x - f.x) - D.leash * 0.6) / (D.leash * 0.4), 0, 1) : 0, born = clamp(s.age / 0.25, 0, 1);
-  if (T && !T.ko) { const gy = (q) => (q.world ? q.world.ground : q.y) + 3; drawTie(g, T.x, gy(T), s.x, gy(s), born, thin); }
+  const s = f.shade, Y = f._yx ? lampPal(f.C) : null; if (f.ghost) { if (Y) drawAsh(g, Y, f.ghost); else drawGone(g, f.ghost); } if (!s) return; const T = s.of || (f._targets || []).find((t) => !t.minion), D = leanOf(f), thin = T ? clamp((Math.abs(T.x - f.x) - D.leash * 0.6) / (D.leash * 0.4), 0, 1) : 0, born = clamp(s.age / 0.25, 0, 1);
+  if (T && !T.ko) { const gy = (q) => (q.world ? q.world.ground : q.y) + 3; if (Y) drawCord(g, Y, T.x, gy(T), s.x, gy(s), born, thin, f.anim); else drawTie(g, T.x, gy(T), s.x, gy(s), born, thin); }
   let x0 = s.x - 130, x1 = s.x + 130, y0 = s.y - 150, y1 = s.y + 40; const more = (q, r = 70) => { x0 = Math.min(x0, q.x - r); x1 = Math.max(x1, q.x + r); y0 = Math.min(y0, q.y - r); y1 = Math.max(y1, q.y + r); }; /* 飞出去的箭、地上的水潭、插着的旗也要在画布里 */
   for (const w of s.waves) more(w); for (const p of s.tidePools || []) more(p, 60); for (const p of s.tideShots || []) more(p, 60); if (s.pouch) for (const c of [...s.pouch.land, ...s.pouch.back]) more(c, 40); if (s.joy && s.joy.cane) more(s.joy.cane, 110); if (s.notch && s.notch.flag) more(s.notch.flag, 170);
-  const turn = f.turnT > 0, end = !turn && s.left < 1.2 ? 0.55 + 0.45 * Math.abs(Math.sin(s.left * 9)) : 1; if (turn) drawBrave(g, s.x, s.y, s.anim, f.turnT);
-  shadowed(g, [x0, y0, x1, y1], (c) => { c.save(); if (s.char.tide) s.drawTide(c); s.drawBack(c); s.late = true; s.draw(c); s.drawLate(c); c.restore(); }, { a: born * end * (s.noShow ? 0 : 0.96), rim: turn ? GOLD : INK, k: turn ? 0.8 : 0.93 });
+  const turn = f.turnT > 0, end = !turn && s.left < 1.2 ? 0.55 + 0.45 * Math.abs(Math.sin(s.left * 9)) : 1; const v = clamp((f.trust || 0) / 100, 0, 1), L = Y ? lampSkin(Y, s.x, s.y, s.anim, v, turn) : null, A = born * end * (s.noShow ? 0 : 0.96); if (Y) lampBase(g, Y, s, v, turn, false, A); else if (turn) drawBrave(g, s.x, s.y, s.anim, f.turnT);
+  shadowed(g, [x0, y0, x1, y1], (c) => { const nm = s.name; if (Y) s.name = ""; /* 花灯上不写名字 */ c.save(); if (s.char.tide) s.drawTide(c); s.drawBack(c); s.late = true; s.draw(c); s.drawLate(c); c.restore(); s.name = nm; }, Y ? { a: A, ...L } : { a: A, rim: turn ? GOLD : INK, k: turn ? 0.8 : 0.93 }); if (Y) lampBase(g, Y, s, v, turn, true, A);
 }
 export function leanOver(g, f) { /* 画在人前面：灯光、信任条、翻脸 */
-  const s = f.shade; if (f.beam) { const [x, y] = lampAt(f); drawBeam(g, x, y, f.beam.x, f.beam.y, f.beam.t, f.beam.miss ? 60 : 46); } if (f.stabFx) drawStab(g, f.stabFx);
+  const s = f.shade, Y = f._yx ? lampPal(f.C) : null; if (f.beam) { const [x, y] = Y ? sheepAt(f) : lampAt(f); if (Y) drawShine(g, Y, x, y, f.beam.x, f.beam.y, f.beam.t, f.beam.miss ? 60 : 46); else drawBeam(g, x, y, f.beam.x, f.beam.y, f.beam.t, f.beam.miss ? 60 : 46); } if (f.stabFx) { if (Y) drawPierce(g, Y, f.stabFx); else drawStab(g, f.stabFx); }
   if (s && !s.ko && s.age > 0.15) drawTrust(g, s.x, s.y - 100, f.trust || 0, f.anim, f.turnT > 0 ? `倒戈 ${f.turnT.toFixed(1)}` : "影子", f.turnT > 0 ? 1 : s.left / leanOf(f).shadeT);
 }
 export function leanBar(g, f, bx, y, bw) { const v = f.braveT > 0 ? f.braveT / leanOf(f).braveT * 100 : f.dread || 0; g.fillStyle = "rgba(0,0,0,0.6)"; g.fillRect(bx - 1, y, bw + 2, 5); g.fillStyle = f.braveT > 0 ? GOLD : v > 70 ? "#cfe0ff" : "#8fa6d8"; g.fillRect(bx, y + 1, bw * v / 100, 3); } /* 怕：蓝的；那几夜：金的，往回走 */
