@@ -10,6 +10,7 @@
    接法跟「花开」一样：thiefBack / thiefUnder / thiefOver 三层，看状态自己认；要叫一声的只有「打中」thiefHit。
    东西记在 o.thieffx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    对手穿这款是墨绿、银边、琥珀色宝石（isFoe：看配色认，改尘洛的 colors.cloak 时这里要一起改）。 */
+import { trod } from "./belt-step.js?v=1798829619"; /* 忍斗里往里往外走，脚印也照走 */
 import { sfx } from "./sfx.js?v=1798829619";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), pop = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
@@ -197,7 +198,7 @@ function tick(o, R) {
   if (a.bed) { a.bed.t += dt; if (down) { a.bed.x = o.x; a.bed.gy = gy; } else if (a.bed.end == null) a.bed.end = a.bed.t; else if (a.bed.t > a.bed.end + 0.25) a.bed = null; }
   if (a.dash) { const q = a.dash; q.cx = o.x; q.cy = o.y - 36; if (abs(o.vx || 0) > 20 && !o.dodgeBack) q.f = sign(o.vx); }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("step", 0.5); say("step"); } else if (o.ground && !a.ground && o.st !== "dodge" && a.st !== "plunge") add("puff", 0.34, { y: o.y - 4, R: 18, n: 5 }); a.jumps = j; a.ground = o.ground;
-  if (o.ground && !jump && o.st === "run") { a.walk += abs(dx); if (a.walk > (n.fear ? 30 : 52)) { a.walk = 0; add("puff", 0.36, { x: o.x - 12 * f, y: gy - 4, R: 11, n: 4 }); } } a.x = o.x;
+  if (o.ground && !jump && o.st === "run") { a.walk += trod(o, a, dx); if (a.walk > (n.fear ? 30 : 52)) { a.walk = 0; add("puff", 0.36, { x: o.x - 12 * f, y: gy - 4, R: 11, n: 4 }); } } a.x = o.x;
   for (const q of a.fx) if (q.hold) { q.x = o.x; q.y = o.y; q.gy = gy; q.f = f; } a.st = o.st; const rg = o.rig; if (rg) rg.thief = a; return a;
 }
 /* 帽子这会儿在不在头上（样子那边问） */

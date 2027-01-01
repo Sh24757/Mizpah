@@ -1,6 +1,7 @@
 /* 「雪兔」（闲材的冬天皮肤，2026-12-28）的整套特效。只管画，不改判定。衣服、胡萝卜刀在 winter-hare.js。
    每画一帧，人画之前叫 hareUnder，画完叫 hareOver。遁地、钻出来、放大招、闪避、跑、跳，都是看她的状态自己认出来的，判定那边什么都不用加（录像里也就自动有）；
    只有「打中」要在打中的地方叫一声 hareHit。东西记在 o.hare 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
+import { trod } from "./belt-step.js?v=1798829619"; /* 忍斗里往里往外走，脚印也照走 */
 import { sfx } from "./sfx.js?v=1798829619";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, min = Math.min, clamp = (v, a, b) => Math.max(a, min(b, v)), out = (k) => 1 - (1 - k) * (1 - k), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 const ICE = "#bcd8f7", SNOW = "#ffffff", PINK = "#f3a9b4";
@@ -151,7 +152,7 @@ function tick(g, o, foes, R) {
   for (const f of foes) f._lamps = f.records || 0;
   if (o.st === "dodge" && (h.leap -= dt) <= 0) { h.leap = 0.075; add("leap", 0.34, { a: clamp(Math.atan2(o.vy || 0, Math.abs(o.vx || 0) || 1), -0.9, 0.6) * (o.face || 1), f: Math.sign(o.vx) || o.face || 1 }); }
   if (o.ground !== h.ground) { h.ground = o.ground; add("puff", 0.34); }
-  const dx = Math.abs(o.x - h.x); h.x = o.x; if (o.ground && dx < 40 && (o.st === "run" || o.st === "idle")) { h.walk += dx; if (h.walk > 30) { h.walk = 0; h.tr.push({ x: o.x - 6 * (o.face || 1), y: o.y, t: 0, f: o.face || 1 }); if (h.tr.length > 24) h.tr.shift(); } }
+  const dx = Math.abs(o.x - h.x); h.x = o.x; if (o.ground && dx < 40 && (o.st === "run" || o.st === "idle")) { h.walk += trod(o, h, dx); if (h.walk > 30) { h.walk = 0; h.tr.push({ x: o.x - 6 * (o.face || 1), y: o.y, t: 0, f: o.face || 1 }); if (h.tr.length > 24) h.tr.shift(); } }
   return h;
 }
 const show = (g, q, cam, front) => { g.save(); DRAW[q.k](g, cam ? { ...q, x: q.x - cam } : q, clamp(q.t / q.T, 0, 1), front); g.restore(); };

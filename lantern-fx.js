@@ -9,6 +9,7 @@
    接法跟「烟花」一样：wickBack / wickUnder / wickOver 三层，都是看他的状态自己认出来的；要叫一声的只有「打中」wickHit。
    东西记在 o.wickfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    联机对手、录像里没有「第二条命还在不在」「强化剩几秒」，就看放没放大招（ultAt）、血是不是一下子满了来猜。 */
+import { trod } from "./belt-step.js?v=1798829619"; /* 忍斗里往里往外走，脚印也照走 */
 import { sfx } from "./sfx.js?v=1798829619";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
@@ -131,7 +132,7 @@ function tick(o, R) {
   if (a.dash) { const q = a.dash; q.cx = o.x; q.cy = o.y - 34; if (abs(o.vx || 0) > 20 && !o.dodgeBack) q.f = sign(o.vx); }
   if (dash && !jump) { a.gap = (a.gap || 0) + abs(dx); if (a.gap > 36) { a.gap = 0; add("lamp", 0.85, { x: o.x, y: o.y - 24 - 16 * (a.n % 2), r: 8 }); } }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("step", 0.5); say("step"); } else if (o.ground && !a.ground && o.st !== "dodge" && a.st !== "plunge") add("ember", 0.45, { y: o.y - 3, n: 6, R: 24, up: 16 }); a.jumps = j; a.ground = o.ground;
-  if (o.ground && !jump && o.st === "run") { a.walk += abs(dx); if (a.walk > 34) { a.walk = 0; add("ember", 0.5, { x: o.x - 12 * f, y: o.y - 8, n: 3, R: 9, up: 24 }); } } a.x = o.x;
+  if (o.ground && !jump && o.st === "run") { a.walk += trod(o, a, dx); if (a.walk > 34) { a.walk = 0; add("ember", 0.5, { x: o.x - 12 * f, y: o.y - 8, n: 3, R: 9, up: 24 }); } } a.x = o.x;
   for (const q of a.fx) if (q.hold) { q.x = o.x; q.y = o.y; q.floor = a.floor; } a.st = o.st; a.dark = a.fx.some((q) => q.k === "dawn" && q.t < LIT); /* 灯灭着的那一下，剑上的火也灭 */ const rg = o.rig; if (rg) rg.wick = a; return a;
 }
 const show = (g, q, cam) => { g.save(); if (cam) g.translate(-cam, 0); DRAW[q.k](g, q, clamp(q.t / q.T, 0, 1)); g.restore(); };
