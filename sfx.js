@@ -431,6 +431,20 @@ function starry(k) {
     [S[2], S[4], S[6]].forEach((f, i) => bell(f, 0.026, 0.05 + i * 0.05, 0.6)); }
   else if (k === "bite") { tn({ dur: 0.24, f: 132, f1: 44, vol: 0.28, a: 0.002 }); nz({ dur: 0.07, f: 2400, f1: 700, q: 0.8, vol: 0.26, a: 0.001 }); nz({ at: 0.07, dur: 0.12, f: 1300, f1: 260, type: "lowpass", vol: 0.26, a: 0.001 }); for (let i = 0; i < 7; i++) bell(S[(i * 2) % 7] * 2, 0.02, 0.09 + i * 0.034, 0.34); }
   else if (k === "hot") { tn({ dur: 0.34, f: 196, f1: 294, type: "sawtooth", lp: 900, vol: 0.075, a: 0.03 }); [494, 587].forEach((f, i) => bell(f, 0.04, 0.05 + i * 0.07, 0.42)); nz({ dur: 0.2, f: 700, f1: 2400, q: 0.6, vol: 0.09, a: 0.05 }); }
+  /* 小动作，都很轻（star-ximeng-moves.js） */
+  else if (/^num/.test(k)) bell([784, 880, 988, 1175, 1319][+k[3]], 0.026, 0, 0.34);
+  else if (k === "slip") { tn({ dur: 0.2, f: 1568, f1: 1976, type: "triangle", vol: 0.014, a: 0.01, vib: [18, 60] }); [740, 622].forEach((f, i) => bell(f, 0.02, 0.24 + i * 0.13, 0.3)); }
+  else if (k === "scratch") for (let i = 0; i < 3; i++) nz({ at: i * 0.1, dur: 0.06, f: 2400, f1: 1700, q: 1.1, vol: 0.032, a: 0.015 });
+  else if (/^pluck/.test(k)) { const f = [392, 494, 587][+k[5]]; nz({ dur: 0.012, f: 2600, q: 0.8, vol: 0.05, a: 0.001 }); tn({ dur: 0.9, f, type: "triangle", vol: 0.05, a: 0.002 }); tn({ dur: 0.4, f: f * 2, type: "triangle", vol: 0.02, a: 0.002 }); tn({ dur: 0.2, f: f * 3.01, vol: 0.01, a: 0.001 }); bell(f * 4, 0.009, 0.16, 0.3); if (k[5] === "2") bell(1175, 0.014, 0.3, 0.5); }
+  else if (k === "fall1") { tn({ dur: 0.7, f: 2093, f1: 1319, vol: 0.008, a: 0.1 }); air(0, 0.7, 0.014, 6000, 3200); }
+  else if (k === "catch") { bell(988, 0.03, 0, 0.5); bell(1319, 0.014, 0.1, 0.4); }
+  else if (k === "toss") { air(0, 0.3, 0.03, 1800, 5200); tn({ at: 0.03, dur: 0.5, f: 988, f1: 1976, vol: 0.012, a: 0.04 }); }
+  else if (k === "gleam") { bell(1976, 0.02, 0, 0.5); bell(2637, 0.01, 0.06, 0.5); }
+  else if (k === "sit") { nz({ dur: 0.22, f: 900, f1: 380, type: "lowpass", vol: 0.07, a: 0.05 }); tn({ at: 0.14, dur: 0.1, f: 120, f1: 76, vol: 0.05, a: 0.003 }); }
+  else if (k === "quiver") { tn({ dur: 0.08, f: 190, f1: 120, type: "triangle", vol: 0.05, a: 0.002 }); for (let i = 0; i < 3; i++) nz({ at: 0.02 + i * 0.035, dur: 0.02, f: 2300 + 300 * i, q: 1.4, vol: 0.03, a: 0.001 }); }
+  else if (/^meteor/.test(k)) { const b = k[6] === "2"; air(0, b ? 1 : 0.7, b ? 0.03 : 0.02, 7000, 2600); tn({ dur: b ? 0.9 : 0.6, f: 2637, f1: 1319, vol: b ? 0.012 : 0.007, a: 0.06 }); if (b) [1319, 1568, 1976].forEach((f, i) => bell(f, 0.014, 0.2 + i * 0.09, 0.8)); }
+  else if (/^tread/.test(k)) { nz({ dur: 0.03, f: 1400, q: 0.7, vol: 0.022, a: 0.002 }); bell([784, 988, 1175, 1319, 1568, 1976][+k[5]], 0.011, 0, 0.3); }
+  else if (k === "flow") { air(0, 0.24, 0.026, 2200, 5200); bell(rnd(1900, 2100), 0.006, 0.04, 0.3); }
   else [S[4], S[2], S[1], S[0]].forEach((f, i) => bell(f * 0.5, 0.036, 0.06 + i * 0.18, 0.8));
 }
 /* 「守岁」：hit 门环「当」一下、thump 羊角顶上去、clank 举着门挡一下、bong 城门挡一下、plant 门往地上一杵、shut 关门、open 开门、rock 蹄子踩石头、full 门钉全亮、charge 城门打开大公羊冲出去 */

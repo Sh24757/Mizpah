@@ -13,6 +13,7 @@ const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const wob = (m, a, f) => Math.sin(m.an * f) * a;
 
 const YX0 = { fear: 0, hot: 0, run: 0, step: 0, act: null }; /* 「元宵」：还没开始记的时候 */
+const STAR0 = { run: 1, step: 0, sit: 0, pull: 0, act: null }; /* 「追星」：同上 */
 const KOI0 = { run: 1, step: 0, sit: 0, hush: 0, act: null }; /* 「锦鲤」：还没开始记的时候 */
 const ez = (k) => k * k * (3 - 2 * k), PD0 = { carry: 0, run: 1, step: 0, sit: 0, bend: 0, act: null }; /* 「货郎」：还没开始记的时候、出招起手收手的时候（拿着秤杆的架势） */
 const HOLD = {
@@ -105,11 +106,16 @@ const HOLD = {
     run: (m) => { const y = m.koi || KOI0, r = y.run, s = Math.sin(y.step), mix = (a, b) => a + (b - a) * r, lean = mix(3, 27 + 2.5 * s * r); if (m.koi) y.lean = lean * RAD; return { hand: [mix(19 + s * 1.6, -16), mix(-41 + Math.abs(s) * 0.8, -46 + s * 0.8)], w: mix(-67 + s * 3, -157 + wob(m, 5, 5)), off: [mix(-12 - s * 7, 19), mix(-36 - Math.abs(s) * 1.6, -48 + s * 2)], tail: mix(27, 16), lean }; },
     jump: (m) => { if (m.koi) m.koi.lean = 3 * RAD; return { hand: [20, -61], w: -54 - m.up * 12, off: [-24, -57 + m.up * 4], tail: 18, lean: 3, tuck: 0.45 }; }
   },
-  /* 西蒙的「追星」：月牙弓立在身前，另一只手背在身后。跑起来弓端平了压在前面；跳起来已经搭上箭 */
+  /* 西蒙的「追星」：月牙弓立在身前，另一只手背在身后。走路弓松松地提在身边；跑起来弓端平了压在前面；跳起来已经搭上箭
+     m.star 是 star-ximeng-fx.js 每帧记的：走还是跑、坐下多少、正在做哪个小动作（star-ximeng-moves.js） */
   "ximeng-star": {
-    idle: (m) => ({ hand: [20, -37 + m.b * 0.5], w: 36 + wob(m, 1.6, 1.4), off: [-13, -34], lean: 0, leg: 0.36 }),
-    run: (m) => ({ hand: [19, -35 + m.sn], w: 64 + m.sn * 3, off: [-15 - m.sn * 8, -42], lean: 18 }),
-    jump: (m) => ({ hand: [21, -47], w: 14 - m.up * 12, string: true, pull: 11, lean: 3, tuck: 0.7 })
+    idle: (m) => { const y = m.star || STAR0, c = y.act, k = c ? ez(c.w) : 0, s = ez(y.sit), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], hand = [20, -37 + m.b * 0.5], w = 36 + wob(m, 1.6, 1.4), off = [-13, -34], lean = c ? c.lean * k : 0, L = lean * RAD, leg = 0.36 * (1 - s); if (m.star) y.lean = L; if (!c) return { hand, w, off, lean, leg, y: 16.5 * s };
+      if (c.id === "pluck") { /* 弓往身前一收，后手去拨弦（拨在弓把下面 10 的地方） */ const h = mix(hand, [23, -46], k), W = w + (16 - w) * k, A = W * RAD, u = -8.6 - y.pull; return { hand: h, w: W, pull: y.pull, off: mix(off, [h[0] + Math.cos(A) * u - Math.sin(A) * 10, h[1] + Math.sin(A) * u + Math.cos(A) * 10], k), lean, leg }; }
+      /* 弓换到后手：前手送到腰前，后手接过去，提在身后（弓由 star-ximeng.js 的 off 画），前手就空出来了 */
+      const MID = [1, -36], t = k < 0.5 ? k * 2 : k * 2 - 1; if (k < 0.5) return { hand: mix(hand, MID, t), w: w + (96 - w) * t, off: mix(off, [-4, -36], t), lean, leg, y: 16.5 * s };
+      return { hand: mix(MID, c.hand, t), w: 96 + (c.id === "sit" ? 72 : 66) * t, off: mix(MID, c.id === "sit" ? [-15, -47] : [-19, -37], t), lean, leg, y: 16.5 * s }; },
+    run: (m) => { const y = m.star || STAR0, r = y.run, s = Math.sin(y.step), mix = (a, b) => a + (b - a) * r, lean = mix(1, 18); if (m.star) y.lean = lean * RAD; return { hand: [mix(15 + s * 2, 19), mix(-33 + Math.abs(s) * 0.8, -35 + s)], w: mix(70 + s * 3, 64 + s * 3), off: [mix(-9 - s * 7, -15 - s * 8), mix(-33 - Math.abs(s) * 1.6, -42)], lean }; },
+    jump: (m) => { if (m.star) m.star.lean = 3 * RAD; return { hand: [21, -47], w: 14 - m.up * 12, string: true, pull: 11, lean: 3, tuck: 0.7 }; }
   },
   /* 凯里：国王不摆架势。王剑斜斜地垂在身前，剑尖离地一点点，一只手背在后头；跑起来剑往前一指，跳起来按住王冠 */
   kairi: {
@@ -303,7 +309,7 @@ export function holdOf(ch, st, o) {
   const air = o.ground === false && !cl, d = st === "dodge" ? o.dash : null, name0 = cl ? "cloud" : d ? d.up ? "jump" : "run" : H[st] ? air ? "jump" : st : ALSO[st]; if (!name0) return null; /* 从台子边上走下去、挂在梯子上：脚下没东西，拄着的、拖着的都收起来 */
   const an = o.anim || 0, mem = o.mem, run = !d && name0 === "run", back = run && (o.vx || 0) < -20, ph = d ? 0 : o.phase ?? an * 14, name = back ? "idle" : name0; /* 倒着走：武器还是端在身前 */
   const m = { b: Math.sin(an * 3), an, ph, sn: Math.sin(ph), guard: !!o.guard, bare: !!o.bare, up: d ? 0 : Math.max(-1, Math.min(1, -(o.vy || 0) / 500)) };
-  if (cl) m.c = cl; if (mem && mem.yx) m.yx = mem.yx; /* 「元宵」的小动作 */ if (mem && mem.pd) m.pd = mem.pd; /* 「货郎」的 */ if (mem && mem.koi) m.koi = mem.koi; /* 「锦鲤」的 */
+  if (cl) m.c = cl; if (mem && mem.yx) m.yx = mem.yx; /* 「元宵」的小动作 */ if (mem && mem.pd) m.pd = mem.pd; /* 「货郎」的 */ if (mem && mem.koi) m.koi = mem.koi; /* 「锦鲤」的 */ if (mem && mem.star) m.star = mem.star; /* 「追星」的 */
   let q = make(ch, name, m, !air, o.bodyY, back ? -5 : st === "hurt" ? -19 : st === "stun" ? Math.sin(an * 6) * 8 : 0, d); /* 挨打身子往后一仰，晕了左右晃 */
   if (st === "hurt" && !q.two) { q.oa = -160 * RAD; q.or = 19; } /* 空着的手甩出去 */
   if (run) { q.step = ph; if (back) { q.leg = m.sn * 0.65; settle(q, o.bodyY == null); } }

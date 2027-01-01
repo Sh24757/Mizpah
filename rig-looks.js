@@ -426,7 +426,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
     for (let i = 0; i < 4; i++) { const k = (A.an * 1.6 + i * 0.37) % 1, q = go(go(fh, a, P.bow ? (i - 1.5) * 15 : 8 + ((i * 17) % 34)), -D, 3 + k * 9); if (k < 0.75) pin(g, A, q[0], q[1], 1, k < 0.35 ? 2 : 1, C.glow); }
   }
   if (!P.bow && !P.behind && !over) weapon();
-  if (L.hold && !P.bow) L.hold(g, C, A, fh, bh);
+  if (L.hold && (!P.bow || L.bow)) L.hold(g, C, A, fh, bh);
   if (L.cap) { g.save(); g.translate(sho[0], sho[1]); g.rotate(lean + clamp(P.fa1 - D, -1.2, 1.2) * 0.35); L.cap(g, C, A); g.restore(); }
   if (over) { weapon(); arm(g, sho, fe, fh, sleeve, false, null, "low"); }
   if (P.hold && !L.yarn && (P.hold.thread || P.hold.drag)) holdFx(g, P.hold, fh, bh, go(fh, P.wpn + lean, (ch.bladeLen || 40) + 1), A.an, !!px);

@@ -8,7 +8,7 @@
      闪避拖一道流星；下砸一圈星，圈有多大打多远；挨打抖落几颗星；倒下以后身上的星一颗颗飘回天上，小狼趴在旁边。
    接法：starBack（身后的大狼、震开的圈，怪和对手后面）/ starUnder（人后面）/ starShots（箭、狼）/ starOver（人前面），看状态自己认；要叫一声的只有「打中」starHit。
    东西记在 o.starfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798786356";
+import { sfx } from "./sfx.js?v=1798786356"; import { starMoves, moves0, starRiver, dozeFx, MOVE_FX } from "./star-ximeng-moves.js?v=1798786356"; /* 站着、走路、跑步的小动作 */
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, hyp = Math.hypot, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), pop = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
@@ -39,7 +39,7 @@ const starPic = (P, big) => pic("star" + P.id + (big ? 1 : 0), 64, 64, 2, (g) =>
 });
 export function star(g, P, x, y, r, a = 1, rot = 0, big = false) { if (a <= 0.01 || r <= 0.3) return; const A = g.globalAlpha, s = r / 24 * 32; g.globalAlpha = A * min(1, a); if (rot) { g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(starPic(P, big), -s, -s, s * 2, s * 2); g.restore(); } else g.drawImage(starPic(P, big), x - s, y - s, s * 2, s * 2); g.globalAlpha = A; }
 /* 星星之间的线：深色垫一道，亮的画一道 */
-function link(g, P, L, a = 1, w = 1.6) { if (a <= 0.01 || L.length < 2) return; const A = g.globalAlpha; for (const [c, z, o] of [[P.line, w + 2, 0.55], [P.tail[1], w, 0.95]]) { g.globalAlpha = A * min(1, a) * o; g.strokeStyle = c; g.lineWidth = z; g.beginPath(); L.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); } g.globalAlpha = A; }
+export function link(g, P, L, a = 1, w = 1.6) { if (a <= 0.01 || L.length < 2) return; const A = g.globalAlpha; for (const [c, z, o] of [[P.line, w + 2, 0.55], [P.tail[1], w, 0.95]]) { g.globalAlpha = A * min(1, a) * o; g.strokeStyle = c; g.lineWidth = z; g.beginPath(); L.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); } g.globalAlpha = A; }
 /* 一小把星尘往外飞：n 颗，R 飞多远，k 0～1 */
 function dust(g, P, x, y, k, n, R, s, r = 5, dir = 0, fall = 20, sy = 0.8) { if (k >= 1) return; const q = out3(k), e = 1 - k * k; for (let i = 0; i < n; i++) { const a = (i + 0.7 * rnd(i, s)) / n * TAU, d = (0.55 + 0.45 * rnd(i, s + 1)) * R * q; star(g, P, x + cos(a) * d + dir * R * 0.6 * q, y + sin(a) * d * sy + fall * k * k, r * (0.5 + 0.6 * rnd(i, s + 2)) * e, e, k * 3 * (i % 2 ? 1 : -1)); } }
 
@@ -173,13 +173,13 @@ function mark(a, who, x, y, s, say) {
   if (s.n === 3 && n) { a.fx.push({ k: "sign", T: 0.72, t: 0, x, y, who, dy: who ? who.y - y : 0, sg: a.sg, red: s.red }); a.marks = []; a.sg = (a.sg + 1) % 3; say("sign"); return; }
   if (s.n === 1 && n) { a.marks = []; a.sg = (a.sg + 1) % 3; } if (a.marks.length > 1) a.marks.shift(); a.marks.push({ id: who, who, dy: who ? who.y - y : 0, x, y, o: SIGNS[a.sg][min(1, a.marks.length)], t: 0, red: s.red }); for (const m of a.marks) m.t = min(m.t, 0.16); say(s.n > 2 ? "thump" : a.marks.length > 1 ? "two" : "one");
 }
-const warm = {}; function warmUp(P) { if (warm[P.id]) return; warm[P.id] = true; for (const q of [P, P.red]) { starPic(q, false); starPic(q, true); for (let f = 0; f < FR; f++) wolfPic(q, f); for (let n = 1; n < 5; n++) cometPic(q, n); pupPic(q, 0); } }
+const warm = {}; function warmUp(P) { if (warm[P.id]) return; warm[P.id] = true; for (const q of [P, P.red]) { starPic(q, false); starPic(q, true); for (let f = 0; f < FR; f++) wolfPic(q, f); for (let n = 1; n < 5; n++) cometPic(q, n); pupPic(q, 0); pupPic(q, 1); } }
 
 /* ---------- 每帧看一眼在干什么 ----------
    R = { slam 下砸打多远, floor(x, y) 脚下的地, st() → { arrows 飞着的箭 [{ x, y, dx, dy, big, bsKb, grudge }], red 记仇还剩几秒, aim 瞄哪 [dx, dy]（没在瞄 = null）, far 联机对手 / 录像（打中没打中只能猜）, dark 夜里 } } */
 function tick(o, R) {
   const P = palOf(o.C || o.colors); let a = o.starfx; if (a && o.anim === a.an && a.P === P) return a; const n = R.st();
-  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.starfx = { fx: [], marks: [], shots: [], steps: [], n: 0, sg: 0, an: o.anim, st: o.st, mv: o.move, tt: o.t, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, hp: o.hp, red: n.red, walk: 0, pup: 0, px: o.x - (o.face || 1) * 38, lit: 0, aim: null, P }; warmUp(P); for (const w of n.arrows) a.shots.push(shot(a, w, o)); a.pal = n.red > 0 ? P.red : P; } /* 第一次、录像拖了进度条：从头记 */
+  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.starfx = { ...moves0(o.anim), fx: [], marks: [], shots: [], steps: [], n: 0, sg: 0, an: o.anim, st: o.st, mv: o.move, tt: o.t, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, hp: o.hp, red: n.red, walk: 0, pup: 0, pv: 0, px: o.x - (o.face || 1) * 38, lit: 0, aim: null, P }; warmUp(P); for (const w of n.arrows) a.shots.push(shot(a, w, o)); a.pal = n.red > 0 ? P.red : P; } /* 第一次、录像拖了进度条：从头记 */
   a.P = P; a.now = n; const dt = clamp(o.anim - a.an, 0, 0.1); a.an = o.anim; if (dt <= 0) return a; for (const L of [a.fx, a.marks, a.steps]) for (const q of L) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T); a.marks = a.marks.filter((q) => q.t < LASTS); a.steps = a.steps.filter((q) => q.t < STEP);
   const say = (k) => voice(o).star(k), f = o.face || 1, dx = o.x - a.x, down = o.st === "ko" || o.st === "dead" || o.hp <= 0, gy = R.floor ? R.floor(o.x, o.y) : o.y, add = (k, T, q) => { const e = { k, T, t: 0, x: o.x, y: o.y, gy, f, s: a.n++ % 9, ...q }; a.fx.push(e); return e; };
   /* 记仇 */
@@ -204,10 +204,10 @@ function tick(o, R) {
   if (o.st === "aim") { const k = clamp(n.charge ?? o.t, 0, 1), c = Math.floor(k * 14 + 0.4); if (!a.aim) a.lit = 0; a.aim = { k, top: n.charge != null, a: n.aim ? Math.atan2(n.aim[1], n.aim[0]) : f > 0 ? 0 : PI }; if (c > a.lit && (c % 2 === 0 || c === 14)) say(c >= 14 ? "full" : "lit" + min(6, c >> 1)); a.lit = max(a.lit, c); } else a.aim = null;
   /* 脚边的小狼：大招好了才在 */
   const ready = o.en >= 100 && !down && o.st !== "aim" && o.st !== "skill"; a.pup = clamp(a.pup + (ready ? dt * 5 : -dt * 7), 0, 1); { const to = o.x - f * 56, d = to - a.px; if (abs(d) > 260 || a.pup <= 0) a.px = to; else a.px += d * min(1, dt * 9); a.pv = abs(d) > 9 ? d : 0; a.pf = a.pv ? Math.sign(a.pv) : f; a.gy = gy; }
-  if (o.ground && abs(dx) < 60 && o.st === "run" && (a.walk += abs(dx)) > 30) { a.walk = 0; add("kick", 0.4); } a.x = o.x; a.y = o.y; a.st = o.st; a.ground = o.ground; return a;
+  starMoves(o, a, n, dt, down, add, say); if (o.ground && abs(dx) < 60 && o.st === "run" && a.run > 0.5 && (a.walk += abs(dx)) > 30) { a.walk = 0; add("kick", 0.4); } a.x = o.x; a.y = o.y; a.st = o.st; a.ground = o.ground; if (o.rig) o.rig.star = a; return a;
 }
 const shot = (a, w, o) => ({ id: a.n++, ref: w, done: new Set(), x: w.x, y: w.y, vx: w.dx * 950, vy: (w.dy || 0) * 950, a: Math.atan2(w.dy || 0, w.dx), t: 0, w: 0, gone: 0, big: !!w.big, red: !!w.grudge, n: w.bsKb ? 4 : o.move === "l3" ? 3 : o.move === "l2" ? 2 : 1 });
-const each = (g, a, ks, cam) => { g.save(); g.lineCap = g.lineJoin = "round"; if (cam) g.translate(-cam, 0); for (const q of a.fx) if (ks.includes(q.k)) DRAW[q.k](g, q, q.t / q.T, a.P, a); g.restore(); };
+const each = (g, a, ks, cam) => { g.save(); g.lineCap = g.lineJoin = "round"; if (cam) g.translate(-cam, 0); for (const q of a.fx) if (ks.includes(q.k)) (DRAW[q.k] || MOVE_FX[q.k])(g, q, q.t / q.T, MOVE_FX[q.k] || q.k === "kick" ? a.pal : a.P, a); g.restore(); };
 const shift = (g, cam, f) => { g.save(); g.lineCap = g.lineJoin = "round"; if (cam) g.translate(-cam, 0); f(); g.restore(); };
 
 /* 怪和对手都没画的时候先画：蓄力的大狼、震开的圈、下砸的圈 */
@@ -216,12 +216,12 @@ export function starBack(g, o, cam, R) { const a = tick(o, R); each(g, a, ["shoc
 export function starCharge(g, o, cam) { const a = o.starfx; if (a && a.aim) shift(g, cam, () => chargeFx(g, a.pal, o.x, o.y, a.aim.a, a.aim.k, a.an)); }
 /* 人画之前：踩的星、闪避、脚边的小狼、背后的红星（一颗一秒；头顶是血条，别往上挪） */
 export function starUnder(g, o, cam) {
-  const a = o.starfx; if (!a) return; each(g, a, ["dash", "land", "kick"], cam); shift(g, cam, () => {
-    stepsFx(g, a); if (a.pup > 0) { const x = a.px, y = a.gy; if (a.pv) drawWolf(g, a.pal, x + a.pf * 24, y - 13, 0.46, a.pf > 0 ? 0 : PI, a.an, a.pup, 15); else pup(g, a.pal, x, y + 1, a.pf, 0.95 * pop(a.pup), a.pup); }
+  const a = o.starfx; if (!a) return; each(g, a, ["meteor", "tread", "dash", "land", "kick"], cam); shift(g, cam, () => {
+    if (o.hp > 0) starRiver(g, a, o, a.pal); stepsFx(g, a); if (a.pup > 0) { const x = a.px, y = a.gy; if (a.pv) drawWolf(g, a.pal, x + a.pf * 24, y - 13, 0.46, a.pf > 0 ? 0 : PI, a.an, a.pup, lerp(9, 15, a.run)); else { const z = a.doze > 0.5; pup(g, a.pal, x, y + 1, a.pf, (z ? 0.95 + 0.02 * sin(a.an * 2.4) : 0.95) * pop(a.pup), a.pup, z); dozeFx(g, a, a.pal, x, y, a.pf); } }
     if (a.red > 0) { const c = Math.ceil(a.red), y = o.y - 46, f = o.face || 1, B = a.P.red; glow(g, B.glow, o.x, o.y - 50, 50, 0.42 + 0.1 * sin(a.an * 9)); for (let i = 0; i < min(8, c); i++) { const b = -0.1 + i * (c > 5 ? 0.17 : 0.34), last = i === min(8, c) - 1 ? min(1, (a.red - c + 1) * 2.2) : 1, k = 0.35 + 0.65 * last; star(g, B, o.x - f * cos(b) * 60, y - sin(b) * 58, 10.5 * k * (1 + 0.08 * sin(a.an * 10 + i)), 1, 0, true); } }
   });
 }
 /* 箭和狼 */
 export function starShots(g, o, cam) { const a = o.starfx; if (!a || !a.shots.length) return; shift(g, cam, () => { for (let i = 1; i < a.shots.length; i++) { const p = a.shots[i - 1], q = a.shots[i]; if (!p.big && !q.big && q.n === p.n + 1 && q.n < 4 && hyp(p.x - q.x, p.y - q.y) < 300) link(g, q.red ? a.P.red : a.P, [[p.x, p.y], [q.x, q.y]], 0.6, 1.2); } for (const s of a.shots) shotFx(g, s, a.P); }); }
 /* 人画完以后 */
-export function starOver(g, o, cam) { const a = o.starfx; if (!a) return; each(g, a, ["fall", "hot", "wink", "hit", "bite", "sign"], cam); shift(g, cam, () => marksFx(g, a)); }
+export function starOver(g, o, cam) { const a = o.starfx; if (!a) return; each(g, a, ["drop", "glint", "fall", "hot", "wink", "hit", "bite", "sign"], cam); shift(g, cam, () => marksFx(g, a)); }
