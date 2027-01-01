@@ -2,7 +2,7 @@
    人的样子在 peddler-luoyin.js，小动作和特效在 peddler-luoyin-fx.js，两边都从这里拿。画图的小工具跟「远航」共用（voyage-ship.js）。
    货箱一只六个小抽屉，两只十二个：亮着铜把手的是还有货，黑的是卖空了（拉出来半截）。
    说明一律用块注释。 */
-import { pic, glow, fill, line, dot, seg, path } from "./voyage-ship.js?v=1798786356";
+import { pic, glow, fill, line, dot, seg, path } from "./voyage-ship.js?v=1798787500";
 export { pic, glow, fill, line, dot, seg, path };
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, abs = Math.abs, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };

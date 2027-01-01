@@ -9,8 +9,8 @@
    自己是红白帆、暖灯、蓝海；对手是幽灵船：黑帆、绿灯、暗绿的海（isFoe）。
    接法：voyageBack（怪和对手后面：甲板、插着的桅杆、大船）/ voyageUnder（人后面）/ voyageOver（人前面），看状态自己认；要叫一声的只有「打中」voyageHit。穿着这款的时候 huona.js、game-heroes.js 自己那份地盘、旗、红痕不画。
    东西记在 o.voyagefx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798786356";
-import { palOf, pic, glow, fill, line, dot, seg as bar, wave, prowPic, shipPic, plankPic, anchorPic, drawMast, drawSail, drawDeck, drawRail, warmShip } from "./voyage-ship.js?v=1798786356";
+import { sfx } from "./sfx.js?v=1798787500";
+import { palOf, pic, glow, fill, line, dot, seg as bar, wave, prowPic, shipPic, plankPic, anchorPic, drawMast, drawSail, drawDeck, drawRail, warmShip } from "./voyage-ship.js?v=1798787500";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
