@@ -27,6 +27,7 @@ export function aimStrike(e, foes, M, o) {
   }
   if (!T) return;
   if (gap > 4) { e.face = T.x < e.x ? -1 : 1; e.faceLock = true; }
+  if (M.halt) return; /* 贝克第三下自己会往前冲 */
   const r = rx + o.half(T); if (!ok || gap <= r * 0.85 || gap >= 230) return;
   const v = Math.min(gap - r * 0.7, 170) / 0.14;
   e.lungeT = 0.14; e.lungeV = e.face * v; e.lg = { f: T, r, need: o.hold ? Math.max(0, gap - r) / v + 1 / 60 : 0 };
@@ -93,6 +94,7 @@ export function rushMv(char, R) {
 /* 冲的那一小段：自己定速度，返回 true = 这一帧别的走路、减速都不算。foes 只放挡得住路的（高低、前后对得上的），half(f) 半个身宽 */
 export function rushStep(e, M, dt, foes, half = () => 0) {
   if (e.t < M.a0) { e.rushL = M.rush; return false; }
+  if (M.halt && e.hitSet && e.hitSet.size && e.rushL > 0) { e.rushL = 0; e.vx = 0; return true; } /* halt：碰到人就停住（贝克的枪尖） */
   if (!(e.rushL > 0)) return false;
   e.faceLock = true; e.lungeT = 0;
   if (e.t > M.a1) { e.rushL = 0; e.vx = 0; return true; }
@@ -107,8 +109,8 @@ export function comboMv(char, L, m) {
   return { t: 1.12, hits: [0.18, 0.42, 0.72], win: 0.1, a0: 0.18, a1: 0.82, rx: L.rx * (m.rx || 1), ry: L.ry * (m.ry || 1), dmg: c.hits[0] * k, dmgs: c.hits.map((v) => v * k),
     kb: 160, up: 0, step: 70, energy: 8, multi: true, cc: true, slam: 2, slamRx: c.reach, slamKb: c.kb, slamUp: c.up };
 }
-/* 一招里每一下不一样的：第 i 下用哪些数 */
-export const segOf = (M, i) => (!M.dmgs || i < 0 ? M : { ...M, dmg: M.dmgs[i], ...(i === M.slam ? { rx: M.slamRx, kb: M.slamKb, up: M.slamUp, big: true } : null) });
+/* 一招里每一下不一样的：第 i 下用哪些数（segs：贝克的清路，第一下横着一圈、第二下竖着一圈） */
+export const segOf = (M, i) => (!M.dmgs || i < 0 ? M : { ...M, dmg: M.dmgs[i], ...(M.segs && M.segs[i]), ...(i === M.slam ? { rx: M.slamRx, kb: M.slamKb, up: M.slamUp, big: true } : null) });
 /* 砸地那一下打不断：从第二下砍完举剑，到砸完 */
 export const slamArmor = (e, M) => !!(M && M.slam && M.hits) && e.t > M.hits[M.slam - 1] + M.win && e.t <= M.a1;
 

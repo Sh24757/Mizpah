@@ -21,6 +21,7 @@ import {} from "./meimo.js?v=1798787500";
 import {} from "./yangu.js?v=1798787500";
 import {} from "./duel-tank.js?v=1798787500";
 import {} from "./huona.js?v=1798787500";
+import {} from "./beike.js?v=1798787500";
 import {} from "./luoyin.js?v=1798787500";
 import {} from "./xiling.js?v=1798787500";
 import {} from "./night.js?v=1798787500";

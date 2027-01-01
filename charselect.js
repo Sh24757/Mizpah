@@ -33,7 +33,7 @@ export function makePreview(canvas, size) {
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
     if (f.notch && skinOf(c) === "voyage") f.notch.n = 5; /* 「远航」：预览里升满帆，不然看不到船帆 */
-    f.name = ""; f.inv = 0; step = 0; t = 0; zoom = (SKIN_INFO[skinOf(c)].zoom || 1) * (c.notch ? 0.9 : 1); side = SKIN_INFO[skinOf(c)].side || (c.notch ? 6 : 0); /* 霍纳背上插着旗：缩一点，别顶到边 */ /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
+    f.name = ""; f.inv = 0; step = 0; t = 0; zoom = (SKIN_INFO[skinOf(c)].zoom || 1) * (c.notch ? 0.9 : c.lance ? 0.86 : 1); side = SKIN_INFO[skinOf(c)].side || (c.notch ? 6 : c.lance ? -18 : 0); /* 霍纳背上插着旗、贝克的枪长：缩一点，别顶到边 */ /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
     showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); stroll = ["yuanxiao", "peddler", "koi", "star"].includes(skinOf(c)); /* 「元宵」「货郎」「锦鲤」「追星」：站着、走路、跑步都有小动作，先演一遍再出招 */
   };
   const scale = size.k || Math.min(1.8, H / 120);
@@ -96,7 +96,7 @@ export function portrait(c, cls = "cs-face") {
 /* 皮肤的小图（皮肤商店用）：一个站着不动的小人。手绘的图要现下，下好了再画一遍 */
 export function skinPic(c, k, W = 132, H = 116) {
   const cv = h("canvas", { class: "shop-pic" }), ctx = cv.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2), world = { ground: H - 24, width: W, plats: [] };
-  cv.width = W * dpr; cv.height = H * dpr; const { zoom = c.notch ? 0.92 : 1, side = c.notch ? 6 : 0 } = SKIN_INFO[k];
+  cv.width = W * dpr; cv.height = H * dpr; const { zoom = c.notch ? 0.92 : c.lance ? 0.9 : 1, side = c.notch ? 6 : c.lance ? -20 : 0 } = SKIN_INFO[k];
   const f = new Fighter({ char: { ...c, _skin: k }, name: " ", x: W / 2, face: 1, world, fx: { parts: [], burst() {}, text() {}, slash() {} } }); f.name = ""; f.inv = 0; if (f.notch && k === "voyage") f.notch.n = 5;
   const draw = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.translate(W / 2, world.ground); ctx.scale(0.92 * zoom, 0.92 * zoom); ctx.translate(-W / 2 + side, -world.ground); f.draw(ctx); };
   draw(); for (const ms of [400, 1500, 4000]) setTimeout(() => cv.isConnected && draw(), ms);

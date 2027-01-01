@@ -188,6 +188,17 @@ const STYLE = {
     stand: { hit: 1.12, shout: 1.05, trail: -0.2, k: [[0.5, 64, 14, -72, 12, -6, 3, 0.6, 120, 10], [1.12, -56, 21, -88, -5, 16, 0, 1.25, 168, 18], [1.8, -62, 22, -91, -8, 18, 0, 1.25, 170, 19], [2.6, -60, 21, -90, -5, 17, 0, 1.15, 168, 17]] },
     fx: "saber"
   },
+  /* 贝克：长枪。第一下拧腰把枪抡平，从身后甩出去扫一整圈；第二下把枪竖起来，从身后过头顶、劈到身前、贴着地回到身后，转一整圈（wheel）；第三下端平了冲过去，整个人扑进去捅到头。清路是第一下接着第二下，第二下跳起来转 */
+  beike: {
+    l1: { hit: 1.24, cut: [0.35, 1.95], flat: 0.2, two: true, grip: 16, k: [[0.35, 160, 14, 196, -6, -4, 1, 0.75], [1.05, 62, 15, 78, 4, 1, 1, 0.95], [1.36, 2, 20, -6, 11, 6, 0, 1.05], [1.62, 24, 12, -98, 5, 6, 0, 1], [1.95, 128, 12, -186, -6, 5, 0, 0.95], [2.4, 122, 11, -206, -5, 4, 0, 0.9]] },
+    l2: { hit: 1.24, cut: [0.66, 2.2], wheel: 1, two: true, grip: 18, k: [[0.6, -128, 13, 164, -6, 0, -7, 0.5], [0.98, -92, 16, 270, 0, 2, -10, 0.55, 0, 0, { tuck: 0.15 }], [1.24, -28, 20, 356, 8, 6, -10, 0.7, 0, 0, { tuck: 0.15 }], [1.6, -30, 15, 450, 7, 8, -13, 0.7, 0, 0, { tuck: 0.25 }], [1.95, -108, 13, 540, -3, 8, -5, 0.75], [2.45, -84, 14, 648, 1, 5, 0, 0.75]] },
+    l3: { hit: 1.08, cut: [0.9, 1.9], two: true, grip: 22, big: 1, k: [[0.5, 166, 12, -3, -12, -9, 1, 0.85], [0.95, 172, 14, -1, -6, -4, 1, 0.9], [1.1, 0, 22, 0, 30, 15, 2, 1.35], [2, 0, 22, 0, 31, 17, 2, 1.4], [2.4, 10, 19, 2, 22, 13, 1, 1.25]] },
+    air: { hit: 1.15, cut: [0.5, 1.85], two: true, grip: 18, k: [[0.5, -116, 17, -158, -10, 0, 0, 0.3, 0, 0, { tuck: 0.7 }], [1.2, -10, 21, -14, 10, 3, 0, 0.4, 0, 0, { tuck: 0.6 }], [2, 54, 19, 66, 24, 4, 0, 0.5, 0, 0, { tuck: 0.45 }]] },
+    dash: { cut: [1, 1.8], flat: 0.2, two: true, grip: 18, long: 1, k: [[1, 166, 14, 190, 42, 0, 4, 1.15], [1.4, 60, 16, 70, 36, 6, 4, 1.25], [1.8, 2, 21, -12, 30, 8, 3, 1.25], [2.2, 4, 20, -28, 26, 8, 2, 1.2]] },
+    wheel: { hit: 1.24, cut: [0.6, 2.2], wheel: 2, two: true, grip: 18, k: [[0.5, -130, 13, 158, -9, 0, -10, 0.45, 0, 0, { tuck: 0.2 }], [0.95, -94, 17, 268, -2, 4, -20, 0.5, 0, 0, { tuck: 0.45 }], [1.24, -24, 21, 358, 10, 10, -20, 0.6, 0, 0, { tuck: 0.45 }], [1.6, -26, 16, 452, 9, 13, -19, 0.7, 0, 0, { tuck: 0.4 }], [1.95, -106, 14, 542, -2, 14, -7, 0.9], [2.5, -60, 17, 680, 9, 12, 0, 1.1]] },
+    heavy: ["l1", "wheel"],
+    fx: "pike"
+  },
   /* 梅墨：一支齐肩高的大笔，写字就是出招。第一笔是撇，从肩后往斜下带；第二笔反手往上挑；第三笔两手握着横着拉出一长道；落笔举过头顶，整支笔按到地上，墨溅一地 */
   meimo: {
     l1: { hit: 1.18, cut: [0.6, 1.8], k: [[0.6, -124, 16, -158, -8, -4, 0, 0.35, 30, 14], [1.15, -30, 21, -40, 6, 4, 0, 0.75, 120, 13], [1.75, 48, 20, 54, 17, 9, 0, 1, 165, 16], [2.3, 56, 18, 72, 14, 9, 0, 0.95, 160, 15]] },
@@ -354,7 +365,7 @@ export const ownSlash = (ch, skin) => hasStrike(ch) && !PLAIN.has(skin);
 export function strikeOf(ch, move, M, t, o = {}) {
   const S = STYLE[ch && ch.id === "chenluo" && skinOf(ch) === "thief" ? "chenluo-thief" : ch && ch.id]; if (!S || !M) return null; /* 「怪盗」甩牌，不画图，自己一套手势 */
   let m = pick(S, move, M); if (!m) return null;
-  const ground = o.ground !== false, R = o.rest || restOf(ch, o.classic, o.bare), L = o.len || (o.bare ? 10 : len(ch)), mem = o.mem; /* rest：站着时的姿势；len：武器多长（手绘的人和这里的身材不一样，见 illustrated-action.js） */
+  const ground = o.ground !== false, R = o.rest || restOf(ch, o.classic, o.bare), L = (o.len || (o.bare ? 10 : len(ch))) * (ch.lance && o.win ? 1 + 0.3 * o.win : 1), mem = o.mem; /* rest：站着时的姿势；len：武器多长（手绘的人和这里的身材不一样，见 illustrated-action.js） */
   let T = M.t || 0.3, a0 = M.a0 ?? 0.08, a1 = M.a1 ?? 0.16, t0 = 0, from = R;
   if (a0 >= T) { a0 = T * 0.32; a1 = T * 0.6; } /* 潮琳在闯关里：招式表没有判定时间 */
   if (mem) { /* 上一刀还没收完就接下一刀：从手停的地方接着走 */
@@ -381,9 +392,9 @@ export function strikeOf(ch, move, M, t, o = {}) {
     if (u < k0) return tie(from, f, out(u / k0), ground);
     return u > k1 && last && k1 < 3 ? tie(f, R, smooth(clamp(((time > stop ? beat(stop) : u) - k1) / (3 - k1), 0, 1)), ground) : f;
   };
-  const at = (time) => ground && !m.bow ? above(raw(time), L) : raw(time), q = at(t), u = beat(t);
+  const at = (time) => ground && !m.bow ? (m.wheel ? short(raw(time), L) : above(raw(time), L)) : raw(time), q = at(t), u = beat(t);
   if (m.wob && u > 1.7 && u < 2.9) q.w += Math.sin((u - 1.7) * 13) * 0.2 * (2.9 - u) / 1.2; /* 乐尼：收不住，剑尖晃两下 */
-  if (m.two) q.two = true;
+  if (m.two) { q.two = true; if (m.grip) q.grip = m.grip; } /* grip：两只手隔多远（贝克的长枪） */
   if (m.wob && ground) above(q, L);
   if (mem) { mem.sp = q; mem.sa = o.anim || 0; }
   q.fx = { kind: S.fx, m, at, L, t: t - t0, abs: t, t0, a0, a1, T, u, ground, move, M, pow: !!o.pow, win: o.win, px: !!o.px, time: (x) => t0 + timeAt(straight(x, hit), a0, a1, T) };
@@ -394,6 +405,8 @@ function lift2(q, u, a) {
   const e = Math.abs(a) > Math.PI / 2 ? Math.sign(a) * (Math.PI - Math.abs(a)) : a, k = clamp(e, -1.35, 0.9) * smooth(clamp((u - 0.55) / 0.4, 0, 1)) * (1 - smooth(clamp((u - 1.6) / 0.8, 0, 1)));
   q.arm += k * 0.92; q.w += k; q.lean += k * 0.12;
 }
+/* 竖着转一整圈（贝克的第二下）：转到脚下那一段往怀里收一点，枪尖贴着地过去，不扎进土里 */
+function short(q, L) { const y = handOf(q)[1], d = Math.sin(q.w) * L; if (y + d * q.ws > -2) q.ws = clamp((-2 - y) / d, 0.4, q.ws); return q; }
 /* 武器不扎进地里：武器越竖着，手越往上提（弯着胳膊划过去），还不够再把武器放平一点 */
 function above(q, L) {
   if (q.rot) return q;
@@ -568,6 +581,19 @@ const FX = {
     lance(g, go(h, w, 14), w, tip - 14 + more, (m.big ? 17 : 10) * k, C.glow, 0.55 * k, 0.8); lance(g, go(h, w, tip - 16), w, 16 + more, (m.big ? 8 : 5) * k, "#ffffff", 0.95 * k);
     for (const s of [-1, 1]) lance(g, go(go(h, w, 22 - 10 * (1 - k)), w + Math.PI / 2, s * (m.big ? 11 : 7.5)), w, tip * 0.62, 2.6 * k, "#fff6dc", 0.7 * k);
     const c = go(h, w, tip - 6 + 12 * (1 - k)); g.save(); g.translate(c[0], c[1]); g.rotate(w); see(g, k * 0.85); g.strokeStyle = C.glow; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, 3 + 3 * (1 - k), (m.big ? 17 : 10) * (0.5 + 0.7 * (1 - k)), 0, 0, 7); g.stroke(); g.restore();
+  } },
+  /* 长枪：扫过去的一大片，里面淡、最外面枪尖那一段是亮的金边（打中了多疼三成的就是那一段）；捅出去是一道长光，尖上一圈圈气。大招开着：金边更宽，甩出火星 */
+  pike: { back(g, f, C) {
+    const m = f.m, w = clamp(f.win || 0, 0, 1); if (!m.flat && !m.wheel && f.move !== "air") return; const R = track(f, m.wheel ? 40 : m.long ? 24 : 34, m.cut, false, 0.15); if (!R) return;
+    sheet(g, R, 0.94, 2, "#cfe0e2", 0.2); if (w) sheet(g, R, 0.7, 8, "#ff9a3c", 0.34 * w); sheet(g, R, 0.34, 3, C.glow, 0.72); const { O } = sheet(g, R, 0.17, 3 + 5 * w, "#fff1c8", 0.95); edge(g, O, 0.3, "#ffffff", 2.4 + 1.4 * w, R.k);
+    if (w) for (let i = 0; i < 9; i++) { const p = R.P[Math.floor(R.P.length * (0.25 + 0.7 * rnd(i)))] || R.P[0], e = 1 - R.k * 0.8, q = [p[1][0] + (rnd(i + 4) - 0.5) * 26, p[1][1] - 6 - 22 * e * rnd(i + 8)]; see(g, R.k * w * 0.95); g.fillStyle = i % 2 ? "#ffd88a" : "#ff9a3c"; g.beginPath(); g.arc(q[0], q[1], 1.3 + 1.7 * rnd(i + 2), 0, 7); g.fill(); }
+  }, front(g, f, C) {
+    const m = f.m, w = clamp(f.win || 0, 0, 1);
+    if (m.flat || m.wheel || f.move === "air") { if (f.ground) { const a = f.abs - f.time(m.wheel ? 1.6 : 1.25), q = f.at(f.abs); dust(g, q.x + (m.long ? 14 : 4), a, 0.24, "#cdbfa8", m.wheel === 2 ? 1 : 0.7); } return; }
+    const c0 = f.time(m.cut[0]), c1 = f.time(m.cut[1]), a = f.abs - c0, end = f.abs - c1; if (a < 0 || end > 0.14) return; const k = end > 0 ? 1 - end / 0.14 : Math.min(1, a / 0.03), q = f.at(f.abs), h = handOf(q), ang = q.w + q.rot, tip = f.L + 8;
+    lance(g, go(h, ang, 6), ang, tip + 16, (15 + 8 * w) * k, C.glow, 0.5 * k, 0.84); lance(g, go(h, ang, tip - 34), ang, 46 + 10 * w, 9 * k, "#fffbe8", 0.95 * k, 0.7);
+    for (const s of [-1, 1]) lance(g, go(go(h, ang, -26), ang + Math.PI / 2, s * (9 + 3 * w)), ang, tip + 6, 3 * k, "#fff1c8", 0.6 * k);
+    for (let i = 0; i < 3; i++) { const e = (f.abs * 6 + i / 3) % 1, c = go(h, ang, tip - 2 - 40 * e); g.save(); g.translate(c[0], c[1]); g.rotate(ang); see(g, k * (1 - e) * 0.9); g.strokeStyle = i ? C.glow : "#fff1c8"; g.lineWidth = 2.4; g.beginPath(); g.ellipse(0, 0, 3 + 4 * e, (6 + 17 * e) * (1 + 0.25 * w), 0, -1.9, 1.9); g.stroke(); g.restore(); }
   } },
   /* 针线：针走一道细光，红线从针眼拖出来，抽紧时绷直，扎过的地方留一排针脚 */
   thread: { back(g, f) { const R = track(f, 12, f.m.cut, false, 0.1); if (R && !f.m.long) { sheet(g, R, 0.22, 2, "#fff4dc", 0.6); } },

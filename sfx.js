@@ -104,6 +104,7 @@ const VOICE = {
   yangu:   { sw: 1150, q: 0.9, ring: 980,  rv: 0.035, tint: "triangle", pitch: 330, el: "judge", motif: [1, 1, 1.33] },              /* 岩谷：低一点的刀声，大招是一声沉闷的钟 */
   meimo:   { sw: 1250, q: 0.45, ring: 0,              tint: "triangle", pitch: 466, el: "ink",   motif: [1, 1.19, 1.5] },            /* 梅墨：湿笔拖过纸的沙沙声，大招是一阵翻书 */
   huona:   { sw: 2100, q: 1.2, ring: 1320, rv: 0.03,  tint: "triangle", pitch: 349, el: "drum",  motif: [1, 1, 1.5] },              /* 霍纳：铁马刀的铮声，大招是一通鼓 */
+  beike:   { sw: 1500, q: 0.85, ring: 1180, rv: 0.03, tint: "triangle", pitch: 294, el: "city", motif: [1, 1.25, 1.5] },             /* 贝克：长杆抡过去的呼呼声，大招是城头的钟，一盏一盏灯亮起来 */
   feier:   { sw: 1180, q: 0.9, ring: 0,               tint: "triangle", pitch: 262, el: "lamp", motif: [1, 1.19, 0.89] },             /* 费尔：木拐杖闷闷一敲，大招是灯一亮、底下一声低的 */
   luoyin:  { sw: 1650, q: 1.1, ring: 0,               tint: "triangle", pitch: 415, el: "school", motif: [1, 1.33, 1.12] },          /* 洛因：铜钱叮当、戒尺啪的一声，大招是上课钟 */
   xiling:  { sw: 1500, q: 0.7, ring: 0,               tint: "sine",     pitch: 698, el: "joy",   motif: [1, 1.26, 1.68] }            /* 喜灵：小铃铛、一串往上跳的笑声 */
@@ -520,6 +521,7 @@ function ult(el, id) {
   else if (el === "lamp") { notes([262, 311, 392, 466], { at: 0.04, dur: 0.5, type: "triangle", vol: 0.05, step: 0.07 }); tn({ dur: 0.6, f: 98, f1: 62, vol: 0.18, a: 0.02 }); nz({ dur: 0.5, f: 420, f1: 1500, q: 0.6, vol: 0.1, a: 0.12 }); } /* 费尔·倒戈 */
   else if (el === "school") { notes([415, 523, 622, 830], { at: 0.05, dur: 0.4, type: "triangle", vol: 0.045, step: 0.08 }); tn({ dur: 0.24, f: 130, f1: 60, vol: 0.2, a: 0.002 }); nz({ dur: 0.18, f: 600, type: "lowpass", vol: 0.2, a: 0.01 }); } /* 洛因·开课：木头架子咚地立起来（钟声在 purse 的 bell） */
   else if (el === "drum") { for (const [at, f, v] of [[0, 150, 0.2], [0.11, 150, 0.2], [0.24, 92, 0.34]]) { tn({ at, dur: 0.26, f, f1: f * 0.45, vol: v, a: 0.002 }); nz({ at, dur: 0.05, f: 900, q: 0.8, vol: v * 0.6, a: 0.002 }); } nz({ at: 0.24, dur: 0.42, f: 700, f1: 260, type: "lowpass", vol: 0.16, a: 0.02 }); notes([349, 349, 523], { at: 0.02, dur: 0.34, type: "sawtooth", lp: 1500, vol: 0.04, step: 0.11 }); } /* 霍纳·站出来：咚、咚、咚，最后一下踩在地上 */
+  else if (el === "city") { for (const [at, v] of [[0, 1], [0.34, 0.6]]) { ring(587, 1.1, 0.085 * v, at); ring(880, 0.8, 0.045 * v, at); ring(1478, 0.5, 0.024 * v, at); tn({ at, dur: 0.5, f: 147, f1: 139, vol: 0.2 * v, a: 0.002 }); } nz({ dur: 0.4, f: 300, f1: 1700, q: 0.7, vol: 0.13, a: 0.12 }); notes([587, 740, 880, 1175], { at: 0.1, dur: 0.34, type: "triangle", vol: 0.045, step: 0.08 }); } /* 贝克·城还在：城头敲钟，灯一盏一盏亮 */
   else if (el === "judge") { nz({ dur: 0.24, f: 260, f1: 900, type: "lowpass", vol: 0.1, a: 0.16 }); nz({ at: 0.2, dur: 0.3, f: 2600, f1: 500, q: 0.7, vol: 0.26, a: 0.004 }); tn({ at: 0.21, dur: 0.4, f: 120, f1: 46, vol: 0.24, a: 0.002 }); ring(294, 1.5, 0.07, 0.24); } /* 岩谷·止戈：吸一口气，一刀，然后安静下来 */
   else if (el === "grain") { /* 「丰年」止戈：风吹过麦田沙沙响，一刀割过去，麦粒哗地撒下来，最后一声木头钟 */
     nz({ dur: 0.26, f: 2200, f1: 4200, q: 0.5, vol: 0.09, a: 0.16 }); nz({ at: 0.21, dur: 0.24, f: 5600, f1: 900, q: 0.6, vol: 0.26, a: 0.004 }); tn({ at: 0.22, dur: 0.38, f: 120, f1: 46, vol: 0.22, a: 0.002 }); for (let i = 0; i < 34; i++) nz({ at: 0.3 + rnd(0, 0.75), dur: 0.013, f: rnd(2400, 5200), q: 2.6, vol: 0.085 * rnd(0.4, 1), a: 0.001 }); tn({ at: 0.5, dur: 0.9, f: 294, type: "triangle", vol: 0.05, a: 0.003 }); tn({ at: 0.5, dur: 0.5, f: 588, vol: 0.02, a: 0.003 }); }
@@ -621,6 +623,9 @@ export const sfx = {
     else if (k === "call") { nz({ dur: 0.34, f: 900, f1: 3200, q: 0.7, vol: 0.12, a: 0.08 }); for (let i = 0; i < 8; i++) ring(2300 + i * 190, 0.12, 0.024, i * 0.038); tn({ dur: 0.1, f: 260, f1: 180, type: "triangle", vol: 0.12, a: 0.002 }); }
     else if (k === "bell") for (const at of [0, 0.24, 0.48]) { ring(1244, 0.5, 0.06, at); ring(1865, 0.34, 0.03, at); tn({ at, dur: 0.4, f: 622, type: "triangle", vol: 0.05, a: 0.002 }); }
     else { nz({ dur: 0.05, f: 2600, q: 1.6, vol: 0.2, a: 0.001 }); tn({ dur: 0.05, f: 1400, f1: 700, type: "square", lp: 2400, vol: 0.05, a: 0.001 }); nz({ at: 0.04, dur: 0.14, f: 5200, type: "highpass", vol: 0.04 }); }
+  }),
+  lance: ev((k) => { /* 贝克：tip 枪尖打中，铁声「叮」的一下，后面带一点钟的尾音 */
+    if (throttle("lance-" + k, 60)) return; ring(rnd(2350, 2480), 0.26, 0.06); ring(3560, 0.12, 0.028, 0.004); tn({ dur: 0.06, f: 1240, f1: 900, type: "triangle", vol: 0.1, a: 0.001 }); nz({ dur: 0.04, f: 4200, q: 1.4, vol: 0.09, a: 0.001 });
   }),
   notch: ev((k) => { /* 霍纳：cut 在木头上刻一道、plant 旗插进地里、pull 旗拔出来 */
     if (worn.huona === "huona-voyage" || throttle("notch-" + k, 70)) return; /* 「远航」：升帆、立桅杆的声音自己放（voyage） */

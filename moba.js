@@ -1,6 +1,6 @@
 /* 长夜争锋（2026-12-27，站长：「可以买装备那种」）：5 对 5 推塔。三条路出小兵，打小兵、打野怪、打人赚金币和经验，买装备、升技能，推掉塔，打碎对面的水晶就赢。
    这个文件管规则：场上的一切怎么动、怎么算伤害、金币经验、视野、胜负、按键。别的文件：
-     moba-map.js 地图，moba-kits.js 16 个角色的技能，moba-items.js 装备，moba-bot.js 电脑队友和对手，
+     moba-map.js 地图，moba-kits.js 17 个角色的技能，moba-items.js 装备，moba-bot.js 电脑队友和对手，
      moba-units.js 小兵、塔、野怪的 3D 模型，moba-view.js 怎么画，moba-ui.js 按键、商店、战绩板，moba-menu.js 大厅和结算，view-moba.js 把它们接起来
    人和特效跟长夜乱斗共用：brawl-men.js、brawl-fx.js、brawl-gl.js。
    电脑：WASD 走，鼠标瞄；左键 / 空格 普攻（按住一直打），1 2 3（或 Q E R）放技能（按住看范围，松手放），F 六生相，C 主动装备，B 回城，G 商店，Tab 战绩 */
@@ -61,7 +61,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math
 const sweep = (L, keep) => { let n = 0; for (let i = 0; i < L.length; i++) if (keep(L[i])) L[n++] = L[i]; L.length = n; };
 
 /* 每个位置谁合适：前面的更合适 */
-const FIT = { top: ["selians", "yanxin", "lenie", "weijie", "yangu", "gaoerde", "huona", "kairi"], jungle: ["tengxi", "xiancai", "huona", "weijie", "lenie", "yangu"], mid: ["chaolin", "chenluo", "kairi", "xiancai"], bot: ["ximeng", "xiling", "kairi", "chenluo"], sup: ["pulis", "meimo", "gaoerde", "yanxin", "selians", "chaolin"] };
+const FIT = { top: ["selians", "yanxin", "lenie", "weijie", "yangu", "gaoerde", "huona", "beike", "kairi"], jungle: ["tengxi", "xiancai", "huona", "beike", "weijie", "lenie", "yangu"], mid: ["chaolin", "chenluo", "kairi", "xiancai"], bot: ["ximeng", "xiling", "kairi", "chenluo"], sup: ["pulis", "meimo", "gaoerde", "yanxin", "selians", "chaolin"] };
 export const fitRole = (id) => Object.keys(FIT).sort((a, b) => (FIT[a].indexOf(id) + 1 || 99) - (FIT[b].indexOf(id) + 1 || 99))[0];
 /* 十个人怎么排：我定了角色和位置，剩下的按位置挑合适的，不重复 */
 function draft(mine, role) {
@@ -134,9 +134,9 @@ export function createMoba(canvas, o) {
     /* 离 from 最近的敌人。ok 自己挑 */
     near(from, R, u, ok) { let b = null, bd = R; for (const v of E.foes(u)) { if (v.dead || (ok ? !ok(v) : v.kind !== "hero")) continue; if (!E.shown(v, u.team)) continue; const d = dist(from, v); if (d < bd) { bd = d; b = v; } } return b; },
     /* 挥一片：半径 r、张开 w */
-    arc(u, a, r, w, h) { const G = []; for (const v of E.foes(u)) { if (v.dead) continue; const d = dist(u, v), s = d > v.r ? Math.asin(Math.min(1, v.r / d)) : 3; if (d > r + v.r * 0.8 || (Math.abs(diff(ang(u, v), a)) > w / 2 + s && d > v.r * 1.6)) continue; const tip = h.tip && d > h.tip; if (hurt(v, h.dmg * (tip ? h.tipK || 1.3 : 1), u, { ...h, ang: ang(u, v) })) G.push(v); } return G; },
+    arc(u, a, r, w, h) { const G = []; for (const v of E.foes(u)) { if (v.dead) continue; const d = dist(u, v), s = d > v.r ? Math.asin(Math.min(1, v.r / d)) : 3; if (d > r + v.r * 0.8 || (Math.abs(diff(ang(u, v), a)) > w / 2 + s && d > v.r * 1.6)) continue; const tip = h.tip && d > h.tip; if (hurt(v, h.dmg * (tip ? h.tipK || 1.3 : 1), u, { ...h, ang: ang(u, v), tipped: tip })) G.push(v); } return G; },
     /* 刺一条：长 l、半宽 w */
-    line(u, a, l, w, h) { const G = [], c = cos(a), s = sin(a); for (const v of E.foes(u)) { if (v.dead) continue; const x = v.x - u.x, y = v.y - u.y, p = x * c + y * s; if (p > -8 && p < l + v.r * 0.7 && Math.abs(-x * s + y * c) < w + v.r * 0.8 && hurt(v, h.dmg, u, { ...h, ang: a })) G.push(v); } return G; },
+    line(u, a, l, w, h) { const G = [], c = cos(a), s = sin(a); for (const v of E.foes(u)) { if (v.dead) continue; const x = v.x - u.x, y = v.y - u.y, p = x * c + y * s; if (!(p > (h.back ? -h.back - v.r * 0.7 : -8) && p < l + v.r * 0.7 && Math.abs(-x * s + y * c) < w + v.r * 0.8)) continue; const tip = !!h.tip && Math.hypot(x, y) > h.tip; if (hurt(v, h.dmg * (tip ? h.tipK || 1.3 : 1), u, { ...h, ang: h.back ? ang(u, v) : a, tipped: tip })) G.push(v); } return G; }, /* back：身后也打得到多远 */
     /* 一圈。once：同一招里打过的不再打 */
     ring(x, y, r, { u, once, ...h }) { const G = [], c = { x, y }; for (const v of E.foes(u)) { if (v.dead || dist(c, v) > r + v.r * 0.8 || (once && once.has(v))) continue; if (hurt(v, h.dmg, u, { ...h, ang: h.ang ?? ang(c, v) })) G.push(v); if (once) once.add(v); } return G; },
     /* 直着飞的（能躲开） */

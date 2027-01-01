@@ -7,6 +7,7 @@ import { drawHelmet } from "./moves.js?v=1798787500";
 import { holdFx } from "./holds.js?v=1798787500";
 import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade, locks, beard, longEar, hat, spiral, ximengBrow, oldBrow } from "./hair.js?v=1798787500";
 import { drawFlag, drawPole } from "./huona-flag.js?v=1798787500";
+import { drawSpear, bridgeMark } from "./beike-spear.js?v=1798787500";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -317,6 +318,15 @@ const LOOKS = {
     over(g, C) { fill(g, C.cloakDark, "M-9.4 -58.8Q-10.4 -54 -8 -50.8L4 -52.4L11.4 -51.4Q13 -55 11.4 -58.6Q3 -53.8 -9.4 -58.8Z"); fill(g, "#b0432f", "M5.4 -55.9Q9 -56.4 11.6 -58L11.8 -52.6L6 -52.6Z"); dot(g, "#cda36a", 8.8, -54.4, 1.1); },
     cap(g) { fill(g, "#5c636e", "M-9.6 4Q-11.2 -7.6 0 -9.6Q10.8 -8 9.8 3.4Q0 8.4 -9.6 4Z"); fill(g, "#8d95a1", "M-8.4 2.4Q-9.4 -6.8 0 -8.4Q9 -7 8.4 2Q0 6 -8.4 2.4Z"); fill(g, "#b9c1cb", "M-6.6 -3.4Q-5 -7.2 0.6 -7.4Q4.4 -7 5.6 -4.4Q-0.6 -6 -6.6 -3.4Z"); line(g, "#5c636e", 1.3, "M-8.2 0.2Q0 4 8.2 -0.2"); dot(g, "#4b515b", -5.6, 1.9, 0.9); dot(g, "#4b515b", 0, 3.4, 0.9); dot(g, "#4b515b", 5.6, 1.6, 0.9); } },
 
+  beike: { /* 守城的人：米白罩衣套在青灰棉甲外面，胸前绣着桥和灯；灯火色的围巾，腰上挂着一小袋粮 */
+    leg: ["#6b5a48", 6, "#3a2f28", "#8a7256"], arm: () => ({ col: "#4c6670", w: 6.4, cuff: "#8a6a48" }),
+    back(g, C, A) { const p = A.T(-6, -55), a = A.P.hairA * 0.5 + A.P.cloak * 0.5; strand(g, A, "#c8642a", p, a - 0.14, 23, 5.8, 4.6, { wave: 0.2, ph: 1.1 }); strand(g, A, "#f08a3c", p, a + 0.16, 28, 6, 4.8, { wave: 0.22 }); },
+    skirt(g, C, A) { skirt(g, A, "#3c525b", { len: 15, out: 3.6, x0: -11.6, x1: 12.4 }); const S = skirt(g, A, C.cloak, { len: 11.6, out: 3, x0: -10.6, x1: 11.6, trim: ["#4c6670", 2], slit: [0.56, 0.68] }); S.fold(0.3, SHADE, 1.5, 0.2, 0.92); S.fold(0.84, SHADE, 1.3, 0.2, 0.92); },
+    torso(g, C, A) { shaded(g, "#4c6670", "M-11.6 -27L-10.4 -56L11.4 -56L12.8 -27Z"); shaded(g, C.cloak, "M-9.8 -27L-7.4 -56.4L9 -56.4L11.2 -27Z"); if (!A.px) line(g, "#3c525b", 1, "M-10.6 -50L-8.4 -50M-10.8 -44L-9 -44"); bridgeMark(g, 2.2, -44.8, A.px ? 1 : 0.9); fill(g, "#5b4230", "M-11.8 -36.8h24.4v5h-24.4z"); fill(g, "#d9a24c", "M1.2 -37.6h5.8v6.4h-5.8z"); },
+    head(g, C, A) { const dk = shade(C.hair, "#120c1e", 0.32); locks(g, "beike", C.hair, "back", { px: A.px, lite: "#f0cf8a" }); face(g, C); ear(g, C.skin, A.px); eye(g, A, { ...CALM, y: -66.2, low: 0.35 }); if (!A.px) { line(g, dk, 1.9, "M5.2 -71.2L12 -70.4"); line(g, "rgba(110,50,46,0.75)", 1.2, "M7.6 -60Q9.6 -59.4 11.8 -60.2"); } else pins(g, A, 8.6, -70.4, [[-1, 0], [0, 0], [1, 0]], dk, C.skin); locks(g, "beike", C.hair, "top", { px: A.px, lite: "#f0cf8a" }); },
+    over(g, C, A) { fill(g, "#c8642a", "M-9.8 -59.6Q-11.6 -54 -8.6 -49.6Q2 -45.4 11.8 -50.2Q14 -55 11.8 -59Q3 -54.6 -9.8 -59.6Z"); fill(g, "#f08a3c", "M-9.2 -58.8Q-10.4 -55 -8.4 -52.2Q2 -48.2 11.6 -52.8Q12.8 -56 11.4 -58.4Q3 -53.6 -9.2 -58.8Z"); if (!A.px) line(g, "#ffb878", 1.1, "M-6.6 -55.4Q2 -51.6 9.8 -55");
+      fill(g, "#8a6a3c", "M-9.6 -33L-4 -33L-2.8 -29.6Q-0.6 -22.6 -4.4 -20.4Q-9.6 -19 -12 -22Q-13.4 -26.4 -10.6 -29.8Z"); fill(g, "#dcc088", "M-9.4 -31L-4.4 -31L-3.8 -29Q-1.8 -23.4 -5 -21.6Q-9.2 -20.4 -11 -22.8Q-12 -26.2 -9.8 -29.2Z"); line(g, "#8a5a2a", 1.5, "M-10 -30.2L-3.8 -30.2"); if (!A.px) line(g, "#b98a3c", 1.3, "M-7.6 -22.6L-7 -27.6M-7.2 -25.4L-9 -27M-7.2 -25.4L-5 -26.8"); } },
+
   feier: { under: true, /* 封地上的老领主：白头发往后拢、在脖子后面扎一小把，长眉毛，尖耳朵；深蓝长衣滚旧金边，前面开衩露出米白里衬，披肩别一颗扣子，腰上一串门钥匙；一手拐杖，一手提灯 */
     leg: ["#2a3040", 5.2, "#1c202c", "#5a6a8a"], arm: (C) => ({ col: C.cloak, w: 5.8, wide: 6.4, trim: "#d8c48a" }),
     back(g, C, A) { cape(g, A, C.cloakDark, 42, 22, { trim: ["#d8c48a", 1.9] }); strand(g, A, tone(C.hair, -0.1), A.H(-10.6, -58.6), A.P.hairA - 0.25, 19, 6, 2.2, { wave: 0.14 }); const t = A.H(-11.4, -58.8); dot(g, "#c8a24c", t[0], t[1], 2.3); },
@@ -404,7 +414,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
     if (none) return; const p = P.stow ? T(P.stow[0], P.stow[1]) : fh; g.save(); g.translate(p[0], p[1]); if (s.bare) { palmOrb(g, pose, A.an, L.th); g.restore(); return; } /* 喜灵：拐杖插在别处，手心托着一团光 */
     g.rotate(P.wpn + lean - D); if (P.ws != null && P.ws !== 1) g.scale(1, P.ws); g.translate(0, -18 - ((pose && pose.slide) || 0));
     if (px && L.thin) line(g, C.blade, 2.3, `M0 20L0 ${17 + (ch.bladeLen || 40)}`); /* 细剑在像素里先垫粗一点，不然剑尖会被切没 */
-    if (s.flag !== undefined && pose) { pose.pole = s.flag === "hand" ? poleAng(pose) : 0; pose.win = s.win; } /* 霍纳：手里拿的是旗还是刀 */
+    if (s.flag !== undefined && pose) { pose.pole = s.flag === "hand" ? poleAng(pose) : 0; pose.win = s.win; } /* 霍纳：手里拿的是旗还是刀 */ else if (s.win != null && pose) pose.win = s.win; /* 贝克：枪长了几成 */
     if (L.weapon) { g.shadowColor = C.glow; g.shadowBlur = s.glow ? 14 : 4; L.weapon(g, C, 18 + (ch.bladeLen || 40), pose, A.an); g.shadowBlur = 0; dot(g, hand, 0, 15.5, 3); } else classicWeapon(g, ch, C, !!s.glow, A.an, P.tail, !!P.stow, pose); g.restore();
   };
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (L.whole && L.whole(g, C, A)) { g.restore(); return; } /* 整个人换一种画法（「暖绒」闪避时团成羊毛球） */

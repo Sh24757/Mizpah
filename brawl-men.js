@@ -1,4 +1,4 @@
-/* 长夜乱斗的 16 个 3D 小人（2026-12-26）：样子、拿武器的姿势、走路、每一下攻击的动作。照各人的经典造型做，不用外部模型。
+/* 长夜乱斗的 17 个 3D 小人（2026-12-26）：样子、拿武器的姿势、走路、每一下攻击的动作。照各人的经典造型做，不用外部模型。
    坐标：X 往右、Y 往上、Z 朝前，人面朝 +Z，所以右手在 -X。站着连头发大约 70 高（一格地是 60）。
    一个人是一整块模型，每个点跟着一两根骨头走；Figure 每一帧算出 22 根骨头的位置，交给 brawl-gl.js 画。 */
 import { Mesh, Aff, BONES, rgb, tone, mix } from "./brawl-gl.js?v=1798787500";
@@ -297,6 +297,27 @@ man("meimo", {
   hold: { R: [-14, 22, 7], a: [-0.12, 1.2, 0], L: [8, 17, 12], tw: -0.08 }, run: { R: [-14.5, 20, -2], a: [-2.8, 0.2, 0], L: [13, 21, 5], ln: 0.2 }, gait: { len: 10, up: 4.2, f: 1.02, twist: 0.12 }, nocape: 1, len: 47, sh: 10
 });
 
+/* 贝克：米白罩衣套在青灰棉甲外面，灯火色的围巾，腰上一小袋粮；一杆比人还高的长枪，两只手端着 */
+man("beike", {
+  C: { skin: "#f3cfa6", hair: "#d2a25a", hair2: "#a87a3c", coat: "#eadfc0", coat2: "#cdbd94", under: "#547080", under2: "#3b525e", scarf: "#f5903e", scarf2: "#c8642a", belt: "#5f4632", buckle: "#e0ac52", bag: "#dcc088", bag2: "#a8854c", pants: "#6f5d49", boot: "#3b302a", guard: "#8a6a48", wood: "#a5855a", wood2: "#5f482c", steel: "#e6edf1", edge: "#aab6be", wing: "#8d979f", mark: "#4c6670", eye: "#2f3a40" },
+  make(m, C) {
+    legs(m, C.pants, C.boot, { shaft: 5.4, top: 4.7, sole: tone(C.boot, 0.6) }); torso(m, C.under); skirt(m, (u, v) => (v < 0.1 ? C.under2 : mix(C.under2, C.under, v)), 12, 12.8, { pow: 1 }); skirt(m, (u, v) => (v < 0.14 ? C.mark : mix(C.coat2, C.coat, v)), 8.6, 12.9, { pow: 1, r0: 9.6 }); arms(m, C.under, C.under, C.skin, { cuff: C.guard, r0: 4.3, r1: 3.8, r2: 3.5 });
+    for (const b of [FR, FL]) m.on(b).lathe([[3.9, 0.4], [4.5, 1.2], [4.4, 5.6], [3.7, 6.2]], C.guard, { seg: 10 });
+    m.on(CHEST); m.slab([[-7.4, -1], [7.4, -1], [6.8, 13], [3.6, 16.6], [-3.6, 16.6], [-6.8, 13]], 1.5, C.coat, { m: Aff.make(0, 0, 7.7, -0.05) }); m.slab([[-7.8, -1], [7.8, -1], [7, 13], [4, 16.6], [-4, 16.6], [-7, 13]], 1.5, C.coat, { m: Aff.make(0, 0, -7.8, 0.05) });
+    for (const [x, y, w, h] of [[0, 7.4, 8.4, 1.5], [-3.4, 5.4, 1.5, 3], [3.4, 5.4, 1.5, 3]]) m.box(x, y, 8.9, w, h, 0.8, C.mark, { line: 0 }); m.horn([[0, 8.8, 9], [0, 10.6, 9.1], [0, 13, 8.7]], [1, 1.5, 0.2], C.scarf, { seg: 6, line: 0, emit: 0.35 }); /* 胸前：一座桥，桥上一盏灯 */
+    belt(m, 0.4, 10.6, 1.8, C.belt); m.box(0, 0.4, 9.2, 2.4, 2.3, 1, C.buckle, { gloss: 0.7 }); m.on(HIP).ball(9.6, -3.4, 5.4, 3.5, 4, 3.3, C.bag, { seg: 10, ring: 7 }).lathe([[2, 0], [2.6, 0.8], [1.7, 1.8]], C.bag2, { m: Aff.make(9.6, 0.2, 5.4), seg: 8 }); m.tube([9.8, -5, 8.5], [10.4, -1.6, 8.3], 0.4, 0.4, C.bag2, { seg: 5, line: 0 });
+    m.on(CHEST).lathe([[5, 12.6], [8.8, 13.4], [9.2, 16.4], [6, 18.8]], C.scarf, { sx: 1.03, sz: 0.95, seg: 16 }).lathe([[6, 12], [8.9, 12.6], [8.4, 14.2], [6, 14.4]], C.scarf2, { sx: 1.03, sz: 0.95, seg: 16 }); m.on(CA, null, CB, (x, y) => (-y / 20 - 0.2) / 0.8); for (const [x, c, l, w] of [[-2.6, C.scarf2, 17, 3], [2.4, C.scarf, 21, 3.3]]) m.horn([[x, 1.6, 1.4], [x * 1.3, -l * 0.45, -2.6], [x * 1.9, -l, -3]], [w * 0.8, w, w * 0.55], c, { flat: 0.34, up: [0, 0, 1], seg: 6 });
+    face(m, C.skin, { eye: C.eye, brow: C.hair2, mad: 0.8 }); cap(m, C.hair, (t) => 1.46 - 0.46 * Math.max(0, cos(t)) + 0.42 * Math.max(0, -cos(t)), { k: 1.03, bump: (t, f) => 0.03 * sin(t * 5 + 1) * f });
+    for (const [t, q, e, w] of [[-0.78, 0.16, 1.26, 5], [-0.3, 0.3, 1.14, 5.4], [0.28, 0.3, 1.16, 5.2], [0.84, 0.14, 1.32, 4.6]]) m.on(HEAD).horn([scalp(t * 0.7 - 0.2, 0.45, 1.04), scalp(t + q * 0.4, 0.88, 1.16), scalp(t + q, e, 1.1)], [w * 0.9, w, 0.5], C.hair, { flat: 0.46, up: scalp(t, 0.9, 1).map((v, i) => v - (i === 1 ? 13 : 0)), seg: 6 });
+    for (const [t, p, l, w, b] of [[0.3, 0.16, 6.4, 4, 0.5], [-0.7, 0.34, 5.6, 4.4, 0.5], [1.5, 0.9, 6, 5, 0.45], [-1.5, 0.9, 6, 5, 0.45], [2.3, 1.1, 6, 5.4, 0.42], [-2.3, 1.1, 6, 5.4, 0.42], [Math.PI, 0.8, 6.4, 5.6, 0.5], [Math.PI, 1.5, 4.6, 5.4, 0.4], [1.7, 1.5, 4, 4.4, 0.4], [-1.7, 1.5, 4, 4.4, 0.4]]) tuft(m, C.hair, t, p, l, w, b);
+    m.on(WR); m.tube([0, -36, 0], [0, 42, 0], 1.5, 1.4, C.wood, { seg: 8 }); m.lathe([[0.4, -38.4], [2, -37.4], [2, -33], [1.5, -32.4]], C.edge, { seg: 8, gloss: 0.7 }); for (const y of [-22, -3]) m.lathe([[1.5, y], [2.1, y + 0.6], [2.1, y + 7], [1.5, y + 7.6]], C.wood2, { seg: 8 });
+    m.lathe([[1.5, 38.6], [2.7, 39.4], [2.7, 42.6], [1.5, 43.4]], C.scarf, { seg: 9 }); for (const [x, l, c] of [[1.4, 13, C.scarf2], [-1.4, 17, C.scarf]]) m.horn([[x, 41, 0], [x * 2.4, 41 - l * 0.5, -3.6], [x * 2.8, 41 - l, -3]], [1.3, 1.9, 0.9], c, { flat: 0.36, up: [0, 0, 1], seg: 5 });
+    m.lathe([[1.6, 43], [2.3, 43.6], [1.8, 48], [1.2, 49]], C.wing, { seg: 9, gloss: 0.8 }); for (const s of [-1, 1]) m.horn([[s * 1.2, 45, 0], [s * 4.6, 46, 0], [s * 6, 50, 0]], [1.4, 1.3, 0.2], C.wing, { flat: 0.6, up: [0, 0, 1], seg: 5, gloss: 0.8 });
+    m.slab([[-1.3, 47.4], [1.3, 47.4], [4, 52.4], [2.5, 60], [0, 67.6], [-2.5, 60], [-4, 52.4]], 2.2, C.steel, { bevel: 1, edge: C.edge, gloss: 0.9 });
+  },
+  hold: { R: [-9, 18, 12], a: [0.16, -0.16, 0], th: 1, tw: -0.35, ln: 0.06, st: 0.4 }, run: { R: [-10, 20, 10], a: [0.1, 0.24, 0], th: 1, ln: 0.24, tw: -0.25 }, gait: { len: 10.4, up: 4.8, f: 1, twist: 0.08, arm: 0.3 }, nocape: 1, len: 64
+});
+
 /* 岩谷：种地的短褐，头发随手挽个髻，斗笠背在背后，腰上一个酒葫芦，左肩一块石甲；没有护手的长刀拖在身后 */
 /* 霍纳：军刀、旧军大衣，背上插着旗。旗挂在 X1 这根骨头上，插到地上以后就收起来（f.away）；刻痕是另外画上去的（flagCuts） */
 man("huona", {
@@ -439,6 +460,13 @@ const ACTS = {
     pull: [{ R: [-14, 24, -4], a: [-2.2, 0.1, 1.4], L: [6, 22, 14], tw: -0.7, sp: -0.5, hy: -2 }, { R: [-4, 26, 19], a: [0, 0.05, 1.4], tw: 0.3, sp: 3.1, ln: 0.12, st: 0.5 }, { R: [-14, 26, 10], a: [-1.2, 0.2, 1.4], tw: -0.2, sp: 6.28 }],
     sup: [{ R: [-13, 18, 4], a: [-0.2, 0.7, 0], L: [4, 24, 12], hy: -3, ln: 0.2, st: -0.6, hd: [0, 0.16] }, { R: [-15, 43, 6], a: [-0.2, 1.5, 0], L: [4, 25, 11], ln: -0.12, hy: 0, st: 1.1, up: 3, hd: [0, -0.16] }, { R: [-15, 42, 6], a: [-0.2, 1.45, 0], st: 1, up: 0 }]
   },
+  beike: { /* 横着扫一整圈、枪竖起来上下转一整圈、端平了捅出去；clear 清路：先横一圈，跳起来再竖一圈 */
+    0: [{ R: [-15, 23, -5], a: [-2.3, 0.02, 0], th: 1, tw: -0.8, sp: -0.4, hy: -1.5 }, { R: [-3, 23, 16], a: [-0.1, 0, 0], tw: 0.1, sp: 2.6, ln: 0.12, st: 0.6 }, { R: [-8, 20, 13], a: [0.1, -0.1, 0], tw: -0.2, sp: 6.28, ln: 0.08 }],
+    1: [{ R: [-9, 35, -2], a: [0, 2.7, 0], th: 1, tw: -0.25, ln: -0.08, up: 2 }, { R: [-4, 33, 16], a: [0, 0, 0], tw: 0.2, ln: 0.16, st: 0.8, up: 7 }, { R: [-8, 31, 5], a: [0, -5.7, 0], tw: 0, ln: 0.08, st: 0.6, up: 0 }],
+    2: [{ R: [-13, 21, -6], a: [0, 0, 0], th: 1, tw: -0.7, hy: -2, st: 0.4 }, { R: [-5, 23, 20], a: [0, 0, 0], th: 0.9, tw: 0.45, st: 1.25, ln: 0.34, hy: -3, hz: 5 }, { R: [-6, 22, 18], a: [0, 0, 0], tw: 0.35, st: 1.2, ln: 0.3, hy: -3 }],
+    clear: { when: [0.07, 0.16, 0.34, 0.52, 0.8], poses: [{ R: [-15, 22, -5], a: [-2.3, 0.02, 0], th: 1, tw: -0.85, sp: -0.5, hy: -2.4 }, { R: [-3, 23, 16], a: [-0.1, 0, 0], tw: 0.1, sp: 2.8, hy: -1, ln: 0.1 }, { R: [-9, 36, -2], a: [0, 2.7, 0], tw: -0.25, sp: 6.28, ln: -0.1, hy: 0, up: 8 }, { R: [-4, 34, 17], a: [0, 0, 0], tw: 0.2, ln: 0.2, up: 13 }, { R: [-6, 27, 10], a: [0, -5.9, 0], tw: 0.1, ln: 0.24, st: 1.1, hy: -3, up: 0 }] },
+    sup: [{ R: [-8, 17, 11], a: [0, 1.1, 0], th: 1, hy: -3, ln: 0.2, hd: [0, 0.16] }, { R: [-11, 40, 7], a: [-0.1, 1.45, 0], th: 0, L: [14, 24, 8], up: 3, ln: -0.14, hy: 0, st: 0.6, hd: [0, -0.16] }, { R: [-12, 30, 9], a: [-0.1, 1.5, 0], up: 0, st: 0.7 }]
+  },
   yangu: {
     0: [{ R: [-16, 23, -5], a: [-2.4, 0.15, 0], th: 1, tw: -0.75, sp: -0.25, hy: -1.5, st: 0.4 }, { R: [-6, 22, 15], a: [-0.45, 0.05, 0], tw: 0, sp: 0, ln: 0.2, st: 0.85 }, { R: [9, 24, 10], a: [1.9, 0.25, 0], tw: 0.75, sp: 0.3 }],
     1: [{ R: [9, 23, 4], a: [2.3, 0.2, 0], th: 1, tw: 0.75, sp: 0.25, hy: -1.5, st: -0.3 }, { R: [0, 22, 15], a: [0.45, 0, 0], tw: 0, sp: 0, ln: 0.2, st: -0.8 }, { R: [-16, 21, 6], a: [-1.9, -0.1, 0], tw: -0.7, sp: -0.3 }],
@@ -458,6 +486,7 @@ const DASHES = {
   lenie: { ln: 0.55, R: [-16, 20, -10], a: [-2.9, 0.1, 0], L: [13, 24, 6] }, weijie: { ln: 0.5, R: [-7, 25, 19], a: [0, 0, 0], L: [13, 24, -12], tw: 0.4, st: 1 }, selians: { ln: 0.6, R: [-12, 24, -8], a: [-2.7, 0.1, 0], th: 0.8, tw: 0.75, L: [9, 26, 10] },
   ximeng: { up: 14, L: [6, 27, 16], b: [-1.57, 0.3, 1.57], R: [-14, 26, 0], ln: -0.1 }, yanxin: { ln: 0.45, R: [-13, 28, -6], a: [2.9, 0.4, 1.57], tw: 0.5, L: [12, 26, 13], st: 1 }, chaolin: { ln: 0.35, R: [-15, 24, -8], a: [-2.8, 0.25, 1.2], L: [13, 26, 11] },
   tengxi: { up: 9, ln: 0.7, R: [-17, 27, -6], a: [-2.6, 0.2, 0], L: [17, 27, -6] }, chenluo: { ln: 0.45, L: [5, 26, 19], R: [-15, 22, -8], a: [-2.8, 0.3, 0], tw: -0.4 }, kairi: { ln: 0.4, R: [-4, 28, 19], a: [0, 0.05, 0], L: [14, 20, -6], st: 0.8 },
+  beike: { ln: 0.5, R: [-7, 22, 17], a: [0, 0, 0], th: 1, tw: 0.3, st: 1.1, hy: -2 },
   huona: { ln: 0.5, R: [-14, 25, -6], a: [-2.7, 0.15, 0], L: [12, 25, 8], tw: -0.35, st: 0.8 },
   meimo: { ln: 0.42, R: [-15, 22, -8], a: [-2.7, 0.15, 0], L: [8, 25, 17], tw: -0.3 },
   yangu: { ln: 0.5, R: [-15, 20, -9], a: [-2.85, -0.05, 0], th: 0.7, tw: -0.4, st: 0.9 },
@@ -466,6 +495,7 @@ const DASHES = {
 /* 赢了以后摆的姿势；没写的用大招打出去那一下 */
 const WINS = {
   lenie: { R: [-17, 30, 8], a: [-0.75, 1.0, 0.3], L: [15, 36, 7], ln: -0.1, tw: -0.12, st: 0.4 }, selians: { R: [-3, 25, 16], a: [0, 1.5, 0], L: [4, 22, 15], th: 1, ln: -0.06 }, ximeng: { L: [20, 36, 8], b: [-1.1, 1.3, 0], R: [-15, 17, 3], ln: -0.1, tw: -0.1 },
+  beike: { R: [-15, 27, 7], a: [-0.05, 1.52, 0], L: [13, 20, 8], ln: -0.05, tw: 0.1, st: 0.4 },
   huona: { R: [-15, 39, 5], a: [-0.25, 1.4, 0], L: [4, 25, 11], ln: -0.08, tw: 0.08 },
   meimo: { R: [-15, 34, 6], a: [-0.3, 1.25, 0], L: [8, 20, 14], ln: -0.06, tw: 0.1 },
   yangu: { R: [-15, 33, -1], a: [-2.6, 0.75, 0], L: [13, 21, 5], ln: -0.06, tw: 0.1 },
@@ -515,10 +545,11 @@ export class Figure {
     const L = blend(this.live, P.idle, P.run, r), br = sin(t * 2.1) * (1 - r); L[1] += br * 0.7; L[4] += br * 0.7; L[7] += br * 0.04; const sw = cos(ph) * r * (G.arm ?? 1); L[2] -= sw * 3.4; L[5] += sw * 5; L[4] += abs(sw) * 1.2; L[AT.tw] -= cos(ph) * r * (G.twist ?? 0.16); L[AT.rl] += sin(ph) * r * (G.sway || 0); if (lz < -0.2) L[AT.ln] *= 0.2;
     if (s.hold && P.holds[s.hold]) { this.held = P.holds[s.hold]; this.hw = Math.min(1, this.hw + dt * 9); } else this.hw = Math.max(0, this.hw - dt * 6); if (this.hw > 0 && this.held) blend(L, L, this.held, easeIO(this.hw));
     /* 出招：先往后收（wind），打出去（hit），甩过头（thru），再回到平时 */
-    const a = s.act, Q = a && P.acts[a.n]; if (a !== this.act) { this.act = a; p[15] -= TAU * Math.round(p[15] / TAU); this.from.set(p); }
+    const a = s.act, Q = a && P.acts[a.n]; if (a !== this.act) { this.act = a; p[15] -= TAU * Math.round(p[15] / TAU); p[7] -= TAU * Math.round(p[7] / TAU); this.from.set(p); }
+    if (Q && a.k < 1) { const z = Q[Q.length - 1]; L[7] += TAU * Math.round(z[7] / TAU); if (abs(z[7]) > 4) L[15] += Q.when ? TAU * Math.round(z[15] / TAU) : 0; } /* 武器竖着转了一整圈（贝克）：接着往前转回来，别倒着转 */
     if (Q && Q.when && a.k < 1) { const T = Q.when; let i = 0; while (i < T.length && a.k > T[i]) i++; if (i === 0) blend(p, this.from, Q[0], easeOut(a.k / T[0])); else if (i < T.length) blend(p, Q[i - 1], Q[i], easeIO((a.k - T[i - 1]) / (T[i] - T[i - 1]))); else blend(p, Q[i - 1], L, easeIO((a.k - T[i - 1]) / (1 - T[i - 1]))); }
     else if (Q && a.k < 1) { L[15] += TAU * Math.round(Q[Q.length - 1][15] / TAU); const k = clamp(a.k, 0, 1), A = Math.max(0.02, a.A ?? 0.3), E = Math.max(A + 0.02, a.B ?? 0.55), w = A * 0.5; if (k < w) blend(p, this.from, Q[0], easeOut(k / w)); else if (k < A) blend(p, Q[0], Q[1], easeIn((k - w) / (A - w))); else if (k < E || Q.length < 3) blend(p, Q[1], Q[2] || Q[1], easeOut(clamp((k - A) / (E - A), 0, 1))); else blend(p, Q[2], L, easeIO((k - E) / (1 - E))); if (Q.length < 3 && k > E) blend(p, Q[1], L, easeIO((k - E) / (1 - E))); }
-    else { p[15] -= TAU * Math.round(p[15] / TAU); if (dt > 0) blend(p, p, L, Math.min(1, dt * 16)); else p.set(L); }
+    else { p[15] -= TAU * Math.round(p[15] / TAU); p[7] -= TAU * Math.round(p[7] / TAU); if (dt > 0) blend(p, p, L, Math.min(1, dt * 16)); else p.set(L); }
     const hu = s.hurt || 0, st = s.stun ? 1 : 0, bob = abs(sin(ph)) * r * (G.up || 5) * 0.42 - r * 1 - (G.stomp || 0) * abs(cos(ph)) * r + (G.hop || 0) * abs(sin(ph)) * r, hy = HIPY + p[16] + bob + br * 0.25, ln = p[13] - 0.35 * hu + st * 0.1, rl = p[14] + st * 0.12 * sin(t * 5) - clamp(lx, -1, 1) * 0.1 * r, tw = p[12];
     /* 根：站的地方、朝向、放大；倒下时往后仰 */
     const ko = s.ko || 0, k0 = (s.scale || 1) * (M.size || 1) * (ko > 0.55 ? Math.max(0.01, 1 - (ko - 0.55) / 0.45) : 1), root = Aff.make(s.x, (s.z || 0) + p[21] * k0 + (ko ? 14 * sin(Math.min(1, ko * 1.6) * Math.PI) : 0), s.y, ko ? -1.35 * easeOut(Math.min(1, ko * 1.8)) : 0, Math.PI / 2 - fa + p[15], 0, k0, k0 * (s.squash || 1), k0, J);

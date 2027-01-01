@@ -20,12 +20,13 @@ import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798787500"; /* 藤�
 import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798787500";
 import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798787500"; /* 梅墨 */
 import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798787500"; /* 霍纳 */
+import { lanceOf, lanceTable, atTip, growK, drawCity, drawReach } from "./beike.js?v=1798787500"; /* 贝克 */
 import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798787500"; /* 洛因 */
 import { laid, homing, tab, chalks, drawers, warePal, kindOf } from "./peddler-luoyin-fx.js?v=1798787500"; /* 他的皮肤「货郎」 */
 import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798787500"; /* 费尔 */
 import { palLamp, drawCord, drawShine, drawPierce, drawRush, sheepAt, emberPal } from "./yuanxiao-feier-fx.js?v=1798787500"; /* 他的皮肤「元宵」 */
 import { infoOf } from "./foes.js?v=1798787500";
-import { dashPose } from "./moves.js?v=1798787500";
+import { dashPose, segOf } from "./moves.js?v=1798787500";
 import { KEEP } from "./cloud.js?v=1798787500";
 import { sfx } from "./sfx.js?v=1798787500";
 import { koiAim } from "./koi-chaolin-fx.js?v=1798787500"; /* 潮琳的「锦鲤」：瞄准的那条线 */
@@ -47,6 +48,7 @@ export function heroKit(char, A) {
   if (char.wrath) return wrathKit(char, A);
   if (char.scribe) return scribeKit(char, A);
   if (char.notch) return notchKit(char, A);
+  if (char.lance) return lanceKit(char, A);
   return null;
 }
 
@@ -935,6 +937,43 @@ function wrathKit(char, A) {
     har: { rage: () => rage, cuts: () => (burst > 0 ? 3 : cuts), quiet: still }, /* 「丰年」皮肤看怒气用 */
     drawOver(ctx, cam) { const P = A.P(); if (P.hp > 0 && !P._har) wrathAura(ctx, { char, C: char.colors, x: P.x - cam, y: P.y, anim: P.anim, cuts, wrathT: burst, quietT: still() ? 99 : 0 }); },
     hud(ctx, x, y) { bar(ctx, x, y, 110, rage / 100, isHot() ? "#ffd98a" : "#d8604a", burst > 0 ? `真伤 ${burst.toFixed(1)}` : cuts > 0 ? `真伤 ×${cuts}` : `怒气 ${Math.round(rage)}${still() ? " · 忍着" : ""}`); }
+  };
+}
+
+/* ---------------- 贝克：被动 守桥（枪尖打中更疼、把怪推开）；重击 清路（先横一圈，再竖一圈）；大招 城还在（5 秒更疼、够得更远） ----------------
+   数值、规矩跟竞技场一样（beike.js 的 LANCE_DEF）。枪尖看的是怪的身子边上离他多远，个子大的怪不占便宜；同一个怪 1.2 秒最多被推开一次，不然普通怪一直动不了 */
+function lanceKit(char, A) {
+  const D = lanceOf({ char }); let ult = 0, at = -9, cleared = -1, said = -9;
+  const last = () => (A.m().b_city ? D.ultT + 3 : D.ultT), k = () => (ult > 0 ? D.ultR : 1), grow = () => growK(ult, A.P().anim - at);
+  const T = () => { const m = A.m(); return { ...D, tipAt: m.b_long ? 0.58 : D.tipAt, tip: m.b_line ? D.tip * 2 : D.tip, rush: m.b_road ? D.rush + 90 : D.rush, reach: m.b_long ? Object.fromEntries(Object.entries(D.reach).map(([n, v]) => [n, v * 1.15])) : D.reach }; };
+  const tip = (f) => { const P = A.P(); if (P.st !== "attack" || !P.M || !P.hitSet || !P.hitSet.has(f)) return false; return atTip(T(), Math.abs(f.x - P.x) - Math.max(0, f.w / 2 - 16), segOf(P.M, P.hitIdx).rx, k()); };
+  return {
+    tune(name, R) {
+      const q = T(); if (name === "l4") return { ...R, rx: q.reach.l2 * k(), ry: 74, dmg: R.dmg * 0.8 };
+      const M = lanceTable(name, R, q, k()); return name === "l3" && A.m().b_road ? { ...M, halt: false, through: true, a1: 0.34, t: 0.52 } : M; /* 天赋·路要通 */
+    },
+    dmg: () => (ult > 0 ? D.ultK : 1),
+    noEn: () => ult > 0, /* 城还在的几秒不攒大招 */
+    boost: (f) => (tip(f) ? 1 + T().tip : 1),
+    melee(f) {
+      if (!tip(f)) return; const P = A.P(), d = Math.sign(f.x - P.x) || P.face, x = f.x - d * f.w * 0.3, y = f.y - f.h * 0.55; sfx.lance("tip");
+      A.S().parts.push({ tip: true, x, y, vx: 0, vy: 0, g: 0, life: 0.26, max: 0.26, col: "#ffc46a" }); if (P.anim - said > 2.4) { said = P.anim; A.text(f.x, f.y - f.h - 40, "枪尖", "#ffc46a"); }
+      if (f.st !== "dead" && !f.solidHit && P.move !== "heavy" && !(f._lanceAt > P.anim)) { f._lanceAt = P.anim + 1.2; A.knock(f, A.m().b_line ? 380 : 210, 0, d, false); }
+    },
+    kill() { const P = A.P(); if (A.m().b_grain && P.st === "attack" && P.hp > 0 && P.hp < P.max) { P.hp = Math.min(P.max, P.hp + 3); A.text(P.x, P.y - 118, "+3", "#90ffc1"); } }, /* 天赋·粮食够不够 */
+    hurt: (dmg) => Math.max(1, Math.round(ult > 0 && A.m().b_city ? dmg * 0.75 : dmg)),
+    skill() {
+      const P = A.P(), S = A.S(); if (S.over || P.en < 100 || ult > 0 || ["hurt", "skill", "aim"].includes(P.st)) return true;
+      P.en -= 100; P.ultAt = P.anim; ult = last(); at = P.anim; S.flash = 0.12; S.shake = Math.max(S.shake, 7); sfx.skill(char.id); A.text(P.x, P.y - 138, char.skill.name, char.colors.glow, true);
+      A.burst(P.x, P.y - 45, "#ffc46a", 20, 240); A.B().ult(); return true;
+    },
+    tick(dt) {
+      const P = A.P(); if (ult > 0) { ult = P.hp > 0 ? Math.max(0, ult - dt) : 0; if (!(ult > 0) && P.hp > 0) A.text(P.x, P.y - 118, "灯暗了", "#ebdec8"); }
+      if (A.m().b_clear && P.st === "attack" && P.move === "heavy" && P.M && P.M.hits && P.t >= P.M.hits[1] && cleared !== P.act) { cleared = P.act; A.B().shoot({ k: "blade", x: P.x + P.face * 70, y: P.y - 42, dx: P.face, dy: 0, v: 860, dmg: A.ATK() * 1.5, r: 36, life: 0.6, pierce: 99, kb: 120, col: "#ffc46a", s: 1.2 }); } /* 天赋·再清一遍 */
+    },
+    rig: () => ({ win: grow() }),
+    drawUnder(ctx, cam) { const P = A.P(), g = grow(), q = T(); if (!(g > 0) || P.hp <= 0) return; drawCity(ctx, P.x - cam, P.y, P.anim, g); drawReach(ctx, P.x - cam, P.y, q.reach.l1 * q.tipAt, q.reach.l1 * D.ultR, P.anim, g); },
+    hud(ctx, x, y) { if (ult > 0) bar(ctx, x, y, 110, ult / last(), "#ffc46a", `城还在 ${ult.toFixed(1)}`); }
   };
 }
 

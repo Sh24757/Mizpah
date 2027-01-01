@@ -15,6 +15,7 @@ import { skinOf, tintOf } from "./skins.js?v=1798787500";
 import { spellById, randomSpell } from "./spells.js?v=1798787500";
 import { holdAttack } from "./controls.js?v=1798787500";
 import { sfx, watchFighter } from "./sfx.js?v=1798787500";
+import { tipStar } from "./beike.js?v=1798787500";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
@@ -725,6 +726,7 @@ export function createArena(canvas, o) {
         const k = q.life / 0.5; ctx.globalAlpha = Math.min(1, k * 1.6); ctx.strokeStyle = q.col; ctx.lineWidth = 4; ctx.shadowColor = q.col; ctx.shadowBlur = 12;
         ctx.beginPath(); ctx.moveTo(q.x, q.y); for (let i = 1; i <= 7; i++) ctx.lineTo(q.x + q.face * i * 30, q.y - (i % 2 ? 9 : -3) - (i === 7 ? 0 : 2)); ctx.stroke(); ctx.shadowBlur = 0;
       }
+      else if (q.tip) tipStar(ctx, q); /* 贝克：枪尖打中的金星 */
       else if (q.ring) { // 破魔：往外扩的紫圈
         const k = Math.max(0, 1 - q.life / 0.45); ctx.globalAlpha = Math.min(1, Math.max(0, q.life / 0.45)); ctx.strokeStyle = q.col; ctx.lineWidth = 4;
         const radius = Math.max(1, 20 + (q.R - 20) * k);

@@ -302,6 +302,19 @@ export const CHARACTERS = [
     skill: { name: "倒戈", desc: "把灯举高一照，5 秒里靠山跟本人一样狠，谁也打不散它；对手叫出来的东西也全倒过来。时间一到，自己翻脸，信任按满的算。没有靠山的时候，会先借一个。打中 13 下攒满一次。不死长夜里照的是一片怪：灯光里的怪分成两边互相打，哪边赢，他算哪边的；首领收买不了，但是有几秒看不见他。" },
     passive: { name: "怕", desc: "被人贴身、挨打，都会攒「怕」，越怕跑得越快。攒满了就不怕了：6 秒里挨打也不会被打断，拐杖一扫就是一圈，伤害更高。这是「那几夜」。" },
     styleDesc: "辅助：谁强就躲到谁后面，时候到了再从背后来一下。普攻拿拐杖敲三下，不疼。重击「投靠」：提灯照住对手，他的影子就站到你这边，会他的普攻和重击，还替你挡在前面，挡得越多、打得越多，「信任」越满；再按一次重击「翻脸」：一杖捅穿影子，疼的是他本人，信任越满越疼，站得远也躲不掉。影子站 8 秒，没了以后过 6 秒才能再借。对手可以把影子打散，不过打自己的影子，自己也疼一点；跑到灯光外面，影子也会散。不死长夜里照的是怪：盾尸替你挡，胀尸走进怪堆里炸，摇铃人叫来的也归你。弱点：手里没有靠山的时候，一个人很好欺负。"
+  },
+  {
+    id: "beike", name: "贝克", initial: "贝", title: "守城的人", era: "第三时代",
+    price: 6000, style: "swift",
+    desc: "守着不熄都的年轻人。不熄都是承河边上一座小城，紧挨着火焰神殿，夜里的灯从来不灭。沉塔战争起来了，别人争的是输赢，他想的是粮食够不够、桥断没断、路还通不通、普通人能不能活下去。这杆枪比他人还高，就是拿来守桥的。有人问他还守得住吗，他说：灯还亮着，城就还在。",
+    stats: { hp: 130, atk: 11, speed: 215, jump: 540 },
+    colors: { cloak: "#e2d3b0", cloakDark: "#4c6670", skin: "#eec9a2", hair: "#c99a55", blade: "#d5dde2", glow: "#ffb454" },
+    energy: { hit: 10, heavy: 10, max: 100 },
+    noAutoHeavy: true, chain3: true, bladeLen: 78,
+    lance: { tip: 0.3, tipAt: 0.7, push: 90, rush: 125, ultT: 5, ultK: 1.5, ultR: 1.3, reach: { l1: 100, l2: 108, l3: 104, air: 104, dash: 110, h1: 106, h2: 118 }, mul: { l1: 0.72, l2: 0.8, l3: 0.9, air: 0.76, dash: 0.84, h1: 0.56, h2: 0.9 } }, /* 数值说明见 beike.js 的 LANCE_DEF */
+    skill: { name: "城还在", desc: "灯全亮了：5 秒里伤害 1.5 倍，枪长出一截，普攻和重击都够得更远三成。普攻打中 10 下攒满一次，这 5 秒不攒。" },
+    passive: { name: "守桥", desc: "用枪尖打中人，伤害 +30%，还把他往外推一点。贴着身子打中的没有这份好处，所以别让人近身。" },
+    styleDesc: "剑士：手最长，拿枪尖说话。普攻三下：把枪横过来左右转一圈，再竖起来上下转一圈，最后往前冲着捅一枪（只朝出手的方向冲，枪尖碰到人就停住）。上下那一圈连头顶上的人也打得到。重击「清路」：先横着转一圈，接着跳起来竖着转一圈，把人打飞。离得刚刚好，枪尖打中最疼。闪过去碰到人就有伤害，闪避途中按攻击会冲着捅一枪。弱点：被人贴住了就使不开，不会回血，也没有护盾。"
   }
   // { id: "xxx", name: "…", title: "…", era: "所属时代", price: 300, desc: "…", stats: {...}, colors: {...}, skill: {...}, passive: {...}（每个角色都要有被动）, style: "swift" 或 "heavy" }
 ];
@@ -320,7 +333,7 @@ export const REWARDS = { walker: 2, runner: 2, brute: 6, crow: 1, boss: 40, perN
 tune("gem.night", REWARDS);
 
 /* 职业：全站只认这一份。选角、角色卡、玩法说明、天赋（talents.js 的 CLASS）、忧灵的回答都从这里取；加新角色要在这里写上 */
-export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士", meimo: "辅助", huona: "剑士", luoyin: "射手", feier: "辅助" };
+export const CLASS_OF = { lenie: "剑士", weijie: "剑士", selians: "重装", yanxin: "重装", gaoerde: "重装", pulis: "辅助", ximeng: "射手", chaolin: "法师", xiancai: "刺客", tengxi: "刺客", chenluo: "法师", kairi: "法师", xiling: "射手", yangu: "剑士", meimo: "辅助", huona: "剑士", luoyin: "射手", feier: "辅助", beike: "剑士" };
 export const CLASS_INFO = {
   剑士: "近身连砍，有闪攻，能攻能守，最好上手",
   重装: "血厚、扛得住打，走得慢",

@@ -22,8 +22,8 @@ export const isBig = (f) => f.type === "boss" || f.kind === "weiyuan";
 
 export function boonKit(char, A) {
   const RANGED = char.style === "ranged", TIDE = !!char.tide, CHAIN = char.style === "heavy" || !!char.chain3;
-  const NO_CD = ["lenie", "weijie", "selians", "yangu"].includes(char.id), GLOW = char.colors.glow;
-  const HV = { ximeng: 5, xiancai: 3, yanxin: 3, chaolin: 1.5, tengxi: 3, chenluo: 3, kairi: 4, xiling: 5, huona: 6, luoyin: 4.5, feier: 4 }[char.id] || 1.2; /* 重击大约几秒一次：震荡按这个算伤害，谁拿都不亏 */
+  const NO_CD = ["lenie", "weijie", "selians", "yangu", "beike"].includes(char.id), GLOW = char.colors.glow;
+  const HV = { ximeng: 5, xiancai: 3, yanxin: 3, chaolin: 1.5, tengxi: 3, chenluo: 3, kairi: 4, xiling: 5, huona: 6, luoyin: 4.5, feier: 4, beike: 1.4 }[char.id] || 1.2; /* 重击大约几秒一次：震荡按这个算伤害，谁拿都不亏 */
   const S = () => A.S(), P = () => A.S().p, M = () => A.S().mods, ATK = () => A.ATK();
   const on = () => { const s = A.S(); return !!s && s.picks.length > 0; };
 
