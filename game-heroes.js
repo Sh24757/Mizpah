@@ -958,7 +958,7 @@ function lanceKit(char, A) {
     boost: (f) => (tip(f) ? 1 + T().tip : 1),
     melee(f) {
       if (!tip(f)) return; const P = A.P(), d = Math.sign(f.x - P.x) || P.face, x = f.x - d * f.w * 0.3, y = f.y - f.h * 0.55; sfx.lance("tip");
-      A.S().parts.push({ tip: true, x, y, vx: 0, vy: 0, g: 0, life: 0.26, max: 0.26, col: "#ffc46a" }); if (P.anim - said > 2.4) { said = P.anim; A.text(f.x, f.y - f.h - 40, "枪尖", "#ffc46a"); }
+      A.S().parts.push({ tip: true, kite: !!P._kite, dir: d, x, y, vx: 0, vy: 0, g: 0, life: 0.26, max: 0.26, col: "#ffc46a" }); if (P.anim - said > 2.4) { said = P.anim; A.text(f.x, f.y - f.h - 40, "枪尖", "#ffc46a"); }
       if (f.st !== "dead" && !f.solidHit && P.move !== "heavy" && !(f._lanceAt > P.anim)) { f._lanceAt = P.anim + 1.2; A.knock(f, A.m().b_line ? 380 : 210, 0, d, false); }
     },
     kill() { const P = A.P(); if (A.m().b_grain && P.st === "attack" && P.hp > 0 && P.hp < P.max) { P.hp = Math.min(P.max, P.hp + 3); A.text(P.x, P.y - 118, "+3", "#90ffc1"); } }, /* 天赋·粮食够不够 */
@@ -966,14 +966,15 @@ function lanceKit(char, A) {
     skill() {
       const P = A.P(), S = A.S(); if (S.over || P.en < 100 || ult > 0 || ["hurt", "skill", "aim"].includes(P.st)) return true;
       P.en -= 100; P.ultAt = P.anim; ult = last(); at = P.anim; S.flash = 0.12; S.shake = Math.max(S.shake, 7); sfx.skill(char.id); A.text(P.x, P.y - 138, char.skill.name, char.colors.glow, true);
-      A.burst(P.x, P.y - 45, "#ffc46a", 20, 240); A.B().ult(); return true;
+      if (!P._kite) A.burst(P.x, P.y - 45, "#ffc46a", 20, 240); A.B().ult(); return true;
     },
     tick(dt) {
       const P = A.P(); if (ult > 0) { ult = P.hp > 0 ? Math.max(0, ult - dt) : 0; if (!(ult > 0) && P.hp > 0) A.text(P.x, P.y - 118, "灯暗了", "#ebdec8"); }
       if (A.m().b_clear && P.st === "attack" && P.move === "heavy" && P.M && P.M.hits && P.t >= P.M.hits[1] && cleared !== P.act) { cleared = P.act; A.B().shoot({ k: "blade", x: P.x + P.face * 70, y: P.y - 42, dx: P.face, dy: 0, v: 860, dmg: A.ATK() * 1.5, r: 36, life: 0.6, pierce: 99, kb: 120, col: "#ffc46a", s: 1.2 }); } /* 天赋·再清一遍 */
     },
     rig: () => ({ win: grow() }),
-    drawUnder(ctx, cam) { const P = A.P(), g = grow(), q = T(); if (!(g > 0) || P.hp <= 0) return; drawCity(ctx, P.x - cam, P.y, P.anim, g); drawReach(ctx, P.x - cam, P.y, q.reach.l1 * q.tipAt, q.reach.l1 * D.ultR, P.anim, g); },
+    kite: () => { const q = T(); return { ult, max: last(), grow: grow(), r0: q.reach.l1 * q.tipAt, r1: q.reach.l1 * D.ultR, ry: 0.13 }; }, /* 皮肤「纸鸢」要看的 */
+    drawUnder(ctx, cam) { const P = A.P(), g = grow(), q = T(); if (!(g > 0) || P.hp <= 0 || P._kite) return; drawCity(ctx, P.x - cam, P.y, P.anim, g); drawReach(ctx, P.x - cam, P.y, q.reach.l1 * q.tipAt, q.reach.l1 * D.ultR, P.anim, g); },
     hud(ctx, x, y) { if (ult > 0) bar(ctx, x, y, 110, ult / last(), "#ffc46a", `城还在 ${ult.toFixed(1)}`); }
   };
 }

@@ -8,6 +8,7 @@
    说明一律用块注释，不在一行中间写双斜杠注释。 */
 import { sfx } from "./sfx.js?v=1798869375";
 import { tune } from "./tune.js?v=1798869375";
+import { tipSwallow } from "./kite-beike-fx.js?v=1798869375"; /* 皮肤「纸鸢」 */
 export const LANCE_DEF = {
   tip: 0.3,        /* 枪尖：多疼几成 */
   tipAt: 0.7,      /* 从这一招够得着的几成开始算枪尖（大招够得更远，但是从哪里开始算不变） */
@@ -53,13 +54,14 @@ export function lanceInfo(f, info, t, M) {
 }
 /* 枪尖打中：一颗金星、一圈光、叮的一声。e 是挨打的人，两边都放（hitVisual） */
 export function tipFx(e, d) {
-  const fx = e.fx; sfx.from(e).lance("tip"); if (!fx || !fx.parts) return; const x = e.x - d * 14, y = e.y - 54;
-  fx.parts.push({ tip: true, ring: true, x, y, vx: 0, vy: 0, life: 0.26, max: 0.26, col: WARM, R: 30 });
+  const fx = e.fx; sfx.from(e).lance("tip"); if (!fx || !fx.parts) return; const x = e.x - d * 14, y = e.y - 54, kite = (e._targets || []).some((t) => t._kite); /* 皮肤「纸鸢」：金星换成金燕子 */
+  fx.parts.push({ tip: true, kite, dir: d, ring: true, x, y, vx: 0, vy: 0, life: 0.26, max: 0.26, col: WARM, R: 30 });
   for (let i = 0; i < 5; i++) { const a = (d > 0 ? 0 : PI) + (Math.random() - 0.5) * 1.3, v = 240 + Math.random() * 260; fx.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0.2 + Math.random() * 0.14, col: i % 2 ? "#fff1c8" : WARM, r: 2, streak: true }); }
   if (fx.text && !(e._tipSay > e.anim)) { e._tipSay = e.anim + 1.1; fx.text(e.x + d * 18, e.y - 96, "枪尖", WARM); }
 }
 /* 那颗金星：四个尖，一边转一边收；外面一圈光往外扩（arena.js、game.js 画零件的时候叫） */
 export function tipStar(g, q) {
+  if (q.kite) return tipSwallow(g, q);
   const k = clamp(q.life / q.max, 0, 1), e = 1 - k, r = 30 * (0.55 + 0.6 * Math.sin(Math.min(1, e * 1.6) * PI * 0.5)) * (0.35 + 0.65 * k);
   g.save(); g.translate(q.x, q.y); g.globalAlpha = Math.min(1, k * 1.5); g.strokeStyle = q.col; g.lineWidth = 3.4 * k + 0.6; g.beginPath(); g.arc(0, 0, 10 + 26 * e, 0, 7); g.stroke();
   g.rotate(0.35 * e); for (const [c, s] of [["rgba(120,62,10,0.55)", 1.22], [q.col, 1], ["#fffbe8", 0.56]]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, R = (i % 2 ? 0.2 : i % 4 ? 0.72 : 1.15) * r * s; g[i ? "lineTo" : "moveTo"](Math.cos(a) * R, Math.sin(a) * R); } g.closePath(); g.fill(); }
@@ -69,7 +71,7 @@ export function tipStar(g, q) {
 export function lanceUlt(f) {
   const s = S(f), D = lanceOf(f); f.en -= 100; f.ultAt = f.anim; s.ult = D.ultT; s.at = f.anim; f.vx = 0;
   f.fx.flash = 0.12; f.fx.shake = Math.max(f.fx.shake || 0, 7); f.fx.text(f.x, f.y - UP, f.char.skill.name, f.C.glow, true);
-  f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.45, col: f.C.glow, R: 150 }); if (f.fx.burst) f.fx.burst(f.x, f.y - 50, WARM, 18, 240);
+  if (!f._kite) f.fx.parts.push({ ring: true, x: f.x, y: f.y - 45, life: 0.45, col: f.C.glow, R: 150 }); if (f.fx.burst) f.fx.burst(f.x, f.y - 50, WARM, 18, 240);
 }
 export function lanceTick(f, dt) {
   const s = f.lance; if (!s || !(s.ult > 0)) return; s.ult = f.ko ? 0 : Math.max(0, s.ult - dt);
@@ -103,9 +105,11 @@ export function drawReach(g, x, y, r0, r1, an, k, ry = 0.13) {
   g.strokeStyle = "rgba(255,222,160,0.9)"; g.lineWidth = 6; g.setLineDash([26, 14]); g.lineDashOffset = -an * 40; g.beginPath(); g.arc(0, 0, r1, 0, 7); g.stroke(); g.restore();
 }
 export function lanceUnder(g, f) {
-  const k = lanceGrow(f); if (!(k > 0) || f.ko) return; const D = lanceOf(f), foe = !(f.isMe || f.isAlly) && !!f.overhead;
+  const k = lanceGrow(f); if (!(k > 0) || f.ko || f._kite) return; /* 「纸鸢」自己画城头和脚下那一圈 */ const D = lanceOf(f), foe = !(f.isMe || f.isAlly) && !!f.overhead;
   drawCity(g, f.x, f.y, f.anim, k, { foe }); drawReach(g, f.x, f.y, D.reach.l1 * D.tipAt, D.reach.l1 * D.ultR, f.anim, k, f.belt ? 0.4 : 0.13);
 }
+/* 皮肤「纸鸢」要知道的：城还在还剩几秒、一共几秒、竿子长了几成、脚下那一圈（枪尖从哪到哪） */
+export const lanceLook = (f) => { const D = lanceOf(f); return { ult: f.lance ? f.lance.ult : 0, max: D.ultT, grow: f.ko ? 0 : lanceGrow(f), r0: D.reach.l1 * D.tipAt, r1: D.reach.l1 * D.ultR, ry: f.belt ? 0.4 : 0.13 }; };
 export function lanceTags(f, tags) { if (guarding(f)) tags.push([`城还在 ${f.lance.ult.toFixed(1)}`, WARM]); }
 
 /* ---------- 人机 ---------- */

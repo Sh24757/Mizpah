@@ -131,6 +131,7 @@ VOICE["meimo-shadow"] = { sw: 1500, q: 0.6, ring: 0, tint: "triangle", pitch: 44
 VOICE["huona-voyage"] = { sw: 1250, q: 0.6, ring: 1180, rv: 0.02, tint: "triangle", pitch: 349, el: "sail", motif: [1, 1.5, 2] }; /* 霍纳的「远航」：刀带着水声、一点铁响 */
 VOICE["luoyin-peddler"] = { sw: 1500, q: 0.9, ring: 2093, rv: 0.022, tint: "triangle", pitch: 440, el: "stall", motif: [1, 1.26, 1.5] }; /* 洛因的「货郎」：秤杆轻，带一点铜响 */
 VOICE["feier-yuanxiao"] = { sw: 980, q: 0.7, ring: 0, tint: "triangle", pitch: 294, el: "fair", motif: [1, 1.12, 1.5] }; /* 费尔的「元宵」：竹竿带着风，火星噼啪两下 */
+VOICE["beike-kite"] = { sw: 1050, q: 0.45, ring: 0, tint: "triangle", pitch: 440, el: "kite", motif: [1, 1.12, 1.5] }; /* 贝克的「纸鸢」：竹竿带着风，纸面哗啦一抖 */
 VOICE["kairi-parade"] = { sw: 1500, q: 0.6, ring: 1320, rv: 0.02, tint: "triangle", pitch: 587, el: "festa", motif: [1, 1.19, 1.5] }; /* 凯里的「拜年队」：绸子甩开、小镲 */
 /* 有自己一套跳跃的皮肤（「限定」）：按声线的 el 认，air = 第二跳 */
 const JUMPS = { fair: (air) => fair(air ? "tug2" : "tug"), stall: (air) => stall(air ? "copter2" : "copter"), shadow: (air) => opera(air ? "toss2" : "toss"), candy: (air) => candy(air ? "blow2" : "blow"), bells: (air) => deer(air ? "fly2" : "fly") };
@@ -142,6 +143,7 @@ function tail(el, k = 1) {
   if (el === "tide") tn({ dur: 0.08, f: 380, f1: 900, vol: 0.04 * k });
   else if (el === "koi") { tn({ dur: 0.07, f: 340, f1: 860, vol: 0.036 * k }); nz({ at: 0.02, dur: 0.06, f: 2200, f1: 1100, q: 0.7, vol: 0.05 * k, a: 0.002 }); }
   else if (el === "star") { nz({ dur: 0.16, f: 5200, type: "highpass", q: 0.4, vol: 0.03 * k, a: 0.04 }); tn({ at: 0.02, dur: 0.16, f: rnd(2050, 2150), vol: 0.012 * k, a: 0.002 }); }
+  else if (el === "kite") { for (let i = 0; i < 4; i++) nz({ at: 0.015 + i * 0.026, dur: 0.022, f: rnd(2400, 4200), q: 1, vol: 0.05 * k * (1 - i * 0.16), a: 0.002 }); nz({ dur: 0.14, f: 700, f1: 1900, q: 0.6, vol: 0.06 * k, a: 0.04 }); } /* 纸带哗啦啦 */
   else if (el === "lava") { tn({ at: 0.01, dur: 0.1, f: 70, f1: 130, vol: 0.07 * k, a: 0.01 }); nz({ dur: 0.12, f: 700, f1: 300, type: "lowpass", vol: 0.07 * k, a: 0.02 }); }
   else if (el === "shadow") { for (let i = 0; i < 3; i++) nz({ at: i * 0.028, dur: 0.02, f: 2100 + i * 260, q: 1.4, vol: 0.055 * k, a: 0.001 }); tn({ at: 0.02, dur: 0.04, f: 980, f1: 900, type: "triangle", vol: 0.026 * k, a: 0.001 }); }
   else if (el === "sail") { nz({ at: 0.01, dur: 0.16, f: 1500, f1: 480, q: 0.6, vol: 0.085 * k, a: 0.02 }); tn({ at: 0.03, dur: 0.05, f: 420, f1: 820, vol: 0.024 * k, a: 0.002 }); }
@@ -503,6 +505,36 @@ function magma(k) {
   else if (k === "drag") { nz({ dur: 0.2, f: rnd(1700, 2300), f1: 1300, q: 1.8, vol: 0.04, a: 0.03 }); low(0, 0.09, 100, 50, 0.07); clack(0.07, 0.03, 1500); }
   else { low(0.05, 0.8, 90, 40, 0.14); hiss(0.2, 1.4, 0.08); for (let i = 0; i < 6; i++) clack(0.45 + i * 0.11, 0.05, 1100 - i * 60); }
 }
+/* 「纸鸢」：hit 纸面「啪」地一绷、thump 重的、snap 线一收燕子落到竿头、dash 风从身边过、lift 往上一托、slam 下砸、rise 城头升起风筝（鹞琴嗡嗡响）、cut 断一根线、out 线断了飘远；后面是小动作 */
+function paper(k) {
+  const clap = (at, v, f = 1900) => nz({ at, dur: 0.045, f: f * rnd(0.92, 1.08), f1: f * 0.45, q: 0.7, vol: v, a: 0.001 }), rustle = (at, d, v, n = 5) => { for (let i = 0; i < n; i++) nz({ at: at + d * i / n + rnd(0, 0.012), dur: 0.022, f: rnd(2300, 4300), q: 1.1, vol: v * rnd(0.6, 1.1), a: 0.002 }); }, wind = (at, d, f, f1, v) => nz({ at, dur: d, f, f1, q: 0.55, vol: v, a: d * 0.35 }), reed = (at, d, f, v) => { tn({ at, dur: d, f, type: "triangle", vol: v, a: d * 0.25, vib: [6, f * 0.012] }); tn({ at, dur: d, f: f * 2.01, vol: v * 0.3, a: d * 0.3, vib: [6, f * 0.02] }); }, bam = (at, v, f = 620) => { tn({ at, dur: 0.07, f, f1: f * 0.8, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.02, f: f * 2.6, q: 2, vol: v * 0.7, a: 0.001 }); };
+  if (k === "hit") { clap(0, 0.2); rustle(0.01, 0.07, 0.06, 3); bam(0, 0.05, 700 * rnd(0.95, 1.05)); }
+  else if (k === "thump") { clap(0, 0.26, 1500); clap(0.03, 0.14, 2300); tn({ dur: 0.14, f: 170, f1: 70, vol: 0.15, a: 0.002 }); rustle(0.03, 0.14, 0.07, 6); bam(0.005, 0.08, 480); }
+  else if (k === "snap") { wind(0, 0.09, 900, 2600, 0.07); clap(0.05, 0.07, 2500); }
+  else if (k === "dash") { wind(0, 0.26, 500, 2300, 0.18); rustle(0.03, 0.18, 0.07, 7); }
+  else if (k === "lift") { wind(0, 0.24, 420, 2600, 0.16); clap(0.02, 0.1, 1700); reed(0.03, 0.22, 587, 0.03); }
+  else if (k === "slam") { tn({ dur: 0.26, f: 120, f1: 46, vol: 0.2, a: 0.002 }); clap(0, 0.28, 1300); wind(0.02, 0.34, 1900, 400, 0.17); rustle(0.05, 0.3, 0.08, 10); }
+  else if (k === "rise") { wind(0, 0.95, 300, 2400, 0.17); for (let i = 0; i < 5; i++) { clap(0.1 + i * 0.07, 0.09, 1500 + i * 180); reed(0.14 + i * 0.07, 1.15 - i * 0.09, [294, 440, 587, 740, 880][i], 0.034 - i * 0.003); } tn({ dur: 0.34, f: 110, f1: 70, vol: 0.16, a: 0.004 }); bam(0.02, 0.08, 392); }
+  else if (k === "cut") { tn({ dur: 0.16, f: 1320, f1: 760, type: "triangle", vol: 0.05, a: 0.001, vib: [40, 24] }); wind(0.03, 0.3, 1500, 700, 0.05); }
+  /* 小动作，都很轻（kite-beike-moves.js） */
+  else if (k === "crank") bam(0, 0.026, rnd(820, 900));
+  else if (k === "whirr") { bam(0, 0.016, rnd(1150, 1300)); nz({ dur: 0.05, f: 2600, q: 1.4, vol: 0.02, a: 0.01 }); }
+  else if (k === "loose") { wind(0, 0.5, 500, 1900, 0.06); rustle(0.05, 0.25, 0.035, 5); }
+  else if (k === "tug") { tn({ dur: 0.1, f: 330, f1: 392, type: "triangle", vol: 0.035, a: 0.002, vib: [30, 10] }); clap(0.04, 0.04, 2200); }
+  else if (k === "catch") { clap(0, 0.07, 1700); rustle(0.02, 0.12, 0.04, 4); }
+  else if (k === "plant") { tn({ dur: 0.13, f: 130, f1: 60, vol: 0.08, a: 0.002 }); bam(0, 0.05, 420); }
+  else if (k === "dab") { nz({ dur: 0.08, f: 1900, f1: 2600, q: 0.8, vol: 0.03, a: 0.03 }); tn({ dur: 0.04, f: 240, f1: 180, vol: 0.03, a: 0.002 }); }
+  else if (k === "blow") nz({ dur: 0.5, f: 1700, f1: 1000, q: 0.5, vol: 0.045, a: 0.09 });
+  else if (k === "wing") for (let i = 0; i < 6; i++) nz({ at: i * 0.055, dur: 0.03, f: 1000, f1: 600, q: 0.9, vol: 0.035 * (1 - i * 0.11), a: 0.008 });
+  else if (k === "chirp") for (const [at, f] of [[0, 3700], [0.07, 4300], [0.14, 3900], [0.2, 4700]]) tn({ at, dur: 0.05, f, f1: f * 1.16, vol: 0.016, a: 0.006 });
+  else if (k === "hop") { bam(0, 0.012, 1500); bam(0.1, 0.012, 1400); }
+  else if (k === "sit") { tn({ dur: 0.12, f: 110, f1: 60, vol: 0.06, a: 0.002 }); rustle(0, 0.1, 0.03, 3); }
+  else if (k === "wave") wind(0, 0.22, 900, 1500, 0.022);
+  else if (/^far/.test(k)) tn({ dur: 0.7, f: [784, 988, 1175][+k[3]], vol: 0.016, a: 0.02 });
+  else if (/^foot/.test(k)) { nz({ dur: 0.05, f: 420, f1: 260, type: "lowpass", vol: 0.05, a: 0.004 }); if (k[4] === "1") rustle(0.03, 0.05, 0.012, 2); }
+  else if (/^step/.test(k)) { nz({ dur: 0.06, f: 520, f1: 260, type: "lowpass", vol: 0.07, a: 0.003 }); wind(0, 0.16, 900, 1500, 0.02); }
+  else { tn({ dur: 0.3, f: 1175, f1: 520, type: "triangle", vol: 0.06, a: 0.001, vib: [34, 30] }); wind(0.12, 1.5, 1300, 380, 0.07); [587, 494, 440, 330].forEach((f, i) => reed(0.25 + i * 0.3, 0.55, f, 0.022)); }
+}
 /* 「追星」：hit 星星敲一下、thump 第三箭、one / two 点亮第一、第二颗、sign 星座连上、step1–3 踩星星（越踩越高）、dash 闪避、slam 落地、lit1–6 蓄力的星星一颗颗亮、full 蓄满、howl 松手狼嚎、bite 狼咬中、hot 记仇变红、out 倒下 */
 function starry(k) {
   const bell = (f, v, at = 0, d = 0.5) => { tn({ at, dur: d, f, vol: v, a: 0.002 }); tn({ at, dur: d * 0.5, f: f * 2.76, vol: v * 0.3, a: 0.001 }); tn({ at, dur: d * 0.3, f: f * 5.4, vol: v * 0.12, a: 0.001 }); }, air = (at, d, v, f = 3000, f1 = 6500) => nz({ at, dur: d, f, f1, q: 0.8, vol: v, a: d * 0.3 }), S = [659, 784, 988, 1175, 1319, 1568, 1976];
@@ -588,6 +620,7 @@ function ult(el, id) {
   else if (el === "fair") {} /* 「元宵」：灯山亮起来的锣鼓自己放（fair 的 mount） */
   else if (el === "sail") {} /* 「远航」：破浪、船号自己放（voyage 的 ship） */
   else if (el === "shadow") {} /* 「皮影戏」：拉幕的锣鼓自己放（opera 的 curtain / bow） */
+  else if (el === "kite") {} /* 「纸鸢」：风筝升起来的声音自己放（paper 的 rise） */
   else if (el === "lava") {} /* 「熔岩」：石壳合上的声音自己放（magma 的 shell） */
   else if (el === "star") {} /* 「追星」：松手那一声狼嚎自己放（starry 的 howl） */
   else if (el === "koi") {} /* 「锦鲤」：开渠的声音自己放（pond 的 wave） */
@@ -688,6 +721,7 @@ export const sfx = {
   voyage: ev((k) => { if (!throttle("voyage-" + k, k === "hit" ? 45 : k === "ram" ? 60 : 90)) seaway(k); }), /* 霍纳的「远航」 */
   candy: ev((k) => { if (!throttle("candy-" + k, k === "ha" || k === "roll" ? 110 : 80)) candy(k); }), /* 喜灵的「糖霜」 */
   shadow: ev((k) => { if (!throttle("shadow-" + k, k === "hit" ? 45 : k === "hoof" || k === "gong" || k === "boom" ? 55 : 90)) opera(k); }), /* 梅墨的「皮影戏」 */
+  kite: ev((k) => { if (!throttle("kite-" + k, k === "hit" ? 45 : k === "thump" ? 55 : k === "whirr" || k === "crank" ? 40 : 90)) paper(k); }), /* 贝克的「纸鸢」 */
   lava: ev((k) => { if (!throttle("lava-" + k, k === "hit" ? 45 : k === "thump" || k === "boom" ? 55 : 90)) magma(k); }), /* 岩心的「熔岩」 */
   star: ev((k) => { if (!throttle("star-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 80)) starry(k); }), /* 西蒙的「追星」 */
   koi: ev((k) => { if (!throttle("koi-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) pond(k); }), /* 潮琳的「锦鲤」 */

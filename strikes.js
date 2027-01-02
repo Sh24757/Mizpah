@@ -23,6 +23,7 @@ import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798869375";
 import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798869375";
 import { finTrail, tipSplash } from "./koi-chaolin-fx.js?v=1798869375";
 import { looseFx } from "./star-ximeng-fx.js?v=1798869375";
+import { palOf as kitePal, swallow, streamer, scrap as paperBit, glow as kiteGlow } from "./kite-beike-fx.js?v=1798869375";
 import { palOf as lavaPal, dripArc } from "./lava-yanxin-fx.js?v=1798869375";
 import { surfPal } from "./voyage-huona-fx.js?v=1798869375";
 import { emberPal } from "./yuanxiao-feier-fx.js?v=1798869375";
@@ -347,7 +348,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao", "peddler"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao", "peddler", "kite"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -850,8 +851,24 @@ const STEEL = {
     const age = f.abs - f.time(1), life = f.move === "l3" ? 0.22 : 0.16; if (age < 0 || age > life) return; const k = age / life, q0 = f.at(f.time(1.02)), a = q0.w, p = tipOf(q0, Math.max(10, f.L * 0.9)), big = f.move === "l3" ? 1.5 : 1; star(g, p, (15 * (1 - k) + 2) * big, 0.3 + k, P.line, 1 - k); star(g, p, (12 * (1 - k) + 1.4) * big, 0.3 + k, P.glow[1], 1 - k); for (let i = 0; i < 6; i++) { const b = a + (rnd(i) - 0.5) * 1.6, d = (9 + rnd(i + 3) * 15) * out(k) * big; see(g, 1 - k); g.fillStyle = [P.red[0], P.brass[0], P.patch[2]][i % 3]; g.save(); g.translate(p[0] + Math.cos(b) * d, p[1] + Math.sin(b) * d); g.rotate(b + k * 5); g.fillRect(-2.4, -1.5, 4.8, 3); g.restore(); }
   }
 };
+/* 贝克的「纸鸢」：竿头的燕子画在 kite-beike.js（weapon），这里是它后面带着的东西。横着一圈：三条彩色纸带跟着甩一整圈；竖着一圈：燕子翻跟头，一路留下几个越来越淡的燕子影子；第三下：风筝拽着人冲，纸带全往后拉直。大招里纸带更宽、镶一道金 */
+const KITES = {
+  back(g, f, C) {
+    const m = f.m, w = clamp(f.win || 0, 0, 1), P = kitePal(C); if (!m.flat && !m.wheel && f.move !== "air") return; const R = track(f, m.wheel ? 34 : 28, m.cut, false, m.wheel ? 0.2 : 0.17); if (!R) return; const n = R.P.length - 1, sweepTint = sheet(g, R, 0.62, 3, P.cream[0], m.wheel ? 0.13 : 0.18), O = sweepTint.O; see(g, 1);
+    const cols = w > 0.3 ? [P.red, P.gold, P.cream, P.jade] : [P.red, P.cream, P.jade], band = (r, amp, ph, from) => { const L = []; for (let i = Math.floor(n * from); i <= n; i++) { const h = R.P[i][0], t = O[i], u = 1 - i / n, s = r + amp * u * Math.sin(u * 9 + ph - f.abs * 26); L.push([h[0] + (t[0] - h[0]) * s, Math.min(R.low, h[1] + (t[1] - h[1]) * s)]); } return L; };
+    cols.forEach((c, i) => { const j = cols.length - 1 - i; streamer(g, P, band(1 - 0.115 * j - 0.02, 0.05 + 0.02 * j, j * 1.9, 0.06 * j), (m.wheel ? 7.5 : 8.5) * (1 + 0.35 * w) * (1 - 0.12 * j), cols[j], R.k * 0.96); });
+    if (m.wheel) for (let i = 1; i <= 4; i++) { const j = n - Math.round(i * n * 0.19); if (j < 2) break; const a = O[j], b = O[j - 2], rot = Math.atan2(a[1] - b[1], a[0] - b[0]) + Math.PI / 2; swallow(g, P, a[0], a[1], (19 - 1.6 * i) * (1 + 0.2 * w), { rot, a: R.k * [0, 0.62, 0.44, 0.28, 0.16][i], flap: 0.94 }); }
+    if (m.wheel === 2) for (let i = 0; i < 7; i++) { const p = O[Math.floor(n * (0.3 + 0.7 * i / 6))], e = 1 - R.k; paperBit(g, P, p[0] + (rnd(i) - 0.5) * 30, p[1] - 8 + 34 * e * rnd(i + 3), 2.8, f.abs * 9 + i, [P.red, P.gold, P.jade][i % 3], R.k); }
+  },
+  front(g, f, C) {
+    const m = f.m, w = clamp(f.win || 0, 0, 1), P = kitePal(C); if (m.flat || m.wheel || f.move === "air") { if (f.ground) { const a = f.abs - f.time(m.wheel ? 1.6 : 1.25), q = f.at(f.abs); dust(g, q.x + 4, a, 0.24, P.cream[2], m.wheel === 2 ? 1 : 0.6); } return; }
+    const c0 = f.time(m.cut[0]), c1 = f.time(m.cut[1]), a = f.abs - c0, end = f.abs - c1; if (a < 0 || end > 0.16) return; const k = end > 0 ? 1 - end / 0.16 : Math.min(1, a / 0.04), q = f.at(f.abs), h = handOf(q), ang = q.w + q.rot, tip = f.L + 2, T = go(h, ang, tip), nx = -Math.sin(ang), ny = Math.cos(ang); see(g, 1);
+    kiteGlow(g, P.glow, T[0] - 8, T[1], 34 + 10 * w, 0.5 * k); [[-15, 1, P.red], [15, 0.9, P.jade], [-7, 0.72, P.cream], [8, 0.62, P.gold]].forEach(([d, l, c], i) => { const L = [], len = (96 + 24 * w) * l * Math.min(1, a / 0.07); for (let j = 0; j <= 10; j++) { const u = 1 - j / 10, s = d * (1 - 0.35 * u) + 5.5 * u * Math.sin(u * 7 - f.abs * 34 + i * 1.7); L.push([T[0] - 20 - Math.cos(ang) * len * u + nx * s, T[1] - Math.sin(ang) * len * u + ny * s]); } streamer(g, P, L, (6.4 - 0.7 * i) * (1 + 0.3 * w), c, 0.95 * k); });
+    for (const [r, o] of [[22, 0.95], [31, 0.5]]) for (const [c, z] of [[P.line, 4.4], [P.cream[1], 2.3]]) { see(g, k * o); g.strokeStyle = c; g.lineWidth = z * k; g.beginPath(); g.ellipse(T[0] - 12, T[1], r * 0.95, r * (1 + 0.15 * w), ang, -0.95, 0.95); g.stroke(); } /* 迎面的风压弯了 */
+  }
+};
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : C.th === "voyage" && f.kind === "saber" ? SURF : C.th === "yuanxiao" && f.kind === "cane" ? EMBER : C.th === "peddler" && f.kind === "ruler" ? STEEL : e; if (wind) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : C.th === "voyage" && f.kind === "saber" ? SURF : C.th === "yuanxiao" && f.kind === "cane" ? EMBER : C.th === "peddler" && f.kind === "ruler" ? STEEL : C.th === "kite" && f.kind === "pike" ? KITES : e; if (wind && E !== KITES) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }
