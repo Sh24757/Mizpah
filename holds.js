@@ -16,7 +16,7 @@ const YX0 = { fear: 0, hot: 0, run: 0, step: 0, act: null }; /* 「元宵」：�
 const STAR0 = { run: 1, step: 0, sit: 0, pull: 0, act: null }; /* 「追星」：同上 */
 const LAVA0 = { run: 1, step: 0, sit: 0, act: null }; /* 「熔岩」：同上 */
 const KOI0 = { run: 1, step: 0, sit: 0, hush: 0, act: null }; /* 「锦鲤」：还没开始记的时候 */
-const ez = (k) => k * k * (3 - 2 * k), PD0 = { carry: 0, run: 1, step: 0, sit: 0, bend: 0, act: null }; /* 「货郎」：还没开始记的时候、出招起手收手的时候（拿着秤杆的架势） */
+const ez = (k) => k * k * (3 - 2 * k), PDL = { form: 0, big: 0, led: 0, hang: 0 }, PD0 = { carry: 0, run: 1, step: 0, sit: 0, bend: 0, act: null, L: PDL }; /* 「货郎」：还没开始记的时候、出招起手收手的时候（拿着秤杆的架势） */
 const HOLD = {
   /* 乐尼：跟塞连斯学的中段架势，两只手握着；剑有点沉，剑尖一直晃。跑起来扛在肩上，跳起来举过头顶准备劈 */
   lenie: {
@@ -185,10 +185,14 @@ const HOLD = {
   /* 洛因的「货郎」：挑着担子的时候前手搭在扁担上，秤杆别在腰后（stow）；一打起来扁担甩到背上，秤杆抽出来拿在手里。走路后手一甩一甩；跑起来后手按着草帽、前手扶着前头的箱子绳。
      m.pd 是 peddler-luoyin-fx.js 每帧记的：挑着多少（carry）、走还是跑、正在做哪个小动作 */
   "luoyin-peddler": {
-    idle: (m) => { const y = m.pd || PD0, c = y.act, k = ez(y.carry), w = c ? ez(c.w) : 0, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], on = k > 0.5, s = ez(y.sit), lean = -2 + 2 * k + (c ? c.lean * w : 0), base = on ? mix([-4, -33], [14, -53 + y.bend * 0.5], (k - 0.5) * 2) : mix([20, -38 + m.b * 0.5], [-4, -33], k * 2), rest = mix([-12, -38], [-10, -31], k);
+    idle: (m) => { const y = m.pd || PD0, Z = y.L || PDL;
+      if (Z.big > 0.5) { if (m.pd) y.lean = -3 * RAD; return { hand: [20, -45 + m.b * 0.4], w: -62 + wob(m, 2, 1.7), off: [-13, -35], lean: -3, leg: 0.42 }; } /* 教书先生：戒尺竖在身前，另一只手背在后面 */
+      if (Z.form === 1) { if (m.pd) y.lean = 2 * RAD; return { hand: [-11, -40], w: -112, stow: [-11, -42], behind: true, off: [16, -42 + m.b * 0.4], lean: 2, leg: 0.4 }; } /* 账房先生：大算盘端在身前，秤杆别在背后 */
+      if (Z.led > 0.5) { if (m.pd) y.lean = 3 * RAD; return { hand: [19, -36 + m.b * 0.4], w: -248, stow: [-4, -46], behind: true, off: [15, -34 + m.b * 0.4], lean: 3, leg: 0.5 }; } /* 推车停下来：手还扶着车把 */
+      const c = y.act, k = ez(y.carry), w = c ? ez(c.w) : 0, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], on = k > 0.5, s = ez(y.sit), lean = -2 + 2 * k + (c ? c.lean * w : 0), base = on ? mix([-4, -33], [14, -53 + y.bend * 0.5], (k - 0.5) * 2) : mix([20, -38 + m.b * 0.5], [-4, -33], k * 2), rest = mix([-12, -38], [-10, -31], k);
       if (m.pd) y.lean = lean * RAD; return { hand: c && c.hand ? mix(base, c.hand, w) : base, w: -66 - Math.max(0, Math.sin(m.an * 3.4)) * 7 * (1 - k) - 182 * k, stow: on ? [-4, -46] : undefined, behind: on, off: c && c.off ? mix(rest, c.off, w) : rest, pin: true, lean, leg: 0.4 * (1 - s), y: 5.6 * s }; },
-    run: (m) => { const y = m.pd || PD0, k = ez(y.carry), r = y.run, s = Math.sin(y.step), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], on = k > 0.5, full = mix([14, -53 + y.bend * 0.6], [20, -46 + s], r), base = on ? mix([-4, -33], full, (k - 0.5) * 2) : mix([14 + m.sn * 7, -42], [-4, -33], k * 2), lean = 4 + 11 * r; if (m.pd) y.lean = lean * RAD; return { hand: base, w: -48 + m.sn * 8 * (1 - k) - 198 * k, stow: on ? [-4, -46] : undefined, behind: on, off: mix([-9 + s * 9, -33 - Math.abs(s) * 2], [-7, -70], r), lean }; },
-    jump: (m) => { const y = m.pd || PD0, on = y.carry > 0.5; if (m.pd) y.lean = 0; return { hand: on ? [19, -50] : [17, -62], w: on ? -246 : -62 - m.up * 8, stow: on ? [-4, -46] : undefined, behind: on, off: m.up < 0.1 ? [-8, -70] : [-16, -48], lean: -2, tuck: 0.7 }; }
+    run: (m) => { const y = m.pd || PD0, Z = y.L || PDL, k = ez(y.carry), r = y.run; if (Z.big > 0.5 || Z.form === 1 || Z.led > 0.5) { const s = Math.sin(y.step), b = Z.big > 0.5, c = Z.led > 0.5, lean = c ? 13 + 1.5 * Math.sin(y.step * 2) : 7 + 5 * r; if (m.pd) y.lean = lean * RAD; return b ? { hand: [18, -44 + s], w: -48 + 4 * s, off: [-12 - s * 4, -37], lean } : c ? { hand: [20, -37 - 5 * r + s * 0.5], w: -248, stow: [-4, -46], behind: true, off: [16, -35 - 5 * r + s * 0.5], lean } : { hand: [-10 + s * 5, -36], w: -112, stow: [-11, -42], behind: true, off: [16, -43 + s], lean }; } const s = Math.sin(y.step), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], on = k > 0.5, full = mix([14, -53 + y.bend * 0.6], [20, -46 + s], r), base = on ? mix([-4, -33], full, (k - 0.5) * 2) : mix([14 + m.sn * 7, -42], [-4, -33], k * 2), lean = 4 + 11 * r; if (m.pd) y.lean = lean * RAD; return { hand: base, w: -48 + m.sn * 8 * (1 - k) - 198 * k, stow: on ? [-4, -46] : undefined, behind: on, off: mix([-9 + s * 9, -33 - Math.abs(s) * 2], [-7, -70], r), lean }; },
+    jump: (m) => { const y = m.pd || PD0, t = -((y.L || PDL).hang || 0); if (m.pd) y.lean = 3 * RAD; return { hand: [17.4 + 8 * Math.sin(t), -58 - 8 * Math.cos(t)], w: -246, stow: [-4, -46], behind: true, off: [16.6, -58], lean: 3, tuck: 0 }; } /* 两只手一上一下抓着大竹蜻蜓的杆子 */
   },
   /* 费尔：驼着背，拐杖拄在身前，另一只手提着灯，灯一直在抖。跑起来把灯举在前面照路，拐杖夹在胳膊底下往后拖；跳起来两只手都扬起来 */
   /* 费尔的「元宵」：竿子竖在身后，羊灯提在身前当盾牌。站着有一串小动作（前手腾出来的时候竿子靠在肩上，stow）；走路灯在前面照着，跑起来羊灯被拽在身后，竿子往前伸；那几夜腰挺直，羊灯走在前头。

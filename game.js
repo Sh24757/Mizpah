@@ -25,7 +25,7 @@ import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798852592"
 import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798852592";
 import { holdAttack } from "./controls.js?v=1798852592";
 import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798852592";
-import { skinOf, tintOf } from "./skins.js?v=1798852592";
+import { skinOf, tintOf, isLimited } from "./skins.js?v=1798852592";
 import { drawFx } from "./fx.js?v=1798852592";
 import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798852592";
 import { weiyuanBoss } from "./boss-weiyuan.js?v=1798852592";
@@ -797,7 +797,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground || P.jumps < 2) {
       if (P.st === "attack") { const M = P.M || (P.move && mv(P.move)); if (M && M.shoot && !P.shot) { P.shot = true; fireArrow(M); } P.move = null; P.M = null; } // 西蒙：箭还没射就跳，先射再跳（不吞箭）；只有真的跳了才取消出招（不然会卡在“出招但没有招式”的状态）
       sfx.jump(char.id, !P.ground); P.vy = -ST.jump * (P.ground ? 1 : 0.85); P.ground = false; P.jumps++;
-      P.st = "jump"; if (!P._yx) burst(P.x, P.y, "#cfc6e6", 6, 100); /* 「元宵」是羊灯拽上天的：脚下不冒灰，落地也不 */
+      P.st = "jump"; if (!isLimited(char)) burst(P.x, P.y, "#cfc6e6", 6, 100); /* 「限定」的跳跃是自己的一套：脚下不冒灰，落地也不 */
     }
   }
   function doDodge() {
@@ -1250,7 +1250,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.y < CEIL()) { P.y = CEIL(); if (P.vy < 0) P.vy = 0; } // 天花板：不让人飞出画面
     if (P.vy < 0 && (lost() || S.plats.solidCeil)) for (const pl of S.plats) if (pl.solid && pl.h > -1000 && P.x > pl.x && P.x < pl.x + pl.w) { const bot = pl.rock ? GROUND - pl.base : GROUND - pl.h + 20; /* 厚岩石：头撞到它的底 */ if (prevY - 62 >= bot - 1 && P.y - 62 < bot) { P.y = bot + 62; P.vy = 0; } } /* 遗落王城：实心的地板从下面跳不上去（头会撞到） */
     if (!P.climb && P.vy >= 0 && (P.dropT <= 0 || castle())) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airLeap = false; P.airDash = false; if (P.st === "jump") P.st = "idle"; if (P.st === "plunge") plungeLand(); } P.ground = true; } }
-    if (P.y >= GROUND) { if (!P.ground && P.vy > 300 && !P._yx) burst(P.x, GROUND, "#8c85a8", 5, 80); const wasAir = !P.ground; P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airLeap = false; P.airDash = false;
+    if (P.y >= GROUND) { if (!P.ground && P.vy > 300 && !isLimited(char)) burst(P.x, GROUND, "#8c85a8", 5, 80); const wasAir = !P.ground; P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airLeap = false; P.airDash = false;
       if (P.st === "jump") P.st = "idle"; if (P.st === "plunge" && wasAir) plungeLand(); }
     if (lost()) LOST.post(LCX(), dt); /* 遗落王城：推箱子、发现密室、战斗房间、捡源晶 */
     if (S.big) { SK.post(dt); FO.tick(dt); DB.tick(dt); } /* 大街：钟、泉、祠、井、滑索……；地上的火、冰锥 */
@@ -1637,7 +1637,7 @@ export function createGame(canvas, char, hooks = {}) {
   const STAR_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => ({ arrows: S.arrows, red: p().grudgeT || 0, aim: p().st === "aim" ? aimVec() : null, charge: S.aiming ? (performance.now() - S.aiming) / 1000 : 0, far: false, near: S.foes.reduce((m, f) => (f.st === "dead" || f.under ? m : Math.min(m, Math.abs(f.x - p().x))), 9999) }) }; /* 「追星」：飞着的箭、记仇还剩几秒、瞄哪 */
   const LAVA_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => ({ ...(K && K.lava ? K.lava() : { bar: 0, emp: 0, on: false, con: 0 }), near: S.foes.reduce((m, f) => (f.st === "dead" || f.under ? m : Math.min(m, Math.abs(f.x - p().x))), 9999) }) }; /* 「熔岩」：都在 stoneKit 里 */
   const VOYAGE_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.voyage ? { ...K.voyage(), barrier: p().barrier || 0 } : { n: 0, ultT: 0, flag: null, left: 0, R: 150, ry: 0.13, on: false, foe: false, barrier: 0 }) }; /* 「远航」：都在 notchKit 里 */
-  const PD_NO = { n: 12, max: 12, klass: null, owe: [], near: 9999, won: false }, PD_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.pd ? K.pd() : PD_NO) }; /* 「货郎」：还剩几枚、谁欠着、学堂都在 purseKit 里 */
+  const PD_NO = { n: 12, max: 12, klass: null, owe: [], near: 9999, won: false, boss: null }, PD_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.pd ? K.pd() : PD_NO) }; /* 「货郎」：还剩几枚、谁欠着、学堂都在 purseKit 里 */
   const YX_NO = { dread: 0, brave: 0, brave0: 1, turn: 0, turn0: 1, mid: null, won: false }, YX_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.yx ? K.yx() : YX_NO) }; /* 「元宵」：怕、那几夜、倒戈都在 leanKit 里 */
   const SHADOW_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.shadow ? K.shadow() : { pages: 0, max: 5, penT: 0, penK: 0, wrapT: 0, back: 4 }) }; /* 「皮影戏」：都在 scribeKit 里 */
   const HAR_OPT = { ult: 230, rage: () => (K && K.har ? K.har.rage() : 0), cuts: () => (K && K.har ? K.har.cuts() : 0), quiet: () => !!(K && K.har && K.har.quiet()), floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND) }; /* 「丰年」：止戈在这里砍 230 远（game-heroes.js 的 wrathKit） */

@@ -1278,7 +1278,7 @@ function purseKit(char, A) {
         return true;
       });
     },
-    pd: () => { const P = A.P(), L = alive(A.S()); return { n: Math.max(0, n), max: max(), klass, owe: L.filter((f) => f.owe > 0).map((f) => ({ x: f.x, y: f.y, top: f.y - f.h - 22, n: f.owe })), near: L.reduce((m, f) => Math.min(m, Math.abs(f.x - P.x)), 9999), won: false }; }, /* 皮肤「货郎」要看的 */
+    pd: () => { const P = A.P(), L = alive(A.S()); return { n: Math.max(0, n), max: max(), klass, owe: L.filter((f) => f.owe > 0).map((f) => ({ x: f.x, y: f.y, top: f.y - f.h - 22, n: f.owe })), near: L.reduce((m, f) => Math.min(m, Math.abs(f.x - P.x)), 9999), won: A.cleared(), boss: A.lord() }; }, /* 皮肤「货郎」要看的 */
     drawUnder(ctx, cam) { const an = A.P().anim; if (A.P()._pd) { laid(ctx, warePal(char.colors), land.map((c) => ({ ...c, x: c.x - cam })), an, (c) => A.m().l_long && c.t > RICH); return; } if (klass) drawClass(ctx, { ...klass, x: klass.x - cam }, an); land.forEach((c, i) => drawLying(ctx, { ...c, x: c.x - cam }, an, i, A.m().l_long && c.t > RICH)); },
     drawOver(ctx, cam) { const S = A.S(), an = A.P().anim; if (A.P()._pd) { const P = A.P(); if (klass) chalks(ctx, P, klass, cam); homing(ctx, warePal(char.colors), back, an, cam); for (const f of S.foes) if (f.st !== "dead" && !f.under) tab(ctx, P, f, f.x - cam, f.y - f.h - 22, f.owe || 0); return; } if (klass) drawChalk(ctx, klass, cam); for (const c of back) if (c.t >= 0) drawFlying(ctx, c.x - cam, c.y, c.dx || 0, c.dy || 0, c.rich ? 11.5 : 9, an, true); for (const f of S.foes) if (f.owe > 0 && f.st !== "dead" && !f.under) drawOwe(ctx, f.x - cam, f.y - f.h - 22, f.owe, an + f.x * 0.01); },
     hud(ctx, x, y) { /* 左上角：钱袋、收账、开课 */

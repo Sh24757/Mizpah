@@ -11,7 +11,7 @@ import { duelStats } from "./duel-tank.js?v=1798852592";
 import { skinQuest, claimNow, gotText } from "./quests.js?v=1798852592";
 import { classRow } from "./hero-card.js?v=1798852592";
 import { heroNews } from "./news.js?v=1798852592";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798852592";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, isLimited, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798852592";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -21,7 +21,12 @@ function realHit(c) {
     return { total: per * n, label: n > 1 ? `${n}×${per}` : String(per) };
   } catch (_) { return { total: c.stats.atk, label: String(c.stats.atk) }; }
 }
-const JUMP = 13.4, ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }; /* 「限定」的预览：第几秒开始跳，后面翻脸、灯官都从这里往后数 */
+const JUMP = 13.4, ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }; /* 「限定」的预览：第几秒开始跳，后面两个形态都从这里往后数 */
+/* 重击有两下不一样的（费尔先投靠、再翻脸）；大招的样子怎么在预览里开起来，left 还剩几秒 */
+const STAB = { yuanxiao: "stab" }, BIG = {
+  yuanxiao: (f, left) => { f.turnT = Math.max(0, left); f.turnP = 1; },
+  peddler: (f, left) => { if (left > 0 && !f.klass) f.klass = { x: f.x, y: f.world.ground, z: null, t: 0, T: left, R: 88, p: 1, acts: new Map(), chalk: [] }; }
+};
 export function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -30,12 +35,12 @@ export function makePreview(canvas, size) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const world = { ground: H - (size.k ? 34 : 24), width: W, plats: [] }; /* 脚下多留一点，乐尼脚下那排小记号才露得全 */
   const fx = { parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0, burst() {}, text() {}, slash(x, y, face, col) { this.parts.push({ x, y, face, col, life: 0.16 }); } };
-  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0, stroll = false, forms = false;
+  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0, stroll = false, forms = false, big = null, B0 = 6.4;
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
     if (f.notch && skinOf(c) === "voyage") f.notch.n = 5; /* 「远航」：预览里升满帆，不然看不到船帆 */
     f.name = ""; f.inv = 0; step = 0; t = 0; zoom = (SKIN_INFO[skinOf(c)].zoom || 1) * (c.notch ? 0.9 : c.lance ? 0.86 : 1); side = SKIN_INFO[skinOf(c)].side || (c.notch ? 6 : c.lance ? -18 : 0); /* 霍纳背上插着旗、贝克的枪长：缩一点，别顶到边 */ /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
-    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); stroll = ["yuanxiao", "peddler", "koi", "star", "lava"].includes(skinOf(c)); forms = skinOf(c) === "yuanxiao"; /* 「元宵」「货郎」「锦鲤」「追星」「熔岩」：站着、走路、跑步都有小动作，先演一遍再出招 */
+    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); forms = isLimited(c); stroll = forms || ["koi", "star", "lava"].includes(skinOf(c)); big = BIG[skinOf(c)]; B0 = STAB[skinOf(c)] ? 6.4 : 4.4; /* 「元宵」「货郎」「锦鲤」「追星」「熔岩」：站着、走路、跑步都有小动作，先演一遍再出招 */
   };
   const scale = size.k || Math.min(1.8, H / 120);
   function loop(ts) {
@@ -45,8 +50,8 @@ export function makePreview(canvas, size) {
     if (!f) return;
     if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招。「限定」有两套走路：第一套走到 5、跑到 6.6，停一下，第二套走到 9.2、跑到 10.4 */
       const go = forms ? (t > 2.6 && t < 6.6) || (t > 7.4 && t < 10.4) : t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = (forms ? t < 5 || (t > 7 && t < 9.2) : t < 6.4) ? 0.45 : 1;
-      if (t > (forms ? 11 : 8.5) && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > (forms ? JUMP + 10.8 : 10.8)) { t = 0; step = 0; f.x = W / 2; }
-      if (forms) { /* 「限定」：接着跳两下、翻脸、当灯官，几个形态都看得到 */ const j = t - JUMP; if (j > 0 && step < 5) { f.press("jump", true); step = 5; } if (j > 0.1 && step === 5) { f.press("jump", false); step = 5.5; } if (j > 0.4 && step === 5.5) { f.press("jump", true); f.press("jump", false); step = 6; } if (j > 2 && step === 6) { f.start("heavy"); step = 7; } if (j > 3.7 && step === 7) { f.start("stab"); step = 8; } if (j > 6.4) { f.turnT = j < 9.8 ? 9.8 - j : 0; f.turnP = 1; if (j > 7.5 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
+      if (t > (forms ? 11 : 8.5) && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > (forms ? JUMP + B0 + 4.4 : 10.8)) { t = 0; step = 0; f.x = W / 2; }
+      if (forms) { /* 「限定」：接着跳两下、翻脸、当灯官，几个形态都看得到 */ const j = t - JUMP; if (j > 0 && step < 5) { f.press("jump", true); step = 5; } if (j > 0.1 && step === 5) { f.press("jump", false); step = 5.5; } if (j > 0.4 && step === 5.5) { f.press("jump", true); f.press("jump", false); step = 6; } if (j > 2 && step === 6) { f.start("heavy"); step = 7; } if (step === 7 && (B0 < 6 || j > 3.7)) { if (B0 > 6) f.start(STAB[skinOf(f.char)]); step = 8; } if (j > B0) { if (big) big(f, B0 + 3.4 - j); if (j > B0 + 1.1 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
       const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.yxfx) for (const q of f.yxfx.fx) q.x -= d; if (f.pdfx) for (const q of f.pdfx.fx) q.x -= d; if (f.koifx) for (const q of f.koifx.fx) q.x -= d; if (f.starfx) for (const q of f.starfx.fx) q.x -= d; if (f.lavafx) for (const q of [...f.lavafx.fx, ...f.lavafx.trail]) q.x -= d; } else if (t < (forms ? JUMP - 0.4 : 8.4)) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
     } else {
     // 手绘皮肤先示范跑步，再接各角色原有的出招展示。

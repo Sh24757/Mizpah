@@ -1,7 +1,8 @@
 /* 手机上的大招按键，按皮肤换图案（2027-01-02，站长定的：只有「限定」那一档有，见 开发说明.md「皮肤品质」）。
-   图案自己会说话：大招攒到几成，灯就亮到几成，外面那圈也走到几成；好了灯全亮，一蹦一蹦的。按键多大、在哪、怎么按都没动。
+   图案自己会说话：大招攒到几成，图案就亮到几成（「元宵」的灯、「货郎」黑板上的字……），外面那圈也走到几成；好了全亮，一蹦一蹦的。按键多大、在哪、怎么按都没动。
    加新的：往 DRAW 里写一个（画在 62 × 62 的格子里），再把皮肤代号加进 controls.js 的 ULT_PICS。controls.js 用到才下载这个文件。 */
 import { palOf, glow, drawSheep } from "./yuanxiao-lamps.js?v=1798852592";
+import { palOf as stallPal, drawBird, fill, line, dot } from "./peddler-wares.js?v=1798852592";
 const TAU = Math.PI * 2, N = 62, clamp = (v) => Math.max(0, Math.min(1, v));
 
 const DRAW = {
@@ -11,6 +12,16 @@ const DRAW = {
     drawSheep(g, P, 27.4, 4.6 - hop, { an: t, cord: false, s: 1.32, lit: 0.1 + 1.05 * k * k, gait: on ? "run" : "stand", step: t * 12, happy: on && t % 2.4 < 1.5, blink: !on && t % 3.6 < 0.13 });
     if (!on) { g.save(); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(16,11,34,${0.68 - 0.5 * k})`; g.fillRect(0, 0, N, N); g.restore(); } /* 没攒够：灯是暗的 */
     g.save(); g.globalCompositeOperation = "destination-over"; if (on) glow(g, P.lamp[0], 31, 31, 30, 0.7 + 0.18 * Math.sin(t * 6)); g.restore(); return P.lamp;
+  },
+  /* 「货郎」：小黑板上写一个「学」，粉笔写到哪就是攒到哪；八哥先蹲在上面打盹，好了叼着上课铃摇 */
+  peddler(g, k, t) {
+    const P = stallPal(null), on = k >= 1, hop = on ? Math.abs(Math.sin(t * 5)) * 2 : 0; g.translate(30, 39 - hop); g.scale(0.84, 0.84); g.rotate(on ? 0.05 * Math.sin(t * 10) : 0);
+    fill(g, P.line, "M-23 -15.5h46v34h-46z"); fill(g, P.wood[0], "M-21.6 -14.1h43.2v31.2h-43.2z"); line(g, P.wood[1], 1.2, "M-21 -13.4h42"); fill(g, P.board, "M-18.6 -11.2h37.2v25.4h-37.2z");
+    g.font = "bold 24px 'Kaiti SC','KaiTi','STKaiti','Songti SC','Noto Serif SC',serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = P.chalk; const a = g.globalAlpha; g.globalAlpha = a * 0.2; g.fillText("学", 0, 2); g.globalAlpha = a; const X = -14 + 28 * k; g.save(); g.beginPath(); g.rect(-19, -12, X + 19, 27); g.clip(); g.fillText("学", 0, 2); g.restore();
+    if (!on && k > 0.02) { g.save(); g.translate(X, 2 + 5 * Math.sin(t * 7)); g.rotate(0.6); fill(g, P.line, "M-2.4 -6h4.8v11h-4.8z"); fill(g, P.chalk, "M-1.5 -5.1h3v9.2h-3z"); g.restore(); }
+    drawBird(g, P, on ? 1 : -3, -14.6, { s: 1.02, tilt: on ? 0.2 * Math.sin(t * 11) : 0.16, hold: on ? "bell" : null, blink: !on && (k < 0.5 || t % 3 < 0.14), fluff: !on && k < 0.5 ? 0.35 : 0, beak: on && t % 1.2 < 0.4 ? 0.6 : 0 });
+    if (!on) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(16,11,34,${0.5 - 0.42 * k})`; g.fillRect(0, 0, 999, 999); g.restore(); }
+    g.save(); g.globalCompositeOperation = "destination-over"; if (on) glow(g, P.glow[0], 0, -2, 32, 0.75 + 0.16 * Math.sin(t * 6)); g.restore(); void dot; return P.glow;
   }
 };
 

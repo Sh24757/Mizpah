@@ -63,13 +63,14 @@ export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 },
    转身、灯光这种写一份大家共用的不算在品质里。品质只看做得怎么样，不看价钱。做新皮肤先定品质，再照着做；没写的（收起来的、站长专用的）不显示。详见 开发说明.md「皮肤品质」 */
 export const TIERS = { limited: { name: "限定", col: "#ff8d7a" }, prized: { name: "藏品", col: "#f3d27a" }, rare: { name: "稀有", col: "#8fb8f2" }, fine: { name: "精良", col: "#8fd6a8" }, plain: { name: "普通", col: "#b9b3d0" } };
 const SKIN_TIER = {
-  yuanxiao: "limited",
-  peddler: "prized", koi: "prized", star: "prized", lava: "prized",
+  yuanxiao: "limited", peddler: "limited",
+  koi: "prized", star: "prized", lava: "prized",
   bloom: "rare", thief: "rare", harvest: "rare", shadow: "rare", voyage: "rare", deer: "rare", parade: "rare", ram: "rare", lamb: "rare", winter: "rare", aurora: "rare", firework: "rare", wick: "rare",
   hare: "fine",
   pixel: "plain", smooth: "plain", classic: "plain"
 };
 export const tierOf = (k) => TIERS[SKIN_TIER[k]] || null;
+export const isLimited = (c) => SKIN_TIER[skinOf(c)] === "limited"; /* 身上穿的是「限定」：跳跃有自己的一整套，脚下不冒灰；皮肤预览多演几样 */
 /* 品质的小牌子，皮肤页和商店都用；没定品质的返回 null */
 export const tierChip = (h, k) => { const t = tierOf(k); return t && h("i", { class: "tier", style: `--t:${t.col}`, text: t.name }); };
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();

@@ -2325,7 +2325,7 @@ export class Fighter {
       if (this._star) starAim(ctx, this.C, pts, this.anim, 0.8); else { ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = "rgba(168,224,122,0.85)"; ctx.beginPath(); ctx.arc(px, Math.min(py, G), 5, 0, 7); ctx.fill(); } ctx.restore();
     }
-    const topUp = this.char.notch || this._pd ? 18 : this._yx && this.yxfx ? 48 * Math.max(this.yxfx.air, this.yxfx.dance) * (1 - this.yxfx.gala) : 0; /* 霍纳背上插着旗、「货郎」戴着草帽、「元宵」跳起来（赢了也是）羊灯飞在头顶：血条、名字往上让一点，别叠在上面 */
+    const topUp = this._pd ? 18 + (this.pdfx ? 34 * this.pdfx.L.air : 0) : this.char.notch ? 18 : this._yx && this.yxfx ? 48 * Math.max(this.yxfx.air, this.yxfx.dance) * (1 - this.yxfx.gala) : 0; /* 霍纳背上插着旗、「货郎」戴着草帽、「元宵」跳起来（赢了也是）羊灯飞在头顶、「货郎」跳起来大竹蜻蜓在头顶转：血条、名字往上让一点，别叠在上面 */
     if (this.overhead && !this.ko) { // 竞技场：头顶最上面是血条，下面一行是大招百分比（能存两个就两个百分比）
       const bw = 64, bx = x - bw / 2, hy = y - 114 - topUp, k = Math.max(0, Math.min(1, this.hp / this.max));
       ctx.save();
