@@ -2,33 +2,33 @@
    改好点保存，存进数据库（backend.js 的 saveTune），玩家那边读到就换上（tune.js）。每一项叫什么、能填多少在 tune-map.js。
    没保存的改动放在 draft 里，在几页之间来回看不会丢；这台设备上也记一份（KEEP），刷新、关掉网页再回来还在。
    没存就离开：站内换到别的页会弹窗问，关网页时浏览器自己会问。 */
-import { h, toast, modal } from "./util.js?v=1798848859";
-import { CHARACTERS, CLASS_OF, CURRENCY, DAWN, costOf } from "./characters.js?v=1798848859";
-import { defaultOf, saved, take, okValue } from "./tune.js?v=1798848859";
-import { SKIN_INFO, SKIN_PRICE, allSkinsFor, skinTexts, shelved } from "./skins.js?v=1798848859";
-import { SPELLS } from "./spells.js?v=1798848859";
-import { LOOKS, LOOK_KIND } from "./looks.js?v=1798848859";
-import { MOODS } from "./mood.js?v=1798848859";
-import { SOCIAL, CHEERS } from "./social.js?v=1798848859";
-import { SPECIES, OLD } from "./foes.js?v=1798848859";
-import { STATS, ENERGY, OWN, HERO_TEXT, FOE, DIFFS, DIFF_ROWS, UNIT, show, back, wrong, findOld } from "./tune-map.js?v=1798848859";
-import { GEM_DAY, GEM_WEEK, GEM_GOAL } from "./quests.js?v=1798848859";
+import { h, toast, modal } from "./util.js?v=1798869375";
+import { CHARACTERS, CLASS_OF, CURRENCY, DAWN, costOf } from "./characters.js?v=1798869375";
+import { defaultOf, saved, take, okValue } from "./tune.js?v=1798869375";
+import { SKIN_INFO, SKIN_PRICE, allSkinsFor, skinTexts, shelved, tierPrices } from "./skins.js?v=1798869375";
+import { SPELLS } from "./spells.js?v=1798869375";
+import { LOOKS, LOOK_KIND } from "./looks.js?v=1798869375";
+import { MOODS } from "./mood.js?v=1798869375";
+import { SOCIAL, CHEERS } from "./social.js?v=1798869375";
+import { SPECIES, OLD } from "./foes.js?v=1798869375";
+import { STATS, ENERGY, OWN, HERO_TEXT, FOE, DIFFS, DIFF_ROWS, UNIT, show, back, wrong, findOld } from "./tune-map.js?v=1798869375";
+import { GEM_DAY, GEM_WEEK, GEM_GOAL } from "./quests.js?v=1798869375";
 /* 这几个只为了让它们把自己的表登记上 */
-import {} from "./gaoerde.js?v=1798848859";
-import {} from "./kairi.js?v=1798848859";
-import {} from "./pulis.js?v=1798848859";
-import {} from "./meimo.js?v=1798848859";
-import {} from "./yangu.js?v=1798848859";
-import {} from "./duel-tank.js?v=1798848859";
-import {} from "./huona.js?v=1798848859";
-import {} from "./beike.js?v=1798848859";
-import {} from "./luoyin.js?v=1798848859";
-import {} from "./xiling.js?v=1798848859";
-import {} from "./night.js?v=1798848859";
-import {} from "./gem-aid.js?v=1798848859";
-import {} from "./wish.js?v=1798848859";
-import {} from "./view-lore.js?v=1798848859";
-import {} from "./progress.js?v=1798848859";
+import {} from "./gaoerde.js?v=1798869375";
+import {} from "./kairi.js?v=1798869375";
+import {} from "./pulis.js?v=1798869375";
+import {} from "./meimo.js?v=1798869375";
+import {} from "./yangu.js?v=1798869375";
+import {} from "./duel-tank.js?v=1798869375";
+import {} from "./huona.js?v=1798869375";
+import {} from "./beike.js?v=1798869375";
+import {} from "./luoyin.js?v=1798869375";
+import {} from "./xiling.js?v=1798869375";
+import {} from "./night.js?v=1798869375";
+import {} from "./gem-aid.js?v=1798869375";
+import {} from "./wish.js?v=1798869375";
+import {} from "./view-lore.js?v=1798869375";
+import {} from "./progress.js?v=1798869375";
 
 const CSS = `
 .tn-page{max-width:760px;margin:0 auto;padding-bottom:120px}
@@ -173,15 +173,16 @@ export async function viewTune({ api, $view, setCleanup }, r) {
     if (listing) return d && d.quest ? null : { key, label, make: () => costRow(key, label, tip) };
     if (d && d.quest) return h("div", { class: "tn-row" }, h("div", { class: "tn-line" }, h("label", {}, label), h("span", { class: "muted", text: "做任务拿，不卖" })));
     const inp = h("input", { inputmode: "numeric", autocomplete: "off", "aria-label": label + "的价格", class: "wide" });
-    const sel = h("select", { "aria-label": label + "收什么" }, h("option", { value: "gem" }, CURRENCY.name), h("option", { value: "dawn" }, DAWN.name));
-    const row = shell(key, label, tip, h("div", { class: "tn-in" }, inp, sel), () => "默认 " + priceSay(d));
-    row._fill = () => { const b = bad.get(key), v = val(key), cost = costOf(v); sel.value = b ? b.cur : cost.key === "dawn" ? "dawn" : "gem"; inp.value = b ? b.text : cost.n; };
+    const sel = h("select", { "aria-label": label + "收什么" }, h("option", { value: "gem" }, CURRENCY.name), h("option", { value: "dawn" }, DAWN.name), key.startsWith("price.skin.") ? h("option", { value: "both" }, `${DAWN.name}或${CURRENCY.name}`) : null);
+    const alt = h("input", { inputmode: "numeric", autocomplete: "off", "aria-label": label + `收几个${CURRENCY.name}`, class: "wide", hidden: true }); /* 两样都收：前一格是几个曙光，这一格是多少源晶 */
+    const row = shell(key, label, tip, h("div", { class: "tn-in" }, inp, alt, sel), () => "默认 " + priceSay(d));
+    row._fill = () => { const b = bad.get(key), v = val(key), cost = costOf(v); sel.value = b ? b.cur : cost.ways ? "both" : cost.key === "dawn" ? "dawn" : "gem"; inp.value = b ? b.text : cost.n; alt.hidden = sel.value !== "both"; alt.value = b ? b.alt || "" : cost.ways ? cost.ways[1].n : alt.value || DAWN.rate; };
     const read = () => {
-      const dawn = sel.value === "dawn", why = wrong("i", dawn ? 1 : 0, dawn ? 9999 : 9999999, inp.value);
-      if (why) bad.set(key, { why, text: inp.value, cur: sel.value }); else put(key, dawn ? { dawn: Number(inp.value) } : Number(inp.value));
+      const both = sel.value === "both", dawn = both || sel.value === "dawn", why = wrong("i", dawn ? 1 : 0, dawn ? 9999 : 9999999, inp.value) || (both && wrong("i", 1, 9999999, alt.value)); alt.hidden = !both;
+      if (why) bad.set(key, { why, text: inp.value, alt: alt.value, cur: sel.value }); else put(key, both ? { dawn: Number(inp.value), gem: Number(alt.value) } : dawn ? { dawn: Number(inp.value) } : Number(inp.value));
       touched();
     };
-    inp.addEventListener("input", read); sel.addEventListener("change", read);
+    inp.addEventListener("input", read); alt.addEventListener("input", read); sel.addEventListener("change", read);
     row._fill(); fills.set(key, row._fill); return row;
   }
   /* 字 */
@@ -220,7 +221,7 @@ export async function viewTune({ api, $view, setCleanup }, r) {
     ];
   }
   const PAGES = {
-    skins: ["皮肤价格", ["price.skin."], () => [h("p", { class: "muted", text: "一款皮肤几个角色都有的，价格是一起的。买过的人不受影响。" }),
+    skins: ["皮肤价格", ["price.skin."], () => [h("p", { class: "muted", text: "默认价跟着品质走：" + tierPrices() + "。这里改了的那一款就照你改的来。一款皮肤几个角色都有的，价格是一起的。买过的人不受影响。" }),
       box("只有一个角色有", true, Object.keys(SKIN_PRICE).filter(onlyOne).map((k) => costRow("price.skin." + k, `${heroName(CHARACTERS.find((x) => allSkinsFor(x, true).includes(k)))} · ${SKIN_INFO[k].name}`, away(k)))),
       box("好几个角色都有", true, Object.keys(SKIN_PRICE).filter((k) => k !== "classic" && !onlyOne(k)).map((k) => costRow("price.skin." + k, SKIN_INFO[k].name, away(k))))]],
     prices: ["别的价格", ["gem.look.", "gem.mood.", "gem.social.", "gem.cheer.", "gem.aid.", "gem.wish.", "gem.refund.", "gem.lore."], () => [h("p", { class: "muted", text: "这些只收源晶，最少 1。" }),

@@ -10,8 +10,9 @@
    接法跟「守岁」「烟花」一样：parBack / parUnder / parOver 三层，看状态自己认；要叫一声的只有「打中」parHit；分灵由 kairi.js 的 drawMinions 转过来画（drawParty）。
    东西记在 o.parfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    R = { king() 称王还剩几秒, cmd() 号令冷却还剩几秒, floor(x, y) 那里往下最近的地面 }。这两个数联机、录像里都有。 */
-import { sfx } from "./sfx.js?v=1798848859";
-import { lamp } from "./newyear-gaoerde-fx.js?v=1798848859";
+import { trod } from "./belt-step.js?v=1798869375"; /* 忍斗里往里往外走，脚印也照走 */
+import { sfx } from "./sfx.js?v=1798869375";
+import { lamp } from "./newyear-gaoerde-fx.js?v=1798869375";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 /* red 大红：面、亮、暗；gold 金：面、亮、暗 */
@@ -99,7 +100,7 @@ function tick(o, R) {
   if (o.st !== a.st) { if (o.st === "dodge") { a.roll = add("carpet", 1.2, { f: o.vx ? sign(o.vx) : f, end: 9, pts: [[o.x - (o.vx ? sign(o.vx) : f) * 14, o.y]] }); say("carpet"); } else if (a.st === "dodge" && a.roll) { a.roll.end = a.roll.t; a.roll = null; } if (o.st === "hurt") add("paper", 0.7, { y: o.y - 50, n: 6, v: 110, up: 60 }); }
   if (a.roll) { if (jump) a.roll.pts = [[o.x, o.y]]; else { a.roll.pts.push([o.x, o.y]); if (a.roll.pts.length > 40) a.roll.pts.shift(); } }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("tab", 0.5); say("hop"); } else if (o.ground && !a.ground && o.st !== "dodge") add("paper", 0.6, { y: o.y - 4, n: 6, v: 80, up: 90 }); a.jumps = j; a.ground = o.ground;
-  if (o.ground && !jump && o.st === "run") { a.walk += abs(dx); if (a.walk > 60) { a.walk = 0; add("paper", 0.6, { x: o.x - 8 * f, y: o.y - 3, n: 3, v: 46, up: 80 }); } } a.x = o.x;
+  if (o.ground && !jump && o.st === "run") { a.walk += trod(o, a, dx); if (a.walk > 60) { a.walk = 0; add("paper", 0.6, { x: o.x - 8 * f, y: o.y - 3, n: 3, v: 46, up: 80 }); } } a.x = o.x;
   for (const q of a.fx) if (q.hold) { q.x = o.x; q.y = o.y; } a.st = o.st; const rg = o.rig; if (rg) rg.par = a; return a;
 }
 const show = (g, q, cam) => { g.save(); if (cam) g.translate(-cam, 0); DRAW[q.k](g, q, clamp(q.t / q.T, 0, 1)); g.restore(); };

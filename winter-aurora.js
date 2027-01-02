@@ -1,8 +1,8 @@
 /* 冬天的皮肤「极光」（乐尼，2026-12-29）。代号 aurora，登记名 lenie-aurora。骨架、动作、判定都不动，只换样子和特效。
    他本来就穿着大一号的外套，这款是一件大号羽绒服：护目镜推在乱头发上，围巾是一截极光，剑是一整块透光的冰。
    从头到脚一整套，原来的衣服一样都不留。这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 winter-aurora-fx.js。 */
-import { addLooks, tone, fill, line, dot, seg, face, eye } from "./rig-looks.js?v=1798848859";
-import { AUR } from "./winter-aurora-fx.js?v=1798848859";
+import { addLooks, tone, fill, line, dot, seg, face, eye } from "./rig-looks.js?v=1798869375";
+import { AUR } from "./winter-aurora-fx.js?v=1798869375";
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
 const go = (p, a, l) => [p[0] + cos(a) * l, p[1] + sin(a) * l];

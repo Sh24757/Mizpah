@@ -7,29 +7,29 @@
    天赋（talents.js）：A.m() 是拿了哪些，A.B() 是 boons.js 那一套（zap 法术伤害、boom 炸一圈、stun 打晕、shoot 飞出去的东西……），A.cd(秒) 是算上「疾咏」的冷却；
    一个都没拿时 A.m() 里的开关全是空的、A.cd 原样返回，和没有天赋一模一样。ready：收割把冷却清掉。
    注意：新代码里的说明一律用这种块注释，不要在一行中间写双斜杠注释（以前出过把代码写进注释的坑）。 */
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798848859"; /* 高尔德的「守岁」 */
-import { guardMv, drawWall } from "./gaoerde.js?v=1798848859";
-import { drawMinions, KING_DEF } from "./kairi.js?v=1798848859";
-import { mendOf } from "./pulis.js?v=1798848859";
-import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798848859";
-import { skinOf } from "./skins.js?v=1798848859";
-import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798848859";
-import { sledPose } from "./winter-sled.js?v=1798848859";
-import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798848859"; /* 普利斯的「暖绒」 */
-import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798848859"; /* 藤希的「鹿铃」 */
-import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798848859";
-import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798848859"; /* 梅墨 */
-import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798848859"; /* 霍纳 */
-import { lanceOf, lanceTable, atTip, growK, drawCity, drawReach } from "./beike.js?v=1798848859"; /* 贝克 */
-import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798848859"; /* 洛因 */
-import { laid, homing, tab, chalks, drawers, warePal, kindOf } from "./peddler-luoyin-fx.js?v=1798848859"; /* 他的皮肤「货郎」 */
-import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798848859"; /* 费尔 */
-import { palLamp, drawCord, drawShine, drawPierce, drawRush, sheepAt, emberPal } from "./yuanxiao-feier-fx.js?v=1798848859"; /* 他的皮肤「元宵」 */
-import { infoOf } from "./foes.js?v=1798848859";
-import { dashPose, segOf } from "./moves.js?v=1798848859";
-import { KEEP } from "./cloud.js?v=1798848859";
-import { sfx } from "./sfx.js?v=1798848859";
-import { koiAim } from "./koi-chaolin-fx.js?v=1798848859"; /* 潮琳的「锦鲤」：瞄准的那条线 */
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798869375"; /* 高尔德的「守岁」 */
+import { guardMv, drawWall } from "./gaoerde.js?v=1798869375";
+import { drawMinions, KING_DEF } from "./kairi.js?v=1798869375";
+import { mendOf } from "./pulis.js?v=1798869375";
+import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798869375";
+import { skinOf } from "./skins.js?v=1798869375";
+import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798869375";
+import { candyPose } from "./winter-candy-fx.js?v=1798869375"; /* 喜灵的「糖霜」 */
+import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798869375"; /* 普利斯的「暖绒」 */
+import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798869375"; /* 藤希的「鹿铃」 */
+import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798869375";
+import { scribeOf, scribeMv, drawScribe } from "./meimo.js?v=1798869375"; /* 梅墨 */
+import { notchOf, notchMv, drawGround, drawPlanted, drawStand, drawCuts, flagAt } from "./huona.js?v=1798869375"; /* 霍纳 */
+import { lanceOf, lanceTable, atTip, growK, drawCity, drawReach } from "./beike.js?v=1798869375"; /* 贝克 */
+import { purseOf, purseMv, drawFlying, drawLying, drawOwe, drawClass, drawChalk, drawPurse } from "./luoyin.js?v=1798869375"; /* 洛因 */
+import { laid, homing, tab, chalks, drawers, warePal, kindOf } from "./peddler-luoyin-fx.js?v=1798869375"; /* 他的皮肤「货郎」 */
+import { leanMv, PAL_DEF, LEAN_DEF, GOLD, INK, drawBeam, drawTrust, drawStab, drawBrave, lampAt } from "./feier.js?v=1798869375"; /* 费尔 */
+import { palLamp, drawCord, drawShine, drawPierce, drawRush, sheepAt, emberPal } from "./yuanxiao-feier-fx.js?v=1798869375"; /* 他的皮肤「元宵」 */
+import { infoOf } from "./foes.js?v=1798869375";
+import { dashPose, segOf } from "./moves.js?v=1798869375";
+import { KEEP } from "./cloud.js?v=1798869375";
+import { sfx } from "./sfx.js?v=1798869375";
+import { koiAim } from "./koi-chaolin-fx.js?v=1798869375"; /* 潮琳的「锦鲤」：瞄准的那条线 */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -416,6 +416,7 @@ function windKit(char, A) {
     busy: () => A.P().st === "chase",
     ram: () => (A.P().st === "chase" && ch && A.P().t < ch.T ? Math.sign(ch.v) || A.P().face : 0), /* 正往哪边冲（0 = 没在冲）。「鹿铃」画鹿用 */
     big: () => ride,
+    deer: () => ({ near: A.near(), boss: A.lord(), won: A.cleared() }), /* 皮肤「鹿铃」要看的 */
     rig: () => { const P = A.P(); return P._deer ? { lead: P.deer, pose: deerPose(P) } : null; },
     state(dt) {
       const P = A.P(), S = A.S();
@@ -1073,7 +1074,7 @@ function scribeKit(char, A) {
       if (sh) { if ((P.layers || []).includes(sh)) { soak += Math.max(0, shV - sh.v); shV = sh.v; } else { sh = null; if (A.m().s_ash && P.hp > 0) { A.B().boom(P.x, P.y - 45, 190, A.ATK() * 3 + soak * 2, { col: "#ff9a5c", kb: 300 }); A.text(P.x, P.y - 132, "烧不掉的书", "#ffc79a", true); } } } /* 天赋·烧不掉的书 */
     },
     rig: () => ({ pow: A.P().st === "attack" && A.P().move === "heavy" && penT > 0 }), hot: () => A.P().st === "attack" && A.P().move === "heavy" && penT > 0,
-    shadow: () => ({ pages: n, max: max(), penT, penK, wrapT: sh ? sh.t : 0, back: back() }), /* 皮肤「皮影戏」要看的 */
+    shadow: () => ({ pages: n, max: max(), penT, penK, wrapT: sh ? sh.t : 0, back: back(), near: A.near(), boss: A.lord(), won: A.cleared() }), /* 皮肤「皮影戏」要看的 */
     look: () => { const P = A.P(); return { x: P.x, y: P.y, face: P.face, C: char.colors, troupe: P._shadow, rush: P._shadow && P.shadowfx ? P.shadowfx.rush : null, per: K.per, buffT: K.buffT, anim: P.anim, pages: n, max: max(), pageAt, penT, penK, rewriteT: sh ? sh.t : 0, rewriteT0: sh0 }; },
     drawUnder(ctx, cam) { if (A.P().hp > 0) { const s = this.look(); drawScribe(ctx, { ...s, x: s.x - cam }, false); } },
     drawOver(ctx, cam) { if (A.P().hp > 0) { const s = this.look(); drawScribe(ctx, { ...s, x: s.x - cam }, true); } },
@@ -1107,12 +1108,12 @@ function joyKit(char, A) {
     const P = A.P(); let d = held(); const own = !!d;
     if (!d) { const m = A.aimed(), T = m ? null : A.nearFoe(700, true); d = [m && Math.abs(m[0]) > 0.2 ? -Math.sign(m[0]) : T ? Math.sign(P.x - T.x) || -P.face : -P.face, 0]; } /* 没按方向：拖着瞄就往反方向，不然离最近的怪远一点 */
     A.flush(); const a = here(), q = reach(d, D.blink, own); plant(a, D.caneT); J.cd = A.cd(D.caneCd); J.hold = HOLD_T; put(q); trail(a, q); look();
-    P.inv = Math.max(P.inv, 0.2); sfx.joy("blink"); moved(); A.B().heavy({ force: true, x: a.x, y: a.y });
+    P.inv = Math.max(P.inv, 0.2); J.hv = (J.hv || 0) + 1; sfx.joy("blink"); moved(); A.B().heavy({ force: true, x: a.x, y: a.y });
   }
   function swap() { /* 换位：人和拐杖对调，下一下普攻两颗光球 */
     const P = A.P(), c = J.cane; A.flush(); const a = here(), to = { x: c.x, y: c.y, ground: !c.air };
     c.swaps--; Object.assign(c, { x: a.x, y: a.y, face: a.face, air: !a.ground, t: Math.min(c.t, c.T - 2) }); put(to); trail(a, to); look(); /* 换完至少还插两秒 */
-    J.two = D.twoT; J.hold = HOLD_T; P.inv = Math.max(P.inv, 0.2); sfx.joy("swap"); A.text(P.x, P.y - 118, A.m().j_two ? "换位 · 下一下三颗" : "换位 · 下一下两颗", COL); moved(); A.B().heavy({ force: true });
+    J.two = D.twoT; J.hold = HOLD_T; P.inv = Math.max(P.inv, 0.2); J.hv = (J.hv || 0) + 1; sfx.joy("swap"); A.text(P.x, P.y - 118, A.m().j_two ? "换位 · 下一下三颗" : "换位 · 下一下两颗", COL); moved(); A.B().heavy({ force: true });
   }
   function laugh(f, sec) { /* 笑得停下来；首领笑不停，只会慢一阵 */
     if (f.st === "dead" || f.type === "feast") return; A.B().stun(f, sec); f.dizT = 0; f.laughT = Math.max(f.laughT || 0, sec); f.laughN = f.laughN || Math.random() * 9;
@@ -1145,7 +1146,8 @@ function joyKit(char, A) {
     ready() { J.cd = 0; },
     haste: () => (J.quick > 0 ? 2 / 3 : 1), /* 天赋·乐此不疲 */
     wrapped: () => !!J.wrap && J.wrap.t < 0.52 && skinOf(char) === "winter", /* 「糖霜」：袋子装人的时候人不闪 */
-    rig: () => ({ bare: !!J.cane, sack: sackAway(J.wrap), pose: sledPose(A.P()) }), /* sack：「糖霜」背上的袋子正忙着装人；pose：坐在雪橇上 */
+    rig: () => { const P = A.P(), on = !!P._sled; return { bare: !!J.cane, sack: sackAway(J.wrap), candy: on ? P.candyfx : null, pose: on ? candyPose(P) : null }; }, /* sack：「糖霜」背上的袋子正忙着装人；pose：「糖霜」自己的姿势 */
+    candy: () => ({ hv: J.hv || 0, ul: J.ul || 0, cane: !!J.cane, near: A.near(), boss: A.lord(), won: A.cleared() }), /* 皮肤「糖霜」要看的：留杖、换位几次，大招几次 */
     arrow() { /* 普攻丢几颗、光球什么样 */
       const m = A.m(); let n = 1; if (J.two > 0) { n = m.j_two ? 3 : 2; J.two = 0; } else if (m.j_two && ++J.nth % 4 === 0) n = 2;
       return { n, x: { orb: true, flat: true, spd: 880, r: 18, hop: D.hop, hopK: D.hopK, hopR: D.hopR } };
@@ -1160,7 +1162,7 @@ function joyKit(char, A) {
     release() { /* 哄堂大笑 */
       const P = A.P(), S = A.S(), q = aiming().to, a = here(), m = A.m(), sec = D.laugh * (m.j_laugh ? 1.5 : 1); J.aim = null;
       plant(a, D.caneT); J.cd = Math.max(J.cd, 0.4); put(q); trail(a, q); P.en -= 100; P.ultAt = P.anim; P.inv = Math.max(P.inv, 0.6);
-      S.flash = 0.2; S.shake = Math.max(S.shake, 9); sfx.skill(char.id); sfx.joy("laugh");
+      S.flash = 0.2; S.shake = Math.max(S.shake, 9); sfx.skill(char.id); sfx.joy("laugh"); J.ul = (J.ul || 0) + 1;
       J.rings.push({ x: P.x, y: P.y - 46, R: D.laughR, t: 0, T: 0.6 }); A.burst(P.x, P.y - 46, COL, 30, 320, 0);
       const L = inRing(P); for (const f of L) { hit(f, A.ATK() * D.ult, { heavy: true, cc: false, dir: Math.sign(f.x - P.x) || P.face }); laugh(f, sec); }
       S.shots = S.shots.filter((s) => Math.hypot(s.x - P.x, s.y - (P.y - 46)) > D.laughR); /* 圈里飞着的弹也没了 */
@@ -1278,7 +1280,7 @@ function purseKit(char, A) {
         return true;
       });
     },
-    pd: () => { const P = A.P(), L = alive(A.S()); return { n: Math.max(0, n), max: max(), klass, owe: L.filter((f) => f.owe > 0).map((f) => ({ x: f.x, y: f.y, top: f.y - f.h - 22, n: f.owe })), near: L.reduce((m, f) => Math.min(m, Math.abs(f.x - P.x)), 9999), won: false }; }, /* 皮肤「货郎」要看的 */
+    pd: () => { const P = A.P(), L = alive(A.S()); return { n: Math.max(0, n), max: max(), klass, owe: L.filter((f) => f.owe > 0).map((f) => ({ x: f.x, y: f.y, top: f.y - f.h - 22, n: f.owe })), near: L.reduce((m, f) => Math.min(m, Math.abs(f.x - P.x)), 9999), won: A.cleared(), boss: A.lord() }; }, /* 皮肤「货郎」要看的 */
     drawUnder(ctx, cam) { const an = A.P().anim; if (A.P()._pd) { laid(ctx, warePal(char.colors), land.map((c) => ({ ...c, x: c.x - cam })), an, (c) => A.m().l_long && c.t > RICH); return; } if (klass) drawClass(ctx, { ...klass, x: klass.x - cam }, an); land.forEach((c, i) => drawLying(ctx, { ...c, x: c.x - cam }, an, i, A.m().l_long && c.t > RICH)); },
     drawOver(ctx, cam) { const S = A.S(), an = A.P().anim; if (A.P()._pd) { const P = A.P(); if (klass) chalks(ctx, P, klass, cam); homing(ctx, warePal(char.colors), back, an, cam); for (const f of S.foes) if (f.st !== "dead" && !f.under) tab(ctx, P, f, f.x - cam, f.y - f.h - 22, f.owe || 0); return; } if (klass) drawChalk(ctx, klass, cam); for (const c of back) if (c.t >= 0) drawFlying(ctx, c.x - cam, c.y, c.dx || 0, c.dy || 0, c.rich ? 11.5 : 9, an, true); for (const f of S.foes) if (f.owe > 0 && f.st !== "dead" && !f.under) drawOwe(ctx, f.x - cam, f.y - f.h - 22, f.owe, an + f.x * 0.01); },
     hud(ctx, x, y) { /* 左上角：钱袋、收账、开课 */

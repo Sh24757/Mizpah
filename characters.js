@@ -2,7 +2,7 @@
 // 每个角色有自己的数值、配色和技能名；price 是用源晶解锁的价格（0 = 初始就有）。
 // 新角色想要完全不同的招式，可以在 game.js 的 MOVES 里按 id 加一套。
 
-import { tune, byId } from "./tune.js?v=1798848859";
+import { tune, byId } from "./tune.js?v=1798869375";
 
 export const CURRENCY = { name: "源晶", icon: "◆" };
 /* 曙光：比源晶难拿的货币（2026-12-25，站长要的），记在玩家存档的 dawn 里。win：老街区打完整整十夜，哪个难度给几个，每打完一次都给，这是唯一的来路，源晶买不到（站长要它稀有）；rate：反过来 1 个能换多少源晶。
@@ -11,11 +11,12 @@ export const DAWN = { name: "曙光", icon: "✦", rate: 50000, win: { normal: 1
 /* 整万的写成「10万」，零太多看着累 */
 export const wan = (n) => (n >= 10000 && n % 1000 === 0 ? n / 10000 + "万" : String(n));
 export const gemSay = (n) => (wan(n) === String(n) ? n + " " : wan(n)) + CURRENCY.name; /* 一句话里：6000 源晶、10万源晶 */
-/* 一个价格：数字 = 源晶，{ dawn: n } = 只收曙光。key 存档里的字段；tag 标价（◆6000）；say 一句话里怎么说（6000 源晶、5 个曙光） */
+/* 一个价格：数字 = 源晶，{ dawn: n } = 只收曙光，{ dawn: n, gem: m } = 两样都收，玩家挑一样付（ways 是两种付法，各是一份价格）。key 存档里的字段；tag 标价（◆6000）；say 一句话里怎么说（6000 源晶、5 个曙光） */
 export function costOf(v) {
   if (v && v.quest) return { n: 0, key: "quest", name: "任务", tag: "做任务拿", say: "做任务" }; /* 不卖的 */
   const light = !!(v && v.dawn), n = light ? v.dawn : v || 0, cur = light ? DAWN : CURRENCY;
-  return { n, key: light ? "dawn" : "crystals", name: cur.name, tag: cur.icon + wan(n), say: light ? `${n} 个${cur.name}` : gemSay(n) };
+  const one = { n, key: light ? "dawn" : "crystals", name: cur.name, tag: cur.icon + wan(n), say: light ? `${n} 个${cur.name}` : gemSay(n) };
+  if (!light || !v.gem) return one; const gem = costOf(v.gem); return { ...one, tag: `${one.tag} / ${gem.tag}`, say: `${one.say}或者 ${gem.say}`, ways: [one, gem] };
 }
 export const heroCost = (c) => costOf(c.dawn ? { dawn: c.dawn } : c.price);
 

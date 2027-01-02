@@ -5,14 +5,23 @@
      落笔：小皮影人一起扑出去再飞回来，像靠旗一样插在背后（队友也有）。几个 = 几页；灯从上往下一盏盏灭，全灭 = 五秒到了。
      大招：身后拉开一块亮幕，刚才那几下在幕上倒着演一遍（最多四下），再卷过来裹在腰上，就是护盾；没挨过打，幕上只有他一个人鞠一躬，幕布收走。腰上那一圈还剩多长 = 护盾还剩几秒，提前打没了就撕碎。
      大招好了：背后亮起一盏灯，竿头吊着的影子跳起来。
-     闪避留下一路影子；二段跳踩一朵祥云；下砸的光圈有多大就打多远；挨打崩掉几块皮子；倒下灯灭了，五个小皮影人过来围着他站着。
+     闪避留下一路影子；下砸的光圈有多大就打多远；挨打崩掉几块皮子；倒下灯灭了，五个小皮影人过来围着他站着。
+   2027-01-02 升成限定，共用的账在 limited.js（a.L），行头、道具的画法在 shadow-forms.js：
+     形态：一武一文。落笔那一下换成大将（金盔翎子、四面靠旗、大刀，1.9 秒以后换回来）；重写的护盾还在的时候是军师（纶巾、长髯、羽扇），护盾没了就换回来。
+     小动作：亮相、断线（人一下子耷拉下来，又被提起来）、拿小笔给自己补颜色、逗竿头上的小影子。
+     两套走路轮着来：「皮影步」一格一格地走，左摇右摆；「骑马」骑着皮影马，推到底就撒开蹄子跑。身边有人的时候只用第一套。
+     跳：单独的一套，幕后伸上来一双大手，捏着竹签把他挑上天，手脚松松地甩；第二跳一抖竹签，半空里亮相。旧的跳跃、空翻、脚下的云都不要。
+     残血：皮子裂开，灯光从缝里漏出来；再少，下摆烧焦一块。补回来就拿金线缝上。
+     首领来了：侧过身薄成一条线，然后躲到一块布景石头后面，走路也顶着它。打光了：红幕拉开，五个小皮影人出来一起鞠躬谢幕。
    自己是暖黄的灯，对手是冷白的月光、蓝黑的影子（isFoe）。
    亮幕画在所有人后面（shadowBack），不挡血条，也不挡对手。
    接法：shadowBack（怪和对手后面）/ shadowUnder（人后面）/ shadowOver（人前面），看状态自己认；drawTroupe 是 meimo.js 的 drawScribe 转过来的（书页、落笔、重写）；要叫一声的只有「打中」shadowHit。
    东西记在 o.shadowfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798848859";
-import { palOf, pic, puppet, plum, glow, fill, line, dot, CREW, warmPuppets } from "./shadow-puppets.js?v=1798848859";
-const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign;
+import { sfx } from "./sfx.js?v=1798869375";
+import { newLife, life, runActs, swirl, dangle, tiptoe, startle, stride } from "./limited.js?v=1798869375";
+import { dress, curtainCall, drape, warmForms } from "./shadow-forms.js?v=1798869375";
+import { palOf, pic, puppet, plum, glow, fill, line, dot, CREW, warmPuppets } from "./shadow-puppets.js?v=1798869375";
+const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 const fade = (g, a, f) => { if (a <= 0.01) return; const A = g.globalAlpha; g.globalAlpha = A * min(1, a); f(); g.globalAlpha = A; };
@@ -96,9 +105,16 @@ const bloomPic = (P) => pic("hitplum" + P.id, 64, 64, 2.5, (g) => { g.translate(
 function hitFx(g, q, k, P) { const b = q.big, s = 19 * b * (0.4 + 0.6 * out3(min(1, k * 4))), e = 1 - seg(k, 0.4, 0.9); if (!q.few) glow(g, P.glow, q.x, q.y, 36 * b, 0.8 * (1 - k)); fade(g, e, () => { g.save(); g.translate(q.x, q.y); g.rotate(q.a + 0.5 * k); g.drawImage(bloomPic(P), -s, -s, s * 2, s * 2); g.restore(); }); if (!q.few) scraps(g, P, q.x, q.y, q.t, b > 1 ? 5 : 3, 100 * b, q.s, q.dir, q.gy, 4.2); }
 /* 闪避：一路留下几张剪影，一张比一张淡 */
 function dashFx(g, q, k, P) { const n = 3; for (let i = 0; i < n; i++) { const u = i / n, a = (0.75 - 0.18 * (n - 1 - i)) * (1 - seg(q.t, 0.1 + 0.06 * i, 0.34 + 0.06 * i)), X = lerp(q.x0, q.cx, u); if (i && abs(q.cx - q.x0) < 26 * i) continue; glow(g, P.glow, X, q.y - 40, 40, 0.4 * a); puppet(g, P, "meimo", X, q.y, 1.48, { sx: q.f * (1 - 0.55 * k), a, flat: i < 2 }); } }
-function stepFx(g, q, k, P) { glow(g, P.glow, q.x, q.y + 6, 34, 0.7 * (1 - k)); cloud(g, P, q.x, q.y + 8 + 14 * k * k, 0.95 + 0.25 * out(k), 1 - seg(k, 0.45, 1)); }
 /* 下砸：一盏灯打在地上，光圈到打得到的地方，边上两朵云被推开 */
 function slamFx(g, q, k, P, front) { const e = out3(min(1, q.t / 0.18)), r = q.R * e, a = 1 - seg(k, 0.45, 1), y = q.gy + 1; if (!front) { fade(g, 0.75 * a, () => glow(g, P.lamp[1], q.x, y, r * 1.05, 0.9, 0.22)); ring(g, P.line, q.x, y, r, 5, 0.6 * a, 0.09); ring(g, P.lamp[1], q.x, y, r, 3, a, 0.09); ring(g, P.red[0], q.x, y, r * 0.72, 2, a * 0.8, 0.09); return; } for (const m of [-1, 1]) { cloud(g, P, q.x + m * r * 0.86, y - 3 - 8 * out(k), 0.95, a, m); cloud(g, P, q.x + m * r * 0.45, y - 1 - 14 * out(k), 0.7, a * 0.9, -m); } scraps(g, P, q.x, y - 6, q.t, 8, 170, q.s, 0, y, 5); }
+/* 换行当：一圈布旋上去，掉几块皮子，背后一盏灯一亮 */
+const roleFx = (g, q, k, P) => { const W = dress(P, q.kind || q.was || 1); glow(g, P.lamp[1], q.cx, q.cy - 46, 64, 0.32 * (1 - k)); swirl(g, [P.line, (q.kind ? W : P).red[0], P.gold[1]], q.cx, q.cy, k, q.t, q.kind === 2 ? 1 : -1); scraps(g, P, q.cx, q.cy - 46, q.t, q.kind ? 8 : 4, 130, q.s, 0, q.gy, 4.6); };
+/* 亮相：背后一圈追光，四道光芒，落几朵梅花 */
+const poseFx = (g, q, k, P) => { const e = (1 - seg(k, 0.5, 1)) * min(1, k * 9), r = 46 * q.big; fade(g, 0.9 * e, () => { glow(g, P.lamp[1], q.cx, q.cy - 46, r * 1.5, 0.9); g.fillStyle = P.lamp[2] + "55"; g.beginPath(); g.arc(q.cx, q.cy - 46, r, 0, TAU); g.fill(); ring(g, P.red[0], q.cx, q.cy - 46, r, 3, 1); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2, r0 = r + 5, r1 = r + 13 + 5 * sin(q.t * 20 + i); g.strokeStyle = P.lamp[1]; g.lineWidth = 2.4; g.beginPath(); g.moveTo(q.cx + cos(a) * r0, q.cy - 46 + sin(a) * r0); g.lineTo(q.cx + cos(a) * r1, q.cy - 46 + sin(a) * r1); g.stroke(); } }); for (let i = 0; i < 7; i++) { const u = k * (0.8 + 0.5 * rnd(i, q.s)), X = q.cx + (rnd(i, 3) - 0.5) * 110 + 8 * sin(q.t * 5 + i), Y = min(q.gy - 2, q.cy - 92 + 84 * u); fade(g, (1 - k) * 2, () => plum(g, P.red[i % 2], X, Y, 4.4, q.t * 3 + i)); } };
+/* 马蹄子底下的云 */
+const hoofFx = (g, q, k, P) => cloud(g, P, q.x - q.f * 22 * k, q.gy - 2 - 4 * k, 0.34 * (1 + 0.4 * k), 0.85 * (1 - k), q.f);
+/* 烧着的边上掉火星 */
+const emberFx = (g, q, k, P) => { for (let i = 0; i < 3; i++) { const u = k * (1 + 0.2 * i), X = q.x + (rnd(i, q.s) - 0.5) * 22 + 6 * sin(q.t * 6 + i), Y = q.y - 26 * u; fade(g, 1 - k, () => { glow(g, P.glow, X, Y, 6, 0.7); dot(g, k > 0.5 ? P.lamp[0] : P.lamp[2], X, Y, 1.3 * (1 - 0.5 * k)); }); } };
 const landFx = (g, q, k, P) => { for (const m of [-1, 1]) cloud(g, P, q.x + m * (12 + 18 * out(k)), q.gy - 1 - 3 * k, 0.36, 0.9 * (1 - k), m); };
 const chipFx = (g, q, k, P) => scraps(g, P, q.x, q.y, q.t, q.n, 115, q.s, q.dir, q.gy, 5);
 /* 护盾打没了：裹着的幕布撕成几条 */
@@ -112,19 +128,56 @@ function rushFx(g, q, P, o) { const f = q.f, n = q.n, y = o.y; for (let i = 0; i
 const SEATS = [[-66, 0.66], [-44, 0.7], [36, 0.7], [58, 0.66], [80, 0.62]];
 function bedFx(g, q, P) { const e = q.end != null ? 1 - seg(q.t, q.end, q.end + 0.3) : 1; if (e <= 0) return; fade(g, e, () => { const k = smooth(seg(q.t, 0.2, 1.1)); glow(g, P.lamp[0], q.x - q.f * 12, q.gy - 6, lerp(120, 62, k), lerp(0.85, 0.45, k), 0.3); SEATS.forEach(([x, s], i) => { const u = out(seg(q.t, 0.5 + 0.13 * i, 0.95 + 0.13 * i)); if (u <= 0) return; const d = x < 0 ? 1 : -1, X = q.x - q.f * 16 + x + (1 - u) * -d * 34, hop = abs(sin(u * PI * 3)) * 4 * (1 - u); puppet(g, P, CREW[i], X, q.gy + 1 - hop, s, { sx: d, a: u, rot: d * 0.16 * seg(q.t, 1.2 + 0.1 * i, 1.6 + 0.1 * i), up: 0 }); }); }); }
 
-const DRAW = { hit: hitFx, dash: dashFx, step: stepFx, land: landFx, cast: castFx, knock: knockFx, chip: chipFx, tear: tearFx };
+const DRAW = { hit: hitFx, dash: dashFx, role: roleFx, pose: poseFx, hoof: hoofFx, ember: emberFx, land: landFx, cast: castFx, knock: knockFx, chip: chipFx, tear: tearFx };
 const voice = (o) => (o.fx && o.fx.parts ? sfx.from(o) : sfx);
-const warm = {}; function warmUp(P) { if (warm[P.id]) return; warm[P.id] = true; warmPuppets(P); screenPic(P); cloudPic(P); bloomPic(P); for (let i = 0; i < 16; i++) scrapPic(P, i); }
+const warm = {}; function warmUp(P) { if (warm[P.id]) return; warm[P.id] = true; warmPuppets(P); warmForms(P); screenPic(P); cloudPic(P); bloomPic(P); for (let i = 0; i < 16; i++) scrapPic(P, i); }
+/* 灯照亮街（lights.js 的 mine）：背后总点着一盏灯，大招好了更亮 */
+export const shadowLight = (o) => { const a = o.shadowfx; return a && o._shadow && o.hp > 0 ? [[o.x - 6 * (o.face || 1), o.y - 46, 200 + 50 * a.lit, a.P.lamp[0], 0.4 + 0.14 * a.lit]] : []; };
+/* 竞技场头顶的血条、名字要往上让多少：翎子、纶巾、骑在马上、谢幕的幕布 */
+export const shadowTop = (o) => { const a = o.shadowfx; if (!a) return 0; const L = a.L; return max(L.form === 1 ? 24 * min(1, L.formAt / 0.15) : 0, 10 * L.big, 20 * smooth(L.led), 30 * min(1, a.wonT)); };
 /* 打中了（fighter.js、game.js 叫） */
 export function shadowHit(o, x, y, big = 1, dir = 0) { const a = o.shadowfx; if (!a || !o._shadow) return; let c = 0; for (const q of a.fx) if (q.k === "hit") c++; const m = o.move; if (m === "l3" || m === "l4") big = max(big, 1.25); a.fx.push({ k: "hit", x: x + (rnd(a.n, 1) - 0.5) * 12, y: y + (rnd(a.n, 2) - 0.5) * 18, gy: a.gy, t: 0, T: 0.46, big, dir, a: rnd(a.n, 3) * TAU, s: a.n++ % 9, few: c > 4 }); if (c > 9) a.fx.splice(a.fx.findIndex((q) => q.k === "hit"), 1); voice(o).shadow(m === "heavy" ? "boom" : m === "l3" || m === "l4" ? "gong" : m === "l2" ? "hoof" : "hit"); }
 
+/* ---------- 小动作 ---------- */
+const ACTS = {
+  pose: { T: 1.9, hand: (t) => (t < 0.5 ? [14, -62] : [-15, -58]), off: (t) => (t < 0.5 ? [16, -44] : [20, -60]), lean: -3 },
+  slack: { T: 2.5, hand: () => [7, -31], off: () => [11, -33], lean: 27, head: 0.42 },
+  paint: { T: 2.8, hand: (t) => [18 + 1.4 * sin(t * 8), -60 + 1.8 * sin(t * 4)], lean: 2, head: -0.04 },
+  tease: { T: 3, hand: (t) => [14, -45 + 2 * abs(sin(t * 5))], off: (t) => [20, -47 - 9 * abs(sin(t * 5 + 1))], lean: -2, head: 0.06 }, /* 把竿头上的小影子吊到眼前，拿手一下一下逗它蹦 */
+  won: { off: () => [18, -50], lean: 0 }
+};
+const ORDER = ["pose", "tease", "slack", "paint"];
+/* 身体姿势。一格一格地走（皮影步）、骑马、被大手挑着、半空亮相。交给 rig.js 盖在原来的姿势上 */
+export function shPose(o) {
+  const a = o.shadowfx; if (!a || !o._shadow) return null; const L = a.L, air = o.ground === false, c = a.act, head = 0;
+  if (air && (o.st === "jump" || L.upDash)) { const t = a.an * 9, w = smooth(min(1, a.poseT * 1.8)), e = smooth(L.fall), b = dangle(L, t), sw = (i, k) => k * sin(t * 1.1 + i), m = (p, q) => lerp(p, q, w); return { ...b, sx: 1, sy: 1, lean: -2 * PI / 180, rot: m(L.hang * 0.8 + 0.07 * sin(t), -0.04), fl1: m(D - 0.1 + sw(0, 0.75) - 0.35 * e, D - 1.5), fl2: m(D + 0.3 + sw(0.9, 0.95), D + 0.1), bl1: m(D + 0.3 + sw(2.6, 0.75), D + 0.42), bl2: m(D + 0.6 + sw(3.5, 0.95), D + 0.3), head: m(0.16 * sin(t * 0.9), -0.12) }; } /* 手脚都是拿铆钉连着的，松松地甩；亮相那一下绷住 */
+  if (!["idle", "run"].includes(o.st) || air) return null; if (o.st === "idle" && L.touch > 0.01) return tiptoe(L, head); if (o.st === "idle" && L.jolt > 0.01) return startle(L, head);
+  if (L.led > 0.5) { const r = L.run * L.mv, b = a.buck; return { sx: 1, sy: 1, x: 0, y: -19 - 3 * r + 1.6 * b - 2 * abs(b) * r, rot: b * (0.05 + 0.05 * r), fl1: D - 0.72, fl2: D + 0.42, bl1: D - 0.5, bl2: D + 0.44, head: -0.05 * b }; } /* 骑在马上 */
+  if (o.st === "run") { const q = Math.floor(L.step / 0.62) * 0.62, s = sin(q), r = L.run, B = lerp(0.46, 0.72, r), th = (k) => D - B * k, S = stride(L); void S; return { sx: 1, sy: 1, fl1: th(s), fl2: th(s) + 0.06 + 0.5 * max(0, cos(q)) * r, bl1: th(-s), bl2: th(-s) + 0.06 + 0.5 * max(0, -cos(q)) * r, y: 1.4 - 3 * abs(cos(q)), rot: 0.11 * s * (1 - 0.3 * r), head: -0.16 * s }; } /* 皮影步：膝盖不弯，一格一格地挪，左摇右摆 */
+  if (!c) return { sx: 1, sy: 1 }; const w = smooth(c.w), t = c.t;
+  if (c.id === "pose") { const u = t < 0.5 ? 0 : 1, st = smooth(seg(t, 0.42, 0.56)); return { sx: 1, sy: 1, y: 1 - 3 * sin(PI * seg(t, 0.3, 0.56)) * w, fl1: lerp(D - 0.2, D - 0.95 * st - 0.2, w), fl2: lerp(D + 0.1, D + 0.1 + 0.2 * st, w), bl1: lerp(D + 0.2, D + 0.3 + 0.5 * st, w), bl2: lerp(D + 0.2, D + 0.34 + 0.3 * st, w), head: 0.3 * w * (1 - u) - 0.14 * w * u }; }
+  if (c.id === "slack") { const k = w * (1 - smooth(seg(t, 1.62, 1.74))), j = sin(PI * seg(t, 1.68, 1.95)); return { sx: 1, sy: 1, y: 5 * k - 7 * j, fl1: D - 0.5 * k - 0.1, fl2: D + 0.62 * k, bl1: D + 0.1, bl2: D + 0.9 * k + 0.1, head: 0.72 * k + 0.05 * sin(t * 6) * k - 0.25 * j, lean: lerp(0.02, 0.47, k) }; } /* 线一松，人耷拉下来；一提，又弹起来 */
+  if (c.id === "won") { const b = a.bow * w; return { sx: 1, sy: 1, lean: 0.62 * b, head: 0.3 * b, y: 1.6 + 2 * b }; }
+  return { sx: 1, sy: 1, head: c.head * w };
+}
+
 /* ---------- 每帧看一眼在干什么 ----------
-   R = { slam 下砸打多远, floor 脚下地面多高, st() 返回 { pages 几页, max 最多几页, penT 落笔还剩几秒, penK 加几成, wrapT 重写还剩几秒, back 往回看几秒 } } */
+   R = { slam 下砸打多远, floor 脚下地面多高, st() 返回 { pages 几页, max 最多几页, penT 落笔还剩几秒, penK 加几成, wrapT 重写还剩几秒, back 往回看几秒, near 最近的对手多远, boss 首领 { x }, won 赢了 / 打光了 } } */
 function tick(o, R) {
   const P = palOf(o.C), s = R.st(); let a = o.shadowfx; const ua = o.ultAt != null ? o.anim - o.ultAt : 9;
-  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.shadowfx = { fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, gy: o.y, hp: o.hp, P, pages: s.pages, pen: s.penT, wrap: s.wrapT, log: [], show: null, rush: null, next: 0, still: 0, ua, ready: false, lit: 0, lost: 0 }; warmUp(P); } /* 第一次、录像拖了进度条：从头记 */
-  a.P = P; const dt = clamp(o.anim - a.an, 0, 0.1); a.an = o.anim; if (dt <= 0) return a; for (const q of a.fx) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T);
+  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.shadowfx = { fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, gy: o.y, hp: o.hp, P, pages: s.pages, pen: s.penT, wrap: s.wrapT, log: [], show: null, rush: null, next: 0, still: 0, ua, ready: false, lit: 0, lost: 0, L: newLife(o), key: "", act: null, at: o.anim + 1.1, slim: 0, slimT: 2, buck: 0, poseT: 0, bow: 0, wonT: 0, emberT: 0 }; warmUp(P); } /* 第一次、录像拖了进度条：从头记 */
+  a.P = P; a.s = s; (o.rig || (o.rig = {})).sh = a; /* holds.js 从这里看 */ const dt = clamp(o.anim - a.an, 0, 0.1); a.an = o.anim; if (dt <= 0) return a; for (const q of a.fx) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T);
   const say = (k) => voice(o).shadow(k), f = o.face || 1, down = o.st === "ko" || o.st === "dead" || o.hp <= 0, gy = R.floor ? R.floor(o.x, o.y) : o.y, add = (k, T, q) => { const e = { k, T, t: 0, x: o.x, y: o.y, gy, f, s: a.n++ % 9, ...q }; a.fx.push(e); return e; }; a.gy = gy;
+  /* 限定的那些：残血、首领、两个行当、两套走路、跳、小动作 */
+  const L = a.L, M0 = o.st === "attack" && !down ? o.move : null, ev = life(L, o, s, dt, { form: M0 === "heavy" ? 1 : 0, keep: 1.9, big: s.wrapT > 0 }), key = (L.big > 0.5 ? "b" : L.form) + (L.led > 0.5 ? "h" : ""); if (key !== a.key) { a.key = key; if (o.st === "run" || o.st === "idle") o.rig.hs = null; }
+  if (ev.cut != null) { add("chip", 0.9, { y: o.y - 46, n: 9, dir: -f * 0.4 }); say("tear"); } if (ev.mend != null) say("stitch"); if (ev.lord) say("thin"); if (ev.form != null) { add("role", 0.46, { kind: ev.form, was: ev.was }); say(ev.form ? "war" : "flick"); } if (ev.big) { add("role", 0.5, { kind: ev.big > 0 ? 2 : 0, was: 2 }); if (ev.big < 0) say("flick"); } if (ev.led) { say(ev.led > 0 ? "horse" : "flick"); add("hoof", 0.5); }
+  if (ev.pull) { if (ev.first) o.rig.sp = null; if (ev.pull > 0.9) { a.poseT = 1; add("pose", 0.62, { big: 1 }); } } if (ev.land && L.touch > 0.9) { const h = o.rig.sp; if (h) h.arm = 0.35; } a.poseT = max(0, a.poseT - dt / 0.44);
+  a.buck = L.led > 0.01 ? sin(L.step * lerp(1, 1.15, L.run)) * max(0.25, L.mv) * (L.mv > 0.1 ? 1 : 0.4) : 0; if (L.led > 0.5 && L.mv > 0.5 && Math.floor((L.step - 13 * dt) / PI) !== Math.floor(L.step / PI)) { add("hoof", 0.45, { x: o.x - f * 26 }); say("trot"); } else if (L.mv > 0.5 && L.walk && L.walkT > 0.4 && Math.floor((L.step - 8 * dt) / PI) !== Math.floor(L.step / PI)) say("clap");
+  a.slimT -= dt; if (L.hide > 0.9 && a.slimT <= 0 && o.st === "idle") a.slimT = 3.4; a.slim = L.hide > 0.9 && a.slimT > 3.05 ? sin(PI * seg(3.4 - a.slimT, 0, 0.35)) * 0.95 : 0; /* 躲着的时候隔一会儿又侧一下 */
+  a.emberT -= dt; if (L.low > 1.3 && a.emberT <= 0 && !down) { a.emberT = 0.55; add("ember", 0.8, { x: o.x + f * 9, y: o.y - 8 }); }
+  const calm = o.st === "idle" && o.ground !== false && !down && !L.lord && !L.form && L.big < 0.1 && L.led < 0.1 && L.quiet > 0.6, c = runActs(a, o, dt, { ACTS, ORDER, calm, won: !!s.won });
+  if (c) { if (c.id === "pose") { if (c.at(0.3)) say("drum"); if (c.at(0.5)) { say("gong"); add("pose", 0.9, { big: 0.94 }); } } else if (c.id === "slack") { if (c.at(0.12)) say("thin"); if (c.at(1.66)) say("flick"); } else if (c.id === "tease") { if (c.at(0.5) || c.at(1.2) || c.at(1.9)) say("clap"); } else if (c.id === "won") { if (c.fresh) { say("gong"); a.wonT = 0; } } }
+  const won = c && c.id === "won"; a.wonT = won ? a.wonT + dt : max(0, a.wonT - dt * 3); { const u = a.wonT % 3.4, b = won && a.wonT > 0.9 ? smooth(seg(u, 1.1, 1.5)) * (1 - smooth(seg(u, 2.2, 2.7))) : 0; if (b > 0.5 && a.bow <= 0.5) say("bow"); a.bow = b; }
   /* 挨的打都记着：大招要倒着演 */
   a.lost = max(0, a.lost - dt); if (o.hp < a.hp - 0.5) { const n = (a.hp - o.hp) / max(1, o.max), l = a.log[a.log.length - 1]; if (l && a.an - l[0] < 0.08) l[1] += n; else a.log.push([a.an, n]); if (!a.lost && !down) { a.lost = 0.16; add("chip", 0.8, { y: o.y - 48, n: min(7, 3 + Math.round(n * 36)), dir: -f * 0.5 }); say("rip"); } } a.hp = o.hp; while (a.log.length && a.an - a.log[0][0] > 9) a.log.shift();
   /* 书页 */
@@ -144,20 +197,20 @@ function tick(o, R) {
     if (a.st === "plunge" && o.ground) { add("slam", 0.8, { R: R.slam || 120 }); say("slam"); }
     if (down && a.st !== "ko" && a.st !== "dead") { a.bed = { t: 0, f, x: o.x, gy }; add("chip", 0.8, { y: o.y - 50, n: 8, dir: 0 }); say("out"); }
   }
-  if (a.dash) a.dash.cx = o.x; if (a.bed) { a.bed.t += dt; if (down) { a.bed.x = o.x; a.bed.gy = gy; } else if (a.bed.end == null) a.bed.end = a.bed.t; else if (a.bed.t > a.bed.end + 0.3) a.bed = null; }
-  const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("step", 0.5); say("step"); } else if (o.ground && !a.ground && o.st !== "dodge" && a.st !== "plunge") add("land", 0.35); a.jumps = j;
+  for (const q of a.fx) if (q.k === "role" || q.k === "pose") { q.cx = o.x; q.cy = o.y; } if (a.dash) a.dash.cx = o.x; if (a.bed) { a.bed.t += dt; if (down) { a.bed.x = o.x; a.bed.gy = gy; } else if (a.bed.end == null) a.bed.end = a.bed.t; else if (a.bed.t > a.bed.end + 0.3) a.bed = null; }
+  const j = o.jumps | 0; if (o.ground && !a.ground && o.st !== "dodge" && a.st !== "plunge" && L.touch < 0.5) add("land", 0.35); a.jumps = j;
   a.ground = o.ground; a.x = o.x; a.y = o.y; if (a.fx.length > 40) a.fx.splice(0, a.fx.length - 40); a.st = o.st; return a;
 }
 const world = (g, cam, f) => { g.save(); g.lineCap = g.lineJoin = "round"; if (cam) g.translate(-cam, 0); f(); g.restore(); };
 const each = (g, a, L) => { for (const k of L) for (const q of a.fx) if (q.k === k) DRAW[k](g, q, clamp(q.t / q.T, 0, 1), a.P); };
 
 /* 怪和对手都没画的时候先画 */
-export function shadowBack(g, o, cam, R) { const a = tick(o, R); if (!a.show && !a.fx.length) return; world(g, cam, () => { if (a.show) showFx(g, a.show, a.P, o); for (const q of a.fx) if (q.k === "slam") slamFx(g, q, q.t / q.T, a.P, false); }); }
+export function shadowBack(g, o, cam, R) { const a = tick(o, R); if (!a.show && !a.fx.length && !(a.wonT > 0)) return; world(g, cam, () => { if (a.show) showFx(g, a.show, a.P, o); if (a.wonT > 0.01) { const k = min(1, a.wonT * 1.4); drape(g, a.P, o.x, o.y - 118, k, a.an); curtainCall(g, a.P, o.x, o.y, o.face || 1, a.wonT, a.bow, a.an); } for (const q of a.fx) if (q.k === "slam") slamFx(g, q, q.t / q.T, a.P, false); }); }
 /* 人画之前 */
 export function shadowUnder(g, o, cam) {
-  const a = o.shadowfx; if (!a) return; const P = a.P; world(g, cam, () => { if (a.bed) bedFx(g, a.bed, P); each(g, a, ["dash", "step", "land", "cast"]); if (o.hp <= 0) return; const x = o.x, y = o.y;
+  const a = o.shadowfx; if (!a) return; const P = a.P; world(g, cam, () => { if (a.bed) bedFx(g, a.bed, P); each(g, a, ["dash", "pose", "hoof", "land", "cast"]); if (o.hp <= 0) return; const x = o.x, y = o.y;
     glow(g, P.glow, x, y - 42, 54, 0.34); /* 皮影后面总有一点灯 */
     if (a.lit > 0.02) { const r = 41 + 1.5 * sin(a.an * 3.1), X = x - 4 * (o.face || 1), Y = y - 50; fade(g, 0.8 * a.lit, () => { glow(g, P.lamp[1], X, Y, r * 1.25, 0.85); g.fillStyle = P.lamp[0] + "3a"; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill(); ring(g, P.red[0], X, Y, r, 3.4, 1); ring(g, P.lamp[1], X, Y, r - 3, 1.1, 1); for (let i = 0; i < 8; i++) { const b = i * TAU / 8 + a.an * 0.25; plum(g, P.lamp[1], X + cos(b) * r, Y + sin(b) * r, 4, b); } }); } }); /* 大招好了：背后一盏圆灯 */
 }
 /* 人画完以后 */
-export function shadowOver(g, o, cam) { const a = o.shadowfx; if (!a) return; world(g, cam, () => { if (a.rush) rushFx(g, a.rush, a.P, o); for (const q of a.fx) if (q.k === "slam") slamFx(g, q, q.t / q.T, a.P, true); each(g, a, ["knock", "chip", "tear", "hit"]); }); }
+export function shadowOver(g, o, cam) { const a = o.shadowfx; if (!a) return; world(g, cam, () => { if (a.rush) rushFx(g, a.rush, a.P, o); for (const q of a.fx) if (q.k === "slam") slamFx(g, q, q.t / q.T, a.P, true); each(g, a, ["role", "knock", "chip", "ember", "tear", "hit"]); }); }

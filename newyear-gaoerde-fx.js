@@ -8,7 +8,8 @@
    接法跟「丰年」一样：怪和对手画之前叫 ramBack，人画之前叫 ramUnder，画完叫 ramOver；都是看他的状态自己认出来的，录像、联机也就自动有。要叫一声的只有「打中」ramHit 和「挡下」ramKnock。
    东西记在 o.ramfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    R = { st() 现在的 [硬化几成, 存了几成, 盾墙还剩几秒, 盾墙朝哪, 背后也有没有], floor(x, y) 那里往下最近的地面 } */
-import { sfx } from "./sfx.js?v=1798848859";
+import { trod } from "./belt-step.js?v=1798869375"; /* 忍斗里往里往外走，脚印也照走 */
+import { sfx } from "./sfx.js?v=1798869375";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), ex = (dt, t) => 1 - Math.exp(-dt / t);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 /* red 朱漆：面、亮、暗；gold 铜金；wood 门框；horn 羊角；wool 长毛：面、亮、暗、最深；face 羊脸 */
@@ -166,7 +167,7 @@ function tick(o, R) {
   if (o.st !== a.st) { if (o.st === "dodge") { add("door", 0.52, { f: o.vx ? sign(o.vx) : f, ground: o.ground }); say("shut"); } else if (a.st === "dodge" && !down) { add("door", 0.46, { exit: true, f: a.vx ? sign(a.vx) : f, x: o.x - sign(a.vx || f) * 6 }); say("open"); } else if (o.st === "hurt") add("paper", 0.8, { y: o.y - 50, n: 8, v: 110, up: 60 }); if (o.st === "block") { add("dust", 0.35, { x: o.x + f * 24 }); say("plant"); a.ringV += 9 * f; } }
   if (o.st === "attack" && o.move === "ram") { if (!a.ch) { a.ch = add("charge", (o.M ? o.M.t : 0.46) + 0.14, { pow: 1 }); add("dust", 0.5, { r: 60, n: 12 }); add("paper", 1.2, { y: o.y - 50, n: 22, v: 230, up: 170 }); say("charge"); } a.ch.x = o.x; a.ch.y = o.y; a.ch.f = f; a.dust = (a.dust || 0) - dt; if (a.dust <= 0) { a.dust = 0.06; if (o.ground) add("dust", 0.4, { x: o.x - f * 30, r: 24, n: 6 }); add("paper", 0.8, { x: o.x - f * 26, y: o.y - 40, n: 5, v: 90, up: 90 }); } } else a.ch = null;
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("cliff", 0.62); say("rock"); } else if (o.ground && !a.ground && o.st !== "dodge") { add("dust", 0.32); add("paper", 0.8, { y: o.y - 4, n: 6, v: 80, up: 110 }); } a.jumps = j; a.ground = o.ground;
-  if (o.ground && !jump && (o.st === "run" || o.st === "dodge")) { a.walk += abs(dx); if (a.walk > 46) { a.walk = 0; add("paper", 0.75, { x: o.x - 8 * f, y: o.y - 3, n: 3, v: 46, up: 95 }); } } a.x = o.x;
+  if (o.ground && !jump && (o.st === "run" || o.st === "dodge")) { a.walk += trod(o, a, dx); if (a.walk > 46) { a.walk = 0; add("paper", 0.75, { x: o.x - 8 * f, y: o.y - 3, n: 3, v: 46, up: 95 }); } } a.x = o.x;
   /* 城门：立起来 0.2 秒，时间到了门扇打开、收回地里 */
   const W = a.wall; if (wallT > 0) { if (!W.on) { W.on = true; W.up = min(W.up, 0.05); W.open = 0; W.t = 0; W.x = o.x; W.y = R.floor ? R.floor(o.x, o.y) : o.y; add("dust", 0.6, { y: W.y, r: 96, n: 18 }); add("paper", 1.4, { y: o.y - 60, n: 28, v: 230, up: 170 }); } W.d = wallDir || f; W.both = both; W.t += dt; W.up = min(1, W.up + dt / 0.2); const land = W.up >= 1 && !W.boom; if (land) { W.boom = true; W.hit = max(W.hit, 0.8); } const fy = R.floor ? R.floor(o.x, o.y) : o.y; if (jump) W.x = o.x; else W.x += (o.x - W.x) * ex(dt, 0.05); W.y += (fy - W.y) * ex(dt, 0.05); } else if (W.up > 0) { W.on = W.boom = false; W.open = min(1, W.open + dt / 0.09); if (W.open >= 1) W.up = max(0, W.up - dt / 0.3); if (down) W.up = max(0, W.up - dt / 0.2); } W.hit = max(0, W.hit - dt / 0.28); if (a.gateHit) { W.hit = 1; a.gateHit = 0; }
   a.st = o.st; const rg = o.rig; if (rg) rg.ram = a; return a;

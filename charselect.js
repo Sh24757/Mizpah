@@ -1,17 +1,17 @@
-import { loadIllustrated } from "./illustrated.js?v=1798848859";
+import { loadIllustrated } from "./illustrated.js?v=1798869375";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798848859";
-import { h, toast } from "./util.js?v=1798848859";
-import { sfx } from "./sfx.js?v=1798848859";
-import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798848859";
-import { Fighter } from "./fighter.js?v=1798848859";
-import { duelStats } from "./duel-tank.js?v=1798848859";
-import { skinQuest, claimNow, gotText } from "./quests.js?v=1798848859";
-import { classRow } from "./hero-card.js?v=1798848859";
-import { heroNews } from "./news.js?v=1798848859";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798848859";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798869375";
+import { h, toast } from "./util.js?v=1798869375";
+import { sfx } from "./sfx.js?v=1798869375";
+import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798869375";
+import { Fighter } from "./fighter.js?v=1798869375";
+import { duelStats } from "./duel-tank.js?v=1798869375";
+import { skinQuest, claimNow, gotText } from "./quests.js?v=1798869375";
+import { classRow } from "./hero-card.js?v=1798869375";
+import { heroNews } from "./news.js?v=1798869375";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, isLimited, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798869375";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -21,6 +21,17 @@ function realHit(c) {
     return { total: per * n, label: n > 1 ? `${n}×${per}` : String(per) };
   } catch (_) { return { total: c.stats.atk, label: String(c.stats.atk) }; }
 }
+const JUMP = 13.4, ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }; /* 「限定」的预览：第几秒开始跳，后面两个形态都从这里往后数 */
+/* 重击有两下不一样的（费尔先投靠、再翻脸）；大招的样子怎么在预览里开起来，left 还剩几秒 */
+/* 瞬移过去的（喜灵）：人留在画面中间，只记一笔，让皮肤知道用过了 */
+const went = (f, k, d) => { const j = f.joy; if (j) j.moves.push({ k, n: ++j.n, x0: f.x + d, y0: f.y, x1: f.x, y1: f.y, a0: false, a1: false, t: 0 }); };
+const HEAVY = { winter: (f) => went(f, "blink", -76), deer: (f) => { f.st = "chase"; f.t = 0; f.chaseT = 0.3; f.chaseVx = f.chaseVz = 0; f.vx = 0; } }, STAB = { yuanxiao: "stab" }, BIG = {
+  yuanxiao: (f, left) => { f.turnT = Math.max(0, left); f.turnP = 1; },
+  peddler: (f, left) => { if (left > 0 && !f.klass) f.klass = { x: f.x, y: f.world.ground, z: null, t: 0, T: left, R: 88, p: 1, acts: new Map(), chalk: [] }; },
+  shadow: (f, left) => { if (left > 0.2 && !(f.rewriteT > 0)) { f.gainBarrier(0.3); f.rewriteT = f.rewriteT0 = left; } },
+  winter: (f, left) => { if (left > 3 && !(f.candyfx && f.candyfx.uT > 0)) went(f, "ult", -60); },
+  deer: (f, left) => { if (left > 0.3) { if (!(f.rideT > 0)) f.ultAt = f.anim; f.rideT = left; f.wind = 100; } }
+};
 export function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -29,12 +40,12 @@ export function makePreview(canvas, size) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const world = { ground: H - (size.k ? 34 : 24), width: W, plats: [] }; /* 脚下多留一点，乐尼脚下那排小记号才露得全 */
   const fx = { parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0, burst() {}, text() {}, slash(x, y, face, col) { this.parts.push({ x, y, face, col, life: 0.16 }); } };
-  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0, stroll = false, forms = false;
+  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0, stroll = false, forms = false, big = null, B0 = 6.4;
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
     if (f.notch && skinOf(c) === "voyage") f.notch.n = 5; /* 「远航」：预览里升满帆，不然看不到船帆 */
     f.name = ""; f.inv = 0; step = 0; t = 0; zoom = (SKIN_INFO[skinOf(c)].zoom || 1) * (c.notch ? 0.9 : c.lance ? 0.86 : 1); side = SKIN_INFO[skinOf(c)].side || (c.notch ? 6 : c.lance ? -18 : 0); /* 霍纳背上插着旗、贝克的枪长：缩一点，别顶到边 */ /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
-    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); stroll = ["yuanxiao", "peddler", "koi", "star", "lava"].includes(skinOf(c)); forms = skinOf(c) === "yuanxiao"; /* 「元宵」「货郎」「锦鲤」「追星」「熔岩」：站着、走路、跑步都有小动作，先演一遍再出招 */
+    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); forms = isLimited(c); stroll = forms || ["koi", "star", "lava"].includes(skinOf(c)); big = BIG[skinOf(c)]; B0 = STAB[skinOf(c)] ? 6.4 : 4.4; /* 「元宵」「货郎」「锦鲤」「追星」「熔岩」：站着、走路、跑步都有小动作，先演一遍再出招 */
   };
   const scale = size.k || Math.min(1.8, H / 120);
   function loop(ts) {
@@ -42,11 +53,12 @@ export function makePreview(canvas, size) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; t += dt;
     if (!f) return;
-    if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招 */
-      const go = t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = t < 6.4 ? 0.45 : 1;
-      if (t > 8.5 && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (!forms ? t > 10.8 : t > 21.4) { t = 0; step = 0; f.x = W / 2; }
-      if (forms) { /* 「限定」：接着跳一下、翻脸、当灯官，几个形态都看得到 */ if (t > 10.9 && step < 5) { f.press("jump", true); step = 5; } if (t > 11.3 && step === 5) { f.press("jump", false); step = 6; } if (t > 12.5 && step === 6) { f.start("heavy"); step = 7; } if (t > 14.2 && step === 7) { f.start("stab"); step = 8; } if (t > 16.9) { f.turnT = t < 20.3 ? 3.4 - (t - 16.9) : 0; f.turnP = 1; if (t > 18 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
-      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.yxfx) for (const q of f.yxfx.fx) q.x -= d; if (f.pdfx) for (const q of f.pdfx.fx) q.x -= d; if (f.koifx) for (const q of f.koifx.fx) q.x -= d; if (f.starfx) for (const q of f.starfx.fx) q.x -= d; if (f.lavafx) for (const q of [...f.lavafx.fx, ...f.lavafx.trail]) q.x -= d; } else if (t < 8.4) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
+    if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招。「限定」有两套走路：第一套走到 5、跑到 6.6，停一下，第二套走到 9.2、跑到 10.4 */
+      const go = forms ? (t > 2.6 && t < 6.6) || (t > 7.4 && t < 10.4) : t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = (forms ? t < 5 || (t > 7 && t < 9.2) : t < 6.4) ? 0.45 : 1;
+      if (t > (forms ? 11 : 8.5) && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > (forms ? JUMP + B0 + 4.4 : 10.8)) { t = 0; step = 0; f.x = W / 2; }
+      if (forms) { /* 「限定」：接着跳两下、翻脸、当灯官，几个形态都看得到 */ const j = t - JUMP; if (j > 0 && step < 5) { f.press("jump", true); step = 5; } if (j > 0.1 && step === 5) { f.press("jump", false); step = 5.5; } if (j > 0.4 && step === 5.5) { f.press("jump", true); f.press("jump", false); step = 6; } if (j > 2 && step === 6) { const sk = skinOf(f.char); HEAVY[sk] ? HEAVY[sk](f) : f.start("heavy"); step = 7; } if (step === 7 && (B0 < 6 || j > 3.7)) { if (B0 > 6) f.start(STAB[skinOf(f.char)]); step = 8; } if (j > B0) { if (big) big(f, B0 + 3.4 - j); if (j > B0 + 1.1 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
+      if (forms && f.char.wind && !(f.rideT > 0)) f.wind = t > 9.4 && t < 11 ? 100 : Math.min(f.wind, 60); /* 藤希：先把两套走路演完，再让风势满一会儿（踩雪板） */
+      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; for (const a of [f.yxfx, f.pdfx, f.shadowfx, f.candyfx, f.deer, f.koifx, f.starfx, f.lavafx]) if (a) for (const q of a.trail ? [...a.fx, ...a.trail] : a.fx) q.x -= d; const r = f.deer; if (r) { r.x -= d; r.d.x -= d; for (const q of [...r.prints, ...r.rib]) q.x -= d; } /* 原地跑：地往后退，鹿也跟着算，不然它以为她站着 */ } else if (t < (forms ? JUMP - 0.4 : 8.4)) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
     } else {
     // 手绘皮肤先示范跑步，再接各角色原有的出招展示。
     if (t > 1.2 && step === 0) { f.press("attack", true); step = 1; }
@@ -68,9 +80,9 @@ export function makePreview(canvas, size) {
     g.addColorStop(0, "rgba(255,255,255,0.08)"); g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(0, world.ground, W, 2);
-    ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale * zoom, scale * zoom); ctx.translate(-W / 2 + side, -world.ground + (forms ? Math.max(0, world.ground - f.y - 16) : 0)); /* 跳起来镜头跟着抬，不然头出框了 */
+    const far = forms ? 1 - 0.26 * ramp(t, JUMP - 0.7, JUMP - 0.1) * (1 - ramp(t, JUMP + 1.4, JUMP + 1.9)) : 1, led = forms && f.yxfx ? f.yxfx.led : 0, tall = forms && f.candyfx ? f.candyfx.L.led * f.candyfx.L.run * f.candyfx.L.mv : 0, dr = forms ? f.deer : null, wide = dr ? 0.1 + 0.1 * dr.sl : 0, aside = dr ? Math.max(-38, Math.min(38, (f.x - dr.d.x) * 0.45)) : side; ctx.save(); ctx.translate(W / 2, world.ground); const Z = scale * zoom * far * (1 - 0.24 * tall - wide); ctx.scale(Z, Z); ctx.translate(-W / 2 + aside - 13 * led * led * (3 - 2 * led), -world.ground + (forms ? Math.max(0, world.ground - f.y - 10) : 0)); /* 跳起来镜头跟着抬、拉远一点，不然羊灯出框了；羊在前面走的时候人往后站一点；喜灵站到雪球上，拉远一点；驯鹿跑到哪边，镜头往哪边让 */
     f.draw(ctx);
-    for (const q of fx.parts) { ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 5; const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke(); }
+    for (const q of fx.parts) { if (forms && q.vx != null) continue; /* 扬起来的尘土，不是刀光 */ ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 5; const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke(); }
     ctx.globalAlpha = 1; ctx.restore();
   }
   raf = requestAnimationFrame(loop);
@@ -205,12 +217,12 @@ function openSkins(c, onDone, first) {
   function pop(k) {
     const cv = h("canvas", { class: "sk-cv big" });
     const using = k === skinOf(c), own = skinOwned(c, k), cost = skinCost(k), quest = !own && cost.key === "quest" ? skinQuest(c.id + ":" + k) : null; /* quest：不卖、做任务拿的，做到哪了 */
-    let sure = false, busy = false, tint = tintOf(c, k); const T = tintsOf(k);
+    let sure = null, busy = false, tint = tintOf(c, k); const T = tintsOf(k), ways = !own && !quest && !isGuest() && cost.ways || [cost]; /* ways：「精良」曙光、源晶都收，两个按钮，点哪个用哪样付 */
     /* 有几个颜色的：点哪个，上面的人就换哪个。已经解锁的，点了就记住；没解锁的先看看，解锁以后穿的就是正看着的这个 */
     const dots = T && h("div", { class: "sk-tints", role: "radiogroup", "aria-label": "颜色" }, T.map(([id, name, col]) => { const b = h("button", { class: "sk-tint", role: "radio", onclick: () => { tint = id; if (own) { setTint(c, k, id); if (cards[k]) cards[k].set({ ...c, _skin: k }); } paint(); } }, h("i", { style: `background:${col}` }), name); b.tint = id; return b; }));
     const paint = () => { for (const b of dots.children) { b.classList.toggle("on", b.tint === tint); b.setAttribute("aria-checked", b.tint === tint); } pv.set({ ...c, _skin: k, _tint: tint }); };
-    /* 没解锁：游客只能用经典；登录的玩家用源晶（有的只收曙光）解锁，点两次确认，解锁了直接换上 */
-    const act = h("button", { class: "btn solid", disabled: using || (!own && isGuest()) }, using ? "使用中" : own ? "使用这个皮肤" : isGuest() ? "登录后才能解锁" : quest ? (quest.ready ? "领取" : `去做任务（${quest.have}/${quest.need}）`) : `用 ${cost.tag} 解锁`);
+    /* 没解锁：游客只能用经典；登录的玩家用源晶或者曙光解锁（看品质），点两次确认，解锁了直接换上 */
+    const act = h("button", { class: "btn solid", disabled: using || (!own && isGuest()) }, using ? "使用中" : own ? "使用这个皮肤" : isGuest() ? "登录后才能解锁" : quest ? (quest.ready ? "领取" : `去做任务（${quest.have}/${quest.need}）`) : `用 ${ways[0].tag} 解锁`), alt = ways[1] ? h("button", { class: "btn solid", onclick: () => buy(alt, ways[1]) }, `用 ${ways[1].tag} 解锁`) : null;
     act.onclick = async () => {
       if (own) { setSkin(c, k); pv.stop(); box.remove(); close(); return; }
       if (quest) { /* 做完了当场领、直接换上；没做完去任务页 */
@@ -219,11 +231,14 @@ function openSkins(c, onDone, first) {
         try { const g = await claimNow(quest.id); if (g) toast(gotText(g)); setSkin(c, k); pv.stop(); box.remove(); close(); } catch (e) { busy = false; act.disabled = false; toast("没领上，再试一次"); }
         return;
       }
-      if (busy) return;
-      if (!sure) { sure = true; act.textContent = `确定花 ${cost.tag}？再点一次`; return; }
-      busy = true; act.disabled = true; act.textContent = "解锁中…";
-      let why = null; try { why = await buySkin(c, k); } catch (e) { why = "没存上，再试一次"; }
-      if (why) { toast(why); busy = false; sure = false; act.disabled = false; act.textContent = `用 ${cost.tag} 解锁`; return; }
+      buy(act, ways[0]);
+    };
+    const buy = async (b, w) => { /* 点两次确认；另一个按钮点过一次的不算 */
+      if (busy) return; const calm = () => { act.textContent = `用 ${ways[0].tag} 解锁`; if (alt) alt.textContent = `用 ${ways[1].tag} 解锁`; }, lock = (v) => { busy = v; act.disabled = v; if (alt) alt.disabled = v; };
+      if (sure !== b) { calm(); sure = b; b.textContent = `确定花 ${w.tag}？再点一次`; return; }
+      lock(true); b.textContent = "解锁中…";
+      let why = null; try { why = await buySkin(c, k, w.key); } catch (e) { why = "没存上，再试一次"; }
+      if (why) { toast(why); sure = null; lock(false); calm(); return; }
       toast(`解锁了 ${SKIN_INFO[k].name}`); if (tint) setTint(c, k, tint); setSkin(c, k); pv.stop(); box.remove(); close();
     };
     const box = h("div", { class: "sk-pop" },
@@ -232,10 +247,10 @@ function openSkins(c, onDone, first) {
         h("h3", {}, `${SKIN_INFO[k].name} · ${c.name}`, tierChip(h, k)),
         dots, h("p", { text: SKIN_INFO[k].desc(c) + (T ? `买一次，${T.length} 个颜色都能换。` : "") }),
         shelved(k) ? h("p", { class: "muted", style: "font-size:13px", text: "这款收起来了，玩家看不到，现在只有站长能穿。" }) : null,
-        !own ? h("p", { class: "muted", style: "font-size:13px", text: isGuest() ? "游客只能用经典皮肤。登录后可以解锁其他皮肤。" : quest ? quest.say : `解锁要 ${cost.say}${cost.key === "dawn" ? `（《不死长夜》打完十夜才有）` : ""}，解锁后永久能用，换设备也在。` }) : null,
-        h("div", { class: "sk-pop-btns" },
+        !own ? h("p", { class: "muted", style: "font-size:13px", text: isGuest() ? "游客只能用经典皮肤。登录后可以解锁其他皮肤。" : quest ? quest.say : cost.ways ? `解锁要 ${cost.say}，挑一样付就行。解锁后永久能用，换设备也在。` : `解锁要 ${cost.say}${cost.key === "dawn" ? `（《不死长夜》打完十夜才有）` : ""}，解锁后永久能用，换设备也在。` }) : null,
+        h("div", { class: "sk-pop-btns" + (alt ? " two" : "") },
           h("button", { class: "btn ghost", onclick: () => { pv.stop(); box.remove(); } }, "返回"),
-          act)));
+          act, alt)));
     root.append(box);
     const pv = makePreview(cv, { w: 240, h: 190 }); if (dots) paint(); else pv.set({ ...c, _skin: k });
     box.addEventListener("click", (e) => { if (e.target === box) { pv.stop(); box.remove(); } });

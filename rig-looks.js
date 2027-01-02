@@ -2,12 +2,12 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb, sabreHip, poleAng, lantern } from "./classic.js?v=1798848859";
-import { drawHelmet } from "./moves.js?v=1798848859";
-import { holdFx } from "./holds.js?v=1798848859";
-import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade, locks, beard, longEar, hat, spiral, ximengBrow, oldBrow } from "./hair.js?v=1798848859";
-import { drawFlag, drawPole } from "./huona-flag.js?v=1798848859";
-import { drawSpear, bridgeMark } from "./beike-spear.js?v=1798848859";
+import { classicWeapon, palmOrb, sabreHip, poleAng, lantern } from "./classic.js?v=1798869375";
+import { drawHelmet } from "./moves.js?v=1798869375";
+import { holdFx } from "./holds.js?v=1798869375";
+import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade, locks, beard, longEar, hat, spiral, ximengBrow, oldBrow } from "./hair.js?v=1798869375";
+import { drawFlag, drawPole } from "./huona-flag.js?v=1798869375";
+import { drawSpear, bridgeMark } from "./beike-spear.js?v=1798869375";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -407,7 +407,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
   const baB = P.ba2 + lean, [be, bh] = limb(shoB, P.ba1 + lean, baB, 11), [fe, fh] = limb(sho, P.fa1 + lean, P.fa2 + lean, 11);
   const inH = (fn) => { if (!fn) return; g.save(); g.translate(neck[0], neck[1]); g.rotate(hl); g.translate(-2, -(SHO - 4)); if (flip) { g.translate(4, 0); g.scale(-1, 1); } fn(g, C, A); g.restore(); };
   const inT = (fn) => { if (!fn) return; g.save(); g.translate(0, HIP); g.rotate(lean); g.translate(0, -HIP); fn(g, C, A); g.restore(); };
-  const sleeve = L.arm(C, ch), hand = L.hand || C.skin, none = !!ch.unarmed, plate = L.shield && !none, front = plate && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
+  const sleeve = L.arm(C, ch, s), hand = L.hand || C.skin, none = !!ch.unarmed, plate = L.shield && !none, front = plate && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
   const own = ch.burrow && (P.strike || P.hold), over = !P.bow && (P.over || (ch.stone && P.strike)); /* own：后手那把刀朝哪由姿势说了算。over：岩心的石剑、小臂压在肩甲上面 */
   const pose = P.strike || P.hold;
   const weapon = () => { /* 武器：在手上，或者背在背上（P.stow） */

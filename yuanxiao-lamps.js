@@ -2,17 +2,17 @@
    人的样子在 yuanxiao-feier.js，特效和小动作在 yuanxiao-feier-fx.js，两边都从这里拿。画图的小工具跟「远航」共用（voyage-ship.js）。
    羊花灯是竹骨糊纸的老式花灯：看得见竹骨，里头透着火。跟「暖绒」的小绵羊、「守岁」的铜羊脸不是一种东西，别改成毛茸茸的。
    说明一律用块注释。 */
-import { shade } from "./hair.js?v=1798848859";
-import { pic, glow, fill, line, dot, seg } from "./voyage-ship.js?v=1798848859";
+import { shade } from "./hair.js?v=1798869375";
+import { pic, glow, fill, line, dot, seg } from "./voyage-ship.js?v=1798869375";
 export { pic, glow, fill, line, dot, seg };
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, abs = Math.abs, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
 /* 两套颜色。[面, 亮, 暗]。paper 灯纸：[正中间, 中间, 边上, 竹骨]；lamp 灯火：[外圈, 里圈, 芯] */
-const MINE = { id: "a", coat: ["#8b302c", "#b6503f", "#5a1b21"], lining: "#f0dfc0", fur: ["#f4e8d2", "#fffaf0", "#cbb490"], gold: ["#d9a744", "#f7dc8e", "#8a5d1d"], sash: ["#2c3456", "#4a5686", "#1b2038"], leg: "#3b2a33", boot: "#2a1c20",
+const MINE = { id: "a", coat: ["#8b302c", "#b6503f", "#5a1b21"], lining: "#f0dfc0", fur: ["#f4e8d2", "#fffaf0", "#cbb490"], gold: ["#d9a744", "#f7dc8e", "#8a5d1d"], sash: ["#2c3456", "#4a5686", "#1b2038"], leg: "#e6d8bd", boot: "#54291f",
   paper: ["#fffbe2", "#ffd985", "#ee9340", "#9a4a1c"], wool: ["#fff3d8", "#ffffff", "#e9b878"], red: ["#d33a2c", "#ff7a52", "#8c1f1c"], horn: ["#c58a45", "#f0cb86", "#74431d"], hoof: "#8c1f1c", lamp: ["#ffae42", "#ffdf92", "#fffbe6"], ember: ["#ff7a24", "#ffc24a", "#fff2bd"], hot: ["#ff3b1e", "#ff9a3c"], bamboo: ["#c79a4c", "#edcd85", "#7d5623"], line: "#4a1a16", rim: null, slip: ["#e2483a", "#f7d071", "#fbf0d4", "#f08a3c"], ink: "#4a1a16", eye: "#2b1714" };
 /* 对手：青白色的冷灯笼，黑羊 */
-const FOE = { id: "b", coat: ["#33415c", "#566a90", "#1b2438"], lining: "#9fb0c4", fur: ["#aebccc", "#e6eef7", "#6c7b90"], gold: ["#8fb3c4", "#dcf2fa", "#4b6775"], sash: ["#1d2434", "#3a465f", "#10141f"], leg: "#232a3a", boot: "#151a26",
+const FOE = { id: "b", coat: ["#33415c", "#566a90", "#1b2438"], lining: "#9fb0c4", fur: ["#aebccc", "#e6eef7", "#6c7b90"], gold: ["#8fb3c4", "#dcf2fa", "#4b6775"], sash: ["#1d2434", "#3a465f", "#10141f"], leg: "#9fb0c4", boot: "#222d42",
   paper: ["#d8f6ff", "#4b7f9c", "#22303f", "#9fe6ff"], wool: ["#2d3a4d", "#55708c", "#1a2330"], red: ["#5fc3e0", "#c4f2ff", "#2a6078"], horn: ["#7d8ea4", "#cfdcea", "#36435a"], hoof: "#10151f", lamp: ["#58c8f2", "#b6ecff", "#f4fdff"], ember: ["#3fa8e0", "#a4e6ff", "#f2fdff"], hot: ["#3f8cff", "#a8e0ff"], bamboo: ["#73879a", "#bccbd8", "#36444f"], line: "#0b121d", rim: "#7fd8f5", slip: ["#a9dcec", "#dff3fa", "#7fb2c8", "#c3d4e2"], ink: "#16283a", eye: "#e8fbff" };
 export const isFoe = (C) => !!C && C.cloak !== "#3f4c68"; /* 看披风颜色认是不是对手；改费尔的 colors.cloak 时这里要一起改 */
 export const palOf = (C) => (isFoe(C) ? FOE : MINE);

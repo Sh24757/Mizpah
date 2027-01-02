@@ -786,11 +786,11 @@ img.cs-face { object-fit: contain; }
 .sk-pop-card h3 { margin: 4px 0 0; font-family: var(--serif); color: var(--gold); }
 .sk-pop-card p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--text); text-align: left; }
 .sk-tints { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; } .sk-tint { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px 0 9px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; } .sk-tint i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); } .sk-tint.on { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 2px rgba(243,210,122,.28); }
-.sk-pop-btns { display: flex; gap: 10px; width: 100%; } .sk-pop-btns .btn { flex: 1; }
+.sk-pop-btns { display: flex; gap: 10px; width: 100%; } .sk-pop-btns .btn { flex: 1; } .sk-pop-btns.two { flex-wrap: wrap; } .sk-pop-btns.two .solid { flex: 1 1 42%; } .sk-pop-btns.two .ghost { flex-basis: 100%; order: 3; }
 @media (orientation: landscape) and (max-height: 520px) {
   .sk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sk-pop-card { width: min(560px, 100%); grid-template-columns: auto 1fr; justify-items: start; align-items: center; }
-  .sk-pop-card .sk-cv.big { grid-row: span 4; } .sk-tints { justify-content: flex-start; }
+  .sk-pop-card .sk-cv.big { grid-row: span 4; align-self: start; position: sticky; top: 0; } /* 介绍长的时候，人一直看得见 */ .sk-tints { justify-content: flex-start; }
   .sk-pop-btns { grid-column: 1 / -1; position: sticky; bottom: -16px; margin-bottom: -16px; padding: 8px 0 14px; background: #1b1933; } /* 字多的时候，按钮一直看得见 */
 }
 
@@ -1762,6 +1762,17 @@ body:has(.night-fs > .overlay:not([hidden])) .toast { bottom: auto; top: calc(10
 .shop-flag { position: absolute; top: 8px; left: 8px; font-style: normal; font-size: 12px; padding: 2px 7px; border-radius: 6px; background: rgba(20,16,40,.82); color: #ffb36b; } .shop-flag.on { left: auto; right: 8px; background: var(--gold); color: #1b1600; font-weight: 600; }
 .shop-none { padding: 30px 0; text-align: center; }
 @media (max-width: 620px) { .shop-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .shop-row { padding: 12px 10px; } .shop-char { flex-wrap: wrap; gap: 2px 10px; } }
+/* 系列皮肤（skins.js 的 SERIES，颜色从 --s 来）：.shop-set 是商店顶上的入口，一张放两个小人；手机一行三个，多出来的换行 */
+.shop-h { margin: 18px 0 0; font-family: var(--serif); font-size: 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; } .shop-h small { font-family: var(--sans); font-size: 13px; font-weight: 400; } .shop-h + .shop-chips { margin-top: 8px; }
+.shop-series { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.shop-set { flex: 1 1 150px; min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 6px 6px 10px; text-align: center; color: var(--text); background: var(--card); border: 1px solid var(--line); border-bottom: 3px solid var(--s); border-radius: 14px; transition: border-color .15s, transform .1s; position: relative; overflow: hidden; }
+.shop-set::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--s), transparent 75%); opacity: .2; } .shop-set > * { position: relative; }
+.shop-set:hover { border-color: var(--s); } .shop-set:active { transform: scale(.97); }
+.shop-set b { font-family: var(--serif); font-size: 17px; color: var(--s); } .shop-set small { font-size: 13px; color: var(--muted); }
+.shop-duo { display: flex; justify-content: center; width: 100%; height: 104px; overflow: hidden; } .shop-duo .shop-pic-box { flex: none; width: 112px; height: 104px; margin: 0 -22px; background: none; }
+.shop-back { display: inline-block; padding: 8px 14px 8px 0; margin-bottom: 4px; font-size: 15px; }
+.shop-page .page-head h2 { color: var(--s, inherit); } .shop-count { font-size: 15px; } .shop-say { flex-basis: 100%; margin: -4px 0 0; font-size: 14px; line-height: 1.6; } .shop-of { font-size: 13px; }
+@media (max-width: 620px) { .shop-series { gap: 8px; } .shop-set { flex-basis: 30%; padding: 4px 4px 8px; border-radius: 12px; } .shop-set b { font-size: 16px; } .shop-duo { height: 82px; } .shop-duo .shop-pic-box { height: 82px; width: 94px; margin: 0 -20px; } }
 .shop-hint, .shop-links { margin-top: 16px; }
 .shop-links { display: flex; gap: 8px; flex-wrap: wrap; }
 
