@@ -407,7 +407,7 @@ export function drawLook(g, s, P, C, L, smear, px) {
   const baB = P.ba2 + lean, [be, bh] = limb(shoB, P.ba1 + lean, baB, 11), [fe, fh] = limb(sho, P.fa1 + lean, P.fa2 + lean, 11);
   const inH = (fn) => { if (!fn) return; g.save(); g.translate(neck[0], neck[1]); g.rotate(hl); g.translate(-2, -(SHO - 4)); if (flip) { g.translate(4, 0); g.scale(-1, 1); } fn(g, C, A); g.restore(); };
   const inT = (fn) => { if (!fn) return; g.save(); g.translate(0, HIP); g.rotate(lean); g.translate(0, -HIP); fn(g, C, A); g.restore(); };
-  const sleeve = L.arm(C, ch), hand = L.hand || C.skin, none = !!ch.unarmed, plate = L.shield && !none, front = plate && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
+  const sleeve = L.arm(C, ch, s), hand = L.hand || C.skin, none = !!ch.unarmed, plate = L.shield && !none, front = plate && (s.guardUp || (s.st === "attack" && s.M && (s.M.bash || s.M.ram)));
   const own = ch.burrow && (P.strike || P.hold), over = !P.bow && (P.over || (ch.stone && P.strike)); /* own：后手那把刀朝哪由姿势说了算。over：岩心的石剑、小臂压在肩甲上面 */
   const pose = P.strike || P.hold;
   const weapon = () => { /* 武器：在手上，或者背在背上（P.stow） */

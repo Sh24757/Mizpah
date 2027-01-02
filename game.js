@@ -38,6 +38,7 @@ import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./wint
 import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, glowOf } from "./winter-aurora-fx.js?v=1798852592"; /* 乐尼的「极光」 */
 import { flashOn, flashOff } from "./flash.js?v=1798852592"; /* 挨打闪白 */
 import { sledUnder, sledOver } from "./winter-sled.js?v=1798852592"; /* 喜灵「糖霜」的闪避：雪橇 */
+import { candyBack, candyUnder, candyOver, candyLight } from "./winter-candy-fx.js?v=1798852592"; /* 喜灵的「糖霜」 */
 import { lambBack, lambUnder, lambOver, lambHit } from "./winter-lamb-fx.js?v=1798852592"; /* 普利斯的「暖绒」 */
 import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798852592"; /* 藤希的「鹿铃」：牵着的驯鹿 */
 import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798852592"; /* 岩谷的「丰年」 */
@@ -512,7 +513,7 @@ export function createGame(canvas, char, hooks = {}) {
   };
   let FO = foeKit(AX), SK = streetKit(AX), NT = nightKit(AX, MODE);
   /* 灯光（lights.js）：只管画面，只在老街区 */
-  const LT = lightKit(AX, { col: () => (S.p.C && S.p.C.glow) || C.glow, haz: () => FO.haz, floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND), items: (add, t, wob) => SK.lights(add, t, wob), lamps: (g) => SK.lamps(g, S.cam, W), walls: (g) => SK.walls(g, S.cam, W), mine: () => (S.p._yx ? yxLight(S.p) : S.p._wick ? wickLight(S.p) : S.p._shadow ? shadowLight(S.p) : []) }); /* mine：皮肤自己带的灯（「元宵」的羊灯、「灯芯」的火） */
+  const LT = lightKit(AX, { col: () => (S.p.C && S.p.C.glow) || C.glow, haz: () => FO.haz, floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND), items: (add, t, wob) => SK.lights(add, t, wob), lamps: (g) => SK.lamps(g, S.cam, W), walls: (g) => SK.walls(g, S.cam, W), mine: () => (S.p._yx ? yxLight(S.p) : S.p._wick ? wickLight(S.p) : S.p._shadow ? shadowLight(S.p) : S.p._sled ? candyLight(S.p) : []) }); /* mine：皮肤自己带的灯（「元宵」的羊灯、「灯芯」的火） */
   /* 碎片（debris.js）：只管画面，打不到人 */
   const DB = debrisKit(AX, (x, y) => FO.floorAt(x, y)); AX.bits = DB;
   let K = newKit(); /* 每开一局换一份新的（reset 里），不然上一局的水潭、冷却、用掉的归潮会带到下一局 */
@@ -1640,12 +1641,13 @@ export function createGame(canvas, char, hooks = {}) {
   const PD_NO = { n: 12, max: 12, klass: null, owe: [], near: 9999, won: false, boss: null }, PD_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.pd ? K.pd() : PD_NO) }; /* 「货郎」：还剩几枚、谁欠着、学堂都在 purseKit 里 */
   const YX_NO = { dread: 0, brave: 0, brave0: 1, turn: 0, turn0: 1, mid: null, won: false }, YX_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.yx ? K.yx() : YX_NO) }; /* 「元宵」：怕、那几夜、倒戈都在 leanKit 里 */
   const SHADOW_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.shadow ? K.shadow() : { pages: 0, max: 5, penT: 0, penK: 0, wrapT: 0, back: 4, near: 9999, boss: null, won: false }) }; /* 「皮影戏」：都在 scribeKit 里 */
+  const CANDY_OPT = { floor: (x, y) => RAM_OPT.floor(x, y), st: () => (K && K.candy ? K.candy() : { hv: 0, ul: 0, cane: false, near: 9999, boss: null, won: false }) }; /* 「糖霜」：都在 joyKit 里 */
   const HAR_OPT = { ult: 230, rage: () => (K && K.har ? K.har.rage() : 0), cuts: () => (K && K.har ? K.har.cuts() : 0), quiet: () => !!(K && K.har && K.har.quiet()), floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND) }; /* 「丰年」：止戈在这里砍 230 远（game-heroes.js 的 wrathKit） */
   function drawPlayer() {
     const P = p(); if (char.burrow) { P._hare = skinOf(char) === "hare" && tintOf(char); /* 穿的哪个颜色，没穿这款 = false */ if (P._hare) hareUnder(ctx, P, S.cam, S.foes, { pop: S.mods.c_burst ? 110 : 70, ult: 210 }); } /* 「雪兔」的特效：人前人后各画一次 */
     if (char.sealSkill) { P._aur = skinOf(char) === "aurora"; sfx.dress(char.id, P._aur && "lenie-aurora"); if (P._aur) auroraUnder(ctx, P, S.cam, AUR_OPT); } /* 「极光」的特效 */
     if (char.wind) { P._deer = skinOf(char) === "deer"; sfx.dress(char.id, P._deer && "tengxi-deer"); if (P._deer) deerUnder(ctx, P, S.cam); } /* 「鹿铃」的特效；鹿自己在怪后面画（deerBack） */
-    if (char.joy) { P._sled = skinOf(char) === "winter"; if (P._sled) sledUnder(ctx, P, S.cam); } /* 「糖霜」闪避坐的雪橇 */
+    if (char.joy) { P._sled = skinOf(char) === "winter"; sfx.dress(char.id, P._sled && "xiling-winter"); if (P._sled) { candyUnder(ctx, P, S.cam); sledUnder(ctx, P, S.cam); } } /* 「糖霜」的特效，闪避坐的雪橇 */
     if (char.mend) { sfx.dress(char.id, P._lamb && "pulis-lamb"); if (P._lamb) lambUnder(ctx, P, S.cam, LAMB_OPT); } /* 「暖绒」的特效 */
     if (char.wrath) { P._har = skinOf(char) === "harvest"; sfx.dress(char.id, P._har && "yangu-harvest"); if (P._har) harvestUnder(ctx, P, S.cam); } /* 「丰年」的特效 */
     if (char.king) { P._par = skinOf(char) === "parade"; sfx.dress(char.id, P._par && "kairi-parade"); if (P._par) parUnder(ctx, P, S.cam); } /* 「拜年队」的特效 */
@@ -1660,7 +1662,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.lean) { P._yx = skinOf(char) === "yuanxiao"; sfx.dress(char.id, P._yx && "feier-yuanxiao"); if (P._yx) yxUnder(ctx, P, S.cam); } /* 「元宵」的特效 */
     if (char.scribe) { P._shadow = skinOf(char) === "shadow"; sfx.dress(char.id, P._shadow && "meimo-shadow"); if (P._shadow) shadowUnder(ctx, P, S.cam); } /* 「皮影戏」的特效 */
     if (char.guard) { P._ram = skinOf(char) === "ram"; sfx.dress(char.id, P._ram && "gaoerde-ram"); if (P._ram) ramUnder(ctx, P, S.cam); } /* 「守岁」的特效 */
-    drawBody(); if (P._pd) pdOver(ctx, P, S.cam); if (P._yx) yxOver(ctx, P, S.cam); if (P._voyage) voyageOver(ctx, P, S.cam); if (P._shadow) shadowOver(ctx, P, S.cam); if (P._lava) { lavaShell(ctx, P, S.cam); lavaOver(ctx, P, S.cam); } if (P._star) starOver(ctx, P, S.cam); if (P._koi) { koiBed(ctx, P, S.cam); koiOver(ctx, P, S.cam); } if (P._thief) { thiefBed(ctx, P, S.cam); thiefOver(ctx, P, S.cam); } if (P._par) parOver(ctx, P, S.cam); if (P._fw) fwOver(ctx, P, S.cam); if (P._wick) wickOver(ctx, P, S.cam); if (P._bloom) bloomOver(ctx, P, S.cam); if (P._ram) ramOver(ctx, P, S.cam); if (P._har) harvestOver(ctx, P, S.cam); if (P._sled) sledOver(ctx, P, S.cam); if (P._lamb) lambOver(ctx, P, S.cam, LAMB_OPT); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
+    drawBody(); if (P._pd) pdOver(ctx, P, S.cam); if (P._yx) yxOver(ctx, P, S.cam); if (P._voyage) voyageOver(ctx, P, S.cam); if (P._shadow) shadowOver(ctx, P, S.cam); if (P._lava) { lavaShell(ctx, P, S.cam); lavaOver(ctx, P, S.cam); } if (P._star) starOver(ctx, P, S.cam); if (P._koi) { koiBed(ctx, P, S.cam); koiOver(ctx, P, S.cam); } if (P._thief) { thiefBed(ctx, P, S.cam); thiefOver(ctx, P, S.cam); } if (P._par) parOver(ctx, P, S.cam); if (P._fw) fwOver(ctx, P, S.cam); if (P._wick) wickOver(ctx, P, S.cam); if (P._bloom) bloomOver(ctx, P, S.cam); if (P._ram) ramOver(ctx, P, S.cam); if (P._har) harvestOver(ctx, P, S.cam); if (P._sled) { sledOver(ctx, P, S.cam); candyOver(ctx, P, S.cam); } if (P._lamb) lambOver(ctx, P, S.cam, LAMB_OPT); if (P._deer) deerOver(ctx, P, S.cam); if (P._hare) hareOver(ctx, P, S.cam); if (P._aur) auroraOver(ctx, P, S.cam);
   }
   function drawBody() {
     const P = p(), at = K && K.place ? K.place() : null, x = (at ? at.x : P.x) - S.cam, y = at ? at.y : P.y, f = P.face; /* place：喜灵被百衲衣裹走的那一下，人还画在原来的地方 */
@@ -2187,6 +2189,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (char.bowSkill) { p()._star = skinOf(char) === "star"; if (p()._star) part(() => starBack(ctx, p(), S.cam, STAR_OPT)); } /* 「追星」：蓄力的大狼，在怪后面 */
     if (char.stone) { p()._lava = skinOf(char) === "lava"; if (p()._lava) part(() => lavaBack(ctx, p(), S.cam, LAVA_OPT)); } /* 「熔岩」：地上的裂缝，在怪后面 */
     if (char.notch) { p()._voyage = skinOf(char) === "voyage"; if (p()._voyage) part(() => voyageBack(ctx, p(), S.cam, VOYAGE_OPT)); } /* 「远航」：大船、甲板、插着的桅杆，在怪后面 */
+    if (char.joy) { p()._sled = skinOf(char) === "winter"; if (p()._sled) part(() => candyBack(ctx, p(), S.cam, CANDY_OPT)); } /* 「糖霜」：圣诞树，在怪后面 */
     if (char.purse) { p()._pd = skinOf(char) === "peddler"; if (p()._pd) part(() => pdBack(ctx, p(), S.cam, PD_OPT)); } /* 「货郎」：大招的学堂，在怪后面 */
     if (char.lean) { p()._yx = skinOf(char) === "yuanxiao"; if (p()._yx) part(() => yxBack(ctx, p(), S.cam, YX_OPT)); } /* 「元宵」：大招的灯山，在怪后面 */
     if (char.scribe) { p()._shadow = skinOf(char) === "shadow"; if (p()._shadow) part(() => shadowBack(ctx, p(), S.cam, SHADOW_OPT)); } /* 「皮影戏」：大招的白幕，在怪后面 */

@@ -23,10 +23,13 @@ function realHit(c) {
 }
 const JUMP = 13.4, ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }; /* 「限定」的预览：第几秒开始跳，后面两个形态都从这里往后数 */
 /* 重击有两下不一样的（费尔先投靠、再翻脸）；大招的样子怎么在预览里开起来，left 还剩几秒 */
-const STAB = { yuanxiao: "stab" }, BIG = {
+/* 瞬移过去的（喜灵）：人留在画面中间，只记一笔，让皮肤知道用过了 */
+const went = (f, k, d) => { const j = f.joy; if (j) j.moves.push({ k, n: ++j.n, x0: f.x + d, y0: f.y, x1: f.x, y1: f.y, a0: false, a1: false, t: 0 }); };
+const HEAVY = { winter: (f) => went(f, "blink", -76) }, STAB = { yuanxiao: "stab" }, BIG = {
   yuanxiao: (f, left) => { f.turnT = Math.max(0, left); f.turnP = 1; },
   peddler: (f, left) => { if (left > 0 && !f.klass) f.klass = { x: f.x, y: f.world.ground, z: null, t: 0, T: left, R: 88, p: 1, acts: new Map(), chalk: [] }; },
-  shadow: (f, left) => { if (left > 0.2 && !(f.rewriteT > 0)) { f.gainBarrier(0.3); f.rewriteT = f.rewriteT0 = left; } }
+  shadow: (f, left) => { if (left > 0.2 && !(f.rewriteT > 0)) { f.gainBarrier(0.3); f.rewriteT = f.rewriteT0 = left; } },
+  winter: (f, left) => { if (left > 3 && !(f.candyfx && f.candyfx.uT > 0)) went(f, "ult", -60); }
 };
 export function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
@@ -52,8 +55,8 @@ export function makePreview(canvas, size) {
     if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招。「限定」有两套走路：第一套走到 5、跑到 6.6，停一下，第二套走到 9.2、跑到 10.4 */
       const go = forms ? (t > 2.6 && t < 6.6) || (t > 7.4 && t < 10.4) : t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = (forms ? t < 5 || (t > 7 && t < 9.2) : t < 6.4) ? 0.45 : 1;
       if (t > (forms ? 11 : 8.5) && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > (forms ? JUMP + B0 + 4.4 : 10.8)) { t = 0; step = 0; f.x = W / 2; }
-      if (forms) { /* 「限定」：接着跳两下、翻脸、当灯官，几个形态都看得到 */ const j = t - JUMP; if (j > 0 && step < 5) { f.press("jump", true); step = 5; } if (j > 0.1 && step === 5) { f.press("jump", false); step = 5.5; } if (j > 0.4 && step === 5.5) { f.press("jump", true); f.press("jump", false); step = 6; } if (j > 2 && step === 6) { f.start("heavy"); step = 7; } if (step === 7 && (B0 < 6 || j > 3.7)) { if (B0 > 6) f.start(STAB[skinOf(f.char)]); step = 8; } if (j > B0) { if (big) big(f, B0 + 3.4 - j); if (j > B0 + 1.1 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
-      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.yxfx) for (const q of f.yxfx.fx) q.x -= d; if (f.pdfx) for (const q of f.pdfx.fx) q.x -= d; if (f.koifx) for (const q of f.koifx.fx) q.x -= d; if (f.starfx) for (const q of f.starfx.fx) q.x -= d; if (f.lavafx) for (const q of [...f.lavafx.fx, ...f.lavafx.trail]) q.x -= d; } else if (t < (forms ? JUMP - 0.4 : 8.4)) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
+      if (forms) { /* 「限定」：接着跳两下、翻脸、当灯官，几个形态都看得到 */ const j = t - JUMP; if (j > 0 && step < 5) { f.press("jump", true); step = 5; } if (j > 0.1 && step === 5) { f.press("jump", false); step = 5.5; } if (j > 0.4 && step === 5.5) { f.press("jump", true); f.press("jump", false); step = 6; } if (j > 2 && step === 6) { const sk = skinOf(f.char); HEAVY[sk] ? HEAVY[sk](f) : f.start("heavy"); step = 7; } if (step === 7 && (B0 < 6 || j > 3.7)) { if (B0 > 6) f.start(STAB[skinOf(f.char)]); step = 8; } if (j > B0) { if (big) big(f, B0 + 3.4 - j); if (j > B0 + 1.1 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
+      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; for (const a of [f.yxfx, f.pdfx, f.shadowfx, f.candyfx, f.koifx, f.starfx, f.lavafx]) if (a) for (const q of a.trail ? [...a.fx, ...a.trail] : a.fx) q.x -= d; } else if (t < (forms ? JUMP - 0.4 : 8.4)) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
     } else {
     // 手绘皮肤先示范跑步，再接各角色原有的出招展示。
     if (t > 1.2 && step === 0) { f.press("attack", true); step = 1; }
@@ -75,7 +78,7 @@ export function makePreview(canvas, size) {
     g.addColorStop(0, "rgba(255,255,255,0.08)"); g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(0, world.ground, W, 2);
-    const far = forms ? 1 - 0.26 * ramp(t, JUMP - 0.7, JUMP - 0.1) * (1 - ramp(t, JUMP + 1.4, JUMP + 1.9)) : 1, led = forms && f.yxfx ? f.yxfx.led : 0; ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale * zoom * far, scale * zoom * far); ctx.translate(-W / 2 + side - 13 * led * led * (3 - 2 * led), -world.ground + (forms ? Math.max(0, world.ground - f.y - 10) : 0)); /* 跳起来镜头跟着抬、拉远一点，不然羊灯出框了；羊在前面走的时候人往后站一点 */
+    const far = forms ? 1 - 0.26 * ramp(t, JUMP - 0.7, JUMP - 0.1) * (1 - ramp(t, JUMP + 1.4, JUMP + 1.9)) : 1, led = forms && f.yxfx ? f.yxfx.led : 0, tall = forms && f.candyfx ? f.candyfx.L.led * f.candyfx.L.run * f.candyfx.L.mv : 0; ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale * zoom * far * (1 - 0.24 * tall), scale * zoom * far * (1 - 0.24 * tall)); ctx.translate(-W / 2 + side - 13 * led * led * (3 - 2 * led), -world.ground + (forms ? Math.max(0, world.ground - f.y - 10) : 0)); /* 跳起来镜头跟着抬、拉远一点，不然羊灯出框了；羊在前面走的时候人往后站一点；喜灵站到雪球上，拉远一点 */
     f.draw(ctx);
     for (const q of fx.parts) { ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 5; const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke(); }
     ctx.globalAlpha = 1; ctx.restore();

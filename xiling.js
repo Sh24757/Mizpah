@@ -76,14 +76,16 @@ export function drawBall(g, x, y, dx, dy, r, an, ice, th) {
 }
 
 /* 糖拐杖：同样的长短和弯钩，红白斜条，钩子下面系一个绿蝴蝶结 */
-function candy(g, L, an) {
-  const e = L - 9, d = new Path2D(`M0 7L0 ${e}A6 6 0 0 1 -12 ${e}L-12 ${e - 4}`); g.save(); g.lineJoin = "round"; g.lineCap = "round"; g.strokeStyle = "#7d2430"; g.lineWidth = 6.6; g.stroke(d); g.strokeStyle = "#fffaf2"; g.lineWidth = 4.8; g.stroke(d);
-  g.strokeStyle = "#d8393c"; g.lineWidth = 2.5; g.lineCap = "butt"; g.beginPath(); for (let y = 9; y < e - 1; y += 5.4) { g.moveTo(-2.3, y); g.lineTo(2.3, y + 2.8); } for (let i = 0; i < 4; i++) { const a = 0.25 + i * 0.8, c = Math.cos(a), s = Math.sin(a), b = a + 0.3; g.moveTo(-6 + c * 3.7, e + s * 3.7); g.lineTo(-6 + Math.cos(b) * 8.3, e + Math.sin(b) * 8.3); } g.stroke();
-  g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(1.2, 10); g.lineTo(1.2, e - 2); g.stroke(); const w = Math.sin(an * 3); g.fillStyle = "#2f7a4c"; for (const m of [-1, 1]) { g.beginPath(); g.moveTo(0, e - 10); g.quadraticCurveTo(m * 4, e - 16, m * 8, e - 13 + w * 0.6); g.quadraticCurveTo(m * 8.4, e - 7, 0, e - 10); g.fill(); } g.strokeStyle = "#2f7a4c"; g.lineWidth = 2; g.lineCap = "round"; g.beginPath(); g.moveTo(0, e - 10); g.lineTo(4 + w, e - 18); g.moveTo(0, e - 10); g.lineTo(-3.4 + w, e - 18.6); g.stroke(); dotAt(g, "#58a873", 0, e - 10, 1.9); g.restore();
+function candy(g, L, an, hurt) { /* hurt：「糖霜」残血，1 裂了两道，2 弯钩被啃掉一截 */
+  const e = L - 9, d = new Path2D(hurt > 1 ? `M0 7L0 ${e}A6 6 0 0 1 -9.4 ${e + 5}` : `M0 7L0 ${e}A6 6 0 0 1 -12 ${e}L-12 ${e - 4}`); g.save(); g.lineJoin = "round"; g.lineCap = "round"; g.strokeStyle = "#7d2430"; g.lineWidth = 6.6; g.stroke(d); g.strokeStyle = "#fffaf2"; g.lineWidth = 4.8; g.stroke(d);
+  g.strokeStyle = "#d8393c"; g.lineWidth = 2.5; g.lineCap = "butt"; g.beginPath(); for (let y = 9; y < e - 1; y += 5.4) { g.moveTo(-2.3, y); g.lineTo(2.3, y + 2.8); } for (let i = 0; i < (hurt > 1 ? 2 : 4); i++) { const a = 0.25 + i * 0.8, c = Math.cos(a), s = Math.sin(a), b = a + 0.3; g.moveTo(-6 + c * 3.7, e + s * 3.7); g.lineTo(-6 + Math.cos(b) * 8.3, e + Math.sin(b) * 8.3); } g.stroke();
+  g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(1.2, 10); g.lineTo(1.2, e - 2); g.stroke(); const w = Math.sin(an * 3); g.fillStyle = "#2f7a4c"; for (const m of [-1, 1]) { g.beginPath(); g.moveTo(0, e - 10); g.quadraticCurveTo(m * 4, e - 16, m * 8, e - 13 + w * 0.6); g.quadraticCurveTo(m * 8.4, e - 7, 0, e - 10); g.fill(); } g.strokeStyle = "#2f7a4c"; g.lineWidth = 2; g.lineCap = "round"; g.beginPath(); g.moveTo(0, e - 10); g.lineTo(4 + w, e - 18); g.moveTo(0, e - 10); g.lineTo(-3.4 + w, e - 18.6); g.stroke(); dotAt(g, "#58a873", 0, e - 10, 1.9);
+  if (hurt) { g.strokeStyle = "#5a1420"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-3, 23); g.lineTo(0.4, 25.4); g.lineTo(-0.8, 27.6); g.lineTo(3, 29.6); g.moveTo(-2.8, 13); g.lineTo(0.8, 14.4); g.lineTo(2.8, 12.8); g.stroke(); if (hurt > 1) for (const [x, y, r] of [[-11, e + 3.4, 3], [-8.4, e + 8, 2.6]]) { dotAt(g, "#7d2430", x, y, r); dotAt(g, "#fff3dc", x + 0.7, y - 0.3, r - 0.9); } }
+  g.restore();
 }
 /* 拐杖（经典、平滑、像素和插在地上的那根共用）。照拿在手上的坐标画：杖脚在 (0,7)，杖头的弯钩在 +y 那一头，钩子朝 -x；ball 钩子里那团光有多大（0 没有，1 满） */
-export function caneShape(g, L, ball = 1, an = 0, px, th) {
-  if (th === "winter") { candy(g, L, an); if (ball > 0.02) drawOrb(g, -6, L - 10.5, 5.6 * ball, Math.PI, th); return; }
+export function caneShape(g, L, ball = 1, an = 0, px, th, hurt = 0) {
+  if (th === "winter") { candy(g, L, an, hurt); if (ball > 0.02) drawOrb(g, -6, L - 10.5, 5.6 * ball, Math.PI, th); return; }
   const e = L - 9, d = new Path2D(`M0 7L0 ${e}A6 6 0 0 1 -12 ${e}L-12 ${e - 4}`);
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#5c381b"; g.lineWidth = 4.8; g.stroke(d); g.strokeStyle = "#a86d3a"; g.lineWidth = 2.8; g.stroke(d);
   if (!px) { g.strokeStyle = "rgba(255,226,170,0.75)"; g.lineWidth = 0.9; g.stroke(new Path2D(`M0.8 13L0.8 ${e - 2}`)); }

@@ -74,7 +74,7 @@ export const quilt = keep(() => sheet(116, 136, 2, (g) => { /* 一块冬天配�
 }));
 const glowPic = keep(() => sheet(64, 64, 1, (g) => { const c = g.createRadialGradient(32, 32, 0, 32, 32, 32); c.addColorStop(0, "rgba(255,250,224,1)"); c.addColorStop(0.35, "rgba(255,222,140,0.6)"); c.addColorStop(1, "rgba(255,200,90,0)"); g.fillStyle = c; g.fillRect(0, 0, 64, 64); }));
 /* 大袋子。脚底在 (0,0)，h 袋口多高，m 袋口半边多宽，W 肚子半边多宽；tie 扎着绳 */
-function bigSack(g, h, m, W, tie) {
+export function bigSack(g, h, m, W, tie) {
   const d = new Path2D(), dip = tie ? 0 : m * 0.34; d.moveTo(-m, -h); d.bezierCurveTo(-m - W * 0.2, -h * 0.84, -W, -h * 0.66, -W, -h * 0.34); d.bezierCurveTo(-W, -h * 0.04, -W * 0.6, 2, 0, 2); d.bezierCurveTo(W * 0.6, 2, W, -h * 0.04, W, -h * 0.34); d.bezierCurveTo(W, -h * 0.66, m + W * 0.2, -h * 0.84, m, -h); d.quadraticCurveTo(0, -h + dip * 2, -m, -h);
   g.lineJoin = "round"; g.strokeStyle = "#4a1a28"; g.lineWidth = 4; g.stroke(d); g.save(); g.clip(d); g.drawImage(quilt(), -58, -128, 116, 136); g.fillStyle = "rgba(24,8,24,0.26)"; g.beginPath(); g.ellipse(W * 0.5, -h * 0.4, W * 1.25, h * 0.75, 0, 0, TAU); g.rect(-W * 2, -h - 20, W * 4, h + 40); g.fill("evenodd"); g.fillStyle = "rgba(255,255,255,0.17)"; g.beginPath(); g.ellipse(W * 0.34, -h * 0.5, W * 0.24, h * 0.2, -0.3, 0, TAU); g.fill();
   if (tie) { g.strokeStyle = "rgba(40,10,24,0.5)"; g.lineWidth = 2.4; g.beginPath(); for (const x of [-1, -0.35, 0.35, 1]) { g.moveTo(x * m * 0.7, -h + 1); g.quadraticCurveTo(x * m * 1.4, -h * 0.84, x * W * 0.62, -h * 0.7); } g.stroke(); } g.restore();

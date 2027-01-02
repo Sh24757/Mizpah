@@ -14,7 +14,7 @@ import { mendOf } from "./pulis.js?v=1798852592";
 import { wrathOf, wrathMv, wrathAura } from "./yangu.js?v=1798852592";
 import { skinOf } from "./skins.js?v=1798852592";
 import { sackAway, sackHop, sackStep } from "./winter-fx.js?v=1798852592";
-import { sledPose } from "./winter-sled.js?v=1798852592";
+import { candyPose } from "./winter-candy-fx.js?v=1798852592"; /* 喜灵的「糖霜」 */
 import { lambPose, lambMend } from "./winter-lamb-fx.js?v=1798852592"; /* 普利斯的「暖绒」 */
 import { deerPose, deerTrail } from "./winter-deer-fx.js?v=1798852592"; /* 藤希的「鹿铃」 */
 import { joyOf, dir8, HOLD_T, RAGS, WRAP_KEEP, WRAP_IN, drawCane, caneHead, drawWrap, drawBlink, drawBurst, drawLaugh, drawAimSpot, drawPops, popTick } from "./xiling.js?v=1798852592";
@@ -1107,12 +1107,12 @@ function joyKit(char, A) {
     const P = A.P(); let d = held(); const own = !!d;
     if (!d) { const m = A.aimed(), T = m ? null : A.nearFoe(700, true); d = [m && Math.abs(m[0]) > 0.2 ? -Math.sign(m[0]) : T ? Math.sign(P.x - T.x) || -P.face : -P.face, 0]; } /* 没按方向：拖着瞄就往反方向，不然离最近的怪远一点 */
     A.flush(); const a = here(), q = reach(d, D.blink, own); plant(a, D.caneT); J.cd = A.cd(D.caneCd); J.hold = HOLD_T; put(q); trail(a, q); look();
-    P.inv = Math.max(P.inv, 0.2); sfx.joy("blink"); moved(); A.B().heavy({ force: true, x: a.x, y: a.y });
+    P.inv = Math.max(P.inv, 0.2); J.hv = (J.hv || 0) + 1; sfx.joy("blink"); moved(); A.B().heavy({ force: true, x: a.x, y: a.y });
   }
   function swap() { /* 换位：人和拐杖对调，下一下普攻两颗光球 */
     const P = A.P(), c = J.cane; A.flush(); const a = here(), to = { x: c.x, y: c.y, ground: !c.air };
     c.swaps--; Object.assign(c, { x: a.x, y: a.y, face: a.face, air: !a.ground, t: Math.min(c.t, c.T - 2) }); put(to); trail(a, to); look(); /* 换完至少还插两秒 */
-    J.two = D.twoT; J.hold = HOLD_T; P.inv = Math.max(P.inv, 0.2); sfx.joy("swap"); A.text(P.x, P.y - 118, A.m().j_two ? "换位 · 下一下三颗" : "换位 · 下一下两颗", COL); moved(); A.B().heavy({ force: true });
+    J.two = D.twoT; J.hold = HOLD_T; P.inv = Math.max(P.inv, 0.2); J.hv = (J.hv || 0) + 1; sfx.joy("swap"); A.text(P.x, P.y - 118, A.m().j_two ? "换位 · 下一下三颗" : "换位 · 下一下两颗", COL); moved(); A.B().heavy({ force: true });
   }
   function laugh(f, sec) { /* 笑得停下来；首领笑不停，只会慢一阵 */
     if (f.st === "dead" || f.type === "feast") return; A.B().stun(f, sec); f.dizT = 0; f.laughT = Math.max(f.laughT || 0, sec); f.laughN = f.laughN || Math.random() * 9;
@@ -1145,7 +1145,8 @@ function joyKit(char, A) {
     ready() { J.cd = 0; },
     haste: () => (J.quick > 0 ? 2 / 3 : 1), /* 天赋·乐此不疲 */
     wrapped: () => !!J.wrap && J.wrap.t < 0.52 && skinOf(char) === "winter", /* 「糖霜」：袋子装人的时候人不闪 */
-    rig: () => ({ bare: !!J.cane, sack: sackAway(J.wrap), pose: sledPose(A.P()) }), /* sack：「糖霜」背上的袋子正忙着装人；pose：坐在雪橇上 */
+    rig: () => { const P = A.P(), on = !!P._sled; return { bare: !!J.cane, sack: sackAway(J.wrap), candy: on ? P.candyfx : null, pose: on ? candyPose(P) : null }; }, /* sack：「糖霜」背上的袋子正忙着装人；pose：「糖霜」自己的姿势 */
+    candy: () => ({ hv: J.hv || 0, ul: J.ul || 0, cane: !!J.cane, near: A.near(), boss: A.lord(), won: A.cleared() }), /* 皮肤「糖霜」要看的：留杖、换位几次，大招几次 */
     arrow() { /* 普攻丢几颗、光球什么样 */
       const m = A.m(); let n = 1; if (J.two > 0) { n = m.j_two ? 3 : 2; J.two = 0; } else if (m.j_two && ++J.nth % 4 === 0) n = 2;
       return { n, x: { orb: true, flat: true, spd: 880, r: 18, hop: D.hop, hopK: D.hopK, hopR: D.hopR } };
@@ -1160,7 +1161,7 @@ function joyKit(char, A) {
     release() { /* 哄堂大笑 */
       const P = A.P(), S = A.S(), q = aiming().to, a = here(), m = A.m(), sec = D.laugh * (m.j_laugh ? 1.5 : 1); J.aim = null;
       plant(a, D.caneT); J.cd = Math.max(J.cd, 0.4); put(q); trail(a, q); P.en -= 100; P.ultAt = P.anim; P.inv = Math.max(P.inv, 0.6);
-      S.flash = 0.2; S.shake = Math.max(S.shake, 9); sfx.skill(char.id); sfx.joy("laugh");
+      S.flash = 0.2; S.shake = Math.max(S.shake, 9); sfx.skill(char.id); sfx.joy("laugh"); J.ul = (J.ul || 0) + 1;
       J.rings.push({ x: P.x, y: P.y - 46, R: D.laughR, t: 0, T: 0.6 }); A.burst(P.x, P.y - 46, COL, 30, 320, 0);
       const L = inRing(P); for (const f of L) { hit(f, A.ATK() * D.ult, { heavy: true, cc: false, dir: Math.sign(f.x - P.x) || P.face }); laugh(f, sec); }
       S.shots = S.shots.filter((s) => Math.hypot(s.x - P.x, s.y - (P.y - 46)) > D.laughR); /* 圈里飞着的弹也没了 */
