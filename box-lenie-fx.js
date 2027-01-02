@@ -15,7 +15,7 @@ const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, ab
 export const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
 /* 两套颜色：自己的，对手的。每样 [面, 亮, 暗]。card 纸箱，foil 银纸，cape 床单披风，plume 红缨，tape 胶带，pj 睡衣；y o r b g w p 是那几支蜡笔 */
-const MINE = { id: "a", card: ["#cf9c5e", "#eec78c", "#99683a"], foil: ["#dbe5ee", "#ffffff", "#97a6b8"], cape: ["#a8323e", "#d8635c", "#701f2c"], dotc: "#f0cfa4", plume: ["#e5493f", "#ff8f70", "#a42a30"], tape: ["#f4ead0", "#ffffff", "#cdbb92"], tape2: "#7cc4ee", pj: ["#dfe6ee", "#7e9fc4", "#a8b8cc"], pants: "#7e9fc4", boot: "#a9743f", hair: ["#cbc4b6", "#f4eee0", "#958d80"], line: "#1b1526", rim: "#ffe9bd",
+const MINE = { id: "a", card: ["#d8ab72", "#f0d09c", "#a97b48"], foil: ["#dbe5ee", "#ffffff", "#97a6b8"], cape: ["#a8323e", "#d8635c", "#701f2c"], dotc: "#f0cfa4", plume: ["#e5493f", "#ff8f70", "#a42a30"], tape: ["#f4ead0", "#ffffff", "#cdbb92"], tape2: "#7cc4ee", pj: ["#dfe6ee", "#7e9fc4", "#a8b8cc"], pants: "#7e9fc4", boot: "#a9743f", hair: ["#cbc4b6", "#f4eee0", "#958d80"], line: "#1b1526", rim: "#ffe9bd",
   y: "#ffd94a", o: "#ff9a3c", r: "#ff4f45", b: "#58bbff", g: "#74e070", w: "#fff8e8", p: "#ff93bd" };
 const FOE = { id: "b", card: ["#9a94b4", "#cbc6e0", "#625c80"], foil: ["#a9aecb", "#e4e8fb", "#686c90"], cape: ["#47379a", "#7a68cc", "#2b2062"], dotc: "#a99be6", plume: ["#35c4c4", "#9af0ea", "#1d7c86"], tape: ["#e2dcf6", "#ffffff", "#a79fc8"], tape2: "#f08ac8", pj: ["#b9b2d6", "#554c86", "#8a82b0"], pants: "#554c86", boot: "#5a5478", hair: ["#6a6190", "#aaa0d4", "#413a60"], line: "#120e20", rim: "#cfc6f2",
   y: "#c9a0ff", o: "#ff7ac0", r: "#ff5a8a", b: "#56e0e0", g: "#8fb4ff", w: "#f1ecff", p: "#9df0e0" };

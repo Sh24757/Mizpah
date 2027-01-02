@@ -11,8 +11,8 @@ import { palOf, pic, P2, stroke, arcPts, rnd } from "./box-lenie-fx.js?v=1798874
 const PI = Math.PI, D = PI / 2, TAU = PI * 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 let S = { P: palOf(null), an: 0, a: null, down: false, ready: false }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */
 const part = (d) => P2(d), clipTo = (g, d, f) => { g.save(); g.clip(part(d)); f(); g.restore(); };
-/* 纸板：一块平面，边上一圈深线，里头几条瓦楞的细纹 */
-const board = (g, P, d, c = P.card[0], ribs) => { g.lineJoin = "round"; line(g, P.line, 2.6, d); fill(g, c, d); if (ribs) clipTo(g, d, () => line(g, P.card[2], 0.7, ribs)); };
+/* 纸板：一整块平的，边上一圈深线。别往上画密密的竖条，一画就成木桶了；要像纸箱，靠折下来的箱盖、胶带、印着的箭头 */
+const board = (g, P, d, c = P.card[0]) => { g.lineJoin = "round"; line(g, P.line, 2.6, d); fill(g, c, d); };
 /* 一条胶带：从 (x0,y0) 贴到 (x1,y1)，两头是撕开的锯齿 */
 const tape = (g, P, x0, y0, x1, y1, w = 3.6) => { const a = Math.atan2(y1 - y0, x1 - x0), l = Math.hypot(x1 - x0, y1 - y0); g.save(); g.translate(x0, y0); g.rotate(a); g.fillStyle = P.tape2; g.beginPath(); g.moveTo(0, -w / 2); g.lineTo(l, -w / 2); g.lineTo(l - 1.2, -w / 6); g.lineTo(l, w / 6); g.lineTo(l - 1, w / 2); g.lineTo(0, w / 2); g.lineTo(1.2, w / 6); g.lineTo(0, -w / 6); g.fill(); g.fillStyle = "rgba(255,255,255,0.5)"; g.fillRect(1.4, -w / 2 + 0.5, l - 2.8, 0.9); g.restore(); };
 
@@ -39,12 +39,13 @@ function visage(g, C, P) {
   if (ouch) line(g, lip, 0.95, "M5.9 -59.6L7 -60.6L8.1 -59.6L9.3 -60.6"); else if (wow) { g.fillStyle = "#5c2024"; g.beginPath(); g.ellipse(8.6, -59.9, 1.1, 1.4, 0, 0, 7); g.fill(); } else if (act || mood === "shout") open(2.3, 2.9, true); else if (happy || mood === "smile") { open(2.7, 2.2, false); line(g, "#ffffff", 0.8, "M6.4 -60.5L9.6 -60.9"); } else if (mood === "tongue") { line(g, lip, 0.95, "M6.1 -60.4Q7.9 -59.6 9.6 -60.7"); g.fillStyle = "#e5707a"; g.beginPath(); g.ellipse(8.7, -59.3, 1, 1.3, -0.3, 0, 7); g.fill(); } else if (mood === "pout") line(g, lip, 1.05, "M6.6 -59.6Q8 -61 9.5 -59.9"); else if (mood === "doze") { g.fillStyle = "#5c2024"; g.beginPath(); g.ellipse(8.3, -59.9, 1.2, 0.9, 0, 0, 7); g.fill(); } else line(g, lip, 0.95, mood === "focus" || mood === "stern" ? "M6.5 -60.1L9.6 -60.4" : "M6.1 -60.5Q8 -59.3 9.8 -60.9");
 }
 
-/* ---------- 头盔：一只倒扣的小纸箱 ---------- 中心在 (0, 0)，正面朝右；插缨子的地方在 (-1, -11.5) */
+/* ---------- 头盔：一只倒扣的小纸箱 ---------- 跟人一样是侧面：看到的这一整块是箱子的侧面，正面在右边那条边上。中心在 (0, 0)；插缨子的地方在 (-1, -11.5) */
 const helmPic = (P) => pic("bhelm" + P.id, 40, 36, 5, (g) => {
-  g.translate(20, 18); const side = "M-13 -8.6L-2.6 -10.6L-2.8 10.8L-12 9.2Z", front = "M-2.6 -10.6L13 -9L12.4 10.2L-2.8 10.8Z", top = "M-13 -8.6L-4.6 -12.6L11.4 -11.4L13 -9L-2.6 -10.6Z";
-  for (const d of [side, front, top]) line(g, P.line, 3, d); fill(g, P.card[2], side); fill(g, P.card[0], front); fill(g, P.card[1], top); clipTo(g, side, () => line(g, P.line, 0.5, "M-10.6 -10L-9.8 10M-8 -10L-7.4 11M-5.4 -11L-5 11")); clipTo(g, front, () => line(g, P.card[2], 0.6, "M0 -11L0 11M3 -11L3 11M6 -11L6 11M9 -11L9 11M12 -11L12 11"));
-  line(g, P.line, 1.1, "M-2.7 -10.6L-2.8 10.8M-13 -8.6L-2.6 -10.6L13 -9"); g.fillStyle = P.line; g.beginPath(); g.moveTo(-7.4, -2.6); g.lineTo(-2.7, -3.4); g.lineTo(12.6, -3); g.lineTo(12.6, 0.9); g.lineTo(-2.7, 1); g.lineTo(-7.2, 0.8); g.fill(); g.fillRect(4.4, 0.4, 1.8, 7.8); for (const x of [0.6, 8.6]) for (const y of [4, 7]) dot(g, P.line, x + 0.2, y, 0.85); /* 眼缝、鼻梁那道口子、透气的洞：照着塞连斯的头盔剪的 */
-  fill(g, "#fff3dc", "M1 -2.9L12.5 -2.6L12.5 -2.1L1 -2.4Z"); tape(g, P, -6, -6.6, 1.6, -7.6, 3.4); stroke(g, P, P.y, 1.6, [[8.6, -8.4], [8.6, -4.6]], 1, { edge: 0, j: 0.2 }); stroke(g, P, P.y, 1.6, [[6.8, -6.5], [10.6, -6.6]], 1, { edge: 0, j: 0.2 }); /* 胶带；额头上拿蜡笔画的十字 */
+  g.translate(20, 18); const side = "M-12.4 -9.8L12.2 -10.8L13 10.2L-11.8 10.2Z", flap = "M-11.8 9.6L-3.4 9.9L-6.4 14.8L-15.4 13.4Z"; /* 后面那片箱盖没折进去，翘在脖子后头 */
+  board(g, P, flap, P.card[2]); board(g, P, side); clipTo(g, side, () => { g.fillStyle = P.card[1]; g.fillRect(-14, -12, 28, 3.4); g.fillStyle = shade(P.card[0], P.card[2], 0.34); g.fillRect(-14, 7.6, 28, 4); });
+  fill(g, P.line, "M13.4 -3.9L2.6 -3.6L0.6 -1.6L2.6 0.5L13.6 0.5Z"); line(g, P.card[1], 0.8, "M2.8 1.3L12.6 1.3"); for (const [x, y] of [[5.4, 4.2], [9.2, 4.2], [7.3, 6.7]]) dot(g, P.line, x, y, 0.9); /* 眼缝开在前头，透气的洞 */
+  { const ink = shade(P.card[2], P.line, 0.3); line(g, ink, 1.4, "M-8.4 -2.4V3.4M-4.6 -2.4V3.4M-10 -4.2H-3"); fill(g, ink, "M-10.3 2.4L-8.4 6L-6.5 2.4ZM-6.5 2.4L-4.6 6L-2.7 2.4Z"); } /* 「这面朝上」：箱子是倒着扣的，箭头也朝下 */
+  tape(g, P, -4.4, -11.6, -4.1, -4.4, 3.6); line(g, P.r, 1.5, "M6.8 -9.4L7.1 -5.2M4.6 -7.2L9.4 -7.5"); /* 胶带从顶上贴下来；蜡笔画的十字 */
 });
 /* k 0 推在头顶往后仰，1 盖住脸。缨子是一把红皱纹纸 */
 const helmAt = (k) => [lerp(-9.6, 3.4, k), lerp(-82.6, -68.6, k) - 4 * sin(PI * k), lerp(-0.86, 0.05, k), lerp(0.8, 1, k)]; /* 推着的时候小一点、往后脑勺靠，前面一大把乱发都露着 */
@@ -52,28 +53,30 @@ function helmet(g, A, P, k, jolt) { const [x, y, r, z] = helmAt(k), w = sin(S.an
   const u = -D - 0.62 + 0.55 * (1 - k) - 0.5 * A.run + 0.1 * sin(S.an * 3), px = -2, py = -11; for (const [da, l, w0, w1, c, ph] of [[-0.62, 17, 5, 5.4, 2, 0.9], [0.42, 15, 4.6, 5, 2, 0.3], [-0.14, 20, 6, 6.6, 0, 0]]) { strand(g, A, P.line, [px, py + 1], u + da, l + 1.2, w0 + 2, w1 + 2.2, { wave: 0.16, curl: -1.1, ph, hem: "rag", n: 3 }); strand(g, A, P.plume[c], [px, py + 1], u + da, l, w0, w1, { wave: 0.16, curl: -1.1, ph, hem: "rag", n: 3, ...(c ? null : { folds: null }) }); } strand(g, A, P.plume[1], [px + 0.6, py], u, 14, 2, 1.4, { wave: 0.16, curl: -1.1 });
   g.drawImage(helmPic(P), -20, -18, 40, 36); g.restore(); }
 
-/* ---------- 胸口的纸箱 ---------- 坐标就是身体的，图的左上角在 (-18, -62) */
-const BOX = "M-12.6 -27.4L-11.8 -56.4L12.4 -56.8L13.8 -27Z", STAR = (() => { const L = []; for (let i = 0; i <= 10; i++) { const b = i * PI / 5 - D, r = i % 2 ? 3.1 : 6.9; L.push([4 + cos(b) * r, -41.4 + sin(b) * r]); } return L; })();
+/* ---------- 身上的纸箱 ---------- 人是侧着站的，看到的是箱子的一个侧面，只有这一块，别再画出第二面来。正面朝右，就是右边那条边。坐标就是身体的，图的左上角在 (-18, -62) */
+const BOX = "M-11.8 -27.2L-11.2 -56.2L12 -56.6L12.8 -27Z", STAR = (() => { const L = []; for (let i = 0; i <= 10; i++) { const b = i * PI / 5 - D, r = i % 2 ? 2.3 : 5.2; L.push([5.6 + cos(b) * r, -39.6 + sin(b) * r]); } return L; })();
 const boxPic = (P) => pic("bbox" + P.id, 38, 40, 5, (g) => {
-  g.translate(18, 62); board(g, P, BOX, P.card[0]); clipTo(g, BOX, () => { g.fillStyle = P.card[2]; g.fillRect(-16, -60, 10.4, 36); line(g, shade(P.card[0], P.card[2], 0.5), 0.6, "M-1.6 -58L-1.4 -26M1.8 -58L2 -26M5.2 -58L5.4 -26M8.6 -58L8.8 -26M12 -58L12.2 -26"); g.fillStyle = P.card[1]; g.fillRect(-16, -58, 32, 2.6); }); line(g, P.line, 1.1, "M-5.6 -56.4L-5.4 -27.2");
-  tape(g, P, -12.4, -33.6, 13.8, -32.8, 4.2); tape(g, P, 9.2, -57, 9.9, -48.6, 3.2); line(g, P.line, 0.9, "M-9.6 -48.6h2.6M-9.6 -45.6h2.6M-9.6 -42.6h2.6"); /* 腰上缠一圈胶带，侧面印着原来箱子上的字 */
+  const dk = shade(P.card[0], P.card[2], 0.34), ink = shade(P.card[2], P.line, 0.3); g.translate(18, 62); board(g, P, BOX); clipTo(g, BOX, () => { g.fillStyle = dk; g.fillRect(-16, -60, 5.6, 36); g.fillStyle = P.card[1]; g.fillRect(-16, -28.9, 32, 3); line(g, P.card[2], 0.6, "M-13 -28.9H14"); });
+  const top = "M-11.2 -56.2L12 -56.6L10.8 -49.2L-9.8 -48.8Z"; line(g, dk, 2, "M-10 -47.6L10.8 -48"); line(g, P.line, 1.8, top); fill(g, P.card[1], top); /* 上面那片箱盖朝外折下来，底下压着一道影子 */
+  line(g, ink, 1.5, "M-8 -36.4V-42M-4.2 -36.4V-42"); fill(g, ink, "M-9.9 -41.4L-8 -45L-6.1 -41.4ZM-6.1 -41.4L-4.2 -45L-2.3 -41.4Z"); line(g, ink, 1.1, "M-9.6 -34.8H-2.6"); /* 印着的「这面朝上」 */
+  g.lineJoin = "round"; fill(g, P.y, "M" + STAR.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L") + "Z"); line(g, P.r, 1.2, "M" + STAR.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L") + "Z"); /* 蜡笔画的星星，是徽记 */
+  tape(g, P, -11.8, -31.7, 13, -31.4, 3.6); /* 腰上缠一圈胶带 */
 });
-/* 正面那片箱盖：f 0 贴着，1 弹开。合页在上沿，弹开时往上掀、露出里头的睡衣 */
+/* 正面那片箱盖：侧着看就是右边一片薄薄的纸板，合页在上头。f 0 贴着，1 往前掀开翘起来，露出里头鼓着的睡衣 */
 function lid(g, P, f) {
-  const x0 = -3.8, x1 = 11.8, y0 = -51.4, y1 = -34.9; if (f > 0.03) { fill(g, P.line, `M${x0} ${y0}H${x1}V${y1}H${x0}Z`); fill(g, P.pj[0], `M${x0 + 1.2} ${y0 + 1}H${x1 - 1.2}V${y1 - 1}H${x0 + 1.2}Z`); line(g, P.pj[1], 1.7, `M${x0 + 3.6} ${y0 + 1}V${y1 - 1}M${x0 + 7.8} ${y0 + 1}V${y1 - 1}M${x0 + 12} ${y0 + 1}V${y1 - 1}`); }
-  const c = cos(f * 2.5), h = (y1 - y0) * c, sk = 7 * sin(f * 2.5); const d = [[x0, y0], [x1, y0], [x1 + sk, y0 + h], [x0 + sk, y0 + h]], poly = (q) => { g.beginPath(); q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); };
-  poly(d); g.strokeStyle = P.line; g.lineWidth = 2; g.stroke(); g.fillStyle = c > 0 ? shade(P.card[0], P.card[1], 0.34) : P.card[2]; g.fill(); if (c < 0) { g.strokeStyle = P.line; g.lineWidth = 0.6; g.globalAlpha *= 0.6; g.beginPath(); for (const u of [0.25, 0.5, 0.75]) { g.moveTo(lerp(x0, x1, u), y0); g.lineTo(lerp(x0, x1, u) + sk, y0 + h); } g.stroke(); g.globalAlpha /= 0.6; return; }
-  g.save(); g.transform(1, 0, sk / 16.5, c, -y0 * sk / 16.5, y0 - y0 * c); g.drawImage(starPic(P), -6, -52, 20, 20); if (f < 0.03) { tape(g, P, -6.4, -36.2, -0.6, -36.6, 3); tape(g, P, 9, -36, 14, -35.4, 3); } g.restore();
+  const x = 12.1, y = -51.6, l = 17; if (f > 0.03) { const d = `M${x - 1.6} ${y + 1}Q${x + 5.4} ${y + 9} ${x - 1} ${y + l}Z`; line(g, P.line, 2.4, d); fill(g, P.pj[0], d); clipTo(g, d, () => line(g, P.pj[1], 1.3, `M${x - 2} ${y + 5}h8M${x - 2} ${y + 9}h8M${x - 2} ${y + 13}h8`)); }
+  g.save(); g.translate(x, y); g.rotate(-1.8 * f); g.lineCap = "butt"; g.fillStyle = P.line; g.fillRect(-1.1, -1, 4, l + 2); g.fillStyle = P.card[1]; g.fillRect(0, 0, 1.9, l); g.fillStyle = P.card[2]; g.fillRect(0, 0, 0.6, l); if (f > 0.03) tape(g, P, 1, l - 1.6, 1.4 + 1.6 * sin(S.an * 11), l + 4.6, 3.2); g.restore(); g.lineCap = "round";
+  if (f < 0.03) tape(g, P, 6.8, -37, 14.4, -37.2, 3.2);
 }
-const starPic = (P) => pic("bstar" + P.id, 20, 20, 6, (g) => { g.translate(6, 52); g.lineJoin = "round"; fill(g, P.y, "M" + STAR.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L") + "Z"); stroke(g, P, P.r, 1.7, STAR, 1, { edge: 0.3, j: 0.5 }); stroke(g, P, P.w, 1, [[1.6, -42], [5, -44]], 0.8, { edge: 0, j: 0.2, twice: false }); });
 
-/* ---------- 锅盖 ---------- 扣在前面那个肩膀上，中心 (0, 0) */
-const lidPic = (P) => pic("bpot" + P.id, 26, 26, 5, (g) => { g.translate(13, 13); const F = P.foil; dot(g, P.line, 0, 0, 10.2); dot(g, F[2], 0, 0, 9); dot(g, F[0], -0.5, -0.6, 7.7); g.strokeStyle = F[2]; g.lineWidth = 1; for (const r of [5.6, 3.9]) { g.beginPath(); g.arc(-0.3, -0.4, r, 0, TAU); g.stroke(); } g.strokeStyle = F[1]; g.lineWidth = 1.6; g.beginPath(); g.arc(-0.5, -0.6, 6.7, 3.5, 4.9); g.stroke(); g.fillStyle = F[1]; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(-0.5, -0.6); g.arc(-0.5, -0.6, 7.6, 3.7, 4.2); g.fill(); g.globalAlpha = 1; dot(g, P.line, 0, 0, 3.3); dot(g, P.r, 0, 0, 2.3); dot(g, "#ffffff", -0.7, -0.8, 0.7); });
+/* ---------- 锅盖 ---------- 扣在靠外的肩膀上，胳膊从底下伸出来。(0, 0) 是肩关节 */
+const lidPic = (P) => pic("bpot" + P.id, 30, 24, 5, (g) => { g.translate(15, 15); const F = P.foil, d = "M-9.4 1.6C-9.6 -5.4 -5.2 -8.8 0 -8.8C5.2 -8.8 9.6 -5.4 9.4 1.6Z"; g.lineJoin = "round"; line(g, P.line, 2.6, d); fill(g, F[0], d); clipTo(g, d, () => { fill(g, F[2], "M3.4 -9Q9 -4 7 2L10 2L10 -9Z"); line(g, F[1], 1.7, "M-6.8 -0.6C-6.8 -4 -4.8 -6 -2.2 -6.9"); line(g, F[2], 0.8, "M-5 1.4C-4.6 -2.6 -2.6 -4 0 -4C2.8 -4 4.8 -2.4 5 1.4"); });
+  g.fillStyle = P.line; g.beginPath(); g.roundRect(-11.4, 0, 22.8, 4.8, 2.4); g.fill(); g.fillStyle = F[2]; g.beginPath(); g.roundRect(-10.2, 1.1, 20.4, 2.6, 1.3); g.fill(); g.fillStyle = F[1]; g.fillRect(-8.6, 1.4, 11, 0.9); dot(g, P.line, 0, -6.6, 3.2); dot(g, P.r, 0, -6.6, 2.2); dot(g, "#ffffff", -0.7, -7.3, 0.65); }); /* 圆顶，一圈边，顶上一个红捏手 */
 
 /* ---------- 大剑 ----------
    手在 y=15.5，往 +y 是剑尖。两截：下面那截是硬的，上面那截（TIP 以上）会弯 */
 const TIP = 43; const swordPic = (P, L) => pic("bsword" + P.id + L, 24, L + 6, 5, (g) => {
-  g.translate(12, 2); const d = `M-6.2 22L-6.8 ${L - 9}L0.4 ${L}L7 ${L - 9}L6.2 22Z`, n = `M-4.6 22.6L-5 ${L - 13}L-2.4 ${L - 11.4}L-0.6 ${L - 14}L1.8 ${L - 11}L5.2 ${L - 13.4}L4.6 22.6Z`; g.lineJoin = "round"; line(g, P.line, 2.8, d); fill(g, P.card[0], d); clipTo(g, d, () => line(g, P.card[2], 0.7, `M-3 ${L - 12}L-3 ${L}M0 ${L - 12}L0 ${L}M3 ${L - 12}L3 ${L}`)); fill(g, P.foil[0], n); /* 银纸只贴到剑尖前面一点，磨破了 */
+  g.translate(12, 2); const d = `M-6.2 22L-6.8 ${L - 9}L0.4 ${L}L7 ${L - 9}L6.2 22Z`, n = `M-4.6 22.6L-5 ${L - 13}L-2.4 ${L - 11.4}L-0.6 ${L - 14}L1.8 ${L - 11}L5.2 ${L - 13.4}L4.6 22.6Z`; g.lineJoin = "round"; line(g, P.line, 2.8, d); fill(g, P.card[0], d); clipTo(g, d, () => { g.fillStyle = P.card[1]; g.fillRect(-9, 18, 3.6, L); }); fill(g, P.foil[0], n); /* 银纸只贴到剑尖前面一点，磨破了 */
   clipTo(g, n, () => { for (let i = 0; i < 26; i++) { const x = rnd(i, 1) * 11 - 5.5, y = 22 + rnd(i, 2) * (L - 34), s = 2 + 3 * rnd(i, 3); g.fillStyle = [P.foil[1], P.foil[2], P.foil[1], P.foil[0]][i % 4]; g.globalAlpha = 0.75; g.beginPath(); g.moveTo(x - s, y); g.lineTo(x + s * 0.3, y - s * 0.8); g.lineTo(x + s * 0.8, y + s * 0.7); g.fill(); } g.globalAlpha = 1; line(g, P.foil[2], 0.8, `M0.2 23L0.4 ${L - 12}`); }); line(g, P.foil[1], 1, `M-4 24L-4.4 ${L - 15}`);
 });
 const hiltPic = (P) => pic("bhilt" + P.id, 30, 26, 5, (g) => { g.translate(15, 0); g.lineJoin = "round"; board(g, P, "M-2.4 7.4H2.4V20H-2.4Z", P.tape[0]); line(g, P.r, 1.2, "M-2.4 10L2.4 11.4M-2.4 13L2.4 14.4M-2.4 16L2.4 17.4"); board(g, P, "M-10.6 18.8L10.6 18.2L10.8 22.8L-10.4 23.4Z", P.card[0]); tape(g, P, -7.6, 18.4, -6.8, 24, 3.4); tape(g, P, 6.6, 17.8, 7.2, 23.4, 3.4); dot(g, P.line, 0, 5.4, 4); dot(g, P.y, 0, 5.4, 2.9); dot(g, P.o, 0, 5.4, 1.3); }); /* 护手是一条纸板，胶带粘的；剑柄缠红线，柄头是汽水瓶盖 */
@@ -85,10 +88,13 @@ function sword(g, P, L, a) {
   g.drawImage(hiltPic(P), -15, 0, 30, 26); if (!a) return; if (a.ready) put("x", 0, 30.5, 0, 0.92 + 0.06 * sin(S.an * 6)); if (a.moon > 0) put("moon", 0.2, 41.5, D, 1.04); if (a.star > 0 && a.moon <= 0) { g.save(); g.translate(0.2, 40); g.rotate(D); { const L = star(a.star); seg(g, "#ffffff", 3, ...L); seg(g, P.id === "a" ? "#ff7a1a" : P.o, 1.5, ...L); } g.restore(); }
 }
 
+/* 床单在脖子前面一绕，木夹子夹住 */
+function collar(g) { const P = S.P; line(g, P.line, 6, "M-10 -56.6Q1 -51.6 12 -56.8"); line(g, P.cape[0], 4, "M-10 -56.6Q1 -51.6 12 -56.8"); line(g, P.cape[1], 1, "M-8 -56.6Q1 -52.8 10.6 -57.2"); g.save(); g.translate(10.6, -54); g.rotate(0.3); for (const [c, w] of [[P.line, 2.6], ["#e9c48e", 0]]) { if (w) { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(-1.9, -3.6, 3.8, 8.6); } else { g.fillStyle = c; g.fillRect(-1.9, -3.6, 3.8, 8.6); } } g.fillStyle = "#a87a44"; g.fillRect(-0.4, -3.6, 0.8, 8.6); g.fillStyle = "#8f98a8"; g.fillRect(-2.5, 0, 5, 1.5); g.restore(); }
+
 const knee = (h, a, l = 13) => [h[0] + cos(a) * l, h[1] + sin(a) * l];
 addLooks({
   "lenie-box": { th: "box",
-    leg: ["#7e9fc4", 6.2, "#a9743f", "#7cc4ee"], arm: (C) => { const P = palOf(C); return { col: P.pj[0], w: 6.6, cuff: P.card[1], quilt: P.pj[1] }; }, /* 睡衣袖子有条纹，手腕上套着一截纸筒 */
+    leg: ["#7e9fc4", 6.2, "#a9743f", "#7cc4ee"], arm: (C) => { const P = palOf(C); return { col: P.pj[0], w: 6.6, cuff: P.card[0], quilt: P.pj[1] }; }, /* 睡衣袖子有条纹，手腕上套着一截纸筒 */
     back(g, C, A) {
       const s = A.s, a = s.box || null, P = palOf(C); S = { s, P, an: A.an, a, down: s.st === "ko" || s.st === "dead", ready: a ? a.ready : !!s.glow }; this.leg = [P.pj[1], 6.4, P.card[0], P.tape2];
       const o = { hem: "wave", n: 4, wave: 0.09, folds: null }; sheetCape(g, A, P.line, 42, 28, { ...o, x0: -12, x1: 6.6, top: -57 }); sheetCape(g, A, P.cape[0], 40.6, 25.4, { ...o, x0: -10.8, x1: 5.4, top: -56, trim: [P.cape[1], 1.8], folds: [0.3, 0.66], rag: (q) => { q.fillStyle = P.dotc; for (let r = 0; r < 6; r++) for (let c = -2; c <= 2; c++) { const x = c * 7 + (r % 2) * 3.5, y = 5 + r * 7; q.beginPath(); q.arc(x, y, 1.35, 0, 7); q.fill(); } } }); /* 床单：碎点花 */
@@ -97,14 +103,14 @@ addLooks({
     skirt(g, C, A) { /* 一圈纸板甲片：三片，中间有缝 */
       const P = S.P; skirt(g, A, P.line, { len: 12.4, out: 4.2, x0: -12.6, x1: 13.8, top: -32, shade: false }); const K = skirt(g, A, P.card[2], { len: 11, out: 3.2, x0: -11.6, x1: 12.8, top: -32, shade: false }), q = (t0, t1, c, m) => { const e = [K.at(t0, 0), K.at(t1, 0), K.at(t1, 0.5), K.at(t1, 1), K.at((t0 + t1) / 2, 1), K.at(t0, 1), K.at(t0, 0.5)]; g.beginPath(); e.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = P.line; g.lineWidth = 1.2; g.stroke(); const u = K.at((t0 + t1) / 2, 0.62); if (m) { g.strokeStyle = m; g.lineWidth = 1.7; g.beginPath(); g.moveTo(u[0] - 2.2, u[1] - 2); g.lineTo(u[0], u[1] + 1.6); g.lineTo(u[0] + 2.4, u[1] - 2.4); g.stroke(); } };
       q(0, 0.32, P.card[2]); q(0.34, 0.66, P.card[0], P.b); q(0.68, 1, shade(P.card[0], P.card[1], 0.3), P.r); },
-    torso(g) { const P = S.P; g.drawImage(boxPic(P), -18, -62, 38, 40); lid(g, P, S.a ? S.a.flap : 0); },
+    torso(g, C, A) { const P = S.P; g.drawImage(boxPic(P), -18, -62, 38, 40); lid(g, P, S.a ? S.a.flap : 0); if (A.P.mid > 1) collar(g); } /* 剑搭在肩上的时候压着床单，所以床单先画 */,
     head(g, C, A) {
       const P = S.P, a = S.a, k = clamp(a ? a.helm : S.down ? 1 : 0, 0, 1), j = a ? a.jolt : 0; strand(g, A, P.line, [-8, -68], A.hair, 14, 10, 3.4, { wave: 0.2 }); strand(g, A, P.hair[2], [-8, -68], A.hair, 13, 8, 2, { wave: 0.2 }); strand(g, A, P.hair[0], [-8, -69], A.hair - 0.12, 11, 5, 1.4, { wave: 0.2, ph: 0.4 });
       g.drawImage(hairPic(P, "r"), -22, -94, 46, 40); dot(g, P.line, 2, -67, 12.1); face(g, C); visage(g, C, P); g.drawImage(hairPic(P, "t"), -22, -94, 46, 40); helmet(g, A, P, k, j);
       if (k < 0.55) { g.globalAlpha *= 1; clipTo(g, "M-7 -62L-7 -74L-8.6 -79L-4 -90L20 -92L20 -62Z", () => g.drawImage(hairPic(P, "t"), -22, -94, 46, 40)); } /* 刘海翘在头盔外面 */
-      else { fill(g, P.hair[0], "M-9 -60L-13.4 -55.6L-8.4 -56.8L-6.4 -52.6L-4 -58.4Z"); } },
-    over(g) { const P = S.P; line(g, P.line, 6, "M-10 -56.6Q1 -51.6 12 -56.8"); line(g, P.cape[0], 4, "M-10 -56.6Q1 -51.6 12 -56.8"); line(g, P.cape[1], 1, "M-8 -56.6Q1 -52.8 10.6 -57.2"); g.save(); g.translate(8.4, -53.6); g.rotate(0.3); for (const [c, w] of [[P.line, 2.6], ["#e9c48e", 0]]) { if (w) { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(-1.9, -3.6, 3.8, 8.6); } else { g.fillStyle = c; g.fillRect(-1.9, -3.6, 3.8, 8.6); } } g.fillStyle = "#a87a44"; g.fillRect(-0.4, -3.6, 0.8, 8.6); g.fillStyle = "#8f98a8"; g.fillRect(-2.5, 0, 5, 1.5); g.restore(); }, /* 床单在脖子前面一绕，木夹子夹住 */
+      else if (!(A.P.mid > 1)) { fill(g, P.hair[0], "M-9 -60L-13.4 -55.6L-8.4 -56.8L-6.4 -52.6L-4 -58.4Z"); } },
+    over(g, C, A) { if (!(A.P.mid > 1)) collar(g); },
     weapon(g, C, L) { g.shadowBlur = 0; g.shadowColor = "transparent"; sword(g, S.P, L + 2, S.a); },
-    hold(g, C, A, fh, bh) { const p = A.P; if (p.behind && !(p.hold && p.hold.plant)) { /* 剑扛在身后：剑柄和攥着它的手露在身前 */ g.save(); g.translate(fh[0], fh[1]); g.rotate(p.wpn + p.lean - D); g.translate(0, -18); g.drawImage(hiltPic(S.P), -15, 0, 30, 26); dot(g, C.skin, 0, 15.5, 3); g.restore(); } if (S.a) boxHold(g, S.a, S.P, A, fh, bh); },
-    cap(g) { g.drawImage(lidPic(S.P), -12.4, -8.6, 21, 21); } }
+    hold(g, C, A, fh, bh) { if (S.a) boxHold(g, S.a, S.P, A, fh, bh); },
+    cap(g, C, A) { g.save(); const m = A.P.mid > 1; g.translate(m ? -4.4 : -1.6, m ? 6.4 : 2.4); g.rotate(m ? 0.06 : -0.2); /* 扛着剑的时候往下让一点，剑就压在锅盖上 */ g.scale(0.84, 0.84); g.drawImage(lidPic(S.P), -15, -15, 30, 24); g.restore(); } }
 });

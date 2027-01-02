@@ -293,7 +293,7 @@ const HOLDS = new Set(["run", "jump", "dodge", "hurt", "emerge", "ko", "dead"]);
 // 平时拿武器（holds.js）：站着连腿一起摆；跑、跳只管上半身，腿照骨架自己的
 function holdPose(P, q, legs) {
   const old = legs ? null : { x: P.x, y: P.y, rot: P.rot, fl1: P.fl1, fl2: P.fl2, bl1: P.bl1, bl2: P.bl2 }, L = q.lean;
-  stance(P, q); P.wpn = near(P.wpn, -1); P.hold = q; /* 角度从前上方数起，大招起手时武器不会从背后绕一大圈 */ P.tail = q.tail; P.behind = q.behind; P.stow = q.stow; P.over = q.over;
+  stance(P, q); P.wpn = near(P.wpn, -1); P.hold = q; /* 角度从前上方数起，大招起手时武器不会从背后绕一大圈 */ P.tail = q.tail; P.behind = q.behind; P.mid = q.mid; P.stow = q.stow; P.over = q.over;
   if (old) { Object.assign(P, old); const k = q.tuck * 0.75; P.fl1 = lerp(P.fl1, D - 1.25, k); P.fl2 = lerp(P.fl2, D + 0.95, k); P.bl1 = lerp(P.bl1, D - 0.35, k); P.bl2 = lerp(P.bl2, D + 1.45, k); }
   if (q.pull == null) return;
   P.bow = { a: q.w - L, pull: q.pull, back: false, cant: 1 }; if (q.free) return; /* 西蒙：后手捏着弦，或者空着 */

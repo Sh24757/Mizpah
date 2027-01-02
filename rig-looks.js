@@ -417,27 +417,28 @@ export function drawLook(g, s, P, C, L, smear, px) {
     if (s.flag !== undefined && pose) { pose.pole = s.flag === "hand" ? poleAng(pose) : 0; pose.win = s.win; } /* 霍纳：手里拿的是旗还是刀 */ else if (s.win != null && pose) pose.win = s.win; /* 贝克：枪长了几成 */
     if (L.weapon) { g.shadowColor = C.glow; g.shadowBlur = s.glow ? 14 : 4; L.weapon(g, C, 18 + (ch.bladeLen || 40), pose, A.an); g.shadowBlur = 0; if (!pose || !pose.plant) dot(g, hand, 0, 15.5, 3); } else classicWeapon(g, ch, C, !!s.glow, A.an, P.tail, !!P.stow, pose); g.restore();
   };
+  const cap = () => { if (L.cap) { g.save(); g.translate(sho[0], sho[1]); g.rotate(lean + clamp(P.fa1 - D, -1.2, 1.2) * 0.35); L.cap(g, C, A); g.restore(); } };
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; if (L.whole && L.whole(g, C, A)) { g.restore(); return; } /* 整个人换一种画法（「暖绒」闪避时团成羊毛球） */
   L.back(g, C, A); inT(L.backT); if (P.behind && !P.bow) weapon();
   if (L.off && !none) L.off(g, C, A, bh, own ? P.ow + lean - 2.6 : baB, own ? P.ows : 1);
   arm(g, shoB, be, bh, sleeve, true, hand);
   if (plate && !front) (L.door ? L.door(g, bh, lean, false) : shield(g, bh, lean, C, false)); /* door：盾换一种画法（「守岁」的大门） */
   leg(g, A.hb, bk, bf, P.bl2, L.leg, true); leg(g, A.hf, fk, ff, P.fl2, L.leg);
-  L.skirt(g, C, A); inT(L.torso);
+  L.skirt(g, C, A); inT(L.torso); if (P.mid && !P.bow) { if (P.mid > 1) { arm(g, sho, fe, fh, sleeve, false, null, "up"); cap(); } weapon(); } /* mid：武器在身子前面、头后面。2 = 扛在靠外的肩上，压着肩甲和上臂，手在前头攥着柄，脸挡不着 */
   if (front && !L.door) shield(g, bh, lean, C, true);
   inH(L.head);
   if (L.under) arm(g, sho, fe, fh, sleeve, false, null, "up"); /* 上臂藏在披肩下面 */
   inT(L.over); inH(L.chin); /* chin：垂在披肩外面的长胡子 */ if (front && L.door) L.door(g, bh, lean, true); /* 大门比披肩还靠前 */
   if (smear) smear(g);
   if (P.bow) (L.bow || bow)(g, fh, P.bow, lean, C, s.glow, !!px); /* bow：弓换一种画法（「追星」的月牙弓） */
-  arm(g, sho, fe, fh, sleeve, false, P.bow || P.stow || s.bare || none ? hand : null, L.under ? "low" : null); /* 武器不在手上（背着、搭在肩后）：手掌自己画 */
+  arm(g, sho, fe, fh, sleeve, false, P.bow || P.stow || s.bare || none ? hand : null, L.under || P.mid > 1 ? "low" : null); /* 武器不在手上（背着、搭在肩后）：手掌自己画 */
   if (px && s.glow) { /* 大招攒满：像素版没有光晕，改成武器上一闪一闪的亮点 */
     const a = P.bow ? P.bow.a + lean + D : P.wpn + lean;
     for (let i = 0; i < 4; i++) { const k = (A.an * 1.6 + i * 0.37) % 1, q = go(go(fh, a, P.bow ? (i - 1.5) * 15 : 8 + ((i * 17) % 34)), -D, 3 + k * 9); if (k < 0.75) pin(g, A, q[0], q[1], 1, k < 0.35 ? 2 : 1, C.glow); }
   }
-  if (!P.bow && !P.behind && !over) weapon();
+  if (!P.bow && !P.behind && !P.mid && !over) weapon();
   if (L.hold && (!P.bow || L.bow)) L.hold(g, C, A, fh, bh);
-  if (L.cap) { g.save(); g.translate(sho[0], sho[1]); g.rotate(lean + clamp(P.fa1 - D, -1.2, 1.2) * 0.35); L.cap(g, C, A); g.restore(); }
+  if (!(P.mid > 1)) cap();
   if (over) { weapon(); arm(g, sho, fe, fh, sleeve, false, null, "low"); }
   if (P.hold && !L.yarn && (P.hold.thread || P.hold.drag)) holdFx(g, P.hold, fh, bh, go(fh, P.wpn + lean, (ch.bladeLen || 40) + 1), A.an, !!px);
   g.restore();
