@@ -22,6 +22,7 @@ import "./star-ximeng.js?v=1798876846"; /* 西蒙的「追星」 */
 import "./lava-yanxin.js?v=1798876846"; /* 岩心的「熔岩」 */
 import "./kite-beike.js?v=1798876846"; /* 贝克的「纸鸢」 */
 import "./feitie-looks.js?v=1798876846"; /* 闲材的「飞帖」 */
+import "./box-lenie.js?v=1798876846"; /* 乐尼的「纸箱骑士」 */
 import "./voyage-huona.js?v=1798876846"; /* 霍纳的「远航」 */
 import "./yuanxiao-feier.js?v=1798876846"; /* 费尔的「元宵」 */
 import "./peddler-luoyin.js?v=1798876846"; /* 洛因的「货郎」 */

@@ -40,6 +40,7 @@ export const SKIN_INFO = {
   star: { name: "追星", tag: "星夜", zoom: 0.88, desc: () => "把夜空穿在身上的西蒙：一头乱发染成夜空，越到发梢越亮，眼睛里有一点星芒，颧骨上落着两颗小星；月白短衣，披风是一整片夜空，箭筒里插的是星星，弓是一弯月牙。箭是流星，三箭连成一个小星座，第三箭最亮。跳步、二段跳都踩着星星，连着跳就踩出一串。大招好了，脚边蹲着一头星星连成的小狼；蓄力时大狼在身后一颗星一颗星亮起来，松手就追着人跑。记仇的时候，身上的星全变红，背后几颗红星就是还剩几秒。站久了，西蒙会抬手数天上的星星，数错了挠挠头；拨几下弓弦，掉几点星光；接住一颗掉下来的小星星，看一会儿再抛回去；再站下去就坐下，箭筒搁在腿边，抬头看流星。走路一步踩亮一颗星，走过就灭；跑起来披风拖出一小段星河。" },
   feitie: { name: "飞帖", tag: "驿路", zoom: 0.9, desc: () => "闲材一辈子都在替别人记事。这一回她自己做主，把密信缝进衣襟，夜里送出去。还是她那张脸、高马尾和橙色发带；紫短袍换成黛青驿差短褂，信纸色交领，腰上一叠封了火漆的信；两把短刀换成拆信的薄刃。站久了，她会按一按火漆、侧耳听巷口、把信折好，再抬头看一眼。走路有两套：贴着墙根小步走、走几步回头看，或者把信纸铺开当滑板，跑起来信拽着人。跳起来一封信折成纸鹤，把她托上天，第二跳纸鹤再扇一下。遁地时斗篷合上，换成信使；焚卷以后信纸烧起来，换成烧帖。残血时信散了、褂子撕了口，补回血就重新封上。首领来了，她把信藏进袖子蹲下去；一夜打光了，放出一群纸鹤。" },
   kite: { name: "纸鸢", tag: "风筝", zoom: 0.84, side: 10, desc: () => "守城的人在城头放起一只燕子风筝，让远处的人知道城还在。还是贝克那张脸，那条橙围巾；长枪换成了一根长竹竿，竿头系着线，线那头牵着一只燕子。横着一圈，三条彩色纸带跟着甩开；竖着一圈，燕子在竿头翻个跟头；第三下风筝吃满了风，拽着人往前冲。竿头正好打中，飞出去一只金燕子。开大招，身后立起一截纸扎的城头，风筝一只一只升上天，线放长了，竹竿也打得更远；天上还剩几只就是还有几秒，一秒断一根线。大招好了，燕子肚子上的小灯会亮。平时燕子自己飘在身后：站久了，贝克会收线放线，等一只真燕子落到线轴上歇脚，拿浆糊补风筝，再站下去就坐下来看它飞。走路时燕子慢慢跟着，跑起来越飞越高。" },
+  box: { name: "纸箱骑士", tag: "手工", zoom: 0.86, desc: () => "乐尼跟塞连斯学剑，也想要一身那样的盔甲，就拿纸箱、胶带和蜡笔给自己糊了一套。还是乐尼那张脸、那头乱发，脸上蹭着蜡笔印，贴着一块创可贴。头盔是倒扣的小纸箱，插着红皱纹纸的缨子；披风是床单，护肩是锅盖，大剑是硬纸板贴了银纸。招式全是拿蜡笔画出来的：新月斩是一弯歪歪扭扭的月亮，普通的在笑，有控制的瞪着眼、外面多描一弯。闪避留下一串蜡笔小人，二段跳踩一根弹簧；停在空中踩着蜡笔云，身边的太阳光一道一道被擦掉，擦完就放。破魔在对手脸上打一个大红叉。剑上画着月亮，是存了一记破魔斩；画着红叉，是大招好了。站着的时候，胸口的箱盖弹开了，自己拿胶带粘；给剑上画颗星星；举起剑摆架势，剑尖却软了下来。站久了就学塞连斯拄着剑站岗，站着站着睡着了。跑起来头盔会滑下来挡住眼睛。" },
   lava: { name: "熔岩", tag: "火山", zoom: 0.88, desc: () => "把一座火山穿在身上的岩心：头发、胡子是冷掉的黑石，梢上烧着红，眼里一点火光；肩甲还是那块回纹，纹路里淌着岩浆，石剑也是火山里凿出来的。越打越烫：不动如岩涨到哪，身上的裂缝就从脚往上亮到哪，满了整个人发红。强化时石剑烧成熔岩，亮的那一段就是还剩多久，砍下去地上炸开一道岩浆；砍完剑冷成黑的、冒着白汽，汽停了才能再动。恒定时岩浆冷成一层石壳，裂缝从地面往上亮，亮到顶就碎开，碎石绕着人转，那就是护盾。站久了，岩心会伸个懒腰打哈欠，冒一口热气；把石剑往地上一插，拍掉肩上的石渣；挠挠胡子，掉两颗火星；再站下去就跺开一条小地缝，盘腿坐下烤红薯。走路时石剑扛在肩上，一步一个暗红的脚印；跑起来剑拖在身后，划出一溜火星。" },
   shadow: { name: "皮影戏", tag: "灯影", zoom: 0.8, desc: () => "把那段历史演成一台戏的梅墨：书烧得掉，戏烧不掉。蓝布长衫换成一身红绿黑的彩色皮影，镂着梅花，关节有铆钉，背后连着竹签子；头发边上透着灯光，眼尾一笔红。大笔换成挑皮影的竹竿，三笔甩出三个影子：小兵、战马、大将，大将最重。记下一页，身边就多一个小皮影人，凯里、洛因、喜灵、霍纳、费尔，凑齐就是当年的起义队伍。走路有两套：一格一格地走皮影步，或者骑上皮影马，推快了就撒开蹄子跑。跳起来，幕后伸出一双大手，拿竹签把人挑上天，第二跳在半空里亮个相。重击落笔时换成大将，金盔翎子，背后四面靠旗；小皮影人一起扑出去，再回来贴在背后，灯一盏盏灭，就是增伤还剩多久。大招重写时换成军师，纶巾、长髯、羽扇；身后拉开一块亮幕，刚才挨的打倒着演一遍，幕布卷过来裹住人，变成护盾。残血时皮子裂开，漏出灯光，补回血就拿金线缝上；首领来了，躲到一块布景石头后面；一夜打光了，大伙出来鞠躬谢幕。" },
   voyage: { name: "远航", tag: "出海", zoom: 0.88, desc: () => "被赶到最远的海边以后，霍纳没认输，自己造了一条船出海。旧军大衣改成船长服，深蓝底、白翻领，木头扣子一颗不少；肩上扣着一截船头木，老师给的刻木挂在胸口当护身符。背上的旗变成船帆，刻一道就升一格，五道满帆，挨打掉一道就落一格。军刀带出浪：斜劈一个浪头，平抹一排浪，直刺冲出一个船头，最重。插旗是把桅杆插进地里，脚下铺开一圈甲板，那一圈就是他的地盘，护盾是裹在身边的船舷。大招时一条大船从身后破浪开出来，把身边的人冲开；然后灯塔的光跟着他，脚边六盏灯一盏盏灭，全灭就是时间到。" },
@@ -63,7 +64,7 @@ export const SKIN_INFO = {
 export const TIERS = { limited: { name: "限定", col: "#ff8d7a" }, prized: { name: "藏品", col: "#f3d27a" }, rare: { name: "稀有", col: "#8fb8f2" }, fine: { name: "精良", col: "#8fd6a8" }, plain: { name: "普通", col: "#b9b3d0" } };
 const SKIN_TIER = {
   yuanxiao: "limited", peddler: "limited", shadow: "limited", winter: "limited", deer: "limited", feitie: "limited",
-  koi: "prized", star: "prized", lava: "prized", kite: "prized", harvest: "prized",
+  koi: "prized", star: "prized", lava: "prized", kite: "prized", harvest: "prized", box: "prized",
   bloom: "rare", thief: "rare", voyage: "rare", parade: "rare", ram: "rare", lamb: "rare", aurora: "rare", firework: "rare", wick: "rare",
   hare: "fine",
   pixel: "plain", smooth: "plain", classic: "plain"
@@ -86,7 +87,7 @@ export const SERIES = [
   { id: "winter", name: "冬日", col: "#9cc3ee", say: "下雪天出门的一身：毛线帽、兔耳朵、雪橇、极光。", skins: ["winter", "hare", "aurora", "deer"] },
   { id: "newyear", name: "新春", col: "#ff8d7a", say: "从跨年夜到正月十五：放烟花、守岁、拜年、提灯。", skins: ["firework", "ram", "parade", "lamb", "yuanxiao"] },
   { id: "night", name: "长夜灯火", col: "#f3d27a", say: "天黑了才好看：一盏灯、一片星、一台皮影，还有个夜里偷东西的。", skins: ["wick", "star", "shadow", "thief"] },
-  { id: "folk", name: "人间烟火", col: "#e6a878", say: "放下兵器去过日子：挑担卖货、上城头放风筝、造船出海、下地割麦。", skins: ["peddler", "kite", "voyage", "harvest"] },
+  { id: "folk", name: "人间烟火", col: "#e6a878", say: "放下兵器去过日子：挑担卖货、上城头放风筝、造船出海、下地割麦、拿纸箱糊盔甲。", skins: ["peddler", "kite", "voyage", "harvest", "box"] },
   { id: "wild", name: "山野", col: "#8fd6a8", say: "山里水里长出来的：野花、荷塘、火山。", skins: ["bloom", "koi", "lava"] },
   { id: "post", name: "驿路", col: "#7aa8a4", say: "路上来往的：驿站、密信、夜路，还有送信的人。", skins: ["feitie"] }
 ];
@@ -130,7 +131,7 @@ export function allSkinsFor(c, all) {
   if (c?.id === "ximeng") choices.push("king", "star"); /* star：「追星」，样子在 star-ximeng.js，特效在 star-ximeng-fx.js */
   if (c?.id === "xiling") choices.push("winter"); /* 冬天的皮肤，样子在 winter-looks.js */
   if (c?.id === "xiancai") choices.push("hare", "feitie"); /* 雪兔在 winter-hare.js；飞帖在 feitie-looks.js、feitie-fx.js */
-  if (c?.id === "lenie") choices.push("aurora"); /* 样子在 winter-aurora.js，特效在 winter-aurora-fx.js */
+  if (c?.id === "lenie") choices.push("aurora", "box"); /* aurora：「极光」，样子在 winter-aurora.js，特效在 winter-aurora-fx.js；box：「纸箱骑士」，样子在 box-lenie.js，特效在 box-lenie-fx.js，小动作在 box-lenie-moves.js */
   if (c?.id === "gaoerde") choices.push("ram"); /* 羊年第二款「守岁」：样子在 newyear-gaoerde.js，特效在 newyear-gaoerde-fx.js */
   if (c?.id === "weijie") choices.push("firework", "wick"); /* 元旦的「烟花」：样子在 newyear-weijie.js，特效在 newyear-weijie-fx.js；wick：「灯芯」，样子在 lantern-looks.js，特效在 lantern-fx.js */
   if (c?.id === "selians") choices.push("bloom"); /* 「花开」：样子在 bloom-selians.js，特效在 bloom-selians-fx.js */
