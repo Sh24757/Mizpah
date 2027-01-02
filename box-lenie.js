@@ -4,9 +4,9 @@
    换掉的：旧外套、斜挎包、斗篷全没了。里头是条纹睡衣，外头是纸箱盔甲：胸口是个纸箱，正面有一片能弹开的箱盖，蜡笔画的星星是徽记；腰上挂一圈纸板甲片，小腿、手腕套着纸筒；肩上扣个锅盖；床单当披风，拿木夹子夹住；纸箱头盔推在头顶，插着红皱纹纸做的缨子（学塞连斯的）；大剑是硬纸板，外头贴了银纸，剑尖的银纸磨破了。
    平时头盔推在头顶，别挡脸。a.helm 0 推着 / 1 盖下来；a.flap 箱盖弹开多少；a.bend 剑尖弯多少；a.moon 剑上的月亮；a.ready 剑上的红叉；a.star 小动作画的星星。这些都在 box-lenie-moves.js、box-lenie-fx.js 里算。
    画法、坐标跟 rig-looks.js 一样。不会动的都先画成图（pic）再贴，手机上不费劲。 */
-import { addLooks, fill, line, dot, seg, strand, skirt, face, tone } from "./rig-looks.js?v=1798874049";
-import { cape as sheetCape } from "./rig-looks.js?v=1798874049"; import { shade } from "./hair.js?v=1798874049";
-import { palOf, pic, P2, stroke, arcPts, rnd } from "./box-lenie-fx.js?v=1798874049"; import { boxHold } from "./box-lenie-moves.js?v=1798874049";
+import { addLooks, fill, line, dot, seg, strand, skirt, face, tone } from "./rig-looks.js?v=1798876846";
+import { cape as sheetCape } from "./rig-looks.js?v=1798876846"; import { shade } from "./hair.js?v=1798876846";
+import { palOf, pic, P2, stroke, arcPts, rnd } from "./box-lenie-fx.js?v=1798876846"; import { boxHold } from "./box-lenie-moves.js?v=1798876846";
 
 const PI = Math.PI, D = PI / 2, TAU = PI * 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 let S = { P: palOf(null), an: 0, a: null, down: false, ready: false }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */

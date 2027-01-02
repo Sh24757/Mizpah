@@ -2,10 +2,10 @@
    声音通道跟音效共用（sfx.js 的 audioOpen），手机解锁、切到后台自动停都跟着那边；开关和音量自己一套（msj_mus / msj_mus_vol），关了音效也能只听音乐。
    view-game.js 开打的时候 music.start(看一眼)，退出的时候 music.stop()。「看一眼」= game.mood()：身边多少怪、首领还剩几成血、暂停没有、倒下没有……
    这里每 0.12 秒看一次，自己决定换哪一首，不用别的地方通知它。 */
-import { makeMusic, heatOf } from "./music.js?v=1798874049";
-import { INST, hall, note } from "./music-kit.js?v=1798874049";
-import { audioOpen, audioWanted, audioCheck } from "./sfx.js?v=1798874049";
-import { touchSet } from "./sync.js?v=1798874049";
+import { makeMusic, heatOf } from "./music.js?v=1798876846";
+import { INST, hall, note } from "./music-kit.js?v=1798876846";
+import { audioOpen, audioWanted, audioCheck } from "./sfx.js?v=1798876846";
+import { touchSet } from "./sync.js?v=1798876846";
 
 const load = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} touchSet(k); };
 const readOn = () => load("msj_mus") !== "off", readVol = () => { const v = parseFloat(load("msj_mus_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.6; };
