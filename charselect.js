@@ -1,17 +1,17 @@
-import { loadIllustrated } from "./illustrated.js?v=1798857727";
+import { loadIllustrated } from "./illustrated.js?v=1798858842";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798857727";
-import { h, toast } from "./util.js?v=1798857727";
-import { sfx } from "./sfx.js?v=1798857727";
-import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798857727";
-import { Fighter } from "./fighter.js?v=1798857727";
-import { duelStats } from "./duel-tank.js?v=1798857727";
-import { skinQuest, claimNow, gotText } from "./quests.js?v=1798857727";
-import { classRow } from "./hero-card.js?v=1798857727";
-import { heroNews } from "./news.js?v=1798857727";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, isLimited, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798857727";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798858842";
+import { h, toast } from "./util.js?v=1798858842";
+import { sfx } from "./sfx.js?v=1798858842";
+import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798858842";
+import { Fighter } from "./fighter.js?v=1798858842";
+import { duelStats } from "./duel-tank.js?v=1798858842";
+import { skinQuest, claimNow, gotText } from "./quests.js?v=1798858842";
+import { classRow } from "./hero-card.js?v=1798858842";
+import { heroNews } from "./news.js?v=1798858842";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, isLimited, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798858842";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -217,12 +217,12 @@ function openSkins(c, onDone, first) {
   function pop(k) {
     const cv = h("canvas", { class: "sk-cv big" });
     const using = k === skinOf(c), own = skinOwned(c, k), cost = skinCost(k), quest = !own && cost.key === "quest" ? skinQuest(c.id + ":" + k) : null; /* quest：不卖、做任务拿的，做到哪了 */
-    let sure = false, busy = false, tint = tintOf(c, k); const T = tintsOf(k);
+    let sure = null, busy = false, tint = tintOf(c, k); const T = tintsOf(k), ways = !own && !quest && !isGuest() && cost.ways || [cost]; /* ways：「精良」曙光、源晶都收，两个按钮，点哪个用哪样付 */
     /* 有几个颜色的：点哪个，上面的人就换哪个。已经解锁的，点了就记住；没解锁的先看看，解锁以后穿的就是正看着的这个 */
     const dots = T && h("div", { class: "sk-tints", role: "radiogroup", "aria-label": "颜色" }, T.map(([id, name, col]) => { const b = h("button", { class: "sk-tint", role: "radio", onclick: () => { tint = id; if (own) { setTint(c, k, id); if (cards[k]) cards[k].set({ ...c, _skin: k }); } paint(); } }, h("i", { style: `background:${col}` }), name); b.tint = id; return b; }));
     const paint = () => { for (const b of dots.children) { b.classList.toggle("on", b.tint === tint); b.setAttribute("aria-checked", b.tint === tint); } pv.set({ ...c, _skin: k, _tint: tint }); };
-    /* 没解锁：游客只能用经典；登录的玩家用源晶（有的只收曙光）解锁，点两次确认，解锁了直接换上 */
-    const act = h("button", { class: "btn solid", disabled: using || (!own && isGuest()) }, using ? "使用中" : own ? "使用这个皮肤" : isGuest() ? "登录后才能解锁" : quest ? (quest.ready ? "领取" : `去做任务（${quest.have}/${quest.need}）`) : `用 ${cost.tag} 解锁`);
+    /* 没解锁：游客只能用经典；登录的玩家用源晶或者曙光解锁（看品质），点两次确认，解锁了直接换上 */
+    const act = h("button", { class: "btn solid", disabled: using || (!own && isGuest()) }, using ? "使用中" : own ? "使用这个皮肤" : isGuest() ? "登录后才能解锁" : quest ? (quest.ready ? "领取" : `去做任务（${quest.have}/${quest.need}）`) : `用 ${ways[0].tag} 解锁`), alt = ways[1] ? h("button", { class: "btn solid", onclick: () => buy(alt, ways[1]) }, `用 ${ways[1].tag} 解锁`) : null;
     act.onclick = async () => {
       if (own) { setSkin(c, k); pv.stop(); box.remove(); close(); return; }
       if (quest) { /* 做完了当场领、直接换上；没做完去任务页 */
@@ -231,11 +231,14 @@ function openSkins(c, onDone, first) {
         try { const g = await claimNow(quest.id); if (g) toast(gotText(g)); setSkin(c, k); pv.stop(); box.remove(); close(); } catch (e) { busy = false; act.disabled = false; toast("没领上，再试一次"); }
         return;
       }
-      if (busy) return;
-      if (!sure) { sure = true; act.textContent = `确定花 ${cost.tag}？再点一次`; return; }
-      busy = true; act.disabled = true; act.textContent = "解锁中…";
-      let why = null; try { why = await buySkin(c, k); } catch (e) { why = "没存上，再试一次"; }
-      if (why) { toast(why); busy = false; sure = false; act.disabled = false; act.textContent = `用 ${cost.tag} 解锁`; return; }
+      buy(act, ways[0]);
+    };
+    const buy = async (b, w) => { /* 点两次确认；另一个按钮点过一次的不算 */
+      if (busy) return; const calm = () => { act.textContent = `用 ${ways[0].tag} 解锁`; if (alt) alt.textContent = `用 ${ways[1].tag} 解锁`; }, lock = (v) => { busy = v; act.disabled = v; if (alt) alt.disabled = v; };
+      if (sure !== b) { calm(); sure = b; b.textContent = `确定花 ${w.tag}？再点一次`; return; }
+      lock(true); b.textContent = "解锁中…";
+      let why = null; try { why = await buySkin(c, k, w.key); } catch (e) { why = "没存上，再试一次"; }
+      if (why) { toast(why); sure = null; lock(false); calm(); return; }
       toast(`解锁了 ${SKIN_INFO[k].name}`); if (tint) setTint(c, k, tint); setSkin(c, k); pv.stop(); box.remove(); close();
     };
     const box = h("div", { class: "sk-pop" },
@@ -244,10 +247,10 @@ function openSkins(c, onDone, first) {
         h("h3", {}, `${SKIN_INFO[k].name} · ${c.name}`, tierChip(h, k)),
         dots, h("p", { text: SKIN_INFO[k].desc(c) + (T ? `买一次，${T.length} 个颜色都能换。` : "") }),
         shelved(k) ? h("p", { class: "muted", style: "font-size:13px", text: "这款收起来了，玩家看不到，现在只有站长能穿。" }) : null,
-        !own ? h("p", { class: "muted", style: "font-size:13px", text: isGuest() ? "游客只能用经典皮肤。登录后可以解锁其他皮肤。" : quest ? quest.say : `解锁要 ${cost.say}${cost.key === "dawn" ? `（《不死长夜》打完十夜才有）` : ""}，解锁后永久能用，换设备也在。` }) : null,
-        h("div", { class: "sk-pop-btns" },
+        !own ? h("p", { class: "muted", style: "font-size:13px", text: isGuest() ? "游客只能用经典皮肤。登录后可以解锁其他皮肤。" : quest ? quest.say : cost.ways ? `解锁要 ${cost.say}，挑一样付就行。解锁后永久能用，换设备也在。` : `解锁要 ${cost.say}${cost.key === "dawn" ? `（《不死长夜》打完十夜才有）` : ""}，解锁后永久能用，换设备也在。` }) : null,
+        h("div", { class: "sk-pop-btns" + (alt ? " two" : "") },
           h("button", { class: "btn ghost", onclick: () => { pv.stop(); box.remove(); } }, "返回"),
-          act)));
+          act, alt)));
     root.append(box);
     const pv = makePreview(cv, { w: 240, h: 190 }); if (dots) paint(); else pv.set({ ...c, _skin: k });
     box.addEventListener("click", (e) => { if (e.target === box) { pv.stop(); box.remove(); } });

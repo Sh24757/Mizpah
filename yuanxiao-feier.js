@@ -5,10 +5,10 @@
    表情：平时缩着脖子左右偷看；越怕眉毛挑得越高、眼睛睁得越圆、冒冷汗；那几夜眉毛全竖起来；翻脸那一下眼神变冷；烤手、摸羊头的时候眯眼笑。
    残血（a.torn 0~2，跟着羊灯的破口走）：脸上蹭了灰、头发翘起几根、棉袍烧出窟窿露着里子、下摆缺一块、灯谜掉两张。只脏不变形，脸还是他的脸。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；羊花灯在 yuanxiao-lamps.js，小动作、特效在 yuanxiao-feier-fx.js（A.s.yx 就是那边的 a）。 */
-import { addLooks, tone, fill, line, dot, seg, shaded, strand, cape, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798857727";
-import { shade, locks, longEar } from "./hair.js?v=1798857727";
-import { palOf, glow, drawSheep, drawLamp } from "./yuanxiao-lamps.js?v=1798857727";
-import { slipShape } from "./yuanxiao-feier-fx.js?v=1798857727";
+import { addLooks, tone, fill, line, dot, seg, shaded, strand, cape, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798858842";
+import { shade, locks, longEar } from "./hair.js?v=1798858842";
+import { palOf, glow, drawSheep, drawLamp } from "./yuanxiao-lamps.js?v=1798858842";
+import { slipShape } from "./yuanxiao-feier-fx.js?v=1798858842";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, lerp = (a, b, k) => a + (b - a) * k, smooth = (k) => k * k * (3 - 2 * k);
 const ZERO = { fear: 0, hot: 0, sw: 0, slip: 0, turn: 1, look: 0, peek: 0, face: 1, cold: 0, joy: 0, shine: 0, step: 0, run: 0, mv: 0, act: null, torn: 0, dance: 0, air: 0, fall: 0, gala: 0, mask: 0, tug: 0, rope: 13, tilt: 0.3, led: 0 };

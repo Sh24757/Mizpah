@@ -32,7 +32,7 @@
   /* ---------- 翻一句 ---------- */
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], PUN = { "，": ", ", "。": ". ", "、": ", ", "：": ": ", "；": "; ", "！": "!", "？": "?", "（": " (", "）": ")", "「": "\"", "」": "\"", "《": "\"", "》": "\"", "～": "–", "　": " " };
   const rules = (s) => s.replace(/(\d+(?:\.\d+)?)\s*万/g, (_, n) => Math.round(n * 1e4).toLocaleString("en-US")).replace(/(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日/g, (_, y, m, d) => (MON[m - 1] ? `${MON[m - 1]} ${d}${y ? ", " + y : ""}` : _)).replace(/(\d{4})\s*年/g, "$1");
-  const tidy = (s) => s.replace(/ +([,.;:!?)])/g, "$1").replace(/ {2,}/g, " ");
+  const tidy = (s) => s.replace(/ +('s\b|[,.;:!?)])/g, "$1").replace(/('s ") +/g, "$1").replace(/ {2,}/g, " ");
   function swapNums(zh, en, s) { /* 数字不一样（站长在网页上改过数值）：英文里对应的数字跟着换；对不上就算了 */
     const a = zh.match(NUM) || [], b = s.match(NUM) || []; if (a.length !== b.length) return null; const m = new Map(); for (let i = 0; i < a.length; i++) { if (m.has(a[i]) && m.get(a[i]) !== b[i]) return null; m.set(a[i], b[i]); }
     for (const [x, y] of m) if (x !== y && !(en.match(NUM) || []).includes(x)) return null; return en.replace(NUM, (x) => (m.has(x) ? m.get(x) : x));

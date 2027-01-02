@@ -13,13 +13,13 @@ let live = read(); /* 正在用的。一打开就先用上次记在本机的，�
 let late = null;   /* 刚收到、还没换上的（正在打、开着弹窗，先不换） */
 let lock = null;   /* 联机对战：这一局两边都照房主的数值 */
 
-/* 价格：整数 = 源晶，{ dawn: 几个 } = 曙光，{ quest } = 不卖 */
+/* 价格：整数 = 源晶，{ dawn: 几个 } = 曙光，{ dawn: 几个, gem: 多少 } = 两样都收（只有皮肤），{ quest } = 不卖 */
 const whole = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
-const isCost = (v) => !!v && typeof v === "object" && (("dawn" in v) || ("quest" in v)) && Object.keys(v).length === 1;
+const isCost = (v) => !!v && typeof v === "object" && ["dawn", "quest", "dawn,gem"].includes(Object.keys(v).sort().join());
 export function okValue(key, v, base) {
   if (base === undefined || v === undefined || v === null) return false;
   if (typeof base === "string") return typeof v === "string" && !!v.trim() && v.length <= MAX_TEXT;
-  if (key.startsWith("price.")) return !(base && base.quest) && (whole(v, 99999999) || (isCost(v) && whole(v.dawn, 9999) && v.dawn > 0));
+  if (key.startsWith("price.")) return !(base && base.quest) && (whole(v, 99999999) || (isCost(v) && whole(v.dawn, 9999) && v.dawn > 0 && (v.gem === undefined || (key.startsWith("price.skin.") && whole(v.gem, 99999999) && v.gem > 0))));
   if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 99999999) return false;
   return !key.startsWith("gem.") || Number.isSafeInteger(v);
 }

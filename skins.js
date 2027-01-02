@@ -1,14 +1,14 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798857727";
-import { ART, ANIM } from "./art.js?v=1798857727";
-import { pixelOn, animNew } from "./pixel.js?v=1798857727";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798858842";
+import { ART, ANIM } from "./art.js?v=1798858842";
+import { pixelOn, animNew } from "./pixel.js?v=1798858842";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated-looks.js?v=1798857727";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798857727";
-import { tune, said } from "./tune.js?v=1798857727";
-import { FRAME_SKINS_OPEN } from "./switches.js?v=1798857727";
+import { ILLUSTRATED_LOOKS } from "./illustrated-looks.js?v=1798858842";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798858842";
+import { tune, said } from "./tune.js?v=1798858842";
+import { FRAME_SKINS_OPEN } from "./switches.js?v=1798858842";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -54,13 +54,10 @@ export const SKIN_INFO = {
   classic: { name: "经典", tag: "默认", desc: (c) => `${c.name}的默认造型，照人设画的简笔小人。` }
 };
 
-/* 皮肤价格（站长定的）：经典免费，其他越精致越贵，1 万到 10 万源晶；专属的三款 50 曙光，喜灵的「糖霜」5 曙光，藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」「灯芯」、凯里的「拜年队」、塞连斯的「花开」、尘洛的「怪盗」、潮琳的「锦鲤」、西蒙的「追星」、岩心的「熔岩」、梅墨的「皮影戏」、霍纳的「远航」、费尔的「元宵」、洛因的「货郎」20 曙光，写成 { dawn: 几个 }，源晶买不了；乐尼的「极光」不卖，写成 { quest: 哪个长期任务 }，做完任务领（quests.js）。永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。
-   游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
-export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 }, wick: { dawn: 20 }, bloom: { dawn: 20 }, thief: { dawn: 20 }, koi: { dawn: 20 }, star: { dawn: 20 }, lava: { dawn: 20 }, shadow: { dawn: 20 }, yuanxiao: { dawn: 20 }, peddler: { dawn: 20 }, voyage: { dawn: 20 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 /* 品质（2027-01-01，站长：「把皮肤排一下品质……这样子不需要全做」「典藏改成藏品」「往上面再加一个，叫限定，包含这些所有细节」）。
    精良 = 整套衣服、特效、声音；稀有 = 做得更好：一眼认得出、想法贴人、大招有场面；藏品 = 再加小动作（站、走、跑）；限定 = 全都有，再加只有限定才做的：残血变样、单独的跳跃动作、两套走路动作、打光动作、首领反应、大招按键、两个形态（重击一个、大招一个）。
    别的品质不补这些（2027-01-02，站长：「毕竟是限定，典藏那个就不做了」），「花开」「怪盗」「灯芯」已经有的残血变样留着。
-   转身、灯光这种写一份大家共用的不算在品质里。品质只看做得怎么样，不看价钱。做新皮肤先定品质，再照着做；没写的（收起来的、站长专用的）不显示。详见 开发说明.md「皮肤品质」 */
+   转身、灯光这种写一份大家共用的不算在品质里。品质只看做得怎么样；价钱跟着品质走（下面的 TIER_PRICE）。做新皮肤先定品质，再照着做；没写的（收起来的、站长专用的）不显示。详见 开发说明.md「皮肤品质」 */
 export const TIERS = { limited: { name: "限定", col: "#ff8d7a" }, prized: { name: "藏品", col: "#f3d27a" }, rare: { name: "稀有", col: "#8fb8f2" }, fine: { name: "精良", col: "#8fd6a8" }, plain: { name: "普通", col: "#b9b3d0" } };
 const SKIN_TIER = {
   yuanxiao: "limited", peddler: "limited", shadow: "limited", winter: "limited", deer: "limited",
@@ -70,6 +67,13 @@ const SKIN_TIER = {
   pixel: "plain", smooth: "plain", classic: "plain"
 };
 export const tierOf = (k) => TIERS[SKIN_TIER[k]] || null;
+/* 皮肤价格：跟着品质走（2027-01-02，站长：「限定50个曙光 藏品20个 稀有5个 精良就是一个曙光或者50,000源晶 普通就10,000 以后都是这样」）。新皮肤在 SKIN_TIER 里定了品质，价钱自己就有，别再单独写。
+   数字 = 源晶；{ dawn: 几个 } = 只收曙光；{ dawn: 几个, gem: 多少 } = 两样都收，玩家挑一样付；{ quest: 哪个长期任务 } = 不卖，做完任务领（quests.js）。
+   ODD 是不照品质来的：经典是每个人一开始就有的；「极光」不卖；收起来的那几款没有品质，还是老价钱。哪一款想单独定价，站长在网页上改（#tune「皮肤价格」）。
+   永久解锁（记在账号存档 player.skins，格式 "角色id:皮肤"）。游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
+export const TIER_PRICE = { limited: { dawn: 50 }, prized: { dawn: 20 }, rare: { dawn: 5 }, fine: { dawn: 1, gem: 50000 }, plain: 10000 };
+const ODD = { classic: 0, aurora: { quest: "aurora" }, forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000 };
+export const SKIN_PRICE = { ...Object.fromEntries(Object.entries(SKIN_TIER).map(([k, t]) => [k, typeof TIER_PRICE[t] === "object" ? { ...TIER_PRICE[t] } : TIER_PRICE[t]])), ...ODD };
 export const isLimited = (c) => SKIN_TIER[skinOf(c)] === "limited"; /* 身上穿的是「限定」：跳跃有自己的一整套，脚下不冒灰；皮肤预览多演几样 */
 /* 品质的小牌子，皮肤页和商店都用；没定品质的返回 null */
 export const tierChip = (h, k) => { const t = tierOf(k); return t && h("i", { class: "tier", style: `--t:${t.col}`, text: t.name }); };
@@ -146,9 +150,11 @@ export function skinOwned(c, k) {
 /* 现在能用的皮肤（已解锁的） */
 export function skinsFor(c) { return allSkinsFor(c).filter((k) => skinOwned(c, k)); }
 export const skinCost = (k) => costOf(SKIN_PRICE[k] ?? 100000);
-/* 只收曙光的皮肤和角色，写成一句，便宜的在前，一样价钱的放一起：5 个：喜灵的「糖霜」；20 个：藤希的「鹿铃」、普利斯的「暖绒」、高尔德的「守岁」、未结的「烟花」「灯芯」、凯里的「拜年队」；50 个：西蒙的「王」、岩心的「源王」。曙光窗口、忧灵都从这里拿，以后加新的自动跟上 */
+/* 哪一档多少钱，写成一句：限定 50 个曙光，藏品 20 个曙光……（编辑页、忧灵用） */
+export const tierPrices = () => Object.keys(TIERS).map((t) => `${TIERS[t].name} ${costOf(TIER_PRICE[t]).say}`).join("，");
+/* 收曙光的皮肤和角色，写成一句，便宜的在前，一样价钱的放一起：1 个：闲材的「雪兔」（5万源晶也行）；5 个：普利斯的「暖绒」、高尔德的「守岁」……；50 个：喜灵的「糖霜」……。曙光窗口、忧灵都从这里拿，以后加新的自动跟上 */
 export function dawnShop() {
-  const L = CHARACTERS.flatMap((c) => [...(c.dawn ? [["角色" + c.name, c.dawn]] : []), ...allSkinsFor(c).filter((k) => skinCost(k).key === "dawn").map((k) => [`${c.name}的「${SKIN_INFO[k].name}」`, skinCost(k).n])]);
+  const L = CHARACTERS.flatMap((c) => [...(c.dawn ? [["角色" + c.name, c.dawn]] : []), ...allSkinsFor(c).filter((k) => skinCost(k).key === "dawn").map((k) => [`${c.name}的「${SKIN_INFO[k].name}」` + (skinCost(k).ways ? `（${skinCost(k).ways[1].say}也行）` : ""), skinCost(k).n])]);
   return [...new Set(L.map((x) => x[1]))].sort((a, b) => a - b).map((n) => `${n} 个：${L.filter((x) => x[1] === n).map((x) => x[0]).join("、")}`).join("；");
 }
 /* 不卖、做任务拿的：乐尼的「极光」 */
@@ -227,13 +233,13 @@ export async function buyHero(c) {
   return null;
 }
 
-/* 解锁一款皮肤（源晶或者曙光，看 SKIN_PRICE）。返回 null = 成功，否则返回一句为什么不行 */
-export async function buySkin(c, k) {
+/* 解锁一款皮肤（源晶或者曙光，看 SKIN_PRICE）。两样都收的，way 说用哪样付（"dawn" / "crystals"，不写 = 曙光）。返回 null = 成功，否则返回一句为什么不行 */
+export async function buySkin(c, k, way) {
   if (!api || !api.user) return "登录后才能解锁皮肤";
   if (skinOwned(c, k)) return null;
   if (k === "anim" || !allSkinsFor(c).includes(k)) return "这款不能买";
   if (skinCost(k).key === "quest") return "这款不卖，做任务拿";
-  let why = null; const cost = skinCost(k), key = c.id + ":" + k;
+  let why = null; const all = skinCost(k), cost = all.ways ? all.ways.find((w) => w.key === way) || all.ways[0] : all, key = c.id + ":" + k;
   await api.editPlayer((p) => {
     const skins = Array.isArray(p.skins) ? p.skins : []; why = null; if (skins.includes(key)) return null;
     const got = pay(p, cost); if (got.why) { why = got.why; return null; }

@@ -786,7 +786,7 @@ img.cs-face { object-fit: contain; }
 .sk-pop-card h3 { margin: 4px 0 0; font-family: var(--serif); color: var(--gold); }
 .sk-pop-card p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--text); text-align: left; }
 .sk-tints { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; } .sk-tint { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px 0 9px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; } .sk-tint i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); } .sk-tint.on { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 2px rgba(243,210,122,.28); }
-.sk-pop-btns { display: flex; gap: 10px; width: 100%; } .sk-pop-btns .btn { flex: 1; }
+.sk-pop-btns { display: flex; gap: 10px; width: 100%; } .sk-pop-btns .btn { flex: 1; } .sk-pop-btns.two { flex-wrap: wrap; } .sk-pop-btns.two .solid { flex: 1 1 42%; } .sk-pop-btns.two .ghost { flex-basis: 100%; order: 3; }
 @media (orientation: landscape) and (max-height: 520px) {
   .sk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sk-pop-card { width: min(560px, 100%); grid-template-columns: auto 1fr; justify-items: start; align-items: center; }
