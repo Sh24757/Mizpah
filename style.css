@@ -790,7 +790,7 @@ img.cs-face { object-fit: contain; }
 @media (orientation: landscape) and (max-height: 520px) {
   .sk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sk-pop-card { width: min(560px, 100%); grid-template-columns: auto 1fr; justify-items: start; align-items: center; }
-  .sk-pop-card .sk-cv.big { grid-row: span 4; } .sk-tints { justify-content: flex-start; }
+  .sk-pop-card .sk-cv.big { grid-row: span 4; align-self: start; position: sticky; top: 0; } /* 介绍长的时候，人一直看得见 */ .sk-tints { justify-content: flex-start; }
   .sk-pop-btns { grid-column: 1 / -1; position: sticky; bottom: -16px; margin-bottom: -16px; padding: 8px 0 14px; background: #1b1933; } /* 字多的时候，按钮一直看得见 */
 }
 

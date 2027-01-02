@@ -1,17 +1,17 @@
-import { loadIllustrated } from "./illustrated.js?v=1798848859";
+import { loadIllustrated } from "./illustrated.js?v=1798851383";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798848859";
-import { h, toast } from "./util.js?v=1798848859";
-import { sfx } from "./sfx.js?v=1798848859";
-import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798848859";
-import { Fighter } from "./fighter.js?v=1798848859";
-import { duelStats } from "./duel-tank.js?v=1798848859";
-import { skinQuest, claimNow, gotText } from "./quests.js?v=1798848859";
-import { classRow } from "./hero-card.js?v=1798848859";
-import { heroNews } from "./news.js?v=1798848859";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798848859";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798851383";
+import { h, toast } from "./util.js?v=1798851383";
+import { sfx } from "./sfx.js?v=1798851383";
+import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798851383";
+import { Fighter } from "./fighter.js?v=1798851383";
+import { duelStats } from "./duel-tank.js?v=1798851383";
+import { skinQuest, claimNow, gotText } from "./quests.js?v=1798851383";
+import { classRow } from "./hero-card.js?v=1798851383";
+import { heroNews } from "./news.js?v=1798851383";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798851383";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -21,6 +21,7 @@ function realHit(c) {
     return { total: per * n, label: n > 1 ? `${n}×${per}` : String(per) };
   } catch (_) { return { total: c.stats.atk, label: String(c.stats.atk) }; }
 }
+const JUMP = 13.4, ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }; /* 「限定」的预览：第几秒开始跳，后面翻脸、灯官都从这里往后数 */
 export function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -42,11 +43,11 @@ export function makePreview(canvas, size) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; t += dt;
     if (!f) return;
-    if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招 */
-      const go = t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = t < 6.4 ? 0.45 : 1;
-      if (t > 8.5 && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (!forms ? t > 10.8 : t > 21.4) { t = 0; step = 0; f.x = W / 2; }
-      if (forms) { /* 「限定」：接着跳一下、翻脸、当灯官，几个形态都看得到 */ if (t > 10.9 && step < 5) { f.press("jump", true); step = 5; } if (t > 11.3 && step === 5) { f.press("jump", false); step = 6; } if (t > 12.5 && step === 6) { f.start("heavy"); step = 7; } if (t > 14.2 && step === 7) { f.start("stab"); step = 8; } if (t > 16.9) { f.turnT = t < 20.3 ? 3.4 - (t - 16.9) : 0; f.turnP = 1; if (t > 18 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
-      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.yxfx) for (const q of f.yxfx.fx) q.x -= d; if (f.pdfx) for (const q of f.pdfx.fx) q.x -= d; if (f.koifx) for (const q of f.koifx.fx) q.x -= d; if (f.starfx) for (const q of f.starfx.fx) q.x -= d; if (f.lavafx) for (const q of [...f.lavafx.fx, ...f.lavafx.trail]) q.x -= d; } else if (t < 8.4) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
+    if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招。「限定」有两套走路：第一套走到 5、跑到 6.6，停一下，第二套走到 9.2、跑到 10.4 */
+      const go = forms ? (t > 2.6 && t < 6.6) || (t > 7.4 && t < 10.4) : t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = (forms ? t < 5 || (t > 7 && t < 9.2) : t < 6.4) ? 0.45 : 1;
+      if (t > (forms ? 11 : 8.5) && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > (forms ? JUMP + 10.8 : 10.8)) { t = 0; step = 0; f.x = W / 2; }
+      if (forms) { /* 「限定」：接着跳两下、翻脸、当灯官，几个形态都看得到 */ const j = t - JUMP; if (j > 0 && step < 5) { f.press("jump", true); step = 5; } if (j > 0.1 && step === 5) { f.press("jump", false); step = 5.5; } if (j > 0.4 && step === 5.5) { f.press("jump", true); f.press("jump", false); step = 6; } if (j > 2 && step === 6) { f.start("heavy"); step = 7; } if (j > 3.7 && step === 7) { f.start("stab"); step = 8; } if (j > 6.4) { f.turnT = j < 9.8 ? 9.8 - j : 0; f.turnP = 1; if (j > 7.5 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
+      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.yxfx) for (const q of f.yxfx.fx) q.x -= d; if (f.pdfx) for (const q of f.pdfx.fx) q.x -= d; if (f.koifx) for (const q of f.koifx.fx) q.x -= d; if (f.starfx) for (const q of f.starfx.fx) q.x -= d; if (f.lavafx) for (const q of [...f.lavafx.fx, ...f.lavafx.trail]) q.x -= d; } else if (t < (forms ? JUMP - 0.4 : 8.4)) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
     } else {
     // 手绘皮肤先示范跑步，再接各角色原有的出招展示。
     if (t > 1.2 && step === 0) { f.press("attack", true); step = 1; }
@@ -68,7 +69,7 @@ export function makePreview(canvas, size) {
     g.addColorStop(0, "rgba(255,255,255,0.08)"); g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(0, world.ground, W, 2);
-    ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale * zoom, scale * zoom); ctx.translate(-W / 2 + side, -world.ground + (forms ? Math.max(0, world.ground - f.y - 16) : 0)); /* 跳起来镜头跟着抬，不然头出框了 */
+    const far = forms ? 1 - 0.26 * ramp(t, JUMP - 0.7, JUMP - 0.1) * (1 - ramp(t, JUMP + 1.4, JUMP + 1.9)) : 1, led = forms && f.yxfx ? f.yxfx.led : 0; ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale * zoom * far, scale * zoom * far); ctx.translate(-W / 2 + side - 13 * led * led * (3 - 2 * led), -world.ground + (forms ? Math.max(0, world.ground - f.y - 10) : 0)); /* 跳起来镜头跟着抬、拉远一点，不然羊灯出框了；羊在前面走的时候人往后站一点 */
     f.draw(ctx);
     for (const q of fx.parts) { ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 5; const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke(); }
     ctx.globalAlpha = 1; ctx.restore();

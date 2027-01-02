@@ -1,67 +1,67 @@
-import { drawFlying } from "./luoyin.js?v=1798848859";
-import { settle } from "./tune.js?v=1798848859";
-import { NUM, numText, drawNum, healLabel, kindOf, owed, paid, watchHp } from "./nums.js?v=1798848859"; /* 伤害数字 */
-import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798848859";
-import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798848859";
-import { hasHold, holdOf, leftAt } from "./holds.js?v=1798848859";
-import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798848859";
-import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798848859";
-import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798848859";
-import { randomCastle } from "./room-gen.js?v=1798848859";
-import { hitProps, drawProps } from "./props.js?v=1798848859";
-import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798848859";
-import { LOST } from "./lost-city.js?v=1798848859"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
-import { vista, paving, zenith } from "./vistas.js?v=1798848859";
-import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798848859";
-import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798848859";
-import { keyAction } from "./keybinds.js?v=1798848859";
-import { shakeMul, lungeOn } from "./settings.js?v=1798848859";
+import { drawFlying } from "./luoyin.js?v=1798851383";
+import { settle } from "./tune.js?v=1798851383";
+import { NUM, numText, drawNum, healLabel, kindOf, owed, paid, watchHp } from "./nums.js?v=1798851383"; /* 伤害数字 */
+import { classicBody, classicArm, classicWeapon, classicBow, classicStrike } from "./classic.js?v=1798851383";
+import { hasStrike, strikeOf, strikeFx, ownSlash } from "./strikes.js?v=1798851383";
+import { hasHold, holdOf, leftAt } from "./holds.js?v=1798851383";
+import { classicShield, classicShieldFront } from "./gaoerde.js?v=1798851383";
+import { REGIONS, REGION_NAME, loadCity, drawRegionBG, drawRegionPlat, cityRoad, drawStructs, drawPortal } from "./city.js?v=1798851383";
+import { cityTheme, cryptTheme } from "./theme-gen.js?v=1798851383";
+import { randomCastle } from "./room-gen.js?v=1798851383";
+import { hitProps, drawProps } from "./props.js?v=1798851383";
+import { CASTLE_LEVELS, castleLevel, castleDepth, castleTick, spikeUp } from "./castle-maps.js?v=1798851383";
+import { LOST } from "./lost-city.js?v=1798851383"; /* 遗落王城：城堡地宫之后的第七关（机关、地下水、密室） */
+import { vista, paving, zenith } from "./vistas.js?v=1798851383";
+import { districts, road, obstacle, drawRoad, additions, wave, cast, drawNewFoe } from "./night-road.js?v=1798851383";
+import { drawArrow, arrowBurst, drawBowFx, drawGrudge } from "./simon-fx.js?v=1798851383";
+import { keyAction } from "./keybinds.js?v=1798851383";
+import { shakeMul, lungeOn } from "./settings.js?v=1798851383";
 // 《不死长夜》横版格斗
 // 电脑：A/D 或 ←/→ 移动，W/↑/K 跳，J 轻攻击（三连），L 重击，U 技能，I/Shift 闪避
 // 手机：屏幕按钮
-import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798848859";
-import { sfx } from "./sfx.js?v=1798848859";
-import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798848859";
-import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798848859";
-import { holdAttack } from "./controls.js?v=1798848859";
-import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798848859";
-import { skinOf, tintOf } from "./skins.js?v=1798848859";
-import { drawFx } from "./fx.js?v=1798848859";
-import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798848859";
-import { weiyuanBoss } from "./boss-weiyuan.js?v=1798848859";
-import { tipStar } from "./beike.js?v=1798848859";
-import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep, rushMv, rushStep, comboMv, segOf, slamArmor, twinMv, beatOf, beatWait, beatDue } from "./moves.js?v=1798848859";
-import { ride, mount, foam } from "./cloud.js?v=1798848859";
-import { heroKit } from "./game-heroes.js?v=1798848859"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
-import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798848859";
-import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798848859"; /* 闲材的「雪兔」 */
-import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, glowOf } from "./winter-aurora-fx.js?v=1798848859"; /* 乐尼的「极光」 */
-import { flashOn, flashOff } from "./flash.js?v=1798848859"; /* 挨打闪白 */
-import { sledUnder, sledOver } from "./winter-sled.js?v=1798848859"; /* 喜灵「糖霜」的闪避：雪橇 */
-import { lambBack, lambUnder, lambOver, lambHit } from "./winter-lamb-fx.js?v=1798848859"; /* 普利斯的「暖绒」 */
-import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798848859"; /* 藤希的「鹿铃」：牵着的驯鹿 */
-import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798848859"; /* 岩谷的「丰年」 */
-import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798848859"; /* 高尔德的「守岁」 */
-import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798848859"; /* 未结的「烟花」 */
-import { wickBack, wickUnder, wickOver, wickHit, wickLight } from "./lantern-fx.js?v=1798848859"; /* 未结的「灯芯」 */
-import { bloomBack, bloomUnder, bloomOver, bloomHit, bloomWave } from "./bloom-selians-fx.js?v=1798848859"; /* 塞连斯的「花开」 */
-import { thiefBack, thiefUnder, thiefOver, thiefBed, thiefHit, thiefStep, thiefPose } from "./thief-chenluo-fx.js?v=1798848859"; /* 尘洛的「怪盗」 */
-import { koiPools, koiWater, koiBack, koiUnder, koiBed, koiOver, koiHit, koiSink } from "./koi-chaolin-fx.js?v=1798848859"; import { koiPose } from "./koi-chaolin-moves.js?v=1798848859"; /* 潮琳的「锦鲤」 */
-import { lavaBack, lavaUnder, lavaOver, lavaShell, lavaHit } from "./lava-yanxin-fx.js?v=1798848859"; import { lavaPose } from "./lava-yanxin-moves.js?v=1798848859"; /* 岩心的「熔岩」 */
-import { shadowBack, shadowUnder, shadowOver, shadowHit } from "./shadow-meimo-fx.js?v=1798848859"; /* 梅墨的「皮影戏」 */
-import { voyageBack, voyageUnder, voyageOver, voyageHit } from "./voyage-huona-fx.js?v=1798848859"; /* 霍纳的「远航」 */
-import { yxBack, yxUnder, yxOver, yxHit, yxPose, yxLight } from "./yuanxiao-feier-fx.js?v=1798848859"; /* 费尔的「元宵」 */
-import { pdBack, pdUnder, pdOver, pdHit, pdPose, thrown, warePal } from "./peddler-luoyin-fx.js?v=1798848859"; /* 洛因的「货郎」 */
-import { starBack, starUnder, starShots, starOver, starHit, starAim, starCharge } from "./star-ximeng-fx.js?v=1798848859"; import { starPose } from "./star-ximeng-moves.js?v=1798848859"; /* 西蒙的「追星」 */
-import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798848859"; /* 凯里的「拜年队」 */
-import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798848859"; /* 天赋：有哪些 */
-import { boonKit } from "./boons.js?v=1798848859"; /* 天赋：拿到以后真正干活的 */
+import { REWARDS, DAWN, canDodgeAtk } from "./characters.js?v=1798851383";
+import { sfx } from "./sfx.js?v=1798851383";
+import { addLayer, setBase, tickShield, absorb } from "./shield.js?v=1798851383";
+import { PLUNGE_DAMAGE, HEAVY_GAP, BURROW_SPD, BURROW_MAX, HOVER_MAX, BS_KB_CD, BS_CD } from "./fighter.js?v=1798851383";
+import { holdAttack } from "./controls.js?v=1798851383";
+import { drawRig, ultimatePose, drawOathImpact, OATH_IMPACT_AT, WAVE_M } from "./rig.js?v=1798851383";
+import { skinOf, tintOf } from "./skins.js?v=1798851383";
+import { drawFx } from "./fx.js?v=1798851383";
+import { pixBegin, pixAgain, pixEnd, PX_HERO, animNew } from "./pixel.js?v=1798851383";
+import { weiyuanBoss } from "./boss-weiyuan.js?v=1798851383";
+import { tipStar } from "./beike.js?v=1798851383";
+import { snap8, dashPose, drawGhost, multiSplit, TANK_REC, aimStrike, lungeClock, lungeStep, rushMv, rushStep, comboMv, segOf, slamArmor, twinMv, beatOf, beatWait, beatDue } from "./moves.js?v=1798851383";
+import { ride, mount, foam } from "./cloud.js?v=1798851383";
+import { heroKit } from "./game-heroes.js?v=1798851383"; /* 岩心、潮琳、藤希、尘洛、凯里、高尔德在闯关里的机制 */
+import { bareHand, drawBall, joyPop } from "./xiling.js?v=1798851383";
+import { hareUnder, hareOver, hareHit, hareMound, lampRow, soilOf } from "./winter-hare-fx.js?v=1798851383"; /* 闲材的「雪兔」 */
+import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, glowOf } from "./winter-aurora-fx.js?v=1798851383"; /* 乐尼的「极光」 */
+import { flashOn, flashOff } from "./flash.js?v=1798851383"; /* 挨打闪白 */
+import { sledUnder, sledOver } from "./winter-sled.js?v=1798851383"; /* 喜灵「糖霜」的闪避：雪橇 */
+import { lambBack, lambUnder, lambOver, lambHit } from "./winter-lamb-fx.js?v=1798851383"; /* 普利斯的「暖绒」 */
+import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798851383"; /* 藤希的「鹿铃」：牵着的驯鹿 */
+import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798851383"; /* 岩谷的「丰年」 */
+import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798851383"; /* 高尔德的「守岁」 */
+import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798851383"; /* 未结的「烟花」 */
+import { wickBack, wickUnder, wickOver, wickHit, wickLight } from "./lantern-fx.js?v=1798851383"; /* 未结的「灯芯」 */
+import { bloomBack, bloomUnder, bloomOver, bloomHit, bloomWave } from "./bloom-selians-fx.js?v=1798851383"; /* 塞连斯的「花开」 */
+import { thiefBack, thiefUnder, thiefOver, thiefBed, thiefHit, thiefStep, thiefPose } from "./thief-chenluo-fx.js?v=1798851383"; /* 尘洛的「怪盗」 */
+import { koiPools, koiWater, koiBack, koiUnder, koiBed, koiOver, koiHit, koiSink } from "./koi-chaolin-fx.js?v=1798851383"; import { koiPose } from "./koi-chaolin-moves.js?v=1798851383"; /* 潮琳的「锦鲤」 */
+import { lavaBack, lavaUnder, lavaOver, lavaShell, lavaHit } from "./lava-yanxin-fx.js?v=1798851383"; import { lavaPose } from "./lava-yanxin-moves.js?v=1798851383"; /* 岩心的「熔岩」 */
+import { shadowBack, shadowUnder, shadowOver, shadowHit } from "./shadow-meimo-fx.js?v=1798851383"; /* 梅墨的「皮影戏」 */
+import { voyageBack, voyageUnder, voyageOver, voyageHit } from "./voyage-huona-fx.js?v=1798851383"; /* 霍纳的「远航」 */
+import { yxBack, yxUnder, yxOver, yxHit, yxPose, yxLight } from "./yuanxiao-feier-fx.js?v=1798851383"; /* 费尔的「元宵」 */
+import { pdBack, pdUnder, pdOver, pdHit, pdPose, thrown, warePal } from "./peddler-luoyin-fx.js?v=1798851383"; /* 洛因的「货郎」 */
+import { starBack, starUnder, starShots, starOver, starHit, starAim, starCharge } from "./star-ximeng-fx.js?v=1798851383"; import { starPose } from "./star-ximeng-moves.js?v=1798851383"; /* 西蒙的「追星」 */
+import { parBack, parUnder, parOver, parHit } from "./newyear-kairi-fx.js?v=1798851383"; /* 凯里的「拜年队」 */
+import { GENERIC, COMBOS, FILLERS, descOf } from "./talents.js?v=1798851383"; /* 天赋：有哪些 */
+import { boonKit } from "./boons.js?v=1798851383"; /* 天赋：拿到以后真正干活的 */
 /* 玩家玩的老街区（2026-12-26）：一夜 20 分钟、大街、新怪 */
-import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798848859";
-import { makeStreet, ownStreet, streetKit } from "./street.js?v=1798848859";
-import { lightKit } from "./lights.js?v=1798848859";
-import { debrisKit } from "./debris.js?v=1798848859";
-import { nightKit } from "./night.js?v=1798848859";
+import { SPECIES, foeKit, infoOf } from "./foes.js?v=1798851383";
+import { makeStreet, ownStreet, streetKit } from "./street.js?v=1798851383";
+import { lightKit } from "./lights.js?v=1798851383";
+import { debrisKit } from "./debris.js?v=1798851383";
+import { nightKit } from "./night.js?v=1798851383";
 
 
 // hooks.mode: "normal"（十夜通关）| "endless"（无尽）| "hard"（困难，源晶 ×3）| "abyss"（归弃，源晶 ×10）| "weiyuan"（直接打伪源）
@@ -797,7 +797,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.ground || P.jumps < 2) {
       if (P.st === "attack") { const M = P.M || (P.move && mv(P.move)); if (M && M.shoot && !P.shot) { P.shot = true; fireArrow(M); } P.move = null; P.M = null; } // 西蒙：箭还没射就跳，先射再跳（不吞箭）；只有真的跳了才取消出招（不然会卡在“出招但没有招式”的状态）
       sfx.jump(char.id, !P.ground); P.vy = -ST.jump * (P.ground ? 1 : 0.85); P.ground = false; P.jumps++;
-      P.st = "jump"; burst(P.x, P.y, "#cfc6e6", 6, 100);
+      P.st = "jump"; if (!P._yx) burst(P.x, P.y, "#cfc6e6", 6, 100); /* 「元宵」是羊灯拽上天的：脚下不冒灰，落地也不 */
     }
   }
   function doDodge() {
@@ -1250,7 +1250,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (P.y < CEIL()) { P.y = CEIL(); if (P.vy < 0) P.vy = 0; } // 天花板：不让人飞出画面
     if (P.vy < 0 && (lost() || S.plats.solidCeil)) for (const pl of S.plats) if (pl.solid && pl.h > -1000 && P.x > pl.x && P.x < pl.x + pl.w) { const bot = pl.rock ? GROUND - pl.base : GROUND - pl.h + 20; /* 厚岩石：头撞到它的底 */ if (prevY - 62 >= bot - 1 && P.y - 62 < bot) { P.y = bot + 62; P.vy = 0; } } /* 遗落王城：实心的地板从下面跳不上去（头会撞到） */
     if (!P.climb && P.vy >= 0 && (P.dropT <= 0 || castle())) { const pl = landOn(P, prevY); if (pl) { P.y = pl; P.vy = 0; if (!P.ground) { P.jumps = 0; P.airLeap = false; P.airDash = false; if (P.st === "jump") P.st = "idle"; if (P.st === "plunge") plungeLand(); } P.ground = true; } }
-    if (P.y >= GROUND) { if (!P.ground && P.vy > 300) burst(P.x, GROUND, "#8c85a8", 5, 80); const wasAir = !P.ground; P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airLeap = false; P.airDash = false;
+    if (P.y >= GROUND) { if (!P.ground && P.vy > 300 && !P._yx) burst(P.x, GROUND, "#8c85a8", 5, 80); const wasAir = !P.ground; P.y = GROUND; P.vy = 0; P.ground = true; P.jumps = 0; P.airLeap = false; P.airDash = false;
       if (P.st === "jump") P.st = "idle"; if (P.st === "plunge" && wasAir) plungeLand(); }
     if (lost()) LOST.post(LCX(), dt); /* 遗落王城：推箱子、发现密室、战斗房间、捡源晶 */
     if (S.big) { SK.post(dt); FO.tick(dt); DB.tick(dt); } /* 大街：钟、泉、祠、井、滑索……；地上的火、冰锥 */

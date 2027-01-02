@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798848859";
+import { touchSet } from "./sync.js?v=1798851383";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();
@@ -350,8 +350,9 @@ function stall(k) {
   else if (k === "p-call") { puff(0, 0.3, 0.13, 700, 2800); clatter(0.04, 7, 0.07, 0.3); chime(0.06, 0.028); tn({ dur: 0.12, f: 230, f1: 420, type: "triangle", vol: 0.09, a: 0.003 }); }
   else if (k === "p-chalk") { nz({ dur: 0.05, f: 2600, q: 1.6, vol: 0.2, a: 0.001 }); tn({ dur: 0.05, f: 1400, f1: 700, type: "square", lp: 2400, vol: 0.05, a: 0.001 }); nz({ at: 0.03, dur: 0.16, f: 5200, type: "highpass", vol: 0.045 }); caw(0.02, 0.035, 1200, 0.07); }
 }
-/* 「元宵」的花灯会：hit 竹竿敲上去、火星一蹦，bang 大一点带一下小鼓，dragon 舞龙的锣鼓点，baa 羊灯「咩」一声（那几夜），eep 怕得「咩」了一小声，bell 走路时灯底下的小铃，joy 赢了：锣鼓加两声咩，mount 灯山一排排亮起来，snuff 灭一排，ready 孔明灯升起来，ouch 挨打：灯纸一抖，dash 灯呼地拽过去，step 踩孔明灯，slam 打铁花，out 散场：灯灭了、远处一声锣。
+/* 「元宵」的花灯会：hit 竹竿敲上去、火星一蹦，bang 大一点带一下小鼓，dragon 舞龙的锣鼓点，baa 羊灯「咩」一声（那几夜），eep 怕得「咩」了一小声，bell 走路时灯底下的小铃，joy 赢了：锣鼓加两声咩，mount 灯山一排排亮起来，snuff 灭一排，ready 孔明灯升起来，ouch 挨打：灯纸一抖，dash 灯呼地拽过去，tug / tug2 跳、第二跳：灯拽着他往上蹿，slam 打铁花，out 散场：灯灭了、远处一声锣。
    l- 开头的是靠山：lamp 照一下，take 一盏大花灯点亮了，full 满了，stab / stab2 捅穿灯纸、火星在那人身上炸开，gone 灯灭了，mad 发疯，brave 鼓点，dead 装死 */
+const TUNE = [784, 880, 1047, 880, 784, 659, 587, 659, 784, 880, 784, 587, 659, 523, 587, 784]; let tuneN = 0;
 function fair(k) {
   const tap = (at, v, f = 700) => { tn({ at, dur: 0.05, f, f1: f * 0.86, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.018, f: f * 3, q: 1.8, vol: v * 0.9, a: 0.001 }); }, spit = (at, n, v, d = 0.3) => { for (let i = 0; i < n; i++) nz({ at: at + d * (i + rnd(0, 0.9)) / n, dur: 0.02, f: rnd(2600, 5200), q: 1.1, vol: v * rnd(0.5, 1), a: 0.001 }); }, puff = (at, d, v, f = 420, f1 = 1700) => nz({ at, dur: d, f, f1, q: 0.5, vol: v, a: d * 0.25 });
   const drum = (at, v, f = 140) => { tn({ at, dur: 0.17, f, f1: f * 0.5, vol: v, a: 0.002 }); nz({ at, dur: 0.05, f: 800, f1: 300, type: "lowpass", vol: v * 0.7, a: 0.001 }); }, gong = (at, v, f = 540, up = 1.1, d = 0.4) => { for (const [m, w] of [[1, 1], [1.49, 0.5], [2.31, 0.32], [3.17, 0.14]]) tn({ at, dur: d * (1.1 - m * 0.12), f: f * m, f1: f * m * up, vol: v * w, a: 0.002 }); nz({ at, dur: 0.04, f: f * 5, q: 0.8, vol: v * 0.8, a: 0.001 }); };
@@ -362,6 +363,7 @@ function fair(k) {
   else if (k === "baa") { baa(0.02, 0.1, 294, 0.5); puff(0, 0.3, 0.14, 300, 1900); spit(0.05, 7, 0.07, 0.4); }
   else if (k === "eep") baa(0, 0.045, 494, 0.24);
   else if (k === "bell") ding(0, 0.011, rnd(2050, 2250), 0.16);
+  else if (k === "tune") ding(0, 0.014, TUNE[tuneN++ % TUNE.length], 0.26); /* 遛羊：小铃一步一个音，连起来是一支小曲 */
   else if (k === "mask" || k === "mask2") { const b = k === "mask2"; puff(0, 0.16, 0.13, 600, 2600); tap(0.07, 0.09, b ? 420 : 760); cha(0.08, 0.05); gong(0.08, b ? 0.06 : 0.032, b ? 392 : 784, b ? 0.84 : 1.16, 0.35); if (b) drum(0.08, 0.14, 120); } /* 换形态：布一甩，面具翻下来 */
   else if (k === "rip") { tear(0, 0.15); puff(0.02, 0.24, 0.1, 700, 2300); spit(0.04, 6, 0.07, 0.25); baa(0.05, 0.03, 440, 0.2); } /* 灯纸破了 */
   else if (k === "paste") { tap(0, 0.07, 900); nz({ at: 0.03, dur: 0.07, f: 3000, q: 0.8, vol: 0.05, a: 0.01 }); ding(0.1, 0.022, 1568, 0.3); } /* 贴上红纸 */
@@ -372,7 +374,8 @@ function fair(k) {
   else if (k === "ready") { puff(0, 0.5, 0.06, 300, 900); [880, 1175, 1319].forEach((f, i) => ding(0.05 + i * 0.09, 0.03, f, 0.5)); }
   else if (k === "ouch") { nz({ dur: 0.05, f: 2100, q: 0.9, vol: 0.08, a: 0.001 }); ding(0.01, 0.014, 1900, 0.14); }
   else if (k === "dash") { puff(0, 0.24, 0.15, 480, 2300); spit(0.04, 4, 0.05, 0.16); ding(0.02, 0.012, 2200, 0.14); }
-  else if (k === "step") { puff(0, 0.16, 0.12, 320, 1100); ding(0.02, 0.024, 988, 0.25); }
+  else if (k === "tug") { puff(0, 0.24, 0.12, 300, 1500); tap(0.03, 0.05, 520); ding(0.03, 0.012, 1480, 0.2); } /* 跳：羊灯鼓起来，绳子一绷 */
+  else if (k === "tug2") { puff(0, 0.34, 0.17, 260, 2100); tap(0.02, 0.07, 440); spit(0.05, 7, 0.07, 0.3); baa(0.05, 0.05, 440, 0.24); } /* 第二跳：喷一口火，羊叫一声 */
   else if (k === "slam") { drum(0, 0.28, 104); gong(0.01, 0.06, 392, 0.9, 0.5); spit(0.02, 18, 0.12, 0.42); cha(0.02, 0.08); }
   else if (k === "out") { puff(0, 0.5, 0.1, 1400, 260); tear(0.02, 0.08); tn({ at: 0.05, dur: 0.5, f: 392, f1: 196, type: "triangle", vol: 0.05, a: 0.01 }); gong(0.6, 0.032, 330, 0.95, 1.3); }
   else if (k === "l-lamp") { puff(0, 0.26, 0.13, 500, 2400); ding(0.01, 0.045, 1175, 0.4); ding(0.07, 0.03, 1568, 0.35); baa(0.04, 0.04, 392, 0.2); }
@@ -589,7 +592,7 @@ export const sfx = {
   dash: ev((id) => { if (throttle("dash", 80)) return; nz({ dur: 0.18, f: 2400, q: 0.6, type: "highpass", vol: 0.12 }); tail(vo(id).el, 0.8); }),
   dodge: ev((id) => { if (throttle("dodge", 90)) return; nz({ dur: 0.17, f: 900, f1: 3200, q: 0.9, vol: 0.13, a: 0.03 }); tail(vo(id).el, 0.9); }),
   perfect: ev(() => { tn({ dur: 0.3, f: 1319, vol: 0.06 }); tn({ at: 0.05, dur: 0.35, f: 1976, vol: 0.05 }); nz({ dur: 0.3, f: 6000, type: "highpass", vol: 0.04, a: 0.05 }); }),
-  jump: ev((id, air) => { if (throttle("jump", 90)) return; tn({ dur: 0.09, f: air ? 360 : 260, f1: air ? 720 : 520, vol: 0.045 }); nz({ dur: 0.07, f: 1800, type: "highpass", vol: 0.05 }); if (vo(id).el === "wind") tail("wind", 0.6); }),
+  jump: ev((id, air) => { if (throttle("jump", 90)) return; if (vo(id).el === "fair") { fair(air ? "tug2" : "tug"); return; } /* 「元宵」：羊灯呼地鼓起来、绳子一绷 */ tn({ dur: 0.09, f: air ? 360 : 260, f1: air ? 720 : 520, vol: 0.045 }); nz({ dur: 0.07, f: 1800, type: "highpass", vol: 0.05 }); if (vo(id).el === "wind") tail("wind", 0.6); }),
   land: ev((hard) => {
     if (hard) { tn({ dur: 0.28, f: 120, f1: 42, vol: 0.3 }); nz({ dur: 0.22, f: 800, type: "lowpass", vol: 0.32, a: 0.003 }); }
     else { if (throttle("land", 150)) return; nz({ dur: 0.06, f: 380, type: "lowpass", vol: 0.12, a: 0.003 }); }
