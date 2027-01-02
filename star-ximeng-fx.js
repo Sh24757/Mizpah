@@ -8,6 +8,7 @@
      闪避拖一道流星；下砸一圈星，圈有多大打多远；挨打抖落几颗星；倒下以后身上的星一颗颗飘回天上，小狼趴在旁边。
    接法：starBack（身后的大狼、震开的圈，怪和对手后面）/ starUnder（人后面）/ starShots（箭、狼）/ starOver（人前面），看状态自己认；要叫一声的只有「打中」starHit。
    东西记在 o.starfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
+import { trod } from "./belt-step.js?v=1798848859"; /* 忍斗里往里往外走，脚印也照走 */
 import { sfx } from "./sfx.js?v=1798848859"; import { starMoves, moves0, starRiver, dozeFx, MOVE_FX } from "./star-ximeng-moves.js?v=1798848859"; /* 站着、走路、跑步的小动作 */
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, hyp = Math.hypot, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), pop = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
@@ -204,7 +205,7 @@ function tick(o, R) {
   if (o.st === "aim") { const k = clamp(n.charge ?? o.t, 0, 1), c = Math.floor(k * 14 + 0.4); if (!a.aim) a.lit = 0; a.aim = { k, top: n.charge != null, a: n.aim ? Math.atan2(n.aim[1], n.aim[0]) : f > 0 ? 0 : PI }; if (c > a.lit && (c % 2 === 0 || c === 14)) say(c >= 14 ? "full" : "lit" + min(6, c >> 1)); a.lit = max(a.lit, c); } else a.aim = null;
   /* 脚边的小狼：大招好了才在 */
   const ready = o.en >= 100 && !down && o.st !== "aim" && o.st !== "skill"; a.pup = clamp(a.pup + (ready ? dt * 5 : -dt * 7), 0, 1); { const to = o.x - f * 56, d = to - a.px; if (abs(d) > 260 || a.pup <= 0) a.px = to; else a.px += d * min(1, dt * 9); a.pv = abs(d) > 9 ? d : 0; a.pf = a.pv ? Math.sign(a.pv) : f; a.gy = gy; }
-  starMoves(o, a, n, dt, down, add, say); if (o.ground && abs(dx) < 60 && o.st === "run" && a.run > 0.5 && (a.walk += abs(dx)) > 30) { a.walk = 0; add("kick", 0.4); } a.x = o.x; a.y = o.y; a.st = o.st; a.ground = o.ground; if (o.rig) o.rig.star = a; return a;
+  starMoves(o, a, n, dt, down, add, say); if (o.ground && abs(dx) < 60 && o.st === "run" && a.run > 0.5 && (a.walk += trod(o, a, dx)) > 30) { a.walk = 0; add("kick", 0.4); } a.x = o.x; a.y = o.y; a.st = o.st; a.ground = o.ground; if (o.rig) o.rig.star = a; return a;
 }
 const shot = (a, w, o) => ({ id: a.n++, ref: w, done: new Set(), x: w.x, y: w.y, vx: w.dx * 950, vy: (w.dy || 0) * 950, a: Math.atan2(w.dy || 0, w.dx), t: 0, w: 0, gone: 0, big: !!w.big, red: !!w.grudge, n: w.bsKb ? 4 : o.move === "l3" ? 3 : o.move === "l2" ? 2 : 1 });
 const each = (g, a, ks, cam) => { g.save(); g.lineCap = g.lineJoin = "round"; if (cam) g.translate(-cam, 0); for (const q of a.fx) if (ks.includes(q.k)) (DRAW[q.k] || MOVE_FX[q.k])(g, q, q.t / q.T, MOVE_FX[q.k] || q.k === "kick" ? a.pal : a.P, a); g.restore(); };

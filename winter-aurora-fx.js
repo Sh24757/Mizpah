@@ -1,6 +1,7 @@
 /* 冬天的皮肤「极光」（乐尼，2026-12-29）的整套特效。只管画，不改判定。衣服、冰剑在 winter-aurora.js。
    接法跟「雪兔」一样（winter-hare-fx.js）：人画之前叫 auroraUnder，画完叫 auroraOver。跑、闪避、二段跳、悬停、下砸、放大招，都是看他的状态自己认出来的，录像、联机也就自动有；
    只有「打中」要在打中的地方叫一声 auroraHit。东西记在 o.aurora 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
+import { trod } from "./belt-step.js?v=1798848859"; /* 忍斗里往里往外走，脚印也照走 */
 import { sfx } from "./sfx.js?v=1798848859";
 /* 极光的三段颜色：绿、青、紫（人的围巾、护目镜、冰剑也用这个） */
 export const AUR = ["#5dffae", "#3fd2ff", "#a884ff"];
@@ -144,7 +145,7 @@ function tick(o, R) {
   if (o.ultAt !== a.ult) { const nu = o.ultAt != null && (a.ult == null || abs(o.ultAt - a.ult) > 0.25) && o.anim - o.ultAt < 0.3; a.ult = o.ultAt; if (nu) { /* 录像、联机里 ultAt 每次收到都差一点点：差得远才算又放了一次 */
     const flat = (d) => abs(R.floor(o.x + d, o.y) - o.y) < 20, air = !o.ground || !(o.belt || (flat(-110) && flat(110))); a.fx = a.fx.filter((q) => q.k !== "sky"); add("sky", air ? BURST_T : 1.9, { R: R.ult, air }); if (air) say("fan"); } } /* 同时只留一次的。air：在空中放的；站在窄屋顶、小平台上也算，脚下那点地方铺不下冰面 */
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("floe", 0.46); say("floe"); } else if (o.ground !== a.ground && o.st !== "land" && o.st !== "dodge") add("hop", 0.36); a.jumps = j; a.ground = o.ground;
-  if (o.ground && d < 40 && (o.st === "run" || o.st === "idle" || o.st === "dodge")) { a.walk += abs(dx); if (a.walk > 13) { a.walk = 0; a.ice.push({ x: o.x, y: o.y, t: 0, s: a.n++ }); if (a.ice.length > 34) a.ice.shift(); } }
+  if (o.ground && d < 40 && (o.st === "run" || o.st === "idle" || o.st === "dodge")) { a.walk += trod(o, a, dx); if (a.walk > 13) { a.walk = 0; a.ice.push({ x: o.x, y: o.y, t: 0, s: a.n++ }); if (a.ice.length > 34) a.ice.shift(); } }
   const W = R.waves || []; for (const w of W) { if (w.arrow || w.orb || w.blade || abs(w.dy || 0) > 0.3) continue; const y = R.floor(w.x, w.y); if (y - w.y > 95 || y < w.y || a.fx.some((q) => q.k === "frost" && abs(q.x - w.x) < 32 && abs(q.y - y) < 6 && q.t < 0.35)) continue; add("frost", 0.85, { x: w.x, y, v: a.n % 3, big: 0.85 + 0.35 * rnd(a.n, 5) }); } /* 剑气贴着地飞：一路长出冰碴 */
   a.x = o.x; a.y = o.y; return a;
 }

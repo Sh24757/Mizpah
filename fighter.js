@@ -88,7 +88,7 @@ import { bloomBack, bloomUnder, bloomOver, bloomHit } from "./bloom-selians-fx.j
 import { thiefBack, thiefUnder, thiefOver, thiefBed, thiefHit, thiefStep, thiefPose } from "./thief-chenluo-fx.js?v=1798848859"; /* 尘洛的「怪盗」 */
 import { koiPools, koiWater, koiBack, koiUnder, koiBed, koiOver, koiHit, koiSink, koiAim } from "./koi-chaolin-fx.js?v=1798848859"; import { koiPose } from "./koi-chaolin-moves.js?v=1798848859"; /* 潮琳的「锦鲤」 */
 import { starBack, starUnder, starShots, starOver, starHit, starAim } from "./star-ximeng-fx.js?v=1798848859"; import { starPose } from "./star-ximeng-moves.js?v=1798848859"; /* 西蒙的「追星」 */
-import { lavaBack, lavaUnder, lavaOver, lavaShell, lavaHit } from "./lava-yanxin-fx.js?v=1798848859"; import { lavaPose, paces } from "./lava-yanxin-moves.js?v=1798848859"; /* 岩心的「熔岩」 */
+import { lavaBack, lavaUnder, lavaOver, lavaShell, lavaHit } from "./lava-yanxin-fx.js?v=1798848859"; import { lavaPose } from "./lava-yanxin-moves.js?v=1798848859"; /* 岩心的「熔岩」 */
 import { shadowBack, shadowUnder, shadowOver, shadowHit } from "./shadow-meimo-fx.js?v=1798848859"; /* 梅墨的「皮影戏」 */
 import { voyageBack, voyageUnder, voyageOver, voyageHit } from "./voyage-huona-fx.js?v=1798848859"; /* 霍纳的「远航」 */
 import { yxBack, yxUnder, yxOver, yxHit, yxPose } from "./yuanxiao-feier-fx.js?v=1798848859"; /* 费尔的「元宵」 */
@@ -585,8 +585,8 @@ export class Fighter {
     }
     else if (this.st === "chase") { /* 藤希追云：照冲刺方向往里 / 往外 */ }
     else this.vz = 0;
-    this._zd = zd;
-    this.z = Math.max(0, Math.min(B.D, this.z + ((this.vz || 0) + (this.tidePushZ || 0)) * dt));
+    this._zd = zd; const z0 = this.z;
+    this.z = Math.max(0, Math.min(B.D, this.z + ((this.vz || 0) + (this.tidePushZ || 0)) * dt)); if (zd && this.st === "run") this.zWalk = (this.zWalk || 0) + Math.abs(this.z - z0); /* 往里往外走了多远，脚印用（belt-step.js） */
     this.world.width = B.base.width;
     this.world.ground = B.base.ground + this.z - B.D / 2;
     if (this.ground) this.y += this.world.ground - g0; else this.y += 0;
@@ -1638,7 +1638,8 @@ export class Fighter {
       const px = Math.max(20, Math.min(W0, this.tx + (this.nvx || 0) * ahead)); let py = this.ground ? this.ty : this.ty + (this.nvy || 0) * ahead;
       if (this.belt && this.tz0 != null) { /* 2.5D：前后也往前猜（地面高度跟着 z 走）。跟左右一样慢慢靠过去：以前新快照一到就直接跳到新位置，前后闪避时影子和人会上下闪 */
         const nz = Math.max(0, Math.min(this.belt.D, this.tz0 + (this.nvz || 0) * ahead)), g0 = this.world.ground, at = (z) => this.belt.base.ground + z - this.belt.D / 2;
-        this.z += (nz - this.z) * (Math.abs(nz - this.z) > 120 ? 1 : Math.min(1, dt * 18)); this.world.ground = at(this.z);
+        const z0 = this.z, hop = Math.abs(nz - this.z) > 120; this.z += (nz - this.z) * (hop ? 1 : Math.min(1, dt * 18)); this.world.ground = at(this.z);
+        if (dt > 0) { const mz = hop ? 0 : this.z - z0; this.vz = hop ? 0 : clamp((this.vz || 0) + (mz / dt - (this.vz || 0)) * Math.min(1, dt * 12), -900, 900); if (this.st === "run") this.zWalk = (this.zWalk || 0) + Math.abs(mz); } /* 往里往外走多快：照挪了多少估，皮肤的步子才知道在走（只给画面用） */
         this.y += this.world.ground - g0; py += this.world.ground - at(this.tz0);
       }
       const k = Math.min(1, dt * 18), ox = this.x, oy = this.y, back = px - this.x;
@@ -1688,7 +1689,7 @@ export class Fighter {
     }
     if (this.st === "idle" || this.st === "run" || this.st === "jump") {
       if (moving) { this.vx = moving * spd; if (!this.belt && !(this.wallT > 0)) this.face = moving; if (this.ground) this.st = "run"; } /* 盾墙期间往后走不转身 */
-      else { this.vx = this.ground ? 0 : this.vx * 0.9; if (this.ground) this.st = "idle"; }
+      else { this.vx = this.ground ? 0 : this.vx * 0.9; if (this.ground) this.st = this.belt && this._zd ? "run" : "idle"; } /* 忍斗光往里、往外走也是在走（2027-01-01，以前又改回站着，人是滑过去的） */
     } else if (this.st === "attack") {
       let M = this.M || this.mv(this.move);
       if (this.move === "dash") this.vx *= Math.pow(0.08, dt);
@@ -2006,7 +2007,8 @@ export class Fighter {
     this.dodgeVertical = s.dv || 0;
     this.illustratedEmpower = s.emp || 0;
     if (s.gd != null) this.ground = !!s.gd;
-    if (s.st !== this.st || s.m !== this.move) { this.st = s.st; this.move = s.m; this.t = s.t; }
+    const st = this.belt && s.st === "idle" && s.gd && Math.abs(this.nvz) > 12 ? "run" : s.st; /* 2027-01-01 以前的录像、没刷新网页的对手：往里往外走时发来的是站着 */
+    if (st !== this.st || s.m !== this.move) { this.st = st; this.move = s.m; this.t = s.t; }
     if (this.char.tide) {
       const [jumps=0,vx=0,vy=0,dash=0,land,pools=[],shots=[],shift=0,flow,line,castFace] = s.tideV2 || [];
       this.jumps=jumps; this.vx=vx; this.vy=vy; this.tideDash=dash; this.t=s.t;
@@ -2280,7 +2282,7 @@ export class Fighter {
     const BOW = this.char.weapon === "bow";
     let aimA = null; if (this.st === "aim" && BOW) { const [dx, dy] = this.aimDir(); aimA = Math.atan2(dy, Math.abs(dx) || 0.001); }
     const chaseSt = this.st === "chase" ? (this.t < (this.chaseT || 0.3) ? "dodge" : "idle") : null; // 藤希追云：画成冲刺的样子
-    drawRig(ctx, { face: f, st: chaseSt || (this.st === "hover" ? "aim" : this._lava && paces(this) ? "run" : this.st), t: this.st === "hover" ? Math.min(1, this.t) : this.t, cloud, worldX: this.x, worldY: this.y, anim: this.anim, vx: this.vx * f, vz: this.vz, vy: this.vy, ground: this.ground, move: this.move, chain: this.chains(), M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
+    drawRig(ctx, { face: f, st: chaseSt || (this.st === "hover" ? "aim" : this.st), t: this.st === "hover" ? Math.min(1, this.t) : this.t, cloud, worldX: this.x, worldY: this.y, anim: this.anim, vx: this.vx * f, vz: this.vz, vy: this.vy, ground: this.ground, move: this.move, chain: this.chains(), M: this.st === "attack" && (this.M || this.move) ? (this.M || this.mv(this.move)) : null,
       ...(this.char.analyze ? {fear:this.fear(), sightAge:this.char.analyze.sightCd-this.sightCd,
         copyT:this.copyT, stealT:this.stealT, copyAge:this.copyVisual?this.anim-this.copyVisual.at:-1,
         copyPose:this.copyVisual?.kind, oathContact:OATH_IMPACT_AT} : {}),
