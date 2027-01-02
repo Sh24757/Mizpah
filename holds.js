@@ -3,7 +3,7 @@
 //
 // 一个姿势（坐标按画面算：脚底 0，朝右，往下是正；角度：0 正前，90 正下，-90 正上，180 正后）：
 //   hand 拿武器的手在哪  w 武器朝哪  off 另一只手在哪（不写 = 自然垂着）  two 两只手一起握（grip 后手离前手多远）  lean 身子前倾  leg 步子  y 往下沉多少
-//   tail 手后面还露出多长一截杆  behind 武器画在身后，mid 画在身子前面、头后面（2 = 扛在靠外的肩上，压着肩甲），over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
+//   tail 手后面还露出多长一截杆  behind 武器画在身后，over 压在肩甲上面  stow 武器不在手上，背在身上（写背在哪）  pin 手钉在画面上不跟着呼吸动（拄着地的）  tip 武器尖贴着地拖
 //   dash 闪避时武器改成朝哪  ow 后手那把刀朝哪  pull 弓拉开多少  string 后手捏着弦  thread 普利斯两手之间牵着红线
 // m：b 呼吸（-1~1）、an 时间、ph 跑步的步子（弧度）、sn = sin(ph)、up 跳起来时 1 往上 -1 往下掉
 import { SHO, SHOB, spot, settle, handOf } from "./strikes.js?v=1798876846";
@@ -258,16 +258,16 @@ const HOLD = {
     run: (m) => { const y = m.kite || KITE0, r = y.run, s = Math.sin(y.step), b = Math.abs(s), mix = (a, c) => a + (c - a) * r, lean = mix(3, 17); if (m.kite) y.lean = lean * RAD; return { hand: [mix(13, 9), mix(-42 + b * 1.2, -48 + s)], w: mix(-130 - b * 3, -152 + s * 2 + 10 * y.high), dash: -20, tail: mix(31, 22), behind: true, off: [mix(17 + s * 1.5, 13 + s * 9), mix(-33 - b * 1.2, -41)], lean }; },
     jump: (m) => { if (m.kite) m.kite.lean = -3 * RAD; return { hand: [5, -69], w: -112 - m.up * 8, tail: 24, behind: true, off: [-17, -45 + m.up * 3], lean: -3, tuck: 0.55 }; }
   },
-  /* 乐尼的「纸箱骑士」：站着还是跟塞连斯学的中段架势，剑尖一直晃。走路挺着胸，剑扛在肩上；跑起来头盔滑下来，前面伸一只手摸着跑，再把头盔推上去；跳起来举过头顶准备劈。
+  /* 乐尼的「纸箱骑士」：站着还是跟塞连斯学的中段架势，剑尖一直晃。走路挺着胸，一只手拖着剑，剑尖贴着地；跑起来头盔滑下来，前面伸一只手摸着跑，再把头盔推上去；跳起来竖在身前准备劈。
      小动作要用前手的时候，剑先插在身后（plant）；站岗时剑拄在身前，两只手搭着（pin）。m.box 是 box-lenie-fx.js 每帧记的（box-lenie-moves.js） */
-  "lenie-box": {
+  "lenie-box": { low: true, /* 换姿势时剑都从身前底下绕，不从头上、脖子旁边过（站长说第二版像在砍头） */
     idle: (m) => { const y = m.box || BOX0, c = y.act, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], e = c ? ez(c.w) : 0, lean = c ? 5 + (c.lean - 5) * e : 5, H = [18, -37], w0 = -58 + wob(m, 4, 2.7) + wob(m, 2, 6.1); if (m.box) y.lean = lean * RAD; if (!c) return { hand: H, w: w0, two: true, lean, leg: 0.6 };
       const q = { hand: H, w: w0, off: [14, -33], lean, leg: 0.6 - 0.3 * e }, near2 = [13.6, -32.6];
-      if (c.plant) { const at = [-20, -41], u = ez(Math.min(1, c.w * 2)), v = ez(Math.max(0, c.w * 2 - 1)); q.hand = mix(H, at, u); q.hand[1] -= 7 * Math.sin(Math.PI * u); q.w = w0 + (-268 - w0) * u; q.mid = u > 0.2 ? 1 : 0; q.off = mix(near2, c.off, v); if (v > 0) { q.plant = at; q.hand = mix(at, c.hand, v); } return q; }
+      if (c.plant) { const at = [-20, -41], u = ez(Math.min(1, c.w * 2)), v = ez(Math.max(0, c.w * 2 - 1)); q.hand = mix(H, at, u); q.hand[1] += 5 * Math.sin(Math.PI * u); q.w = w0 + (92 - w0) * u; /* 从身前底下绕过去，不从脖子旁边过 */ q.off = mix(near2, c.off, v); if (v > 0) { q.plant = at; q.hand = mix(at, c.hand, v); } return q; }
       q.hand = mix(H, c.hand, e); q.w = w0 + (c.wp - w0) * e; if (c.pin && e > 0.98) q.pin = true; if (c.two && !c.free) { q.two = true; delete q.off; } else q.off = mix(near2, c.off, e); return q; },
-    run: (m) => { const y = m.box || BOX0, r = y.run, s = Math.sin(y.step), b = Math.abs(s), mix = (a, c) => a + (c - a) * r, lean = mix(-4, 11), g = y.blind || 0, p = y.push || 0, off = [mix(-9 + s * 12, -13 - s * 9), mix(-33, -35)]; if (m.box) y.lean = lean * RAD;
-      const to = (q, k) => { off[0] += (q[0] - off[0]) * k; off[1] += (q[1] - off[1]) * k; }; to([19.5, -50 + 4 * Math.sin(y.step * 0.7)], g * r); to([10.5, -67], p * r); return { hand: [mix(15, 17), mix(-48.5 - b * 1.2, -47.5 + s)], w: mix(-158 - b * 2, -153 + s * 3), mid: 2, off, lean }; },
-    jump: (m) => { if (m.box) m.box.lean = -4 * RAD; return { hand: [5, -72], w: -128 - m.up * 14, two: true, lean: -4, tuck: 0.5 }; }
+    run: (m) => { const y = m.box || BOX0, r = y.run, s = Math.sin(y.step), b = Math.abs(s), mix = (a, c) => a + (c - a) * r, lean = mix(-4, 11), g = y.blind || 0, p = y.push || 0, off = [mix(8 + s * 8, 13 + s * 8), mix(-33, -38)]; if (m.box) y.lean = lean * RAD;
+      const to = (q, k) => { off[0] += (q[0] - off[0]) * k; off[1] += (q[1] - off[1]) * k; }; to([19.5, -50 + 4 * Math.sin(y.step * 0.7)], g * r); to([10.5, -67], p * r); return { hand: [mix(-12, -8), mix(-34.5 - b, -33 + s)], w: 140, tip: true, off, lean }; },
+    jump: (m) => { if (m.box) m.box.lean = -4 * RAD; return { hand: [18, -62], w: -76 - m.up * 12, two: true, lean: -4, tuck: 0.5 }; }
   },
   /* 岩谷的「丰年」：刀换成了长柄镰刀。收工歇一歇的样子：柄拄在身前，另一只手叉着腰；走、跑镰刀都扛在肩上，走路时后手撒种子；跳起来抡过头顶。小动作要用前手的时候，镰刀先放好（plant）：横在腰上、插在身后，或者还在原地、后手扶着。m.har 是 harvest-yangu-fx.js 每帧记的（harvest-yangu-moves.js）。tail0：没单独写的时候手后面露多长一截柄 */
   "yangu-harvest": {
@@ -374,7 +374,7 @@ function make(ch, name, m, ground, bodyY, tip, dash) {
   if (ch.weapon === "bow") { q.pull = h.pull || 0; q.cant = 1; q.rel = 0; q.free = !h.string; }
   if (h.two || h.string) [q.oa, q.or] = offHand(q);
   if (h.slide) q.slide = h.slide;
-  q.hold = name; q.tail0 = SHAFT[ch.id] ? SHAFT[ch.id][0] : h.tail0 || 0; q.tail = h.tail ?? q.tail0; q.behind = !!h.behind; q.mid = h.mid || 0; q.stow = h.stow || null; q.thread = !!h.thread; q.over = !!h.over; q.drag = h.drag ?? !!h.tip; q.plant = !!h.plant; if (h.plant) { const c = Math.cos(q.lean), s = Math.sin(q.lean), X = h.plant[0] - q.x, Y = h.plant[1] - q.y - q.drop + 26; q.stow = [X * c + Y * s, Y * c - X * s - 26]; } /* plant：插在地上不动，身子怎么歪都留在原地 */
+  q.hold = name; q.tail0 = SHAFT[ch.id] ? SHAFT[ch.id][0] : h.tail0 || 0; q.tail = h.tail ?? q.tail0; q.behind = !!h.behind; q.stow = h.stow || null; q.thread = !!h.thread; q.over = !!h.over; q.drag = h.drag ?? !!h.tip; if (setOf(ch).low) q.low = true; q.plant = !!h.plant; if (h.plant) { const c = Math.cos(q.lean), s = Math.sin(q.lean), X = h.plant[0] - q.x, Y = h.plant[1] - q.y - q.drop + 26; q.stow = [X * c + Y * s, Y * c - X * s - 26]; } /* plant：插在地上不动，身子怎么歪都留在原地 */
   return q;
 }
 
@@ -402,7 +402,8 @@ function ease(a, b, k, g) {
   for (const n of ["r", "lean", "x", "y", "leg", "rot", "tuck", "sh", "drop"]) go(n, a[n] || 0, b[n] || 0);
   for (const n of TURN) turn(n, a[n] || 0, b[n]);
   turn("oa", A[0], B[0]); go("or", A[1], B[1]); go("ws", a.ws ?? 1, 1); go("tail", a.tail ?? b.tail0, b.tail); if (a.slide || b.slide) go("slide", a.slide || 0, b.slide || 0); if (b.pull != null) go("pull", a.pull || 0, b.pull);
-  if (k < 0.5) { q.behind = !!a.behind; q.mid = a.mid || 0; q.stow = a.stow || null; q.over = !!a.over; q.plant = !!a.plant; }
+  if (a.low || b.low) { const u = (v) => Math.atan2(Math.sin(v), Math.cos(v)), x = u(a.w); q.w = x + (u(b.w) - x) * k; q.low = b.low; } /* low：剑从身前底下绕到身后，不从头上、脖子旁边过 */
+  if (k < 0.5) { q.behind = !!a.behind; q.stow = a.stow || null; q.over = !!a.over; q.plant = !!a.plant; }
   return q;
 }
 const goal = (b) => ({ arm: b.arm, w: b.w, ow: b.ow, oa: offHand(b)[0] });

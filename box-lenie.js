@@ -93,7 +93,7 @@ function collar(g) { const P = S.P; line(g, P.line, 6, "M-10 -56.6Q1 -51.6 12 -5
 
 const knee = (h, a, l = 13) => [h[0] + cos(a) * l, h[1] + sin(a) * l];
 addLooks({
-  "lenie-box": { th: "box",
+  "lenie-box": { th: "box", tuck: true,
     leg: ["#7e9fc4", 6.2, "#a9743f", "#7cc4ee"], arm: (C) => { const P = palOf(C); return { col: P.pj[0], w: 6.6, cuff: P.card[0], quilt: P.pj[1] }; }, /* 睡衣袖子有条纹，手腕上套着一截纸筒 */
     back(g, C, A) {
       const s = A.s, a = s.box || null, P = palOf(C); S = { s, P, an: A.an, a, down: s.st === "ko" || s.st === "dead", ready: a ? a.ready : !!s.glow }; this.leg = [P.pj[1], 6.4, P.card[0], P.tape2];
@@ -103,14 +103,14 @@ addLooks({
     skirt(g, C, A) { /* 一圈纸板甲片：三片，中间有缝 */
       const P = S.P; skirt(g, A, P.line, { len: 12.4, out: 4.2, x0: -12.6, x1: 13.8, top: -32, shade: false }); const K = skirt(g, A, P.card[2], { len: 11, out: 3.2, x0: -11.6, x1: 12.8, top: -32, shade: false }), q = (t0, t1, c, m) => { const e = [K.at(t0, 0), K.at(t1, 0), K.at(t1, 0.5), K.at(t1, 1), K.at((t0 + t1) / 2, 1), K.at(t0, 1), K.at(t0, 0.5)]; g.beginPath(); e.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = P.line; g.lineWidth = 1.2; g.stroke(); const u = K.at((t0 + t1) / 2, 0.62); if (m) { g.strokeStyle = m; g.lineWidth = 1.7; g.beginPath(); g.moveTo(u[0] - 2.2, u[1] - 2); g.lineTo(u[0], u[1] + 1.6); g.lineTo(u[0] + 2.4, u[1] - 2.4); g.stroke(); } };
       q(0, 0.32, P.card[2]); q(0.34, 0.66, P.card[0], P.b); q(0.68, 1, shade(P.card[0], P.card[1], 0.3), P.r); },
-    torso(g, C, A) { const P = S.P; g.drawImage(boxPic(P), -18, -62, 38, 40); lid(g, P, S.a ? S.a.flap : 0); if (A.P.mid > 1) collar(g); } /* 剑搭在肩上的时候压着床单，所以床单先画 */,
+    torso(g) { const P = S.P; g.drawImage(boxPic(P), -18, -62, 38, 40); lid(g, P, S.a ? S.a.flap : 0); },
     head(g, C, A) {
       const P = S.P, a = S.a, k = clamp(a ? a.helm : S.down ? 1 : 0, 0, 1), j = a ? a.jolt : 0; strand(g, A, P.line, [-8, -68], A.hair, 14, 10, 3.4, { wave: 0.2 }); strand(g, A, P.hair[2], [-8, -68], A.hair, 13, 8, 2, { wave: 0.2 }); strand(g, A, P.hair[0], [-8, -69], A.hair - 0.12, 11, 5, 1.4, { wave: 0.2, ph: 0.4 });
       g.drawImage(hairPic(P, "r"), -22, -94, 46, 40); dot(g, P.line, 2, -67, 12.1); face(g, C); visage(g, C, P); g.drawImage(hairPic(P, "t"), -22, -94, 46, 40); helmet(g, A, P, k, j);
       if (k < 0.55) { g.globalAlpha *= 1; clipTo(g, "M-7 -62L-7 -74L-8.6 -79L-4 -90L20 -92L20 -62Z", () => g.drawImage(hairPic(P, "t"), -22, -94, 46, 40)); } /* 刘海翘在头盔外面 */
-      else if (!(A.P.mid > 1)) { fill(g, P.hair[0], "M-9 -60L-13.4 -55.6L-8.4 -56.8L-6.4 -52.6L-4 -58.4Z"); } },
-    over(g, C, A) { if (!(A.P.mid > 1)) collar(g); },
+      else { fill(g, P.hair[0], "M-9 -60L-13.4 -55.6L-8.4 -56.8L-6.4 -52.6L-4 -58.4Z"); } },
+    over(g) { collar(g); },
     weapon(g, C, L) { g.shadowBlur = 0; g.shadowColor = "transparent"; sword(g, S.P, L + 2, S.a); },
-    hold(g, C, A, fh, bh) { if (S.a) boxHold(g, S.a, S.P, A, fh, bh); },
-    cap(g, C, A) { g.save(); const m = A.P.mid > 1; g.translate(m ? -4.4 : -1.6, m ? 6.4 : 2.4); g.rotate(m ? 0.06 : -0.2); /* 扛着剑的时候往下让一点，剑就压在锅盖上 */ g.scale(0.84, 0.84); g.drawImage(lidPic(S.P), -15, -15, 30, 24); g.restore(); } }
+    hold(g, C, A, fh, bh) { const p = A.P; if (A.tuck) { g.save(); g.translate(fh[0], fh[1]); g.rotate(p.wpn + p.lean - D); g.translate(0, -18); g.drawImage(hiltPic(S.P), -15, 0, 30, 26); dot(g, C.skin, 0, 15.5, 3); g.restore(); } /* 剑抡到脑后：剑柄和手还在脸前面 */ if (S.a) { S.a.tip = fh[0] + (p.x || 0) + cos(p.wpn + p.lean) * ((A.s.char.bladeLen || 40) + 2); boxHold(g, S.a, S.P, A, fh, bh); } },
+    cap(g) { g.save(); g.translate(-1.6, 2.4); g.rotate(-0.2); g.scale(0.84, 0.84); g.drawImage(lidPic(S.P), -15, -15, 30, 24); g.restore(); } }
 });
