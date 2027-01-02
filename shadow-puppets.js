@@ -2,7 +2,7 @@
    人的样子在 shadow-meimo.js，特效在 shadow-meimo-fx.js，两边都从这里拿。
    画法：一块块皮子拼起来（SHAPES 里一行一块），外面一圈透出来的灯光，里头一圈深边，再上色，最后挖洞（CUTS：洞里是灯光）。朝右，脚底 (0, 0)。
    五个小皮影人就是起义队伍里的另外五个：凯里、洛因、喜灵、霍纳、费尔，颜色照各人的衣服，手里各拿一样自己的东西。喜灵没有性别，写到时用名字。 */
-import { shade } from "./hair.js?v=1798848859";
+import { shade } from "./hair.js?v=1798850451";
 
 /* 两套颜色。red / green / black / gold 都是 [面, 亮, 暗]；lamp 灯光 [外, 里, 最亮]；bone 象牙色；bamboo 竹子；line 深边 */
 const MINE = { id: "a", red: ["#c4382a", "#ee7648", "#86201c"], green: ["#2c7350", "#6cc07e", "#174630"], black: ["#33201d", "#6e4634", "#170d0d"], gold: ["#e2a23c", "#ffdc8c", "#8c5518"], lamp: ["#ffa63c", "#ffd684", "#fff5d6"], bone: "#f7dfae", bamboo: ["#c79648", "#f2d288", "#7a5220"], line: "#1c0f0f", rim: "#ffbb58", glow: "#ffb14a", cloth: "#fff1cf", eye: "#c8322a", hair: ["#2f2b3a", "#6a5c6c", "#1a1621"] };

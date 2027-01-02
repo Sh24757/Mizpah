@@ -1,13 +1,13 @@
 /* 长夜争锋怎么画（2026-12-27）：镜头、地图、人、小兵、塔、特效、看不见的地方变暗，上面一层是血条、比分、小地图。规则在 moba.js，这里只看，不改场上的东西。
    两张画布叠着（跟长夜乱斗一样）：下面 3D（brawl-gl.js 的 Stage，开了 fog），上面 2D。摇杆、技能键、商店是网页元素，在 moba-ui.js。 */
-import { place, Aff } from "./brawl-gl.js?v=1798848859";
-import { Figure, flagCuts } from "./brawl-men.js?v=1798848859";
-import { props } from "./brawl-map.js?v=1798848859";
-import { openStage, sizeStage, pace, lite, word, label, BLUE, RED, MINE, GOLD } from "./brawl-view.js?v=1798848859";
-import { Mob, still, glowOf } from "./moba-units.js?v=1798848859";
-import { TILE, N, LOOK, buildMap, miniMap } from "./moba-map.js?v=1798848859";
-import * as F from "./brawl-fx.js?v=1798848859";
-import * as Z from "./moba-fx.js?v=1798848859";
+import { place, Aff } from "./brawl-gl.js?v=1798850451";
+import { Figure, flagCuts } from "./brawl-men.js?v=1798850451";
+import { props } from "./brawl-map.js?v=1798850451";
+import { openStage, sizeStage, pace, lite, word, label, BLUE, RED, MINE, GOLD } from "./brawl-view.js?v=1798850451";
+import { Mob, still, glowOf } from "./moba-units.js?v=1798850451";
+import { TILE, N, LOOK, buildMap, miniMap } from "./moba-map.js?v=1798850451";
+import * as F from "./brawl-fx.js?v=1798850451";
+import * as Z from "./moba-fx.js?v=1798850451";
 
 const TAU = Math.PI * 2, cos = Math.cos, sin = Math.sin, hypot = (x, y) => Math.sqrt(x * x + y * y), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, rand = (a, b) => a + Math.random() * (b - a), { ink } = F, BIG = 1.32, DARK = "rgba(18,12,34,.9)";
 let land = null, base = null; /* 地图每局一样：3D 模型、小地图底图只做一次 */

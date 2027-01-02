@@ -3,10 +3,10 @@
    加的：发梢晒浅了、被海风吹得翘起几撮；脸颊晒红一点；鼻梁上贴一小块旧布。旧军大衣改成船长服（深蓝底、白翻领，木头扣子一颗不少）；肩上的铁甲换成一截船头木；老师给的刻木用红绳挂在胸口；背上的旗换成桅杆和船帆，刻一道升一格。
    表情：平时抿着嘴不服气；刻痕越多眉毛越扬、眼睛睁得越开；满帆咧嘴一笑；出手眉头一压；挨打闭眼咬牙；倒下闭眼。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；船帆、桅杆在 voyage-ship.js，特效在 voyage-huona-fx.js。 */
-import { addLooks, fill, line, dot, seg, shaded, skirt, strand, face, eye, SHADE } from "./rig-looks.js?v=1798848859";
-import { shade, wisps, ear, HUONA_LOCKS as LOCKS } from "./hair.js?v=1798848859";
-import { sabreHip } from "./classic.js?v=1798848859";
-import { palOf, pic, glow, drawMast, drawSail } from "./voyage-ship.js?v=1798848859";
+import { addLooks, fill, line, dot, seg, shaded, skirt, strand, face, eye, SHADE } from "./rig-looks.js?v=1798850451";
+import { shade, wisps, ear, HUONA_LOCKS as LOCKS } from "./hair.js?v=1798850451";
+import { sabreHip } from "./classic.js?v=1798850451";
+import { palOf, pic, glow, drawMast, drawSail } from "./voyage-ship.js?v=1798850451";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min;
 let S = { P: palOf(null), an: 0, lift: 5, n: 5, lit: 0, down: false }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */
