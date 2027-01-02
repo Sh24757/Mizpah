@@ -3,9 +3,9 @@
    新加的：头发是夜空的颜色，越到发梢越亮、沾着星星；瞳仁底下透一点蓝、一点四角星芒；颧骨上一大一小两颗星。月白短衣滚金边、深蓝长裤，披风是一整片夜空；弓是一弯月牙，弦是一线星光。
    记仇的时候，身上的星、发梢、亮边、弓弦、眼睛里的星全换成红的（palOf 的第二个数），衣服颜色不变。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 star-ximeng-fx.js，拿法在 holds.js 的 "ximeng-star"。 */
-import { addLooks, fill, line, dot, shaded, cloth, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798840097";
-import { wisps, shade, ear, ximengBrow, XIMENG_LOCKS as LOCKS } from "./hair.js?v=1798840097";
-import { palOf, skyPic, spike, star, glow, pic } from "./star-ximeng-fx.js?v=1798840097"; import { starHold } from "./star-ximeng-moves.js?v=1798840097"; /* 小动作 */
+import { addLooks, fill, line, dot, shaded, cloth, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798848859";
+import { wisps, shade, ear, ximengBrow, XIMENG_LOCKS as LOCKS } from "./hair.js?v=1798848859";
+import { palOf, skyPic, spike, star, glow, pic } from "./star-ximeng-fx.js?v=1798848859"; import { starHold } from "./star-ximeng-moves.js?v=1798848859"; /* 小动作 */
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v));
 let S = { P: palOf(null), an: 0, ready: false, red: false, lie: 0, a: null, sit: 0, act: null }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */

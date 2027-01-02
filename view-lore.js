@@ -2,11 +2,11 @@
    数据怎么合并、怎么认名字在 lore-core.js；站长的编辑、导入、导出在 lore-edit.js（点了才下，玩家不下载）；谁能进、什么时候重新读在 lore-mail.js。
    地址：#lore 总页，#era-<时代>，#lore-<条目 id>（也认角色 id：#lore-ximeng）。
    正文、简介、名字都是站长写的，英文版不翻（keep-zh）；界面上的字照样要在 lang-en.js 里加一行。 */
-import { tune } from "./tune.js?v=1798840097";
-import { h, toast, hscroll } from "./util.js?v=1798840097";
-import { CHARACTERS } from "./characters.js?v=1798840097";
-import { homeArt, openHeroCard } from "./hero-card.js?v=1798840097";
-import { isPeople, mergeBook, indexBook, related, relOf, castOf, heroEntry, search, pair, sealOf, namesOf } from "./lore-core.js?v=1798840097";
+import { tune } from "./tune.js?v=1798848859";
+import { h, toast, hscroll } from "./util.js?v=1798848859";
+import { CHARACTERS } from "./characters.js?v=1798848859";
+import { homeArt, openHeroCard } from "./hero-card.js?v=1798848859";
+import { isPeople, mergeBook, indexBook, related, relOf, castOf, heroEntry, search, pair, sealOf, namesOf } from "./lore-core.js?v=1798848859";
 
 /* 看故事要花源晶：每个时代的时间线、每条设定的正文，解锁一次永久能看；站长不用。价格站长能在网页上改，用的时候现读 */
 const COST = tune("gem.lore", { one: 1000 });
@@ -36,7 +36,7 @@ export async function openBook({ api, pre = {} }, book) {
 const admin = (S) => !!(S.api.user && S.api.user.isAdmin);
 const can = (S, id) => admin(S) || !!(S.me && (S.me.lore || []).includes(id));
 const zh = (cls = "") => ("keep-zh " + cls).trim();
-const tools = () => import("./lore-edit.js?v=1798840097");
+const tools = () => import("./lore-edit.js?v=1798848859");
 const heroOf = (S, e) => CHARACTERS.find((c) => !c.hidden && heroEntry(S.ix, c.name) === e) || null;
 
 /* 标题拆成大字和小字：「岩心·恒定」→ 岩心 / 恒定。小字先用站长写的一句话身份（tag），再用标题后半截，再用游戏里的称号。两个名字的（伊恩／天玄）有小字时两个名字都留着 */
