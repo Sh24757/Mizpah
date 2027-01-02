@@ -2,7 +2,7 @@
 // 每个角色有自己的数值、配色和技能名；price 是用源晶解锁的价格（0 = 初始就有）。
 // 新角色想要完全不同的招式，可以在 game.js 的 MOVES 里按 id 加一套。
 
-import { tune, byId } from "./tune.js?v=1798856697";
+import { tune, byId } from "./tune.js?v=1798857727";
 
 export const CURRENCY = { name: "源晶", icon: "◆" };
 /* 曙光：比源晶难拿的货币（2026-12-25，站长要的），记在玩家存档的 dawn 里。win：老街区打完整整十夜，哪个难度给几个，每打完一次都给，这是唯一的来路，源晶买不到（站长要它稀有）；rate：反过来 1 个能换多少源晶。

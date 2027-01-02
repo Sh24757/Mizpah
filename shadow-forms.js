@@ -1,7 +1,7 @@
 /* 皮肤「皮影戏」（梅墨）升限定以后加的东西（2027-01-02）：两个形态的行头、幕后那双大手、布景石头、谢幕。
    落笔 = 大将（form 1：金盔翎子、四面靠旗、大刀）；重写 = 军师（big：纶巾、长髯、羽扇、白氅黑边）。一武一文，都是皮影戏里的行当。
    人的样子在 shadow-meimo.js，皮影人在 shadow-puppets.js，什么时候换在 shadow-meimo-fx.js（a.L，共用的账在 limited.js）。说明一律用块注释。 */
-import { pic, fill, line, dot, plum, glow, puppet, path, CREW } from "./shadow-puppets.js?v=1798856697";
+import { pic, fill, line, dot, plum, glow, puppet, path, CREW } from "./shadow-puppets.js?v=1798857727";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => max(a, min(b, v));
 const seg = (g, c, w, a, b) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
 const smooth = (k) => k * k * (3 - 2 * k), out = (k) => 1 - (1 - k) * (1 - k);
