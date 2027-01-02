@@ -132,7 +132,7 @@ VOICE["luoyin-peddler"] = { sw: 1500, q: 0.9, ring: 2093, rv: 0.022, tint: "tria
 VOICE["feier-yuanxiao"] = { sw: 980, q: 0.7, ring: 0, tint: "triangle", pitch: 294, el: "fair", motif: [1, 1.12, 1.5] }; /* 费尔的「元宵」：竹竿带着风，火星噼啪两下 */
 VOICE["kairi-parade"] = { sw: 1500, q: 0.6, ring: 1320, rv: 0.02, tint: "triangle", pitch: 587, el: "festa", motif: [1, 1.19, 1.5] }; /* 凯里的「拜年队」：绸子甩开、小镲 */
 /* 有自己一套跳跃的皮肤（「限定」）：按声线的 el 认，air = 第二跳 */
-const JUMPS = { fair: (air) => fair(air ? "tug2" : "tug"), stall: (air) => stall(air ? "copter2" : "copter") };
+const JUMPS = { fair: (air) => fair(air ? "tug2" : "tug"), stall: (air) => stall(air ? "copter2" : "copter"), shadow: (air) => opera(air ? "toss2" : "toss") };
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
 
@@ -396,7 +396,7 @@ function fair(k) {
   else if (k === "l-brave") { for (const at of [0, 0.15, 0.3, 0.375, 0.45]) drum(at, 0.2, at > 0.4 ? 98 : 120); gong(0.45, 0.06, 523, 1.08); cha(0.45, 0.07); }
   else if (k === "l-dead") { nz({ dur: 0.16, f: 320, type: "lowpass", vol: 0.2, a: 0.002 }); baa(0.06, 0.04, 262, 0.3); }
 }
-/* 「皮影戏」的锣鼓家伙：hit 小梆子（小兵），hoof 马蹄（战马），gong 小锣带鼓（大将），boom 落笔打中，page1–5 每记一页一下木鱼（越来越高），full 凑齐了，press 一串急梆子，curtain 拉幕：锣鼓点加一声往回倒的胡琴，bow 空台：一下小锣，ready 灯亮了，tear 幕布撕了，rip 崩掉皮子，dash 一叠纸片，step 踩云，slam 大锣，out 散场 */
+/* 「皮影戏」的锣鼓家伙：hit 小梆子（小兵），hoof 马蹄（战马），gong 小锣带鼓（大将），boom 落笔打中，page1–5 每记一页一下木鱼（越来越高），full 凑齐了，press 一串急梆子，curtain 拉幕：锣鼓点加一声往回倒的胡琴，bow 空台：一下小锣，ready 灯亮了，tear 幕布撕了，rip 崩掉皮子，dash 一叠纸片，toss / toss2 跳、第二跳：竹签一挑、半空亮相，war 大将上场，flick 一抖竹签，thin 侧成一条线，stitch 金线缝上，horse / trot 骑马，clap 走路的梆子，slam 大锣，out 散场 */
 function opera(k) {
   const bang = (at, v, f = 1080) => { tn({ at, dur: 0.055, f, f1: f * 0.94, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.018, f: f * 2.1, q: 2, vol: v * 0.8, a: 0.001 }); }, drum = (at, v, f = 150) => { tn({ at, dur: 0.15, f, f1: f * 0.5, vol: v, a: 0.002 }); nz({ at, dur: 0.05, f: 900, f1: 300, type: "lowpass", vol: v * 0.7, a: 0.001 }); };
   const luo = (at, v, f = 620, up = 1.12, d = 0.34) => { for (const [m, w] of [[1, 1], [1.49, 0.5], [2.31, 0.34], [3.17, 0.16]]) tn({ at, dur: d * (1.1 - m * 0.12), f: f * m, f1: f * m * up, vol: v * w, a: 0.002 }); nz({ at, dur: 0.05, f: f * 5, q: 0.8, vol: v * 0.9, a: 0.001 }); }, qin = (at, d, f, f1, v) => { tn({ at, dur: d, f, f1, type: "sawtooth", lp: 1500, vol: v, a: d * 0.2, vib: [6, f * 0.012] }); }, flap = (at, v, f = 2300) => nz({ at, dur: 0.03, f: f * rnd(0.85, 1.15), q: 1.2, vol: v, a: 0.001 });
@@ -413,7 +413,15 @@ function opera(k) {
   else if (k === "tear") { nz({ dur: 0.2, f: 1500, f1: 4600, q: 0.8, vol: 0.2, a: 0.01 }); nz({ at: 0.08, dur: 0.14, f: 3800, f1: 1400, q: 0.8, vol: 0.12, a: 0.005 }); drum(0, 0.12, 180); }
   else if (k === "rip") { flap(0, 0.12, 1700); flap(0.03, 0.09, 2400); }
   else if (k === "dash") { nz({ dur: 0.18, f: 1300, f1: 3200, q: 0.7, vol: 0.12, a: 0.05 }); for (let i = 0; i < 5; i++) flap(i * 0.03, 0.06, 1900 + i * 200); }
-  else if (k === "step") { luo(0, 0.034, 980, 1.18, 0.2); bang(0, 0.06, 780); }
+  else if (k === "drum") for (const at of [0, 0.07, 0.14]) drum(at, 0.1, 150 + at * 300);
+  else if (k === "clap") bang(0, 0.03, rnd(900, 1080));
+  else if (k === "trot") { bang(0, 0.05, 640); bang(0.06, 0.04, 560); }
+  else if (k === "horse") { for (let i = 0; i < 4; i++) bang(i * 0.06, 0.06, 620 - i * 30); qin(0.02, 0.26, 880, 1320, 0.022); }
+  else if (k === "flick") { flap(0, 0.1, 2000); flap(0.04, 0.08, 2600); bang(0.05, 0.05, 1300); }
+  else if (k === "thin") { nz({ dur: 0.12, f: 2600, f1: 900, q: 0.9, vol: 0.09, a: 0.01 }); qin(0.02, 0.18, 660, 330, 0.024); }
+  else if (k === "stitch") { for (let i = 0; i < 3; i++) { flap(i * 0.09, 0.05, 3000); tn({ at: i * 0.09 + 0.02, dur: 0.07, f: 880 + i * 130, type: "triangle", vol: 0.03, a: 0.002 }); } }
+  else if (k === "war") { drum(0, 0.18, 130); drum(0.08, 0.16, 140); luo(0.1, 0.05, 560); flap(0.02, 0.09); flap(0.07, 0.07, 1700); } /* 大将上场 */
+  else if (k === "toss" || k === "toss2") { const b = k === "toss2"; flap(0, 0.1, 1800); nz({ dur: b ? 0.22 : 0.15, f: 600, f1: b ? 2800 : 1700, q: 0.6, vol: b ? 0.13 : 0.09, a: 0.03 }); bang(0.02, 0.05, 860); if (b) { drum(0.1, 0.14, 150); luo(0.11, 0.055, 760, 1.14, 0.34); } } /* 竹签一挑；第二跳半空亮相，敲一下小锣 */
   else if (k === "slam") { drum(0, 0.28, 100); luo(0, 0.1, 360, 0.86, 0.8); flap(0.03, 0.1, 1500); }
   else { luo(0.05, 0.05, 520, 0.8, 0.9); [392, 330, 294, 247].forEach((f, i) => qin(0.2 + i * 0.26, 0.3, f, f * 0.97, 0.03 - i * 0.004)); for (let i = 0; i < 4; i++) bang(0.3 + i * 0.3, 0.03, 700 - i * 60); }
 }

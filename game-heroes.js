@@ -1073,7 +1073,7 @@ function scribeKit(char, A) {
       if (sh) { if ((P.layers || []).includes(sh)) { soak += Math.max(0, shV - sh.v); shV = sh.v; } else { sh = null; if (A.m().s_ash && P.hp > 0) { A.B().boom(P.x, P.y - 45, 190, A.ATK() * 3 + soak * 2, { col: "#ff9a5c", kb: 300 }); A.text(P.x, P.y - 132, "烧不掉的书", "#ffc79a", true); } } } /* 天赋·烧不掉的书 */
     },
     rig: () => ({ pow: A.P().st === "attack" && A.P().move === "heavy" && penT > 0 }), hot: () => A.P().st === "attack" && A.P().move === "heavy" && penT > 0,
-    shadow: () => ({ pages: n, max: max(), penT, penK, wrapT: sh ? sh.t : 0, back: back() }), /* 皮肤「皮影戏」要看的 */
+    shadow: () => ({ pages: n, max: max(), penT, penK, wrapT: sh ? sh.t : 0, back: back(), near: A.near(), boss: A.lord(), won: A.cleared() }), /* 皮肤「皮影戏」要看的 */
     look: () => { const P = A.P(); return { x: P.x, y: P.y, face: P.face, C: char.colors, troupe: P._shadow, rush: P._shadow && P.shadowfx ? P.shadowfx.rush : null, per: K.per, buffT: K.buffT, anim: P.anim, pages: n, max: max(), pageAt, penT, penK, rewriteT: sh ? sh.t : 0, rewriteT0: sh0 }; },
     drawUnder(ctx, cam) { if (A.P().hp > 0) { const s = this.look(); drawScribe(ctx, { ...s, x: s.x - cam }, false); } },
     drawOver(ctx, cam) { if (A.P().hp > 0) { const s = this.look(); drawScribe(ctx, { ...s, x: s.x - cam }, true); } },

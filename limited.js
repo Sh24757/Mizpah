@@ -44,6 +44,15 @@ export function life(L, o, s, dt, c = {}) {
   L.jumps = o.jumps | 0; L.ground = o.ground; L.st = o.st; L.hp = o.hp; return ev;
 }
 
+/* ---------- 站着的小动作 ----------
+   一个一个轮着来，中间歇一下。皮肤自己写 ACTS = { 名字: { T 多久, hand(t) 前手去哪, off(t) 后手去哪, lean 身子歪多少, head 头低多少, happy 笑 } }，没写就不动；"won" 是打光了的那个，T 不写 = 一直做到完。
+   calm 这会儿能不能做（站稳了、没在打）。返回正在做的那个：t 做了多久、w 0~1 伸过去收回来、at(x) 刚好走到第 x 秒、fresh 刚开始 */
+export function runActs(a, o, dt, { ACTS, ORDER, calm, won = false, gap = 0.9 }) {
+  const idle = o.st === "idle"; if (!calm) { if (a.act && !idle) a.act = null; else if (a.act) a.act.end = true; a.at = a.an + 1.1; } if (a.act && a.act.id === "won" && !won) a.act.end = true; let fresh = false;
+  if (won && calm && !(a.act && a.act.id === "won")) { a.act = { id: "won", t: 0, w: 0 }; fresh = true; } else if (!a.act && calm && a.an >= (a.at || 0)) { a.acts = ((a.acts ?? -1) + 1) % ORDER.length; a.act = { id: ORDER[a.acts], t: 0, w: 0 }; fresh = true; }
+  const c = a.act; if (!c) return null; const d = ACTS[c.id], t0 = c.t, T = d.T || 9999; c.t += dt; c.fresh = fresh; c.at = (x) => t0 < x && c.t >= x; const go = !c.end && c.t <= T - 0.28; c.w = clamp(c.w + (go ? dt : -dt) / 0.28, 0, 1); c.hand = d.hand ? d.hand(c.t) : null; c.off = d.off ? d.off(c.t) : null; c.lean = d.lean || 0; c.head = d.head || 0; c.happy = !!d.happy; if (!go && c.w <= 0) { a.act = null; a.at = a.an + gap + 0.3 * sin(a.an * 7) ** 2; } return c;
+}
+
 /* ---------- 几样大家都要的画法 ---------- */
 /* 换形态那一下：一圈布从下往上旋。cols [边, 布, 亮边]，k 0~1，dir 往哪边转 */
 export function swirl(g, cols, x, y, k, t, dir = 1) { const u = 1 - (1 - min(1, k * 1.25)) ** 2; for (let i = 0; i < 3; i++) { const v = clamp(u * 1.35 - i * 0.16, 0, 1), Y = y - 4 - 74 * v, r = (26 + 8 * sin(PI * v)) * (1 - 0.25 * i), a = t * 15 * dir + i * 2.1; if (v <= 0 || v >= 1) continue; const A = g.globalAlpha; g.globalAlpha = A * min(1, (1 - k) * 1.6); for (const [c, w] of [[cols[0], 10], [cols[1], 7.4], [cols[2], 1.8]]) { g.strokeStyle = c; g.lineWidth = w * (1 - 0.5 * v); g.beginPath(); g.ellipse(x, Y, r, r * 0.3, 0, a, a + 3.5); g.stroke(); } g.globalAlpha = A; } }

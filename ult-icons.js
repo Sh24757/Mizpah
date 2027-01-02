@@ -2,6 +2,7 @@
    图案自己会说话：大招攒到几成，图案就亮到几成（「元宵」的灯、「货郎」黑板上的字……），外面那圈也走到几成；好了全亮，一蹦一蹦的。按键多大、在哪、怎么按都没动。
    加新的：往 DRAW 里写一个（画在 62 × 62 的格子里），再把皮肤代号加进 controls.js 的 ULT_PICS。controls.js 用到才下载这个文件。 */
 import { palOf, glow, drawSheep } from "./yuanxiao-lamps.js?v=1798852592";
+import { palOf as stagePal, puppet } from "./shadow-puppets.js?v=1798852592";
 import { palOf as stallPal, drawBird, fill, line, dot } from "./peddler-wares.js?v=1798852592";
 const TAU = Math.PI * 2, N = 62, clamp = (v) => Math.max(0, Math.min(1, v));
 
@@ -22,6 +23,13 @@ const DRAW = {
     drawBird(g, P, on ? 1 : -3, -14.6, { s: 1.02, tilt: on ? 0.2 * Math.sin(t * 11) : 0.16, hold: on ? "bell" : null, blink: !on && (k < 0.5 || t % 3 < 0.14), fluff: !on && k < 0.5 ? 0.35 : 0, beak: on && t % 1.2 < 0.4 ? 0.6 : 0 });
     if (!on) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(16,11,34,${0.5 - 0.42 * k})`; g.fillRect(0, 0, 999, 999); g.restore(); }
     g.save(); g.globalCompositeOperation = "destination-over"; if (on) glow(g, P.glow[0], 0, -2, 32, 0.75 + 0.16 * Math.sin(t * 6)); g.restore(); void dot; return P.glow;
+  },
+  /* 「皮影戏」：一块亮幕。攒一点亮一点，每两成走出来一个小皮影人，好了梅墨自己上场亮相 */
+  shadow(g, k, t) {
+    const P = stagePal(null), on = k >= 1, lit = 0.12 + 0.88 * k * k; g.translate(31, 33); g.fillStyle = P.line; g.fillRect(-26, -19, 52, 36); g.fillStyle = P.red[0]; g.fillRect(-24.6, -17.6, 49.2, 33.2); g.fillStyle = "#2a1712"; g.fillRect(-22, -15, 44, 28);
+    g.save(); g.beginPath(); g.rect(-22, -15, 44, 28); g.clip(); const A = g.globalAlpha; g.globalAlpha = A * lit; const G = g.createRadialGradient(0, -2, 2, 0, -2, 30); G.addColorStop(0, "#ffffff"); G.addColorStop(0.5, P.cloth); G.addColorStop(1, P.lamp[1]); g.fillStyle = G; g.fillRect(-22, -15, 44, 28); g.globalAlpha = A;
+    ["kairi", "feier", "xiling", "huona", "luoyin"].forEach((id, i) => { const u = Math.max(0, Math.min(1, (k - 0.16 * (i + 1)) * 8)); if (u <= 0) return; puppet(g, P, id, [-17.5, 17.5, -10, 10.4, -3][i] * (on ? 1 : 1), 12 - Math.abs(Math.sin(t * 3 + i)) * 1.4, on && i === 4 ? 0 : 0.3, { sx: i % 2 ? -1 : 1, a: u, flat: true, rot: 0.05 * Math.sin(t * 2.4 + i) }); }); if (on) puppet(g, P, "meimo", 1, 12 - Math.abs(Math.sin(t * 5)) * 2.4, 0.5, { flat: true, rot: 0.08 * Math.sin(t * 5) }); g.restore();
+    for (const m of [-1, 1]) { g.fillStyle = P.line; g.fillRect(m * 25.4 - 2, -22, 4, 42); g.fillStyle = P.bamboo[0]; g.fillRect(m * 25.4 - 1.1, -21, 2.2, 40); } g.save(); g.globalCompositeOperation = "destination-over"; glow(g, P.lamp[0], 0, -2, 33, 0.9 * k * k + (on ? 0.1 * Math.sin(t * 6) : 0)); g.restore(); return P.lamp;
   }
 };
 

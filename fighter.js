@@ -89,7 +89,7 @@ import { thiefBack, thiefUnder, thiefOver, thiefBed, thiefHit, thiefStep, thiefP
 import { koiPools, koiWater, koiBack, koiUnder, koiBed, koiOver, koiHit, koiSink, koiAim } from "./koi-chaolin-fx.js?v=1798852592"; import { koiPose } from "./koi-chaolin-moves.js?v=1798852592"; /* 潮琳的「锦鲤」 */
 import { starBack, starUnder, starShots, starOver, starHit, starAim } from "./star-ximeng-fx.js?v=1798852592"; import { starPose } from "./star-ximeng-moves.js?v=1798852592"; /* 西蒙的「追星」 */
 import { lavaBack, lavaUnder, lavaOver, lavaShell, lavaHit } from "./lava-yanxin-fx.js?v=1798852592"; import { lavaPose } from "./lava-yanxin-moves.js?v=1798852592"; /* 岩心的「熔岩」 */
-import { shadowBack, shadowUnder, shadowOver, shadowHit } from "./shadow-meimo-fx.js?v=1798852592"; /* 梅墨的「皮影戏」 */
+import { shadowBack, shadowUnder, shadowOver, shadowHit, shPose, shadowTop } from "./shadow-meimo-fx.js?v=1798852592"; /* 梅墨的「皮影戏」 */
 import { voyageBack, voyageUnder, voyageOver, voyageHit } from "./voyage-huona-fx.js?v=1798852592"; /* 霍纳的「远航」 */
 import { yxBack, yxUnder, yxOver, yxHit, yxPose } from "./yuanxiao-feier-fx.js?v=1798852592"; /* 费尔的「元宵」 */
 import { pdBack, pdUnder, pdOver, pdHit, pdPose } from "./peddler-luoyin-fx.js?v=1798852592"; /* 洛因的「货郎」 */
@@ -2048,7 +2048,9 @@ export class Fighter {
 
   // ---------- 绘制 ----------
   /* 「皮影戏」要知道的：几页、落笔和重写还剩几秒（都在自己身上，联机、录像也有）；重写往回看几秒 */
-  shadowOpt() { return this._shOpt || (this._shOpt = { slam: 120, floor: deerOpt(this).floor, st: () => ({ pages: this.pages || 0, max: scribeOf(this).pageMax, penT: this.penT || 0, penK: this.penK || 0, wrapT: this.rewriteT || 0, back: scribeOf(this).back }) }); }
+  shadowOpt() { return this._shOpt || (this._shOpt = { slam: 120, floor: deerOpt(this).floor, st: () => ({ pages: this.pages || 0, max: scribeOf(this).pageMax, penT: this.penT || 0, penK: this.penK || 0, wrapT: this.rewriteT || 0, back: scribeOf(this).back, ...this.duel() }) }); }
+  /* 皮肤要看的：最近的对手多远、赢了没有 */
+  duel() { const T = (this._targets || []).filter((t) => !t.minion); return { near: T.reduce((m, t) => (t.ko ? m : Math.min(m, Math.abs(t.x - this.x))), 9999), won: T.length > 0 && T.every((t) => t.ko) }; }
   /* 「远航」要知道的：几道刻痕、站出来还剩几秒、旗、护盾（都在自己身上，联机、录像也有） */
   voyageOpt() { return this._voOpt || (this._voOpt = { slam: 120, floor: deerOpt(this).floor, st: () => { const s = this.notch || {}, D = notchOf(this), q = s.flag || null; return { n: s.n || 0, ultT: s.ultT || 0, flag: q, left: q ? clamp(1 - q.t / D.flagT, 0, 1) : 0, R: D.flagR, ry: this.belt ? 0.45 : 0.13, on: !!q && onGround(this), foe: !(this.isMe || this.isAlly) && !!this.overhead, barrier: this.barrier || 0 }; } }); }
   /* 「元宵」要知道的：怕多少、那几夜和倒戈还剩几秒、灯山立在哪、赢了没有（都在自己身上，联机、录像也有） */
@@ -2290,7 +2292,7 @@ export class Fighter {
       poolAge: this.poolVisual ? this.anim-this.poolVisual.at : -1, poolBack:this.poolVisual?.dir===-f,
       waveAge: this.waveVisual ? this.anim-this.waveVisual.at : -1, waveBack:this.waveVisual?.dx*f<0,
       waveAngle: this.waveVisual ? Math.atan2(this.waveVisual.dy,Math.abs(this.waveVisual.dx))*180/Math.PI : 0,
-      guardUp: this.st === "block" || (this.wallT > 0 && this.wallDir === f), guardBlock: this.st === "block", bare: bareHand(this), sack: !!this.joy && sackOff(this), pose: this._sled ? sledPose(this) : this._deer ? deerPose(this) : this._lamb ? lambPose(this) : this._thief ? thiefPose(this) : this._yx ? yxPose(this) : this._pd ? pdPose(this) : this._koi ? koiPose(this) : this._star ? starPose(this) : this._lava ? lavaPose(this) : null, pd: this._pd ? this.pdfx : null, yx: this._yx ? this.yxfx : null, thief: this._thief ? this.thieffx : null, lead: this._deer ? this.deer : null, lamb: this._lamb ? this.lamb : null, ram: this._ram ? this.ramfx : null, fw: this._fw ? this.fwfx : null, wick: this._wick ? this.wickfx : null, bloom: this._bloom ? this.bloomfx : null, par: this._par ? this.parfx : null, koi: this._koi ? this.koifx : null, star: this._star ? this.starfx : null, lava: this._lava ? this.lavafx : null, shadow: this._shadow ? this.shadowfx : null, voyage: this._voyage ? this.voyagefx : null, ...(this._har ? { rage: this.wrath || 0, cuts: this.cuts || 0 } : null),
+      guardUp: this.st === "block" || (this.wallT > 0 && this.wallDir === f), guardBlock: this.st === "block", bare: bareHand(this), sack: !!this.joy && sackOff(this), pose: this._sled ? sledPose(this) : this._deer ? deerPose(this) : this._lamb ? lambPose(this) : this._thief ? thiefPose(this) : this._yx ? yxPose(this) : this._pd ? pdPose(this) : this._koi ? koiPose(this) : this._star ? starPose(this) : this._lava ? lavaPose(this) : this._shadow ? shPose(this) : null, pd: this._pd ? this.pdfx : null, yx: this._yx ? this.yxfx : null, thief: this._thief ? this.thieffx : null, lead: this._deer ? this.deer : null, lamb: this._lamb ? this.lamb : null, ram: this._ram ? this.ramfx : null, fw: this._fw ? this.fwfx : null, wick: this._wick ? this.wickfx : null, bloom: this._bloom ? this.bloomfx : null, par: this._par ? this.parfx : null, koi: this._koi ? this.koifx : null, star: this._star ? this.starfx : null, lava: this._lava ? this.lavafx : null, shadow: this._shadow ? this.shadowfx : null, voyage: this._voyage ? this.voyagefx : null, ...(this._har ? { rage: this.wrath || 0, cuts: this.cuts || 0 } : null),
       win: this.notch ? this.notch.n : this.lance ? lanceGrow(this) : undefined, flag: this.char.notch ? flagAt(this) : undefined,
       char: this.char, tideBack: this.tideCastFace!=null && this.tideCastFace!==f, tideShift: this.tideShift, tideDash: this.tideDash, tideLand: this.tideLand, skillPending: this.skillPending, jumps: this.jumps, quick: this.st === "skill" && !!this.quickWave, belt: !!this.belt, shotA: this.shotA, aimA, dashPose: this.dashPose, dodgeBack: this.dodgeBack, dodgeVertical: this.dodgeVertical, constT: this.constT, empowered: this.char.wrath ? hotCut(this) : this.char.scribe ? this.move === "heavy" && this.penT > 0 : this.remote ? this.illustratedEmpower === 2 : this.empOn, empowering: this.remote ? this.illustratedEmpower === 1 : this.empT > 0, glow: this.en >= 100 && !(this.sealT > 0), ult: ultAge, pend: !!this.skillPending,
       lookBack: BOW && (this.st === "attack" || this.st === "skill") && this.shotA != null && Math.abs(this.shotA) > Math.PI / 2 }, C, this.rig || (this.rig = {}));
@@ -2325,7 +2327,7 @@ export class Fighter {
       if (this._star) starAim(ctx, this.C, pts, this.anim, 0.8); else { ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = "rgba(168,224,122,0.85)"; ctx.beginPath(); ctx.arc(px, Math.min(py, G), 5, 0, 7); ctx.fill(); } ctx.restore();
     }
-    const topUp = this._pd ? 18 + (this.pdfx ? 34 * this.pdfx.L.air : 0) : this.char.notch ? 18 : this._yx && this.yxfx ? 48 * Math.max(this.yxfx.air, this.yxfx.dance) * (1 - this.yxfx.gala) : 0; /* 霍纳背上插着旗、「货郎」戴着草帽、「元宵」跳起来（赢了也是）羊灯飞在头顶、「货郎」跳起来大竹蜻蜓在头顶转：血条、名字往上让一点，别叠在上面 */
+    const topUp = this._pd ? 18 + (this.pdfx ? 34 * this.pdfx.L.air : 0) : this.char.notch ? 18 : this._yx && this.yxfx ? 48 * Math.max(this.yxfx.air, this.yxfx.dance) * (1 - this.yxfx.gala) : this._shadow ? shadowTop(this) : 0; /* 头顶上有东西的时候，血条、名字往上让：霍纳背上的旗、「货郎」的草帽和大竹蜻蜓、「元宵」飞起来的羊灯、「皮影戏」的翎子和马 */
     if (this.overhead && !this.ko) { // 竞技场：头顶最上面是血条，下面一行是大招百分比（能存两个就两个百分比）
       const bw = 64, bx = x - bw / 2, hy = y - 114 - topUp, k = Math.max(0, Math.min(1, this.hp / this.max));
       ctx.save();

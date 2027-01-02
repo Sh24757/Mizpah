@@ -25,7 +25,8 @@ const JUMP = 13.4, ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - 
 /* 重击有两下不一样的（费尔先投靠、再翻脸）；大招的样子怎么在预览里开起来，left 还剩几秒 */
 const STAB = { yuanxiao: "stab" }, BIG = {
   yuanxiao: (f, left) => { f.turnT = Math.max(0, left); f.turnP = 1; },
-  peddler: (f, left) => { if (left > 0 && !f.klass) f.klass = { x: f.x, y: f.world.ground, z: null, t: 0, T: left, R: 88, p: 1, acts: new Map(), chalk: [] }; }
+  peddler: (f, left) => { if (left > 0 && !f.klass) f.klass = { x: f.x, y: f.world.ground, z: null, t: 0, T: left, R: 88, p: 1, acts: new Map(), chalk: [] }; },
+  shadow: (f, left) => { if (left > 0.2 && !(f.rewriteT > 0)) { f.gainBarrier(0.3); f.rewriteT = f.rewriteT0 = left; } }
 };
 export function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
