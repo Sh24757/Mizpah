@@ -156,7 +156,7 @@ const LOOK = `(S) => { const P = S.p, live = S.foes.filter((f) => f.st !== "dead
   return { over: S.over, won: S.won, night: S.night, choosing: S.choosing, done: S.nt && S.nt.done, x: P.x, y: P.y, ground: P.ground, flower: !!P.flower, kind, tx: t && t.x, ty: t && t.y, hp: P.hp, nan: ![P.hp, P.x, P.y].every(Number.isFinite) || live.some((f) => ![f.hp, f.x, f.y].every(Number.isFinite)),
     boss: b && { hp: b.hp, max: b.maxHp, kind: b.kind, phase: b.phase, immortal: !!b.immortal, mortal: b.mortalT > 0, plan: b.plan } }; }`;
 /* 机器人：看着场上，用键盘走过去打。stop(s) 返回 true 就停手；挑天赋的页面弹出来就按 1 */
-async function fight(p, stop, ms, why, each) {
+async function fight(p, stop, ms, why, each, calm) { /* calm：只走过去，不出手 */
   const held = new Set(), hold = async (k, on) => { if (on && !held.has(k)) { held.add(k); await p.keyboard.down(k); } else if (!on && held.has(k)) { held.delete(k); await p.keyboard.up(k); } }, end = Date.now() + ms; let s;
   try {
     for (;;) {
@@ -166,7 +166,7 @@ async function fight(p, stop, ms, why, each) {
       const dx = s.tx == null ? 0 : s.tx - s.x, close = s.kind === "flower" ? 12 : s.kind === "boss" ? 90 : 60;
       await hold("KeyD", dx > close); await hold("KeyA", dx < -close);
       if (s.kind === "flower" && Math.abs(dx) < 110 && s.ty < s.y - 50) await press(p, "KeyW", 30);
-      else if (s.kind !== "flower" && Math.abs(dx) <= close + 40) { if (Math.abs(dx) > 5 && Math.abs(dx) <= close) await press(p, dx > 0 ? "KeyD" : "KeyA", 20); await press(p, "KeyJ", 30); }
+      else if (!calm && s.kind !== "flower" && Math.abs(dx) <= close + 40) { if (Math.abs(dx) > 5 && Math.abs(dx) <= close) await press(p, dx > 0 ? "KeyD" : "KeyA", 20); await press(p, "KeyJ", 30); }
       await p.waitForTimeout(60);
     }
   } finally { for (const k of held) await p.keyboard.up(k); }
@@ -178,14 +178,17 @@ async function wait(p, f, why, a, ms = 12000, key = "") {
 /* 打一个首领，从它出来打到倒下；看着它真的走完自己的每一步 */
 async function beat(p, shot, name) {
   await wait(p, '(S) => S.foes.some((f) => f.type === "boss" && f.st !== "dead")', "首领没出来", null, 20000);
-  await S(p, '(S) => { const b = S.foes.find((f) => f.type === "boss"); S.p.max = S.p.hp = 1e6; S.mods.atk = Math.max(1, b.maxHp / 500); }'); await shot(name + "-1-出场");
-  const got = new Set(); let hp0 = null, hurt = false, kind = "", half = false;
+  await S(p, '(S) => { const b = S.foes.find((f) => f.type === "boss"); S.p.max = S.p.hp = 1e6; S.mods.atk = 0.1; }'); await shot(name + "-1-出场");
+  /* 先站在它旁边不还手，挨到一下再打：火力太猛，几秒就打死了，它一招都来不及出 */
+  let low = 1e6, seen = 0; await fight(p, (s) => { if (s.hp < low - 0.5) seen++; low = s.hp; return seen && s.boss && s.boss.plan; }, 30000, "站在" + name + "旁边不还手，半天没挨打", null, true);
+  await S(p, '(S) => { const b = S.foes.find((f) => f.type === "boss"); S.mods.atk = Math.max(1, b.maxHp / 500); }');
+  const got = new Set(); let kind = "", half = false;
   await fight(p, (s) => s.won || (got.size && !s.boss), 75000, name + " 75 秒没打死", async (s) => {
-    if (s.hp < (hp0 ?? s.hp)) hurt = true; hp0 = s.hp; const b = s.boss; if (!b) return; kind = b.kind; got.add("出场"); if (b.plan) got.add("招式 " + b.plan);
+    const b = s.boss; if (!b) return; kind = b.kind; got.add("出场"); if (b.plan) got.add("招式 " + b.plan);
     if (b.hp < b.max * 0.55 && !half) { half = true; await shot(name + "-2-半血"); }
     if (b.immortal && !got.has("不朽")) { got.add("不朽"); await shot(name + "-3-不朽"); } if (s.flower && !got.has("拿到花")) { got.add("拿到花"); await shot(name + "-4-拿花"); } if (b.mortal && !got.has("分裂")) { got.add("分裂"); await shot(name + "-5-分裂"); }
   });
-  await shot(name + "-6-倒下"); must([...got].some((k) => k.startsWith("招式")), name + " 一招都没出"); must(hurt, name + " 从头到尾没打到人");
+  await shot(name + "-6-倒下"); must([...got].some((k) => k.startsWith("招式")), name + " 一招都没出");
   if (kind === "weiyuan") for (const k of ["不朽", "拿到花", "分裂"]) must(got.has(k), "伪源没经过「" + k + "」就倒了");
 }
 /* 这一夜收场的那一刻还剩几只：逐帧记，数法跟 night.js 一样（小偷、首领、宴肉不算；叫出来的、裂出来的会跟去，但不计数） */
