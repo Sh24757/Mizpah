@@ -1,9 +1,9 @@
 /* 角色卡片：首页点角色、看别人名片点角色时弹出来的那张。
    单独一个小文件，跟着首屏一起下，点下去马上就有。别在这里 import charselect.js / fighter.js：那会把整个打斗核心（1 MB 多）带进首屏。 */
-import { h } from "./util.js?v=1798872440";
-import { CLASS_OF, CLASS_INFO } from "./characters.js?v=1798872440";
-import { masteryRow } from "./progress.js?v=1798872440";
-import { heroNews } from "./news.js?v=1798872440";
+import { h } from "./util.js?v=1798874049";
+import { CLASS_OF, CLASS_INFO } from "./characters.js?v=1798874049";
+import { masteryRow } from "./progress.js?v=1798874049";
+import { heroNews } from "./news.js?v=1798874049";
 
 /* 首页的图都在 art/home/：角色（<角色id>.webp，默认的经典造型，不放皮肤）和封面（c-xxx.webp）都是游戏里的真实画面，加角色、小游戏时要补图。换了图就把 v 加一，不然老访客还看旧的 */
 export const homeArt = (n) => `art/home/${n}.webp?v=10`;

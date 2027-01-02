@@ -11,8 +11,8 @@
    接法跟「烟花」一样：wickBack / wickUnder / wickOver 三层，都是看他的状态自己认出来的；要叫一声的只有「打中」wickHit。
    东西记在 o.wickfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    联机对手、录像里没有「第二条命还在不在」「强化剩几秒」，就看放没放大招（ultAt）、血是不是一下子满了来猜。 */
-import { trod } from "./belt-step.js?v=1798872440"; /* 忍斗里往里往外走，脚印也照走 */
-import { sfx } from "./sfx.js?v=1798872440";
+import { trod } from "./belt-step.js?v=1798874049"; /* 忍斗里往里往外走，脚印也照走 */
+import { sfx } from "./sfx.js?v=1798874049";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 export const WICK = { coal: ["#3b342f", "#62564b", "#1f1b1a"], gold: ["#eab04a", "#ffe6a0", "#8d5a1e"], ember: "#ff6a26", flame: "#ffa62e", core: "#fff3c4", paper: ["#f6dfae", "#fff3d2", "#c99a58"], ink: "#4a2c18" };

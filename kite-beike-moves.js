@@ -4,7 +4,7 @@
      走：燕子跟在后面，一步一点头。跑：线越放越长，越飞越高（a.high）。
    出手、闪避、挨打、开大招的时候马上停；安稳 0.7 秒再开始。旁边 260 以内有对手就不坐下。
    别弄混的：风筝肚子上的灯亮 = 大招好了；金燕子 = 枪尖打中；天上的大风筝 = 大招还剩几秒。小动作里这三样都不碰。 */
-import { glow, swallow, scrap, curl, fade, P2 } from "./kite-beike-fx.js?v=1798872440";
+import { glow, swallow, scrap, curl, fade, P2 } from "./kite-beike-fx.js?v=1798874049";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 
 /* ---------- 站着的小动作 ----------

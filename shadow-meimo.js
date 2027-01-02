@@ -4,11 +4,11 @@
    表情都收着：平时压着眼皮，会眨眼；出手抬眼；挨打闭眼，整个人像纸片一样抖一下（whole）；大招好了眼里的灯亮一点、嘴角动一点；倒下闭眼。
    2027-01-02 升成限定：落笔那一下换成大将（a.L.form 1），重写的护盾还在的时候是军师（a.L.big），第二套走路骑皮影马（a.L.led），跳起来被幕后一双大手挑上天（a.L.air），残血皮子裂开漏光（a.L.cut），首领来了侧成一条线、躲到布景石头后面（a.L.jolt、a.L.hide）。行头和道具的画法在 shadow-forms.js。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；皮影人在 shadow-puppets.js，特效在 shadow-meimo-fx.js。 */
-import { addLooks, fill, line, dot, seg, strand, skirt, face } from "./rig-looks.js?v=1798872440";
-import { shade, wisps } from "./hair.js?v=1798872440";
-import { palOf, pic, plum, glow, puppet } from "./shadow-puppets.js?v=1798872440";
-import { dress, helm, banners, glaive, warFace, lunCap, longBeard, fan, trigram, scales, bigHand, rod, rock, tornHide } from "./shadow-forms.js?v=1798872440";
-import { upright, frontHand } from "./limited.js?v=1798872440";
+import { addLooks, fill, line, dot, seg, strand, skirt, face } from "./rig-looks.js?v=1798874049";
+import { shade, wisps } from "./hair.js?v=1798874049";
+import { palOf, pic, plum, glow, puppet } from "./shadow-puppets.js?v=1798874049";
+import { dress, helm, banners, glaive, warFace, lunCap, longBeard, fan, trigram, scales, bigHand, rod, rock, tornHide } from "./shadow-forms.js?v=1798874049";
+import { upright, frontHand } from "./limited.js?v=1798874049";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, min = Math.min;
 const go = (p, a, l) => [p[0] + cos(a) * l, p[1] + sin(a) * l], mix = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];

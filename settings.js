@@ -1,12 +1,12 @@
-import { keybindPanel } from "./keybinds.js?v=1798872440";
+import { keybindPanel } from "./keybinds.js?v=1798874049";
 // 玩家设置：手感、画风、声音。存在这台设备上，登录了还跟着账号走（sync.js）
-import { h, toast } from "./util.js?v=1798872440";
-import { schemeToggle } from "./controls.js?v=1798872440";
-import { sfx } from "./sfx.js?v=1798872440";
-import { music } from "./night-music.js?v=1798872440";
-import { touchSet, onSynced } from "./sync.js?v=1798872440";
-import { lightsOn, setLights, reloadLights } from "./lights.js?v=1798872440";
-import { pixelOn, setPixel } from "./pixel.js?v=1798872440";
+import { h, toast } from "./util.js?v=1798874049";
+import { schemeToggle } from "./controls.js?v=1798874049";
+import { sfx } from "./sfx.js?v=1798874049";
+import { music } from "./night-music.js?v=1798874049";
+import { touchSet, onSynced } from "./sync.js?v=1798874049";
+import { lightsOn, setLights, reloadLights } from "./lights.js?v=1798874049";
+import { pixelOn, setPixel } from "./pixel.js?v=1798874049";
 
 const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : d; } catch (_) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} touchSet(k); };

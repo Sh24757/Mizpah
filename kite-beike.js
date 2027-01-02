@@ -4,10 +4,10 @@
    换掉的：一身纸和布做的短打，肩上搭一片燕子翅膀似的披肩，衣服后面剪成两条燕尾；围巾尾巴上打着风筝的纸结；粮袋换成线轴；长枪换成长竹竿，竿头牵一只燕子风筝（画法在 kite-beike-fx.js）。
    表情都收着：平时眨眼；出手压眉眯眼；大招好了嘴角往上一点；大招里眼睛发亮；挨打咬牙闭眼；倒下闭眼。小动作的 mood 在 kite-beike-moves.js。
    画法、坐标跟 rig-looks.js 一样。 */
-import { addLooks, fill, line, dot, shaded, cloth, seg, skirt, face, SHADE } from "./rig-looks.js?v=1798872440";
-import { wisps, shade, ear, BEIKE_LOCKS as LOCKS } from "./hair.js?v=1798872440";
-import { bridgeMark, spearLen } from "./beike-spear.js?v=1798872440";
-import { palOf, glow, pic, noteTip, swallow, tail } from "./kite-beike-fx.js?v=1798872440"; import { kiteHold, spool } from "./kite-beike-moves.js?v=1798872440";
+import { addLooks, fill, line, dot, shaded, cloth, seg, skirt, face, SHADE } from "./rig-looks.js?v=1798874049";
+import { wisps, shade, ear, BEIKE_LOCKS as LOCKS } from "./hair.js?v=1798874049";
+import { bridgeMark, spearLen } from "./beike-spear.js?v=1798874049";
+import { palOf, glow, pic, noteTip, swallow, tail } from "./kite-beike-fx.js?v=1798874049"; import { kiteHold, spool } from "./kite-beike-moves.js?v=1798874049";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v));
 let S = { P: palOf(null), an: 0, ready: false, ult: false, a: null, down: false, sit: 0 }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */
