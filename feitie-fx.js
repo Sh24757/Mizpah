@@ -2,8 +2,8 @@
    形态：遁地、钻出来换成信使；焚卷后果断那几秒换成烧帖。
    两套走路：贴墙小步、回头看；第二套信纸铺开当滑板，跑起来信拽着人。
    跳：一封信折成纸鹤把人托上去；第二跳纸鹤再扇一下。 */
-import { sfx } from "./sfx.js?v=1798874450";
-import { newLife, life, runActs, swirl, dangle, tiptoe, startle, stride } from "./limited.js?v=1798874450";
+import { sfx } from "./sfx.js?v=1798876846";
+import { newLife, life, runActs, swirl, dangle, tiptoe, startle, stride } from "./limited.js?v=1798876846";
 
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, abs = Math.abs, min = Math.min, max = Math.max;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = (k) => k * k * (3 - 2 * k), out = (k) => 1 - (1 - k) * (1 - k);
@@ -29,7 +29,7 @@ const DRAW = {
   seal: (g, q, k) => { for (let i = 0; i < 5; i++) { const a = i * TAU / 5; g.globalAlpha = sin(PI * k); g.fillStyle = i % 2 ? "#f0d080" : "#b4332c"; g.beginPath(); g.arc(q.cx + Math.cos(a) * lerp(28, 6, out(k)), q.cy - 42 + Math.sin(a) * lerp(22, 5, out(k)), 2.2, 0, TAU); g.fill(); } g.globalAlpha = 1; },
   step: (g, q, k) => fade(g, (1 - k) * 1.4, () => { g.fillStyle = "#f3ead6"; g.fillRect(q.x - 4, q.gy - 3, 8 * (1 - k) + 2, 1.6); }),
   lift: (g, q, k) => { crane(g, q.cx, q.cy - 78 - 18 * out(k), 0.9 + 0.2 * (q.big || 0), sin(k * PI), false); },
-  flock: (g, q, k) => { for (let i = 0; i < 5; i++) { const u = clamp(k * 1.2 - i * 0.08, 0, 1); if (u > 0) crane(g, q.cx - q.f * (12 + i * 14), q.gy - 60 - 46 * u, 0.55, sin(q.t * 8 + i), false); } }
+  flock: (g, q, k) => { for (let i = 0; i < 7; i++) { const u = clamp(k * 1.2 - i * 0.06, 0, 1); if (u > 0) crane(g, q.cx - q.f * (8 + i * 18), q.gy - 52 - 78 * u - (i % 2) * 10, 1.35, sin(q.t * 8 + i), false); } }
 };
 
 const ACTS = {
@@ -46,7 +46,7 @@ export function feitiePose(o) {
   if (!["idle", "run"].includes(o.st) || air) return null;
   if (o.st === "idle" && L.jolt > 0.01 && L.hide < 0.5) return startle(L);
   if (o.st === "idle" && L.touch > 0.01) return tiptoe(L);
-  if (L.hide > 0.5) return { sx: 1, sy: 1, y: 7, head: 0.22, fl1: D - 0.1, fl2: D + 0.2, bl1: D + 0.1, bl2: D + 0.26 };
+  if (L.hide > 0.5) return { sx: 1, sy: 1, y: 16, head: 0.34, fl1: D - 0.02, fl2: D + 0.38, bl1: D + 0.18, bl2: D + 0.42 };
   if (L.led > 0.5) { const s = stride(L, { big: [0.36, 0.55], knee: [0.4, 0.7], bob: [1.2, 2] }); return { ...s, sx: 1, sy: 1, lean: 10 * L.run * PI / 180, head: -0.05 }; }
   if (L.big > 0.5) { const s = sin(L.step); return o.st === "run" ? { sx: 1, sy: 1, y: 1 - 3 * abs(s), fl1: D - 0.36 * s, fl2: D - 0.2 * s, bl1: D + 0.36 * s, bl2: D + 0.2 * s } : { sx: 1, sy: 1, y: 1 - abs(sin(a.an * 4)) }; }
   if (L.form === 1) return o.st === "run" ? { ...stride(L), sx: 1, sy: 1, head: 0.08 } : { sx: 1, sy: 1, y: 3, head: 0.1 };
@@ -102,8 +102,9 @@ export function feitieUnder(g, o, cam) {
     if (o.st === "burrow" && o.t > 0.18) feitieMound(g, o.x, o.y, o.anim, o.face || 1);
     if (a.L.led > 0.35 && o.ground !== false && o.st !== "burrow") {
       g.save(); g.translate(o.x, o.y + 1); g.scale(o.face || 1, 1); g.globalAlpha = 0.92 * a.L.led;
-      g.fillStyle = "#f3ead6"; g.beginPath(); g.moveTo(-16, 0); g.lineTo(-10, -4); g.lineTo(18, -3); g.lineTo(14, 1); g.closePath(); g.fill();
-      g.fillStyle = "#d4453a"; g.fillRect(-2, -3.2, 4, 2.2); g.restore();
+      g.fillStyle = "#1a2428"; g.beginPath(); g.moveTo(-30, 3); g.lineTo(-18, -10); g.lineTo(32, -9); g.lineTo(22, 4); g.closePath(); g.fill();
+      g.fillStyle = "#f6efd8"; g.beginPath(); g.moveTo(-28, 2); g.lineTo(-17, -9); g.lineTo(30, -8); g.lineTo(21, 3); g.closePath(); g.fill();
+      g.fillStyle = "#d4453a"; g.beginPath(); g.arc(3, -3.6, 3.6, 0, Math.PI * 2); g.fill(); g.restore();
     }
   });
 }

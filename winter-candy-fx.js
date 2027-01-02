@@ -7,11 +7,11 @@
      首领来了：钻进礼物袋，只露帽子和眼睛，走路套着袋子一蹦一蹦。打光了：长出一棵圣诞树，灯一亮，举着手又跳又撒糖。
      大招好了：袋子上一串小彩灯亮起来（照得亮街）。
    画法在 winter-candy.js，样子在 winter-looks.js，闪避的雪橇还是 winter-sled.js。R 是模式那边给的：st() = { hv 留杖、换位一共几次, ul 大招几次, cane 拐杖插着没有, near 最近的对手多远, boss 首领 { x }, won 赢了 / 打光了 } */
-import { sfx } from "./sfx.js?v=1798874450";
-import { newLife, life, runActs, swirl, dangle, tiptoe, startle, stride } from "./limited.js?v=1798874450";
-import { sledPose } from "./winter-sled.js?v=1798874450";
-import { drawOrb } from "./xiling.js?v=1798874450";
-import { CANDYC, snowball, mini, tree, glow, warmCandy, flake, sweet, gift } from "./winter-candy.js?v=1798874450";
+import { sfx } from "./sfx.js?v=1798876846";
+import { newLife, life, runActs, swirl, dangle, tiptoe, startle, stride } from "./limited.js?v=1798876846";
+import { sledPose } from "./winter-sled.js?v=1798876846";
+import { drawOrb } from "./xiling.js?v=1798876846";
+import { CANDYC, snowball, mini, tree, glow, warmCandy, flake, sweet, gift } from "./winter-candy.js?v=1798876846";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), out = (k) => 1 - (1 - k) * (1 - k);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 const dot = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, max(0, r), 0, TAU); g.fill(); };

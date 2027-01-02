@@ -1,7 +1,7 @@
 /* 皮肤「糖霜」（喜灵）升限定以后加的东西（2027-01-02）：两个形态的身子、泡泡糖、雪球、礼物袋、圣诞树、残血。
    留杖 / 换位 = 姜饼人（form 1：烤得焦黄的饼干，糖霜描边，软糖扣子）；哄堂大笑 = 雪人（big：三团雪、礼帽、胡萝卜鼻子、树枝胳膊，笑得肚子直抖）。
    人的样子在 winter-looks.js，什么时候换在 winter-candy-fx.js（a.L，共用的账在 limited.js）。说明里只写名字，不用「他」「她」。 */
-import { gift, sweet, flake, bigSack } from "./winter-fx.js?v=1798874450";
+import { gift, sweet, flake, bigSack } from "./winter-fx.js?v=1798876846";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = (k) => k * k * (3 - 2 * k);
 const PATHS = new Map(), path = (d) => { let p = PATHS.get(d); if (!p) PATHS.set(d, p = new Path2D(d)); return p; };
 const fill = (g, c, d) => { g.fillStyle = c; g.fill(path(d)); }, line = (g, c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(path(d)); }, dot = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, max(0, r), 0, TAU); g.fill(); };

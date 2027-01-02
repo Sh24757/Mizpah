@@ -1,13 +1,13 @@
 // 高尔德（看守）：长盾 + 短矛。竞技场专用（characters.js 里 guard: {...}）。
 // 举盾（重击）、硬化（被动）、盾墙（大招）都在挨打的那台设备上算（receive 在受击方那边跑），联机对面只看快照（snap 里的 gu）。
 // “正面”：打过来的人 / 箭在他面朝的那一边。举盾看面朝方向；盾墙放下时定好方向，之后转身也不跟着转，绕到背后就能打。
-import { duelOf } from "./duel-tank.js?v=1798874450";
-import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798874450"; /* 「守岁」：挡下一下，门环晃一晃 */
-import { sfx } from "./sfx.js?v=1798874450";
+import { duelOf } from "./duel-tank.js?v=1798876846";
+import { ramKnock } from "./newyear-gaoerde-fx.js?v=1798876846"; /* 「守岁」：挡下一下，门环晃一晃 */
+import { sfx } from "./sfx.js?v=1798876846";
 
 
 /* 默认数值：characters.js 的 guard 里写了的会盖掉这些 */
-import { tune } from "./tune.js?v=1798874450";
+import { tune } from "./tune.js?v=1798876846";
 export const GUARD_DEF = {
   blockCut: 0.8,   /* 举盾：正面伤害 -80% */
   storeMax: 40,    /* 挡下的伤害存起来，松手一矛还回去，最多还 40 */

@@ -1,11 +1,11 @@
 // 皮肤商店：把全部可买的皮肤放在一个页面里。点进去可以预览、解锁、装备（复用角色皮肤那套逻辑）。
-import { h, toast } from "./util.js?v=1798874450";
-import { CHARACTERS, CURRENCY, DAWN, heroCost } from "./characters.js?v=1798874450";
-import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, skinOf, heroOwned, skinTag, tierChip, SERIES, seriesSkins } from "./skins.js?v=1798874450";
+import { h, toast } from "./util.js?v=1798876846";
+import { CHARACTERS, CURRENCY, DAWN, heroCost } from "./characters.js?v=1798876846";
+import { allSkinsFor, skinOwned, skinCost, SKIN_INFO, skinOf, heroOwned, skinTag, tierChip, SERIES, seriesSkins } from "./skins.js?v=1798876846";
 
 /* 小图和预览都在 charselect.js（连着整个打斗核心，1 MB 多）：进了商店才下，别改回开头的 import，不然首屏又要带上它 */
 let heavy = null;
-const load = () => (heavy ||= import("./charselect.js?v=1798874450").catch((e) => { heavy = null; throw e; }));
+const load = () => (heavy ||= import("./charselect.js?v=1798876846").catch((e) => { heavy = null; throw e; }));
 /* 顶上的筛选：[代号, 名字, 留不留] */
 const FILTERS = [["all", "全部", () => true], ["mine", "我有的角色", (c) => heroOwned(c)], ["lack", "还没有的", (c, k) => !skinOwned(c, k)], ["dawn", `收${DAWN.name}的`, (c, k) => skinCost(k).key === "dawn"], ["own", "已拥有", (c, k) => skinOwned(c, k)]];
 

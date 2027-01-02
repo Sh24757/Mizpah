@@ -3,7 +3,7 @@
    用法：const m = makeMusic(ctx, out, bank)；bank = { 乐器名: { 音高: AudioBuffer } }，还没算好的那样先不响；
    m.scene("night" | "boss" | "") 换曲子；m.heat(0~1) 现在多激烈；m.end("dawn" | "fall") 这一小节放完就收尾；m.now(…) 马上收尾；m.sting("phase") 首领快倒了；每 0.1 秒 m.tick()。
    谱子怎么写：八六拍，一拍 = 八分音符。和弦一小节一个；旋律写成 音名:几拍，竖线隔开小节。改完谱子跑一遍 开发说明.md 里说的自查，看有没有不在和弦里的音。 */
-import { INST } from "./music-kit.js?v=1798874450";
+import { INST } from "./music-kit.js?v=1798876846";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- 谱子 ---------- */

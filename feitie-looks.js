@@ -2,8 +2,8 @@
    先得一眼看出是闲材：脸、眼睛、高马尾和橙色发带都是她自己的（hair.js），别改轮廓。
    加的：黛青驿差短褂、信纸色交领、腰上一叠封了火漆的密信；两把短刀换成拆信的薄刃，长短照旧。
    限定：遁地换成折起来的信使（斗篷合上），焚卷换成烧帖（信纸烧起来）。残血信散了、褂子撕口，补回来重新封上。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798874450";
-import { xiancaiHair, ribbonBow } from "./hair.js?v=1798874450";
+import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798876846";
+import { xiancaiHair, ribbonBow } from "./hair.js?v=1798876846";
 
 const PI = Math.PI, sin = Math.sin;
 const COAT = "#2f7d86", COATD = "#1d555c", PAPER = "#f6efd8", WAX = "#d4453a", INK = "#1a2428", TEAL = "#3d97a0";
@@ -26,10 +26,10 @@ function letter(g, x, y, rot, s, burn) {
 }
 
 function tear(g, L) {
-  if (L.cut[0].v === 1) { fill(g, INK, "M1 -24l9 2.4l-2.2 7.2l-8.4 -1.6z"); fill(g, "#6a2a28", "M2.2 -22.4l6.2 1.6l-1.4 4.6l-5.6 -1z"); }
-  else if (L.cut[0].v === 2) { fill(g, PAPER, "M1.4 -23.4l8.4 1.8l-1.6 6.2l-7.8 -1.4z"); dot(g, WAX, 6.2, -19.6, 1.8); }
-  if (L.cut[1].v === 1) { fill(g, INK, "M-10 -38l7.2 1.6l-1.4 5.4l-6.8 -1.2z"); letter(g, -16, -18, 0.8, 0.9, false); }
-  else if (L.cut[1].v === 2) fill(g, "#f0d080", "M-10 -37.4l6.8 1.2l-1 4.6l-6.4 -1z");
+  if (L.cut[0].v === 1) { fill(g, INK, "M-1 -26l14 3.2l-3.2 11.4l-12.6 -2.4z"); fill(g, "#6a2a28", "M0.6 -23.6l10.4 2.2l-2.2 7.6l-9.4 -1.8z"); letter(g, 14, -16, 0.9, 1.05, false); letter(g, -18, -14, -0.7, 0.95, false); }
+  else if (L.cut[0].v === 2) { fill(g, PAPER, "M-0.4 -25.2l12.6 2.6l-2.4 9.4l-11.4 -2.2z"); fill(g, "#e7d7b0", "M1.2 -23.4l8.8 1.8l-1.4 5.6l-8.2 -1.6z"); dot(g, WAX, 6.4, -19.4, 2.6); }
+  if (L.cut[1].v === 1) { fill(g, INK, "M-13 -42l11.4 2.2l-2.2 8.6l-10.6 -2z"); fill(g, "#6a2a28", "M-11.4 -39.6l8.2 1.6l-1.4 5.6l-7.6 -1.4z"); letter(g, -20, -20, 0.85, 1.1, false); letter(g, 12, -12, -0.4, 0.9, false); }
+  else if (L.cut[1].v === 2) { fill(g, PAPER, "M-12.4 -41.2l10.2 1.8l-1.6 7.2l-9.6 -1.8z"); dot(g, WAX, -7.2, -36.8, 2.4); }
 }
 
 addLooks({

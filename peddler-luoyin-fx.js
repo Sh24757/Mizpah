@@ -15,10 +15,10 @@
    对手是夜里的鬼市货郎：青灯笼、乌鸦（isFoe）。
    接法：pdBack（怪和对手后面：学堂）/ pdUnder（人后面）/ pdOver（人前面），看状态自己认；要叫一声的只有「打中」pdHit。地上的货、飞着的货、赊账条、粉笔头由 luoyin.js、game-heroes.js、game.js 看到 _pd 就叫这里的。
    东西记在 o.pdfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798874450";
-import { newLife, life, swirl, dangle, tiptoe, startle } from "./limited.js?v=1798874450";
-import { sheets, robeOf, warmForms, CART } from "./peddler-forms.js?v=1798874450";
-import { palOf, pic, glow, fill, line, dot, seg as bar, drawWare, drawThrown, drawLaid, drawBird, drawSay, drawHat, drawBox, drawTab, drawDrawers, drawSchool, drawChalkHit, boardX, warmWares } from "./peddler-wares.js?v=1798874450";
+import { sfx } from "./sfx.js?v=1798876846";
+import { newLife, life, swirl, dangle, tiptoe, startle } from "./limited.js?v=1798876846";
+import { sheets, robeOf, warmForms, CART } from "./peddler-forms.js?v=1798876846";
+import { palOf, pic, glow, fill, line, dot, seg as bar, drawWare, drawThrown, drawLaid, drawBird, drawSay, drawHat, drawBox, drawTab, drawDrawers, drawSchool, drawChalkHit, boardX, warmWares } from "./peddler-wares.js?v=1798876846";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
