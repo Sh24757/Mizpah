@@ -77,6 +77,16 @@ export const SKIN_PRICE = { ...Object.fromEntries(Object.entries(SKIN_TIER).map(
 export const isLimited = (c) => SKIN_TIER[skinOf(c)] === "limited"; /* 身上穿的是「限定」：跳跃有自己的一整套，脚下不冒灰；皮肤预览多演几样 */
 /* 品质的小牌子，皮肤页和商店都用；没定品质的返回 null */
 export const tierChip = (h, k) => { const t = tierOf(k); return t && h("i", { class: "tier", style: `--t:${t.col}`, text: t.name }); };
+/* 系列皮肤（2027-01-01，站长：「搞个系列皮肤，在商店里点一下那个系列皮肤，就能找到那些这个系列的所有皮肤」）：商店顶上一排，点一个只看这个系列。
+   只管怎么归类，不影响品质和价钱。一款主题皮肤只放一个系列；新皮肤把代号加进 skins 里就行，先后就是页面上的先后（前两款画在入口上）。
+   id 是网址（#shop-winter），定了别改；name、say 随便改，改了 lang-en.js 左边也要跟着改。像素、平滑、经典和收起来的那几款不进系列。 */
+export const SERIES = [
+  { id: "winter", name: "冬日", col: "#9cc3ee", say: "下雪天出门的一身：毛线帽、兔耳朵、雪橇、极光。", skins: ["winter", "hare", "aurora", "deer"] },
+  { id: "newyear", name: "新春", col: "#ff8d7a", say: "从跨年夜到正月十五：放烟花、守岁、拜年、提灯。", skins: ["firework", "ram", "parade", "lamb", "yuanxiao"] },
+  { id: "night", name: "长夜灯火", col: "#f3d27a", say: "天黑了才好看：一盏灯、一片星、一台皮影，还有个夜里偷东西的。", skins: ["wick", "star", "shadow", "thief"] },
+  { id: "folk", name: "人间烟火", col: "#e6a878", say: "放下兵器去过日子：挑担卖货、造船出海、下地割麦。", skins: ["peddler", "voyage", "harvest"] },
+  { id: "wild", name: "山野", col: "#8fd6a8", say: "山里水里长出来的：野花、荷塘、火山。", skins: ["bloom", "koi", "lava"] }
+];
 let canUseFrameSkin = false, signedIn = false, ownedSkins = new Set(), api = null, saveT = null, pendingSel = {}, ownedHeroes = new Set();
 export function updateSkinAccess(user, a) {
   if (a) api = a;
@@ -130,6 +140,8 @@ export function allSkinsFor(c, all) {
   if (c && OPTIMIZED_LOOKS[c.id]) choices.push("optimized");
   return choices.concat("pixel", "smooth", "classic").filter(seen);
 }
+/* 一个系列里都有谁的哪款：[[角色, 皮肤], …] */
+export const seriesSkins = (s) => s.skins.flatMap((k) => CHARACTERS.filter((c) => !c.hidden && allSkinsFor(c).includes(k)).map((c) => [c, k]));
 /* 站长能在网页上改（tune.js）：皮肤的价格、名字、小标签，还有每个角色每款皮肤自己的介绍 */
 tune("price.skin", SKIN_PRICE);
 for (const k in SKIN_INFO) tune("skin." + k, SKIN_INFO[k], { skip: ["nick", "tints", "zoom", "side"] });

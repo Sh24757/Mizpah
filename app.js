@@ -325,7 +325,7 @@ function viewChat() {
 
 // ---------- 路由 ----------
 const isLore = (r) => r === "lore" || r.startsWith("lore-") || r.startsWith("era-"); /* 百科：总页、一条设定、一个时代 */
-const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), shop: () => shopPage(api, $view), social: () => socialPage(api, $view), wish: () => wishPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(api))), rank: () => rankPage(api, $view), quest: () => { cleanup = questPage(api, $view); } };
+const routes = { "": viewHome, home: viewHome, chat: viewChat, login: viewLogin, looks: () => looksPage(api, $view), social: () => socialPage(api, $view), wish: () => wishPage(api, $view), settings: () => $view.append(h("div", { class: "page-settings" }, h("h1", { text: "设置" }), settingsCard(api))), rank: () => rankPage(api, $view), quest: () => { cleanup = questPage(api, $view); } };
 async function route() {
   const version = ++routeVersion;
   cleanup && cleanup(); cleanup = null;
@@ -396,6 +396,7 @@ async function route() {
     else if (k === "arena") mod.viewArena(ctx(), r.slice(6));
     else mod.viewMinis(ctx(), r.slice(5));
   }
+  else if (top === "shop") shopPage(api, $view, r.slice(5)); /* #shop 全部，#shop-winter 只看一个系列 */
   else (routes[r] || viewHome)();
   } catch (e) { /* 哪个页面画的时候出错，也别留一片空白 */
     console.error(e);
@@ -428,7 +429,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
   /* 先画页面，后端（Firebase）在后台连：以前是 await 后端连好才画，第一次打开要等 Firebase 下完，手机上会一直空白 */
   api = startBackend();
   api.watchTune(take, takeMaps).catch(() => {}); /* 站长改过的价格、数值、文字：读到就换上，读不到照默认的（或者上次的） */
-  onTune(() => { if (/^#?\/?(game|arena|shop|looks|social|wish|quest|lore(-.*)?|era-.*)$/.test(location.hash)) route(); }); /* 正看着价格的页面重画一遍 */
+  onTune(() => { if (/^#?\/?(game|arena|shop(-.*)?|looks|social|wish|quest|lore(-.*)?|era-.*)$/.test(location.hash)) route(); }); /* 正看着价格的页面重画一遍 */
   initKeybinds(api); // 电脑键位：登录后从账号读回来
   api.ready.then((r) => { document.getElementById("demo-bar").hidden = r.mode !== "demo"; });
   const slow = setTimeout(() => toast("账号服务还没连上，登录和聊天要等一下；一直不行就刷新试试"), 15000);
@@ -458,7 +459,7 @@ document.addEventListener("contextmenu", (e) => { if (inGame(e.target)) e.preven
       lastUid = uid; lastAdmin = adminAccess();
       if (!booted) return;
       const r = location.hash.replace(/^#\/?/, "");
-      if (!r || r === "home" || r.startsWith("chat") || r === "looks" || r === "shop" || r === "social" || r === "wish" || r === "quest" || r==="friends" || r.startsWith("dm-") || r === "mail" || isLore(r) || r === "story" || r.startsWith("story-") || /^(books?|write)(-|$)/.test(r) || (r.split("-")[0] === "arena" && !adminAccess())) route(); /* 站长在竞技场里退出登录：马上离开 */
+      if (!r || r === "home" || r.startsWith("chat") || r === "looks" || /^shop(-|$)/.test(r) || r === "social" || r === "wish" || r === "quest" || r==="friends" || r.startsWith("dm-") || r === "mail" || isLore(r) || r === "story" || r.startsWith("story-") || /^(books?|write)(-|$)/.test(r) || (r.split("-")[0] === "arena" && !adminAccess())) route(); /* 站长在竞技场里退出登录：马上离开 */
       else syncAdmin(r).catch(console.error);
     }
   });
