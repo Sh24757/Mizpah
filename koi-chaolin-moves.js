@@ -4,7 +4,7 @@
      走：一步一圈水纹，隔一步脚边开一朵小荷花，走过就谢。跑：贴着水面滑，左右脚换着蹬，两条尾鳍一左一右摆。
    出手、闪避、挨打、传送、瞄水潭、放大招的时候马上停；安稳 0.7 秒再开始。旁边 260 以内有对手就不坐下。
    别弄混的：能踩的水潭是又大又亮、有实边的池子。这里脚下的水纹、小荷花都又小又淡，没有实边。身边的小鱼 = 大招几格，头上那朵荷花 = 归潮，所以小动作里不加鱼，也不动那朵花开还是合。 */
-import { pic, glow, lotus, pad } from "./koi-chaolin-fx.js?v=1798858842";
+import { pic, glow, lotus, pad } from "./koi-chaolin-fx.js?v=1798869375";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), pop = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const fade = (g, a, f) => { if (a <= 0.01) return; const A = g.globalAlpha; g.globalAlpha = A * min(1, a); f(); g.globalAlpha = A; }, dot = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, max(0, r), 0, TAU); g.fill(); };
 

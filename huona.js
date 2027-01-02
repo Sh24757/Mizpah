@@ -5,9 +5,9 @@
    弱点：一道都没有的时候很普通；怕被远远地耗着打。
    刻痕只在自己这台设备上算，联机对面看快照（snap 里的 nt）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798858842";
-import { plantedFlag, drawPole, drawFlag } from "./huona-flag.js?v=1798858842";
-import { tune } from "./tune.js?v=1798858842";
+import { sfx } from "./sfx.js?v=1798869375";
+import { plantedFlag, drawPole, drawFlag } from "./huona-flag.js?v=1798869375";
+import { tune } from "./tune.js?v=1798869375";
 export const NOTCH_DEF = {
   max: 5,          /* 最多刻几道 */
   dmg: 0.06,       /* 每道多打几成 */

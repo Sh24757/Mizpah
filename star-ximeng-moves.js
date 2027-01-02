@@ -5,7 +5,7 @@
      脚边的小星狼还是「大招好了」：站久了趴下打瞌睡，走、跑都跟着（在 star-ximeng-fx.js 里画）。
    出手、闪避、挨打、瞄准、放大招的时候马上停；安稳 0.7 秒再开始。旁边 260 以内有对手就不坐下。
    别弄混的：跳步、二段跳踩的星又大又亮、有一圈环；箭是横着飞的大流星。这里脚下的星又小又淡，天上的流星细细一道，在头顶上面斜着落。 */
-import { glow, star, spike, link } from "./star-ximeng-fx.js?v=1798858842";
+import { glow, star, spike, link } from "./star-ximeng-fx.js?v=1798869375";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), pop = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const fade = (g, a, f) => { if (a <= 0.01) return; const A = g.globalAlpha; g.globalAlpha = A * min(1, a); f(); g.globalAlpha = A; };
 

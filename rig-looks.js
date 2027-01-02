@@ -2,12 +2,12 @@
 // 以前这两款是同一个小人换颜色。这里只管样子：动作、判定、武器长短都不动。优化版、剧情里的人不走这里。
 // 坐标：脚底 0，胯 -26，肩 -51，头心 (2,-67) 半径 11，朝右。三种画法：
 //   back / skirt / off 用骨架坐标（A.T 把身体上的点、A.H 把头上的点换算过来）；torso / over / cap 跟着身体倾斜；head 跟着头转。
-import { classicWeapon, palmOrb, sabreHip, poleAng, lantern } from "./classic.js?v=1798858842";
-import { drawHelmet } from "./moves.js?v=1798858842";
-import { holdFx } from "./holds.js?v=1798858842";
-import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade, locks, beard, longEar, hat, spiral, ximengBrow, oldBrow } from "./hair.js?v=1798858842";
-import { drawFlag, drawPole } from "./huona-flag.js?v=1798858842";
-import { drawSpear, bridgeMark } from "./beike-spear.js?v=1798858842";
+import { classicWeapon, palmOrb, sabreHip, poleAng, lantern } from "./classic.js?v=1798869375";
+import { drawHelmet } from "./moves.js?v=1798869375";
+import { holdFx } from "./holds.js?v=1798869375";
+import { ximengHair, ximengEye, ear, xiancaiHair, xiancaiEye, hoodBack, hoodFront, ribbonBow, blush, lips, wisps, shade, locks, beard, longEar, hat, spiral, ximengBrow, oldBrow } from "./hair.js?v=1798869375";
+import { drawFlag, drawPole } from "./huona-flag.js?v=1798869375";
+import { drawSpear, bridgeMark } from "./beike-spear.js?v=1798869375";
 
 const PI = Math.PI, D = PI / 2, HIP = -26, SHO = -51;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;

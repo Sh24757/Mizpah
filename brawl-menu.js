@@ -1,14 +1,14 @@
 /* 长夜乱斗的大厅（2026-12-26）：大厅、选角色、选玩法、进场对阵、结算，还有每个角色的奖杯。
    场上的一切在 brawl.js；这里后面那张 3D（角色站在台子上）在 brawl-show.js。样式在 style.css 的「长夜乱斗：大厅」。
    选过什么记在这台设备上（localStorage 的 msj_brawl）；奖杯登录了就跟着账号走（存档里的 cups：{ 角色 id: 几个 }）。 */
-import { h, toast } from "./util.js?v=1798858842";
-import { CHARACTERS, CLASS_OF, CURRENCY } from "./characters.js?v=1798858842";
-import { openCharSelect } from "./charselect.js?v=1798858842";
-import { CUP_GIFTS, cupSum, cupLooks, gotLooks, lookOwned } from "./looks.js?v=1798858842";
-import { heroOwned, skinsFor, skinOf, setSkin, SKIN_INFO } from "./skins.js?v=1798858842";
-import { BRAWL_LEVELS, BRAWL_MAPS, BRAWL_MODES, BRAWL_KITS, shortName } from "./brawl.js?v=1798858842";
-import { makeMap, miniMap } from "./brawl-map.js?v=1798858842";
-import { makeShow, face } from "./brawl-show.js?v=1798858842";
+import { h, toast } from "./util.js?v=1798869375";
+import { CHARACTERS, CLASS_OF, CURRENCY } from "./characters.js?v=1798869375";
+import { openCharSelect } from "./charselect.js?v=1798869375";
+import { CUP_GIFTS, cupSum, cupLooks, gotLooks, lookOwned } from "./looks.js?v=1798869375";
+import { heroOwned, skinsFor, skinOf, setSkin, SKIN_INFO } from "./skins.js?v=1798869375";
+import { BRAWL_LEVELS, BRAWL_MAPS, BRAWL_MODES, BRAWL_KITS, shortName } from "./brawl.js?v=1798869375";
+import { makeMap, miniMap } from "./brawl-map.js?v=1798869375";
+import { makeShow, face } from "./brawl-show.js?v=1798869375";
 
 /* 颜色：[亮, 深]。每种玩法一套，每个职业一套 */
 const MODE_C = { solo: ["#79dd63", "#138a5c"], mine: ["#c78cff", "#5a2fc4"], ball: ["#62c0ff", "#2352cf"], lamp: ["#ffb950", "#dc4f24"] };

@@ -7,7 +7,7 @@
      M  矿（抢源晶的正中间）   B  球一开始的地方   G  球门   S  长明灯（守灯）
    只写上半张，下半张自己转 180 度，两边一样公平。大地图写 20 行；3 对 3 写 17 行，最后一行是正中间那一行，自己左右要对称。
    加新场地：照样在 BRAWL_MAPS 里写一段就行（theme 是颜色那一套：town 小镇、ford 河边、ruin 遗迹）。 */
-import { Mesh, Aff, tone, mix, rgb } from "./brawl-gl.js?v=1798858842";
+import { Mesh, Aff, tone, mix, rgb } from "./brawl-gl.js?v=1798869375";
 
 export const TILE = 60;
 const EDGE = 8; /* 场地外面再画几格 */

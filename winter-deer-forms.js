@@ -1,8 +1,8 @@
 /* 皮肤「鹿铃」（藤希）升限定以后加的东西（2027-01-02）：两个形态、雪橇、装成的小松树、极光、来听笛子的小动物、残血。
    追云 = 小白熊（form 1：从头到脚裹着白熊皮，手杖上挂条鱼；鹿换上冰角）；乘风 = 鹿神（big：金鹿角、银发、极光披风，背后一圈光；鹿是一头白鹿，在 winter-reindeer.js 的 KIND）。
    人的样子在 winter-deer.js，鹿跟在哪、什么时候换在 winter-deer-fx.js（a.L，共用的账在 limited.js）。 */
-import { addLooks } from "./rig-looks.js?v=1798858842";
-import { aura, jingle, FURS } from "./winter-reindeer.js?v=1798858842";
+import { addLooks } from "./rig-looks.js?v=1798869375";
+import { aura, jingle, FURS } from "./winter-reindeer.js?v=1798869375";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = (k) => k * k * (3 - 2 * k);
 const PATHS = new Map(), path = (d) => { let p = PATHS.get(d); if (!p) PATHS.set(d, p = new Path2D(d)); return p; };
 const fill = (g, c, d) => { g.fillStyle = c; g.fill(path(d)); }, line = (g, c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(path(d)); }, dot = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, max(0, r), 0, TAU); g.fill(); }, oval = (g, c, x, y, a, b, r = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, max(0, a), max(0, b), r, 0, TAU); g.fill(); };
