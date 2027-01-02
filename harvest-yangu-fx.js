@@ -8,7 +8,8 @@
    接法跟「极光」一样：怪和对手画之前叫 harvestBack，人画之前叫 harvestUnder，画完叫 harvestOver。都是看他的状态自己认出来的，录像、联机也就自动有；只有「打中」要在打中的地方叫一声 harvestHit。
    东西记在 o.harvest 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    R = { ult 止戈砍多远, rage() 怒气 0～100, cuts() 还剩几刀真伤, quiet() 是不是忍着, floor(x, y) 那里往下最近的地面 } */
-import { sfx } from "./sfx.js?v=1798851383";
+import { trod } from "./belt-step.js?v=1798851446"; /* 忍斗里往里往外走，脚印也照走 */
+import { sfx } from "./sfx.js?v=1798851446";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), ex = (dt, t) => 1 - Math.exp(-dt / t), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 export const INK = "#d8412a", CLOTH = "#e0522f", WOOD = ["#5a3820", "#a06a3a", "#d09a5c"];
 const HULL = "#7a4a14";
@@ -127,7 +128,7 @@ function tick(o, R) {
   if (o.ultAt !== a.ult) { const nu = o.ultAt != null && (a.ult == null || abs(o.ultAt - a.ult) > 0.25) && o.anim - o.ultAt < 0.3; a.ult = o.ultAt; if (nu) { a.fx = a.fx.filter((q) => q.k !== "field"); add("field", FIELD_T + 0.3, { R: R.ult, pow: clamp(a.rage / 100, 0, 1), y: R.floor ? R.floor(o.x, o.y) : o.y }); } } /* 录像、联机里 ultAt 每次收到都差一点点：差得远才算又放了一次 */
   const F = a.fx.find((q) => q.k === "field"); if (F && F.cut == null && o.st === "attack" && o.move === "judge") { F.x = o.x; F.f = o.face || 1; if (o.M && o.t >= o.M.a0) { F.cut = F.t; add("birds", 1.25, { n: 5, t: -0.1, x: F.x + F.f * F.R * 0.72, w: F.R * 0.5, y: F.y - 6 }); } }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("beam", 0.55); say("beam"); } else if (o.ground !== a.ground && o.st !== "dodge" && o.st !== "land") add("bits", 0.34); a.jumps = j; a.ground = o.ground;
-  const dx = abs(o.x - a.x); if (o.ground && dx < 40 && (o.st === "run" || o.st === "dodge")) { a.walk += dx; if (a.walk > 30) { a.walk = 0; a.row.push({ x: o.x - 5 * (o.face || 1), y: o.y, t: 0, s: a.n++ }); if (a.row.length > 26) a.row.shift(); } } a.x = o.x; a.y = o.y; return a;
+  const dx = abs(o.x - a.x); if (o.ground && dx < 40 && (o.st === "run" || o.st === "dodge")) { a.walk += trod(o, a, dx); if (a.walk > 30) { a.walk = 0; a.row.push({ x: o.x - 5 * (o.face || 1), y: o.y, t: 0, s: a.n++ }); if (a.row.length > 26) a.row.shift(); } } a.x = o.x; a.y = o.y; return a;
 }
 const show = (g, q, cam, front) => { g.save(); DRAW[q.k](g, cam ? { ...q, x: q.x - cam } : q, clamp(q.t / q.T, 0, 1), front); g.restore(); };
 /* 怪和对手都没画的时候先画：落日、后面那排高的麦子。不挡人 */

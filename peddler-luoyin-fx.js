@@ -9,8 +9,8 @@
    对手是夜里的鬼市货郎：青灯笼、乌鸦（isFoe）。
    接法：pdBack（怪和对手后面：学堂）/ pdUnder（人后面）/ pdOver（人前面），看状态自己认；要叫一声的只有「打中」pdHit。地上的货、飞着的货、赊账条、粉笔头由 luoyin.js、game-heroes.js、game.js 看到 _pd 就叫这里的。
    东西记在 o.pdfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798851383";
-import { palOf, pic, glow, fill, line, dot, seg as bar, drawWare, drawThrown, drawLaid, drawBird, drawSay, drawHat, drawBox, drawTab, drawDrawers, drawSchool, drawChalkHit, boardX, warmWares } from "./peddler-wares.js?v=1798851383";
+import { sfx } from "./sfx.js?v=1798851446";
+import { palOf, pic, glow, fill, line, dot, seg as bar, drawWare, drawThrown, drawLaid, drawBird, drawSay, drawHat, drawBox, drawTab, drawDrawers, drawSchool, drawChalkHit, boardX, warmWares } from "./peddler-wares.js?v=1798851446";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
@@ -81,7 +81,7 @@ function tick(o, R) {
   /* 抽屉：卖一件关一格，捡回来亮一格 */
   a.pop = max(0, a.pop - dt / 0.25); if (s.n !== a.raw) { a.pop = 1; a.popI = s.n < a.raw ? n12 : n12 - 1; if (s.n <= 0 && a.raw > 0 && !down) talk("卖光啦", 0.9); a.raw = s.n; } a.n = n12; to("worry", !down && s.n <= max(1, s.max * 0.17) ? 1 : 0, 0.15);
   /* 走、跑：推得轻、刚起步、倒着退都是走 */
-  const v = abs(o.vx || 0), mv = o.st === "run" && v > 12, back = mv && o.vx * f < 0; a.moving = mv ? a.moving + dt : 0; if (mv && a.moving <= dt * 1.5) a.soft = a.idle0 > 0.2 ? 0.26 : 0; a.idle0 = mv ? 0 : (a.idle0 || 0) + dt; const walk = mv && (back || v < 128 || a.moving < a.soft); if (mv) to("run", walk ? 0 : 1, 0.09); else if (o.st === "dodge") a.run = 1; else if (o.st !== "run" && o.st !== "jump") a.run = 0; to("mv", mv ? 1 : 0, 0.06); a.back = back;
+  const v = max(abs(o.vx || 0), o.belt ? abs(o.vz || 0) : 0) /* 忍斗里还有前后走 */, mv = o.st === "run" && v > 12, back = mv && o.vx * f < 0; a.moving = mv ? a.moving + dt : 0; if (mv && a.moving <= dt * 1.5) a.soft = a.idle0 > 0.2 ? 0.26 : 0; a.idle0 = mv ? 0 : (a.idle0 || 0) + dt; const walk = mv && (back || v < 128 || a.moving < a.soft); if (mv) to("run", walk ? 0 : 1, 0.09); else if (o.st === "dodge") a.run = 1; else if (o.st !== "run" && o.st !== "jump") a.run = 0; to("mv", mv ? 1 : 0, 0.06); a.back = back;
   const rate = lerp(clamp(v * 0.11, 6.8, 14), 13, a.run), p0 = a.step; if (mv) a.step += rate * dt * (back ? -1 : 1); const foot = mv && Math.floor(p0 / PI) !== Math.floor(a.step / PI); if (foot && !down) { a.bv += walk ? 46 : 30; add("foot", 0.45, { x: o.x - f * 4 }); if (walk && a.moving > 0.4 && a.carry > 0.8) { a.foots = (a.foots || 0) + 1; say("bell"); if (a.foots % 2) add("ding", 0.35, { x: o.x + f * 40, y: o.y - 12 }); } }
   /* 货担：挑着、还是甩到背上 */
   const fight = fast || !!q || a.an - a.busy < 0.7; to("carry", fight ? 0 : 1, fight ? 0.032 : 0.13); a.box = q ? 0 : 1; a.pAng = 0.045 * sin(a.step) * a.mv * (1 - 0.4 * a.run) + 0.018 * sin(a.an * 1.7) - 0.05 * a.run;

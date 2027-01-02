@@ -9,7 +9,8 @@
    接法跟「灯芯」一样：bloomBack / bloomUnder / bloomOver 三层，看状态自己认；要叫一声的只有「打中」bloomHit。
    东西记在 o.bloomfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    对手穿这款开蓝紫色的花（isFoe：看配色认，改塞连斯的 colors.cloak 时这里要一起改）。 */
-import { sfx } from "./sfx.js?v=1798851383";
+import { trod } from "./belt-step.js?v=1798851446"; /* 忍斗里往里往外走，脚印也照走 */
+import { sfx } from "./sfx.js?v=1798851446";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), back = (k) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
@@ -165,7 +166,7 @@ function tick(o, R) {
   if (M && o.ground && (o.move === "l3" || (o.move === "heavy" && (o.hitIdx || 0) >= 2))) { const h = o.move === "heavy" && M.hits ? M.hits[2] : M.a0, at = h + (o.move === "heavy" ? 0.06 : (M.a1 - M.a0) * 0.7); if (o.t >= at && a.act !== "s") { a.act = "s"; add("row", 0.74, { x: o.x + f * 74, hv: o.move === "heavy" }); } } else a.act = null;
   if (a.dash) { const q = a.dash; q.cx = o.x; q.cy = o.y - 36; if (abs(o.vx || 0) > 20 && !o.dodgeBack) q.f = sign(o.vx); }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("step", 0.55); say("step"); } else if (o.ground && !a.ground && o.st !== "dodge" && a.st !== "plunge") add("spray", 0.5, { y: o.y - 4, n: 7, R: 30, fall: 4 }); a.jumps = j; a.ground = o.ground;
-  if (o.ground && !jump && o.st === "run") { a.walk += abs(dx); if (a.walk > 38) { a.walk = 0; add("print", 0.8, { x: o.x - 10 * f, y: gy }); add("spray", 0.7, { x: o.x - 26 * f, y: o.y - 26, n: 2, R: 14, dir: -0.4 * f }); } }
+  if (o.ground && !jump && o.st === "run") { a.walk += trod(o, a, dx); if (a.walk > 38) { a.walk = 0; add("print", 0.8, { x: o.x - 10 * f, y: gy }); add("spray", 0.7, { x: o.x - 26 * f, y: o.y - 26, n: 2, R: 14, dir: -0.4 * f }); } }
   /* 站久了长出来的花草 */
   const calm = o.st === "idle" && o.ground && abs(dx) < 1.5 && !jump; if (calm) { if (!a.still) { a.sx = o.x; a.sy = gy; } a.still += dt; } else { if (a.still > 0.6) for (let i = 0; i < GROW.length; i++) if (growAt(a, i) > 0.4) add("spray", 0.6, { x: a.sx + GROW[i][0], y: a.sy - 14, n: 4, R: 24, dir: sign(dx) * 0.5 }); a.still = 0; }
   a.x = o.x; for (const q of a.fx) if (q.hold) { q.x = o.x; q.y = o.y; } if (a.fx.length > 60) a.fx.splice(0, a.fx.length - 60); a.st = o.st; return a;

@@ -4,7 +4,7 @@
      走：石剑扛在肩上，又沉又慢，一步一个暗红的脚印，慢慢冷成黑的。跑：石剑拖在身后，划出一溜火星，碎石跟着蹦。
    出手、闪避、挨打、强化、恒定的时候马上停；安稳 0.7 秒再开始。旁边 260 以内有对手就不坐下。
    别弄混的（这些有别的意思，小动作一概不碰）：身上裂缝亮多高 = 不动如岩；剑上亮的那段 = 强化还剩几秒；脚边的小石子往上浮 = 大招好了；绕身碎石 = 护盾；白汽从剑上冒 = 后摇。所以这里的碎石是冷的、贴着地蹦一下就落；脚印、地缝又小又暗，地缝只有十几步宽，强化炸开的那道是一整片亮的。 */
-import { glow, rock, palOf } from "./lava-yanxin-fx.js?v=1798851383";
+import { glow, rock, palOf } from "./lava-yanxin-fx.js?v=1798851446";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const fade = (g, a, f) => { if (a <= 0.01) return; const A = g.globalAlpha; g.globalAlpha = A * min(1, a); f(); g.globalAlpha = A; };
 const rnd = (i, s = 0) => { const v = sin(i * 91.7 + s * 47.3 + 2.1) * 43758.5; return v - Math.floor(v); };
@@ -28,14 +28,12 @@ export const FIRE = 31; /* 地缝离人多远 */
 /* 两半红薯：烫得在两只手之间倒来倒去。返回离手多高 */
 const hop = (t, n) => { const u = (t - EAT.toss) / 0.42 + n * 0.5; return t > EAT.toss && t < EAT.blow - 0.1 ? abs(sin(PI * u)) * 13 * (1 - 0.35 * seg(t, EAT.toss + 0.8, EAT.blow)) : 0; };
 
-/* 忍斗里光往里、往外走的时候，状态还是站着（vx 是 0），人在滑：也算走路 */
-export const paces = (o) => o.st === "idle" && o.ground !== false && abs(o.vz || 0) > 12;
 /* n = R.st()：near 最近的对手多远、emp、con；add、say 是 tick 里的 */
 export function lavaMoves(o, a, n, dt, down, add, say) {
   const f = o.face || 1, to = (k, v, r) => { a[k] += (v - a[k]) * (1 - Math.exp(-dt / r)); if (abs(a[k] - v) < 0.002) a[k] = v; }, air = o.ground === false, near = n.near ?? 9999;
   if (BUSY.has(o.st) || down || n.emp || n.con > 0) a.busy = a.an;
   /* 走、跑：推得轻、刚起步、倒着退都是走。忍斗里还有前后走（vz） */
-  const vx = o.vx || 0, v = Math.hypot(vx, o.vz || 0), pace = paces(o), mv = (o.st === "run" || pace) && v > 12, back = mv && vx * f < -12; a.moving = mv ? a.moving + dt : 0; if (mv && a.moving <= dt * 1.5) a.soft = a.idle0 > 0.2 ? 0.2 : 0; a.idle0 = o.st === "idle" && !air && !pace ? a.idle0 + dt : 0;
+  const vx = o.vx || 0, v = Math.hypot(vx, o.vz || 0), mv = o.st === "run" && v > 12, back = mv && vx * f < -12; a.moving = mv ? a.moving + dt : 0; if (mv && a.moving <= dt * 1.5) a.soft = a.idle0 > 0.2 ? 0.2 : 0; a.idle0 = o.st === "idle" && !air ? a.idle0 + dt : 0;
   const walk = mv && (back || v < 105 || a.moving < a.soft); if (mv) to("run", walk ? 0 : 1, 0.1); else if (o.st !== "run") a.run = o.st === "idle" ? 0 : 1; to("go", mv ? 1 : 0, mv ? 0.09 : 0.05);
   const p0 = a.step; if (mv) a.step += lerp(clamp(v * 0.096, 5.2, 9.6), 11.4, a.run) * dt * (back ? -1 : 1);
   if (mv && !air && !down && Math.floor(p0 / PI) !== Math.floor(a.step / PI)) {
@@ -43,7 +41,7 @@ export function lavaMoves(o, a, n, dt, down, add, say) {
     else { add("hop", 0.52, { x: a.tip ? a.tip[0] : o.x - f * 34, dir: -(Math.sign(vx) || f) }); say("drag"); }
   }
   /* 站着 */
-  const calm = o.st === "idle" && !air && !pace && a.an - a.busy > 0.7; if (o.st !== "idle" || air || pace) a.act = null; else if (!calm && a.act) a.act.end = true; if (!calm) a.at = a.an + 0.9;
+  const calm = o.st === "idle" && !air && a.an - a.busy > 0.7; if (o.st !== "idle" || air) a.act = null; else if (!calm && a.act) a.act.end = true; if (!calm) a.at = a.an + 0.9;
   if (a.act && a.act.id === "sit" && near < 220) a.act.end = true;
   if (!a.act && calm && a.an >= a.at) { let i = (a.acts + 1) % ORDER.length; if (ORDER[i] === "sit" && near < 260) i = 0; a.acts = i; a.act = { id: ORDER[i], t: 0, w: 0, s: a.feet }; }
   const c = a.act, d = c && ACTS[c.id]; let sit = 0, stomp = 0, lx = 0, ly = 0, mood = null, tilt = d ? d.head : 0;
@@ -67,16 +65,16 @@ export function lavaMoves(o, a, n, dt, down, add, say) {
     if (!go && c.w <= 0) { a.act = null; a.at = a.an + 1.1 + 0.9 * abs(sin(a.an * 7.3)); }
   }
   if (!a.act) for (const q of a.fx) if (q.k === "fire" && q.end > q.t) { q.end = q.t; q.T = q.t + 0.7; } /* 一起身，地缝就冷了合上 */
-  to("sit", sit, sit ? 0.1 : 0.07); if (o.st !== "idle" || pace) a.sit = 0; a.stomp = stomp;
-  const w = c ? smooth(c.w) : 0; to("headA", o.st === "idle" && !pace ? w * tilt : 0, 0.07); to("look", lx * w, 0.05); to("lookY", ly * w, 0.05); a.mood = w > 0.4 ? mood : null;
+  to("sit", sit, sit ? 0.1 : 0.07); if (o.st !== "idle") a.sit = 0; a.stomp = stomp;
+  const w = c ? smooth(c.w) : 0; to("headA", o.st === "idle" ? w * tilt : 0, 0.07); to("look", lx * w, 0.05); to("lookY", ly * w, 0.05); a.mood = w > 0.4 ? mood : null;
 }
 
 /* 身体姿势：跺脚、盘腿坐、走、跑（腿、身子高低、头）。交给 rig.js 盖在原来的姿势上 */
 export function lavaPose(o) {
   const a = o.lavafx; if (!a || !o._lava || o.ground === false) return null;
-  const pace = paces(o); if (o.st === "idle" && !pace) { const s = smooth(a.sit), u = a.stomp, head = -a.lean * 0.45 + a.headA; if (s < 0.01 && u < 0.01) return a.headA ? { head } : null; /* 盘腿：大腿往前平放，小腿折回来 */
+  if (o.st === "idle") { const s = smooth(a.sit), u = a.stomp, head = -a.lean * 0.45 + a.headA; if (s < 0.01 && u < 0.01) return a.headA ? { head } : null; /* 盘腿：大腿往前平放，小腿折回来 */
     const fl = [lerp(D - 0.6, -0.12, u), lerp(D + 0.1, D - 0.3, u)], q = { head, fl1: lerp(fl[0], 0.16, s), fl2: lerp(fl[1], PI + 0.06, s) }; if (s > 0.01) { q.bl1 = lerp(D + 0.6, 0.1, s); q.bl2 = lerp(D + 0.4, PI - 0.04, s); } return q; }
-  if (o.st !== "run" && !pace) return null; const r = a.run, leg = (p) => { const th = D - 0.05 - 0.5 * sin(p); return [th, th + 0.1 + 0.66 * max(0, cos(p)) ** 1.5]; }, big = (p) => { const th = D - 0.14 - 0.78 * sin(p); return [th, th + 0.2 + 1.15 * max(0, cos(p - 0.2))]; };
+  if (o.st !== "run") return null; const r = a.run, leg = (p) => { const th = D - 0.05 - 0.5 * sin(p); return [th, th + 0.1 + 0.66 * max(0, cos(p)) ** 1.5]; }, big = (p) => { const th = D - 0.14 - 0.78 * sin(p); return [th, th + 0.2 + 1.15 * max(0, cos(p - 0.2))]; };
   const mix = (p) => { const u = leg(p), w = big(p); return [lerp(u[0], w[0], r), lerp(u[1], w[1], r)]; }, [fl1, fl2] = mix(a.step), [bl1, bl2] = mix(a.step + PI);
   const low = 13 * max(sin(fl1) + sin(fl2), sin(bl1) + sin(bl2)), hit = (1 - abs(sin(a.step))) ** 2; /* 踩在地上的那只脚正好贴着地 */ return { fl1, fl2, bl1, bl2, y: 25.6 - low - r * 2.2 * smooth(seg(abs(sin(a.step)), 0.6, 1)), head: -a.lean * 0.45 + lerp(0.02 + 0.05 * hit, 0.04, r) };
 }
@@ -122,5 +120,5 @@ export const MOVE_FX = { foot: footFx, hop: hopFx, crumb: crumbFx, ember: emberF
 
 /* 跑：剑尖后面一溜火星，贴着地 */
 export function dragFx(g, a, o, P) {
-  const k = a.go * a.run; if (k < 0.3 || (o.st !== "run" && !paces(o)) || o.ground === false || !a.tip || a.tip[1] < a.gy - 12) return; const s = -(Math.sign(o.vx || 0) || o.face || 1); g.save(); g.lineCap = "round"; for (let i = 0; i < 7; i++) { const u = (a.an * (2.7 + 0.23 * i) + i / 7) % 1, r = 20 + 9 * (i % 3), x = a.tip[0] + s * (3 + r * u), y = a.gy - 1 - sin(PI * u) * (4 + 3.4 * ((i * 2) % 3)), d = 3.4 * (1 - 0.5 * u); g.globalAlpha = k * (1 - u * u); g.strokeStyle = i % 3 ? P.lava[1] : P.lava[2]; g.lineWidth = i % 3 ? 1.5 : 1.1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - s * d, y + (0.5 - u) * 2.6); g.stroke(); } g.restore();
+  const k = a.go * a.run; if (k < 0.3 || o.st !== "run" || o.ground === false || !a.tip || a.tip[1] < a.gy - 12) return; const s = -(Math.sign(o.vx || 0) || o.face || 1); g.save(); g.lineCap = "round"; for (let i = 0; i < 7; i++) { const u = (a.an * (2.7 + 0.23 * i) + i / 7) % 1, r = 20 + 9 * (i % 3), x = a.tip[0] + s * (3 + r * u), y = a.gy - 1 - sin(PI * u) * (4 + 3.4 * ((i * 2) % 3)), d = 3.4 * (1 - 0.5 * u); g.globalAlpha = k * (1 - u * u); g.strokeStyle = i % 3 ? P.lava[1] : P.lava[2]; g.lineWidth = i % 3 ? 1.5 : 1.1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - s * d, y + (0.5 - u) * 2.6); g.stroke(); } g.restore();
 }

@@ -16,8 +16,8 @@
    对手是青白色的冷灯笼、黑羊（isFoe）。
    接法：yxBack（怪和对手后面：灯山）/ yxUnder（人后面）/ yxOver（人前面），看状态自己认；要叫一声的只有「打中」yxHit。影子、灯光、翻脸由 feier.js、game-heroes.js 看到 _yx 就叫这里的。
    东西记在 o.yxfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798851383";
-import { palOf, pic, glow, fill, line, dot, seg as bar, drawSheep, drawLamp, drawSky, warmSheep, gust } from "./yuanxiao-lamps.js?v=1798851383";
+import { sfx } from "./sfx.js?v=1798851446";
+import { palOf, pic, glow, fill, line, dot, seg as bar, drawSheep, drawLamp, drawSky, warmSheep, gust } from "./yuanxiao-lamps.js?v=1798851446";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
@@ -197,7 +197,7 @@ function tick(o, R) {
   /* 怕、那几夜 */
   const brave = s.brave > 0 && !down; if (brave && !(a.bt > 0)) { add("land", 0.4); say("baa"); } a.bt = s.brave || 0; to("hot", brave ? 1 : 0, 0.1); const fr = brave || down ? 0 : clamp((s.dread || 0) / 100, 0, 1); if (fr > 0.72 && a.fear <= 0.72) say("eep"); to("fear", fr, 0.12);
   /* 走、跑：推得轻、刚起步、倒着退都是小碎步 */
-  const v = abs(o.vx || 0), mv = o.st === "run" && v > 12, back = mv && o.vx * f < 0; a.moving = mv ? a.moving + dt : 0; a.peaceT = (s.near ?? 9999) > 420 && !brave && o.hp >= a.hp - 0.5 && !BUSY.has(o.st) ? a.peaceT + dt : 0; if (mv && a.moving <= dt * 1.5) a.soft = a.idle0 > 0.2 ? (a.peaceT > 0.8 ? 1.05 : 0.26) : 0; if (a.peaceT <= 0) a.soft = min(a.soft || 0, 0.26); const rest0 = a.idle0 || 0; a.idle0 = mv ? 0 : (a.idle0 || 0) + (o.st === "idle" && o.ground !== false ? dt : 0); const walk = mv && (back || v < 128 || a.moving < a.soft); if (mv) to("run", walk ? 0 : 1, 0.09); else if (o.st === "dodge") a.run = 1; else if (o.st !== "run" && o.st !== "jump") a.run = 0; to("mv", mv ? 1 : 0, 0.06); a.back = back;
+  const v = max(abs(o.vx || 0), o.belt ? abs(o.vz || 0) : 0) /* 忍斗里还有前后走 */, mv = o.st === "run" && v > 12, back = mv && o.vx * f < 0; a.moving = mv ? a.moving + dt : 0; a.peaceT = (s.near ?? 9999) > 420 && !brave && o.hp >= a.hp - 0.5 && !BUSY.has(o.st) ? a.peaceT + dt : 0; if (mv && a.moving <= dt * 1.5) a.soft = a.idle0 > 0.2 ? (a.peaceT > 0.8 ? 1.05 : 0.26) : 0; if (a.peaceT <= 0) a.soft = min(a.soft || 0, 0.26); const rest0 = a.idle0 || 0; a.idle0 = mv ? 0 : (a.idle0 || 0) + (o.st === "idle" && o.ground !== false ? dt : 0); const walk = mv && (back || v < 128 || a.moving < a.soft); if (mv) to("run", walk ? 0 : 1, 0.09); else if (o.st === "dodge") a.run = 1; else if (o.st !== "run" && o.st !== "jump") a.run = 0; to("mv", mv ? 1 : 0, 0.06); a.back = back;
   /* 两套走路（站长：「限定的可以设计两套走路动作」）。set 0：他拽着羊，碎步溜边走、拖着羊跑；set 1「遛羊」：羊灯跳到地上自己走，他扛着竿子牵着绳；跑起来羊撒腿就跑，反过来拽着他。
      每次重新起步换一套，一口气跑满 6 秒也换。身边有怪、刚打过、怕、首领在、那几夜、换了形态、倒着退，都只用第一套：打起来羊灯不能满地跑 */
   a.quiet = BUSY.has(o.st) || o.hp < a.hp - 0.5 ? 0 : a.quiet + dt; const roam = (s.near ?? 9999) > (a.led > 0 ? 210 : 260) && a.quiet > 0.6 && a.fear < 0.6 && !brave && !lord && !down && !back && !a.mask && !(s.turn > 0);

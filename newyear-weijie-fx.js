@@ -9,7 +9,8 @@
    接法跟「守岁」一样：fwBack / fwUnder / fwOver 三层，都是看他的状态自己认出来的；要叫一声的只有「打中」fwHit。
    东西记在 o.fwfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    联机对手、录像里没有「第二条命还在不在」「强化剩几秒」，就看他放没放大招（ultAt）、血是不是一下子满了来猜。 */
-import { sfx } from "./sfx.js?v=1798851383";
+import { trod } from "./belt-step.js?v=1798851446"; /* 忍斗里往里往外走，脚印也照走 */
+import { sfx } from "./sfx.js?v=1798851446";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 /* 一朵的颜色：[花丝, 花丝尖上] */
@@ -129,7 +130,7 @@ function tick(o, R) {
   }
   if (a.ride) { const q = a.ride; q.cx = o.x; q.cy = o.y - 17; if (abs(o.vx || 0) > 20 && !o.dodgeBack) q.f = sign(o.vx); for (let i = 0; i < 3; i++) q.tr.push([o.x - q.f * (34 + 7 * i) - dx * i / 3, o.y - 17 + (rnd(a.n, i) - 0.5) * 9, q.t]); if (q.tr.length > 66) q.tr.splice(0, 3); a.n++; }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("spin", 0.5); say("spin"); } else if (o.ground && !a.ground && o.st !== "dodge" && a.st !== "plunge") add("ember", 0.45, { y: o.y - 2, n: 6, v: 130, up: 90 }); a.jumps = j; a.ground = o.ground;
-  if (o.ground && !jump && o.st === "run") { a.walk += abs(dx); if (a.walk > 40) { a.walk = 0; add("ember", 0.4, { x: o.x - 10 * f, y: o.y - 3, n: 3, v: 60, up: 80 }); } } a.x = o.x;
+  if (o.ground && !jump && o.st === "run") { a.walk += trod(o, a, dx); if (a.walk > 40) { a.walk = 0; add("ember", 0.4, { x: o.x - 10 * f, y: o.y - 3, n: 3, v: 60, up: 80 }); } } a.x = o.x;
   for (const q of a.fx) if (q.hold) { q.x = o.x; q.y = o.y; } a.st = o.st; const rg = o.rig; if (rg) rg.fw = a; return a;
 }
 const show = (g, q, cam) => { g.save(); const c = cam && !q.tr ? { ...q, x: q.x - cam } : q; if (cam && q.tr) g.translate(-cam, 0); DRAW[q.k](g, c, clamp(q.t / q.T, 0, 1)); g.restore(); };

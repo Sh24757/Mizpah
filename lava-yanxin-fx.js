@@ -10,7 +10,7 @@
    自己是橙红的，对手是冷的蓝绿火（isFoe：看配色认，改岩心的 colors.cloak 时这里要一起改）。
    接法：lavaBack（怪和对手后面）/ lavaUnder（人后面）/ lavaOver（人前面），看状态自己认；要叫一声的只有「打中」lavaHit。
    东西记在 o.lavafx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798851383"; import { lavaMoves, moves0, dragFx, MOVE_FX } from "./lava-yanxin-moves.js?v=1798851383"; /* 站着、走路、跑步的小动作 */
+import { sfx } from "./sfx.js?v=1798851446"; import { lavaMoves, moves0, dragFx, MOVE_FX } from "./lava-yanxin-moves.js?v=1798851446"; /* 站着、走路、跑步的小动作 */
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, hyp = Math.hypot, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
@@ -158,7 +158,7 @@ function tick(o, R) {
   /* 跑：剑尖拖出来的印子、脚印 */
   for (const p of a.trail) p.t += dt; a.trail = a.trail.filter((p) => p.t < 0.8); const run = o.ground && !jump && o.st === "run" && abs(dx) > 0.2; if (run) { if (a.tip && a.tip[1] > gy - 12) { const l = a.trail[a.trail.length - 1]; if (!l || abs(a.tip[0] - l.x) > 7) a.trail.push({ x: a.tip[0], y: gy + 2 + (rnd(a.n++, 1) - 0.5) * 2, t: 0, cut: !l || l.run !== a.runN || abs(a.tip[0] - l.x) > 40, run: a.runN }); } a.walk += abs(dx); if (a.walk > 46) { a.walk = 0; if (a.run > 0.5) add("print", 0.7, { x: o.x + 4 * f }); } } else a.runN = (a.runN | 0) + (a.wasRun ? 1 : 0); a.wasRun = run;
   /* 站久了，剑尖底下化开一小摊 */
-  if (o.st === "idle" && o.ground && abs(o.vz || 0) < 12 && abs(dx) < 1.5 && !jump && !(con > 0) && !(a.act && a.act.plant === "back")) { a.still += dt; if (a.tip && a.tip[1] > gy - 10) { if (a.pool && abs(a.pool[0] - a.tip[0]) > 5) a.still = min(a.still, 0.4); a.pool = [a.tip[0], gy + 2]; } } /* 剑挪了地方：重新烫 */ else a.still = max(0, min(a.still, 1.6) - dt * 5);
+  if (o.st === "idle" && o.ground && abs(dx) < 1.5 && !jump && !(con > 0) && !(a.act && a.act.plant === "back")) { a.still += dt; if (a.tip && a.tip[1] > gy - 10) { if (a.pool && abs(a.pool[0] - a.tip[0]) > 5) a.still = min(a.still, 0.4); a.pool = [a.tip[0], gy + 2]; } } /* 剑挪了地方：重新烫 */ else a.still = max(0, min(a.still, 1.6) - dt * 5);
   lavaMoves(o, a, s, dt, down, add, say); if (o.rig) o.rig.lava = a;
   a.ground = o.ground; a.x = o.x; a.y = o.y; if (a.fx.length > 50) a.fx.splice(0, a.fx.length - 50); a.st = o.st; return a;
 }

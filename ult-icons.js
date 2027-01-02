@@ -1,7 +1,7 @@
 /* 手机上的大招按键，按皮肤换图案（2027-01-02，站长定的：只有「限定」那一档有，见 开发说明.md「皮肤品质」）。
    图案自己会说话：大招攒到几成，灯就亮到几成，外面那圈也走到几成；好了灯全亮，一蹦一蹦的。按键多大、在哪、怎么按都没动。
    加新的：往 DRAW 里写一个（画在 62 × 62 的格子里），再把皮肤代号加进 controls.js 的 ULT_PICS。controls.js 用到才下载这个文件。 */
-import { palOf, glow, drawSheep } from "./yuanxiao-lamps.js?v=1798851383";
+import { palOf, glow, drawSheep } from "./yuanxiao-lamps.js?v=1798851446";
 const TAU = Math.PI * 2, N = 62, clamp = (v) => Math.max(0, Math.min(1, v));
 
 const DRAW = {

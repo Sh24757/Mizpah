@@ -8,14 +8,14 @@
    大招「倒戈」：几秒里影子跟本人一样狠、打不散，对手叫出来的手下全倒过来，时间一到自己翻脸，信任按满的算。
    影子只在费尔自己那台设备上算；联机对面、录像看快照（snap 里的 ln）。对面打到影子时发 { k: "mhit", id }，由费尔这边结算（arena.js）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx, watchFighter } from "./sfx.js?v=1798851383";
-import { CHARACTERS } from "./characters.js?v=1798851383";
-import { tune } from "./tune.js?v=1798851383";
-import { absorb } from "./shield.js?v=1798851383";
-import { mendTakeMul } from "./pulis.js?v=1798851383";
-import { kindOf } from "./nums.js?v=1798851383";
-import { lampSkin, lampBase, drawCord, drawShine, drawPierce, drawAsh, sheepAt } from "./yuanxiao-feier-fx.js?v=1798851383"; /* 皮肤「元宵」：影子是一盏人形大花灯 */
-import { palOf as lampPal } from "./yuanxiao-lamps.js?v=1798851383";
+import { sfx, watchFighter } from "./sfx.js?v=1798851446";
+import { CHARACTERS } from "./characters.js?v=1798851446";
+import { tune } from "./tune.js?v=1798851446";
+import { absorb } from "./shield.js?v=1798851446";
+import { mendTakeMul } from "./pulis.js?v=1798851446";
+import { kindOf } from "./nums.js?v=1798851446";
+import { lampSkin, lampBase, drawCord, drawShine, drawPierce, drawAsh, sheepAt } from "./yuanxiao-feier-fx.js?v=1798851446"; /* 皮肤「元宵」：影子是一盏人形大花灯 */
+import { palOf as lampPal } from "./yuanxiao-lamps.js?v=1798851446";
 export const LEAN_DEF = {
   cd: 6,            /* 影子没了以后，几秒才能再借 */
   lampR: 440,       /* 灯照多远 */

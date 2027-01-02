@@ -5,10 +5,10 @@
    弱点「留在里面」：衣服给了别人，5 秒内自己受到的伤害 +25%。
    挨打的那台设备算减伤（receive 在受击方跑），联机对面只看快照（snap 里的 pa / rb / ex）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798851383";
-import { lambMend } from "./winter-lamb-fx.js?v=1798851383"; /* 「暖绒」：缝补的画面 */
+import { sfx } from "./sfx.js?v=1798851446";
+import { lambMend } from "./winter-lamb-fx.js?v=1798851446"; /* 「暖绒」：缝补的画面 */
 
-import { tune } from "./tune.js?v=1798851383";
+import { tune } from "./tune.js?v=1798851446";
 export const MEND_DEF = {
   patchHit: 2,     /* 普攻打中几下缝一块补丁 */
   patchMax: 5,     /* 最多几块 */
