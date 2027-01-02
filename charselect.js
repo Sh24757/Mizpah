@@ -29,12 +29,12 @@ export function makePreview(canvas, size) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const world = { ground: H - (size.k ? 34 : 24), width: W, plats: [] }; /* 脚下多留一点，乐尼脚下那排小记号才露得全 */
   const fx = { parts: [], texts: [], shake: 0, stop: 0, slow: 0, flash: 0, burst() {}, text() {}, slash(x, y, face, col) { this.parts.push({ x, y, face, col, life: 0.16 }); } };
-  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0, stroll = false;
+  let f = null, raf = 0, last = 0, t = 0, step = 0, showRun = false, shown = false, zoom = 1, side = 0, stroll = false, forms = false;
   const set = (c) => {
     f = new Fighter({ char: c, name: " ", x: W / 2, face: 1, world, fx });
     if (f.notch && skinOf(c) === "voyage") f.notch.n = 5; /* 「远航」：预览里升满帆，不然看不到船帆 */
     f.name = ""; f.inv = 0; step = 0; t = 0; zoom = (SKIN_INFO[skinOf(c)].zoom || 1) * (c.notch ? 0.9 : c.lance ? 0.86 : 1); side = SKIN_INFO[skinOf(c)].side || (c.notch ? 6 : c.lance ? -18 : 0); /* 霍纳背上插着旗、贝克的枪长：缩一点，别顶到边 */ /* side：身后还跟着一位的（「鹿铃」的驯鹿），人往前站一点 */
-    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); stroll = ["yuanxiao", "peddler", "koi", "star", "lava"].includes(skinOf(c)); /* 「元宵」「货郎」「锦鲤」「追星」「熔岩」：站着、走路、跑步都有小动作，先演一遍再出招 */
+    showRun = ["illustrated", "tideIllustrated", "king", "sourceKing", "forestChild"].includes(skinOf(c)); stroll = ["yuanxiao", "peddler", "koi", "star", "lava"].includes(skinOf(c)); forms = skinOf(c) === "yuanxiao"; /* 「元宵」「货郎」「锦鲤」「追星」「熔岩」：站着、走路、跑步都有小动作，先演一遍再出招 */
   };
   const scale = size.k || Math.min(1.8, H / 120);
   function loop(ts) {
@@ -44,7 +44,8 @@ export function makePreview(canvas, size) {
     if (!f) return;
     if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招 */
       const go = t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = t < 6.4 ? 0.45 : 1;
-      if (t > 8.5 && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > 10.8) { t = 0; step = 0; f.x = W / 2; }
+      if (t > 8.5 && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (!forms ? t > 10.8 : t > 21.4) { t = 0; step = 0; f.x = W / 2; }
+      if (forms) { /* 「限定」：接着跳一下、翻脸、当灯官，几个形态都看得到 */ if (t > 10.9 && step < 5) { f.press("jump", true); step = 5; } if (t > 11.3 && step === 5) { f.press("jump", false); step = 6; } if (t > 12.5 && step === 6) { f.start("heavy"); step = 7; } if (t > 14.2 && step === 7) { f.start("stab"); step = 8; } if (t > 16.9) { f.turnT = t < 20.3 ? 3.4 - (t - 16.9) : 0; f.turnP = 1; if (t > 18 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
       const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.yxfx) for (const q of f.yxfx.fx) q.x -= d; if (f.pdfx) for (const q of f.pdfx.fx) q.x -= d; if (f.koifx) for (const q of f.koifx.fx) q.x -= d; if (f.starfx) for (const q of f.starfx.fx) q.x -= d; if (f.lavafx) for (const q of [...f.lavafx.fx, ...f.lavafx.trail]) q.x -= d; } else if (t < 8.4) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
     } else {
     // 手绘皮肤先示范跑步，再接各角色原有的出招展示。
@@ -67,7 +68,7 @@ export function makePreview(canvas, size) {
     g.addColorStop(0, "rgba(255,255,255,0.08)"); g.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(0, world.ground, W, 2);
-    ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale * zoom, scale * zoom); ctx.translate(-W / 2 + side, -world.ground);
+    ctx.save(); ctx.translate(W / 2, world.ground); ctx.scale(scale * zoom, scale * zoom); ctx.translate(-W / 2 + side, -world.ground + (forms ? Math.max(0, world.ground - f.y - 16) : 0)); /* 跳起来镜头跟着抬，不然头出框了 */
     f.draw(ctx);
     for (const q of fx.parts) { ctx.globalAlpha = q.life / 0.16; ctx.strokeStyle = q.col; ctx.lineWidth = 5; const a = q.face > 0 ? 0 : Math.PI; ctx.beginPath(); ctx.arc(q.x, q.y, 58, a - 1.2, a + 1.2); ctx.stroke(); }
     ctx.globalAlpha = 1; ctx.restore();

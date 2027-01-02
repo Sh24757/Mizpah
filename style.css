@@ -457,6 +457,9 @@ body.no-scroll { overflow: hidden; }
 .js-base .up-hint { display: none; }
 
 .pb.aimable { overflow: visible; }
+/* 大招按键换成皮肤的图案（ult-icons.js）：底下留一行小字，认得出还是大招 */
+.pb .ult-pic { display: none; position: absolute; left: -2px; top: -2px; width: calc(100% + 4px); height: calc(100% + 4px); pointer-events: none; } .pb.skinned .ult-pic { display: block; } .pb.skinned { background: rgba(24,14,34,.55); border-color: transparent; }
+.pb.skinned .ult-word { position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%); font-size: 11px; line-height: 1; font-weight: 700; color: #fff; text-shadow: 0 0 3px #1a0d16, 0 1px 2px #1a0d16, 0 0 6px #1a0d16; pointer-events: none; white-space: nowrap; } .pb.skinned.on { background: rgba(255,174,66,.32); }
 .aim-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: rgba(255,255,255,.0); pointer-events: none; }
 .pb.aiming .aim-dot, .pb.aimable.on .aim-dot { background: rgba(255,255,255,.85); box-shadow: 0 0 10px rgba(159,209,255,.9); }
 .pb.aimable.on { box-shadow: 0 0 0 26px rgba(159,209,255,.08); }

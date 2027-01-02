@@ -5,6 +5,19 @@ import { canDodgeAtk } from "./characters.js?v=1798840097";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
 import { h } from "./util.js?v=1798840097";
+import { skinOf, allSkinsFor } from "./skins.js?v=1798840097";
+
+/* 大招按键有自己图案的皮肤（「限定」那一档）。画法在 ult-icons.js，用到才下载 */
+const ULT_PICS = new Set(["yuanxiao"]);
+function skinUlt(b, opts) {
+  const c = opts.char; if (!c || !opts.skillPct || !allSkinsFor(c, true).some((k) => ULT_PICS.has(k))) return b;
+  const cv = h("canvas", { class: "ult-pic" }), word = h("span", { class: "ult-word", text: b.firstChild.textContent }); b.firstChild.replaceWith(cv, word); let M = null, asked = false, seen = false; const t0 = performance.now();
+  const tick = setInterval(() => { /* 暂停菜单里能换皮肤，所以每次都问一下现在穿的是哪款 */
+    if (!b.isConnected) { if (seen) clearInterval(tick); return; } seen = true; const k = skinOf(c), on = ULT_PICS.has(k); if (on && !asked) { asked = true; import("./ult-icons.js?v=1798840097").then((m) => { M = m; }).catch(() => { asked = false; }); }
+    b.classList.toggle("skinned", !!(on && M && M.ultPic(cv, k, opts.skillPct() / 100, (performance.now() - t0) / 1000)));
+  }, 66);
+  return b;
+}
 
 // ---------- 方向操作：浮动摇杆 / 固定摇杆 / 十字键（存在这台设备上） ----------
 // stick：手指按在哪里，摇杆就出现在哪里；fixed：摇杆固定在左下角，按哪里都按它的中心算
@@ -387,7 +400,7 @@ export function touchControls(press, opts = {}) {
   if (opts.dodgeCd) { let seen = false; const tick = setInterval(() => { if (!dodgeBtn.isConnected) { if (seen) clearInterval(tick); return; } seen = true; dodgeBtn.classList.toggle("cd", opts.dodgeCd() > 0); }, 60); }
   return applyPadLayout(h("div", { class: "ctrl-wrap" }, keyLegend(opts), h("div", { class: "pad4" }, left,
     h("div", { class: "p4-right" + (opts.unarmed ? " unarmed" : "") },
-      ...(opts.unarmed ? [btn("跳", "jump", "p4-at"), aimBtn("冲", "p4-dg", "dodge")] : [opts.noUlt ? btn("跳", "jump", "p4-sk p4-jbig") : aimBtn("大招", "p4-sk", "skill"), dodgeBtn, opts.ranged ? rangedAtk() : meleeAtk(), spellBtn, opts.belt || opts.noUlt ? null : btn("跳", "jump", "p4-jmini")])), /* 攻右下角的小跳键（2026-12-16）；忍斗没有跳；剧情里没有大招，跳键放到大招的位置、大一点 */
+      ...(opts.unarmed ? [btn("跳", "jump", "p4-at"), aimBtn("冲", "p4-dg", "dodge")] : [opts.noUlt ? btn("跳", "jump", "p4-sk p4-jbig") : skinUlt(aimBtn("大招", "p4-sk", "skill"), opts), dodgeBtn, opts.ranged ? rangedAtk() : meleeAtk(), spellBtn, opts.belt || opts.noUlt ? null : btn("跳", "jump", "p4-jmini")])), /* 攻右下角的小跳键（2026-12-16）；忍斗没有跳；剧情里没有大招，跳键放到大招的位置、大一点 */
     h("div", { class: "p4-tip", text: opts.tip ? opts.tip : opts.char?.tide ? "点攻发射水弹 · 长按并滑动移动落点 · 松手发射" : opts.belt ? "上下 = 往里 / 往外走 · 前后对齐才打得到 · 按住攻 = 重击 · 闪可往八个方向冲"
       : "摇杆上推 = 跳 · 空中下拉 = 下砸 · 按住攻 = 重击 · 大招/闪可拖动选方向" }))));
 }

@@ -33,7 +33,7 @@ const hex = (c) => (typeof c === "string" && /^#[0-9a-f]{6}/i.test(c) ? c.slice(
 /* 会发光的怪：多大、什么颜色、多亮 */
 const SHINE = { torcher: [150, "#ff9a4c", 0.55], lantern: [260, "#bcd2ff", 0.7], wisp: [130, "#a8ffd0", 0.5], frostling: [130, "#9fe0ff", 0.4], boss: [300, "#8a6cff", 0.7] };
 
-/* A：game.js 递过来的工具。R：{ col 角色的光、haz 地上的火、items(add, cam, W) 街上的东西、lamps(g) 房子自己的灯、walls(g) 房子的样子、floor(x, y) 脚下的地 } */
+/* A：game.js 递过来的工具。R：{ col 角色的光、haz 地上的火、items(add, cam, W) 街上的东西、lamps(g) 房子自己的灯、walls(g) 房子的样子、floor(x, y) 脚下的地、mine() 皮肤自己带的灯：[[x, y, 照多远, 颜色, 多亮, 影子多实], …] } */
 export function lightKit(A, R) {
   const S = () => A.S(); let lm = null, lg, sm, sg, mm, mg, list = [], cast = [], flashes = [], live = false, low = false, W = 0, H = 0, cam = 0, up = 0, ground = 0, who = [], turn = 0;
   /* 光图、墙上的影子隔一帧轮着重算（省一半力气）：没重算的那一帧，照镜头挪了多少把旧的挪过去贴。镜头一下子跳远了就马上重算 */
@@ -59,6 +59,7 @@ export function lightKit(A, R) {
     n = 0; for (const q of s.parts) { if (q.slash) { if (n++ < 6) add(q.x + q.face * 40, q.y, 190, q.col, 0.5 * q.life / 0.16); } else if (q.ring) { if (n++ < 6) add(q.x, q.y - 20, 250, q.col, 0.6 * q.life / 0.35); } else if (q.blast) add(q.x, q.y, q.r * 2.6, q.col, 1.25 * q.life / 0.34, 1); }
     for (const q of flashes) { const u = (t - q.t) / q.life; if (u >= 0 && u < 1) add(q.x, q.y, q.r * (0.7 + 0.3 * Math.sqrt(u)), q.c, q.a * (1 - u) * (1 - u * 0.4), q.throws); } flashes = flashes.filter((q) => t >= q.t && t - q.t < q.life);
     if (P && P.hp > 0) { add(P.x, P.y - 48, 300, "#aab2dc", 0.26); if (P.st === "skill") add(P.x, P.y - 56, 460, col, 0.5 + 0.08 * Math.sin(t * 30), 0.9); else if (P.buffT > 0) add(P.x, P.y - 50, 230, col, 0.3); } /* 人自己身边总是看得清 */
+    if (P && R.mine) for (const q of R.mine()) add(q[0], q[1], q[2], q[3], q[4], q[5] || 0);
     who = bodies(); turn++; return true;
   }
 

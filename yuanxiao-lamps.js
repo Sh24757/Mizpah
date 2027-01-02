@@ -39,16 +39,35 @@ const headPic = (P) => pic("yxhead" + P.id, 26, 24, 7, (g) => { g.translate(11, 
   const W = [[-5.2, -4.4, 2.5], [-2.4, -6.6, 2.7], [1, -6.8, 2.5], [-5.8, -1, 2]]; for (const [c, k] of [[P.line, 0.8], [P.wool[2], 0], [P.wool[0], -0.45]]) for (const [x, y, r] of W) dot(g, c, x, y, r + k); g.strokeStyle = P.wool[2]; g.lineWidth = 0.7; g.beginPath(); for (const [x, y, r] of W) spiral(g, x, y, r * 0.55, 1, 6); g.stroke(); });
 export function warmSheep(P) { bodyPic(P); headPic(P); hornPic(P, false); hornPic(P, true); lampPic(P, true); lampPic(P, false); skyPic(P); }
 
-/* o：ang 被风、被手甩到哪（弧度，0 = 垂着）；turn 1 朝右 -1 朝左（中间是正在转身）；fear 0~1；hot 0~1 角烧红；look 头往上抬多少；step 腿走到哪；gait "stand" "walk" "fly" "run"；lit 0~1 灯多亮；happy 眯眼；shake 抖多大；s 多大；off 灯灭了 */
-export function drawSheep(g, P, x, y, { an = 0, ang = 0, turn = 1, fear = 0, hot = 0, look = 0, step = 0, gait = "stand", lit = 0.8, happy = false, blink = false, s = 1, off = false, cord = true } = {}) {
-  const t = abs(turn) < 0.16 ? 0.16 * (turn < 0 ? -1 : 1) : turn, sh = fear > 0.02 ? sin(an * 46) * 1.1 * fear : 0, fl = off ? 0 : lit * (0.9 + 0.1 * sin(an * 19) + 0.06 * sin(an * 31)) * (1 - 0.3 * fear * (sin(an * 27) > 0.3 ? 1 : 0)), cl = 3 + 7 * min(1, abs(ang)), ox = -sin(ang) * cl, oy = cos(ang) * cl; g.save(); g.translate(x + sh, y); g.scale(s, s); g.lineCap = g.lineJoin = "round"; g.shadowBlur = 0;
+/* ---------- 残血：灯纸破了（2027-01-01） ----------
+   两个破口，坐标跟 BODY 一样。1 = 破着（看得见里面的竹骨和火，边上耷拉一片纸），2 = 补回血以后贴上的一块红纸 */
+const HOLES = [
+  { d: "M-8 15.2L-5.4 11.4L-3 12.8L-0.4 10.6L2 12.4L4.4 11.8L4.4 15.4L6.2 18L3.8 19.8L3.2 22.6L0.4 21.4L-2 23L-4.2 21L-7 21.2L-6.6 18Z", ribs: "M-4 9.4Q-5.2 16 -3.4 24M2.4 9.4Q3.6 16 2.2 24M-9 17.6Q-1 19 7 17.2", flap: [[-2, 22.8], [3.2, 22.4], [0.8, 29]], x: -1.4, y: 16.8, z: 1.12 },
+  { d: "M-12.8 11.4L-10.8 8L-8.6 9.2L-6.4 6.9L-4.8 9.4L-3.8 11.4L-5.8 12.8L-6.2 14.8L-8.8 13.8L-10.8 15Z", ribs: "M-8.2 6Q-10.2 11 -9 16M-14 12Q-8 10.8 -3 11.4", flap: [[-10.6, 14.8], [-6.2, 14.6], [-9.4, 19.4]], x: -8.2, y: 11.2, z: 0.84 }
+];
+const CUT = HOLES.map((q) => new Path2D(q.d));
+const DARK_IN = { a: ["#2e0f0a", "#8a3414"], b: ["#060b12", "#1d4a66"] };
+/* 破口里的那朵火：漏风的时候往一边倒 */
+function candle(g, P, x, y, h, lean) { for (const [c, m] of [[P.ember[0], 1], [P.ember[1], 0.68], [P.ember[2], 0.36]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - h * 0.34 * m, y); g.quadraticCurveTo(x - h * 0.36 * m, y - h * 0.5 * m, x + lean * m, y - h * m); g.quadraticCurveTo(x + h * 0.42 * m, y - h * 0.42 * m, x + h * 0.34 * m, y); g.quadraticCurveTo(x, y + h * 0.16 * m, x - h * 0.34 * m, y); g.fill(); } }
+function tornHole(g, P, i, fl, an) {
+  const q = HOLES[i], [deep, warm] = DARK_IN[P.id], w = sin(an * 11 + i * 2) * 1.5; line(g, P.line, 1.9, q.d); g.fillStyle = deep; g.fill(CUT[i]); g.save(); g.clip(CUT[i]); glow(g, warm, -1, 17, 11, 0.9 * fl); if (!i) candle(g, P, -1, 20.6, 7.4 * (0.35 + 0.65 * fl), sin(an * 7) * 1.1 + 3.4 * (1 - fl)); line(g, P.line, 1.9, q.ribs); line(g, P.bamboo[1], 0.9, q.ribs); g.restore();
+  const [A, B, C] = q.flap; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(C[0] + w, C[1] - abs(w) * 0.5); g.closePath(); g.strokeStyle = P.line; g.lineWidth = 1.5; g.stroke(); g.fillStyle = P.paper[1]; g.fill();
+}
+function redPatch(g, P, i, k) { const q = HOLES[i], s = q.z * (1 + 0.5 * (1 - min(1, k * 4))); g.save(); g.translate(q.x, q.y); g.rotate(i ? -0.2 : 0.26); g.scale(s, s); g.fillStyle = P.line; g.fillRect(-5.1, -5.1, 10.2, 10.2); g.fillStyle = P.red[0]; g.fillRect(-4.3, -4.3, 8.6, 8.6); line(g, P.gold[1], 0.95, "M-2.4 -2.2L2.4 -2.2M0 -3L0 2.8M-2.4 0.3L2.4 0.3M-1.9 2.8L1.9 2.8"); g.restore(); } /* 红纸上两笔金字 */
+/* 漏风：破得越多，一阵风过来灯火矮得越厉害。torn 0~2，返回 0~1（1 = 没漏风）。灯光照亮街也用它，灯一闪街上跟着暗一下 */
+export const gust = (an, torn) => { if (!(torn > 0)) return 1; const w = clamp(0.55 * sin(an * 1.9) + 0.45 * sin(an * 4.7 + 1.3), 0, 1); return 1 - torn * (0.27 * w + 0.045 * (1 + sin(an * 37))); };
+
+/* o：holes [第一个破口, 第二个破口]，每个是 { v: 0 好的 / 1 破着 / 2 贴了红纸, k: 变成这样多久了 }；torn 0~2 破了几个；ang 被风、被手甩到哪（弧度，0 = 垂着）；turn 1 朝右 -1 朝左（中间是正在转身）；fear 0~1；hot 0~1 角烧红；look 头往上抬多少；step 腿走到哪；gait "stand" "walk" "fly" "run"；lit 0~1 灯多亮；happy 眯眼；shake 抖多大；s 多大；off 灯灭了 */
+export function drawSheep(g, P, x, y, { an = 0, ang = 0, turn = 1, fear = 0, hot = 0, look = 0, step = 0, gait = "stand", lit = 0.8, happy = false, blink = false, s = 1, off = false, cord = true, holes = null, torn = 0 } = {}) {
+  const t = abs(turn) < 0.16 ? 0.16 * (turn < 0 ? -1 : 1) : turn, sh = fear > 0.02 ? sin(an * 46) * 1.1 * fear : 0, fl = off ? 0 : lit * gust(an, torn) * (0.9 + 0.1 * sin(an * 19) + 0.06 * sin(an * 31)) * (1 - 0.3 * fear * (sin(an * 27) > 0.3 ? 1 : 0)), cl = 3 + 7 * min(1, abs(ang)), ox = -sin(ang) * cl, oy = cos(ang) * cl; g.save(); g.translate(x + sh, y); g.scale(s, s); g.lineCap = g.lineJoin = "round"; g.shadowBlur = 0;
   if (cord) for (const [c, w] of [[P.line, 2.2], [P.red[0], 1.1]]) seg(g, c, w, [0, 0], [ox, oy + 1]); g.translate(ox, oy - 2); g.rotate(ang * 0.42); /* 绳子甩出去多，身子只跟着歪一点 */
   if (cord) for (const [c, w] of [[P.line, 2.2], [P.red[0], 1.1]]) line(g, c, w, "M-2.6 4Q0.2 0.4 3 4");
   if (!off) { glow(g, P.lamp[0], 1, 15, 30 + 6 * hot, 0.55 * fl); glow(g, P.lamp[1], 0, 15, 17, 0.5 * fl); } g.scale(t, 1);
   const LG = { stand: [0.06, -0.05, 0.05, -0.06], fly: [-0.95, -0.7, 0.95, 1.2] }[gait], w = (i) => (LG ? LG[i] + (gait === "fly" ? sin(an * 21 + i * 1.7) * 0.2 : 0) + sin(an * 40 + i) * 0.1 * fear : sin(step + [0, PI, PI, 0][i]) * (gait === "run" ? 0.95 : 0.55)); /* 腿：前近、前远、后近、后远 */
   const leg = (i, X, far) => { const a = D - w(i), x1 = X + cos(a) * 7.6, y1 = 21.6 + sin(a) * 7.6; seg(g, P.rim && !far ? P.rim : P.line, 4.8, [X, 21.6], [x1, y1]); if (P.rim) seg(g, P.line, 4, [X, 21.6], [x1, y1]); seg(g, far ? P.wool[2] : off ? P.wool[2] : P.wool[0], 2.9, [X, 21.6], [x1, y1]); seg(g, P.hoof, 3.3, [x1 - cos(a) * 1.5, y1 - sin(a) * 1.5], [x1, y1]); };
   leg(1, 9, true); leg(3, -7, true); g.drawImage(bodyPic(P), -21, -4, 46, 36); if (off) { g.globalAlpha *= 0.5; fill(g, P.id === "a" ? "#6b4436" : "#141c28", BODY); g.globalAlpha /= 0.5; } else { const k = 0.75 + 0.25 * sin(an * 23), c = P.lamp[2]; glow(g, c, -0.6, 14.6, 8.6, 0.75 * fl * k); if (hot > 0) glow(g, P.hot[1], 0, 15, 13, 0.6 * hot); }
-  for (const [X, l, ph] of [[-3.6, 7, 0], [1.2, 8.4, 1], [6, 6.6, 2]]) { const q = sin(an * 3.4 + ph) * 0.16 - ang * 0.5 * Math.sign(t); g.save(); g.translate(X, 24.4); g.rotate(q); line(g, P.line, 2, `M0 0L0 ${l}`); line(g, P.red[0], 1.1, `M0 0L0 ${l}`); dot(g, P.gold[1], 0, 1.4, 1.1); g.restore(); } /* 肚子底下三条红穗子 */
+  if (holes) holes.forEach((q, i) => { if (q.v === 1) tornHole(g, P, i, min(1, fl * 1.1), an); else if (q.v === 2) redPatch(g, P, i, q.k); });
+  for (const [X, l, ph] of torn > 1.5 ? [[-3.6, 7, 0], [1.2, 5, 1]] : [[-3.6, 7, 0], [1.2, 8.4, 1], [6, 6.6, 2]]) { const q = sin(an * 3.4 + ph) * 0.16 - ang * 0.5 * Math.sign(t); g.save(); g.translate(X, 24.4); g.rotate(q); line(g, P.line, 2, `M0 0L0 ${l}`); line(g, P.red[0], 1.1, `M0 0L0 ${l}`); dot(g, P.gold[1], 0, 1.4, 1.1); g.restore(); } /* 肚子底下三条红穗子，破得厉害就掉一条 */
   leg(0, 6.4, false); leg(2, -9.4, false);
   /* 脖子上的红绸、铃铛 */ line(g, P.line, 3.8, "M7.4 9.4Q9 14 12.8 16.2"); line(g, P.red[0], 2.3, "M7.4 9.4Q9 14 12.8 16.2"); dot(g, P.line, 11.6, 17.2, 2.1); dot(g, P.gold[0], 11.6, 17.1, 1.5); dot(g, P.gold[1], 11.2, 16.7, 0.6);
   g.save(); g.translate(12.6, 8.4 + 1.4 * fear); g.rotate(0.24 * fear - look - 0.02 * sin(an * 2.2) + (hot > 0 ? 0.3 * hot : 0)); /* 头 */

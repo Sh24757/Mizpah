@@ -5,6 +5,8 @@
      被打死：头顶那盏「噗」地灭了，四周一暗；火一下又着了，背后亮起一盏大灯，两边的灯一盏接一盏跟着亮。
      之后的大招（强化）：背后一圈火，几盏灯绕着他转，强化几秒就转几秒。
      闪避：贴地一道火，一路留下几盏小灯往上飘。二段跳：踩一盏灯。下砸落地：一圈火烧到打得到的地方。
+   残血（2027-01-01）：他是一根灯芯，血越少烧得越短（a.wear 0~1，血少于六成开始）。剑尖的火越来越小、忽明忽暗、冒烟，挨一下火就往下矮一截（a.fire 是这一刻火有多旺）；衣摆、头发越烧越往上。腰上、头顶的灯只表示第二条命，不跟着变。
+   灯照亮街：wickLight 告诉 lights.js 这一刻有哪些灯，火小了街上也跟着暗。
    大的都画在怪和对手后面（wickBack），正面朝外、立在他正中间，不挡人。
    接法跟「烟花」一样：wickBack / wickUnder / wickOver 三层，都是看他的状态自己认出来的；要叫一声的只有「打中」wickHit。
    东西记在 o.wickfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
@@ -104,15 +106,17 @@ function stepFx(g, q, k) { const e = 1 - smooth(seg(k, 0.35, 1)), u = out(min(1,
 function lampFx(g, q, k) { const u = min(1, q.t / 0.08), e = 1 - smooth(seg(k, 0.45, 1)); drawLantern(g, q.x + sin(q.t * 3 + q.s) * 3, q.y - 26 * k, q.r * (0.6 + 0.4 * u), sin(q.s + q.t * 6) * 0.18, 1 - 0.5 * seg(k, 0.6, 1), u * e); }
 function emberFx(g, q, k) { sparks(g, q.x, q.y, k, q.n, q.R, q.up, q.s); }
 function smokeFx(g, q, k) { smoke(g, q.x, q.y, k, q.h || 56); }
+/* 残血时剑尖冒的一缕细烟 */
+function wispFx(g, q, k) { const A = g.globalAlpha; g.fillStyle = "#a59b98"; g.globalAlpha = A * 0.34 * (1 - k) * min(1, k * 7); g.beginPath(); for (let i = 0; i < 4; i++) { const u = clamp(k * 1.5 - i * 0.16, 0, 1), r = 1.1 + 3.4 * u, X = q.x + sin(u * 5 + i + q.s) * 3.6, Y = q.y - 30 * u; g.moveTo(X + r, Y); g.arc(X, Y, r, 0, TAU); } g.fill(); g.globalAlpha = A; }
 function puffFx(g, q, k) { openRing(g, q.x, q.y, q.r * (0.4 + 0.7 * out(k)), 1, 6 * (1 - k), q.a || 0, 1 - k); }
 
-const DRAW = { hit: hitFx, save: saveFx, dawn: dawnFx, slam: slamFx, dash: dashFx, step: stepFx, lamp: lampFx, ember: emberFx, smoke: smokeFx, puff: puffFx };
+const DRAW = { hit: hitFx, save: saveFx, dawn: dawnFx, slam: slamFx, dash: dashFx, step: stepFx, lamp: lampFx, ember: emberFx, smoke: smokeFx, puff: puffFx, wisp: wispFx };
 const voice = (o) => (o.fx && o.fx.parts ? sfx.from(o) : sfx);
 let warm = false; function warmUp() { if (warm) return; warm = true; for (const a of [true, false]) for (const b of [true, false]) lampPic(a, b); }
 
 /* ---------- 每帧看一眼他在干什么 ---------- */
 function tick(o, R) {
-  let a = o.wickfx; if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.wickfx = { fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, x: o.x, walk: 0, hp: o.hp, life: !!o.spareLife, used: !!o.lifeUsed && !o.spareLife, buff: 0, ultAt: o.ultAt, ults: o.lifeUsed ? 1 : 0, turn: 0, hot: 0, floor: o.y }; warmUp(); } /* 第一次、录像拖了进度条：从头记 */
+  let a = o.wickfx; if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.wickfx = { fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, x: o.x, walk: 0, hp: o.hp, life: !!o.spareLife, used: !!o.lifeUsed && !o.spareLife, buff: 0, ultAt: o.ultAt, ults: o.lifeUsed ? 1 : 0, turn: 0, hot: 0, floor: o.y, wear: 0, fire: 1, dip: 0, reekT: 0, tipAt: [33, -76] }; warmUp(); } /* 第一次、录像拖了进度条：从头记 */
   const dt = clamp(o.anim - a.an, 0, 0.1); a.an = o.anim; if (dt <= 0) return a; for (const q of a.fx) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T);
   const say = (k) => voice(o).wick(k), f = o.face || 1, add = (k, T, q) => { const e = { k, T, t: 0, x: o.x, y: o.y, f, s: a.n++ % 9, ...q }; a.fx.push(e); return e; }, down = o.st === "ko" || o.st === "dead" || o.hp <= 0, dx = o.x - a.x, jump = abs(dx) > 60;
   const fy = R.floor ? R.floor(o.x, o.y) : o.y; a.floor = jump ? fy : a.floor + (fy - a.floor) * min(1, dt / 0.04);
@@ -121,7 +125,11 @@ function tick(o, R) {
   if (o.remote) { const cast = o.ultAt != null && (a.ultAt == null || o.ultAt > a.ultAt + 0.4) && o.anim - o.ultAt < 0.6; life = a.life; buff = max(0, a.buff - dt); if (cast && o.st !== "ko") { if (!a.ults) life = true; else if (!a.life) buff = 3; a.ults++; } if (a.life && o.hp >= o.max * 0.9 && a.hp < o.max * 0.6 && o.st === "hurt") life = false; if (o.ultAt != null) a.ultAt = o.ultAt; }
   if (life && !a.life) { add("save", 1.05, { hold: true }); say("life"); }
   else if (!life && a.life && !down) { a.used = true; a.fx = a.fx.filter((q) => q.k !== "save"); add("dawn", 1.9, { hold: true, R: R.again || 0 }); add("smoke", 0.8, { y: o.y - TOP, h: 40 }); say("dawn"); } a.life = life;
-  if (buff > 0 && a.buff <= 0) { add("puff", 0.4, { y: o.y - 60, r: 74, a: -2 }); add("ember", 0.8, { y: o.y - 46, n: 14, R: 80, up: 60 }); say("burn"); } a.buff = buff; a.turn += dt * 2.7; a.hot = clamp(a.hot + (buff > 0 && !down ? dt / 0.12 : -dt / 0.35), 0, 1); a.hp = o.hp;
+  if (buff > 0 && a.buff <= 0) { add("puff", 0.4, { y: o.y - 60, r: 74, a: -2 }); add("ember", 0.8, { y: o.y - 46, n: 14, R: 80, up: 60 }); say("burn"); } a.buff = buff; a.turn += dt * 2.7; a.hot = clamp(a.hot + (buff > 0 && !down ? dt / 0.12 : -dt / 0.35), 0, 1);
+  /* 残血：烧到哪了、火有多旺 */
+  const hk = clamp(o.hp / max(1, o.max || o.hp || 1), 0, 1), burnt = down ? a.wear : clamp((0.62 - hk) / 0.46, 0, 1); a.wear += (burnt - a.wear) * (1 - Math.exp(-dt / 0.3)); if (o.hp < a.hp - 0.5 && a.wear > 0.05 && !down) { if (a.dip < 0.3) say("gutter"); a.dip = 1; } a.dip = max(0, a.dip - dt / 0.5); a.hp = o.hp;
+  const wind = clamp(0.55 * sin(a.an * 2.3) + 0.45 * sin(a.an * 5.1 + 0.8), 0, 1); a.fire = (1 - 0.56 * a.wear) * (1 - a.wear * (0.36 * wind + 0.05 * (1 + sin(a.an * 41)))) * (1 - 0.8 * smooth(a.dip) * min(1, a.wear * 1.8));
+  a.reekT -= dt; if (a.wear > 0.3 && a.reekT <= 0 && !down && !a.dark) { a.reekT = 0.85 - 0.4 * a.wear; add("wisp", 1, { x: o.x + f * a.tipAt[0], y: o.y + a.tipAt[1] - 7 * a.fire }); }
   const dash = o.st === "dodge" || (o.st === "attack" && o.move === "dash");
   if (o.st !== a.st) {
     if (o.st === "dodge") { a.dash = add("dash", 1.1, { f: o.vx ? sign(o.vx) : f, end: 9, x0: o.x, cx: o.x, cy: o.y - 34 }); a.gap = 99; say("dash"); }
@@ -148,7 +156,15 @@ export function wickBack(g, o, cam, R) {
 export function wickUnder(g, o, cam) { const a = o.wickfx; if (!a) return; const x = o.x - cam; if (a.hot > 0.01) orbit(g, a, x, o.y, false); else if (o.en >= 100 && o.hp > 0) glow(g, WICK.flame, x, o.y - 50, 50, 0.32 + 0.08 * sin(a.an * 5)); each(g, a, ["slam", "step", "lamp", "dash"], cam); }
 /* 人画完以后：打中的圈、火星；头顶那盏灯；转到前面的灯 */
 export function wickOver(g, o, cam) {
-  const a = o.wickfx; if (!a) return; const x = o.x - cam; each(g, a, ["ember", "smoke", "puff", "hit"], cam); if (a.hot > 0.01) orbit(g, a, x, o.y, true);
+  const a = o.wickfx; if (!a) return; const x = o.x - cam; each(g, a, ["wisp", "ember", "smoke", "puff", "hit"], cam); if (a.hot > 0.01) orbit(g, a, x, o.y, true);
   if (a.life && o.hp > 0 && !a.fx.some((q) => q.k === "save" && q.t < 1)) drawLantern(g, x, o.y - TOP + sin(a.an * 3) * 1.6, 7.5, sin(a.an * 2.2) * 0.1, 1);
   const w = a.fx.find((q) => q.k === "dawn" && q.t < LIT + 0.3); if (w) { const k = seg(w.t, 0, LIT); if (k < 1) drawLantern(g, x, o.y - TOP + 6 * k, 7.5, 0.3 * k, 1 - seg(w.t, 0, 0.05), 1 - k); }
+}
+/* 灯照亮街（lights.js 每帧来问）：[x, y, 照多远, 颜色, 多亮, 影子多实] */
+export function wickLight(o) {
+  const a = o.wickfx, L = []; if (!a || !o._wick || !(o.hp > 0)) return L; const f = o.face || 1, c = WICK.flame;
+  if (!a.dark) L.push([o.x + f * a.tipAt[0], o.y + a.tipAt[1], 230 - 105 * a.wear + 40 * a.hot, c, (0.85 + 0.35 * a.hot) * (0.12 + 0.88 * a.fire), 0.9]);
+  if (a.life) L.push([o.x, o.y - TOP, 150, c, 0.45]); if (a.hot > 0.05) L.push([o.x, o.y - 60, 260, c, 0.5 * a.hot]);
+  for (const q of a.fx) if (q.k === "save") L.push([q.x, q.y - 70, 330, c, 0.8 * seg(q.t, 0.2, 0.4) * (1 - seg(q.t, 0.7, 1.05))]); else if (q.k === "dawn" && q.t > LIT) L.push([q.x, q.y - 86, 460, c, 1.25 * (1 - seg(q.t, 1.45, 1.9)), 0.8]);
+  return L;
 }

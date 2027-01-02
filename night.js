@@ -283,6 +283,8 @@ export function nightKit(A, mode) {
     get D() { return D; }, get kills() { return kills; }, get elites() { return elites; }, get bosses() { return bosses; }, get streakBest() { return best; },
     tell(a, b) { const s = S(); if (said || !s.nt || s.nt.done || s.over || s.banner > 0) return false; say(a, b, "#9ff0b0", 2.4); return true; }, /* 不急的话（任务做完了）：正在说别的就先不说，返回 false */
     gemPop: () => { gemPop = 1; }, clock: () => { const N = S().nt; return N ? Math.min(1, N.T / NIGHT_SEC) : 0; },
+    /* 打光了：清干净以后等着去下一夜的那 10 秒、刚报完「清干净了」「首领倒下了」的时候。皮肤的打光动作看它 */
+    cleared: () => { const s = S(), N = s && s.nt; return !!N && s.p.hp > 0 && (N.done === "clear" || N.done === "boss" || (N.all && !N.boss && !N.done && !N.alive)); },
     /* 暂停菜单、离开前的警告里写的 */
     info: () => { const s = S(), N = s && s.nt; return N ? { night: s.night, left: clockText(Math.max(0, NIGHT_SEC - N.T)), dead: N.dead, total: N.total, kills, out: N.i + N.old, gems: s.crystals - (s.banked || 0), tal: s.picks.length, name: D.name, pts: Math.floor(pts), need: need() } : null; }
   };

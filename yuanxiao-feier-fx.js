@@ -5,11 +5,18 @@
      投靠：羊灯一照，对手的影子变成一盏人形大花灯，信任越满越亮（lampSkin、drawCord）。翻脸：一竿捅穿，纸破火灭，火顺着引线窜到本人身上炸开一团铁花（drawPierce）。
      倒戈：身后亮起一座灯山，五排灯，从上往下一排排灭，全灭 = 时间到（mountFx）。
      大招好了：两盏孔明灯拉起一串小灯笼。闪避拖一道灯影，二段跳踩一盏孔明灯，下砸打一圈铁花（圈多大就打多远），挨打掉一张灯谜，倒下以后羊灯守在脚边。
+     残血（2027-01-01）：血少于六成，羊灯的灯纸破一个口，漏风、火忽明忽暗、冒一点烟；少于三成再破一个，棉袍也烧出窟窿、下摆缺一块。补回来就在破口上贴一块红纸（a.holes、a.torn）。
+     打光了（s.won）：不死长夜一夜打光以后等着去下一夜的那 10 秒、打倒首领、通关，竞技场赢了也一样：把羊灯举起来，羊跟着跳，一盏一盏放孔明灯。
+     首领来了（s.boss）：先吓一跳，以后站着、走路的时候羊灯躲到他背后（a.hide）。羊耳朵、发抖只看「怕」，首领来了不动它们，免得跟被动混。
+     跳（a.air、a.fall）：羊灯鼓成一盏孔明灯，往斜上方拽着他，两只脚乱蹬；往下落的时候灯在身后上方兜着风。二段跳羊在上面翻个跟头（a.flip）。
+     走：推得轻、刚起步、倒着退都是小碎步。周围没有怪、也没在打的时候，起步要碎步走 1 秒才跑起来，走几步人和羊一起回头看一眼。
+     两个形态（样子在 yuanxiao-feier.js）：按重击就「翻脸」（a.mask）：投靠是陪笑的娃娃脸面具，翻脸是黑凶脸，棉袍翻成黑面，过一两秒再翻回来；大招那几秒当灯官（a.gala）：戴乌纱帽，羊灯变大驮着他。
+     灯照亮街：yxLight 告诉 lights.js 这一刻有哪些灯。
    对手是青白色的冷灯笼、黑羊（isFoe）。
    接法：yxBack（怪和对手后面：灯山）/ yxUnder（人后面）/ yxOver（人前面），看状态自己认；要叫一声的只有「打中」yxHit。影子、灯光、翻脸由 feier.js、game-heroes.js 看到 _yx 就叫这里的。
    东西记在 o.yxfx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
 import { sfx } from "./sfx.js?v=1798840097";
-import { palOf, pic, glow, fill, line, dot, seg as bar, drawSheep, drawLamp, drawSky, warmSheep } from "./yuanxiao-lamps.js?v=1798840097";
+import { palOf, pic, glow, fill, line, dot, seg as bar, drawSheep, drawLamp, drawSky, warmSheep, gust } from "./yuanxiao-lamps.js?v=1798840097";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
@@ -121,9 +128,19 @@ const dropFx = (g, q, k, P) => { const X = q.x + 5 * sin(q.t * 7 + q.s) - q.f * 
 /* 哈出来的白气 */
 const puffFx = (g, q, k) => { for (let i = 0; i < 3; i++) { const u = k * (1 + 0.2 * i); fade(g, 0.42 * (1 - k) * min(1, k * 7), () => dot(g, "#eef4ff", q.x + q.f * (4 + 17 * u + i * 3), q.y - 9 * u - i * 2.4 + sin(q.t * 5 + i) * 1.2, 2.2 + 4.6 * u - i * 0.5)); } };
 /* 倒下：羊灯守在脚边，火缩成一点 */
-function bedFx(g, q, P) { const e = q.end != null ? 1 - seg(q.t, q.end, q.end + 0.25) : 1; if (e <= 0) return; const k = smooth(seg(q.t, 0.1, 0.7)), x = q.x + q.f * (20 + 34 * k), y = q.gy - 34 - 26 * sin(PI * k) * (1 - k); fade(g, e, () => { glow(g, P.lamp[0], x, q.gy + 1, 34, 0.4 * (1 - 0.5 * k), 0.2); drawSheep(g, P, x, y, { an: q.t, turn: -q.f, fear: 0.75 * k, look: -0.16 * k + 0.05 * sin(q.t * 1.7), gait: "stand", lit: 0.9 - 0.66 * k, cord: false }); }); }
+function bedFx(g, q, P) { const e = q.end != null ? 1 - seg(q.t, q.end, q.end + 0.25) : 1; if (e <= 0) return; const k = smooth(seg(q.t, 0.1, 0.7)), x = q.x + q.f * (20 + 34 * k), y = q.gy - 34 - 26 * sin(PI * k) * (1 - k); fade(g, e, () => { glow(g, P.lamp[0], x, q.gy + 1, 34, 0.4 * (1 - 0.5 * k), 0.2); drawSheep(g, P, x, y, { an: q.t, turn: -q.f, fear: 0.75 * k, look: -0.16 * k + 0.05 * sin(q.t * 1.7), gait: "stand", lit: 0.9 - 0.66 * k, cord: false, holes: q.holes, torn: q.torn || 0 }); }); }
+/* 灯纸撕开：碎纸、火星往外喷 */
+const ripFx = (g, q, k, P) => { scraps(g, P, q.x, q.y, q.t, q.big ? 11 : 7, 120, q.s, q.dir, q.gy, 0.8); sparks(g, P, q.x, q.y, q.t, q.big ? 14 : 9, 120, q.s, q.dir * 0.6, q.gy, 2, 0.8, 0.45); };
+/* 换形态那一下：一圈布从下往上旋一圈，带起几片灯纸。kind 1 陪笑 2 翻脸 3 灯官 0 翻回来 */
+const flipFx = (g, q, k, P) => { const u = out(min(1, k * 1.25)), C = q.kind === 2 || q.kind === 0 ? [P.line, P.coat[2], P.gold[0]] : q.kind === 3 ? [P.line, P.ember[0], P.gold[1]] : [P.line, P.coat[1], P.red[1]], y0 = q.cy; for (let i = 0; i < 3; i++) { const v = clamp(u * 1.35 - i * 0.16, 0, 1), y = y0 - 4 - 74 * v, r = (26 + 8 * sin(PI * v)) * (1 - 0.25 * i), a0 = q.t * 15 * (q.kind === 2 ? -1 : 1) + i * 2.1; if (v <= 0 || v >= 1) continue; fade(g, (1 - k) * 1.6, () => { for (const [c, w] of [[C[0], 10], [C[1], 7.4], [C[2], 1.8]]) { g.strokeStyle = c; g.lineWidth = w * (1 - 0.5 * v); g.beginPath(); g.ellipse(q.cx, y, r, r * 0.3, 0, a0, a0 + 3.5); g.stroke(); } }); } scraps(g, P, q.cx, y0 - 46, q.t, q.kind === 3 ? 12 : 7, 130, q.s, 0, q.gy, 0.8); if (q.kind === 3) sparks(g, P, q.cx, y0 - 30, q.t, 16, 170, q.s, 0, q.gy, 2.2, 1); };
+/* 破口里冒出来的一点烟 */
+const reekFx = (g, q, k, P) => { for (let i = 0; i < 2; i++) { const u = k * (1 + 0.25 * i); fade(g, 0.3 * (1 - k) * min(1, k * 6), () => dot(g, P.id === "a" ? "#57464c" : "#7e93a4", q.x + q.f * 2 * i + 5 * sin(q.t * 3.4 + q.s + i), q.y - 34 * u - i * 5, 2.2 + 5 * u)); } };
+/* 放上天的孔明灯：一边飘一边越飞越高，最后没进夜里 */
+const kongAt = (q) => [q.x + q.m * 13 * sin(q.t * 0.9) + q.m * 9 * q.t, q.y - 30 * q.t - 4.6 * q.t * q.t], kongA = (q) => min(1, q.t * 3) * (1 - seg(q.t / q.T, 0.62, 1));
+const kongFx = (g, q, k, P) => { const [x, y] = kongAt(q); drawSky(g, P, x, y, q.z * (0.55 + 0.45 * pop3(min(1, q.t * 2.4))), kongA(q), 0.1 * sin(q.t * 2.1 + q.s)); };
+const pop3 = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 
-const DRAW = { hit: hitFx, dash: dashFx, step: stepFx, land: landFx, cast: castFx, chip: chipFx, slip: slipFx, drop: dropFx, puff: puffFx };
+const DRAW = { hit: hitFx, dash: dashFx, step: stepFx, land: landFx, cast: castFx, chip: chipFx, flip: flipFx, slip: slipFx, drop: dropFx, puff: puffFx, rip: ripFx, reek: reekFx, kong: kongFx };
 const voice = (o) => (o.fx && o.fx.parts ? sfx.from(o) : sfx);
 const warm = {}; function warmUp(P) { if (warm[P.id]) return; warm[P.id] = true; warmSheep(P); cutPic(P); framePic(P); dragonPic(P); }
 /* 打中了（fighter.js、game.js 叫） */
@@ -139,39 +156,58 @@ const ACTS = {
   riddle: { T: 3.4, hand: () => [20, -57], lean: 1, head: 0.08, look: 0.3 },
   back: { T: 1.5, lean: 2, back: true }
 };
+const BUSY = new Set(["attack", "skill", "hurt", "stun", "dodge", "plunge", "feign", "ko", "dead"]);
 const ORDER = ["back", "breath", "pat", "stomp", "riddle", "back", "warm"];
+/* 打光了：羊灯飘在头顶上蹦，他一只手牵着绳，一只手跟着挥 */
+const WON = { T: 99, hand: (t) => [19, -58 - 7 * abs(sin(t * 6.3))], off: [7, -73], lean: -5, head: -0.2, happy: true, look: 0.1 };
 /* 身体姿势：走、跑的步子，缩脖子，跺脚。交给 rig.js 盖在原来的姿势上 */
 export function yxPose(o) {
-  const a = o.yxfx; if (!a || !o._yx || !["idle", "run"].includes(o.st) || o.ground === false) return null; const head = -a.lean * 0.45 + a.headA;
+  const a = o.yxfx; if (!a || !o._yx) return null; const ride = smooth(a.gala); if (ride > 0.5 && o.hp > 0 && !["ko", "dead", "plunge", "dodge", "land"].includes(o.st)) { const gal = a.mv ? abs(sin(a.step)) : 0, up = o.ground === false ? 3 : 0, p = { y: -12.5 * ride - 2.6 * gal - up + 0.4 * sin(a.an * 3), fl1: D - 0.62 - 0.12 * gal, fl2: D + 0.42 + 0.2 * gal, bl1: D - 0.4, bl2: D + 0.36 }; return o.st === "idle" || o.st === "run" ? { ...p, head: -a.lean * 0.45 - 0.1 } : p; } /* 灯官骑在羊上：两条腿跨着 */
+  if (o.st === "jump" && o.ground === false && a.air > 0.05) { const w = a.air, t = a.an * 15, u = 1 - a.fall, k = lerp(0.3, 0.62, u); return { fl1: D - 0.25 - k * sin(t) * w, fl2: D + 0.3 + 0.5 * max(0, cos(t)) * w, bl1: D + 0.05 + k * sin(t) * w, bl2: D + 0.4 + 0.5 * max(0, -cos(t)) * w, head: lerp(0, -0.22 + 0.34 * a.fall, w) }; } /* 被羊灯拽着，两只脚乱蹬 */
+  if (!["idle", "run"].includes(o.st) || o.ground === false) return null; const head = -a.lean * 0.45 + a.headA;
+  if (o.st === "idle" && a.jolt > 0.01) { const k = 1 - a.jolt, u = sin(PI * min(1, k * 1.7)); return { head: head - 0.1 * u, fl1: D - 0.16 - 0.5 * u, fl2: D + 0.05 + 0.75 * u, bl1: D + 0.16 - 0.25 * u, bl2: D + 0.14 + 0.85 * u, y: 1.6 - 8 * u }; } /* 首领一出来，吓得蹦起来 */
+  if (o.st === "idle" && a.act && a.act.id === "won") { const w = smooth(a.act.w), u = abs(sin(a.act.t * 6.3)) * w; return { head, fl1: D - 0.16 - 0.12 * u, fl2: D + 0.05 + 0.1 * u, bl1: D + 0.16 - 0.05 * u, bl2: D + 0.14 + 0.16 * u, y: 1.6 - 2.4 * u }; }
   if (o.st === "idle") { const s = a.act && a.act.id === "stomp" ? smooth(a.act.w) : 0, u = s ? sin(a.act.t * 9.4) : 0; if (!s) return { head }; const up = (v) => max(0, v) * s; return { head, fl1: D - 0.16 - 1.15 * up(u), fl2: D + 0.05 + 0.7 * up(u), bl1: D + 0.16 - 0.95 * up(-u), bl2: D + 0.14 + 1 * up(-u), y: 1.6 - 2.6 * abs(u) * s }; }
-  const big = lerp(lerp(0.36, 0.75, a.run), 0.9, a.hot), kn = lerp(lerp(0.55, 1.25, a.run), 0.9, a.hot), leg = (p) => { const th = D - big * sin(p); return [th, th + lerp(0.1, 0.25, a.run) + kn * max(0, cos(p))]; }, [fl1, fl2] = leg(a.step), [bl1, bl2] = leg(a.step + PI), bob = lerp(1.7, 3, a.run); return { fl1, fl2, bl1, bl2, y: 1 + 1.4 * (1 - a.run) * (1 - a.hot) - abs(cos(a.step)) * bob, head };
+  const big = lerp(lerp(0.36 + 0.2 * (a.rush || 0), 0.75, a.run), 0.9, a.hot), kn = lerp(lerp(0.55, 1.25, a.run), 0.9, a.hot), leg = (p) => { const th = D - big * sin(p); return [th, th + lerp(0.1, 0.25, a.run) + kn * max(0, cos(p))]; }, [fl1, fl2] = leg(a.step), [bl1, bl2] = leg(a.step + PI), bob = lerp(1.7, 3, a.run); return { fl1, fl2, bl1, bl2, y: 1 + 1.4 * (1 - a.run) * (1 - a.hot) - abs(cos(a.step)) * bob, head };
 }
 
 /* ---------- 每帧看一眼在干什么 ----------
-   R = { slam 下砸打多远, floor 脚下地面多高, st() 返回 { dread 怕 0~100, brave 那几夜还剩几秒, brave0 一共几秒, turn 倒戈还剩几秒, turn0 一共几秒, mid 灯山立在哪（x），won 赢了 } } */
+   R = { slam 下砸打多远, floor 脚下地面多高, st() 返回 { dread 怕 0~100, brave 那几夜还剩几秒, brave0 一共几秒, turn 倒戈还剩几秒, turn0 一共几秒, mid 灯山立在哪（x），won 赢了 / 打光了，boss 首领（{ x }，没有就不给），near 最近的怪 / 对手多远 } } */
 function tick(o, R) {
   const P = palOf(o.C), s = R.st(); let a = o.yxfx; const ua = o.ultAt != null ? o.anim - o.ultAt : 9;
-  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.yxfx = { fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, y: o.y, gy: o.y, hp: o.hp, P, s, ua, ready: false, lit: 0, lost: 0, fear: (s.dread || 0) / 100, hot: s.brave > 0 ? 1 : 0, bt: s.brave || 0, run: 1, mv: 0, step: 0, moving: 0, still: 0, at: o.anim + 1.1, act: null, sw: 0, swv: 0, turn: 1, look: 0, headA: 0, face: 1, lean: 0.1, cold: 0, joy: 0, peek: 0, shine: 0, slip: 0, slv: 0, walkT: 0, vx: 0, mount: null, dropT: 0, f: o.face || 1 }; warmUp(P); } /* 第一次、录像拖了进度条：从头记 */
+  if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.yxfx = { fx: [], n: 0, an: o.anim, st: o.st, ground: o.ground, jumps: o.jumps | 0, y: o.y, gy: o.y, hp: o.hp, P, s, ua, ready: false, lit: 0, lost: 0, fear: (s.dread || 0) / 100, hot: s.brave > 0 ? 1 : 0, bt: s.brave || 0, run: 1, mv: 0, step: 0, moving: 0, still: 0, at: o.anim + 1.1, act: null, sw: 0, swv: 0, turn: 1, look: 0, headA: 0, face: 1, lean: 0.1, cold: 0, joy: 0, peek: 0, shine: 0, slip: 0, slv: 0, walkT: 0, vx: 0, mount: null, dropT: 0, f: o.face || 1, holes: [0.6, 0.3].map((v) => ({ v: o.hp > 0 && o.hp < v * (o.max || 1) ? 1 : 0, k: 9 })), torn: 0, reekT: 0, hide: 0, lord: false, jolt: 0, lampAt: [30, -34], air: 0, fall: 0, flip: 0, mask: 0, maskT: 0, maskAt: 9, gala: 0, hatV: 0, hatW: 0, dance: 0, peaceT: 0 }; warmUp(P); } /* 第一次、录像拖了进度条：从头记 */
   a.P = P; a.s = s; (o.rig || (o.rig = {})).yx = a; /* holds.js 从这里看 */ const dt = clamp(o.anim - a.an, 0, 0.1); a.an = o.anim; if (dt <= 0) return a; for (const q of a.fx) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T);
   const say = (k) => voice(o).fair(k), f = o.face || 1, down = o.st === "ko" || o.st === "dead" || o.hp <= 0, gy = R.floor ? R.floor(o.x, o.y) : o.y, add = (k, T, q) => { const e = { k, T, t: 0, x: o.x, y: o.y, gy, f, s: a.n++ % 9, ...q }; a.fx.push(e); return e; }, to = (n, v, r) => { a[n] += (v - a[n]) * (1 - Math.exp(-dt / r)); if (abs(a[n] - v) < 0.002) a[n] = v; }; a.gy = gy;
+  /* 残血：灯纸破口。多补回 8 成里的一成才算补上，免得在边上来回跳 */
+  const hk = clamp(o.hp / max(1, o.max || o.hp || 1), 0, 1), lampX = o.x + f * a.lampAt[0], lampY = o.y + a.lampAt[1]; a.holes.forEach((q, i) => { q.k += dt; const lim = i ? 0.3 : 0.6; if (down) return; if (q.v !== 1 && hk < lim) { q.v = 1; q.k = 0; add("rip", 0.8, { x: lampX, y: lampY, dir: -f * 0.5, big: !!i }); add("slip", 1, { y: o.y - 40 }); a.swv += 12; say("rip"); } else if (q.v === 1 && hk > lim + 0.08) { q.v = 2; q.k = 0; say("paste"); } });
+  to("torn", a.holes[0].v === 1 ? (a.holes[1].v === 1 ? 2 : 1) : 0, 0.15); a.reekT -= dt; if (a.torn > 0.6 && a.reekT <= 0 && !down) { a.reekT = 1.1 / a.torn; add("reek", 1, { x: lampX, y: lampY - 9 }); }
+  /* 首领：刚出来吓一跳；以后羊灯躲到他背后，一直让他挡在羊和首领中间 */
+  const lord = s.boss && abs(s.boss.x - o.x) < 1100 ? s.boss : null; if (lord && !a.lord) { a.jolt = 1; a.swv += 24; add("slip", 1, { y: o.y - 40 }); say("eep"); } a.lord = !!lord; a.jolt = max(0, a.jolt - dt / 0.62); to("hide", lord && (lord.x - o.x) * f > -30 && !(s.brave > 0) && !down ? 1 : 0, 0.08);
   /* 怕、那几夜 */
   const brave = s.brave > 0 && !down; if (brave && !(a.bt > 0)) { add("land", 0.4); say("baa"); } a.bt = s.brave || 0; to("hot", brave ? 1 : 0, 0.1); const fr = brave || down ? 0 : clamp((s.dread || 0) / 100, 0, 1); if (fr > 0.72 && a.fear <= 0.72) say("eep"); to("fear", fr, 0.12);
   /* 走、跑：推得轻、刚起步、倒着退都是小碎步 */
-  const v = abs(o.vx || 0), mv = o.st === "run" && v > 12, back = mv && o.vx * f < 0; a.moving = mv ? a.moving + dt : 0; if (mv && a.moving <= dt * 1.5) a.soft = a.idle0 > 0.2 ? 0.26 : 0; a.idle0 = mv ? 0 : (a.idle0 || 0) + dt; const walk = mv && (back || v < 128 || a.moving < a.soft); if (mv) to("run", walk ? 0 : 1, 0.09); else if (o.st === "dodge") a.run = 1; else if (o.st !== "run") a.run = 0; to("mv", mv ? 1 : 0, 0.06); a.back = back;
-  const rate = a.hot > 0.5 ? 10.5 : lerp(clamp(v * 0.13, 7.5, 15), 13, a.run), p0 = a.step; if (mv) a.step += rate * dt * (back ? -1 : 1); a.walkT = mv && walk && v < 190 ? a.walkT + dt : 0;
-  a.dropT -= dt; if (mv && a.dropT <= 0 && !down) { a.dropT = lerp(0.34, 0.13, a.run) * (a.hot > 0.5 ? 0.6 : 1); add("drop", 0.6 + 0.3 * rnd(a.n, 2), { x: o.x + f * (a.hot > 0.5 || a.run < 0.5 ? 26 : -34) + (rnd(a.n, 1) - 0.5) * 12, y: o.y - 20 - 14 * a.run }); } if (mv && walk && Math.floor(p0 / PI) !== Math.floor(a.step / PI) && a.walkT > 0.5) say("bell");
+  const v = abs(o.vx || 0), mv = o.st === "run" && v > 12, back = mv && o.vx * f < 0; a.moving = mv ? a.moving + dt : 0; a.peaceT = (s.near ?? 9999) > 420 && !brave && o.hp >= a.hp - 0.5 && !BUSY.has(o.st) ? a.peaceT + dt : 0; if (mv && a.moving <= dt * 1.5) a.soft = a.idle0 > 0.2 ? (a.peaceT > 0.8 ? 1.05 : 0.26) : 0; if (a.peaceT <= 0) a.soft = min(a.soft || 0, 0.26); a.idle0 = mv ? 0 : (a.idle0 || 0) + dt; const walk = mv && (back || v < 128 || a.moving < a.soft); if (mv) to("run", walk ? 0 : 1, 0.09); else if (o.st === "dodge") a.run = 1; else if (o.st !== "run") a.run = 0; to("mv", mv ? 1 : 0, 0.06); a.back = back;
+  a.rush = clamp((v - 128) / 90, 0, 1); /* 碎步走得快：步子跟着加快、迈大，脚不打滑 */ const rate = a.hot > 0.5 ? 10.5 : lerp(clamp(v * 0.13, 7.5, lerp(15, 23, a.rush)), 13, a.run), p0 = a.step; if (mv) a.step += rate * dt * (back ? -1 : 1); a.walkT = mv && walk ? a.walkT + dt : 0;
+  a.dropT -= dt; if (mv && a.dropT <= 0 && !down) { a.dropT = lerp(0.34, 0.13, a.run) * (a.hot > 0.5 ? 0.6 : 1); add("drop", 0.6 + 0.3 * rnd(a.n, 2), { x: o.x + f * (a.hot > 0.5 || a.run < 0.5 ? 26 : -34) + (rnd(a.n, 1) - 0.5) * 12, y: o.y - 20 - 14 * a.run }); } if (mv && walk && Math.floor(p0 / PI) !== Math.floor(a.step / PI) && a.walkT > 0.5 && !(a.rush > 0.5 && Math.floor(a.step / PI) % 3)) say("bell");
   /* 站着的小动作：站稳了才开始；怕得厉害、那几夜的时候顾不上 */
-  const calm = o.st === "idle" && o.ground !== false && !(a.fear > 0.6) && !brave && !(o.en >= 100 && false); a.still = o.st === "idle" ? a.still + dt : 0; if (!calm) { if (a.act && o.st !== "idle") a.act = null; else if (a.act) a.act.end = true; a.at = a.an + 1.1; }
+  const calm = o.st === "idle" && o.ground !== false && !(a.fear > 0.6) && !brave && !lord && !(s.turn > 0); a.still = o.st === "idle" ? a.still + dt : 0; if (!calm) { if (a.act && o.st !== "idle") a.act = null; else if (a.act) a.act.end = true; a.at = a.an + 1.1; }
+  if (a.act && a.act.id === "won" && !s.won) a.act.end = true;
   if (s.won && calm && !(a.act && a.act.id === "won")) { a.act = { id: "won", t: 0, w: 0, T: 99 }; say("joy"); } else if (!a.act && calm && a.an >= a.at) { a.act = { id: ORDER[a.acts = ((a.acts ?? -1) + 1) % ORDER.length], t: 0, w: 0 }; }
-  const c = a.act, d = c && (c.id === "won" ? { T: 99, hand: (t) => [24, -50 + 2 * sin(t * 6)], off: [19, -60], lean: -4, head: -0.12, happy: true, look: 0.1 } : ACTS[c.id]); if (c) { c.t += dt; const goal = c.end || c.t > d.T - 0.28 ? 0 : 1; c.w = clamp(c.w + (goal ? dt : -dt) / 0.28, 0, 1); c.hand = d.hand ? d.hand(c.t) : null; c.off = d.off || null; c.lean = d.lean || 0; if (!goal && c.w <= 0) { a.act = null; a.at = a.an + 0.8 + 0.5 * rnd(a.n++, 4); } else if (c.id === "breath") { const n = Math.floor((c.t - 0.5) / 0.75); if (n !== c.n && n >= 0 && n < 2) { c.n = n; add("puff", 0.9, { x: o.x + f * 13, y: o.y - 59 }); } } else if (c.id === "won" && c.t % 0.5 < dt) add("drop", 0.8, { x: o.x + f * (18 + 20 * rnd(a.n, 1)), y: o.y - 74 }); }
+  const c = a.act, d = c && (c.id === "won" ? WON : ACTS[c.id]); if (c) { c.t += dt; const goal = c.end || c.t > d.T - 0.28 ? 0 : 1; c.w = clamp(c.w + (goal ? dt : -dt) / 0.28, 0, 1); c.hand = d.hand ? d.hand(c.t) : null; c.off = d.off || null; c.lean = d.lean || 0; if (!goal && c.w <= 0) { a.act = null; a.at = a.an + 0.8 + 0.5 * rnd(a.n++, 4); } else if (c.id === "breath") { const n = Math.floor((c.t - 0.5) / 0.75); if (n !== c.n && n >= 0 && n < 2) { c.n = n; add("puff", 0.9, { x: o.x + f * 13, y: o.y - 59 }); } } else if (c.id === "won") { if (c.t % 0.5 < dt) { a.swv += Math.floor(c.t / 0.5) % 2 ? 8 : -8; add("drop", 0.8, { x: o.x + f * (4 + 22 * rnd(a.n, 1)), y: o.y - 74 }); } const n = Math.floor((c.t + 0.7) / 1.5); if (n !== c.n && n > 0 && n < 7 && goal) { c.n = n; add("kong", 6.4, { x: o.x + f * (n % 2 ? 34 : -26), y: o.y - 62, m: n % 2 ? f : -f, z: 0.82 + 0.16 * rnd(a.n, 2) }); say("kong"); } } }
   /* 头：平时左右偷看，走几步回头看一眼 */
-  const w = c ? smooth(c.w) : 0, peekN = Math.floor(a.an / 1.15), pk = o.st === "idle" && !brave ? [0.7, 0, -0.8, 0.3, 0][peekN % 5] : 0; to("peek", c && d.hand ? 0.6 : pk, 0.05); const turnBack = (c && d.back && c.t > 0.2 && c.t < 1.2) || (walk && !back && a.fear < 0.9 && a.hot < 0.5 && a.walkT % 2.3 > 1.5 && a.walkT % 2.3 < 2.1); to("face", turnBack ? -1 : 1, 0.045); to("headA", o.st === "idle" ? w * (c ? d.head || 0 : 0) + 0.05 * a.fear : a.hot > 0.5 ? -0.05 : 0.06 * (1 - a.run), 0.08); a.joy = c && d.happy ? w : 0;
+  const w = c ? smooth(c.w) : 0, peekN = Math.floor(a.an / 1.15), pk = o.st === "idle" && !brave ? [0.7, 0, -0.8, 0.3, 0][peekN % 5] : 0; to("peek", c && d.hand ? 0.6 : pk, 0.05); const turnBack = (c && d.back && c.t > 0.2 && c.t < 1.2) || (walk && !back && a.fear < 0.9 && a.hot < 0.5 && (a.walkT + 0.9) % 2.3 > 1.5 && (a.walkT + 0.9) % 2.3 < 2.1); a.glance = turnBack && walk; to("face", turnBack ? -1 : 1, 0.045); to("headA", o.st === "idle" ? w * (c ? d.head || 0 : 0) + 0.05 * a.fear : a.hot > 0.5 ? -0.05 : 0.06 * (1 - a.run), 0.08); a.joy = c && d.happy ? w : 0;
   /* 翻脸、照人 */
   const M = o.st === "attack" && !down ? o.M || (o.mv && o.move ? o.mv(o.move) : null) : null; to("cold", M && o.move === "stab" ? 1 : 0, M && o.move === "stab" ? 0.02 : 0.16); to("shine", M && (o.move === "heavy" || o.move === "turn") ? 1 : 0, 0.05);
+  /* 跳 */
+  const fly = o.ground === false && o.st === "jump" && !down; to("air", fly ? 1 : 0, fly ? 0.07 : 0.05); to("fall", clamp(0.5 + (o.vy || 0) / 520, 0, 1), 0.09); if ((o.jumps | 0) > a.jumps && (o.jumps | 0) > 1 && !o.ground) a.flip = 1; a.flip = max(0, a.flip - dt / 0.42);
+  /* 形态：重击翻脸，大招当灯官 */
+  const big0 = s.turn > 0 && !down, face = M && o.move === "stab" ? 2 : M && o.move === "heavy" ? 1 : 0; if (face && a.mask !== face && !big0) { a.mask = face; a.maskAt = 0; add("flip", 0.4, { kind: face }); say(face > 1 ? "mask2" : "mask"); }
+  a.maskAt += dt; if (face) a.maskT = face > 1 ? 2.4 : 1.7; else if (a.mask) { a.maskT -= dt; if (a.maskT <= 0 || down || big0) { add("flip", 0.4, { kind: 0 }); a.mask = 0; } }
+  const gala = big0 && !(o.st === "attack" && o.move === "turn" && o.t < 0.2); if (gala && a.gala < 0.02) { add("flip", 0.5, { kind: 3 }); a.hatW += 9; } to("gala", gala ? 1 : 0, gala ? 0.06 : 0.1); a.hatW += (-a.hatV * 190 - a.hatW * 9 + clamp((o.vx || 0) * f - a.vx, -90, 90) * 1.6) * dt; a.hatV = clamp(a.hatV + a.hatW * dt, -0.6, 0.6); if (!Number.isFinite(a.hatV)) a.hatV = a.hatW = 0;
   /* 羊灯荡来荡去：绳子一头在手上，手怎么动它慢半拍 */
   const ax = (o.vx || 0) * f - a.vx * (f === a.f ? 1 : -1); a.vx = (o.vx || 0) * f; if (f !== a.f) { a.sw = -a.sw; a.slip = -a.slip; a.f = f; } const dragging = mv && !back && a.run > 0.5 && a.hot < 0.5, vy = o.ground === false ? clamp((o.vy || 0) / 620, -1, 1) : 0, goal = o.st === "dodge" ? 1.35 : dragging ? 1.02 + 0.1 * sin(a.an * 17) : a.hot > 0.5 && mv ? -0.5 + 0.1 * sin(a.step) : mv ? 0.16 * sin(a.step) + 0.1 : vy > 0 ? 0.9 * vy : 0; a.swv += ((goal - a.sw) * 130 - a.swv * 11 + clamp(ax * 0.25, -60, 60)) * dt; a.sw = clamp(a.sw + a.swv * dt, -1.5, 1.7); if (!Number.isFinite(a.sw)) { a.sw = a.swv = 0; }
   const sg = clamp(v / 200, 0, 1) ** 2 * (back ? -0.5 : 1) * 1.05 + (vy > 0 ? 0.9 * vy : 0.25 * vy); a.slv += ((sg - a.slip) * 90 - a.slv * 9) * dt; a.slip = clamp(a.slip + a.slv * dt, -1.2, 1.7);
-  to("turn", c && d.turn && c.t < d.T - 0.4 && !c.end ? d.turn : 1, 0.07); to("look", c && d.look ? d.look * w : a.hot > 0.5 ? 0.2 : 0.06 * sin(a.an * 1.3) - 0.14 * a.fear, 0.1);
+  a.dance = c && c.id === "won" ? w : 0; to("turn", a.dance > 0.5 ? (c.t % 3.2 > 1.6 && Math.floor(c.t / 0.4) % 2 ? -1 : 1) : a.glance || (c && d.turn && c.t < d.T - 0.4 && !c.end) ? (a.glance ? -1 : d.turn) : 1, 0.07); to("look", c && d.look ? d.look * w : a.hot > 0.5 ? 0.2 : 0.06 * sin(a.an * 1.3) - 0.14 * a.fear, 0.1);
   /* 灯山 */
   const big = s.turn > 0 && !down; if (big && !a.mount) { a.mount = { t: 0, x: s.mid ?? o.x, gy, left: 1 }; say("mount"); } if (a.mount) { const m = a.mount, l0 = Math.ceil(m.left * 5); m.t += dt; if (big && m.end == null) { m.left = clamp(s.turn / max(0.1, s.turn0), 0, 1); if (Math.ceil(m.left * 5) < l0) say("snuff"); } else if (!big && m.end == null) { m.end = m.t; } if (big && m.end != null) a.mount = { t: 0, x: s.mid ?? o.x, gy, left: 1 }; else if (m.end != null && m.t > m.end + 0.5) a.mount = null; } a.ua = ua;
   /* 挨打 */
@@ -183,9 +219,10 @@ function tick(o, R) {
   if (o.st !== a.st) {
     if (o.st === "dodge") { a.dash = add("dash", 1.2, { x0: o.x, cx: o.x, cy: o.y }); add("slip", 0.9, { y: o.y - 30 }); say("dash"); } else if (a.st === "dodge" && a.dash) { a.dash.end = a.dash.t; a.dash.T = a.dash.t + 0.45; a.dash = null; }
     if (a.st === "plunge" && o.ground) { add("slam", 0.85, { R: R.slam || 120 }); say("slam"); a.swv -= 16; }
-    if (o.st === "feign") { a.bed = { t: 0, f, x: o.x, gy }; say("ouch"); } /* 不死长夜的天赋「装死」：羊灯也跟着装 */
-    if (down && a.st !== "ko" && a.st !== "dead") { a.bed = { t: 0, f, x: o.x, gy }; add("chip", 0.8, { y: o.y - 50, dir: 0 }); add("slip", 1, { y: o.y - 50 }); say("out"); }
+    if (o.st === "feign") { a.bed = { t: 0, f, x: o.x, gy, holes: a.holes, torn: a.torn }; say("ouch"); } /* 不死长夜的天赋「装死」：羊灯也跟着装 */
+    if (down && a.st !== "ko" && a.st !== "dead") { a.bed = { t: 0, f, x: o.x, gy, holes: a.holes, torn: a.torn }; add("chip", 0.8, { y: o.y - 50, dir: 0 }); add("slip", 1, { y: o.y - 50 }); say("out"); }
   }
+  for (const q of a.fx) if (q.k === "flip") { q.cx = o.x; q.cy = o.y; }
   if (a.dash) { a.dash.cx = o.x; a.dash.cy = o.y; } if (a.bed) { a.bed.t += dt; if (down || o.st === "feign") { a.bed.x = o.x; a.bed.gy = gy; } else if (a.bed.end == null) a.bed.end = a.bed.t; else if (a.bed.t > a.bed.end + 0.3) a.bed = null; }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("step", 0.6); say("step"); } else if (o.ground && !a.ground && o.st !== "dodge" && a.st !== "plunge") { add("land", 0.4); a.swv -= 10; } a.jumps = j;
   a.ground = o.ground; a.y = o.y; if (a.fx.length > 40) a.fx.splice(0, a.fx.length - 40); a.st = o.st; return a;
@@ -194,13 +231,20 @@ const world = (g, cam, f) => { g.save(); g.lineCap = g.lineJoin = "round"; if (c
 const each = (g, a, L) => { for (const k of L) for (const q of a.fx) if (q.k === k) DRAW[k](g, q, clamp(q.t / q.T, 0, 1), a.P); };
 
 /* 怪和对手都没画的时候先画：灯山 */
-export function yxBack(g, o, cam, R) { const a = tick(o, R), P = a.P; if (!a.fx.length && !a.mount) return; world(g, cam, () => { if (a.mount) mountFx(g, a.mount, P); for (const e of a.fx) if (e.k === "slam") slamFx(g, e, e.t / e.T, P, false); }); }
+export function yxBack(g, o, cam, R) { const a = tick(o, R), P = a.P; if (!a.fx.length && !a.mount) return; world(g, cam, () => { if (a.mount) mountFx(g, a.mount, P); each(g, a, ["kong"]); for (const e of a.fx) if (e.k === "slam") slamFx(g, e, e.t / e.T, P, false); }); }
 /* 人画之前 */
 export function yxUnder(g, o, cam) {
   const a = o.yxfx; if (!a) return; const P = a.P; world(g, cam, () => { if (a.bed) bedFx(g, a.bed, P); each(g, a, ["dash", "step", "land"]); for (const e of a.fx) if (e.k === "dragon") dragonFx(g, e, P, false); if (o.hp <= 0) return; if (a.lit > 0.02) garland(g, P, o.x, o.y, a.an, a.lit); if (a.hot > 0.02) { glow(g, P.lamp[0], o.x, o.y - 42, 78, (0.4 + 0.08 * sin(a.an * 7)) * a.hot); braveRing(g, P, o.x, o.y, a.an, clamp(a.s.brave / max(0.1, a.s.brave0), 0, 1), false, a.hot); } });
 }
 /* 人画完以后 */
-export function yxOver(g, o, cam) { const a = o.yxfx; if (!a) return; const P = a.P; world(g, cam, () => { if (o.hp > 0 && a.hot > 0.02) braveRing(g, P, o.x, o.y, a.an, clamp(a.s.brave / max(0.1, a.s.brave0), 0, 1), true, a.hot); for (const q of a.fx) if (q.k === "slam") slamFx(g, q, q.t / q.T, P, true); else if (q.k === "dragon") dragonFx(g, q, P, true); each(g, a, ["cast", "drop", "puff", "slip", "chip", "hit"]); }); }
+export function yxOver(g, o, cam) { const a = o.yxfx; if (!a) return; const P = a.P; world(g, cam, () => { if (o.hp > 0 && a.hot > 0.02) braveRing(g, P, o.x, o.y, a.an, clamp(a.s.brave / max(0.1, a.s.brave0), 0, 1), true, a.hot); for (const q of a.fx) if (q.k === "slam") slamFx(g, q, q.t / q.T, P, true); else if (q.k === "dragon") dragonFx(g, q, P, true); each(g, a, ["flip", "reek", "cast", "drop", "puff", "slip", "rip", "chip", "hit"]); }); }
+/* 灯照亮街（lights.js 每帧来问）：[x, y, 照多远, 颜色, 多亮, 影子多实]。灯纸破了漏风，街上也跟着一暗一亮 */
+export function yxLight(o) {
+  const a = o.yxfx, L = []; if (!a || !o._yx) return L; const c = a.P.lamp[0], f = o.face || 1, wind = gust(a.an, a.torn) * (0.95 + 0.05 * sin(a.an * 19));
+  if (a.bed) L.push([a.bed.x + a.bed.f * 52, a.bed.gy - 20, 170, c, 0.55 * wind, 0.5]); else L.push([o.x + f * a.lampAt[0], o.y + a.lampAt[1], 285 - 32 * a.torn + 45 * max(a.hot, a.shine) + 70 * a.gala, c, (0.66 + 0.2 * max(a.hot, a.shine, a.gala)) * wind, 1]); /* 灯贴着人，太亮了脸会照成一片白 */
+  if (a.mount) { const m = a.mount, e = m.end == null ? 1 : 1 - seg(m.t, m.end, m.end + 0.45); L.push([m.x, m.gy - 92, 440, c, 1.15 * seg(m.t, 0, 0.3) * clamp(0.2 + m.left, 0, 1) * e, 0.5]); }
+  for (const q of a.fx) if (q.k === "kong") { const [x, y] = kongAt(q); L.push([x, y, 130, c, 0.6 * kongA(q)]); } return L;
+}
 /* strikes.js 的 EMBER 用 */
 export const emberPal = (C) => palOf(C);
 void SLIP;
