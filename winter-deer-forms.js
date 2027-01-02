@@ -1,8 +1,8 @@
 /* 皮肤「鹿铃」（藤希）升限定以后加的东西（2027-01-02）：两个形态、雪橇、装成的小松树、极光、来听笛子的小动物、残血。
    追云 = 小白熊（form 1：从头到脚裹着白熊皮，手杖上挂条鱼；鹿换上冰角）；乘风 = 鹿神（big：金鹿角、银发、极光披风，背后一圈光；鹿是一头白鹿，在 winter-reindeer.js 的 KIND）。
    人的样子在 winter-deer.js，鹿跟在哪、什么时候换在 winter-deer-fx.js（a.L，共用的账在 limited.js）。 */
-import { addLooks } from "./rig-looks.js?v=1798852592";
-import { aura, jingle, FURS } from "./winter-reindeer.js?v=1798852592";
+import { addLooks } from "./rig-looks.js?v=1798856697";
+import { aura, jingle, FURS } from "./winter-reindeer.js?v=1798856697";
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = (k) => k * k * (3 - 2 * k);
 const PATHS = new Map(), path = (d) => { let p = PATHS.get(d); if (!p) PATHS.set(d, p = new Path2D(d)); return p; };
 const fill = (g, c, d) => { g.fillStyle = c; g.fill(path(d)); }, line = (g, c, w, d) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(path(d)); }, dot = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, max(0, r), 0, TAU); g.fill(); }, oval = (g, c, x, y, a, b, r = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, max(0, a), max(0, b), r, 0, TAU); g.fill(); };
@@ -38,7 +38,7 @@ export const godCollar = (g) => { const d = "M-13 -47Q-13.6 -59 -2 -59.6L9 -59.6
 /* 额头的金带和一颗星 */
 export const circlet = (g, an) => { line(g, GOD.goldD, 3.4, "M-9.4 -73.6Q2 -79.4 13.4 -74"); line(g, GOD.gold, 2, "M-9.4 -73.6Q2 -79.4 13.4 -74"); g.save(); g.translate(7.4, -76.8); g.rotate(0.1 * sin(an * 2)); aura(g, "#9ff3e0", 0, 0, 9, 0.9); fill(g, "#ffffff", "M0 -5L1.5 -1.5L5 0L1.5 1.5L0 5L-1.5 1.5L-5 0L-1.5 -1.5Z"); g.restore(); };
 /* 杖头：金枝弯成一弯月亮，托着一颗光 */
-export function moonRod(g, y0, y1, an) { const m = y1 - 12; line(g, GOD.goldD, 4.8, `M0 ${y0}L0 ${m}`); line(g, "#ffe7a6", 2.8, `M0 ${y0}L0 ${m}`); g.save(); g.translate(0, m + 8); for (const [c, w] of [[GOD.goldD, 5], [GOD.gold, 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, 9, -PI / 2 + 0.75, PI * 1.5 - 0.75 + 0.4); g.stroke(); } aura(g, "#8ff0e0", 0, 1, 19, 0.95); dot(g, "#eafff8", 0, 1, 4.2 + 0.5 * sin(an * 5)); for (let i = 0; i < 4; i++) { const k = (an * 0.7 + i / 4) % 1; aura(g, GOD.cols[i % 3], sin(i * 2.4 + an) * 11, 4 + 16 * k, 5 * (1 - k) + 1, 1 - k); } g.restore(); }
+export function moonRod(g, top, y1, an) { const m = y1 - 12, y0 = Math.round(top * 2) / 2; line(g, GOD.goldD, 4.8, `M0 ${y0}L0 ${m}`); line(g, "#ffe7a6", 2.8, `M0 ${y0}L0 ${m}`); g.save(); g.translate(0, m + 8); for (const [c, w] of [[GOD.goldD, 5], [GOD.gold, 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, 9, -PI / 2 + 0.75, PI * 1.5 - 0.75 + 0.4); g.stroke(); } aura(g, "#8ff0e0", 0, 1, 19, 0.95); dot(g, "#eafff8", 0, 1, 4.2 + 0.5 * sin(an * 5)); for (let i = 0; i < 4; i++) { const k = (an * 0.7 + i / 4) % 1; aura(g, GOD.cols[i % 3], sin(i * 2.4 + an) * 11, 4 + 16 * k, 5 * (1 - k) + 1, 1 - k); } g.restore(); }
 
 /* ---------- 雪橇 ---------- (0,0) 橇板底下、人坐的地方，朝右。god 鹿神那会儿是白的金边。front 只画挡在她腿前面的那块侧板 */
 const RUN = "M-41 -2L22 -2Q42 -2 45 -16Q46 -27 37.4 -27.6Q31.6 -27 32.8 -21", SIDE = "M-35 -8.6L-39.4 -30Q-38.4 -35 -33 -34Q-29.6 -22 -22 -19.6L17 -18.4Q25.6 -18.4 30.6 -26.4L35.4 -24Q34 -10.4 23 -8.6Z";

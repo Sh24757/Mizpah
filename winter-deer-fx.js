@@ -15,11 +15,11 @@
    接法：怪和对手画之前叫 deerBack（鹿在他们后面，不挡人），她画之前叫 deerUnder，画完叫 deerOver；deerPose 给 rig.js 摆姿势，绳子由 winter-deer.js 的 hold 叫 leadRope。
    都是看她的状态自己认出来的，录像、联机也就自动有；只有「打中」要在打中的地方叫一声 deerHit。东西记在 o.deer 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    R = { floor(x, y) 那里往下最近的地面, tow() 风势满着, ram() 追云正往哪冲（0 = 没在冲）, big() 乘风还剩几秒, wide() 场地多宽, st() = { near 最近的对手多远, boss 首领 { x }, won 赢了 / 打光了 } } */
-import { sfx } from "./sfx.js?v=1798852592";
-import { drawDeer, jingle, aura, FURS } from "./winter-reindeer.js?v=1798852592";
-import { newLife, life, runActs, swirl, startle } from "./limited.js?v=1798852592";
-import { aurora, critter, drift, starPad, heart, note as tune, NOSE, warmDeer } from "./winter-deer-forms.js?v=1798852592";
-import { snowball } from "./winter-candy.js?v=1798852592";
+import { sfx } from "./sfx.js?v=1798856697";
+import { drawDeer, jingle, aura, FURS } from "./winter-reindeer.js?v=1798856697";
+import { newLife, life, runActs, swirl, startle } from "./limited.js?v=1798856697";
+import { aurora, critter, drift, starPad, heart, note as tune, NOSE, warmDeer } from "./winter-deer-forms.js?v=1798856697";
+import { snowball } from "./winter-candy.js?v=1798856697";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), ex = (dt, t) => 1 - Math.exp(-dt / t), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); }, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const S = 0.86, FAR = 74, SNOW = "#ffffff", ICE = "#cfe4f7"; /* S 鹿多大；FAR 平时离她多远 */
 const dots = (g, c, L) => { g.fillStyle = c; g.beginPath(); for (const [x, y, r] of L) if (r > 0.25) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill(); };
@@ -55,11 +55,11 @@ function tick(o, R) {
   const vy = (d.y - py) / dt; d.vy += (vy - d.vy) * ex(dt, 0.05);
   /* 朝哪、步子、姿势 */
   const sp = abs(d.vx), want = ram || (sky || sit ? face : leap ? dir : run > 60 || tow || abs(d.x - o.x) > 90 ? (sp > 45 ? sign(d.vx) : d.f) : sign(o.x - d.x) || 1); d.f = want; /* 她站住了：鹿脸朝着她，退着走回原位 */ d.tu += (d.f - d.tu) * ex(dt, 0.05); const v = sky ? 1.1 : clamp(sp / 330, 0, 1.3); d.v += (v - d.v) * ex(dt, 0.07); d.ph = (d.ph + (d.vx * d.f < 0 ? -1 : 1) * (sky ? TAU * 3.3 * dt : min(TAU * 4.6 * dt, sp * dt * lerp(0.125, 0.074, clamp((d.v - 0.45) / 0.4, 0, 1)))) + TAU) % TAU;
-  d.air += ((sky ? 0.34 : fly ? 1 : 0) - d.air) * ex(dt, 0.05); d.up += (clamp(-d.vy / 420, -1, 1) - d.up) * ex(dt, 0.07); d.low += ((ram ? 1 : 0) - d.low) * ex(dt, ram ? 0.035 : 0.1); a.rear = max(0, a.rear - dt); d.rear += ((a.rear > 0.12 ? 1 : 0) - d.rear) * ex(dt, a.rear > 0.12 ? 0.07 : 0.1); const big = R.big() > 0, to = (n, v, t) => { d[n] += (v - d[n]) * ex(dt, t); if (abs(d[n] - v) < 0.004) d[n] = v; }; d.lit += ((big || a.star > 0.3 ? 1 : o.en >= 100 && !down ? 0.55 : sky ? 0.4 : 0) - d.lit) * ex(dt, 0.12);
+  d.air += ((sky ? 0.34 : fly ? 1 : 0) - d.air) * ex(dt, 0.05); d.up += (clamp(-d.vy / 420, -1, 1) - d.up) * ex(dt, 0.07); d.low += ((ram ? 1 : 0) - d.low) * ex(dt, ram ? 0.035 : 0.1); a.rear = max(0, a.rear - dt); d.rear += ((a.rear > 0.12 ? 1 : 0) - d.rear) * ex(dt, a.rear > 0.12 ? 0.07 : 0.1); const big = R.big() > 0, to = (n, v, t) => { d[n] += (v - d[n]) * ex(dt, t); if (abs(d[n] - v) < 0.004) d[n] = v; }; d.lit += ((big || a.star > 0.3 ? 1 : o.en >= 100 && !down ? 0.55 : 0) - d.lit) * ex(dt, 0.12);
   d.kind = L.big > 0.5 ? 2 : L.form === 1 && !off ? 1 : 0; to("lie", A === "won" && abs(d.x - tx) < 14 ? 1 : 0, 0.14); to("dig", L.hide > 0.5 && o.st === "idle" && sp < 40 && L.jolt < 0.4 ? 1 : 0, 0.1); to("hurt", L.cut[1].v === 1 && !off ? 1 : 0, 0.1); to("healed", L.cut[1].v === 2 && !off ? 1 : 0, 0.1); to("chew", A === "feed" && act.t > 1 && act.t < 3.2 ? 1 : 0, 0.05);
   d.nod += ((down ? 1.5 : A === "feed" ? (act.t > 0.9 && act.t < 3.2 ? 0.35 + 0.35 * sin(a.an * 11) : 0) : A === "nuzzle" ? -0.9 + 0.5 * sin(a.an * 5) : A === "toss" ? (act.t > 1.3 ? -1.5 : -0.5) : A === "won" ? 0.3 * sin(a.an * 1.4) : d.hurt > 0.5 && sp < 40 ? 0.9 : hit ? 0.7 * sin(a.an * 20) : sp < 40 ? 0.9 * sin(a.an * 0.62) * sin(a.an * 0.23 + 1) : 0) - d.nod) * ex(dt, 0.12); a.h += ((tow || ram || leap || sky || sit ? 1 : 0) - a.h) * ex(dt, 0.09); a.tow = tow; a.ram = ram; a.leap = leap; a.big = big; a.sky = sky; a.sit = sit; a.hop = leap && o.ground ? 15 * sin(PI * clamp((o.t || 0) / 0.3, 0, 1)) : 0; note(o, a, R, dir, ev, dt); a.st = o.st;
   /* 蹄印：拉着她跑、一起闪、一起冲的时候，踩过的地方亮一下 */
-  a.step += Math.hypot(d.x - px, d.y - py); if ((tow || ram || leap || big || sky) && a.step > 23 && !jump) { a.step = 0; const s = a.n++; a.prints.push({ t: 0, x: d.x - d.f * (4 + 14 * (s % 2)), y: d.y + (fly ? 1 + 3 * (s % 2) : 0), f: d.f, r: fly ? clamp(Math.atan2(d.vy, abs(d.vx) || 1), -1, 1) : 0, fly, s: s % 9 }); }
+  a.step += Math.hypot(d.x - px, d.y - py); if ((tow || ram || leap || big || sky) && a.step > (sky ? 46 : 23) && !jump) { a.step = 0; const s = a.n++; a.prints.push({ t: 0, x: d.x - d.f * (4 + 14 * (s % 2)), y: d.y + (fly ? 1 + 3 * (s % 2) : 0), f: d.f, r: fly ? clamp(Math.atan2(d.vy, abs(d.vx) || 1), -1, 1) : 0, fly, s: s % 9 }); }
   const rg = o.rig && o.rig.ride; if (rg) { rg.lead = clamp((d.x - o.x) * (o.face || 1) / 40, -1, 1); rg.god = L.big; } a.front += (clamp((d.x - o.x) * face / 40, -1, 1) - a.front) * ex(dt, 0.06); /* 鹿在她前面还是后面：牵绳子的手跟着换边 */ /* 告诉 holds.js：鹿在前面还是后面，手往哪伸 */
   return a;
 }

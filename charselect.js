@@ -1,17 +1,17 @@
-import { loadIllustrated } from "./illustrated.js?v=1798852592";
+import { loadIllustrated } from "./illustrated.js?v=1798856697";
 // 选择角色界面：左边大预览（角色会动、会示范出招），右边角色列表。
 // openCharSelect({ title, current, owned, onPick, onCancel })
 // charButton(label, char, onPick, opts) —— 一个按钮，显示“我 · 塞连斯 ›”，点了打开选择界面
-import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798852592";
-import { h, toast } from "./util.js?v=1798852592";
-import { sfx } from "./sfx.js?v=1798852592";
-import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798852592";
-import { Fighter } from "./fighter.js?v=1798852592";
-import { duelStats } from "./duel-tank.js?v=1798852592";
-import { skinQuest, claimNow, gotText } from "./quests.js?v=1798852592";
-import { classRow } from "./hero-card.js?v=1798852592";
-import { heroNews } from "./news.js?v=1798852592";
-import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, isLimited, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798852592";
+import { myMastery, masteryRow, masTitle } from "./progress.js?v=1798856697";
+import { h, toast } from "./util.js?v=1798856697";
+import { sfx } from "./sfx.js?v=1798856697";
+import { CHARACTERS, CLASS_OF, heroCost } from "./characters.js?v=1798856697";
+import { Fighter } from "./fighter.js?v=1798856697";
+import { duelStats } from "./duel-tank.js?v=1798856697";
+import { skinQuest, claimNow, gotText } from "./quests.js?v=1798856697";
+import { classRow } from "./hero-card.js?v=1798856697";
+import { heroNews } from "./news.js?v=1798856697";
+import { SKIN_INFO, skinsFor, allSkinsFor, skinOf, isLimited, setSkin, skinOwned, skinCost, buySkin, tintsOf, tintOf, setTint, skinLabel, isGuest, heroOwned, buyHero, shelved, keptSkins, skinTag, tierChip } from "./skins.js?v=1798856697";
 
 // 普攻第一刀实际伤害（和竞技场一样的算法：atkV × 招式倍率 × 2；多段的写成 段数×每段）
 function realHit(c) {
@@ -58,7 +58,7 @@ export function makePreview(canvas, size) {
       if (t > (forms ? 11 : 8.5) && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > (forms ? JUMP + B0 + 4.4 : 10.8)) { t = 0; step = 0; f.x = W / 2; }
       if (forms) { /* 「限定」：接着跳两下、翻脸、当灯官，几个形态都看得到 */ const j = t - JUMP; if (j > 0 && step < 5) { f.press("jump", true); step = 5; } if (j > 0.1 && step === 5) { f.press("jump", false); step = 5.5; } if (j > 0.4 && step === 5.5) { f.press("jump", true); f.press("jump", false); step = 6; } if (j > 2 && step === 6) { const sk = skinOf(f.char); HEAVY[sk] ? HEAVY[sk](f) : f.start("heavy"); step = 7; } if (step === 7 && (B0 < 6 || j > 3.7)) { if (B0 > 6) f.start(STAB[skinOf(f.char)]); step = 8; } if (j > B0) { if (big) big(f, B0 + 3.4 - j); if (j > B0 + 1.1 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
       if (forms && f.char.wind && !(f.rideT > 0)) f.wind = t > 9.4 && t < 11 ? 100 : Math.min(f.wind, 60); /* 藤希：先把两套走路演完，再让风势满一会儿（踩雪板） */
-      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; for (const a of [f.yxfx, f.pdfx, f.shadowfx, f.candyfx, f.deer, f.koifx, f.starfx, f.lavafx]) if (a) for (const q of a.trail ? [...a.fx, ...a.trail] : a.fx) q.x -= d; } else if (t < (forms ? JUMP - 0.4 : 8.4)) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
+      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; for (const a of [f.yxfx, f.pdfx, f.shadowfx, f.candyfx, f.deer, f.koifx, f.starfx, f.lavafx]) if (a) for (const q of a.trail ? [...a.fx, ...a.trail] : a.fx) q.x -= d; const r = f.deer; if (r) { r.x -= d; r.d.x -= d; for (const q of [...r.prints, ...r.rib]) q.x -= d; } /* 原地跑：地往后退，鹿也跟着算，不然它以为她站着 */ } else if (t < (forms ? JUMP - 0.4 : 8.4)) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
     } else {
     // 手绘皮肤先示范跑步，再接各角色原有的出招展示。
     if (t > 1.2 && step === 0) { f.press("attack", true); step = 1; }

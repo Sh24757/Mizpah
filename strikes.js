@@ -10,27 +10,27 @@
 // 一招还可以写：hit 第几拍武器正好挥到人身上（不写 = 1）。判定一开始就打中、还会顿一下，所以让这一拍正好落在判定开始的那一刻，停也停在砍到人的姿势上；
 //   cut 哪一段有刀光 [从, 到]，flat 横着扫（武器那一栏变成在水平面上转的角度：180 身后、90 朝着看的人、0 身前），two 两只手一起握，
 //   skip 从上一刀的收尾接过来时跳过开头几个姿势（那几个是从站姿把剑提起来用的，接招时再走一遍就多绕一截）
-import { ribbonFx, popFx } from "./winter-fx.js?v=1798852592";
-import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798852592";
-import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798852592";
-import { garland, wreath } from "./winter-deer-fx.js?v=1798852592";
-import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798852592";
-import { wheatArc, digUp, inkLine } from "./harvest-yangu-fx.js?v=1798852592";
-import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=1798852592";
-import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798852592";
-import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798852592";
-import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798852592";
-import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798852592";
-import { finTrail, tipSplash } from "./koi-chaolin-fx.js?v=1798852592";
-import { looseFx } from "./star-ximeng-fx.js?v=1798852592";
-import { palOf as lavaPal, dripArc } from "./lava-yanxin-fx.js?v=1798852592";
-import { surfPal } from "./voyage-huona-fx.js?v=1798852592";
-import { emberPal } from "./yuanxiao-feier-fx.js?v=1798852592";
-import { steelPal } from "./peddler-luoyin-fx.js?v=1798852592";
-import { castLight } from "./shadow-meimo-fx.js?v=1798852592";
-import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798852592";
-import { restHold } from "./holds.js?v=1798852592";
-import { skinOf } from "./skins.js?v=1798852592";
+import { ribbonFx, popFx } from "./winter-fx.js?v=1798856697";
+import { snowArc, emberArc } from "./winter-hare-fx.js?v=1798856697";
+import { AUR, auroraArc, auroraSpikes } from "./winter-aurora-fx.js?v=1798856697";
+import { garland, wreath } from "./winter-deer-fx.js?v=1798856697";
+import { woolArc, stitchRow, yarnTo, popWool } from "./winter-lamb-fx.js?v=1798856697";
+import { wheatArc, digUp, inkLine } from "./harvest-yangu-fx.js?v=1798856697";
+import { hornThrust, hornCounter, hornBash } from "./newyear-gaoerde-fx.js?v=1798856697";
+import { stabPop, fuse, TRIO } from "./newyear-weijie-fx.js?v=1798856697";
+import { wickTongue, wickBlade } from "./lantern-fx.js?v=1798856697";
+import { petalArc, cutOf } from "./bloom-selians-fx.js?v=1798856697";
+import { flyCard, reach } from "./thief-chenluo-fx.js?v=1798856697";
+import { finTrail, tipSplash } from "./koi-chaolin-fx.js?v=1798856697";
+import { looseFx } from "./star-ximeng-fx.js?v=1798856697";
+import { palOf as lavaPal, dripArc } from "./lava-yanxin-fx.js?v=1798856697";
+import { surfPal } from "./voyage-huona-fx.js?v=1798856697";
+import { emberPal } from "./yuanxiao-feier-fx.js?v=1798856697";
+import { steelPal } from "./peddler-luoyin-fx.js?v=1798856697";
+import { castLight } from "./shadow-meimo-fx.js?v=1798856697";
+import { silkTail, isFoe } from "./newyear-kairi-fx.js?v=1798856697";
+import { restHold } from "./holds.js?v=1798856697";
+import { skinOf } from "./skins.js?v=1798856697";
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, PIV = -25;
 export const SHO = [2, -51], SHOB = [-3, -50]; /* 拿武器的肩膀、另一边肩膀 */

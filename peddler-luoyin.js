@@ -4,11 +4,11 @@
    表情：平时抿嘴笑；货卖得只剩一两件就皱眉头、冒汗（心疼）；出手时眯起眼瞄；收账时张嘴喊；教八哥认字时眯眼笑；挨打眼镜都歪了。
    2027-01-02 升成限定：收账那一下换成账房先生（a.L.form 1），开课那几秒是教书先生（a.L.big），第二套走路推独轮车（a.L.led），跳起来抓着大竹蜻蜓（a.L.air），残血帽子破洞、箱子开裂（a.L.cut），首领来了八哥钻进草帽（a.inHat）。这些东西的画法在 peddler-forms.js。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；货箱、八哥、草帽在 peddler-wares.js，小动作、特效在 peddler-luoyin-fx.js（A.s.pd 就是那边的 a）。 */
-import { addLooks, tone, fill, line, dot, seg, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798852592";
-import { shade, locks, ear } from "./hair.js?v=1798852592";
-import { palOf, glow, drawBox, drawBird, drawHat, drawDrum, BOX } from "./peddler-wares.js?v=1798852592";
-import { robeOf, drawCopter, gustLines, drawCart, boxHurt, hatHurt, lensCrack, plaster, peepers, skullCap, scholarCap, abacus, ruler, robePattern } from "./peddler-forms.js?v=1798852592";
-import { frontHand, upright } from "./limited.js?v=1798852592";
+import { addLooks, tone, fill, line, dot, seg, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798856697";
+import { shade, locks, ear } from "./hair.js?v=1798856697";
+import { palOf, glow, drawBox, drawBird, drawHat, drawDrum, BOX } from "./peddler-wares.js?v=1798856697";
+import { robeOf, drawCopter, gustLines, drawCart, boxHurt, hatHurt, lensCrack, plaster, peepers, skullCap, scholarCap, abacus, ruler, robePattern } from "./peddler-forms.js?v=1798856697";
+import { frontHand, upright } from "./limited.js?v=1798856697";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, abs = Math.abs, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => max(a, min(b, v)), smooth = (k) => k * k * (3 - 2 * k);
 const L0 = { low: 0, cut: [{ v: 0, k: 9 }, { v: 0, k: 9 }], form: 0, formAt: 9, big: 0, led: 0, air: 0, fall: 0, tug: 0, hang: 0, hide: 0, mv: 0, run: 0, step: 0 };
@@ -55,7 +55,7 @@ function robe(g, P, k) {
   fill(g, P.line, "M-12.4 -36.8h25.6v6.4h-25.6z"); fill(g, P.sash[0], "M-12 -36.1h24.8v5h-24.8z"); line(g, P.sash[1], 1, "M-11.6 -34.8h24"); line(g, P.sash[2], 1, "M-11.6 -32.2h24"); if (k === 2) { line(g, P.line, 2, "M5 -31L5 -24"); line(g, P.edge, 1, "M5 -31L5 -24"); dot(g, P.line, 5, -25.4, 3); dot(g, P.jade, 5, -25.4, 2.1); dot(g, P.coat[0], 5, -25.4, 0.7); line(g, P.edge, 1.4, "M4.2 -22.6L4 -18M5.8 -22.6L6 -18"); }
 }
 /* 秤杆：一头铜箍带钩子，杆上一点点铜星，秤砣挂在手后面，永远朝下坠着 */
-function steelyard(g, P, L, tail) { const y0 = 18 - tail; for (const [c, w] of P.rim ? [[P.rim, 5.4], [P.line, 4.4], [P.wood[0], 2.9]] : [[P.line, 4.6], [P.wood[0], 3]]) line(g, c, w, `M0 ${y0}L0 ${L - 2}`); line(g, P.wood[1], 0.9, `M-0.8 ${y0 + 1}L-0.8 ${L - 4}`); g.fillStyle = P.brass[1]; for (let y = y0 + 5; y < L - 6; y += 4) g.fillRect(-0.3, y, 1.3, 1.3); for (const y of [y0, L - 5]) { g.fillStyle = P.line; g.fillRect(-2.7, y - 0.6, 5.4, 5.2); g.fillStyle = P.brass[0]; g.fillRect(-1.9, y, 3.8, 3.8); g.fillStyle = P.brass[1]; g.fillRect(-1.9, y, 1.2, 3.8); }
+function steelyard(g, P, L, tail) { const y0 = Math.round((18 - tail) * 2) / 2; for (const [c, w] of P.rim ? [[P.rim, 5.4], [P.line, 4.4], [P.wood[0], 2.9]] : [[P.line, 4.6], [P.wood[0], 3]]) line(g, c, w, `M0 ${y0}L0 ${L - 2}`); line(g, P.wood[1], 0.9, `M-0.8 ${y0 + 1}L-0.8 ${L - 4}`); g.fillStyle = P.brass[1]; for (let y = y0 + 5; y < L - 6; y += 4) g.fillRect(-0.3, y, 1.3, 1.3); for (const y of [y0, L - 5]) { g.fillStyle = P.line; g.fillRect(-2.7, y - 0.6, 5.4, 5.2); g.fillStyle = P.brass[0]; g.fillRect(-1.9, y, 3.8, 3.8); g.fillStyle = P.brass[1]; g.fillRect(-1.9, y, 1.2, 3.8); }
   const hook = `M0 ${L}L0 ${L + 2}Q3.8 ${L + 3} 3.4 ${L + 6}Q2.6 ${L + 8.6} 0 ${L + 7.4}`; line(g, P.line, 3, hook); line(g, P.brass[0], 1.5, hook); }
 function plumb(g, P, y, sw) { const b = S.base, t = g.getTransform(), det = b ? b.a * b.d - b.b * b.c : 0; if (!det) return; const px = t.c * y + t.e, py = t.d * y + t.f, X = (b.d * (px - b.e) - b.c * (py - b.f)) / det, Y = (-b.b * (px - b.e) + b.a * (py - b.f)) / det; g.save(); g.setTransform(b); g.translate(X, Y); g.rotate(sw); line(g, P.line, 2, "M0 0L0 9"); line(g, P.rope, 0.9, "M0 0L0 9"); fill(g, P.line, "M-1.6 7.4L1.6 7.4L4.6 11Q5 17 0 17.2Q-5 17 -4.6 11Z"); fill(g, P.brass[2], "M-1 8.4L1 8.4L3.5 11.4Q3.8 16 0 16.2Q-3.8 16 -3.5 11.4Z"); line(g, P.brass[1], 1, "M-1.8 11.4Q-2.2 13.6 -1 14.8"); g.restore(); }
 

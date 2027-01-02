@@ -3,12 +3,12 @@
    麂皮短大衣、毛领毛边、织花腰带，松绿围巾，红手套，两条麻花辫，发箍上一对小鹿角，红毛球护耳。从头到脚一整套，原来的叶子裙一样都不留。
    2027-01-02 升成限定：追云换成小白熊（F = 1），乘风换成鹿神（F = 2），什么时候换记在 winter-deer-fx.js；熊皮、金鹿角、雪橇、小松树的画法在 winter-deer-forms.js。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；鹿在 winter-reindeer.js，跟在哪、特效在 winter-deer-fx.js。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, cap, eye } from "./rig-looks.js?v=1798852592";
-import { jingle, sprig, aura, FURS } from "./winter-reindeer.js?v=1798852592";
-import { leadRope, traces } from "./winter-deer-fx.js?v=1798852592";
-import { BEAR, GOD, bearTail, bearHip, bearBody, bearHood, bearJaw, paw, fish, crown, halo, godHem, godBody, godCollar, circlet, moonRod, sleigh, pineSuit, flute, carrot, tie, rip } from "./winter-deer-forms.js?v=1798852592";
-import { snowball } from "./winter-candy.js?v=1798852592";
-import { upright } from "./limited.js?v=1798852592";
+import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, cap, eye } from "./rig-looks.js?v=1798856697";
+import { jingle, sprig, aura, FURS } from "./winter-reindeer.js?v=1798856697";
+import { leadRope, traces } from "./winter-deer-fx.js?v=1798856697";
+import { BEAR, GOD, bearTail, bearHip, bearBody, bearHood, bearJaw, paw, fish, crown, halo, godHem, godBody, godCollar, circlet, moonRod, sleigh, pineSuit, flute, carrot, tie, rip } from "./winter-deer-forms.js?v=1798856697";
+import { snowball } from "./winter-candy.js?v=1798856697";
+import { upright } from "./limited.js?v=1798856697";
 
 const TAU = Math.PI * 2, PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* coat 麂皮：面、亮、暗、缝线；fur 毛边：面、影子；hair 头发：面、亮、暗；scarf 围巾：面、暗、条纹 */
@@ -41,7 +41,7 @@ const HORN = "M0 0C-3 -5 -4.4 -10.4 -1.8 -16.4M-2.9 -6.4C-6 -8 -8.4 -10.4 -9.2 -
 function antler(g, x, y, r, s, far) { g.save(); g.translate(x, y); g.rotate(r); g.scale(s, Math.abs(s)); g.lineCap = g.lineJoin = "round"; line(g, "#4a2c1c", 5.4, HORN); line(g, far ? "#c09c68" : "#a9784a", 3.6, HORN); line(g, far ? "#d8bd8a" : "#f0dcb0", 2.4, HORN); g.restore(); }
 
 /* 手杖：一根白桦枝，头上分个叉，扎着松枝、红果、一颗松塔、一条红布。朝 +y；y0 杖尾，y1 杖头 */
-function staff(g, y0, y1, hot, an, sw) {
+function staff(g, top, y1, hot, an, sw) { const y0 = Math.round(top * 2) / 2; /* 取到半格：长短一直在变，不取整每一种都要存一条线 */
   g.lineCap = "round"; const m = y1 - 9; line(g, "#4d3b2e", 5.2, `M0 ${y0}L0 ${m}L-6.6 ${y1 + 2}M0 ${m}L5.4 ${y1}`); line(g, "#efe5d3", 3.3, `M0 ${y0}L0 ${m}L-6.6 ${y1 + 2}M0 ${m}L5.4 ${y1}`); line(g, "#ffffff", 0.9, `M-0.8 ${y0 + 2}L-0.8 ${m}`);
   g.strokeStyle = "#6a5444"; g.lineWidth = 1.1; g.beginPath(); for (let y = y0 + 4, i = 0; y < m - 3; y += 5.4, i++) { const s = i % 2 ? 1 : -1; g.moveTo(s * 1.6, y); g.lineTo(s * 0.1, y + 0.4); } g.stroke(); /* 桦树皮上的横纹 */
   const w = sin(an * 3.2) * 2 + sw; for (const [d, l, c] of [[0.5, 13, tone(W.red, -0.24)], [-0.35, 17, W.red]]) { const a = -PI / 2 + d + w * 0.05, x = cos(a) * l, y = m - 4 + sin(a) * l * 0.7 - 2; g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.moveTo(0, m - 4); g.quadraticCurveTo(x * 0.3 + w, m - 4 - l * 0.35, x + w * 1.6, y); g.stroke(); } line(g, "#7a1f28", 5, `M-1.9 ${m - 3.6}L1.9 ${m - 3.6}`); line(g, W.red, 3.2, `M-1.9 ${m - 3.6}L1.9 ${m - 3.6}`);

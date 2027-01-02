@@ -1,21 +1,21 @@
-import { settle } from "./tune.js?v=1798852592";
-import { toast } from "./util.js?v=1798852592";
-import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798852592"; /* 伤害数字 */
-import { vista, paving } from "./vistas.js?v=1798852592";
-import { keyAction } from "./keybinds.js?v=1798852592";
-import { shakeMul } from "./settings.js?v=1798852592";
+import { settle } from "./tune.js?v=1798856697";
+import { toast } from "./util.js?v=1798856697";
+import { NUM, numText, numSize, drawNum, healLabel, owed, clearHp } from "./nums.js?v=1798856697"; /* 伤害数字 */
+import { vista, paving } from "./vistas.js?v=1798856697";
+import { keyAction } from "./keybinds.js?v=1798856697";
+import { shakeMul } from "./settings.js?v=1798856697";
 // 竞技场：训练场 / 人机 / 好友对战
-import { Fighter, Dummy, Bot } from "./fighter.js?v=1798852592";
-import { foesFor } from "./kairi.js?v=1798852592";
-import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798852592";
-import { drawFx } from "./fx.js?v=1798852592";
-import { drawGhost } from "./moves.js?v=1798852592";
-import { CHARACTERS } from "./characters.js?v=1798852592";
-import { skinOf, tintOf } from "./skins.js?v=1798852592";
-import { spellById, randomSpell } from "./spells.js?v=1798852592";
-import { holdAttack } from "./controls.js?v=1798852592";
-import { sfx, watchFighter } from "./sfx.js?v=1798852592";
-import { tipStar } from "./beike.js?v=1798852592";
+import { Fighter, Dummy, Bot } from "./fighter.js?v=1798856697";
+import { foesFor } from "./kairi.js?v=1798856697";
+import { DuoBrain, duoFoes, nearestFoe } from "./duo.js?v=1798856697";
+import { drawFx } from "./fx.js?v=1798856697";
+import { drawGhost } from "./moves.js?v=1798856697";
+import { CHARACTERS } from "./characters.js?v=1798856697";
+import { skinOf, tintOf } from "./skins.js?v=1798856697";
+import { spellById, randomSpell } from "./spells.js?v=1798856697";
+import { holdAttack } from "./controls.js?v=1798856697";
+import { sfx, watchFighter } from "./sfx.js?v=1798856697";
+import { tipStar } from "./beike.js?v=1798856697";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const SHADOW = { cloak: "#5a4a7a", cloakDark: "#3a2e55", skin: "#cfc6e0", hair: "#2b2440", blade: "#f0d0ff", glow: "#d49bff" };
