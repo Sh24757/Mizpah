@@ -8,8 +8,8 @@
    接法跟「极光」一样：怪和对手画之前叫 harvestBack，人画之前叫 harvestUnder，画完叫 harvestOver。都是看他的状态自己认出来的，录像、联机也就自动有；只有「打中」要在打中的地方叫一声 harvestHit。
    东西记在 o.harvest 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    R = { near() 最近的对手多远（小动作用）, ult 止戈砍多远, rage() 怒气 0～100, cuts() 还剩几刀真伤, quiet() 是不是忍着, floor(x, y) 那里往下最近的地面 } */
-import { trod } from "./belt-step.js?v=1798876846"; /* 忍斗里往里往外走，脚印也照走 */
-import { sfx } from "./sfx.js?v=1798876846"; import { harvestMoves, moves0, flockFx, MOVE_FX, MOVE_LOW, MOVE_TOP } from "./harvest-yangu-moves.js?v=1798876846"; /* 站着、走路、跑步的小动作 */
+import { trod } from "./belt-step.js?v=1798912574"; /* 忍斗里往里往外走，脚印也照走 */
+import { sfx } from "./sfx.js?v=1798912574"; import { harvestMoves, moves0, flockFx, MOVE_FX, MOVE_LOW, MOVE_TOP } from "./harvest-yangu-moves.js?v=1798912574"; /* 站着、走路、跑步的小动作 */
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), ex = (dt, t) => 1 - Math.exp(-dt / t), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 export { rnd };
 export const INK = "#d8412a", CLOTH = "#e0522f", WOOD = ["#5a3820", "#a06a3a", "#d09a5c"];

@@ -1,7 +1,7 @@
 /* 皮肤「货郎」（洛因）升限定以后加的东西（2027-01-02）：大竹蜻蜓、独轮车、两个形态的帽子长衫和家伙、残血的破帽子破箱子、藏在帽子里的八哥。
    收账 = 账房先生（form 1：瓜皮帽、藏青长衫、大算盘，镜片反光）；开课 = 教书先生（big：方巾、月白长衫、戒尺）。
    人的样子在 peddler-luoyin.js，货箱、货、八哥在 peddler-wares.js，什么时候换在 peddler-luoyin-fx.js（a.L，共用的账在 limited.js）。说明一律用块注释。 */
-import { fill, line, dot, seg, pic, path, glow } from "./peddler-wares.js?v=1798876846";
+import { fill, line, dot, seg, pic, path, glow } from "./peddler-wares.js?v=1798912574";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => max(a, min(b, v));
 
 /* ---------- 两个形态的衣服颜色 ---------- edge 镶边，pat 绣的花样。箱子、八哥、货还是原来那套（S.B） */

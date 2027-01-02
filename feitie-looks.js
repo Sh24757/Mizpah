@@ -2,8 +2,8 @@
    先得一眼看出是闲材：脸、眼睛、高马尾和橙色发带都是她自己的（hair.js），别改轮廓。
    加的：黛青驿差短褂、信纸色交领、腰上一叠封了火漆的密信；两把短刀换成拆信的薄刃，长短照旧。
    限定：遁地换成折起来的信使（斗篷合上），焚卷换成烧帖（信纸烧起来）。残血信散了、褂子撕口，补回来重新封上。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798876846";
-import { xiancaiHair, ribbonBow } from "./hair.js?v=1798876846";
+import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798912574";
+import { xiancaiHair, ribbonBow } from "./hair.js?v=1798912574";
 
 const PI = Math.PI, sin = Math.sin;
 const COAT = "#2f7d86", COATD = "#1d555c", PAPER = "#f6efd8", WAX = "#d4453a", INK = "#1a2428", TEAL = "#3d97a0";

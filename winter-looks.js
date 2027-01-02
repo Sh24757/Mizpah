@@ -1,12 +1,12 @@
 /* 冬天的皮肤（2026-12-28，站长：「先搞皮肤比较不错」）。骨架、动作、判定都不动，只换样子；画法和 rig-looks.js 一样，坐标见那边最上面。
    这里是喜灵的「糖霜」，登记名 xiling-winter，皮肤代号 winter（skins.js 的 SKIN_INFO）。2027-01-02 升成限定：什么时候换成姜饼人（F = 1）、雪人（F = 2），记在 winter-candy-fx.js；新加的画法在 winter-candy.js；闲材的「雪兔」在 winter-hare.js。糖拐杖、铃铛画在 xiling.js（th = "winter"），手里的、插在地上的、丢出去的都跟着换。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798876846";
-import { caneShape } from "./xiling.js?v=1798876846";
-import { driftFx, gift, sweet, RAGW } from "./winter-fx.js?v=1798876846";
-import { ballOf } from "./classic.js?v=1798876846";
-import { GINGER, SNOWY, CANDYC, cookieBody, cookieHip, cookieHead, snowball, snowLow, snowMid, snowHead, topHat, twigHand, stripes, bubble, gumFace, sackBack, sackFront, hole, patch, icicles, plaster, surprise, fairy } from "./winter-candy.js?v=1798876846";
-import { jack, POPPED, SNEEZE } from "./winter-candy-fx.js?v=1798876846";
-import { upright } from "./limited.js?v=1798876846";
+import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, SHADE } from "./rig-looks.js?v=1798912574";
+import { caneShape } from "./xiling.js?v=1798912574";
+import { driftFx, gift, sweet, RAGW } from "./winter-fx.js?v=1798912574";
+import { ballOf } from "./classic.js?v=1798912574";
+import { GINGER, SNOWY, CANDYC, cookieBody, cookieHip, cookieHead, snowball, snowLow, snowMid, snowHead, topHat, twigHand, stripes, bubble, gumFace, sackBack, sackFront, hole, patch, icicles, plaster, surprise, fairy } from "./winter-candy.js?v=1798912574";
+import { jack, POPPED, SNEEZE } from "./winter-candy-fx.js?v=1798912574";
+import { upright } from "./limited.js?v=1798912574";
 
 const path = (() => { const m = new Map(); return (d) => { let p = m.get(d); if (!p) m.set(d, p = new Path2D(d)); return p; }; })();
 function rags(g, x, y, w, h, z) {

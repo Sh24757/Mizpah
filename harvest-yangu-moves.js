@@ -5,7 +5,7 @@
    出手、闪避、挨打的时候马上停；安稳 0.7 秒再开始。对手走到 190 以内就不做，260 以内不坐下。
    别弄混的（这些有别的意思，小动作一概不碰）：蓑衣多黄 = 怒气；草尖、麦芒烧着 = 满了；脚边一圈低着头的黄麦子 = 正在忍；稻草人和散开飞走的麻雀 = 刚闪避过；刀背上飘起的金点 = 大招好了。
    所以：这里的麻雀又圆又胖，脖子上系着红布条，只围着他转；麦苗是绿的、只有脚踝高，不发光；种子往脚跟前撒，不往对手那边飞；试刀口那一下的反光是白的。 */
-import { ear, straw, shine, pic, grains, rnd, CLOTH } from "./harvest-yangu-fx.js?v=1798876846";
+import { ear, straw, shine, pic, grains, rnd, CLOTH } from "./harvest-yangu-fx.js?v=1798912574";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), bump = (t, a, b, c, d) => smooth(seg(t, a, b)) * (1 - smooth(seg(t, c, d)));
 const fade = (g, a, f) => { if (a <= 0.01) return; const A = g.globalAlpha; g.globalAlpha = A * min(1, a); f(); g.globalAlpha = A; };
 const DARK = "#3a2415", HULL = "#7a4a14";

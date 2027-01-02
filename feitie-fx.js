@@ -2,8 +2,8 @@
    形态：遁地、钻出来换成信使；焚卷后果断那几秒换成烧帖。
    两套走路：贴墙小步、回头看；第二套信纸铺开当滑板，跑起来信拽着人。
    跳：一封信折成纸鹤把人托上去；第二跳纸鹤再扇一下。 */
-import { sfx } from "./sfx.js?v=1798876846";
-import { newLife, life, runActs, swirl, dangle, tiptoe, startle, stride } from "./limited.js?v=1798876846";
+import { sfx } from "./sfx.js?v=1798912574";
+import { newLife, life, runActs, swirl, dangle, tiptoe, startle, stride } from "./limited.js?v=1798912574";
 
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, abs = Math.abs, min = Math.min, max = Math.max;
 const clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, smooth = (k) => k * k * (3 - 2 * k), out = (k) => 1 - (1 - k) * (1 - k);

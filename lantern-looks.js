@@ -3,8 +3,8 @@
    银白的头发用灯芯绳束着，发梢烧焦了一截，尖上还红着。腰上挂一盏纸灯：存着第二条命就亮，用掉了就灭。细剑是一根灯芯，尖上一直有一小朵火。
    残血（a.wear 0~1，说明在 lantern-fx.js）：银白的头发越烧越短，衣摆焦了一截、一线火往上爬，剑上白的那段灯芯烧黑了，尖上的火越来越小，脸上蹭了灰。
    原来的蓝长衣、浅色围巾一样都不留。这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 lantern-fx.js，拿法在 holds.js 的 "weijie-wick"。 */
-import { addLooks, fill, line, dot, shaded, strand, skirt, face, cap } from "./rig-looks.js?v=1798876846";
-import { drawLantern, glow, flame, WICK } from "./lantern-fx.js?v=1798876846";
+import { addLooks, fill, line, dot, shaded, strand, skirt, face, cap } from "./rig-looks.js?v=1798912574";
+import { drawLantern, glow, flame, WICK } from "./lantern-fx.js?v=1798912574";
 
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
 const N = WICK.coal, G = WICK.gold, HAIR = ["#dfe3ee", "#ffffff", "#979db6"], BURN = "#2c2526";

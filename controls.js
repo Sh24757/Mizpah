@@ -1,11 +1,11 @@
-import { keysFor, keyName } from "./keybinds.js?v=1798876846";
-import { stickSens, cancelRange } from "./settings.js?v=1798876846";
-import { touchSet } from "./sync.js?v=1798876846";
-import { canDodgeAtk } from "./characters.js?v=1798876846";
+import { keysFor, keyName } from "./keybinds.js?v=1798912574";
+import { stickSens, cancelRange } from "./settings.js?v=1798912574";
+import { touchSet } from "./sync.js?v=1798912574";
+import { canDodgeAtk } from "./characters.js?v=1798912574";
 // 手机触屏操作：左边摇杆（左右移动，往上推跳，往下拉从平台跳下），右边 攻 / 闪 / 大招
 // 攻：点一下是普通攻击，按住不放就是重击（在游戏里处理）
-import { h } from "./util.js?v=1798876846";
-import { skinOf, allSkinsFor } from "./skins.js?v=1798876846";
+import { h } from "./util.js?v=1798912574";
+import { skinOf, allSkinsFor } from "./skins.js?v=1798912574";
 
 /* 大招按键有自己图案的皮肤（「限定」那一档）。画法在 ult-icons.js，用到才下载 */
 const ULT_PICS = new Set(["yuanxiao", "peddler", "shadow", "winter", "deer", "feitie"]);
@@ -13,7 +13,7 @@ function skinUlt(b, opts) {
   const c = opts.char; if (!c || !opts.skillPct || !allSkinsFor(c, true).some((k) => ULT_PICS.has(k))) return b;
   const cv = h("canvas", { class: "ult-pic" }), word = h("span", { class: "ult-word", text: b.firstChild.textContent }); b.firstChild.replaceWith(cv, word); let M = null, asked = false, seen = false; const t0 = performance.now();
   const tick = setInterval(() => { /* 暂停菜单里能换皮肤，所以每次都问一下现在穿的是哪款 */
-    if (!b.isConnected) { if (seen) clearInterval(tick); return; } seen = true; const k = skinOf(c), on = ULT_PICS.has(k); if (on && !asked) { asked = true; import("./ult-icons.js?v=1798876846").then((m) => { M = m; }).catch(() => { asked = false; }); }
+    if (!b.isConnected) { if (seen) clearInterval(tick); return; } seen = true; const k = skinOf(c), on = ULT_PICS.has(k); if (on && !asked) { asked = true; import("./ult-icons.js?v=1798912574").then((m) => { M = m; }).catch(() => { asked = false; }); }
     b.classList.toggle("skinned", !!(on && M && M.ultPic(cv, k, opts.skillPct() / 100, (performance.now() - t0) / 1000)));
   }, 66);
   return b;

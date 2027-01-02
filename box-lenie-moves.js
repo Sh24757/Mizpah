@@ -4,7 +4,7 @@
      走路：挺着胸迈大步，一只手拖着剑，剑尖在地上划一道蜡笔线，头盔一颠一颠。跑：头盔越滑越低，把眼睛挡住，伸着手摸着跑，再一把推上去；剑照样拖着，那道线跟着剑尖走。
    出手、闪避、挨打马上停，安稳 0.7 秒再开始。最近的对手不到 190 不做，不到 260 不打瞌睡。
    别弄混的：剑上的月亮 = 存了破魔斩；剑上的红叉 = 大招好了；脚下的黄圈 = 破魔斩还剩几秒。小动作画在剑上的是一颗小星星，靠近剑尖，一出手就没了。 */
-import { stroke, arcPts, part, bit, bits, fade, crayon, P2 } from "./box-lenie-fx.js?v=1798876846";
+import { stroke, arcPts, part, bit, bits, fade, crayon, P2 } from "./box-lenie-fx.js?v=1798912574";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 
 /* ---------- 站着的小动作 ----------
