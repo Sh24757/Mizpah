@@ -7,10 +7,11 @@
      闪避留下一个稻草人（戴着他以前那顶斗笠），惊起几只麻雀；二段跳踩一根扎着红布的房梁；跑过的地方冒麦苗。
    接法跟「极光」一样：怪和对手画之前叫 harvestBack，人画之前叫 harvestUnder，画完叫 harvestOver。都是看他的状态自己认出来的，录像、联机也就自动有；只有「打中」要在打中的地方叫一声 harvestHit。
    东西记在 o.harvest 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
-   R = { ult 止戈砍多远, rage() 怒气 0～100, cuts() 还剩几刀真伤, quiet() 是不是忍着, floor(x, y) 那里往下最近的地面 } */
+   R = { near() 最近的对手多远（小动作用）, ult 止戈砍多远, rage() 怒气 0～100, cuts() 还剩几刀真伤, quiet() 是不是忍着, floor(x, y) 那里往下最近的地面 } */
 import { trod } from "./belt-step.js?v=1798872440"; /* 忍斗里往里往外走，脚印也照走 */
-import { sfx } from "./sfx.js?v=1798872440";
+import { sfx } from "./sfx.js?v=1798872440"; import { harvestMoves, moves0, flockFx, MOVE_FX, MOVE_LOW, MOVE_TOP } from "./harvest-yangu-moves.js?v=1798872440"; /* 站着、走路、跑步的小动作 */
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), ex = (dt, t) => 1 - Math.exp(-dt / t), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
+export { rnd };
 export const INK = "#d8412a", CLOTH = "#e0522f", WOOD = ["#5a3820", "#a06a3a", "#d09a5c"];
 const HULL = "#7a4a14";
 
@@ -28,6 +29,7 @@ export function ear(g, x, y, a, z, p, edge = true) { const [A, B, H, W] = earPat
 /* ---------- 画一次存成图的 ---------- */
 const pics = new Map();
 function pic(key, w, h, z, draw) { let c = pics.get(key); if (!c) { c = document.createElement("canvas"); c.width = Math.ceil(w * z); c.height = Math.ceil(h * z); const g = c.getContext("2d"); g.scale(z, z); g.lineCap = g.lineJoin = "round"; draw(g, w, h); pics.set(key, c); } return c; }
+export { pic };
 const glow = (g, col, x, y, r, a = 1) => { if (a <= 0 || r <= 0.3) return; const A = g.globalAlpha; g.globalAlpha = A * min(1, a); g.drawImage(pic("g" + col, 48, 48, 1, (c) => { const G = c.createRadialGradient(24, 24, 0, 24, 24, 24); G.addColorStop(0, col); G.addColorStop(0.35, col + "88"); G.addColorStop(1, col + "00"); c.fillStyle = G; c.fillRect(0, 0, 48, 48); }), x - r, y - r, r * 2, r * 2); g.globalAlpha = A; };
 export { glow as shine };
 /* 一根麦子：根在图的下边正中间，高 80。v 两种弯法，t 0 刚黄 1 熟了 2 着火；head = 只要上半截（割下来的），stub = 只要麦茬 */
@@ -35,7 +37,7 @@ const stalk = (v, t) => pic("stalk" + v + t, 44, 92, 2, (g) => { const p = straw
 const topPic = (v, t) => pic("top" + v + t, 44, 60, 2, (g) => { g.drawImage(stalk(v, t), 0, 0, 88, 120, 0, 0, 44, 60); });
 const drawStalk = (g, v, t, x, y, h, r = 0, squash = 1) => { const z = h / 80; g.save(); g.translate(x, y); g.rotate(r); g.drawImage(stalk(v, t), -22 * z, -90 * z * squash, 44 * z, 92 * z * squash); g.restore(); };
 /* 麦粒：一头尖。L = [[x, y, 朝哪, 多大], …]，同色的一次画完 */
-const grains = (g, c, L) => { g.fillStyle = c; g.beginPath(); for (const [x, y, a, s] of L) { if (s < 0.3) continue; const X = cos(a) * s, Y = sin(a) * s; g.moveTo(x + X * 1.7, y + Y * 1.7); g.quadraticCurveTo(x - Y * 1.3, y + X * 1.3, x - X * 1.5, y - Y * 1.5); g.quadraticCurveTo(x + Y * 1.3, y - X * 1.3, x + X * 1.7, y + Y * 1.7); } g.fill(); };
+export const grains = (g, c, L) => { g.fillStyle = c; g.beginPath(); for (const [x, y, a, s] of L) { if (s < 0.3) continue; const X = cos(a) * s, Y = sin(a) * s; g.moveTo(x + X * 1.7, y + Y * 1.7); g.quadraticCurveTo(x - Y * 1.3, y + X * 1.3, x - X * 1.5, y - Y * 1.5); g.quadraticCurveTo(x + Y * 1.3, y - X * 1.3, x + X * 1.7, y + Y * 1.7); } g.fill(); };
 /* 一蓬麦粒往外飞再落下来：n 颗，t 过了几秒，v 多快，up 往上的劲，深色描边、金色、亮色 */
 function spray(g, s, n, t, v, up, dir, hot, z = 1) { const L = [[], []], E = []; for (let i = 0; i < n; i++) { const a = i * TAU / n + s, q = v * (0.35 + 0.65 * rnd(i, s)), x = cos(a) * 9 * z + (cos(a) * q + dir * v * 0.45) * t, y = sin(a) * 7 * z + (sin(a) * q * 0.8 - up * (0.5 + 0.6 * rnd(i, s + 1))) * t + 460 * t * t, r = 2.3 * z * (0.7 + 0.6 * rnd(i, s + 2)); E.push([x, y, a + t * 11, r + 0.9]); L[i % 3 ? 0 : 1].push([x, y, a + t * 11, r]); } grains(g, hot ? "#8a2410" : HULL, E); grains(g, hot ? "#ff9438" : "#f4b52e", L[0]); grains(g, "#fff0a8", L[1]); }
 
@@ -116,19 +118,19 @@ function ringFx(g, a, x, y, front) {
 /* 着火以后往上飘的火星 */
 function emberFx(g, a, x, y) { const h = a.hot; if (h < 0.05) return; for (let i = 0; i < 9; i++) { const u = (a.an * (0.9 + 0.4 * rnd(i, 1)) + i / 9) % 1, X = x + (rnd(i, Math.floor(a.an * (0.9 + 0.4 * rnd(i, 1)) + i / 9) + 2) - 0.5) * 50 + sin(a.an * 5 + i) * 4, Y = y - 4 - 88 * u; glow(g, i % 3 ? "#ff7a2c" : "#ffd060", X, Y, 7.5 * (1 - u) + 1, h * sin(PI * min(1, u + 0.12)) * 0.95); } }
 
-const DRAW = { hit: hitFx, scare: scareFx, birds: birdsFx, beam: beamFx, bits: bitsFx, field: fieldFx };
-const LOW = new Set(["scare", "beam", "bits"]);
+const DRAW = { hit: hitFx, scare: scareFx, birds: birdsFx, beam: beamFx, bits: bitsFx, field: fieldFx, ...MOVE_FX };
+const LOW = new Set(["sheaf", "scare", "beam", "bits", ...MOVE_LOW]), TOP = ["field", "birds", "hit", ...MOVE_TOP];
 
 function tick(o, R) {
-  let a = o.harvest; if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.harvest = { fx: [], row: [], n: 0, an: o.anim, st: o.st, ult: o.ultAt, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, walk: 0, q: 0, hot: 0, rage: 0 }; for (const v of [0, 1]) for (const t of [1, 2]) topPic(v, t); sunPic(1); sunPic(2); crowPic(); beamPic(); } /* 第一次、录像拖了进度条：从头记。大招用的图先画好，放的时候不顿一下 */
-  const dt = clamp(o.anim - a.an, 0, 0.1), say = (k) => (o.fx && o.fx.parts ? sfx.from(o) : sfx).harvest(k), add = (k, T, q) => a.fx.push({ k, T, t: 0, x: o.x, y: o.y, f: o.face || 1, s: a.n++ % 9, ...q }); a.an = o.anim; for (const q of a.fx) q.t += dt; for (const q of a.row) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T); a.row = a.row.filter((q) => q.t < 1.3);
+  let a = o.harvest; if (!a || o.anim < a.an - 0.01 || o.anim > a.an + 1) { a = o.harvest = { fx: [], row: [], n: 0, an: o.anim, st: o.st, ult: o.ultAt, ground: o.ground, jumps: o.jumps | 0, x: o.x, y: o.y, walk: 0, q: 0, hot: 0, rage: 0, ...moves0(o.anim) }; for (const v of [0, 1]) for (const t of [1, 2]) topPic(v, t); sunPic(1); sunPic(2); crowPic(); beamPic(); } /* 第一次、录像拖了进度条：从头记。大招用的图先画好，放的时候不顿一下 */
+  const dt = clamp(o.anim - a.an, 0, 0.1), say = (k) => (o.fx && o.fx.parts ? sfx.from(o) : sfx).harvest(k), add = (k, T, q) => { const v = { k, T, t: 0, x: o.x, y: o.y, gy: o.y, f: o.face || 1, s: a.n++ % 9, ...q }; a.fx.push(v); return v; }; a.an = o.anim; for (const q of a.fx) q.t += dt; for (const q of a.row) q.t += dt; a.fx = a.fx.filter((q) => q.t < q.T); a.row = a.row.filter((q) => q.t < 1.3);
   const down = o.st === "ko" || o.st === "dead" || o.hp <= 0, cuts = down ? 0 : R.cuts(); a.hot += ((cuts > 0 ? 1 : 0) - a.hot) * ex(dt, 0.08); if (a.hot < 0.01) a.hot = 0; a.q += ((down || !o.ground || o.st === "dodge" ? 0 : cuts > 0 ? 1 : R.quiet() && (o.st === "idle" || o.st === "hurt") ? 1 : 0) - a.q) * ex(dt, 0.12);
   if (cuts > 0 && !a.cuts) { add("bits", 0.5, { y: o.y - 46, up: 1, n: 14, r: 52 }); say("fire"); } a.cuts = cuts; if (o.ultAt === a.ult) a.rage = R.rage(); /* 止戈砍出去怒气就回满了：记着放之前有多少 */
   if (o.st !== a.st) { if (o.st === "dodge") { if (o.ground) add("scare", 0.95); add("birds", 0.95, { n: 3 }); say("birds"); } else if (o.st === "hurt") add("bits", 0.42, { y: o.y - 48, up: 1, n: 10, r: 40 }); a.st = o.st; }
   if (o.ultAt !== a.ult) { const nu = o.ultAt != null && (a.ult == null || abs(o.ultAt - a.ult) > 0.25) && o.anim - o.ultAt < 0.3; a.ult = o.ultAt; if (nu) { a.fx = a.fx.filter((q) => q.k !== "field"); add("field", FIELD_T + 0.3, { R: R.ult, pow: clamp(a.rage / 100, 0, 1), y: R.floor ? R.floor(o.x, o.y) : o.y }); } } /* 录像、联机里 ultAt 每次收到都差一点点：差得远才算又放了一次 */
   const F = a.fx.find((q) => q.k === "field"); if (F && F.cut == null && o.st === "attack" && o.move === "judge") { F.x = o.x; F.f = o.face || 1; if (o.M && o.t >= o.M.a0) { F.cut = F.t; add("birds", 1.25, { n: 5, t: -0.1, x: F.x + F.f * F.R * 0.72, w: F.R * 0.5, y: F.y - 6 }); } }
   const j = o.jumps | 0; if (j > a.jumps && j > 1 && !o.ground) { add("beam", 0.55); say("beam"); } else if (o.ground !== a.ground && o.st !== "dodge" && o.st !== "land") add("bits", 0.34); a.jumps = j; a.ground = o.ground;
-  const dx = abs(o.x - a.x); if (o.ground && dx < 40 && (o.st === "run" || o.st === "dodge")) { a.walk += trod(o, a, dx); if (a.walk > 30) { a.walk = 0; a.row.push({ x: o.x - 5 * (o.face || 1), y: o.y, t: 0, s: a.n++ }); if (a.row.length > 26) a.row.shift(); } } a.x = o.x; a.y = o.y; return a;
+  const dx = abs(o.x - a.x); if (o.ground && dx < 40 && (o.st === "run" || o.st === "dodge")) { a.walk += trod(o, a, dx); if (a.slow && o.st === "run") a.walk = 0; /* 走路的麦苗是撒种子撒出来的 */ if (a.walk > 30) { a.walk = 0; a.row.push({ x: o.x - 5 * (o.face || 1), y: o.y, t: 0, s: a.n++ }); if (a.row.length > 26) a.row.shift(); } } harvestMoves(o, a, R.near ? R.near() : 9999, cuts > 0, dt, down, add, say); if (o.rig) o.rig.har = a; a.x = o.x; a.y = o.y; return a;
 }
 const show = (g, q, cam, front) => { g.save(); DRAW[q.k](g, cam ? { ...q, x: q.x - cam } : q, clamp(q.t / q.T, 0, 1), front); g.restore(); };
 /* 怪和对手都没画的时候先画：落日、后面那排高的麦子。不挡人 */
@@ -136,7 +138,7 @@ export function harvestBack(g, o, cam, R) { const a = tick(o, R); for (const q o
 /* 人画之前 */
 export function harvestUnder(g, o, cam) {
   const a = o.harvest; if (!a) return; g.save(); for (const q of a.row) { const k = q.t / 1.3, z = (0.5 + 0.3 * rnd(q.s, 3)) * out(min(1, k * 5)); g.globalAlpha = 1 - clamp((k - 0.6) / 0.4, 0, 1); g.drawImage(sproutPic(), q.x - cam - 12 * z, q.y + 2 - 21 * z, 24 * z, 22 * z); } g.restore();
-  for (const q of a.fx) if (LOW.has(q.k)) show(g, q, cam); ringFx(g, a, o.x - cam, o.y, false); if (a.hot > 0) glow(g, "#ff6a2c", o.x - cam, o.y - 40, 62, a.hot * 0.42);
+  for (const q of a.fx) if (LOW.has(q.k)) show(g, q, cam); flockFx(g, a, cam); ringFx(g, a, o.x - cam, o.y, false); if (a.hot > 0) glow(g, "#ff6a2c", o.x - cam, o.y - 40, 62, a.hot * 0.42);
 }
 /* 人画完以后 */
-export function harvestOver(g, o, cam) { const a = o.harvest; if (!a) return; ringFx(g, a, o.x - cam, o.y, true); emberFx(g, a, o.x - cam, o.y); for (const k of ["field", "birds", "hit"]) for (const q of a.fx) if (q.k === k) show(g, q, cam, true); }
+export function harvestOver(g, o, cam) { const a = o.harvest; if (!a) return; ringFx(g, a, o.x - cam, o.y, true); emberFx(g, a, o.x - cam, o.y); for (const k of TOP) for (const q of a.fx) if (q.k === k) show(g, q, cam, true); }
