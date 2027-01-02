@@ -31,7 +31,7 @@ export const SKIN_INFO = {
   aurora: { name: "极光", tag: "冬日", desc: () => "大号羽绒服，护目镜推在乱头发上，围巾是一截极光，剑是一整块透光的冰。挥剑挂出一片光，打中像冰面裂开。跑起来脚下结冰，二段跳踩一块浮冰。破魔是满天极光；在空中放，极光往四面八方射出去。" },
   deer: { name: "鹿铃", nick: "驯鹿", tag: "冬日", zoom: 0.8, side: 34, /* 预览图拉远一点、往旁边挪一点，鹿才放得下 */ desc: () => "麂皮短大衣，两条麻花辫，发箍上一对小鹿角，手里牵着一头红鼻子驯鹿。平时它跟在身后，红鼻子照着路；风势满了，它跑到前面拉着藤希滑雪。站久了，藤希会喂它胡萝卜、跺着脚搓手、团个雪球让它顶在鼻子上、抱着它蹭蹭脸。走路有两套：踩着厚雪一脚高一脚低，或者坐上雪橇吹骨笛，推快了就抓紧缰绳飞跑。跳起来，鹿拉着雪橇飞上天，第二跳踩碎一颗大星星，再蹿高一截。鞭子换成一串松枝铃铛。重击追云时，藤希裹上熊皮变成小白熊，鹿的角结成冰，低头顶着人跑；大招乘风时变成鹿神，鹿也成了白鹿，一群光鹿从身后跑过。残血时断了一只小鹿角，鹿头上缠着绷带，补回血就扎上红布条、缝上格子布；首领来了，藤希套上一棵小松树装树，鹿把头扎进雪堆；一夜打光了，两个靠在一起吹笛子，天上飘起极光。" },
   lamb: { name: "暖绒", nick: "小绵羊", tag: "羊年", zoom: 0.88, side: 12, desc: () => "羊毛卷大衣，羊毛帽子上一对小弯角，脖子挂着小铃铛，披一条织着小羊的毯子。针换成大毛衣针，拖一根红毛线，扎中的地方炸开一团羊毛。闪避团成羊毛球滚过去，二段跳踩着小绵羊弹起来。补丁是一块块织出来的；大招一群小绵羊蹦出来，织好一条大毯子裹上身。" },
-  harvest: { name: "丰年", nick: "麦子", tag: "岩谷专属", zoom: 0.86, desc: () => "放下刀以后的岩谷：麦穗编的王冠，稻草蓑衣当王袍，那把戏刃打弯了，成了割麦子的镰刀。怒气越多蓑衣越黄，满了草尖烧起来。戏刃先弹一道墨线，刀照着线走；止戈是落日底下一整片麦子，一刀割倒。闪避留个稻草人，惊起几只麻雀。" },
+  harvest: { name: "丰年", nick: "麦子", tag: "岩谷专属", zoom: 0.86, desc: () => "放下刀以后的岩谷：麦穗编的王冠，稻草蓑衣当王袍，那把戏刃打弯了，成了割麦子的镰刀。怒气越多蓑衣越黄，满了草尖烧起来。戏刃先弹一道墨线，刀照着线走；止戈是落日底下一整片麦子，一刀割倒。闪避留个稻草人，惊起几只麻雀。站久了，岩谷会磨磨镰刀，拿拇指试试刀口；搓一把麦穗，吹掉壳，倒进嘴里嚼；几只系红布条的胖麻雀老来偷吃麦冠，赶走了过会儿又回来；再站下去就靠着一捆麦子坐下，把麦冠往下一拉，盖住眼睛打盹。走路时镰刀扛在肩上，一把一把撒种子，走过的地方冒麦苗；跑起来蓑衣往下掉麦粒，麻雀追在后面抢。" },
   firework: { name: "烟花", nick: "跨年", tag: "元旦", zoom: 0.86, desc: () => "跨年夜的未结：夜空色长衣绣着一朵朵烟花，大红围巾，背上插着三支烟花，细剑换成一根噼里啪啦的仙女棒。普攻一刀三响，红、金、蓝各炸一朵。第二条命就是跨年：存下时身后亮起一面钟，停在差一分零点；倒下那一刻零点到了，他在满天烟花里站起来。强化时脚边喷泉、身后接连放花。闪避骑着一支烟花窜出去。" },
   wick: { name: "灯芯", tag: "灯火", zoom: 0.9, desc: () => "守夜的未结：炭色夜行衣，下摆像烧着的纸边，银白头发的发梢烧焦了一截，腰上挂一盏纸灯。细剑是一根灯芯，尖上一直有一小朵火，普攻一刀三道火舌，打中烫出一个没合上的圈。血越少烧得越短：剑尖的火越来越小，衣摆一截一截往上烧。存下第二条命，五盏灯从身后升起来，留一盏停在头顶；被打死那一下灯灭了，四周一暗，火又着起来，背后亮起一盏大灯。强化时几盏灯绕着转。闪避一路留下小灯，二段跳踩着一盏灯。" },
   bloom: { name: "花开", tag: "野花", zoom: 0.88, desc: () => "一副在长夜里站了太久的盔甲，铁上生了青苔，缝里长出藤和野花。血越少，身上的花开得越多。重剑划过是一道花瓣，打中盖一朵花；重击三下三种花，三下全中，花串成一圈护在身边，盾剩多少花剩几朵。静默之誓时身后开一朵大花，花瓣一片片落完，誓言就到时候了；劈下去的地方，地里长出一排花。站着不动，脚边会慢慢长出花草。" },
@@ -62,8 +62,8 @@ export const SKIN_INFO = {
 export const TIERS = { limited: { name: "限定", col: "#ff8d7a" }, prized: { name: "藏品", col: "#f3d27a" }, rare: { name: "稀有", col: "#8fb8f2" }, fine: { name: "精良", col: "#8fd6a8" }, plain: { name: "普通", col: "#b9b3d0" } };
 const SKIN_TIER = {
   yuanxiao: "limited", peddler: "limited", shadow: "limited", winter: "limited", deer: "limited",
-  koi: "prized", star: "prized", lava: "prized", kite: "prized",
-  bloom: "rare", thief: "rare", harvest: "rare", voyage: "rare", parade: "rare", ram: "rare", lamb: "rare", aurora: "rare", firework: "rare", wick: "rare",
+  koi: "prized", star: "prized", lava: "prized", kite: "prized", harvest: "prized",
+  bloom: "rare", thief: "rare", voyage: "rare", parade: "rare", ram: "rare", lamb: "rare", aurora: "rare", firework: "rare", wick: "rare",
   hare: "fine",
   pixel: "plain", smooth: "plain", classic: "plain"
 };
@@ -134,7 +134,7 @@ export function allSkinsFor(c, all) {
   if (c?.id === "selians") choices.push("bloom"); /* 「花开」：样子在 bloom-selians.js，特效在 bloom-selians-fx.js */
   if (c?.id === "chenluo") choices.push("thief"); /* 「怪盗」：样子在 thief-chenluo.js，特效在 thief-chenluo-fx.js */
   if (c?.id === "kairi") choices.push("parade"); /* 元旦的「拜年队」：样子在 newyear-kairi.js，分灵和特效在 newyear-kairi-fx.js */
-  if (c?.id === "yangu") choices.push("harvest"); /* 「丰年」：样子在 harvest-yangu.js，特效在 harvest-yangu-fx.js */
+  if (c?.id === "yangu") choices.push("harvest"); /* 「丰年」：样子在 harvest-yangu.js，特效在 harvest-yangu-fx.js，小动作在 harvest-yangu-moves.js */
   if (c && (canUseFrameSkin || all) && ANIM[c.id]) choices.push("anim");
   if (c && ART[c.id + "3d"]) choices.push("art3d");
   if (c && ART[c.id]) choices.push("art");

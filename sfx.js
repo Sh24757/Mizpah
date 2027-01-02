@@ -212,7 +212,7 @@ function wool(k) {
   else if (k === "tear") { for (let i = 0; i < 7; i++) tick(i * 0.028, 0.06, 1900 - i * 130); poof(0.26, 0.02, 0.22); tn({ at: 0.04, dur: 0.3, f: 620, f1: 240, type: "triangle", vol: 0.05 }); }
   else baa(rnd(540, 620), 0.05);
 }
-/* 「丰年」：hit 割断一把麦秆、麦粒撒开，thump 重的，ink 墨线「嘣」地一弹，birds 麻雀扑棱翅膀叫几声，beam 踩在房梁上，fire 麦芒烧起来 */
+/* 「丰年」：hit 割断一把麦秆、麦粒撒开，thump 重的，ink 墨线「嘣」地一弹，birds 麻雀扑棱翅膀叫几声，beam 踩在房梁上，fire 麦芒烧起来；后面是小动作 */
 function harvest(k) {
   const patter = (n, at, len, v) => { for (let i = 0; i < n; i++) nz({ at: at + rnd(0, len), dur: 0.013, f: rnd(2600, 5000), q: 2.8, vol: v * rnd(0.5, 1.1), a: 0.001 }); }, cut = (v) => nz({ dur: 0.075, f: 5200, f1: 2100, q: 0.8, vol: v, a: 0.002 });
   if (k === "hit") { cut(0.13); patter(6, 0.02, 0.16, 0.075); }
@@ -220,6 +220,30 @@ function harvest(k) {
   else if (k === "ink") { tn({ dur: 0.2, f: 392, f1: 370, type: "triangle", vol: 0.1, a: 0.001, vib: [34, 16] }); tn({ dur: 0.08, f: 1175, f1: 1100, vol: 0.03, a: 0.001 }); cut(0.12); nz({ at: 0.01, dur: 0.05, f: 900, q: 1.2, vol: 0.12, a: 0.001 }); }
   else if (k === "birds") { for (let i = 0; i < 7; i++) nz({ at: 0.02 + i * 0.042, dur: 0.028, f: 900, f1: 500, q: 0.9, vol: 0.07 * (1 - i * 0.1), a: 0.006 }); for (const [at, f] of [[0.05, 3500], [0.13, 4100], [0.27, 3700]]) tn({ at, dur: 0.05, f, f1: f * 0.8, vol: 0.017, a: 0.004 }); }
   else if (k === "beam") { tn({ dur: 0.08, f: 330, f1: 190, type: "triangle", vol: 0.13, a: 0.001 }); nz({ dur: 0.03, f: 1500, q: 1.4, vol: 0.09, a: 0.001 }); }
+  /* 小动作，都很轻（harvest-yangu-moves.js） */
+  else if (k === "whet0" || k === "whet1") { const u = k === "whet1" ? 1.12 : 1; nz({ dur: 0.24, f: 3100 * u, f1: 5200 * u, q: 1.8, vol: 0.055, a: 0.05 }); tn({ dur: 0.2, f: 2350 * u, f1: 2900 * u, type: "triangle", vol: 0.007, a: 0.05 }); } /* 石头擦着刀口，「嚯」一声往上 */
+  else if (k === "ting") { tn({ dur: 0.7, f: 3136, vol: 0.022, a: 0.001 }); tn({ dur: 0.4, f: 4730, vol: 0.009, a: 0.001 }); }
+  else if (k === "pluck") { nz({ dur: 0.03, f: 2600, q: 1.5, vol: 0.05, a: 0.001 }); tn({ dur: 0.04, f: 520, f1: 760, type: "triangle", vol: 0.025, a: 0.002 }); }
+  else if (k === "rub") { nz({ dur: 0.11, f: 1500, f1: 2300, q: 0.8, vol: 0.045, a: 0.03 }); patter(2, 0.02, 0.07, 0.02); }
+  else if (k === "blow") nz({ dur: 0.45, f: 1700, f1: 950, q: 0.5, vol: 0.045, a: 0.08 });
+  else if (k === "pop") patter(4, 0, 0.08, 0.035);
+  else if (k === "munch") { nz({ dur: 0.045, f: 1150, f1: 650, q: 0.9, vol: 0.05, a: 0.004 }); nz({ at: 0.03, dur: 0.02, f: 3000, q: 2, vol: 0.018, a: 0.001 }); }
+  else if (k === "gulp") tn({ dur: 0.11, f: 190, f1: 320, vol: 0.05, a: 0.01 });
+  else if (k === "flap") for (let i = 0; i < 6; i++) nz({ at: i * 0.05, dur: 0.028, f: 950, f1: 550, q: 0.9, vol: 0.034 * (1 - i * 0.11), a: 0.007 });
+  else if (k === "chirp") for (const [at, f] of [[0, 3300], [0.1, 3900]]) tn({ at, dur: 0.055, f, f1: f * 0.78, vol: 0.016, a: 0.004 });
+  else if (k === "peck") nz({ dur: 0.016, f: 2400, q: 2.4, vol: 0.04, a: 0.001 });
+  else if (k === "swish") nz({ dur: 0.2, f: 1100, f1: 2600, q: 0.7, vol: 0.045, a: 0.07 });
+  else if (k === "sigh") { nz({ dur: 0.5, f: 900, f1: 420, q: 0.5, vol: 0.035, a: 0.1 }); tn({ dur: 0.34, f: 175, f1: 120, type: "triangle", vol: 0.016, a: 0.08 }); }
+  else if (k === "snore") { nz({ dur: 0.75, f: 260, f1: 420, q: 1.1, vol: 0.05, a: 0.32 }); nz({ at: 0.95, dur: 0.6, f: 1400, f1: 800, q: 0.6, vol: 0.016, a: 0.15 }); }
+  else if (k === "bubble") { tn({ dur: 0.04, f: 900, f1: 1700, vol: 0.035, a: 0.001 }); nz({ dur: 0.02, f: 3600, q: 1, vol: 0.03, a: 0.001 }); }
+  else if (k === "yawn") { tn({ dur: 0.7, f: 150, f1: 205, type: "triangle", vol: 0.02, a: 0.2, vib: [5, 4] }); nz({ dur: 0.8, f: 700, f1: 420, q: 0.6, vol: 0.03, a: 0.25 }); }
+  else if (k === "sheaf") { nz({ dur: 0.13, f: 360, f1: 180, type: "lowpass", vol: 0.13, a: 0.003 }); patter(7, 0, 0.16, 0.035); }
+  else if (k === "sit") { tn({ dur: 0.12, f: 110, f1: 60, vol: 0.06, a: 0.002 }); patter(6, 0, 0.14, 0.03); }
+  else if (k === "tug") patter(5, 0, 0.16, 0.03);
+  else if (k === "plant") { tn({ dur: 0.13, f: 130, f1: 60, vol: 0.08, a: 0.002 }); nz({ dur: 0.03, f: 900, q: 1.4, vol: 0.05, a: 0.001 }); }
+  else if (k === "sow") { nz({ dur: 0.12, f: 1500, f1: 2400, q: 0.7, vol: 0.026, a: 0.04 }); patter(5, 0.26, 0.14, 0.022); }
+  else if (/^foot/.test(k)) { nz({ dur: 0.05, f: 400, f1: 250, type: "lowpass", vol: 0.05, a: 0.004 }); if (k[4] === "1") patter(2, 0.02, 0.05, 0.012); }
+  else if (/^step/.test(k)) { nz({ dur: 0.06, f: 500, f1: 260, type: "lowpass", vol: 0.07, a: 0.003 }); patter(3, 0, 0.09, 0.018); }
   else { nz({ dur: 0.42, f: 420, f1: 1700, type: "lowpass", vol: 0.2, a: 0.09 }); patter(9, 0.08, 0.4, 0.09); }
 }
 /* 「拜年队」：slap 斗方「啪」贴上去、ding 分灵打中的小镲、drum 号令的大鼓、carpet 红毯铺开、hop 踩小鼓、crown 称王：一通锣鼓，上面一句唢呐 */

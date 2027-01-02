@@ -19,6 +19,7 @@ const SH0 = { act: null, poseT: 0, L: { form: 0, big: 0, led: 0, run: 1, step: 0
 const STAR0 = { run: 1, step: 0, sit: 0, pull: 0, act: null }; /* 「追星」：同上 */
 const KITE0 = { run: 1, step: 0, sit: 0, high: 0, act: null }; /* 「纸鸢」：同上 */
 const LAVA0 = { run: 1, step: 0, sit: 0, act: null }; /* 「熔岩」：同上 */
+const HAR0 = { run: 1, step: 0, sit: 0, act: null }; /* 「丰年」：同上 */
 const KOI0 = { run: 1, step: 0, sit: 0, hush: 0, act: null }; /* 「锦鲤」：还没开始记的时候 */
 const ez = (k) => k * k * (3 - 2 * k), PDL = { form: 0, big: 0, led: 0, hang: 0 }, PD0 = { carry: 0, run: 1, step: 0, sit: 0, bend: 0, act: null, L: PDL }; /* 「货郎」：还没开始记的时候、出招起手收手的时候（拿着秤杆的架势） */
 const HOLD = {
@@ -250,10 +251,12 @@ const HOLD = {
     run: (m) => { const y = m.kite || KITE0, r = y.run, s = Math.sin(y.step), b = Math.abs(s), mix = (a, c) => a + (c - a) * r, lean = mix(3, 17); if (m.kite) y.lean = lean * RAD; return { hand: [mix(13, 9), mix(-42 + b * 1.2, -48 + s)], w: mix(-130 - b * 3, -152 + s * 2 + 10 * y.high), dash: -20, tail: mix(31, 22), behind: true, off: [mix(17 + s * 1.5, 13 + s * 9), mix(-33 - b * 1.2, -41)], lean }; },
     jump: (m) => { if (m.kite) m.kite.lean = -3 * RAD; return { hand: [5, -69], w: -112 - m.up * 8, tail: 24, behind: true, off: [-17, -45 + m.up * 3], lean: -3, tuck: 0.55 }; }
   },
-  /* 岩谷的「丰年」：刀换成了长柄镰刀。收工歇一歇的样子：柄拄在身前，另一只手叉着腰；跑起来镰刀扛在肩上；跳起来抡过头顶。tail0：没单独写的时候手后面露多长一截柄 */
+  /* 岩谷的「丰年」：刀换成了长柄镰刀。收工歇一歇的样子：柄拄在身前，另一只手叉着腰；走、跑镰刀都扛在肩上，走路时后手撒种子；跳起来抡过头顶。小动作要用前手的时候，镰刀先放好（plant）：横在腰上、插在身后，或者还在原地、后手扶着。m.har 是 harvest-yangu-fx.js 每帧记的（harvest-yangu-moves.js）。tail0：没单独写的时候手后面露多长一截柄 */
   "yangu-harvest": {
-    idle: (m) => ({ hand: [19, -40], w: -87 + wob(m, 0.8, 1.5), off: [-14, -35], tail: 38, tail0: 17, pin: true, lean: 1 + wob(m, 1, 1.5), leg: 0.4 }),
-    run: (m) => ({ hand: [14, -43 + m.sn], w: -152 + m.sn * 4, off: [-13 - m.sn * 9, -36], tail: 17, tail0: 17, lean: 15 }),
+    idle: (m) => { const y = m.har || HAR0, c = y.act, s = ez(y.sit), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], e = c ? ez(c.w) : 0, l0 = 1 + wob(m, 1, 1.5), lean = c ? l0 + (c.lean - l0) * e : l0, H = [19, -40], off = c ? mix([-14, -35], c.off, e) : [-14, -35], q = { hand: H, w: -87 + wob(m, 0.8, 1.5), off, tail: 38, tail0: 17, pin: true, lean, leg: 0.4 * (1 - s) }; if (s > 0) q.y = 19 * s; if (m.har) y.lean = lean * RAD; if (!c) return q;
+      const lap = c.hold === "lap", at = c.hold === "front" ? H : lap ? [-11, -36] : [-17, -41], u = ez(Math.min(1, c.w * 2)), v = ez(Math.max(0, c.w * 2 - 1)); if (lap) { q.w += (-5 - q.w) * u; q.slide = 16 * u; q.tail = 38 - 24 * u; } else if (c.hold === "back") { q.w += (-99 - q.w) * u; q.tail = 38 + 2 * u; q.behind = u > 0.5; }
+      q.hand = mix(H, at, u); if (!lap && at !== H) q.hand[1] -= 7 * Math.sin(Math.PI * u); if (v > 0) { q.plant = at; q.hand = mix(at, c.hand, v); } return q; },
+    run: (m) => { const y = m.har || HAR0, r = y.run, s = Math.sin(y.step), b = Math.abs(s), mix = (a, c) => a + (c - a) * r, lean = mix(3, 15), sow = y.sow ? y.sow(y.step) : [14, -40]; if (m.har) y.lean = lean * RAD; return { hand: [mix(13, 14), mix(-44 + b * 1.2, -43 + s)], w: mix(-146 - b * 3, -152 + s * 4), off: [mix(sow[0], -13 - s * 9), mix(sow[1] - b, -36)], tail: 17, tail0: 17, lean }; },
     jump: (m) => ({ hand: [5, -71], w: -128 - m.up * 14, two: true, grip: 11, tail: 17, tail0: 17, lean: -5, tuck: 0.5 })
   },
   /* 梅墨：大笔竖着提在身前，另一只手拢在腰边，站得很直。跑起来把笔夹在胳膊底下、笔头朝后，跳起来提笔要写 */
@@ -401,7 +404,7 @@ export function holdOf(ch, st, o) {
   const air = o.ground === false && !cl, d = st === "dodge" ? o.dash : null, name0 = cl ? "cloud" : d ? d.up ? "jump" : "run" : H[st] ? air ? "jump" : st : ALSO[st]; if (!name0) return null; /* 从台子边上走下去、挂在梯子上：脚下没东西，拄着的、拖着的都收起来 */
   const an = o.anim || 0, mem = o.mem, run = !d && name0 === "run", back = run && (o.vx || 0) < -20, ph = d ? 0 : o.phase ?? an * 14, name = back ? "idle" : name0; /* 倒着走：武器还是端在身前 */
   const m = { b: Math.sin(an * 3), an, ph, sn: Math.sin(ph), guard: !!o.guard, bare: !!o.bare, up: d ? 0 : Math.max(-1, Math.min(1, -(o.vy || 0) / 500)) };
-  if (cl) m.c = cl; if (mem && mem.yx) m.yx = mem.yx; /* 「元宵」的小动作 */ if (mem && mem.cd) m.cd = mem.cd; /* 「糖霜」的 */ if (mem && mem.dr) m.dr = mem.dr; /* 「鹿铃」的 */ if (mem && mem.sh) m.sh = mem.sh; /* 「皮影戏」的 */ if (mem && mem.pd) m.pd = mem.pd; /* 「货郎」的 */ if (mem && mem.koi) m.koi = mem.koi; /* 「锦鲤」的 */ if (mem && mem.star) m.star = mem.star; /* 「追星」的 */ if (mem && mem.lava) m.lava = mem.lava; /* 「熔岩」的 */ if (mem && mem.kite) m.kite = mem.kite; /* 「纸鸢」的 */
+  if (cl) m.c = cl; if (mem && mem.yx) m.yx = mem.yx; /* 「元宵」的小动作 */ if (mem && mem.cd) m.cd = mem.cd; /* 「糖霜」的 */ if (mem && mem.dr) m.dr = mem.dr; /* 「鹿铃」的 */ if (mem && mem.sh) m.sh = mem.sh; /* 「皮影戏」的 */ if (mem && mem.pd) m.pd = mem.pd; /* 「货郎」的 */ if (mem && mem.koi) m.koi = mem.koi; /* 「锦鲤」的 */ if (mem && mem.star) m.star = mem.star; /* 「追星」的 */ if (mem && mem.lava) m.lava = mem.lava; /* 「熔岩」的 */ if (mem && mem.kite) m.kite = mem.kite; /* 「纸鸢」的 */ if (mem && mem.har) m.har = mem.har; /* 「丰年」的 */
   let q = make(ch, name, m, !air, o.bodyY, back ? -5 : st === "hurt" ? -19 : st === "stun" ? Math.sin(an * 6) * 8 : 0, d); /* 挨打身子往后一仰，晕了左右晃 */
   if (st === "hurt" && !q.two) { q.oa = -160 * RAD; q.or = 19; } /* 空着的手甩出去 */
   if (run) { q.step = ph; if (back) { q.leg = m.sn * 0.65; settle(q, o.bodyY == null); } }
