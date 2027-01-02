@@ -3,12 +3,12 @@
    麂皮短大衣、毛领毛边、织花腰带，松绿围巾，红手套，两条麻花辫，发箍上一对小鹿角，红毛球护耳。从头到脚一整套，原来的叶子裙一样都不留。
    2027-01-02 升成限定：追云换成小白熊（F = 1），乘风换成鹿神（F = 2），什么时候换记在 winter-deer-fx.js；熊皮、金鹿角、雪橇、小松树的画法在 winter-deer-forms.js。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；鹿在 winter-reindeer.js，跟在哪、特效在 winter-deer-fx.js。 */
-import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, cap, eye } from "./rig-looks.js?v=1798869375";
-import { jingle, sprig, aura, FURS } from "./winter-reindeer.js?v=1798869375";
-import { leadRope, traces } from "./winter-deer-fx.js?v=1798869375";
-import { BEAR, GOD, bearTail, bearHip, bearBody, bearHood, bearJaw, paw, fish, crown, halo, godHem, godBody, godCollar, circlet, moonRod, sleigh, pineSuit, flute, carrot, tie, rip } from "./winter-deer-forms.js?v=1798869375";
-import { snowball } from "./winter-candy.js?v=1798869375";
-import { upright } from "./limited.js?v=1798869375";
+import { addLooks, tone, fill, line, dot, shaded, strand, skirt, face, cap, eye } from "./rig-looks.js?v=1798872440";
+import { jingle, sprig, aura, FURS } from "./winter-reindeer.js?v=1798872440";
+import { leadRope, traces } from "./winter-deer-fx.js?v=1798872440";
+import { BEAR, GOD, bearTail, bearHip, bearBody, bearHood, bearJaw, paw, fish, crown, halo, godHem, godBody, godCollar, circlet, moonRod, sleigh, pineSuit, flute, carrot, tie, rip } from "./winter-deer-forms.js?v=1798872440";
+import { snowball } from "./winter-candy.js?v=1798872440";
+import { upright } from "./limited.js?v=1798872440";
 
 const TAU = Math.PI * 2, PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* coat 麂皮：面、亮、暗、缝线；fur 毛边：面、影子；hair 头发：面、亮、暗；scarf 围巾：面、暗、条纹 */

@@ -3,10 +3,10 @@
    玉头潮杖换成一枝荷花：平时是花苞，大招能放了就开。头发是重画的（HAIR），脸照平滑版那张来（visage）。
    头上那朵荷花看 a.lives（归潮还能不能用）：开着 = 还能用，花苞 = 用掉了。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；特效在 koi-chaolin-fx.js，拿法在 holds.js 的 "chaolin-koi"。 */
-import { addLooks, fill, line, dot, shaded, cloth, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798869375";
-import { wisps, shade, longEar, blush, lips } from "./hair.js?v=1798869375";
-import { palOf, lotus, glow, pic } from "./koi-chaolin-fx.js?v=1798869375";
-import { koiHold, koiSway } from "./koi-chaolin-moves.js?v=1798869375"; /* 小动作 */
+import { addLooks, fill, line, dot, shaded, cloth, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798872440";
+import { wisps, shade, longEar, blush, lips } from "./hair.js?v=1798872440";
+import { palOf, lotus, glow, pic } from "./koi-chaolin-fx.js?v=1798872440";
+import { koiHold, koiSway } from "./koi-chaolin-moves.js?v=1798872440"; /* 小动作 */
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, clamp = (v, a, b) => max(a, min(b, v));
 let S = { P: palOf(null), an: 0, ready: false, lives: 1, lie: 0, a: null }; /* 每画一个人，最先叫的是 back：在那里换成这个人这一刻的 */

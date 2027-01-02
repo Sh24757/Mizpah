@@ -10,7 +10,7 @@
    自己是橙红的，对手是冷的蓝绿火（isFoe：看配色认，改岩心的 colors.cloak 时这里要一起改）。
    接法：lavaBack（怪和对手后面）/ lavaUnder（人后面）/ lavaOver（人前面），看状态自己认；要叫一声的只有「打中」lavaHit。
    东西记在 o.lavafx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798869375"; import { lavaMoves, moves0, dragFx, MOVE_FX } from "./lava-yanxin-moves.js?v=1798869375"; /* 站着、走路、跑步的小动作 */
+import { sfx } from "./sfx.js?v=1798872440"; import { lavaMoves, moves0, dragFx, MOVE_FX } from "./lava-yanxin-moves.js?v=1798872440"; /* 站着、走路、跑步的小动作 */
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, hyp = Math.hypot, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
