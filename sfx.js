@@ -3,7 +3,7 @@
 // 手机：第一次碰屏幕以前不出声（浏览器规定），碰一下才建声音通道；切到后台自动停。
 // 每个角色有自己的“声线”（VOICE 表）：挥刀的风声高低、刀鸣、元素小尾巴（水、风、火、石、尘……）。
 let ctx = null, master = null, nbuf = null, armed = false;
-import { touchSet } from "./sync.js?v=1798874049";
+import { touchSet } from "./sync.js?v=1798876846";
 const readOn = (() => { try { return localStorage.getItem("msj_sfx") !== "off"; } catch (_) { return true; } });
 const readVol = (() => { try { const v = parseFloat(localStorage.getItem("msj_sfx_vol")); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.7; } catch (_) { return 0.7; } });
 let on = readOn(), vol = readVol();
@@ -132,9 +132,10 @@ VOICE["huona-voyage"] = { sw: 1250, q: 0.6, ring: 1180, rv: 0.02, tint: "triangl
 VOICE["luoyin-peddler"] = { sw: 1500, q: 0.9, ring: 2093, rv: 0.022, tint: "triangle", pitch: 440, el: "stall", motif: [1, 1.26, 1.5] }; /* 洛因的「货郎」：秤杆轻，带一点铜响 */
 VOICE["feier-yuanxiao"] = { sw: 980, q: 0.7, ring: 0, tint: "triangle", pitch: 294, el: "fair", motif: [1, 1.12, 1.5] }; /* 费尔的「元宵」：竹竿带着风，火星噼啪两下 */
 VOICE["beike-kite"] = { sw: 1050, q: 0.45, ring: 0, tint: "triangle", pitch: 440, el: "kite", motif: [1, 1.12, 1.5] }; /* 贝克的「纸鸢」：竹竿带着风，纸面哗啦一抖 */
+VOICE["xiancai-feitie"] = { sw: 2400, q: 1.1, ring: 0, tint: "triangle", pitch: 660, el: "feitie", motif: [1, 1.2, 1.5] }; /* 闲材的「飞帖」：拆信、火漆、纸鹤 */
 VOICE["kairi-parade"] = { sw: 1500, q: 0.6, ring: 1320, rv: 0.02, tint: "triangle", pitch: 587, el: "festa", motif: [1, 1.19, 1.5] }; /* 凯里的「拜年队」：绸子甩开、小镲 */
 /* 有自己一套跳跃的皮肤（「限定」）：按声线的 el 认，air = 第二跳 */
-const JUMPS = { fair: (air) => fair(air ? "tug2" : "tug"), stall: (air) => stall(air ? "copter2" : "copter"), shadow: (air) => opera(air ? "toss2" : "toss"), candy: (air) => candy(air ? "blow2" : "blow"), bells: (air) => deer(air ? "fly2" : "fly") };
+const JUMPS = { fair: (air) => fair(air ? "tug2" : "tug"), stall: (air) => stall(air ? "copter2" : "copter"), shadow: (air) => opera(air ? "toss2" : "toss"), candy: (air) => candy(air ? "blow2" : "blow"), bells: (air) => deer(air ? "fly2" : "fly"), feitie: (air) => letterSnd(air ? "lift2" : "lift") };
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
 
@@ -559,6 +560,21 @@ function paper(k) {
   else if (/^step/.test(k)) { nz({ dur: 0.06, f: 520, f1: 260, type: "lowpass", vol: 0.07, a: 0.003 }); wind(0, 0.16, 900, 1500, 0.02); }
   else { tn({ dur: 0.3, f: 1175, f1: 520, type: "triangle", vol: 0.06, a: 0.001, vib: [34, 30] }); wind(0.12, 1.5, 1300, 380, 0.07); [587, 494, 440, 330].forEach((f, i) => reed(0.25 + i * 0.3, 0.55, f, 0.022)); }
 }
+/* 「飞帖」：lift / lift2 纸鹤托起来，tear 信撕了，seal 火漆，fold 折信，open 展开，burn 烧帖，step 脚步，slide 信纸滑，hide 藏信，flock 放纸鹤，ready 火漆亮了 */
+function letterSnd(k) {
+  const rustle = (at, v) => nz({ at, dur: 0.05, f: 2200 * rnd(0.85, 1.2), q: 1.2, vol: v, a: 0.001 });
+  if (k === "lift") { rustle(0, 0.08); tn({ dur: 0.12, f: 520, f1: 780, type: "triangle", vol: 0.04, a: 0.01 }); }
+  else if (k === "lift2") { rustle(0, 0.1); rustle(0.05, 0.08); tn({ dur: 0.14, f: 480, f1: 860, type: "triangle", vol: 0.045, a: 0.01 }); }
+  else if (k === "tear") { rustle(0, 0.16); rustle(0.04, 0.1); }
+  else if (k === "seal") { tn({ dur: 0.06, f: 180, f1: 90, vol: 0.07, a: 0.001 }); rustle(0.03, 0.05); }
+  else if (k === "fold" || k === "open") { rustle(0, 0.09); rustle(0.05, 0.06); }
+  else if (k === "burn") { nz({ dur: 0.28, f: 800, f1: 1800, q: 0.7, vol: 0.1, a: 0.04 }); [523, 659, 784].forEach((f, i) => tn({ at: 0.06 + i * 0.05, dur: 0.12, f, type: "triangle", vol: 0.03, a: 0.002 })); }
+  else if (k === "step") rustle(0, 0.035);
+  else if (k === "slide") nz({ dur: 0.1, f: 900, f1: 1500, q: 0.8, vol: 0.045, a: 0.02 });
+  else if (k === "hide") rustle(0, 0.1);
+  else if (k === "flock") { for (let i = 0; i < 5; i++) { rustle(i * 0.07, 0.05); tn({ at: i * 0.07, dur: 0.08, f: 660 + i * 40, type: "triangle", vol: 0.02, a: 0.002 }); } }
+  else if (k === "ready") { tn({ dur: 0.1, f: 784, type: "triangle", vol: 0.03, a: 0.002 }); tn({ at: 0.08, dur: 0.12, f: 988, type: "triangle", vol: 0.028, a: 0.002 }); }
+}
 /* 「追星」：hit 星星敲一下、thump 第三箭、one / two 点亮第一、第二颗、sign 星座连上、step1–3 踩星星（越踩越高）、dash 闪避、slam 落地、lit1–6 蓄力的星星一颗颗亮、full 蓄满、howl 松手狼嚎、bite 狼咬中、hot 记仇变红、out 倒下 */
 function starry(k) {
   const bell = (f, v, at = 0, d = 0.5) => { tn({ at, dur: d, f, vol: v, a: 0.002 }); tn({ at, dur: d * 0.5, f: f * 2.76, vol: v * 0.3, a: 0.001 }); tn({ at, dur: d * 0.3, f: f * 5.4, vol: v * 0.12, a: 0.001 }); }, air = (at, d, v, f = 3000, f1 = 6500) => nz({ at, dur: d, f, f1, q: 0.8, vol: v, a: d * 0.3 }), S = [659, 784, 988, 1175, 1319, 1568, 1976];
@@ -673,6 +689,7 @@ function ult(el, id) {
     nz({ dur: 0.26, f: 2200, f1: 4200, q: 0.5, vol: 0.09, a: 0.16 }); nz({ at: 0.21, dur: 0.24, f: 5600, f1: 900, q: 0.6, vol: 0.26, a: 0.004 }); tn({ at: 0.22, dur: 0.38, f: 120, f1: 46, vol: 0.22, a: 0.002 }); for (let i = 0; i < 34; i++) nz({ at: 0.3 + rnd(0, 0.75), dur: 0.013, f: rnd(2400, 5200), q: 2.6, vol: 0.085 * rnd(0.4, 1), a: 0.001 }); tn({ at: 0.5, dur: 0.9, f: 294, type: "triangle", vol: 0.05, a: 0.003 }); tn({ at: 0.5, dur: 0.5, f: 588, vol: 0.02, a: 0.003 }); }
   else if (el === "candy") { [1047, 1319, 1568, 2093].forEach((f, i) => ring(f, 0.34, 0.032, i * 0.05)); haha(6, 520, 0.045, 0.14); haha(5, 390, 0.03, 0.22); nz({ dur: 0.34, f: 900, f1: 260, type: "lowpass", vol: 0.16, a: 0.01 }); nz({ at: 0.05, dur: 0.4, f: 4200, type: "highpass", vol: 0.05, a: 0.03 }); }
   else if (el === "hare") snow("boom");
+  else if (el === "feitie") letterSnd("burn");
   else if (el === "ice") { nz({ dur: 0.16, f: 2400, f1: 500, q: 0.7, vol: 0.2, a: 0.001 }); tn({ dur: 0.34, f: 170, f1: 48, vol: 0.16 }); [523, 784, 1047, 1568].forEach((f, i) => tn({ at: 0.06 + i * 0.05, dur: 1.4, f, vol: 0.034 - i * 0.004, a: 0.16, vib: [5, 4 + i * 2] })); [3136, 2637, 2093, 1760, 1319].forEach((f, i) => tn({ at: 0.1 + i * 0.075, dur: 0.42, f, vol: 0.02, a: 0.002 })); nz({ dur: 1.1, f: 2600, type: "highpass", vol: 0.045, a: 0.3 }); }
   else if (el === "wave") { nz({ dur: 0.35, f: 1500, f1: 600, vol: 0.18, a: 0.02 }); ring(P * 2, 0.5, 0.04); }
   else { tn({ dur: 0.35, f: 220, f1: 880, type: "sawtooth", lp: 2000, vol: 0.12 }); nz({ dur: 0.3, f: 1500, q: 0.5, vol: 0.18 }); }
@@ -730,8 +747,8 @@ export const sfx = {
   read: ev(() => { notes([1200, 1600, 2000], { dur: 0.06, vol: 0.04, step: 0.07 }); nz({ dur: 0.25, f: 3200, q: 2, vol: 0.04, a: 0.05 }); }), /* 尘洛记下对手的大招 */
   aim: ev(() => { tn({ dur: 0.5, f: 90, f1: 150, type: "sawtooth", lp: 600, vol: 0.05, a: 0.08 }); nz({ dur: 0.4, f: 1200, q: 3, vol: 0.03, a: 0.2 }); }), /* 西蒙拉满弓 */
   empower: ev(() => { tn({ dur: 0.28, f: 110, f1: 220, type: "sawtooth", lp: 700, vol: 0.09 }); nz({ dur: 0.12, f: 600, type: "lowpass", vol: 0.14 }); }), /* 岩心强化 */
-  burrow: ev((hare) => { if (hare) return snow("dive"); nz({ dur: 0.32, f: 600, f1: 180, type: "lowpass", vol: 0.2 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0, 0.25), dur: 0.02, f: 1500, q: 2, vol: 0.06 }); }),
-  emerge: ev((hare) => { if (hare) return snow("pop"); nz({ dur: 0.22, f: 200, f1: 900, type: "lowpass", vol: 0.3 }); tn({ dur: 0.18, f: 160, f1: 60, vol: 0.2 }); }),
+  burrow: ev((hare) => { if (hare === "feitie") return letterSnd("fold"); if (hare) return snow("dive"); nz({ dur: 0.32, f: 600, f1: 180, type: "lowpass", vol: 0.2 }); for (let i = 0; i < 4; i++) nz({ at: rnd(0, 0.25), dur: 0.02, f: 1500, q: 2, vol: 0.06 }); }),
+  emerge: ev((hare) => { if (hare === "feitie") return letterSnd("open"); if (hare) return snow("pop"); nz({ dur: 0.22, f: 200, f1: 900, type: "lowpass", vol: 0.3 }); tn({ dur: 0.18, f: 160, f1: 60, vol: 0.2 }); }),
   dress(id, voice) { worn[id] = voice || null; }, /* 这个角色现在穿的皮肤有没有自己的声线 */
   deer: ev((k) => { if (!throttle("deer-" + k, k === "hit" || k === "thump" ? 55 : 90)) deer(k); }), /* 藤希的「鹿铃」 */
   wool: ev((k) => { if (!throttle("wool-" + k, k === "hit" || k === "thump" ? 55 : 120)) wool(k); }), /* 普利斯的「暖绒」 */
@@ -746,6 +763,7 @@ export const sfx = {
   candy: ev((k) => { if (!throttle("candy-" + k, k === "ha" || k === "roll" ? 110 : 80)) candy(k); }), /* 喜灵的「糖霜」 */
   shadow: ev((k) => { if (!throttle("shadow-" + k, k === "hit" ? 45 : k === "hoof" || k === "gong" || k === "boom" ? 55 : 90)) opera(k); }), /* 梅墨的「皮影戏」 */
   kite: ev((k) => { if (!throttle("kite-" + k, k === "hit" ? 45 : k === "thump" ? 55 : k === "whirr" || k === "crank" ? 40 : 90)) paper(k); }), /* 贝克的「纸鸢」 */
+  feitie: ev((k) => { if (!throttle("ft-" + k, k === "step" || k === "slide" ? 90 : 70)) letterSnd(k); }), /* 闲材的「飞帖」 */
   lava: ev((k) => { if (!throttle("lava-" + k, k === "hit" ? 45 : k === "thump" || k === "boom" ? 55 : 90)) magma(k); }), /* 岩心的「熔岩」 */
   star: ev((k) => { if (!throttle("star-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 80)) starry(k); }), /* 西蒙的「追星」 */
   koi: ev((k) => { if (!throttle("koi-" + k, k === "hit" ? 45 : k === "thump" ? 55 : 90)) pond(k); }), /* 潮琳的「锦鲤」 */
@@ -888,11 +906,11 @@ export function watchFighter(f, mode = "local") {
   if (st !== ps) {
     if (st === "dodge") S().dodge(id);
     else if (st === "ko") S().ko(id);
-    else if (st === "burrow") S().burrow(f._hare);
+    else if (st === "burrow") S().burrow(f._ft ? "feitie" : f._hare);
     else if (st === "aim") S().aim();
     else if (st === "plunge") S().swing(true, id);
     else if (st === "land" && ps === "plunge") S().land(true);
-    else if (R && st === "emerge") S().emerge(f._hare);
+    else if (R && st === "emerge") S().emerge(f._ft ? "feitie" : f._hare);
     else if (R && st === "chase") S().dash(id);
   }
   if (R && st === "attack" && (ps !== "attack" || now.move !== p.move || (now.nt != null && p.nt != null && now.nt < p.nt - 0.05)) && !(f.char.style === "ranged" || f.char.tide)) S().swing(now.move === "heavy", id); /* 联机对手 / 回放：出招那一下放挥刀声（射箭、水弹看飞出去的东西） */
@@ -900,7 +918,7 @@ export function watchFighter(f, mode = "local") {
   if (!R) { if (now.jumps > p.jumps && !now.gd) S().jump(id, now.jumps > 1); }
   else if (p.gd && !now.gd && st === "jump") S().jump(id, false);
   if (!R && !p.gd && now.gd && st !== "land" && p.vy > 520) S().land(false);
-  if (now.ult != null && now.ult < 0.45 && (p.ult == null || now.ult < p.ult - 0.05)) S().skill(id, f._hare ? "hare" : null);
+  if (now.ult != null && now.ult < 0.45 && (p.ult == null || now.ult < p.ult - 0.05)) S().skill(id, f._hare ? "hare" : f._ft ? "feitie" : null);
   if (now.cv && now.cv.age < 0.45 && (!p.cv || now.cv.k !== p.cv.k || now.cv.age < p.cv.age - 0.05)) { if (now.cv.k === "read") S().read(); else S().copy(now.cv.k); }
   if (R && now.scd > p.scd + 0.5 && f.spell) S().spell(f.spell, f.shieldT > 0 ? "shield" : "");
   if (R) {

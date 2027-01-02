@@ -1,40 +1,40 @@
-import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798874049";
-import { settingsCard } from "./settings.js?v=1798874049";
-import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798874049";
-import {avatar} from "./profile.js?v=1798874049";
-import { homeArt, openHeroCard } from "./hero-card.js?v=1798874049";
-import { updateSkinAccess } from "./skins.js?v=1798874049";
-import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798874049";
-import { shopPage } from "./shop.js?v=1798874049";
-import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798874049";
-import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798874049";
-import { updateWishAccess, wishPage } from "./wish.js?v=1798874049";
-import { claimRuns } from "./run-gems.js?v=1798874049";
-import { loadQuests, questPage, questCard, newYearCard, onQuests, questsReady } from "./quests.js?v=1798874049";
-import { openDawn, editMoney } from "./dawn.js?v=1798874049";
-import { initKeybinds } from "./keybinds.js?v=1798874049";
-import { startBackend, ROOMS } from "./backend.js?v=1798874049";
-import { SITE_NAME } from "./firebase-config.js?v=1798874049";
-import { h, toast, fmtTime, modal, hscroll } from "./util.js?v=1798874049";
-import { NEWS, newsRow, newsStrip } from "./news.js?v=1798874049";
-import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798874049";
-import { createMailbox } from "./lore-mail.js?v=1798874049";
+import {friendsPage,chatPage,watchFriends} from "./friends.js?v=1798876846";
+import { settingsCard } from "./settings.js?v=1798876846";
+import { checkIn, dailyCard, loadMastery, myMastery, rankPage, accountBadge } from "./progress.js?v=1798876846";
+import {avatar} from "./profile.js?v=1798876846";
+import { homeArt, openHeroCard } from "./hero-card.js?v=1798876846";
+import { updateSkinAccess } from "./skins.js?v=1798876846";
+import { updateLookAccess, looksPage, nameClass, myNameColor, refreshLooks } from "./looks.js?v=1798876846";
+import { shopPage } from "./shop.js?v=1798876846";
+import { updateSocialAccess, socialPage, cheerBar, playCheer, refreshSocial } from "./social.js?v=1798876846";
+import { updateMoodAccess, mountHomeMood, equippedMood, stopMood } from "./mood.js?v=1798876846";
+import { updateWishAccess, wishPage } from "./wish.js?v=1798876846";
+import { claimRuns } from "./run-gems.js?v=1798876846";
+import { loadQuests, questPage, questCard, newYearCard, onQuests, questsReady } from "./quests.js?v=1798876846";
+import { openDawn, editMoney } from "./dawn.js?v=1798876846";
+import { initKeybinds } from "./keybinds.js?v=1798876846";
+import { startBackend, ROOMS } from "./backend.js?v=1798876846";
+import { SITE_NAME } from "./firebase-config.js?v=1798876846";
+import { h, toast, fmtTime, modal, hscroll } from "./util.js?v=1798876846";
+import { NEWS, newsRow, newsStrip } from "./news.js?v=1798876846";
+import { CHARACTERS, CURRENCY, DAWN } from "./characters.js?v=1798876846";
+import { createMailbox } from "./lore-mail.js?v=1798876846";
 /* 游戏、竞技场、小游戏的代码（加起来七百多 KB）改成用到才下：以前首页、百科、好友也要等它们全下完才画出来，
    而且 Firebase 要等这些下完才开始下。网站打开后会在后台悄悄把它们先下好（见 main 里的 prefetchPages），点进去时一般已经有了。 */
-import {} from "./controls.js?v=1798874049"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
+import {} from "./controls.js?v=1798876846"; /* 游戏介绍页要用的小文件（手机按键设置），跟着首屏一起下，点「游戏」时只差 view-game.js 一个文件 */
 const PAGES = {
-  game: () => import("./view-game.js?v=1798874049"),
-  arena: () => import("./view-arena.js?v=1798874049"),
-  books: () => import("./view-books.js?v=1798874049"),
-  mini: () => import("./view-minis.js?v=1798874049")
+  game: () => import("./view-game.js?v=1798876846"),
+  arena: () => import("./view-arena.js?v=1798876846"),
+  books: () => import("./view-books.js?v=1798876846"),
+  mini: () => import("./view-minis.js?v=1798876846")
 };
 const pageMods = {};
 const loadPage = (k) => (pageMods[k] ||= PAGES[k]().catch((e) => { delete pageMods[k]; throw e; }));
-import { take, settle, onTune, unlockMatch } from "./tune.js?v=1798874049";
-import { takeMaps } from "./own-map.js?v=1798874049";
-import { installUiSounds } from "./sfx.js?v=1798874049";
-import { startSync } from "./sync.js?v=1798874049";
-import { STORY_OPEN } from "./switches.js?v=1798874049";
+import { take, settle, onTune, unlockMatch } from "./tune.js?v=1798876846";
+import { takeMaps } from "./own-map.js?v=1798876846";
+import { installUiSounds } from "./sfx.js?v=1798876846";
+import { startSync } from "./sync.js?v=1798876846";
+import { STORY_OPEN } from "./switches.js?v=1798876846";
 
 const $view = document.getElementById("view");
 const adminAccess = () => api.mode === "firebase" && api.user?.isAdmin === true;
@@ -50,7 +50,7 @@ async function syncAdmin(r) {
     return;
   }
   if (!guide) {
-    const { mountYouling } = await import("./youling.js?v=1798874049");
+    const { mountYouling } = await import("./youling.js?v=1798876846");
     if (version !== guideVersion || !adminAccess()) return;
     guide = mountYouling(api);
   }
@@ -350,7 +350,7 @@ async function route() {
     await Promise.race([api.authKnown, new Promise((ok) => setTimeout(ok, 15000))]);
     if (version !== routeVersion) return;
     if (!api.user?.isAdmin) { toast("这一页只有站长能看"); location.replace("#home"); return; }
-    const go = top === "mymap" ? (await import("./view-map.js?v=1798874049")).viewMap : (await import("./view-tune.js?v=1798874049")).viewTune;
+    const go = top === "mymap" ? (await import("./view-map.js?v=1798876846")).viewMap : (await import("./view-tune.js?v=1798876846")).viewTune;
     if (version !== routeVersion) return;
     $view.replaceChildren();
     await go(ctx(), r);
@@ -359,7 +359,7 @@ async function route() {
   else if (top === "story") {
     if (!storyAccess()) viewHome();
     else {
-      const { viewStory } = await import("./view-story.js?v=1798874049");
+      const { viewStory } = await import("./view-story.js?v=1798876846");
       if (version !== routeVersion || !storyAccess()) return;
       viewStory(ctx());
     }
