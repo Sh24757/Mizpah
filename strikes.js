@@ -349,7 +349,7 @@ function pick(S, move, M) {
   return m;
 }
 export const hasStrike = (ch) => !!(ch && STYLE[ch.id]);
-export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao", "peddler", "kite", "box"]);
+export const STRIKE_SKINS = new Set(["classic", "smooth", "pixel", "optimized", "winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao", "peddler", "kite", "feitie", "box"]);
 /* 源王（岩心）、森林之子（藤希）的动作是一帧一帧画好的，动作不动，只借这里的石头刀光、藤条。源王每一招画的都是抡起来砸地，刀光也一直用砸地那一下。as：借哪一招，武器算多长 */
 const BORROW = { sourceKing: { glow: "#ffb04a", as: () => ["king", 30] }, forestChild: { glow: "#a5e36b", as: (m) => m === "l2" ? ["child2", 10] : m === "l1" || m === "dash" ? ["child1", 10] : [m, 24] } };
 export function borrowed(skin, s, rig) {
@@ -873,8 +873,18 @@ const KITES = {
     for (const [r, o] of [[22, 0.95], [31, 0.5]]) for (const [c, z] of [[P.line, 4.4], [P.cream[1], 2.3]]) { see(g, k * o); g.strokeStyle = c; g.lineWidth = z * k; g.beginPath(); g.ellipse(T[0] - 12, T[1], r * 0.95, r * (1 + 0.15 * w), ang, -0.95, 0.95); g.stroke(); } /* 迎面的风压弯了 */
   }
 };
+/* 闲材的「飞帖」：刀光换成墨线和飞出去的信角，长短仍跟着原来的爪印 */
+const LETTER = {
+  back(g, f, C) {
+    for (const [cut, second] of [[f.m.cut, false], [f.m.cut2, true]]) { const R = track(f, 18, cut, second, 0.15); if (!R) continue; const { O } = sheet(g, R, 0.28, second ? 12 : 4, second ? "#f3ead6" : "#1f4a52", 0.8); edge(g, O, 0.3, "#b4332c", 1.6, R.k); }
+  },
+  front(g, f) {
+    const age = f.abs - f.time(1), life = 0.16; if (age < 0 || age > life) return; const k = 1 - age / life, q = f.at(f.abs), h = handOf(q), a = q.w + q.rot, p = tipOf(q, f.L);
+    see(g, k); g.save(); g.translate(p[0], p[1]); g.rotate(a); g.fillStyle = "#f3ead6"; g.fillRect(-3, -2, 6, 4); g.fillStyle = "#b4332c"; g.beginPath(); g.arc(0, 0, 1.4, 0, 7); g.fill(); g.restore();
+  }
+};
 export function strikeFx(g, layer, q, C) {
   const f = q && q.fx, e = f && FX[f.kind], wind = !!(f && f.M.rush) && layer === "back"; if (!e || (!e[layer] && !wind)) return;
   g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowBlur = 0; BASE = g.globalAlpha;
-  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "box" && f.kind === "sword" ? DOODLE : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : C.th === "voyage" && f.kind === "saber" ? SURF : C.th === "yuanxiao" && f.kind === "cane" ? EMBER : C.th === "peddler" && f.kind === "ruler" ? STEEL : C.th === "kite" && f.kind === "pike" ? KITES : e; if (wind && E !== KITES) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
+  const E = C.th === "winter" && f.kind === "orb" ? CANDY : C.th === "hare" && f.kind === "claw" ? HARE : C.th === "aurora" && f.kind === "sword" ? AURORA : C.th === "box" && f.kind === "sword" ? DOODLE : C.th === "deer" && f.kind === "vine" ? DEER : C.th === "lamb" && f.kind === "thread" ? LAMB : C.th === "harvest" && f.kind === "reap" ? GRAIN : C.th === "ram" && f.kind === "spear" ? RAM : C.th === "firework" && f.kind === "needle" ? POPS : C.th === "wick" && f.kind === "needle" ? WICKS : C.th === "parade" && f.kind === "silk" ? BANNER : C.th === "bloom" && f.kind === "great" ? PETALS : C.th === "koi" && f.kind === "water" ? FINS : C.th === "star" && f.kind === "bow" ? COMET : C.th === "lava" && f.kind === "stone" ? MAGMA : C.th === "shadow" && f.kind === "brush" ? STAGE : C.th === "voyage" && f.kind === "saber" ? SURF : C.th === "yuanxiao" && f.kind === "cane" ? EMBER : C.th === "peddler" && f.kind === "ruler" ? STEEL : C.th === "kite" && f.kind === "pike" ? KITES : C.th === "feitie" && f.kind === "claw" ? LETTER : e; if (wind && E !== KITES) { gust(g, f, C); see(g, 1); } if (E[layer]) E[layer](g, f, C); g.restore();
 }

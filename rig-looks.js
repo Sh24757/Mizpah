@@ -389,7 +389,7 @@ function shield(g, h, lean, C, front) {
 LOOKS["xiancai-opt"].weapon = LOOKS.xiancai.weapon; LOOKS["xiancai-opt"].off = LOOKS.xiancai.off;
 
 /* fig：剧情里的人（story-looks.js）长相另外指定，动作还是按 id 来 */
-export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || (["winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao", "peddler", "kite", "box"].includes(sk) && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
+export const rigLook = (ch, sk) => ((sk === "smooth" || sk === "pixel") && LOOKS[ch.fig || ch.id]) || (["optimized", "king", "illustrated"].includes(sk) && LOOKS[ch.id + "-opt"]) || (["winter", "hare", "aurora", "deer", "lamb", "harvest", "ram", "firework", "parade", "wick", "bloom", "thief", "koi", "star", "lava", "shadow", "voyage", "yuanxiao", "peddler", "kite", "feitie", "box"].includes(sk) && LOOKS[ch.id + "-" + sk]) || null; /* 「王」、手绘版：图没加载完的那一下，也用优化版顶着 */
 /* 剧情里的人的样子写在 story-looks.js，用这里的画法，画好了登记进来 */
 export const addLooks = (o) => Object.assign(LOOKS, o);
 export const lookById = (id) => LOOKS[id];

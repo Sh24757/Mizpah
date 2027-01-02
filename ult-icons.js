@@ -53,6 +53,16 @@ const DRAW = {
     draw("#6b4232", 1.2, on ? "M-3.4 11.6Q0 14.8 3.4 11.6" : "M-2.4 12Q0 13 2.4 12"); aura(g, "#ff5a48", 0, 6.6, on ? 15 + 2 * Math.sin(t * 9) : 9, 0.25 + 0.75 * k * k); g.fillStyle = "#8f2130"; g.beginPath(); g.ellipse(0, 6.6, 4.9, 4.1, 0, 0, TAU); g.fill(); g.fillStyle = k > 0.5 ? "#ff5040" : "#c63a34"; g.beginPath(); g.ellipse(0, 6.3, 4.1, 3.4, 0, 0, TAU); g.fill(); g.fillStyle = "#ffe0d8"; g.beginPath(); g.arc(-1.3, 5, 1.2, 0, TAU); g.fill();
     draw("#7a1f28", 5, "M-10.6 17.6Q0 22.6 10.6 17.6"); draw("#cf3f39", 3.4, "M-10.6 17.6Q0 22.6 10.6 17.6"); jingle(g, 0, 22.6, 4.2, on ? 0.5 * Math.sin(t * 18) : 0); if (!on) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(16,11,34,${0.5 - 0.42 * k})`; g.fillRect(0, 0, 999, 999); g.restore(); }
     g.save(); g.globalCompositeOperation = "destination-over"; if (on) glow(g, "#9ff3e0", 0, -6, 33, 0.66 + 0.16 * Math.sin(t * 6)); g.restore(); return ["#ffcf6a", "#fff0b8"];
+  },
+  /* 「飞帖」：一封信。攒一点火漆越亮，好了信自己折成纸鹤飞起来 */
+  feitie(g, k, t) {
+    const on = k >= 1, hop = on ? Math.abs(Math.sin(t * 5)) * 2.2 : 0; g.translate(31, 34 - hop);
+    g.fillStyle = "#14343a"; g.fillRect(-16, -12, 32, 22); g.fillStyle = on ? "#e8a060" : "#f3ead6"; g.fillRect(-14.4, -10.4, 28.8, 18.8);
+    g.strokeStyle = "#c8b48a"; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, -4); g.lineTo(10, -4); g.moveTo(-10, 0); g.lineTo(6, 0); g.stroke();
+    g.fillStyle = k > 0.2 ? "#b4332c" : "#6a4038"; g.beginPath(); g.arc(0, 4, 4.2, 0, 7); g.fill();
+    if (on) { g.fillStyle = "#2f6a72"; g.beginPath(); g.moveTo(-18, 2); g.lineTo(-8, -2 - Math.sin(t * 8) * 2); g.lineTo(-6, 4); g.fill(); g.beginPath(); g.moveTo(18, 2); g.lineTo(8, -2 - Math.sin(t * 8) * 2); g.lineTo(6, 4); g.fill(); }
+    if (!on) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(16,11,34,${0.48 - 0.4 * k})`; g.fillRect(0, 0, 999, 999); g.restore(); }
+    g.save(); g.globalCompositeOperation = "destination-over"; if (on) glow(g, "#f3ead6", 0, 0, 32, 0.68 + 0.14 * Math.sin(t * 6)); g.restore(); return ["#b4332c", "#f3ead6"];
   }
 };
 

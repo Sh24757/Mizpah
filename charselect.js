@@ -25,12 +25,13 @@ const JUMP = 13.4, ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - 
 /* 重击有两下不一样的（费尔先投靠、再翻脸）；大招的样子怎么在预览里开起来，left 还剩几秒 */
 /* 瞬移过去的（喜灵）：人留在画面中间，只记一笔，让皮肤知道用过了 */
 const went = (f, k, d) => { const j = f.joy; if (j) j.moves.push({ k, n: ++j.n, x0: f.x + d, y0: f.y, x1: f.x, y1: f.y, a0: false, a1: false, t: 0 }); };
-const HEAVY = { winter: (f) => went(f, "blink", -76), deer: (f) => { f.st = "chase"; f.t = 0; f.chaseT = 0.3; f.chaseVx = f.chaseVz = 0; f.vx = 0; } }, STAB = { yuanxiao: "stab" }, BIG = {
+const HEAVY = { winter: (f) => went(f, "blink", -76), deer: (f) => { f.st = "chase"; f.t = 0; f.chaseT = 0.3; f.chaseVx = f.chaseVz = 0; f.vx = 0; }, feitie: (f) => { f.st = "burrow"; f.t = 0; f.burrowCd = 0; } }, STAB = { yuanxiao: "stab" }, BIG = {
   yuanxiao: (f, left) => { f.turnT = Math.max(0, left); f.turnP = 1; },
   peddler: (f, left) => { if (left > 0 && !f.klass) f.klass = { x: f.x, y: f.world.ground, z: null, t: 0, T: left, R: 88, p: 1, acts: new Map(), chalk: [] }; },
   shadow: (f, left) => { if (left > 0.2 && !(f.rewriteT > 0)) { f.gainBarrier(0.3); f.rewriteT = f.rewriteT0 = left; } },
   winter: (f, left) => { if (left > 3 && !(f.candyfx && f.candyfx.uT > 0)) went(f, "ult", -60); },
-  deer: (f, left) => { if (left > 0.3) { if (!(f.rideT > 0)) f.ultAt = f.anim; f.rideT = left; f.wind = 100; } }
+  deer: (f, left) => { if (left > 0.3) { if (!(f.rideT > 0)) f.ultAt = f.anim; f.rideT = left; f.wind = 100; } },
+  feitie: (f, left) => { if (left > 0.2) f.decisiveT = Math.max(f.decisiveT || 0, left); }
 };
 export function makePreview(canvas, size) {
   const ctx = canvas.getContext("2d");
@@ -56,9 +57,9 @@ export function makePreview(canvas, size) {
     if (stroll) { /* 站 0~3.8 秒，慢慢走到 6.4，跑到 7.9，接着出三招。「限定」有两套走路：第一套走到 5、跑到 6.6，停一下，第二套走到 9.2、跑到 10.4 */
       const go = forms ? (t > 2.6 && t < 6.6) || (t > 7.4 && t < 10.4) : t > 3.8 && t < 7.9; f.input.right = go; f.input.left = false; f.input.walk = (forms ? t < 5 || (t > 7 && t < 9.2) : t < 6.4) ? 0.45 : 1;
       if (t > (forms ? 11 : 8.5) && step === 0) { f.press("attack", true); step = 1; } if (step >= 1 && step <= 3 && f.st === "attack" && f.t > 0.1 && !f.queued) { f.press("attack", true); step++; } if (t > (forms ? JUMP + B0 + 4.4 : 10.8)) { t = 0; step = 0; f.x = W / 2; }
-      if (forms) { /* 「限定」：接着跳两下、翻脸、当灯官，几个形态都看得到 */ const j = t - JUMP; if (j > 0 && step < 5) { f.press("jump", true); step = 5; } if (j > 0.1 && step === 5) { f.press("jump", false); step = 5.5; } if (j > 0.4 && step === 5.5) { f.press("jump", true); f.press("jump", false); step = 6; } if (j > 2 && step === 6) { const sk = skinOf(f.char); HEAVY[sk] ? HEAVY[sk](f) : f.start("heavy"); step = 7; } if (step === 7 && (B0 < 6 || j > 3.7)) { if (B0 > 6) f.start(STAB[skinOf(f.char)]); step = 8; } if (j > B0) { if (big) big(f, B0 + 3.4 - j); if (j > B0 + 1.1 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
+      if (forms) { /* 「限定」：接着跳两下、翻脸、当灯官，几个形态都看得到 */ const j = t - JUMP; if (j > 0 && step < 5) { f.press("jump", true); step = 5; } if (j > 0.1 && step === 5) { f.press("jump", false); step = 5.5; } if (j > 0.4 && step === 5.5) { f.press("jump", true); f.press("jump", false); step = 6; } if (j > 2 && step === 6) { const sk = skinOf(f.char); HEAVY[sk] ? HEAVY[sk](f) : f.start("heavy"); step = 7; } if (skinOf(f.char) === "feitie" && f.st === "burrow" && t - JUMP > 2.7) f.emerge(); if (step === 7 && (B0 < 6 || j > 3.7)) { if (B0 > 6) f.start(STAB[skinOf(f.char)]); step = 8; } if (j > B0) { if (big) big(f, B0 + 3.4 - j); if (j > B0 + 1.1 && step === 8) { f.press("attack", true); f.press("attack", false); step = 9; } } }
       if (forms && f.char.wind && !(f.rideT > 0)) f.wind = t > 9.4 && t < 11 ? 100 : Math.min(f.wind, 60); /* 藤希：先把两套走路演完，再让风势满一会儿（踩雪板） */
-      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.kitefx) f.kitefx.k.x -= d; /* 燕子跟着人，地往后退 */ for (const a of [f.yxfx, f.pdfx, f.shadowfx, f.candyfx, f.deer, f.koifx, f.starfx, f.lavafx, f.kitefx, f.harvest, f.boxfx]) if (a) for (const q of a.trail ? [...a.fx, ...a.trail] : a.row ? [...a.fx, ...a.row, ...(a.flock || [])] : a.fx) { q.x -= d; if (q.L) for (const p of q.L) p[0] -= d; /* 「纸箱骑士」跑起来的蜡笔路 */ } const r = f.deer; if (r) { r.x -= d; r.d.x -= d; for (const q of [...r.prints, ...r.rib]) q.x -= d; } /* 原地跑：地往后退，鹿也跟着算，不然它以为她站着 */ } else if (t < (forms ? JUMP - 0.4 : 8.4)) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
+      const v0 = f.x; f.update(dt, []); if (go) { const d = f.x - v0; f.x = v0; if (f.kitefx) f.kitefx.k.x -= d; /* 燕子跟着人，地往后退 */ for (const a of [f.yxfx, f.pdfx, f.shadowfx, f.candyfx, f.deer, f.koifx, f.starfx, f.lavafx, f.kitefx, f.harvest, f.ftfx, f.boxfx]) if (a) for (const q of a.trail ? [...a.fx, ...a.trail] : a.row ? [...a.fx, ...a.row, ...(a.flock || [])] : a.fx) { q.x -= d; if (q.L) for (const p of q.L) p[0] -= d; /* 「纸箱骑士」跑起来的蜡笔路 */ } const r = f.deer; if (r) { r.x -= d; r.d.x -= d; for (const q of [...r.prints, ...r.rib]) q.x -= d; } /* 原地跑：地往后退，鹿也跟着算，不然它以为她站着 */ } else if (t < (forms ? JUMP - 0.4 : 8.4)) f.x += (W / 2 - f.x) * Math.min(1, dt * 8);
     } else {
     // 手绘皮肤先示范跑步，再接各角色原有的出招展示。
     if (t > 1.2 && step === 0) { f.press("attack", true); step = 1; }
