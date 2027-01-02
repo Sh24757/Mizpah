@@ -133,7 +133,7 @@ VOICE["luoyin-peddler"] = { sw: 1500, q: 0.9, ring: 2093, rv: 0.022, tint: "tria
 VOICE["feier-yuanxiao"] = { sw: 980, q: 0.7, ring: 0, tint: "triangle", pitch: 294, el: "fair", motif: [1, 1.12, 1.5] }; /* 费尔的「元宵」：竹竿带着风，火星噼啪两下 */
 VOICE["kairi-parade"] = { sw: 1500, q: 0.6, ring: 1320, rv: 0.02, tint: "triangle", pitch: 587, el: "festa", motif: [1, 1.19, 1.5] }; /* 凯里的「拜年队」：绸子甩开、小镲 */
 /* 有自己一套跳跃的皮肤（「限定」）：按声线的 el 认，air = 第二跳 */
-const JUMPS = { fair: (air) => fair(air ? "tug2" : "tug"), stall: (air) => stall(air ? "copter2" : "copter"), shadow: (air) => opera(air ? "toss2" : "toss"), candy: (air) => candy(air ? "blow2" : "blow") };
+const JUMPS = { fair: (air) => fair(air ? "tug2" : "tug"), stall: (air) => stall(air ? "copter2" : "copter"), shadow: (air) => opera(air ? "toss2" : "toss"), candy: (air) => candy(air ? "blow2" : "blow"), bells: (air) => deer(air ? "fly2" : "fly") };
 const worn = {};
 const vo = (id) => VOICE[worn[id]] || VOICE[id] || DEF;
 
@@ -170,14 +170,28 @@ function tail(el, k = 1) {
 /* 笑声：一串越来越低的「哈」。n 几声，f 第一声多高 */
 function haha(n, f, vol, at = 0) { for (let i = 0; i < n; i++) { const t = at + i * 0.095, q = f * (1 - i * 0.05) * rnd(0.98, 1.02); tn({ at: t, dur: 0.075, f: q * 1.25, f1: q, type: "sawtooth", lp: 1700, vol, a: 0.012 }); nz({ at: t, dur: 0.05, f: 1900, q: 1.4, vol: vol * 0.9, a: 0.008 }); } }
 
-/* 「鹿铃」：hit 木头一敲带一声小铃、thump 鹿角顶上去、leap 扶着鹿一跃、ram 低头冲、step 空中踩一脚、bells 跑到前面去的一串铃、clop 蹄子、herd 一群鹿跑过 */
+/* 「鹿铃」：hit 木头一敲带一声小铃、thump 鹿角顶上去、leap 扶着鹿一跃、ram 低头冲、fly / fly2 雪橇飞上天（第二跳踩碎星星）、bells 跑到前面去的一串铃、clop 蹄子、herd 一群鹿跑过 */
 function deer(k) {
   const bell = (f, v, at = 0, d = 0.2) => { tn({ at, dur: d, f: f * rnd(0.99, 1.01), vol: v, a: 0.002 }); tn({ at, dur: d * 0.6, f: f * 2.76, vol: v * 0.35, a: 0.002 }); }, wood = (f, v, at = 0) => { tn({ at, dur: 0.07, f, f1: f * 0.62, type: "triangle", vol: v, a: 0.001 }); nz({ at, dur: 0.025, f: f * 5, q: 1.4, vol: v * 0.7, a: 0.001 }); }, hoofs = (n, gap, v, at = 0) => { for (let i = 0; i < n; i++) { wood((i % 2 ? 300 : 240) * rnd(0.94, 1.06), v * rnd(0.75, 1), at + i * gap + rnd(0, 0.008)); } };
   if (k === "hit") { wood(620, 0.12); nz({ dur: 0.07, f: 3600, q: 0.7, vol: 0.075, a: 0.002 }); bell(2349, 0.022, 0.012); }
   else if (k === "thump") { wood(300, 0.2); wood(430, 0.12, 0.018); tn({ dur: 0.14, f: 120, f1: 60, vol: 0.14, a: 0.002 }); bell(1976, 0.026, 0.02, 0.26); bell(2637, 0.018, 0.05, 0.22); }
   else if (k === "leap") { nz({ dur: 0.24, f: 1200, f1: 3400, q: 0.6, vol: 0.075, a: 0.03 }); [0, 0.06, 0.13].forEach((at, i) => bell([2093, 2637, 2349][i], 0.017, at, 0.14)); hoofs(2, 0.05, 0.05, 0.2); }
   else if (k === "ram") { nz({ dur: 0.42, f: 500, f1: 2400, q: 0.5, vol: 0.13, a: 0.03 }); hoofs(6, 0.062, 0.085); for (let i = 0; i < 6; i++) bell(i % 2 ? 2489 : 2093, 0.013, 0.03 + i * 0.062, 0.1); }
-  else if (k === "step") { bell(1760, 0.028, 0, 0.24); bell(2637, 0.018, 0.05, 0.22); nz({ dur: 0.08, f: 2600, q: 0.8, vol: 0.06, a: 0.004 }); }
+  else if (k === "fly" || k === "fly2") { const b = k === "fly2"; nz({ dur: b ? 0.34 : 0.22, f: 700, f1: b ? 3400 : 2200, q: 0.6, vol: b ? 0.12 : 0.085, a: 0.03 }); hoofs(b ? 2 : 3, 0.05, 0.06); for (let i = 0; i < (b ? 7 : 4); i++) bell(b ? [1568, 1976, 2349, 2637, 3136, 3520, 3951][i] : i % 2 ? 2637 : 2217, b ? 0.024 : 0.017, 0.03 + i * (b ? 0.042 : 0.06), 0.2); }
+  else if (k === "land") { nz({ dur: 0.12, f: 900, f1: 300, type: "lowpass", vol: 0.11, a: 0.004 }); wood(210, 0.07); bell(2217, 0.01, 0.02, 0.12); }
+  else if (k === "slide") { nz({ dur: 0.16, f: 2400, f1: 3600, q: 0.8, vol: 0.028, a: 0.05 }); bell(rnd(2100, 2600), 0.007, 0, 0.1); }
+  else if (k === "crunch") { for (let i = 0; i < 3; i++) nz({ at: i * 0.022, dur: 0.024, f: rnd(1500, 2600), q: 2.2, vol: 0.05, a: 0.002 }); }
+  else if (k === "stomp") { tn({ dur: 0.11, f: 120, f1: 60, vol: 0.11, a: 0.002 }); nz({ dur: 0.09, f: 600, type: "lowpass", vol: 0.1, a: 0.003 }); }
+  else if (k === "bear") { tn({ dur: 0.36, f: 150, f1: 92, type: "sawtooth", lp: 720, vol: 0.085, a: 0.05, vib: [17, 12] }); nz({ dur: 0.3, f: 420, f1: 240, q: 0.8, vol: 0.09, a: 0.05 }); nz({ dur: 0.14, f: 800, f1: 2200, q: 0.6, vol: 0.1, a: 0.03 }); } /* 奶声奶气吼一嗓子 */
+  else if (k === "flap") { nz({ dur: 0.14, f: 900, f1: 2400, q: 0.6, vol: 0.09, a: 0.03 }); bell(2217, 0.012, 0.06); }
+  else if (k === "snap") { nz({ dur: 0.03, f: 2400, q: 1.6, vol: 0.2, a: 0.001 }); wood(880, 0.11, 0.004); wood(600, 0.06, 0.05); }
+  else if (k === "sew") { for (let i = 0; i < 3; i++) { nz({ at: i * 0.085, dur: 0.05, f: 2600, f1: 3800, q: 1.2, vol: 0.05, a: 0.01 }); bell([1568, 1976, 2637][i], 0.022, 0.03 + i * 0.085, 0.2); } }
+  else if (k === "rustle") for (let i = 0; i < 5; i++) nz({ at: i * 0.03, dur: 0.04, f: rnd(3200, 5200), q: 0.9, vol: 0.045, a: 0.006 });
+  else if (k === "munch") { for (let i = 0; i < 2; i++) { nz({ at: i * 0.09, dur: 0.035, f: 1900 - i * 300, q: 1.3, vol: 0.12, a: 0.002 }); wood(520 - i * 80, 0.05, i * 0.09); } }
+  else if (k === "snort") { nz({ dur: 0.12, f: 900, f1: 500, q: 0.9, vol: 0.07, a: 0.01 }); nz({ at: 0.14, dur: 0.14, f: 800, f1: 420, q: 0.9, vol: 0.06, a: 0.01 }); }
+  else if (k === "toss") { nz({ dur: 0.16, f: 800, f1: 2400, q: 0.7, vol: 0.06, a: 0.03 }); tn({ dur: 0.18, f: 420, f1: 1050, vol: 0.035, a: 0.01 }); }
+  else if (k === "boop") { nz({ dur: 0.06, f: 700, type: "lowpass", vol: 0.13, a: 0.002 }); tn({ dur: 0.1, f: 880, f1: 660, type: "triangle", vol: 0.05, a: 0.002 }); bell(2637, 0.016, 0.03); }
+  else if (k === "song") { const P = [[587, 0], [698, 0.34], [880, 0.56], [1047, 0.9], [880, 1.3], [784, 1.52], [698, 1.74], [587, 2.1], [698, 2.6], [784, 2.84], [880, 3.08], [698, 3.5], [587, 3.74], [523, 4], [587, 4.36]]; P.forEach(([f, at], i) => { const d = (P[i + 1] ? P[i + 1][1] : at + 1) - at; tn({ at, dur: d * 1.05, f, vol: 0.038, a: 0.05, vib: [5.4, f * 0.011] }); nz({ at, dur: d * 0.8, f: f * 2.4, q: 3, vol: 0.012, a: 0.06 }); }); bell(2349, 0.008, 1.3, 0.5); bell(1760, 0.008, 3.1, 0.5); } /* 骨笛：自己编的一小段 */
   else if (k === "bells") { for (let i = 0; i < 7; i++) bell(i % 2 ? 2637 : 2217, 0.016 * (1 - i * 0.08), i * 0.075, 0.13); hoofs(5, 0.07, 0.05, 0.02); }
   else if (k === "clop") wood(rnd(230, 290), 0.026);
   else if (k === "clop2") { hoofs(3, 0.052, 0.03); bell(rnd(2100, 2600), 0.005, 0.02, 0.08); }

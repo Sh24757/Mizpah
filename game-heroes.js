@@ -416,6 +416,7 @@ function windKit(char, A) {
     busy: () => A.P().st === "chase",
     ram: () => (A.P().st === "chase" && ch && A.P().t < ch.T ? Math.sign(ch.v) || A.P().face : 0), /* 正往哪边冲（0 = 没在冲）。「鹿铃」画鹿用 */
     big: () => ride,
+    deer: () => ({ near: A.near(), boss: A.lord(), won: A.cleared() }), /* 皮肤「鹿铃」要看的 */
     rig: () => { const P = A.P(); return P._deer ? { lead: P.deer, pose: deerPose(P) } : null; },
     state(dt) {
       const P = A.P(), S = A.S();

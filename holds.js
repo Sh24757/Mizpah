@@ -14,6 +14,7 @@ const wob = (m, a, f) => Math.sin(m.an * f) * a;
 
 const YX0 = { fear: 0, hot: 0, run: 0, step: 0, act: null }; /* 「元宵」：还没开始记的时候 */
 const CD0 = { act: null, lol: 0, ball: 10, dance: 0, L: { form: 0, big: 0, led: 0, hide: 0, run: 1, mv: 0, step: 0, fall: 0 } }; /* 「糖霜」：同上 */
+const DR0 = { act: null, sit: false, star: 0, front: -1, L: { form: 0, big: 0, led: 0, hide: 0, run: 1, mv: 0, step: 0, fall: 0 } }; /* 「鹿铃」：同上 */
 const SH0 = { act: null, poseT: 0, L: { form: 0, big: 0, led: 0, run: 1, step: 0, fall: 0 } }; /* 「皮影戏」：同上 */
 const STAR0 = { run: 1, step: 0, sit: 0, pull: 0, act: null }; /* 「追星」：同上 */
 const LAVA0 = { run: 1, step: 0, sit: 0, act: null }; /* 「熔岩」：同上 */
@@ -83,11 +84,27 @@ const HOLD = {
         lean: s * 4 * (1 - k) + 15 * k + 4 * u - 13 * f - 8 * Math.max(0, -v), leg: 0.75 + 0.35 * k, y: 3 * k + 4 * u - 2 * f + 9 * sq };
     }
   },
-  /* 藤希「鹿铃」：一只手拄着手杖，另一只手牵着鹿。风势满了站在雪板上：鹿在前面拉，手就往前伸着绳子，手杖拖在身后当舵（m.c.lead 鹿在哪边：1 前面，-1 后面） */
+  /* 藤希「鹿铃」：一只手拄着手杖，另一只手牵着鹿。风势满了站在雪板上：鹿在前面拉，手就往前伸着绳子，手杖拖在身后当舵（m.c.lead 鹿在哪边：1 前面，-1 后面）。
+     2027-01-02 升限定：坐雪橇吹笛子、抓缰绳，跳起来拽着缰绳飞，套着小松树两边举着松枝，小白熊把手杖当鱼竿扛。m.dr 是 winter-deer-fx.js 每帧记的。STAND：手杖插在身后的地上，腾出两只手 */
   "tengxi-deer": {
-    idle: (m) => ({ hand: [20, -42], w: -80 + wob(m, 1.2, 1.7), off: [-18, -39 + m.b * 0.6], tail: 26, pin: true, lean: -1 + wob(m, 1.6, 2.3), leg: 0.35 }),
-    run: (m) => ({ hand: [17, -45 + m.sn], w: -52 + m.sn * 8, off: [-20, -43 - m.sn * 2], tail: 15, lean: 11 }),
-    jump: (m) => ({ hand: [13, -70], w: -74 + wob(m, 6, 4), off: [-20, -45 + m.up * 5], tail: 17, lean: -6, tuck: 0.8 }),
+    idle: (m) => { const y = m.dr || DR0, Z = y.L, c = y.act, S = Math.sin, STAND = { w: -87, plant: [-17, -42], behind: true, tail: 27 };
+      if (Z.hide > 0.5) return { hand: [27, -45 + S(m.an * 23)], off: [-24, -46 - S(m.an * 23)], w: -100, stow: [-9, -44], behind: true, tail: 12, lean: 0, leg: 0.3 };
+      if (y.sit) return sledge(m, Z);
+      if (Z.form === 1) return { hand: [20, -41 + m.b * 0.7], w: -62 + wob(m, 2, 2.6), off: [-19, -35], tail: 20, lean: 3, leg: 0.7 };
+      if (c && !c.end) { const t = c.t;
+        if (c.id === "feed") return { hand: [25, -46 + 1.2 * S(t * 11)], off: [11, -37], ...STAND, lean: 6, leg: 0.4 };
+        if (c.id === "warm") { const k = S(t * 16); return { hand: [15 + k, -54], off: [13 - k, -55], ...STAND, lean: 3, leg: 0.35 }; }
+        if (c.id === "toss") { const u = ez(Math.max(0, Math.min(1, (t - 1.05) * 4.4))), v = ez(Math.max(0, Math.min(1, (t - 1.8) * 3))), k = S(t * 17), a = (p, q, n) => p + (q - p) * n; return { hand: [a(a(22 + 1.5 * k, 21, u), 15 + 2.5 * k, v), a(a(-28, -74, u), -60, v)], off: [a(a(15 - 1.5 * k, 13, u), 9 - 2.5 * k, v), a(a(-27, -72, u), -60, v)], ...STAND, lean: 3, leg: 0.4 }; } /* 团雪球、往上一抛、拍手 */
+        if (c.id === "nuzzle") return { hand: [25, -55 + S(t * 5)], off: [20, -49], ...STAND, lean: 8, leg: 0.3 };
+        if (c.id === "won") return { hand: [20, -50 + 0.7 * S(m.an * 9)], off: [15, -55 + 0.5 * S(m.an * 11)], w: -84, plant: [-30, -42], behind: true, tail: 27, lean: -11, leg: 0.3 };
+      }
+      const fr = ez((y.front + 1) / 2); return { hand: [20, -42], w: -80 + wob(m, 1.2, 1.7), off: [-18 + 32 * fr, -39 + m.b * 0.6 + 2 * fr], tail: 26, pin: true, lean: -1 + wob(m, 1.6, 2.3), leg: 0.35 }; },
+    run: (m) => { const y = m.dr || DR0, Z = y.L, s = Math.sin(Z.step), r = Z.run, S = Math.sin;
+      if (Z.hide > 0.5) return { hand: [27, -45 + 1.5 * S(m.an * 17)], off: [-24, -46 - 1.5 * S(m.an * 17)], w: -100, stow: [-9, -44], behind: true, tail: 12, lean: 1 };
+      if (y.sit) return sledge(m, Z);
+      if (Z.form === 1) return { hand: [20 + 2 * s, -42 - 2 * s], w: -58 + 7 * s, off: [-18 + 4 * s, -37 + 3 * s], tail: 20, lean: 4 + 8 * r };
+      const a = Math.max(0, s), b = (p, q) => p + (q - p) * r; return { hand: [b(21 - 3 * s, 17), b(-43 - 7 * a, -45 + s)], w: b(-84 + 15 * s, -52 + s * 8), off: [-20 + 36 * ez((y.front + 1) / 2), -43 - s * 2], tail: b(27, 15), lean: b(6, 11) }; }, /* 走：手杖当登山杖，一下一下戳在雪里 */
+    jump: (m) => { const y = m.dr || DR0, up = ez(Math.min(1, (y.star || 0) * 2.2)), t = m.an * 13, a = (p, q) => p + (q - p) * up; return { hand: [a(23, 11 + 5 * Math.sin(t)), a(-47, -79)], w: a(-103, -72 + 12 * Math.sin(t)), stow: up > 0.5 ? undefined : [-10, -46], behind: up <= 0.5, off: [19, -43], tail: up > 0.5 ? 15 : 12, lean: 0, tuck: 0 }; }, /* 抓着缰绳飞；第二跳举起手杖喊一嗓子 */
     cloud: (m) => {
       const { v, air, up, sq } = m.c, k = smooth(Math.max(0, Math.min(1, Math.max(v * 1.25, air)))), f = smooth(((m.c.lead ?? -1) + 1) / 2), s = Math.sin(m.an * 2.2), w = Math.sin(m.an * 9) * k, u = Math.max(0, up), d = Math.max(0, -up), mix = (a, b, q) => a + (b - a) * q;
       return { hand: [mix(20, -13, k) + 2 * u - 3 * d, mix(-43, -42, k) + 26 * k * (1 - k) * -1 + 3 * u - 16 * d + w * 0.6], w: mix(-80 + s, -204, k) + 40 * d - 6 * u + w * 2, off: [mix(-18, 30, f) - 2 * d, mix(-40, -47, f) + 3 * u - 8 * d - w * 0.8], tail: mix(27, 12, k), behind: k > 0.6,
@@ -296,6 +313,8 @@ const HOLD = {
     aim: (m) => HOLD.xiling.aim(m)
   }
 };
+/* 「鹿铃」坐雪橇：慢的时候吹笛子（笛子从嘴边斜着往前伸），跑起来两只手抓缰绳 */
+function sledge(m, Z) { const k = Math.sin(m.an * 9), T = { w: -104, stow: [-10, -46], behind: true, tail: 12 }; return Z.run < 0.5 ? { hand: [21, -50 + 0.7 * k], off: [16, -55 - 0.6 * k], ...T, lean: -11 } : { hand: [23, -46 + 1.4 * k], off: [19, -42 - 1.2 * k], ...T, lean: 1 }; }
 /* 推雪球：手按在球的后上边，球越大人站得越直。球画在 winter-looks.js */
 function snowPush(y, s) { const r = y.ball, k = Math.max(0, Math.min(1, (r - 11) / 11)), up = 6 * (1 - k); return { hand: [r + 9 - r * 0.78, -r - r * 0.62 - up], off: [r + 9 - r * 0.45, -r - r * 0.9 - up], ...s, lean: 40 - 23 * k, leg: 0.5 }; }
 /* 杖、矛不管什么时候手后面都露一截杆：[出招时露多长, 颜色, 粗] */
@@ -373,7 +392,7 @@ export function holdOf(ch, st, o) {
   const air = o.ground === false && !cl, d = st === "dodge" ? o.dash : null, name0 = cl ? "cloud" : d ? d.up ? "jump" : "run" : H[st] ? air ? "jump" : st : ALSO[st]; if (!name0) return null; /* 从台子边上走下去、挂在梯子上：脚下没东西，拄着的、拖着的都收起来 */
   const an = o.anim || 0, mem = o.mem, run = !d && name0 === "run", back = run && (o.vx || 0) < -20, ph = d ? 0 : o.phase ?? an * 14, name = back ? "idle" : name0; /* 倒着走：武器还是端在身前 */
   const m = { b: Math.sin(an * 3), an, ph, sn: Math.sin(ph), guard: !!o.guard, bare: !!o.bare, up: d ? 0 : Math.max(-1, Math.min(1, -(o.vy || 0) / 500)) };
-  if (cl) m.c = cl; if (mem && mem.yx) m.yx = mem.yx; /* 「元宵」的小动作 */ if (mem && mem.cd) m.cd = mem.cd; /* 「糖霜」的 */ if (mem && mem.sh) m.sh = mem.sh; /* 「皮影戏」的 */ if (mem && mem.pd) m.pd = mem.pd; /* 「货郎」的 */ if (mem && mem.koi) m.koi = mem.koi; /* 「锦鲤」的 */ if (mem && mem.star) m.star = mem.star; /* 「追星」的 */ if (mem && mem.lava) m.lava = mem.lava; /* 「熔岩」的 */
+  if (cl) m.c = cl; if (mem && mem.yx) m.yx = mem.yx; /* 「元宵」的小动作 */ if (mem && mem.cd) m.cd = mem.cd; /* 「糖霜」的 */ if (mem && mem.dr) m.dr = mem.dr; /* 「鹿铃」的 */ if (mem && mem.sh) m.sh = mem.sh; /* 「皮影戏」的 */ if (mem && mem.pd) m.pd = mem.pd; /* 「货郎」的 */ if (mem && mem.koi) m.koi = mem.koi; /* 「锦鲤」的 */ if (mem && mem.star) m.star = mem.star; /* 「追星」的 */ if (mem && mem.lava) m.lava = mem.lava; /* 「熔岩」的 */
   let q = make(ch, name, m, !air, o.bodyY, back ? -5 : st === "hurt" ? -19 : st === "stun" ? Math.sin(an * 6) * 8 : 0, d); /* 挨打身子往后一仰，晕了左右晃 */
   if (st === "hurt" && !q.two) { q.oa = -160 * RAD; q.or = 19; } /* 空着的手甩出去 */
   if (run) { q.step = ph; if (back) { q.leg = m.sn * 0.65; settle(q, o.bodyY == null); } }

@@ -40,7 +40,7 @@ import { flashOn, flashOff } from "./flash.js?v=1798852592"; /* 挨打闪白 */
 import { sledUnder, sledOver } from "./winter-sled.js?v=1798852592"; /* 喜灵「糖霜」的闪避：雪橇 */
 import { candyBack, candyUnder, candyOver, candyLight } from "./winter-candy-fx.js?v=1798852592"; /* 喜灵的「糖霜」 */
 import { lambBack, lambUnder, lambOver, lambHit } from "./winter-lamb-fx.js?v=1798852592"; /* 普利斯的「暖绒」 */
-import { deerBack, deerUnder, deerOver, deerHit, skis } from "./winter-deer-fx.js?v=1798852592"; /* 藤希的「鹿铃」：牵着的驯鹿 */
+import { deerBack, deerUnder, deerOver, deerHit, skis, deerLight } from "./winter-deer-fx.js?v=1798852592"; /* 藤希的「鹿铃」：牵着的驯鹿 */
 import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798852592"; /* 岩谷的「丰年」 */
 import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798852592"; /* 高尔德的「守岁」 */
 import { fwBack, fwUnder, fwOver, fwHit } from "./newyear-weijie-fx.js?v=1798852592"; /* 未结的「烟花」 */
@@ -513,7 +513,7 @@ export function createGame(canvas, char, hooks = {}) {
   };
   let FO = foeKit(AX), SK = streetKit(AX), NT = nightKit(AX, MODE);
   /* 灯光（lights.js）：只管画面，只在老街区 */
-  const LT = lightKit(AX, { col: () => (S.p.C && S.p.C.glow) || C.glow, haz: () => FO.haz, floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND), items: (add, t, wob) => SK.lights(add, t, wob), lamps: (g) => SK.lamps(g, S.cam, W), walls: (g) => SK.walls(g, S.cam, W), mine: () => (S.p._yx ? yxLight(S.p) : S.p._wick ? wickLight(S.p) : S.p._shadow ? shadowLight(S.p) : S.p._sled ? candyLight(S.p) : []) }); /* mine：皮肤自己带的灯（「元宵」的羊灯、「灯芯」的火） */
+  const LT = lightKit(AX, { col: () => (S.p.C && S.p.C.glow) || C.glow, haz: () => FO.haz, floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND), items: (add, t, wob) => SK.lights(add, t, wob), lamps: (g) => SK.lamps(g, S.cam, W), walls: (g) => SK.walls(g, S.cam, W), mine: () => (S.p._yx ? yxLight(S.p) : S.p._wick ? wickLight(S.p) : S.p._shadow ? shadowLight(S.p) : S.p._sled ? candyLight(S.p) : S.p._deer ? deerLight(S.p) : []) }); /* mine：皮肤自己带的灯（「元宵」的羊灯、「灯芯」的火） */
   /* 碎片（debris.js）：只管画面，打不到人 */
   const DB = debrisKit(AX, (x, y) => FO.floorAt(x, y)); AX.bits = DB;
   let K = newKit(); /* 每开一局换一份新的（reset 里），不然上一局的水潭、冷却、用掉的归潮会带到下一局 */
@@ -1626,7 +1626,7 @@ export function createGame(canvas, char, hooks = {}) {
     if (S.cam > WORLD - W - 10) { ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.fillRect(W - 14, 0, 14, H); }
   }
 
-  const DEER_OPT = { floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND), tow: () => K.cloud().on, ram: () => K.ram(), big: () => K.big(), wide: () => WORLD };
+  const DEER_OPT = { floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND), tow: () => K.cloud().on, ram: () => K.ram(), big: () => K.big(), wide: () => WORLD, st: () => K.deer() };
   const LAMB_OPT = { floor: DEER_OPT.floor, who: () => p(), st: () => (K && K.wool ? K.wool() : [0, 0, 0]) };
   const AUR_OPT = { get slam() { return S.mods.echo ? 180 : 120; }, ult: 260, hover: HOVER_MAX, dir: () => hoverDir(), get waves() { return S.waves; }, floor: (x, y) => (S.street ? FO.floorAt(x, y) : GROUND) }; /* 打得到多远，圈就画多大 */
   const PAR_OPT = { king: () => (K && K.party ? K.party()[0] : 0), cmd: () => (K && K.party ? K.party()[1] : 0), floor: (x, y) => RAM_OPT.floor(x, y) }; /* 「拜年队」 */

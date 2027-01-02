@@ -50,7 +50,7 @@ function drawCandles(ctx, n, x0, y0, t) {
   ctx.restore();
 }
 /* 「鹿铃」的驯鹿要知道的：脚下的地在哪（平台、箱子也算）、风势满没满、是不是在追云、乘风还剩多久 */
-const deerOpt = (f) => ({ tow: () => f.windCloud(), ram: () => (f.st === "chase" && f.t < (f.chaseT || 0.3) ? Math.sign(f.chaseVx) || f.face : 0), big: () => f.rideT || 0, wide: () => f.world.width,
+const deerOpt = (f) => ({ tow: () => f.windCloud(), ram: () => (f.st === "chase" && f.t < (f.chaseT || 0.3) ? Math.sign(f.chaseVx) || f.face : 0), big: () => f.rideT || 0, wide: () => f.world.width, st: () => f.duel(),
   floor(x, y) { const W = f.world; let top = W.ground; if (!f.belt) for (const p of [...(W.plats || []), ...(W.solids || [])]) { const h = W.ground - p.h; if (x >= p.x && x <= p.x + p.w && h >= y - 24 && h < top) top = h; } return top; } });
 /* 「暖绒」要知道的：脚下的地在哪、攒了几块补丁、百衲衣还剩几秒、盾还剩几成、衣服穿在谁身上（2 对 2 会甩给队友） */
 const lambOpt = (f) => ({ floor: deerOpt(f).floor, who() { const L = (f._mates || []).filter((m) => m !== f && m.robeT > 0); return f.robeT > 0 || !L.length ? f : L[0]; }, st() { const w = this.who(); return [f.patches || 0, w.robeT || 0, w.robeT > 0 ? (w.barrier || 0) / Math.max(1, w.robeV || w.max * 0.3) : 0]; } });
@@ -79,7 +79,7 @@ import { flashOn, flashOff } from "./flash.js?v=1798852592"; /* 挨打闪白 */
 import { sledUnder, sledOver } from "./winter-sled.js?v=1798852592"; /* 喜灵「糖霜」的闪避：雪橇 */
 import { candyBack, candyUnder, candyOver, candyPose, candyTop } from "./winter-candy-fx.js?v=1798852592"; /* 喜灵的「糖霜」 */
 import { lambBack, lambUnder, lambOver, lambPose, lambHit } from "./winter-lamb-fx.js?v=1798852592"; /* 普利斯的「暖绒」 */
-import { deerBack, deerUnder, deerOver, deerPose, deerHit, deerTrail, skis } from "./winter-deer-fx.js?v=1798852592"; /* 藤希的「鹿铃」：牵着的驯鹿 */
+import { deerBack, deerUnder, deerOver, deerPose, deerHit, deerTrail, skis, deerTop } from "./winter-deer-fx.js?v=1798852592"; /* 藤希的「鹿铃」：牵着的驯鹿 */
 import { auroraBack, auroraUnder, auroraOver, auroraHit, auroraWave, sealMark, sealOn, glowOf } from "./winter-aurora-fx.js?v=1798852592"; /* 乐尼的「极光」 */
 import { harvestBack, harvestUnder, harvestOver, harvestHit } from "./harvest-yangu-fx.js?v=1798852592"; /* 岩谷的「丰年」 */
 import { ramBack, ramUnder, ramOver, ramHit } from "./newyear-gaoerde-fx.js?v=1798852592"; /* 高尔德的「守岁」 */
@@ -2330,7 +2330,7 @@ export class Fighter {
       if (this._star) starAim(ctx, this.C, pts, this.anim, 0.8); else { ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = "rgba(168,224,122,0.85)"; ctx.beginPath(); ctx.arc(px, Math.min(py, G), 5, 0, 7); ctx.fill(); } ctx.restore();
     }
-    const topUp = this._pd ? 18 + (this.pdfx ? 34 * this.pdfx.L.air : 0) : this.char.notch ? 18 : this._yx && this.yxfx ? 48 * Math.max(this.yxfx.air, this.yxfx.dance) * (1 - this.yxfx.gala) : this._shadow ? shadowTop(this) : this._sled ? candyTop(this) : 0; /* 头顶上有东西的时候，血条、名字往上让：霍纳背上的旗、「货郎」的草帽和大竹蜻蜓、「元宵」飞起来的羊灯、「皮影戏」的翎子和马、「糖霜」的泡泡糖和雪球 */
+    const topUp = this._pd ? 18 + (this.pdfx ? 34 * this.pdfx.L.air : 0) : this.char.notch ? 18 : this._yx && this.yxfx ? 48 * Math.max(this.yxfx.air, this.yxfx.dance) * (1 - this.yxfx.gala) : this._shadow ? shadowTop(this) : this._sled ? candyTop(this) : this._deer ? deerTop(this) : 0; /* 头顶上有东西的时候，血条、名字往上让：霍纳背上的旗、「货郎」的草帽和大竹蜻蜓、「元宵」飞起来的羊灯、「皮影戏」的翎子和马、「糖霜」的泡泡糖和雪球、「鹿铃」的金鹿角和小松树 */
     if (this.overhead && !this.ko) { // 竞技场：头顶最上面是血条，下面一行是大招百分比（能存两个就两个百分比）
       const bw = 64, bx = x - bw / 2, hy = y - 114 - topUp, k = Math.max(0, Math.min(1, this.hp / this.max));
       ctx.save();

@@ -8,7 +8,7 @@ import { h } from "./util.js?v=1798852592";
 import { skinOf, allSkinsFor } from "./skins.js?v=1798852592";
 
 /* 大招按键有自己图案的皮肤（「限定」那一档）。画法在 ult-icons.js，用到才下载 */
-const ULT_PICS = new Set(["yuanxiao", "peddler", "shadow", "winter"]);
+const ULT_PICS = new Set(["yuanxiao", "peddler", "shadow", "winter", "deer"]);
 function skinUlt(b, opts) {
   const c = opts.char; if (!c || !opts.skillPct || !allSkinsFor(c, true).some((k) => ULT_PICS.has(k))) return b;
   const cv = h("canvas", { class: "ult-pic" }), word = h("span", { class: "ult-word", text: b.firstChild.textContent }); b.firstChild.replaceWith(cv, word); let M = null, asked = false, seen = false; const t0 = performance.now();
