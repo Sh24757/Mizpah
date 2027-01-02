@@ -4,11 +4,11 @@
    表情：平时抿嘴笑；货卖得只剩一两件就皱眉头、冒汗（心疼）；出手时眯起眼瞄；收账时张嘴喊；教八哥认字时眯眼笑；挨打眼镜都歪了。
    2027-01-02 升成限定：收账那一下换成账房先生（a.L.form 1），开课那几秒是教书先生（a.L.big），第二套走路推独轮车（a.L.led），跳起来抓着大竹蜻蜓（a.L.air），残血帽子破洞、箱子开裂（a.L.cut），首领来了八哥钻进草帽（a.inHat）。这些东西的画法在 peddler-forms.js。
    这里是人的样子，画法、坐标跟 rig-looks.js 一样；货箱、八哥、草帽在 peddler-wares.js，小动作、特效在 peddler-luoyin-fx.js（A.s.pd 就是那边的 a）。 */
-import { addLooks, tone, fill, line, dot, seg, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798874049";
-import { shade, locks, ear } from "./hair.js?v=1798874049";
-import { palOf, glow, drawBox, drawBird, drawHat, drawDrum, BOX } from "./peddler-wares.js?v=1798874049";
-import { robeOf, drawCopter, gustLines, drawCart, boxHurt, hatHurt, lensCrack, plaster, peepers, skullCap, scholarCap, abacus, ruler, robePattern } from "./peddler-forms.js?v=1798874049";
-import { frontHand, upright } from "./limited.js?v=1798874049";
+import { addLooks, tone, fill, line, dot, seg, shaded, strand, skirt, face, eye, SHADE } from "./rig-looks.js?v=1798874450";
+import { shade, locks, ear } from "./hair.js?v=1798874450";
+import { palOf, glow, drawBox, drawBird, drawHat, drawDrum, BOX } from "./peddler-wares.js?v=1798874450";
+import { robeOf, drawCopter, gustLines, drawCart, boxHurt, hatHurt, lensCrack, plaster, peepers, skullCap, scholarCap, abacus, ruler, robePattern } from "./peddler-forms.js?v=1798874450";
+import { frontHand, upright } from "./limited.js?v=1798874450";
 
 const PI = Math.PI, D = PI / 2, sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, abs = Math.abs, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => max(a, min(b, v)), smooth = (k) => k * k * (3 - 2 * k);
 const L0 = { low: 0, cut: [{ v: 0, k: 9 }, { v: 0, k: 9 }], form: 0, formAt: 9, big: 0, led: 0, air: 0, fall: 0, tug: 0, hang: 0, hide: 0, mv: 0, run: 0, step: 0 };

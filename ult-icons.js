@@ -1,11 +1,11 @@
 /* 手机上的大招按键，按皮肤换图案（2027-01-02，站长定的：只有「限定」那一档有，见 开发说明.md「皮肤品质」）。
    图案自己会说话：大招攒到几成，图案就亮到几成（「元宵」的灯、「货郎」黑板上的字……），外面那圈也走到几成；好了全亮，一蹦一蹦的。按键多大、在哪、怎么按都没动。
    加新的：往 DRAW 里写一个（画在 62 × 62 的格子里），再把皮肤代号加进 controls.js 的 ULT_PICS。controls.js 用到才下载这个文件。 */
-import { palOf, glow, drawSheep } from "./yuanxiao-lamps.js?v=1798874049";
-import { snowball, snowHead, topHat, stripes, flake } from "./winter-candy.js?v=1798874049";
-import { aura, jingle } from "./winter-reindeer.js?v=1798874049";
-import { palOf as stagePal, puppet } from "./shadow-puppets.js?v=1798874049";
-import { palOf as stallPal, drawBird, fill, line, dot } from "./peddler-wares.js?v=1798874049";
+import { palOf, glow, drawSheep } from "./yuanxiao-lamps.js?v=1798874450";
+import { snowball, snowHead, topHat, stripes, flake } from "./winter-candy.js?v=1798874450";
+import { aura, jingle } from "./winter-reindeer.js?v=1798874450";
+import { palOf as stagePal, puppet } from "./shadow-puppets.js?v=1798874450";
+import { palOf as stallPal, drawBird, fill, line, dot } from "./peddler-wares.js?v=1798874450";
 const TAU = Math.PI * 2, N = 62, clamp = (v) => Math.max(0, Math.min(1, v));
 
 const DRAW = {
@@ -53,6 +53,16 @@ const DRAW = {
     draw("#6b4232", 1.2, on ? "M-3.4 11.6Q0 14.8 3.4 11.6" : "M-2.4 12Q0 13 2.4 12"); aura(g, "#ff5a48", 0, 6.6, on ? 15 + 2 * Math.sin(t * 9) : 9, 0.25 + 0.75 * k * k); g.fillStyle = "#8f2130"; g.beginPath(); g.ellipse(0, 6.6, 4.9, 4.1, 0, 0, TAU); g.fill(); g.fillStyle = k > 0.5 ? "#ff5040" : "#c63a34"; g.beginPath(); g.ellipse(0, 6.3, 4.1, 3.4, 0, 0, TAU); g.fill(); g.fillStyle = "#ffe0d8"; g.beginPath(); g.arc(-1.3, 5, 1.2, 0, TAU); g.fill();
     draw("#7a1f28", 5, "M-10.6 17.6Q0 22.6 10.6 17.6"); draw("#cf3f39", 3.4, "M-10.6 17.6Q0 22.6 10.6 17.6"); jingle(g, 0, 22.6, 4.2, on ? 0.5 * Math.sin(t * 18) : 0); if (!on) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(16,11,34,${0.5 - 0.42 * k})`; g.fillRect(0, 0, 999, 999); g.restore(); }
     g.save(); g.globalCompositeOperation = "destination-over"; if (on) glow(g, "#9ff3e0", 0, -6, 33, 0.66 + 0.16 * Math.sin(t * 6)); g.restore(); return ["#ffcf6a", "#fff0b8"];
+  },
+  /* 「飞帖」：一封信。攒一点火漆越亮，好了信自己折成纸鹤飞起来 */
+  feitie(g, k, t) {
+    const on = k >= 1, hop = on ? Math.abs(Math.sin(t * 5)) * 2.2 : 0; g.translate(31, 34 - hop);
+    g.fillStyle = "#14343a"; g.fillRect(-16, -12, 32, 22); g.fillStyle = on ? "#e8a060" : "#f3ead6"; g.fillRect(-14.4, -10.4, 28.8, 18.8);
+    g.strokeStyle = "#c8b48a"; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, -4); g.lineTo(10, -4); g.moveTo(-10, 0); g.lineTo(6, 0); g.stroke();
+    g.fillStyle = k > 0.2 ? "#b4332c" : "#6a4038"; g.beginPath(); g.arc(0, 4, 4.2, 0, 7); g.fill();
+    if (on) { g.fillStyle = "#2f6a72"; g.beginPath(); g.moveTo(-18, 2); g.lineTo(-8, -2 - Math.sin(t * 8) * 2); g.lineTo(-6, 4); g.fill(); g.beginPath(); g.moveTo(18, 2); g.lineTo(8, -2 - Math.sin(t * 8) * 2); g.lineTo(6, 4); g.fill(); }
+    if (!on) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(16,11,34,${0.48 - 0.4 * k})`; g.fillRect(0, 0, 999, 999); g.restore(); }
+    g.save(); g.globalCompositeOperation = "destination-over"; if (on) glow(g, "#f3ead6", 0, 0, 32, 0.68 + 0.14 * Math.sin(t * 6)); g.restore(); return ["#b4332c", "#f3ead6"];
   }
 };
 

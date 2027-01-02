@@ -10,8 +10,8 @@
      闪避一道水、二段跳踩荷叶、下砸一圈水花、走路跑步脚下一圈圈淡水纹（koi-chaolin-moves.js）、挨打掉鳞片、倒下以后脚边一汪水，两条鱼围着转。
    大的画在怪和对手后面，不挡人。接法：koiPools（池子，最底下）/ koiWater（水弹、浪）/ koiBack / koiUnder / koiBed / koiOver，看状态自己认；要叫一声的只有「打中」koiHit。
    东西记在 o.koifx 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。 */
-import { sfx } from "./sfx.js?v=1798874049";
-import { koiMoves, moves0, koiSeat, koiWake, warmMoves, MOVE_FX } from "./koi-chaolin-moves.js?v=1798874049"; /* 站着、走路、跑步的小动作 */
+import { sfx } from "./sfx.js?v=1798874450";
+import { koiMoves, moves0, koiSeat, koiWake, warmMoves, MOVE_FX } from "./koi-chaolin-moves.js?v=1798874450"; /* 站着、走路、跑步的小动作 */
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), out3 = (k) => 1 - (1 - k) ** 3, smooth = (k) => k * k * (3 - 2 * k), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1), pop = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 
