@@ -3,7 +3,8 @@
    只读游戏状态（window.__mizpahStory），不改游戏代码。用法和说明见 开发说明.md「自动试玩」。
 
      node tools/playtest.cjs                 全部
-     node tools/playtest.cjs pages|night|minis|skins
+     node tools/playtest.cjs pages|night|minis|deep|skins   （deep：后面几夜、首领、倒下复活）
+     node tools/playtest.cjs deep 归弃        只跑名字里有这几个字的
      node tools/playtest.cjs skins feier     只测一个角色的皮肤（也可以写 feier:yuanxiao）
      选项：--out 目录（默认系统临时目录）  --jobs 同时开几个（默认 CPU 核数，最多 4）
 
@@ -15,7 +16,7 @@ const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--
 const OUT = path.resolve(opt("out", fs.mkdtempSync(path.join(os.tmpdir(), "mizpah-playtest-"))));
 const JOBS = Math.max(1, +opt("jobs", Math.min(4, os.cpus().length)) || 1);
 const [what = "all", only = ""] = args;
-const SUITES = ["pages", "night", "minis", "skins"];
+const SUITES = ["pages", "night", "minis", "deep", "skins"];
 if (what !== "all" && !SUITES.includes(what)) { console.error(`没有「${what}」这一组，只有：${SUITES.join("、")}`); process.exit(2); }
 
 const SCREENS = {
@@ -140,6 +141,99 @@ for (const s in SCREENS) for (const m of MINIS) add("minis", `小游戏 ${m} · 
   await p.waitForTimeout(500); await shot("3-结算"); await p.locator(over + " .ov-btns .btn.solid").first().click();
   await p.waitForFunction(() => document.querySelector(".stage.mini .overlay").hidden, null, { timeout: 4000 }).catch(() => { throw new Error("结算以后点再来一局，没开始"); });
 });
+
+/* ---------- 后面几夜、首领、倒下 ---------- */
+/* 真的用按键打。「布置」只有两样，不然一夜要等 20 分钟：角色血厚、攻击高（strong）；这一夜的名单压成每种怪各一只、加一只精英（rush）。
+   首领什么时候来、怎么打才会掉血、天赋、跟到下一夜的、结算、存档都是游戏自己的规矩 */
+const ME = { uid: "playtest", num: "10000001", name: "试玩员", email: "", isAdmin: false };
+const saveOf = (player) => ({ msj_session: ME, msj_users3: { [ME.num]: { uid: ME.uid, name: ME.name, email: "", pw: "playtest" } }, msj_player_playtest: { crystals: 0, owned: ["lenie"], ...player } });
+const account = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("msj_player_playtest")));
+const rush = (p) => S(p, `(S) => { const N = S.nt, seen = new Set(), L = N.list.filter((e) => { const k = e.elite ? "精英" : e.k; if (seen.has(k)) return false; seen.add(k); return true; });
+  L.forEach((e, i) => { e.at = 0.2 + i * 0.05; }); N.list = L; N.total = L.length + N.old; N.surges = N.surges.slice(0, 1).map((g) => ({ ...g, at: 0.3, i: 0 })); return [...seen]; }`);
+const strong = (p, atk) => S(p, "(S, atk) => { S.p.max = S.p.hp = 1e6; S.mods.atk = atk; }", atk);
+const LOOK = `(S) => { const P = S.p, live = S.foes.filter((f) => f.st !== "dead"), b = live.find((f) => f.type === "boss"), near = (L) => L.sort((a, c) => Math.abs(a.x - P.x) - Math.abs(c.x - P.x))[0], meat = near(live.filter((f) => f.type === "feast"));
+  let t = null, kind = ""; if (b && b.kind === "weiyuan" && b.immortal && !(b.mortalT > 0) && !P.flower) { t = S.flowerAt; kind = "flower"; } else if (b && b.kind === "weiyuan" && meat && !P.flower && !(b.mortalT > 0)) { t = meat; kind = "feast"; } else if (b) { t = b; kind = "boss"; } else t = near(live.filter((f) => !f.fly && !f.under));
+  return { over: S.over, won: S.won, night: S.night, choosing: S.choosing, done: S.nt && S.nt.done, x: P.x, y: P.y, ground: P.ground, flower: !!P.flower, kind, tx: t && t.x, ty: t && t.y, hp: P.hp, nan: ![P.hp, P.x, P.y].every(Number.isFinite) || live.some((f) => ![f.hp, f.x, f.y].every(Number.isFinite)),
+    boss: b && { hp: b.hp, max: b.maxHp, kind: b.kind, phase: b.phase, immortal: !!b.immortal, mortal: b.mortalT > 0, plan: b.plan } }; }`;
+/* 机器人：看着场上，用键盘走过去打。stop(s) 返回 true 就停手；挑天赋的页面弹出来就按 1 */
+async function fight(p, stop, ms, why, each) {
+  const held = new Set(), hold = async (k, on) => { if (on && !held.has(k)) { held.add(k); await p.keyboard.down(k); } else if (!on && held.has(k)) { held.delete(k); await p.keyboard.up(k); } }, end = Date.now() + ms; let s;
+  try {
+    for (;;) {
+      s = await S(p, LOOK); must(!s.nan, "有人的血量或位置算坏了（NaN）"); if (each) await each(s); if (await stop(s)) return s;
+      must(Date.now() < end, why + "：" + JSON.stringify(s));
+      if (s.choosing) { await hold("KeyA", false); await hold("KeyD", false); await p.waitForTimeout(250); await press(p, "Digit1"); continue; }
+      const dx = s.tx == null ? 0 : s.tx - s.x, close = s.kind === "flower" ? 12 : s.kind === "boss" ? 90 : 60;
+      await hold("KeyD", dx > close); await hold("KeyA", dx < -close);
+      if (s.kind === "flower" && Math.abs(dx) < 110 && s.ty < s.y - 50) await press(p, "KeyW", 30);
+      else if (s.kind !== "flower" && Math.abs(dx) <= close + 40) { if (Math.abs(dx) > 5 && Math.abs(dx) <= close) await press(p, dx > 0 ? "KeyD" : "KeyA", 20); await press(p, "KeyJ", 30); }
+      await p.waitForTimeout(60);
+    }
+  } finally { for (const k of held) await p.keyboard.up(k); }
+}
+/* 等一件事发生；中间弹出挑天赋（进度随时会满，游戏停着等人选）就按 1。key：每次顺手按的键 */
+async function wait(p, f, why, a, ms = 12000, key = "") {
+  for (const end = Date.now() + ms; ;) { const s = await S(p, `(S, a) => ({ ok: !!(${f})(S, a), c: S.choosing })`, a); if (s.ok) return; must(Date.now() < end, why); await p.waitForTimeout(s.c ? 250 : 60); if (s.c) await press(p, "Digit1"); else if (key) await press(p, key); }
+}
+/* 打一个首领，从它出来打到倒下；看着它真的走完自己的每一步 */
+async function beat(p, shot, name) {
+  await wait(p, '(S) => S.foes.some((f) => f.type === "boss" && f.st !== "dead")', "首领没出来", null, 20000);
+  await S(p, '(S) => { const b = S.foes.find((f) => f.type === "boss"); S.p.max = S.p.hp = 1e6; S.mods.atk = Math.max(1, b.maxHp / 500); }'); await shot(name + "-1-出场");
+  const got = new Set(); let hp0 = null, hurt = false, kind = "", half = false;
+  await fight(p, (s) => s.won || (got.size && !s.boss), 75000, name + " 75 秒没打死", async (s) => {
+    if (s.hp < (hp0 ?? s.hp)) hurt = true; hp0 = s.hp; const b = s.boss; if (!b) return; kind = b.kind; got.add("出场"); if (b.plan) got.add("招式 " + b.plan);
+    if (b.hp < b.max * 0.55 && !half) { half = true; await shot(name + "-2-半血"); }
+    if (b.immortal && !got.has("不朽")) { got.add("不朽"); await shot(name + "-3-不朽"); } if (s.flower && !got.has("拿到花")) { got.add("拿到花"); await shot(name + "-4-拿花"); } if (b.mortal && !got.has("分裂")) { got.add("分裂"); await shot(name + "-5-分裂"); }
+  });
+  await shot(name + "-6-倒下"); must([...got].some((k) => k.startsWith("招式")), name + " 一招都没出"); must(hurt, name + " 从头到尾没打到人");
+  if (kind === "weiyuan") for (const k of ["不朽", "拿到花", "分裂"]) must(got.has(k), "伪源没经过「" + k + "」就倒了");
+}
+/* 这一夜收场的那一刻还剩几只：逐帧记，数法跟 night.js 一样（小偷、首领、宴肉不算；叫出来的、裂出来的会跟去，但不计数） */
+const watchLeft = (p) => p.evaluate(() => { if (window.__ptOn) return; window.__ptOn = 1; const f = () => { const S = window.__mizpahStory(), N = S && S.nt; if (N && !N.done) window.__ptLeft = S.foes.filter((f) => f.st !== "dead" && !["thief", "boss", "feast"].includes(f.type) && !f.free).length + N.wait.filter((e) => e.k !== "thief" && !e.free).length; requestAnimationFrame(f); }; f(); });
+/* 过一夜：布置 → 打一会儿 → 按 G 跳过（首领夜是打倒首领）→ 挑天赋 → 第二天 */
+async function oneNight(p, shot, n, from) {
+  await wait(p, "(S, n) => S.night === n && S.nt && !S.nt.done && S.banner <= 1", `没到第 ${n} 夜`, n, 12000);
+  if (from) { const old = await S(p, "(S) => S.nt.old"); must(Math.abs(old - from) <= 2, `上一夜剩 ${from} 只，跟过来的却是 ${old} 只`); }
+  await watchLeft(p); await strong(p, 4); const kinds = await rush(p), boss = await S(p, "(S) => S.boss");
+  await wait(p, "(S) => S.nt.all", `第 ${n} 夜的怪没出完`); const t = Date.now(); await fight(p, () => Date.now() - t > 1800, 20000, "打不动"); await shot(`第${n}夜-1-打`);
+  must(await painted(p, ".night-fs canvas"), `第 ${n} 夜画面是一片纯色`);
+  if (boss) { await fight(p, (s) => !!s.boss, 20000, `第 ${n} 夜怪出完了，首领没来`); await beat(p, shot, `第${n}夜首领`); }
+  else await wait(p, "(S) => !!S.nt.done", `第 ${n} 夜按 G 没跳过`, null, 6000, "KeyG");
+  const left = await p.evaluate(() => window.__ptLeft);
+  return { left, kinds };
+}
+const nextDay = (p, n) => fight(p, (s) => s.night > n && !s.choosing, 15000, `第 ${n} 夜过完，没到下一夜`);
+
+for (const [mode, name, s] of [["normal", "普通", "电脑"], ["hard", "困难", "竖屏"], ["abyss", "归弃", "横屏"]]) add("deep", `十夜 · ${name} · ${s}`, s, "game", async (p, shot) => {
+  await p.click(".gi-btns .btn.solid"); await p.click(".mode-list .art-" + mode); await p.locator(".night-fs .ov-btns .btn.solid").click();
+  let left = 0; const all = new Set();
+  for (let n = 1; n <= 10; n++) { const r = await oneNight(p, shot, n, left); left = r.left; r.kinds.forEach((k) => all.add(k)); if (n < 10) { await nextDay(p, n); must((await S(p, "(S) => S.picks.length")) > 0, "过了夜，天赋没拿到"); } }
+  await p.waitForSelector(".night-fs .go-on", { timeout: 12000 }).catch(() => { throw new Error("打赢伪源，没出来通关结算"); }); await shot("通关");
+  must(/长夜已尽/.test(await p.locator(".night-fs .overlay h2").first().innerText()), "通关结算的标题不对");
+  const a = await account(p); must(a.cleared === true, "通关没记进存档"); must(a.dawn > 0, "通关没给曙光"); must(a.crystals > 0, "通关没给源晶");
+  must(all.size >= 15, `十夜只见到 ${all.size} 种怪`);
+  /* 留着天赋接着打无尽：第 11 夜 */
+  const picks = await S(p, "(S) => S.picks.length"); await p.locator(".go-on button", { hasText: "无尽" }).click();
+  await oneNight(p, shot, 11, 0); await nextDay(p, 11); must((await S(p, "(S) => S.picks.length")) >= picks, "接着打无尽，天赋少了");
+}, saveOf({}));
+
+for (const s in SCREENS) add("deep", `单挑伪源 · ${s}`, s, "game", async (p, shot) => {
+  await p.click(".gi-btns .btn.solid"); await p.click(".mode-list .art-boss"); await p.click(".mode-list .art-weiyuan"); await p.locator(".night-fs .ov-btns .btn.solid").click();
+  await until(p, "(S) => S && S.time > 0.3", "没开打"); await S(p, "(S) => { S.p.max = S.p.hp = 1e6; S.mods.atk = 20; }");
+  await fight(p, (x) => !!x.boss, 40000, "伪源没出来"); await beat(p, shot, "伪源");
+  await p.waitForFunction(() => { const o = document.querySelector(".night-fs .overlay"); return o && !o.hidden && /长夜已尽/.test(o.innerText); }, null, { timeout: 12000 }).catch(() => { throw new Error("打赢了没出结算"); }); await shot("结算");
+}, saveOf({ cleared: true }));
+
+for (const s in SCREENS) add("deep", `倒下和复活 · ${s}`, s, "game", async (p, shot) => {
+  await enterNight(p); const fall = async () => { await S(p, "(S) => { S.p.hp = 1; }"); await p.waitForSelector(".night-fs .aid-revive", { timeout: 40000 }).catch(() => { throw new Error("一滴血站着挨打，没倒下"); }); };
+  await until(p, "(S) => S.banner <= 1", "第一夜没开始"); await rush(p); await fall(); await shot("1-倒下");
+  const price = +(await p.locator(".aid-revive .btn.solid", { hasText: /花 \d+ 源晶复活/ }).innerText()).match(/\d+/)[0]; await p.locator(".aid-revive .btn.solid").click();
+  await until(p, '(S) => !S.over && S.p.hp > S.p.max * 0.8 && S.p.st !== "dead"', "花了源晶，没站起来"); await shot("2-站起来"); must((await account(p)).crystals === 1000 - price, `复活该扣 ${price}，存档里剩 ${(await account(p)).crystals}`);
+  await p.waitForTimeout(2300); await fall(); await p.locator(".aid-revive .btn.ghost").click();
+  await p.waitForFunction(() => /长夜吞没了你/.test(document.querySelector(".night-fs .overlay").innerText), null, { timeout: 8000 }).catch(() => { throw new Error("点了直接结算，没出结算"); });
+  must(/不计入排行榜/.test(await p.locator(".night-fs .overlay").innerText()), "复活过，结算没说不计入排行榜"); await shot("3-结算");
+  await p.locator(".night-fs .ov-btns >> text=/^再来一局$/").click(); await p.locator(".night-fs .ov-btns .btn.solid >> text=/^开打$/").click(); await until(p, "(S) => S.night === 1 && S.time < 3 && !S.over && S.p.hp === S.p.max", "再来一局，不是新的一局");
+}, saveOf({ crystals: 1000 }));
 
 /* 每个角色、每款玩家能穿的皮肤、每个颜色：名单直接从游戏里读，以后加新的自动测到 */
 async function addSkins() {
