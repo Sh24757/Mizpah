@@ -1,14 +1,14 @@
 // 皮肤：每个角色自己选一种画法（存在这台设备 localStorage 的 msj_skin_角色id）。
 // art = 立绘纸片人（有立绘的角色才有）；pixel = 像素小人；smooth = 平滑矢量小人；classic = 默认的经典造型（classic.js，旧版动作）。
 // 有立绘的角色默认立绘；没有的默认照以前的「画风 / 动作」设置。
-import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798851446";
-import { ART, ANIM } from "./art.js?v=1798851446";
-import { pixelOn, animNew } from "./pixel.js?v=1798851446";
+import { OPTIMIZED_LOOKS } from "./costumes.js?v=1798852592";
+import { ART, ANIM } from "./art.js?v=1798852592";
+import { pixelOn, animNew } from "./pixel.js?v=1798852592";
 
-import { ILLUSTRATED_LOOKS } from "./illustrated-looks.js?v=1798851446";
-import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798851446";
-import { tune, said } from "./tune.js?v=1798851446";
-import { FRAME_SKINS_OPEN } from "./switches.js?v=1798851446";
+import { ILLUSTRATED_LOOKS } from "./illustrated-looks.js?v=1798852592";
+import { CHARACTERS, costOf, heroCost } from "./characters.js?v=1798852592";
+import { tune, said } from "./tune.js?v=1798852592";
+import { FRAME_SKINS_OPEN } from "./switches.js?v=1798852592";
 
 /* 平滑、像素两款皮肤里每个人的样子（画法在 rig-looks.js） */
 const LOOK_TEXT = {
@@ -58,8 +58,8 @@ export const SKIN_INFO = {
    游客只能用经典；登录的玩家一开始也只有经典；站长全部能用。逐帧动画仍然只给站长，不卖。 */
 export const SKIN_PRICE = { forestChild: { dawn: 50 }, sourceKing: { dawn: 50 }, king: { dawn: 50 }, winter: { dawn: 5 }, deer: { dawn: 20 }, lamb: { dawn: 20 }, hare: 100000, aurora: { quest: "aurora" }, harvest: 100000, ram: { dawn: 20 }, firework: { dawn: 20 }, parade: { dawn: 20 }, wick: { dawn: 20 }, bloom: { dawn: 20 }, thief: { dawn: 20 }, koi: { dawn: 20 }, star: { dawn: 20 }, lava: { dawn: 20 }, shadow: { dawn: 20 }, yuanxiao: { dawn: 20 }, peddler: { dawn: 20 }, voyage: { dawn: 20 }, tideIllustrated: 60000, illustrated: 60000, optimized: 40000, pixel: 20000, smooth: 10000, classic: 0 };
 /* 品质（2027-01-01，站长：「把皮肤排一下品质……这样子不需要全做」「典藏改成藏品」「往上面再加一个，叫限定，包含这些所有细节」）。
-   精良 = 整套衣服、特效、声音；稀有 = 精良 + 残血变样；藏品 = 精良 + 小动作（站、走、跑）；限定 = 全都有，再加只有限定才做的：单独的跳跃动作、两套走路动作、打光动作、首领反应、大招按键、两个形态（重击一个、大招一个）。
-   藏品不补跳跃这些（2027-01-02，站长：「毕竟是限定，典藏那个就不做了」）。
+   精良 = 整套衣服、特效、声音；稀有 = 做得更好：一眼认得出、想法贴人、大招有场面；藏品 = 再加小动作（站、走、跑）；限定 = 全都有，再加只有限定才做的：残血变样、单独的跳跃动作、两套走路动作、打光动作、首领反应、大招按键、两个形态（重击一个、大招一个）。
+   别的品质不补这些（2027-01-02，站长：「毕竟是限定，典藏那个就不做了」），「花开」「怪盗」「灯芯」已经有的残血变样留着。
    转身、灯光这种写一份大家共用的不算在品质里。品质只看做得怎么样，不看价钱。做新皮肤先定品质，再照着做；没写的（收起来的、站长专用的）不显示。详见 开发说明.md「皮肤品质」 */
 export const TIERS = { limited: { name: "限定", col: "#ff8d7a" }, prized: { name: "藏品", col: "#f3d27a" }, rare: { name: "稀有", col: "#8fb8f2" }, fine: { name: "精良", col: "#8fd6a8" }, plain: { name: "普通", col: "#b9b3d0" } };
 const SKIN_TIER = {

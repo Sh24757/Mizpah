@@ -7,8 +7,8 @@
    接法：怪和对手画之前叫 deerBack（鹿在他们后面，不挡人），她画之前叫 deerUnder，画完叫 deerOver；deerPose 给 rig.js 摆姿势，绳子由 winter-deer.js 的 hold 叫 leadRope。
    都是看她的状态自己认出来的，录像、联机也就自动有；只有「打中」要在打中的地方叫一声 deerHit。东西记在 o.deer 里，o = game.js 的 P，或者 fighter.js 的 Fighter。x 都是世界坐标，cam 是镜头。
    R = { floor(x, y) 那里往下最近的地面, tow() 风势满着, ram() 追云正往哪冲（0 = 没在冲）, big() 乘风还剩几秒, wide() 场地多宽 } */
-import { sfx } from "./sfx.js?v=1798851446";
-import { drawDeer, jingle, aura, FURS } from "./winter-reindeer.js?v=1798851446";
+import { sfx } from "./sfx.js?v=1798852592";
+import { drawDeer, jingle, aura, FURS } from "./winter-reindeer.js?v=1798852592";
 const PI = Math.PI, TAU = PI * 2, D = PI / 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sign = Math.sign, clamp = (v, a, b) => max(a, min(b, v)), lerp = (a, b, k) => a + (b - a) * k, out = (k) => 1 - (1 - k) * (1 - k), ex = (dt, t) => 1 - Math.exp(-dt / t), rnd = (i, s = 0) => { const v = sin(i * 127.1 + s * 311.7 + 1.3) * 43758.5; return v - Math.floor(v); };
 const S = 0.86, FAR = 74, SNOW = "#ffffff", ICE = "#cfe4f7"; /* S 鹿多大；FAR 平时离她多远 */
 const dots = (g, c, L) => { g.fillStyle = c; g.beginPath(); for (const [x, y, r] of L) if (r > 0.25) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill(); };

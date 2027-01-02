@@ -6,9 +6,9 @@
    大招「开课」：原地立起一间学堂。上课不许动手：对面的人在里面每出一招，就挨一记粉笔头，手上的招被打断。
    欠账只在洛因自己这台设备上算；联机对面、录像看快照（snap 里的 lu）。
    说明一律用块注释，不在一行中间写双斜杠注释。 */
-import { sfx } from "./sfx.js?v=1798851446";
-import { tune } from "./tune.js?v=1798851446";
-import { laid, homing, thrown, tab, chalks, drawers, warePal, kindOf } from "./peddler-luoyin-fx.js?v=1798851446"; /* 皮肤「货郎」：铜钱换成竹蜻蜓、铃铛、陀螺，欠账是一张条子，学堂是货箱撑开的 */
+import { sfx } from "./sfx.js?v=1798852592";
+import { tune } from "./tune.js?v=1798852592";
+import { laid, homing, thrown, tab, chalks, drawers, warePal, kindOf } from "./peddler-luoyin-fx.js?v=1798852592"; /* 皮肤「货郎」：铜钱换成竹蜻蜓、铃铛、陀螺，欠账是一张条子，学堂是货箱撑开的 */
 export const PURSE_DEF = {
   max: 12,         /* 一共几枚 */
   range: 520,      /* 铜钱飞多远 */

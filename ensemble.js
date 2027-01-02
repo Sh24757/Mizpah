@@ -1,6 +1,6 @@
-import {drawBody,drawJump} from "./illustrated-jump.js?v=1798851446"
-import {drawAction,poses,colors} from "./illustrated-action.js?v=1798851446"
-import {stride} from "./tengxi-stride.js?v=1798851446"
+import {drawBody,drawJump} from "./illustrated-jump.js?v=1798852592"
+import {drawAction,poses,colors} from "./illustrated-action.js?v=1798852592"
+import {stride} from "./tengxi-stride.js?v=1798852592"
 
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
